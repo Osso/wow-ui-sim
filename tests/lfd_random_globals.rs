@@ -39,33 +39,24 @@ fn get_lfg_random_dungeon_info() {
     assert_eq!(result, "ok", "GetLFGRandomDungeonInfo(1): {result}");
 }
 
-#[cfg(not(client_map_tables))]
+#[cfg(not(any(client_map_tables, feature = "client-wrath")))]
 #[test]
-fn raid_finder_dungeon_globals_return_seeded_lfr_rows() {
-    let env = env();
-    let result: String = env
-        .eval(
+fn raid_finder_globals_give_the_wings_of_the_client() {
+    env()
+        .exec(
             r#"
-            if type(GetNumRFDungeons) ~= "function" then
-                return "count_type=" .. type(GetNumRFDungeons)
+            A_Admin.SetPlayerLevel(90)
+            local first
+            for index = 1, GetNumRFDungeons() do
+                local id, name = GetRFDungeonInfo(index)
+                assert(type(id) == 'number' and type(name) == 'string' and name ~= '')
+                local _, open = IsLFGDungeonJoinable(id)
+                first = first or open and id or nil
             end
-            if type(GetRFDungeonInfo) ~= "function" then
-                return "info_type=" .. type(GetRFDungeonInfo)
-            end
-            local count = GetNumRFDungeons()
-            if count < 1 then return "count=" .. tostring(count) end
-            local id, name = GetRFDungeonInfo(1)
-            if type(id) ~= "number" then return "id_type=" .. type(id) end
-            if type(name) ~= "string" or name == "" then return "name=" .. tostring(name) end
-            if GetBestRFChoice() ~= id then return "best=" .. tostring(GetBestRFChoice()) end
-            return "ok"
+            assert(first and GetBestRFChoice() == first, tostring(GetBestRFChoice()))
             "#,
         )
         .unwrap();
-    assert_eq!(
-        result, "ok",
-        "Raid Finder dungeon globals should expose seeded LFR rows: {result}"
-    );
 }
 
 #[test]
@@ -116,7 +107,7 @@ fn dungeon_appears_in_random_lfd_reports_lfd_category_for_seeded_dungeons() {
     } else if cfg!(feature = "client-mists") {
         468
     } else {
-        1201
+        202
     };
     env.exec(&format!("ARA_KARA_ID = {ara_kara_id}")).unwrap();
     let result: String = env
@@ -163,17 +154,16 @@ fn unit_has_lfg_random_cooldown_is_registered_and_defaults_false() {
     assert_eq!(result, "ok", "UnitHasLFGRandomCooldown: {result}");
 }
 
-#[cfg(not(any(client_map_tables, feature = "client-mists")))]
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn c_lfg_info_is_follower_dungeon() {
     let env = env();
     let result: String = env
         .eval(
             r#"
-            -- 1202 = City of Threads (is_follower_dungeon=true)
-            if not C_LFGInfo.IsLFGFollowerDungeon(1202) then return "1202_not_follower" end
-            -- 1203 = Mists of Tirna Scithe (is_follower_dungeon=false)
-            if C_LFGInfo.IsLFGFollowerDungeon(1203) then return "1203_is_follower" end
+            -- City of Threads: the follower difficulty and the normal one
+            if not C_LFGInfo.IsLFGFollowerDungeon(2652) then return "2652_not_follower" end
+            if C_LFGInfo.IsLFGFollowerDungeon(2642) then return "2642_is_follower" end
             -- unknown id
             if C_LFGInfo.IsLFGFollowerDungeon(9999) then return "9999_is_follower" end
             return "ok"
@@ -252,24 +242,32 @@ fn lfg_construct_declined_message_does_not_error() {
     assert_eq!(result, "ok");
 }
 
+/// Ruby Life Pools on Retail, Utgarde Keep on Wrath: open at the level of the example player.
+#[cfg(not(any(client_map_tables, feature = "client-mists")))]
+const OPEN_AT_70: &str = if cfg!(feature = "client-wrath") {
+    "202"
+} else {
+    "2361"
+};
+
 #[cfg(not(any(client_map_tables, feature = "client-mists")))]
 #[test]
 fn is_lfg_dungeon_joinable_in_range() {
     let env = env();
     let result: String = env
         .eval(
-            r#"
-            -- 1205 = Grim Batol, min_level=15, max_level=80 or the level cap; player default level 60 or 70
-            local all, player, hide, size = IsLFGDungeonJoinable(1205)
+            &r#"
+            local all, player, hide, size = IsLFGDungeonJoinable(OPEN_AT_70)
             if all ~= true then return "all=" .. tostring(all) end
             if player ~= true then return "player=" .. tostring(player) end
             if hide ~= false then return "hide=" .. tostring(hide) end
             if size ~= 5 then return "size=" .. tostring(size) end
             return "ok"
-            "#,
+            "#
+            .replace("OPEN_AT_70", OPEN_AT_70),
         )
         .unwrap();
-    assert_eq!(result, "ok", "IsLFGDungeonJoinable(1205): {result}");
+    assert_eq!(result, "ok", "IsLFGDungeonJoinable: {result}");
 }
 
 #[cfg(not(any(client_map_tables, feature = "client-mists")))]
@@ -278,17 +276,18 @@ fn is_lfg_dungeon_joinable_out_of_range() {
     let env = env();
     let result: String = env
         .eval(
-            r#"
-            -- -1 = Random Heroic header, min/max=80, or 60 on Era and Anniversary
+            &r#"
             A_Admin.SetPlayerLevel(20)
-            local all, player, hide, size = IsLFGDungeonJoinable(-1)
-            if all ~= true then return "all=" .. tostring(all) end
+            local all, player, hide, size = IsLFGDungeonJoinable(OPEN_AT_70)
+            if all ~= false then return "all=" .. tostring(all) end
             if player ~= false then return "player=" .. tostring(player) end
+            if hide ~= true then return "hide=" .. tostring(hide) end
             return "ok"
-            "#,
+            "#
+            .replace("OPEN_AT_70", OPEN_AT_70),
         )
         .unwrap();
-    assert_eq!(result, "ok", "IsLFGDungeonJoinable(-1): {result}");
+    assert_eq!(result, "ok", "IsLFGDungeonJoinable: {result}");
 }
 
 #[test]
@@ -335,8 +334,10 @@ const ENCOUNTER_ID: i32 = if cfg!(client_map_tables) {
     39
 } else if cfg!(feature = "client-mists") {
     468
+} else if cfg!(feature = "client-wrath") {
+    202
 } else {
-    1203
+    2604
 };
 const LFG_ENCOUNTERS: &str = r#"
             local n, c = GetLFGDungeonNumEncounters(ENCOUNTER_ID)
@@ -475,5 +476,124 @@ fn vanilla_dungeon_rows_have_no_later_queue() {
             assert(select(2, IsLFGDungeonJoinable(39)) == false)
             "#,
         )
+        .unwrap();
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
+const FINDER_ROWS: &str = r#"
+    local function open(id) return (select(2, IsLFGDungeonJoinable(id))) end
+    -- The number of open dungeons below each header; each row names the header above it.
+    local function counts()
+        local header, result = nil, {}
+        for _, id in ipairs(GetLFDChoiceOrder()) do
+            if id < 0 then
+                header = id
+            else
+                local slot = GROUP_SLOT
+                assert(select(slot, GetLFGDungeonInfo(id)) == header, id)
+                if open(id) then result[header] = (result[header] or 0) + 1 end
+            end
+        end
+        return result
+    end
+    local function check(want)
+        local got = counts()
+        for header, count in pairs(want) do assert(got[header] == count, header .. ' ' .. tostring(got[header])) end
+        for header in pairs(got) do assert(want[header], 'unexpected header ' .. header) end
+    end
+"#;
+
+/// The queues and dungeons of the 12.1.5.70783 table in display season 37.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn retail_finder_rows_come_from_the_client_table() {
+    let env = env();
+    env.state().borrow_mut().mythic_plus.display_season_id = 37;
+    env.exec(&format!(
+        "{}{}",
+        FINDER_ROWS.replace("GROUP_SLOT", "10"),
+        r#"
+        A_Admin.SetPlayerLevel(90)
+        -- Midnight Normal, Follower Dungeons and the season of the heroic queue
+        check({ [-188] = 9, [-197] = 9, [-202] = 8 })
+        assert(GetLFGDungeonInfo(3226) == 'Random Heroic (Midnight: Season 2)')
+        assert(GetRandomDungeonBestChoice() == 3226 and open(3226))
+        assert(not open(2747) and not open(2748), 'the plain and the old season queue')
+        assert(GetBestRFChoice() == 3373 and GetLFGDungeonInfo(3373) == "The Unbinding of Kith'ix")
+        assert(GetLFGDungeonInfo(999) == nil and GetLFGDungeonInfo(-300) == nil)
+        assert(select(12, GetLFGDungeonInfo(2604)) == 1 and select(19, GetLFGDungeonInfo(2604)) == 'Ara-Kara, City of Echoes')
+        assert(select(11, GetLFGDungeonInfo(2604)) == 5912519)
+        A_Admin.SetPlayerLevel(80)
+        assert(GetRandomDungeonBestChoice() == 2746)
+        assert(open(2604) and not open(2361))
+        "#
+    ))
+    .unwrap();
+    env.state().borrow_mut().mythic_plus.display_season_id = 0;
+    env.exec("A_Admin.SetPlayerLevel(90); assert(GetRandomDungeonBestChoice() == 2747)")
+        .unwrap();
+}
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_remix_queue_is_open_only_in_a_remix_season() {
+    let env = env();
+    let row = {
+        let mut state = env.state().borrow_mut();
+        let row = state
+            .lfd_dungeons
+            .iter()
+            .find(|row| row.remix && row.is_random_dungeon() && !row.is_closed)
+            .expect("a Timerunning queue");
+        let (id, level) = (row.dungeon_id, row.min_level);
+        state.player.level = level;
+        id
+    };
+    let open = |env: &WowLuaEnv| -> bool {
+        env.eval(&format!("return (select(2, IsLFGDungeonJoinable({row})))"))
+            .unwrap()
+    };
+    assert!(!open(&env));
+    env.state().borrow_mut().active_timerunning_season_id = 1;
+    assert!(open(&env));
+}
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn an_event_queue_is_closed() {
+    let env = env();
+    let state = env.state().borrow();
+    let events: Vec<_> = state
+        .lfd_dungeons
+        .iter()
+        .filter(|row| row.is_holiday || row.is_timewalker)
+        .collect();
+    assert!(!events.is_empty());
+    assert!(events.iter().all(|row| row.is_closed));
+}
+
+/// The rows of the 3.4.3.54261 table; the raids are in the Raid Browser.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_finder_rows_come_from_the_client_table() {
+    env()
+        .exec(&format!(
+            "{}{}",
+            FINDER_ROWS.replace("GROUP_SLOT", "9"),
+            r#"
+            A_Admin.SetPlayerLevel(80)
+            check({ [-4] = 14, [-5] = 16, [-174] = 16, [-175] = 13, [-176] = 12 })
+            assert(GetRandomDungeonBestChoice() == 262)
+            assert(GetLFGDungeonInfo(262) == 'Random Lich King Heroic')
+            assert(select(2, GetLFGDungeonInfo(242)) == 5 and select(2, GetLFGDungeonInfo(202)) == 1)
+            assert(GetLFGDungeonInfo(999) == nil and GetLFGDungeonInfo(-300) == nil)
+            local raids = {}
+            for _, id in ipairs(GetLFRChoiceOrder()) do
+                raids[id] = true
+                assert(select(2, GetLFGDungeonInfo(id)) == 2, id)
+            end
+            assert(raids[279] and raids[-8] and not raids[242])
+            "#
+        ))
         .unwrap();
 }

@@ -37,14 +37,11 @@ fn retain_pending_searches(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-// INFERRED: join listings with supplied activity categories and apply the
-// same activity-filter intersection as GetAvailableActivities (R88h107).
+// INFERRED: the listings of the activities that GetAvailableActivities gives (R88h107).
 fn select_search_ids(sim: &SimState, category: i32, filters: u32) -> Vec<u32> {
     let allowed_activities: std::collections::HashSet<_> = sim
-        .lfg_activities
-        .iter()
+        .available_lfg_activities(filters)
         .filter(|activity| activity.category_id == category)
-        .filter(|activity| filters == 0 || activity.filters & filters != 0)
         .map(|activity| activity.activity_id)
         .collect();
     sim.world

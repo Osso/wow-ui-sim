@@ -46,7 +46,7 @@ pub(crate) fn select_single_queue(state: &LuaState) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     let eligible = sim.lfd_dungeons.iter().any(|dungeon| {
         dungeon.dungeon_id == id
-            && (dungeon.min_level..=dungeon.max_level).contains(&sim.player.level)
+            && sim.opens_finder_dungeon(dungeon)
             && single_queue_category_matches(&sim, category, dungeon)
     });
     if !eligible || id <= 0 {
@@ -57,7 +57,7 @@ pub(crate) fn select_single_queue(state: &LuaState) -> LuaResult<bool> {
     Ok(true)
 }
 
-/// INFERRED catalog classification: use the same max-player rule as GetRFDungeonInfo.
+/// INFERRED: the raid wings of `GetRFDungeonInfo` are the Raid Finder category.
 /// Other categories need a supplied category entry; no native mapping was recovered.
 #[cfg(group_finder_api)]
 fn single_queue_category_matches(
@@ -69,7 +69,7 @@ fn single_queue_category_matches(
     sim.lfg_queue_entries
         .iter()
         .any(|entry| entry.category_id == category && entry.entry_id == dungeon.dungeon_id)
-        || (category == RAID_FINDER && dungeon.max_players > 5)
+        || (category == RAID_FINDER && dungeon.is_raid_wing())
 }
 
 /// INFERRED: cancel only the selected queue or matching proposal.
@@ -374,7 +374,7 @@ fn register_queue_state_methods(state: &mut LuaState, table: GcRef<Table>) -> Lu
 
 /// INFERRED (R88da, R88h272 pending for audit retail-visible-ui-63 rank 5):
 /// supplied queue entries win; unconfigured LFD/RF categories publish the
-/// seeded `lfd_dungeons` catalog (positive IDs, split by group size) so the
+/// rows of `lfd_dungeons` in the lists of the finder, so the
 /// stock Dungeon/Raid Finder frames are non-empty. Other categories stay
 /// supplied-only.
 fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
@@ -421,8 +421,8 @@ fn stock_lfg_entries(sim: &crate::lua_api::SimState, category: i32) -> Vec<i32> 
         .iter()
         .filter(|dungeon| dungeon.dungeon_id > 0)
         .filter(|dungeon| match category {
-            LFD => dungeon.max_players <= 5,
-            RF => dungeon.max_players > 5,
+            LFD => dungeon.is_listed_dungeon() || dungeon.is_random_dungeon(),
+            RF => dungeon.is_raid_wing(),
             _ => false,
         })
         .map(|dungeon| dungeon.dungeon_id)

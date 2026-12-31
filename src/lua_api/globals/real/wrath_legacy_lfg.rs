@@ -94,12 +94,12 @@ fn fill_choice_info(state: &mut LuaState, info: Val, row: &LfdDungeonInfo) {
     set_index(state, info, 12, Val::Num(row.max_players.into()));
 }
 
-/// The Raid Browser lists the rows for more than one party.
+/// The headers of the Raid Browser with their raids.
 fn get_lfr_choice_order(state: &mut LuaState) -> LuaResult<u32> {
     let ids: Vec<i32> = borrow_state(state)?
         .lfd_dungeons
         .iter()
-        .filter(|row| row.max_players > 5)
+        .filter(|row| row.is_listed_raid())
         .map(|row| row.dungeon_id)
         .collect();
     let order = create_table(state);

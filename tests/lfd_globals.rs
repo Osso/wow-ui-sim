@@ -1,13 +1,15 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// A dungeon of the player's level: Stratholme on the clients with Vanilla content, the heroic
-/// Temple of the Jade Serpent on Mists.
+/// Temple of the Jade Serpent on Mists, Utgarde Keep on Wrath, Ruby Life Pools on Retail.
 const SPECIFIC_ID: i32 = if cfg!(client_map_tables) {
     39
 } else if cfg!(feature = "client-mists") {
     468
+} else if cfg!(feature = "client-wrath") {
+    202
 } else {
-    1203
+    2361
 };
 
 /// TypeID and Subtype of that row in the LFGDungeons export of the client.
@@ -18,7 +20,7 @@ const INSTANCE_TYPE: (i32, i32) = if cfg!(feature = "client-wowforever") {
 } else if cfg!(feature = "client-mists") {
     (1, 2)
 } else {
-    (2, 2)
+    (1, 1)
 };
 
 fn env() -> WowLuaEnv {
@@ -83,11 +85,11 @@ fn enabled_ids() -> &'static str {
     if cfg!(client_map_tables) {
         "2, 33, 35, 37, 39"
     } else if cfg!(feature = "retail-12-1-5") {
-        "2604, 1203, 1205, 1206, 1208"
+        "2361, 2356, 2368, 2367, 2363"
     } else if cfg!(feature = "client-mists") {
         "468, 469, 470, 471, 472"
     } else {
-        "1201, 1203, 1205, 1206, 1208"
+        "202, 178, 179"
     }
 }
 
@@ -104,7 +106,7 @@ fn get_lfd_choice_enabled_state_defaults_specific_joinable_dungeons() {
                     return "unchecked=" .. id .. ":" .. tostring(enabled[id])
                 end
             end
-            if enabled[1202] then return "follower=" .. tostring(enabled[1202]) end
+            if enabled[2436] then return "follower=" .. tostring(enabled[2436]) end
             return "ok"
             "#
             .replace("ENABLED_IDS", enabled_ids())
@@ -186,15 +188,13 @@ fn wrath_lfg_dungeon_info_returns_the_14_vendor_slots() {
             .iter_mut()
             .find(|row| row.dungeon_id == 202)
             .expect("Utgarde Keep");
-        (row.min_rec_level, row.max_rec_level) = (71, 72);
-        row.difficulty = 1;
         row.texture_filename = "UtgardeKeep".into();
         row.description = "Vrykul keep".into();
     }
     env.exec(
         r#"
         assert(select('#', GetLFGDungeonInfo(202)) == 14)
-        local expected = { "Utgarde Keep", 1, 68, 80, 70, 71, 72, 2, -300, "UtgardeKeep", 1, 5,
+        local expected = { "Utgarde Keep", 1, 68, 79, 72, 68, 79, 2, -4, "UtgardeKeep", 1, 5,
             "Vrykul keep", false }
         local values = { GetLFGDungeonInfo(202) }
         for slot = 1, 14 do
@@ -533,11 +533,11 @@ fn proposal_test_input(script: &str) -> String {
         .replace("PROPOSAL_TEXTURE", texture)
         .replace("PROPOSAL_INACTIVE", inactive)
         .replace(
-            "PROPOSAL_NO_BACKGROUND",
-            if cfg!(client_map_tables) {
-                "true"
+            "PROPOSAL_BACKGROUND_SLOT",
+            if cfg!(feature = "client-wrath") {
+                "10"
             } else {
-                "false"
+                "11"
             },
         )
 }
@@ -561,7 +561,7 @@ const PROPOSAL_TRANSITION: &str = r#"
             if typeID ~= select(2, GetLFGDungeonInfo(id)) then return "typeID=" .. tostring(typeID) end
             if subtypeID ~= PROPOSAL_SUBTYPE then return "subtypeID=" .. tostring(subtypeID) end
             if type(name) ~= "string" or name == "" then return "name=" .. tostring(name) end
-            if type(backgroundTexture) ~= "string" or (backgroundTexture == "") ~= PROPOSAL_NO_BACKGROUND then return "backgroundTexture=" .. tostring(backgroundTexture) end
+            if backgroundTexture ~= select(PROPOSAL_BACKGROUND_SLOT, GetLFGDungeonInfo(id)) then return "backgroundTexture=" .. tostring(backgroundTexture) end
             if role ~= "DAMAGER" then return "role=" .. tostring(role) end
             if hasResponded ~= false then return "hasResponded=" .. tostring(hasResponded) end
             if totalEncounters ~= 3 then return "totalEncounters=" .. tostring(totalEncounters) end

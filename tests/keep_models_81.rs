@@ -103,20 +103,9 @@ fn dungeon_record(id: i32) -> wow_ui_sim::lua_api::state::LfdDungeonInfo {
         rec_level: 1,
         min_rec_level: 1,
         max_rec_level: 60,
-        expansion_level: 0,
-        group_id: 0,
-        texture_filename: String::new(),
-        difficulty: 0,
         max_players: 5,
-        description: String::new(),
-        is_holiday: false,
         min_players: 1,
-        map_name: String::new(),
-        min_gear: 0,
-        is_scaling_dungeon: false,
-        is_random: false,
-        is_follower_dungeon: false,
-        training_ground_kind: None,
+        ..LfdDungeonInfo::default()
     }
 }
 

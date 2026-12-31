@@ -650,21 +650,6 @@ pub const FRAME_TUTORIAL_ACCOUNT: EnumDef = (
 // LFG / Group Finder Enums
 // ============================================================================
 
-/// LFGListFilter - bitmask flags for LFG list filtering.
-pub const LFG_LIST_FILTER: EnumDef = (
-    "LFGListFilter",
-    &[
-        ("PvE", 1),
-        ("PvP", 2),
-        ("Recommended", 4),
-        ("NotRecommended", 8),
-        ("CurrentSeason", 16),
-        ("NotCurrentSeason", 32),
-        ("CurrentExpansion", 64),
-        ("Timerunning", 128),
-    ],
-);
-
 // ============================================================================
 // Pet Battle Enums
 // ============================================================================

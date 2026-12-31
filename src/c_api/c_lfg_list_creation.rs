@@ -14,6 +14,8 @@
 
 use crate::lua_api::frame::methods::text_attribute_event::set_frame_text_value;
 use crate::lua_api::methods::{borrow_state, extract_frame_id, table_get};
+use crate::lua_api::state::SimState;
+use crate::lua_api::state_types::LfgActivityInfo;
 use crate::widget::WidgetType;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -158,7 +160,7 @@ fn activity_in_current_area(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn keystone_level(sim: &crate::lua_api::state::SimState, id: u32) -> Option<i32> {
+fn keystone_level(sim: &SimState, id: u32) -> Option<i32> {
     let activity = sim
         .lfg_activities
         .iter()
@@ -181,6 +183,14 @@ fn keystone_for_activity(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The short name of a keystone activity is "Mythic+"; its group has the name of the dungeon.
+fn dungeon_name<'a>(sim: &'a SimState, activity: &'a LfgActivityInfo) -> &'a str {
+    sim.lfg_activity_groups
+        .iter()
+        .find(|group| group.group_id == activity.group_id)
+        .map_or(&activity.full_name, |group| &group.name)
+}
+
 // INFERRED: the activity name is the draft title when no native template is supplied.
 fn prebuilt_title(state: &mut LuaState) -> LuaResult<Option<String>> {
     use crate::lua_bridge::FromStack;
@@ -194,7 +204,7 @@ fn prebuilt_title(state: &mut LuaState) -> LuaResult<Option<String>> {
         return Ok(None);
     };
     let title = match keystone_level(&sim, id) {
-        Some(level) => format!("{} +{}", activity.short_name, level),
+        Some(level) => format!("{} +{level}", dungeon_name(&sim, activity)),
         None => activity.full_name.clone(),
     };
     Ok(Some(title))

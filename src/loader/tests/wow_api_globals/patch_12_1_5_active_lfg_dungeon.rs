@@ -3,6 +3,8 @@ use crate::lua_api::WowLuaEnv;
 
 #[cfg(feature = "retail-12-1-5")]
 const ARA_KARA_ID: i32 = 2604;
+#[cfg(feature = "retail-12-1-5")]
+const CITY_OF_THREADS_ID: i32 = 2642;
 
 #[cfg(feature = "retail-12-1-5")]
 fn active_name(env: &WowLuaEnv) -> String {
@@ -30,7 +32,7 @@ fn active_lfg_dungeon_name_tracks_instance_and_catalog_changes() {
         dungeon.name = "Updated Ara-Kara".into();
     }
     assert_eq!(active_name(&env), "Updated Ara-Kara");
-    env.state().borrow_mut().world.instance_lfg_dungeon_id = Some(1202);
+    env.state().borrow_mut().world.instance_lfg_dungeon_id = Some(CITY_OF_THREADS_ID);
     assert_eq!(active_name(&env), "City of Threads");
     crate::ptr::compat_bootstrap::apply_post_load(&env);
     assert_eq!(active_name(&env), "City of Threads");
@@ -45,7 +47,7 @@ fn active_lfg_dungeon_name_ignores_proposal_without_instance_id() {
     assert_eq!(active_name(&env), "");
     env.state().borrow_mut().lfg_active_proposal = Some(crate::lua_api::state::LfgProposalState {
         category: 2,
-        dungeon_id: 1202,
+        dungeon_id: CITY_OF_THREADS_ID,
         encounters: Vec::new(),
     });
     assert_eq!(active_name(&env), "");
@@ -74,7 +76,7 @@ fn active_lfg_dungeon_name_reports_unknown_instance_id() {
         env.state().borrow().world.instance_lfg_dungeon_id,
         Some(987654)
     );
-    env.state().borrow_mut().world.instance_lfg_dungeon_id = Some(1202);
+    env.state().borrow_mut().world.instance_lfg_dungeon_id = Some(CITY_OF_THREADS_ID);
     assert_eq!(active_name(&env), "City of Threads");
 }
 
@@ -89,7 +91,6 @@ fn active_lfg_dungeon_name_remains_absent_on_retail() {
             assert(C_LFGInfo.GetActiveLFGDungeonName == nil)
             assert(rawget(C_LFGInfo, "GetActiveLFGDungeonName") == nil)
             assert(C_LFGInfo.CanPlayerUseLFD())
-            assert(C_LFGInfo.IsLFGFollowerDungeon(1202))
             "#,
         )
         .unwrap();

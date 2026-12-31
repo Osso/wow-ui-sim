@@ -1,5 +1,5 @@
-A_Admin.SetLFDDungeonHeader(2604,-1)
-A_Admin.SetLFDDungeonHeader(1203,-1)
+-- Altar of Fangs and Den of Nalorakk below Midnight Normal
+A_Admin.SetPlayerLevel(90)
 ToggleLFDParentFrame(); tick()
 LFDQueueFrame.TypeDropdown:OpenMenu(); tick()
 local b=row(SPECIFIC_DUNGEONS)
@@ -10,12 +10,12 @@ local function dungeonRow(id)
     return result
 end
 for _, collapsed in ipairs({true,false}) do
-    local head=assert(dungeonRow(-1)); local button
+    local head=assert(dungeonRow(-188)); local button
     for _,c in ipairs({head:GetChildren()}) do
         if c:IsVisible() and c:IsObjectType('Button') and not c:IsObjectType('CheckButton') then button=c end
     end
     assert(button and button:IsEnabled()); button:Click(); tick()
     local saved=GetLFDChoiceCollapseState()
-    assert(saved[-1]==collapsed and saved[2604]==collapsed and saved[1203]==collapsed)
-    assert((dungeonRow(2604)==nil)==collapsed and (dungeonRow(1203)==nil)==collapsed)
+    assert(saved[-188]==collapsed and saved[3191]==collapsed and saved[3051]==collapsed)
+    assert((dungeonRow(3191)==nil)==collapsed and (dungeonRow(3051)==nil)==collapsed)
 end

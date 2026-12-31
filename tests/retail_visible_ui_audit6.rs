@@ -299,11 +299,11 @@ assert(LFDRoleCheckPopup.Text:GetText() == CONFIRM_YOUR_ROLE)
 assert(LFDRoleCheckPopupDescriptionText:GetText():find(MULTIPLE_DUNGEONS, 1, true))
 A_Admin.FireEvent('LFG_ROLE_CHECK_HIDE')
 assert(not LFDRoleCheckPopup:IsShown())
-A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 2, 4, 4, false, 1195, 20, true)
+A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 2, 4, 4, false, ExampleActivity.dungeon, 20, true)
 A_Admin.SetLFGRoleCheckAvailability(6, 4)
 A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', true)
 assert(LFDRoleCheckPopup:IsVisible() and LFDRoleCheckPopup.Text:GetText() == REQUEUE_CONFIRM_YOUR_ROLE)
-local name = C_LFGList.GetActivityFullName(1195)
+local name = C_LFGList.GetActivityFullName(ExampleActivity.dungeon)
 assert(name and LFDRoleCheckPopupDescriptionText:GetText():find(name, 1, true))
 assert(LFDRoleCheckPopupDescription.SubText:IsShown())
 assert(LFDRoleCheckPopupRoleButtonTank.lockedIndicator:IsShown())
@@ -312,6 +312,7 @@ assert(LFDRoleCheckPopupRoleButtonDPS.alert:IsShown())
 
 prefork_full_ui_case! {
 fn lfd_role_check_popup_shows_initial_and_requeue(env: &WowLuaEnv) {
+    crate::common::example_activities::name_example_activities(env);
     env.exec(ROLE_CHECK).expect("original dungeon role dialog must open on role-check event");
 }
 }

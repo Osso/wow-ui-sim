@@ -125,7 +125,8 @@ pub struct MythicPlusState {
 }
 
 fn default_display_season() -> i32 {
-    if crate::client_profile::ACTIVE.uses_tracked_season_maps() {
+    // The tracked season maps of Retail and PTR are the same.
+    if crate::client_profile::ACTIVE.uses_tracked_season_maps() || cfg!(feature = "client-ptr") {
         sim_data::mythic_plus_season_maps::NEWEST_DISPLAY_SEASON_ID as i32
     } else {
         0

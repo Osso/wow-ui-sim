@@ -22,20 +22,10 @@ fn scenario_record(id: i32, min_level: i32, max_level: i32, random: bool) -> Lfd
         rec_level: min_level,
         min_rec_level: min_level,
         max_rec_level: max_level,
-        expansion_level: 0,
-        group_id: 0,
-        texture_filename: String::new(),
-        difficulty: 0,
         max_players: 3,
-        description: String::new(),
-        is_holiday: false,
         min_players: 1,
-        map_name: String::new(),
-        min_gear: 0,
-        is_scaling_dungeon: false,
         is_random: random,
-        is_follower_dungeon: false,
-        training_ground_kind: None,
+        ..LfdDungeonInfo::default()
     }
 }
 

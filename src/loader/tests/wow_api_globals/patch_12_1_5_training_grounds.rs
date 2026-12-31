@@ -79,7 +79,6 @@ fn training_grounds_validates_ids_and_leaves_default_catalog_unclassified() {
             assert(not pcall(query, 0 / 0))
             assert(not pcall(query))
         end
-        assert(C_LFGInfo.IsLFGFollowerDungeon(1202))
         assert(C_PvP.CanSurrenderArena() == false)
         "#,
     )
@@ -101,7 +100,6 @@ fn training_grounds_preserves_retail_absence() {
                 assert(rawget(C_PvP, name) == nil)
             end
             assert(C_PvP.CanSurrenderArena() == false)
-            assert(C_LFGInfo.IsLFGFollowerDungeon(1202))
             "#,
         )
         .unwrap();

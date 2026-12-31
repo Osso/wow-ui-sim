@@ -79,12 +79,8 @@ fn supply_dungeon_encounters(env: &WowLuaEnv, id: i32, name: &str, rows: &[(&str
     use wow_ui_sim::lua_api::state::LfgProposalEncounter;
     {
         let mut sim = env.state().borrow_mut();
-        let row = sim
-            .lfd_dungeons
-            .iter_mut()
-            .find(|row| row.name == name)
-            .unwrap();
-        row.dungeon_id = id;
+        let row = sim.lfd_dungeons.iter().find(|row| row.dungeon_id == id);
+        assert_eq!(row.unwrap().name, name);
         sim.lfg_proposal_encounters.insert(
             id,
             rows.iter()

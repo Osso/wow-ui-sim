@@ -448,7 +448,7 @@ fn push_proposal_identity(
     }
     let name = create_string(state, &dungeon.name);
     state.push(name);
-    let background = create_string(state, &dungeon.texture_filename);
+    let background = super::dungeon_background(state, dungeon);
     state.push(background);
     let role = create_string(state, role);
     state.push(role);

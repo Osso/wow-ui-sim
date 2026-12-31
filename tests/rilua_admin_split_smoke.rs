@@ -141,8 +141,11 @@ fn admin_guild_mail_premade_and_encounter_still_queue_state() {
         .expect("SetGuildInfo");
     env.exec(r#"A_Admin.AddMail("Thrall", "Greetings", "Welcome")"#)
         .expect("AddMail");
-    env.exec(r#"A_Admin.AddPremadeListing("Test Group", "Testing", 1195, 2, 5)"#)
-        .expect("AddPremadeListing");
+    crate::common::example_activities::name_example_activities(&env);
+    env.exec(
+        r#"A_Admin.AddPremadeListing("Test Group", "Testing", ExampleActivity.dungeon, 2, 5)"#,
+    )
+    .expect("AddPremadeListing");
     env.exec(r#"A_Admin.StartLootRoll(1, 30, "Sword", "tex", 4, 600)"#)
         .expect("StartLootRoll");
 

@@ -14,13 +14,6 @@ fn original_lfg_result_tooltip_uses_supplied_scores() {
     {
         let shared = env.state();
         let mut state = shared.borrow_mut();
-        let activity = state.world.premade_listings[0].activity_id;
-        state
-            .lfg_activities
-            .iter_mut()
-            .find(|row| row.activity_id == activity)
-            .unwrap()
-            .group_id = 295;
         let listing = &mut state.world.premade_listings[0];
         listing.metadata.overall_dungeon_score = Some(2750.0);
         listing.metadata.dungeon_scores = vec![DungeonScore {

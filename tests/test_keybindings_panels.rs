@@ -670,6 +670,7 @@ fn premade_group_categories_can_start_search() {
 fn premade_group_result_update_refreshes_selected_listing() {
     test_timeout! {
         let env = setup_env();
+        crate::common::example_activities::name_example_activities(&env);
         env.exec(r#"
             assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
             LFGListPVEStub_OnShow(LFGListPVEStub)
@@ -710,7 +711,7 @@ fn premade_group_result_update_refreshes_selected_listing() {
             assert(C_LFGList.HasSearchResultInfo(1), 'delisted result must remain in the set')
             assert(panel.selectedResult == nil, 'original OnEvent must clear a delisted selection')
             assert(events == 2, 'delisting update event was not delivered')
-            A_Admin.AddPremadeListing('New group', 'new', 1195, 2, 5)
+            A_Admin.AddPremadeListing('New group', 'new', ExampleActivity.dungeon, 2, 5)
             assert(select(1, C_LFGList.GetSearchResults()) == count)
             assert(events == 2, 'a new catalog listing must not emit a result update')
         "#).expect("Premade result updates should reach the original search panel handler");
@@ -725,6 +726,7 @@ fn premade_group_result_update_refreshes_selected_listing() {
 fn premade_group_search_text_filter_and_clear() {
     test_timeout! {
         let env = setup_env();
+        crate::common::example_activities::name_example_activities(&env);
         env.exec(PREMADE_TEXT_FILTER_LUA).expect("Original GroupFinder search text controls should filter and clear results");
     }
 }
@@ -736,7 +738,7 @@ const PREMADE_TEXT_FILTER_LUA: &str = r#"
             LFGListFrame_SetActivePanel(LFGListFrame, LFGListFrame.CategorySelection)
             local category
             for _, button in ipairs(LFGListFrame.CategorySelection.CategoryButtons) do
-                if button:IsShown() then category = button; break end
+                if button:IsShown() and button.categoryID == 2 then category = button; break end
             end
             assert(category)
             category:GetScript('OnClick')(category)
@@ -745,14 +747,14 @@ const PREMADE_TEXT_FILTER_LUA: &str = r#"
             local panel = LFGListFrame.SearchPanel
             local button = panel.AutoCompleteFrame.Results[1]
             assert(button and button:GetScript('OnClick'))
-            button.activityID = 1195
+            button.activityID = ExampleActivity.dungeon
             button:GetScript('OnClick')(button)
             local count, ids = C_LFGList.GetSearchResults()
-            assert(count == 1 and ids[1] == 1, 'activity 1195 filter')
-            button.activityID = 1188
+            assert(count == 1 and ids[1] == 1, 'first dungeon filter')
+            button.activityID = ExampleActivity.secondDungeon
             button:GetScript('OnClick')(button)
             count, ids = C_LFGList.GetSearchResults()
-            assert(count == 1 and ids[1] == 2, 'activity 1188 filter')
+            assert(count == 1 and ids[1] == 2, 'second dungeon filter')
             C_LFGList.SetSearchToQuestID(987654)
             C_LFGList.Search(2)
             assert(select(1, C_LFGList.GetSearchResults()) == 0, 'quest filter must replace activity filter')

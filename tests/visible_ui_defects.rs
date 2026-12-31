@@ -229,10 +229,10 @@ fn supply_dungeon_reward(env: &WowLuaEnv, reward_id: u32, quantity: i32) {
     let dungeon = sim
         .lfd_dungeons
         .iter()
-        .find(|row| row.dungeon_id == 1203)
+        .find(|row| row.dungeon_id == 2604)
         .unwrap();
     let group = LfgTooltipRewardGroup {
-        dungeon_id: 1203,
+        dungeon_id: 2604,
         dungeon_type_id: dungeon.type_id,
         rewards: vec![LfgTooltipReward {
             reward_id,
@@ -252,7 +252,7 @@ fn dungeon_finder_displays_replaced_reward_items() {
         env.exec("PVEFrame_ToggleFrame()").unwrap();
         for (item, count, name) in [(6948, 2, "Hearthstone"), (2852, 3, "Copper Chain Pants")] {
             supply_dungeon_reward(env, item, count);
-            env.exec("LFDQueueFrame_SetType(1203)").unwrap();
+            env.exec("LFDQueueFrame_SetType(2604)").unwrap();
             let (visible, label, quantity): (bool, String, String) = env.eval(r#"
                 local row = LFDQueueFrameRandomScrollFrameChildFrameItem1
                 return row:IsVisible(), LFDQueueFrameRandomScrollFrameChildFrameItem1Name:GetText(), row.Count:GetText()
@@ -423,7 +423,7 @@ fn retail_statistics_display_supplied_quest_completion_counts() {
 // The Forever GroupFinder TOC explicitly excludes Camelot.
 #[cfg(feature = "client-retail")]
 const DUNGEON_FINDER_BODY: &str = r#"
-    LFDQueueFrame_SetType(1203)
+    LFDQueueFrame_SetType(2604)
     local body = LFDQueueFrameRandomScrollFrameChildFrame
     local row = LFDQueueFrameRandomScrollFrameChildFrameItem1
     return body.rewardsLabel:IsVisible(), body.MoneyReward:IsVisible(), body.MoneyReward.Name:GetText(),
@@ -444,7 +444,7 @@ fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
             env.eval(DUNGEON_FINDER_BODY).unwrap();
         // The original LFGFrame retries only when truncated; both denominations fit here.
         let (amount, money): (i32, String) = env
-            .eval("return select(2, GetLFGDungeonRewards(1203)), GetMoneyString(123400)")
+            .eval("return select(2, GetLFGDungeonRewards(2604)), GetMoneyString(123400)")
             .unwrap();
         assert_eq!(amount, 123400);
         assert_eq!(populated, (true, true, money, true, "975".into(), true));
@@ -458,11 +458,11 @@ fn supply_dungeon_reward_summary(env: &WowLuaEnv) {
     let dungeon_type_id = sim
         .lfd_dungeons
         .iter()
-        .find(|row| row.dungeon_id == 1203)
+        .find(|row| row.dungeon_id == 2604)
         .unwrap()
         .type_id;
     sim.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
-        dungeon_id: 1203,
+        dungeon_id: 2604,
         dungeon_type_id,
         money_amount: 123400,
         experience_gained: 975,
@@ -637,7 +637,7 @@ fn dungeon_finder_selects_level_appropriate_random_dungeon_names() {
         env.exec("PVEFrame_ToggleFrame()").unwrap();
         for (level, id, name) in [
             (70, 2516, "Random Dungeon (The War Within)"),
-            (90, 2748, "Random Heroic (Midnight: Season 1)"),
+            (90, 3226, "Random Heroic (Midnight: Season 2)"),
         ] {
             env.exec(&format!("A_Admin.SetPlayerLevel({level}); LFDQueueFrame_SetType(GetRandomDungeonBestChoice())")).unwrap();
             let (actual_id, title): (i32, String) = env

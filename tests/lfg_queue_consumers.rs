@@ -13,11 +13,7 @@ fn raid_finder_button_queues_selected_wing(env: &WowLuaEnv) {
 const RAID_FINDER_QUEUE_CASE: &str = r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'))
         A_Admin.SetManualClock(100)
-        -- Prefork uses default catalog seeds, not the CLI's shipped scenario.
-        A_Admin.SetPlayerLevel(80)
-        local id1,name1=GetRFDungeonInfo(1)
-        local id2,name2=GetRFDungeonInfo(2)
-        assert(id1==416 and name1=="Mogu'shan Vaults" and id2==417 and name2=="Heart of Fear", 'default Raid Finder fixture missing')
+        A_Admin.SetPlayerLevel(90)
         local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
         if pop then pop:GetButton2():Click() end
         PVEFrame_ToggleFrame('GroupFinderFrame', RaidFinderFrame)
@@ -38,7 +34,7 @@ const RAID_FINDER_QUEUE_CASE: &str = r#"
             end
             error('missing wing menu row: '..name)
         end
-        for _, wing in ipairs({{416, "Mogu'shan Vaults"}, {417, 'Heart of Fear'}}) do
+        for _, wing in ipairs({{3373, "The Unbinding of Kith'ix"}, {3316, 'The Soulcoilers'}}) do
             selectWing(wing[2])
             assert(RaidFinderQueueFrame.raid == wing[1])
             local button = RaidFinderFrameFindRaidButton

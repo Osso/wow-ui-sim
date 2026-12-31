@@ -2,14 +2,16 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    let fixture = if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
-        "ExpectedActivity=799; ExpectedListing='Deadmines chill run'; ExpectedRaidCategory=114"
-    } else if cfg!(feature = "client-mists") {
-        "ExpectedActivity=163; ExpectedListing='Jade Serpent chill run'; ExpectedRaidCategory=114"
-    } else {
-        "ExpectedActivity=1195; ExpectedListing='+15 Mists chill run'; ExpectedRaidCategory=3"
-    };
-    env.exec(fixture).unwrap();
+    crate::common::example_activities::name_example_activities(&env);
+    env.exec(
+        r#"
+        ExpectedActivity = ExampleActivity.dungeon
+        ExpectedRaidCategory = C_LFGList.GetActivityInfoTable(ExampleActivity.raid).categoryID
+    "#,
+    )
+    .unwrap();
+    let listing = env.state().borrow().world.premade_listings[0].name.clone();
+    env.exec(&format!("ExpectedListing = '{listing}'")).unwrap();
     env
 }
 

@@ -16,11 +16,13 @@ const SETUP: &str = r#"
 prefork_full_ui_case! {
 fn lfg_listing_editor_opens_two_categories(env: &WowLuaEnv) {
     use wow_ui_sim::lua_api::state::OwnedKeystone;
+    crate::common::example_activities::name_example_activities(env);
+    let raid = crate::common::example_activities::example_activity(env, "raid");
     let state = env.state();
     let mut sim = state.borrow_mut();
-    sim.lfg_activities.iter_mut().find(|row| row.activity_id == 1190).unwrap().challenge_map_id = Some(9001);
-    sim.lfg_activities.iter_mut().find(|row| row.activity_id == 1295).unwrap().is_current_area = true;
-    sim.mythic_plus.owned_keystone = Some(OwnedKeystone { level: 7, challenge_map_id: 9001 });
+    sim.lfg_activities.iter_mut().find(|row| row.activity_id == raid).unwrap().is_current_area = true;
+    // Ruby Life Pools.
+    sim.mythic_plus.owned_keystone = Some(OwnedKeystone { level: 7, challenge_map_id: 399 });
     drop(sim);
     route(env, LFG_LISTING_EDITOR_OPENS_TWO_CATEGORIES);
 }
@@ -40,7 +42,7 @@ const LFG_LISTING_EDITOR_OPENS_TWO_CATEGORIES: &str = r#"
         assert(e.selectedCategory==category and e.selectedActivity)
         assert(C_LFGList.GetActivityInfoTable(e.selectedActivity).categoryID==category)
         assert(e.Label:GetText()==C_LFGList.GetLfgCategoryInfo(category).name)
-        assert(e.selectedActivity==(category==2 and 1190 or 1295))
+        assert(e.selectedActivity==(category==2 and ExampleActivity.dungeon or ExampleActivity.raid))
     end
 "#;
 

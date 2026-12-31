@@ -1,0 +1,13 @@
+ID,Name_lang,Description_lang,OrderIndex,Flags,Field_12_0_5_66330_004
+1,Questing,"Search quest names...",0,84,0
+2,Dungeons,"Search key numbers, dungeons...",2,288,0
+3,Raids,"Search raids, bosses, difficulties...",4,289,0
+4,Arenas,,0,288,0
+5,Scenarios,,3,256,0
+6,Custom,,10,66,0
+7,"Arena Skirmishes",,1,64,0
+8,Battlegrounds,,2,66,0
+9,"Rated Battlegrounds",,3,290,0
+111,"Island Expeditions",,1,320,5703
+113,Torghast,"Search layers, wings...",1,384,5703
+121,Delves,"Search delves, tiers...",1,384,0
