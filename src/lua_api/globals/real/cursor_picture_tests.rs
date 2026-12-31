@@ -174,6 +174,21 @@ fn an_item_and_a_macro_show_their_icons() {
 }
 
 #[test]
+fn a_flyout_shows_its_supplied_icon() {
+    let env = WowLuaEnv::new().unwrap();
+    let flyout = crate::lua_api::state::SpellFlyoutInfo {
+        name: "Portals".into(),
+        description: String::new(),
+        is_known: true,
+        texture_id: Some(134414),
+        slots: Vec::new(),
+    };
+    env.state().borrow_mut().spell_flyouts.insert(1, flyout);
+    hold(&env, CursorInfo::Flyout { flyout_id: 1 });
+    assert_eq!(Some(picture(&env).paths.remove(0)), icon_path(134414));
+}
+
+#[test]
 fn money_leaves_only_the_pointer() {
     let env = WowLuaEnv::new().unwrap();
     hold(&env, CursorInfo::Money { copper: 5 });

@@ -208,6 +208,7 @@ fn held_icon(sim: &SimState, cursor: &CursorInfo) -> Option<u32> {
         CursorInfo::Currency { currency_id } => {
             Some(sim.currency_info.get(currency_id)?.icon_file_id)
         }
+        CursorInfo::Flyout { flyout_id } => sim.spell_flyouts.get(flyout_id)?.texture_id,
         CursorInfo::BattlePet { pet_id } => {
             let mut pets = sim.world.pets.iter();
             Some(pets.find(|pet| pet.pet_id == *pet_id)?.icon)
