@@ -184,7 +184,7 @@ fn the_group_finder_offers_the_roles_of_the_class() {
             for class, roles in pairs({ [1] = "true false true", [5] = "false true true", [8] = "false false true" }) do
                 A_Admin.SetPlayerClass(class)
                 local tank, healer, damage = C_LFGList.GetAvailableRoles()
-                local actual = strjoin(" ", tostringall(tank, healer, damage))
+                local actual = strjoin(" ", tostring(tank), tostring(healer), tostring(damage))
                 if actual ~= roles then return class .. ": " .. actual end
             end
             return "ok"
