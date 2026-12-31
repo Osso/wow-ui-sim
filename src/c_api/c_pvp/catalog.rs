@@ -114,7 +114,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     super::rating_observations::register_personal(state, ns)?;
     super::skirmish::register(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetHonorRewardInfo", get_honor_reward_info)?;

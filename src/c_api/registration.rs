@@ -80,8 +80,10 @@ pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResul
     register_profile_spell_tables(state)?;
     #[cfg(feature = "client-wowforever")]
     super::c_swing_timer::register(state)?;
-    #[cfg(feature = "client-wowforever")]
-    super::c_flyout::register(state)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::c_flyout::register_globals(state)?;
+    #[cfg(ptr_forever_api)]
+    super::c_flyout::structured::register(state)?;
     c_spell::register_c_spell_surface(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_spell_deadly_debuff::register(state)?;
@@ -102,8 +104,6 @@ pub(crate) fn register_item_power_tables(state: &mut LuaState) -> LuaResult<()> 
     super::c_loot_journal::register(state)?;
     super::c_tooltip_comparison::register(state)?;
     super::c_garrison_currency::register(state)?;
-    super::c_garrison_follower_xp::register(state)?;
-    super::c_garrison_combat_log_spell::register(state)?;
     super::c_scrapping_machine::register(state)?;
     super::c_perks_categories::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -193,7 +193,7 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     register_retirement_successors(state)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     register_addon_chat_senders(state)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     super::c_talking_head::register(state)?;
     #[cfg(feature = "rest-policy-flags")]
     {
@@ -241,7 +241,7 @@ fn register_interaction_crafting(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     super::c_obliterum::register(state)?;
     super::c_trade_skill_cooldown::register(state)?;
     super::c_trade_skill_crafting_ui::register(state)?;
@@ -375,7 +375,6 @@ pub(crate) fn register_map_prefix_tables(state: &mut LuaState) -> LuaResult<()> 
 }
 
 pub(crate) fn register_map_environment_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_encounter_journal_map::register(state)?;
     super::modified_instance::register(state)?;
     c_fog_of_war::register_fog_of_war_surface(state)?;

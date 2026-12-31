@@ -103,15 +103,12 @@ pub(super) fn register_commentator_chat(state: &mut LuaState) -> LuaResult<()> {
         "SendAddonMessage",
         send_commentator_addon_message,
     )?;
-    if crate::client_profile::ACTIVE_INTERFACE_VERSION >= 120005 {
-        table_set_rust_fn_static(
-            state,
-            table,
-            "SendAddonMessageLogged",
-            send_commentator_addon_message_logged,
-        )?;
-    }
-    Ok(())
+    table_set_rust_fn_static(
+        state,
+        table,
+        "SendAddonMessageLogged",
+        send_commentator_addon_message_logged,
+    )
 }
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

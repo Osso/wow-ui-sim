@@ -6,7 +6,7 @@ The pinned Forever 1.60.1.70707 `Blizzard_APIDocumentationGenerated/FlyoutDocume
 
 - `A_Admin.SetSpellFlyouts(rows)` replaces the catalog and its enumeration order. Supply a dense one-based array. Each row has `flyoutID`, `name`, `description`, `isKnown`, optional unsigned `textureID`, and `slots`, another dense one-based array.
 - Each slot has unsigned `spellID`, `overrideSpellID`, `isKnown`, optional `name`, and optional `specID`. The IDs are scenario inputs; no native catalog IDs or membership are inferred.
-- `GetNumFlyouts()` returns the number of supplied rows. `GetFlyoutID(index)` uses the supplied ordinal and returns no values for an absent ordinal.
+- `GetNumFlyouts()` returns the number of supplied rows. `GetFlyoutID(index)` uses the supplied ordinal and returns no values for an absent ordinal. The older globals of the same names are the same functions (INFERRED; the captures of all clients list them). They and the host input exist on every client except Wrath; `C_Flyout` exists on PTR and Forever, whose documentation has it.
 - `GetFlyoutInfo(id)` returns a new table with `name`, `description`, `numSlots` and `isKnown`. `GetFlyoutSlotInfo(id,index)` returns a new table with the supplied slot fields, omitting absent optional fields. Unknown rows return no values.
 - `FlyoutHasSpell(id,spellID)` checks supplied slot `spellID` membership. Unknown flyouts return no values. The catalog starts empty. Supply `{}` to clear it.
 - INFERRED: `GetFlyoutTexture(id)` returns the supplied `textureID` for the matching row, or no values when the row or texture is absent. Replacing the catalog clears omitted artwork.

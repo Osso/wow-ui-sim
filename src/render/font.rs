@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use cosmic_text::fontdb;
+use cosmic_text::skrifa::{MetadataProvider, raw::FontRef};
 
 use crate::render::indented_wrap::{Wrap, drawn_line_count, placed_runs, shape_tail, wrap_limit};
 use crate::render::inline_layout::{InlineBlock, InlineLayoutSpec, InlineTextRun, lay_out_block};
@@ -198,10 +199,10 @@ impl std::fmt::Debug for WowFontSystem {
 }
 
 #[cfg(feature = "casc")]
+use crate::asset_resolver_config::{CascSource, casc_source};
+#[cfg(feature = "casc")]
 use std::sync::OnceLock;
 
-#[cfg(feature = "casc")]
-static FONT_CASC_INITIALIZED: OnceLock<bool> = OnceLock::new();
 #[cfg(feature = "casc")]
 static FONT_CASC_RESOLUTION_CACHE: OnceLock<
     Option<asset_resolver::casc_cache::CascResolutionCache>,
@@ -216,24 +217,16 @@ struct CascFontReader {
 }
 
 #[cfg(feature = "casc")]
-fn casc_enabled() -> bool {
-    *FONT_CASC_INITIALIZED.get_or_init(|| {
-        // Opt-out: WOW_SIM_CASC=0 disables. Anything else (or unset) enables.
-        if std::env::var("WOW_SIM_CASC").ok().as_deref() == Some("0") {
-            return false;
-        }
-        // Require a discoverable WoW install, otherwise no point trying.
-        asset_resolver::wow_install_path().is_some()
-    })
-}
-
-#[cfg(feature = "casc")]
 fn try_casc_font_bytes(font_file: &WowFontFile) -> Option<Vec<u8>> {
-    if !casc_enabled() {
+    let source = casc_source();
+    if source == CascSource::Disabled {
         return None;
     }
     if let Some(bytes) = read_cached_font_bytes(font_file.filename) {
         return Some(bytes);
+    }
+    if source == CascSource::ExtractCache {
+        return None;
     }
     if let Some(encoding_key_hex) = font_file.encoding_key_hex {
         if let Some(bytes) = try_casc_font_bytes_by_encoding_key(encoding_key_hex) {
@@ -898,8 +891,8 @@ fn timed_font_phase<T>(label: &str, action: impl FnOnce() -> T) -> T {
 
 /// Register one family for every WoW font path. `pinned` (from
 /// WOW_SIM_FALLBACK_FONT) names a font file to use, so text measures and
-/// renders the same on every machine; otherwise the first system face is
-/// used, which differs between operating systems.
+/// renders the same on every machine; otherwise the first system face with
+/// the basic Latin letters is used, which differs between operating systems.
 fn load_system_font_fallback(
     db: &mut fontdb::Database,
     font_map: &mut HashMap<String, FontEntry>,
@@ -909,8 +902,10 @@ fn load_system_font_fallback(
     if pinned.is_none() {
         db.load_system_fonts();
     }
-    let Some(family_name) = pinned.clone().or_else(|| first_system_family_name(db)) else {
-        tracing::warn!("No CASC or system fonts available for text shaping");
+    let Some(family_name) = pinned.clone().or_else(|| first_latin_family_name(db)) else {
+        tracing::warn!(
+            "No CASC font and no system font with Latin letters available for text shaping"
+        );
         return;
     };
 
@@ -938,11 +933,25 @@ fn load_pinned_fallback_font(db: &mut fontdb::Database, path: &Path) -> Option<S
     Some(family)
 }
 
-fn first_system_family_name(db: &fontdb::Database) -> Option<String> {
+/// The family of the first face that can draw text in WoW's letters. A symbol font cannot:
+/// other fonts would then draw the letters, without the letter steps of the client.
+fn first_latin_family_name(db: &fontdb::Database) -> Option<String> {
     db.faces()
-        .next()
+        .find(|face| has_latin_letters(db, face.id))
         .and_then(|face| face.families.first())
         .map(|family| family.0.clone())
+}
+
+fn has_latin_letters(db: &fontdb::Database, face: fontdb::ID) -> bool {
+    db.with_face_data(face, |data, index| {
+        FontRef::from_index(data, index).is_ok_and(|font| {
+            let letters = font.charmap();
+            ('A'..='Z')
+                .chain('a'..='z')
+                .all(|letter| letters.map(letter).is_some())
+        })
+    })
+    .unwrap_or(false)
 }
 
 fn register_font_aliases(
@@ -1272,6 +1281,21 @@ mod tests {
                 fontdb::Source::Binary(data) if data.as_ref().as_ref() == pinned_data.as_slice())),
             "only the pinned font is loaded, no system font"
         );
+    }
+
+    #[test]
+    fn the_first_font_with_latin_letters_stands_in_for_the_wow_fonts() {
+        // This font has the letters A and V only.
+        let few_letters = include_bytes!("../../tests/fixtures/overhang_font/kern.ttf");
+        let latin = include_bytes!("../../tests/fixtures/overhang_font/ascii.ttf");
+        let mut db = fontdb::Database::new();
+        db.load_font_data(few_letters.to_vec());
+        assert_eq!(first_latin_family_name(&db), None);
+
+        db.load_font_data(latin.to_vec());
+        db.load_font_data(few_letters.to_vec());
+
+        assert_eq!(first_latin_family_name(&db).as_deref(), Some("Test Ascii"));
     }
 
     #[test]

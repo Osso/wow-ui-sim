@@ -18,7 +18,7 @@
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-#[cfg(feature = "client-mists")]
+#[cfg(any(feature = "client-mists", modern_retail_api))]
 use crate::lua_api::state::RatedQueue;
 use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, SimState};
 use crate::lua_bridge::stack_val;
@@ -109,7 +109,7 @@ pub(crate) fn queue_battlefield(state: &mut LuaState, name: String) -> LuaResult
 }
 
 /// Places the group in the queue for a rated match.
-#[cfg(feature = "client-mists")]
+#[cfg(any(feature = "client-mists", modern_retail_api))]
 pub(crate) fn queue_rated(state: &mut LuaState, name: &str, rated: RatedQueue) -> LuaResult<()> {
     let queue = BattlefieldQueue {
         index: LOWEST_FREE_SLOT,
@@ -209,9 +209,9 @@ fn request_battlefield_positions(_state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     LuaApiMut::register_function(lua, "JoinSkirmish", crate::c_api::c_pvp::skirmish::join)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     LuaApiMut::register_function(lua, "SurrenderArena", crate::c_api::c_pvp::surrender_arena)?;
     LuaApiMut::register_function(lua, "AcceptBattlefieldPort", accept_battlefield_port)?;
     LuaApiMut::register_function(lua, "LeaveBattlefield", leave_battlefield)?;

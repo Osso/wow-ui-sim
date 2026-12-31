@@ -901,7 +901,12 @@ pub struct BattlefieldQueue {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RatedQueue {
     Battleground,
-    Arena { team_size: i32 },
+    Arena {
+        team_size: i32,
+    },
+    /// Six players queue alone.
+    #[cfg(modern_retail_api)]
+    SoloShuffle,
 }
 
 impl RatedQueue {
@@ -910,6 +915,8 @@ impl RatedQueue {
         match self {
             Self::Battleground => 0,
             Self::Arena { team_size } => team_size,
+            #[cfg(modern_retail_api)]
+            Self::SoloShuffle => 3,
         }
     }
 }
@@ -1066,6 +1073,8 @@ pub struct Keybindings {
     character: Option<SavedSet>,
     /// Override bindings, oldest first; each owner has at most one per key.
     pub overrides: Vec<OverrideBinding>,
+    /// `SetMouselookOverrideBinding`: the command of a key while mouse look is active.
+    pub mouselook_overrides: std::collections::BTreeMap<String, String>,
 }
 
 impl Keybindings {

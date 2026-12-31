@@ -468,7 +468,7 @@ pub(crate) fn book_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u3
     if !ACTIVE.separates_known_and_book_spells() {
         return is_held;
     }
-    let base = crate::c_api::c_spell_book::overridden_spell(sim, spell_id);
+    let base = crate::c_api::spell_overrides::overridden_spell(sim, spell_id);
     if !player_knows_spell(sim, spell_id) || base.is_some_and(|base| player_knows_spell(sim, base))
     {
         return false;

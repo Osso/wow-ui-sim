@@ -267,14 +267,16 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     #[cfg(not(feature = "client-wrath"))]
     super::real::file_ids::register_all(lua)?;
     super::real::game_clock::register_all(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::war_games::register(lua)?;
+    #[cfg(modern_retail_api)]
     super::real::script_bucket_limits::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::world_presence::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::quest_objective_info::register_all(lua)?;
     super::real::bnet_blocked_list::register_all(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     super::real::bnet_friend_index::register_all(lua)?;
     super::real::template_queries::register_all(lua)?;
     LuaApiMut::register_function(
@@ -309,7 +311,6 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
         any(feature = "profile-retail", feature = "client-ptr")
     ))]
     super::real::unit_spell_target_name::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::unit_speed::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::unit_stagger::register_all(lua)?;
@@ -371,7 +372,7 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     register_lfd_deserter(lua)?;
     #[cfg(feature = "interaction-dialogs")]
     super::real::interaction_dialogs::register_all(lua)?;
-    #[cfg(feature = "quest-giver-requests")]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::quest_giver_requests::register_all(lua)?;
     super::real::player_requests::register_all(lua)?;
     super::real::merchant_purchases::register_all(lua)?;
@@ -390,6 +391,7 @@ fn register_lfd_deserter(lua: &mut rilua::Lua) -> crate::Result<()> {
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::Mists
             | crate::client_profile::ClientProfile::Wrath
+            | crate::client_profile::ClientProfile::WowForever
     ) {
         super::real::lfd_deserter::register(lua)?;
     }
@@ -488,7 +490,7 @@ fn register_action_and_item_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::combat_verbs::register_all(lua)?;
     super::inventory_verbs::register_all(lua)?;
     super::real::item_dialogs::register(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    #[cfg(not(feature = "client-wrath"))]
     rilua::LuaApiMut::register_function(
         lua,
         "FlyoutHasSpell",
@@ -574,11 +576,23 @@ fn register_action_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::legacy_tutorials::register_all(lua)?;
-    if crate::client_profile::ACTIVE.is_classic() {
+    #[cfg(any(feature = "client-wrath", modern_retail_api))]
+    super::real::gaming_mouse::register_all(lua)?;
+    #[cfg(modern_retail_api)]
+    super::real::loot_and_quest_notices::register_all(lua)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         super::real::legacy_guild_roster::register_all(lua)?;
         super::real::group_loot::register_all(lua)?;
         super::real::wand_equipped::register_all(lua)?;
     }
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::name_declension::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::survey_cases::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::exception_report::register_all(lua)?;
+    #[cfg(modern_retail_api)]
+    crate::c_api::legacy_talent_tiers::register(lua)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Era

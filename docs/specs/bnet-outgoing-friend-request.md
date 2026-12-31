@@ -18,6 +18,7 @@ Retail `Blizzard_AddFriend/AddFriendTemplates.lua:204–216` calls `BNSendFriend
 
 ## Tests asserting this spec
 
+- `tests/forever_social_requests.rs`: Forever, which has the same function.
 - `tests/retail_visible_ui_13.rs`: original Add Friend dialog with two recipient tags.
 
 ## Known gaps (current cycle)

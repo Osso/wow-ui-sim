@@ -76,10 +76,10 @@ const DRIVER_TERM_GRACE_MS_ENV: &str = "PREFORK_CONFORMANCE_TERM_GRACE_MS";
 const DRIVER_SETUP_MARKER_ENV: &str = "PREFORK_CONFORMANCE_SETUP_MARKER";
 const DRIVER_SETUP_FAILURE_ENV: &str = "PREFORK_CONFORMANCE_SETUP_FAILURE";
 const CLEANUP_REPORT_ENV: &str = "PREFORK_CONFORMANCE_CLEANUP_REPORT";
+const RESOURCE_PIDS_ENV: &str = "PREFORK_CONFORMANCE_RESOURCE_PIDS";
 const BYTECODE_DRIVER_ENV: &str = "PREFORK_CONFORMANCE_BYTECODE_DRIVER";
 const BYTECODE_PARENT_BYPASS_DRIVER_ENV: &str = "PREFORK_CONFORMANCE_BYTECODE_PARENT_BYPASS_DRIVER";
 const WORKER_HOLD: Duration = Duration::from_millis(40);
-const RESOURCE_SHORT_HOLD: Duration = Duration::from_secs(1);
 const RESOURCE_LONG_HOLD: Duration = Duration::from_secs(30);
 const RESOURCE_CHILD_WAIT: Duration = Duration::from_secs(2);
 const PROCESS_DEATH_WAIT: Duration = Duration::from_secs(2);
@@ -115,8 +115,6 @@ struct CachePathSnapshot {
 static BYTECODE_CHILD_SETUP_RAN: AtomicBool = AtomicBool::new(false);
 
 const CONFORMANCE_CASES: &[Case<ConformanceState>] = &[
-    Case::new("conformance::proc_stat_parser", proc_stat_parser),
-    Case::new("conformance::proc_stat_read_errors", proc_stat_read_errors),
     Case::new("conformance::filtering_and_listing", filtering_and_listing),
     #[cfg(feature = "client-retail")]
     Case::new(
@@ -580,6 +578,9 @@ fn run_fixture_driver() -> ExitCode {
         return run_bytecode_driver();
     }
 
+    if env::var_os(RESOURCE_PIDS_ENV).is_some() {
+        lower_own_nofile_limit_on_signal();
+    }
     let thread_guard = start_optional_guard_thread();
     let config = Config {
         timeout: duration_from_env(DRIVER_TIMEOUT_MS_ENV, 2_000),
@@ -796,6 +797,27 @@ fn snapshot_cache_directory(root: &Path, directory: &Path, snapshots: &mut Vec<C
 fn enable_read_only_bytecode_cache_in_child() {
     BYTECODE_CHILD_SETUP_RAN.store(true, Ordering::SeqCst);
     enter_bytecode_cache_read_only_mode();
+}
+
+/// The runner has no hook between two forks, so its child tells the driver when both children run.
+fn lower_own_nofile_limit_on_signal() {
+    let handler = lower_own_nofile_limit as extern "C" fn(libc::c_int);
+    let previous = unsafe { libc::signal(libc::SIGUSR1, handler as libc::sighandler_t) };
+    assert_ne!(previous, libc::SIG_ERR, "install the limit handler");
+}
+
+/// Signal handler: only system calls. A failure shows as an absent `pipe2` error.
+extern "C" fn lower_own_nofile_limit(_signal: libc::c_int) {
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    unsafe {
+        if libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) == 0 {
+            limit.rlim_cur = 0;
+            libc::setrlimit(libc::RLIMIT_NOFILE, &limit);
+        }
+    }
 }
 
 fn prepare_cleanup_report() -> Option<(File, Vec<i32>)> {
@@ -1264,7 +1286,7 @@ fn generated_registry_lists_post_start_explicit_batch(state: &ConformanceState) 
 
 #[cfg(feature = "client-retail")]
 const HOUSING_MODULE_COUNTS: &[(&str, usize)] = &[
-    ("blizzard_housing_bulletin_board_loads::", 15),
+    ("blizzard_housing_bulletin_board_loads::", 16),
     ("blizzard_housing_create_neighborhood_loads::", 18),
     ("blizzard_housing_dashboard_loads::", 29),
     ("blizzard_housing_house_finder_loads::", 20),
@@ -1307,7 +1329,7 @@ fn generated_registry_lists_post_start_housing_batch(state: &ConformanceState) {
         );
         total += actual_count;
     }
-    assert_eq!(total, 216);
+    assert_eq!(total, 217);
 }
 
 #[cfg(feature = "client-retail")]
@@ -1503,21 +1525,20 @@ fn cleans_up_after_resource_failure(state: &ConformanceState) {
     let stdout_path = temp.path().join("stdout.txt");
     let stderr_path = temp.path().join("stderr.txt");
     let cleanup_path = temp.path().join("cleanup.txt");
+    let pids_path = temp.path().join("pids.txt");
 
-    let mut command = driver_command(state);
-    command
+    let status = driver_command(state)
         .args(["resource::", "--test-threads=2", "--nocapture"])
         .env(CLEANUP_REPORT_ENV, &cleanup_path)
+        .env(RESOURCE_PIDS_ENV, &pids_path)
         .stdout(Stdio::from(
             File::create(&stdout_path).expect("create resource-failure stdout"),
         ))
         .stderr(Stdio::from(
             File::create(&stderr_path).expect("create resource-failure stderr"),
-        ));
-    let mut driver = command.spawn().expect("spawn resource-failure driver");
-    let child_pids = wait_for_direct_children(driver.id() as libc::pid_t, 2);
-    lower_nofile_limit(driver.id() as libc::pid_t);
-    let status = driver.wait().expect("wait for resource-failure driver");
+        ))
+        .status()
+        .expect("run resource-failure driver");
     let output = Output {
         status,
         stdout: std::fs::read(&stdout_path).expect("read resource-failure stdout"),
@@ -1531,6 +1552,8 @@ fn cleans_up_after_resource_failure(state: &ConformanceState) {
     assert_failure(&output);
     assert!(stderr(&output).contains("pipe2 failed"));
     assert_eq!(before.strip_prefix("before="), after.strip_prefix("after="));
+    let child_pids = read_resource_pids(&pids_path);
+    assert_eq!(child_pids.len(), 2, "the third child must not start");
     assert_processes_disappear(&child_pids);
 }
 
@@ -1573,121 +1596,12 @@ fn parent_bypass_bytecode_cache(state: &ConformanceState) {
     assert_success(&bypass_output);
 }
 
-fn wait_for_direct_children(parent_pid: libc::pid_t, expected: usize) -> Vec<libc::pid_t> {
-    let children_path = format!("/proc/{parent_pid}/task/{parent_pid}/children");
-    let deadline = Instant::now() + RESOURCE_CHILD_WAIT;
-    while Instant::now() < deadline {
-        let children = match std::fs::read_to_string(&children_path) {
-            Ok(contents) => contents
-                .split_whitespace()
-                .map(|value| value.parse().expect("parse driver child pid"))
-                .collect::<Vec<_>>(),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                proc_stat_children(parent_pid)
-            }
-            Err(error) => panic!("read driver children: {error}"),
-        };
-        if children.len() >= expected {
-            return children;
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    panic!("driver did not start {expected} children before resource failure");
-}
-
-fn disappeared(error: &std::io::Error) -> bool {
-    matches!(error.raw_os_error(), Some(libc::ENOENT | libc::ESRCH))
-}
-
-fn parse_stat_ppid(stat: &str) -> Result<libc::pid_t, String> {
-    let (_, fields) = stat
-        .rsplit_once(')')
-        .ok_or("missing comm closing parenthesis")?;
-    // PPID is field 4 overall, second token after comm (which may contain ')').
-    fields
-        .split_whitespace()
-        .nth(1)
-        .ok_or("missing PPID")?
-        .parse()
-        .map_err(|error| format!("invalid PPID: {error}"))
-}
-
-fn read_stat_ppid(path: &Path) -> Result<Option<libc::pid_t>, String> {
-    match std::fs::read_to_string(path) {
-        Ok(stat) => parse_stat_ppid(&stat)
-            .map(Some)
-            .map_err(|error| format!("{}: {error}", path.display())),
-        Err(error) if disappeared(&error) => Ok(None),
-        Err(error) => Err(format!("{}: {error}", path.display())),
-    }
-}
-
-fn proc_stat_children(parent_pid: libc::pid_t) -> Vec<libc::pid_t> {
-    let mut children = Vec::new();
-    for entry in std::fs::read_dir("/proc").expect("enumerate /proc") {
-        let entry = match entry {
-            Ok(entry) => entry,
-            Err(error) if disappeared(&error) => continue,
-            Err(error) => panic!("read /proc directory entry: {error}"),
-        };
-        let name = entry.file_name();
-        let Some(name) = name
-            .to_str()
-            .filter(|name| name.bytes().all(|b| b.is_ascii_digit()))
-        else {
-            continue;
-        };
-        let pid = name
-            .parse::<libc::pid_t>()
-            .unwrap_or_else(|error| panic!("{}: invalid PID: {error}", entry.path().display()));
-        let ppid =
-            read_stat_ppid(&entry.path().join("stat")).unwrap_or_else(|error| panic!("{error}"));
-        if ppid == Some(parent_pid) {
-            children.push(pid);
-        }
-    }
-    children
-}
-
-fn proc_stat_parser(_state: &ConformanceState) {
-    assert_eq!(
-        parse_stat_ppid("123 (worker ) with spaces)) S 42 1 2").unwrap(),
-        42
-    );
-    assert!(parse_stat_ppid("123 no delimiter").is_err());
-    assert!(parse_stat_ppid("123 (worker) S bogus").is_err());
-}
-
-fn proc_stat_read_errors(_state: &ConformanceState) {
-    let dir = TempDir::new().expect("create stat test directory");
-    let missing = dir.path().join("gone/stat");
-    assert_eq!(read_stat_ppid(&missing).unwrap(), None);
-    assert!(disappeared(&std::io::Error::from_raw_os_error(libc::ESRCH)));
-    let unexpected = read_stat_ppid(dir.path()).expect_err("directory read must fail");
-    assert!(unexpected.contains(&dir.path().display().to_string()));
-    assert!(unexpected.contains("directory"), "{unexpected}");
-    let malformed = dir.path().join("stat");
-    std::fs::write(&malformed, "123 (worker) S invalid").unwrap();
-    let error = read_stat_ppid(&malformed).unwrap_err();
-    assert!(error.contains(&malformed.display().to_string()) && error.contains("invalid PPID"));
-}
-
-fn lower_nofile_limit(pid: libc::pid_t) {
-    let mut current = libc::rlimit {
-        rlim_cur: 0,
-        rlim_max: 0,
-    };
-    let read_result =
-        unsafe { libc::prlimit(pid, libc::RLIMIT_NOFILE, std::ptr::null(), &mut current) };
-    assert_eq!(read_result, 0, "read driver RLIMIT_NOFILE");
-
-    let limited = libc::rlimit {
-        rlim_cur: 0,
-        rlim_max: current.rlim_max,
-    };
-    let write_result =
-        unsafe { libc::prlimit(pid, libc::RLIMIT_NOFILE, &limited, std::ptr::null_mut()) };
-    assert_eq!(write_result, 0, "lower driver RLIMIT_NOFILE");
+fn read_resource_pids(path: &Path) -> Vec<libc::pid_t> {
+    std::fs::read_to_string(path)
+        .expect("read resource child pids")
+        .lines()
+        .map(|line| line.parse().expect("parse resource child pid"))
+        .collect()
 }
 
 fn assert_processes_disappear(pids: &[libc::pid_t]) {
@@ -1880,11 +1794,33 @@ fn fixture_worker(_: &FixtureState) {
 }
 
 fn fixture_resource_hold(_: &FixtureState) {
+    record_resource_pid();
     std::thread::sleep(RESOURCE_LONG_HOLD);
 }
 
+/// Lowers the limit of the driver when both children run, then ends, so that the driver starts the
+/// third child.
 fn fixture_resource_release(_: &FixtureState) {
-    std::thread::sleep(RESOURCE_SHORT_HOLD);
+    let path = record_resource_pid();
+    let deadline = Instant::now() + RESOURCE_CHILD_WAIT;
+    while read_resource_pids(&path).len() < 2 {
+        assert!(Instant::now() < deadline, "the first child does not run");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let sent = unsafe { libc::kill(libc::getppid(), libc::SIGUSR1) };
+    assert_eq!(sent, 0, "signal the driver");
+}
+
+fn record_resource_pid() -> PathBuf {
+    let path = PathBuf::from(env::var_os(RESOURCE_PIDS_ENV).expect("resource pid file"));
+    let mut file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .expect("open resource pid file");
+    file.write_all(format!("{}\n", std::process::id()).as_bytes())
+        .expect("write resource pid");
+    path
 }
 
 fn update_worker_counts(path: &Path, delta: isize) {

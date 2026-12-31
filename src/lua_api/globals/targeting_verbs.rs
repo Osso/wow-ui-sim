@@ -604,6 +604,18 @@ fn cycle_candidate<'a>(
     }
 }
 
+/// `TargetNearest([reverse])` takes enemies and friends alike (answer 548). Without supplied
+/// positions the enemies come first, then the party; INFERRED order.
+fn target_nearest(state: &mut LuaState) -> LuaResult<u32> {
+    select_nearest(state, NearestCategory::Any, |sim, reverse| {
+        let mut candidates = sim.enemy_pool.clone();
+        if sim.party_group_active {
+            candidates.extend(eligible_party_candidates(sim));
+        }
+        cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
+    })
+}
+
 pub fn target_nearest_enemy(state: &mut LuaState) -> LuaResult<u32> {
     select_nearest(state, NearestCategory::Enemy, |sim, reverse| {
         cycle_candidate(&sim.enemy_pool, sim.current_target.as_ref(), reverse).cloned()
@@ -844,6 +856,7 @@ fn register_target_history(
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     table_set_rust_fn_static(state, globals, "TargetLastTarget", target_last_target)?;
+    table_set_rust_fn_static(state, globals, "TargetNearest", target_nearest)?;
     table_set_rust_fn_static(state, globals, "TargetNearestEnemy", target_nearest_enemy)?;
     table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;
     table_set_rust_fn_static(state, globals, "TargetLastEnemy", target_last_enemy)?;

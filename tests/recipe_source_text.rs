@@ -1,4 +1,4 @@
-#![cfg(not(feature = "client-wrath"))]
+#![cfg(modern_retail_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

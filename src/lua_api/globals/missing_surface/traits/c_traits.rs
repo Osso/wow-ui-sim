@@ -747,7 +747,7 @@ pub(crate) fn change_trait_nodes(
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn c_traits_reset_tree_by_currency(state: &mut LuaState) -> LuaResult<u32> {
     let config = i32::from_stack(state, 1)?;
     let tree = u32::from_stack(state, 2)?;

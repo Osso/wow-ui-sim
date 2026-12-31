@@ -44,6 +44,8 @@ fn seed_two_full_summary_pages(env: &WowLuaEnv) {
     let mut sim = state.borrow_mut();
     sim.archaeology.races = (1..=SEEDED_RACE_COUNT)
         .map(|index| ArchaeologyRace {
+            branch_id: 1,
+            currency_max: 200,
             name: format!("Race {index:02}"),
             texture: 460983,
             race_item_id: 63127,

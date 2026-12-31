@@ -1,7 +1,6 @@
 //! Supplied ranges of spells, and the range check of an action slot that reads them.
 //! See `docs/specs/action-range-check.md`.
 use crate::c_api::action_macros::{MacroTarget, resolve_slot_macro, target_without_macro};
-use crate::c_api::action_usability::replacement;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::{SpellTargetType, spell_can_have, spell_target_type};
@@ -39,7 +38,7 @@ pub(crate) fn action_range(
     checked_range(state, spell, unit.or(macro_unit.as_deref()))
 }
 
-/// The range check of a spell: of its current replacement, for the unit or without one for that of
+/// The range check of a spell that is replaced already, for the unit or without one for that of
 /// [`default_unit`]. The action query and both range events read it. The supplied value decides the
 /// distance only: a unit that the spell cannot have has no check (answer 328, A2).
 pub(crate) fn checked_range(
@@ -47,7 +46,6 @@ pub(crate) fn checked_range(
     spell: u32,
     unit: Option<&str>,
 ) -> LuaResult<Option<bool>> {
-    let spell = replacement(&*borrow_state(state)?, spell);
     // Most spells have no supplied range; then nothing else is read in the tick.
     if !borrow_state(state)?
         .action_spell_ranges
@@ -66,7 +64,10 @@ pub(crate) fn checked_range(
 
 /// The spell of the action and the unit that its macro names. An equipment set, a battle pet, a
 /// flyout and an empty slot have no spell.
-fn action_spell(state: &mut LuaState, slot: u32) -> LuaResult<(Option<u32>, Option<String>)> {
+pub(crate) fn action_spell(
+    state: &mut LuaState,
+    slot: u32,
+) -> LuaResult<(Option<u32>, Option<String>)> {
     if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
         let spell = resolved.target().and_then(MacroTarget::spell);
         return Ok((spell, resolved.into_unit()));

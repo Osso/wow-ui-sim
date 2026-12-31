@@ -23,7 +23,10 @@ pub(super) const LEGACY_READS: &[(&str, super::SurfaceFn)] = &[
         "GetQuestGreenRange",
         super::legacy_globals::get_quest_green_range,
     ),
-    ("GetDailyQuestsCompleted", get_daily_quests_completed),
+    (
+        "GetDailyQuestsCompleted",
+        super::reward_factions::get_daily_quests_completed,
+    ),
     ("GetMaxDailyQuests", get_max_daily_quests),
     ("GetNumQuestLogRewards", get_num_quest_log_rewards),
     ("GetQuestLogRewardInfo", get_quest_log_reward_info),
@@ -39,7 +42,7 @@ pub(super) const LEGACY_READS: &[(&str, super::SurfaceFn)] = &[
     ),
     (
         "GetNumQuestLogRewardFactions",
-        get_num_quest_log_reward_factions,
+        super::reward_factions::get_num_quest_log_reward_factions,
     ),
     (
         "GetQuestLogRewardFactionInfo",
@@ -60,17 +63,6 @@ pub(super) fn get_quest_log_group_num(state: &mut LuaState) -> LuaResult<u32> {
             .unwrap_or(0)
     };
     state.push(Val::Num(group_size as f64));
-    Ok(1)
-}
-
-pub(super) fn get_daily_quests_completed(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?
-        .quest_log_entries
-        .daily_quest_ids
-        .iter()
-        .filter(|id| **id != 0)
-        .count();
-    state.push(Val::Num(count as f64));
     Ok(1)
 }
 
@@ -132,24 +124,7 @@ pub(super) fn get_quest_log_reward_talents(state: &mut LuaState) -> LuaResult<u3
     Ok(1)
 }
 
-pub(super) fn get_num_quest_log_reward_factions(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?
-        .quest_log_entries
-        .processed_reward_factions
-        .len();
-    state.push(Val::Num(count as f64));
-    Ok(1)
-}
-
 pub(super) fn get_quest_log_reward_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = supplied_index(state)?;
-    let (id, amount) = borrow_state(state)?
-        .quest_log_entries
-        .processed_reward_factions
-        .get(index)
-        .copied()
-        .unwrap_or((0, 0));
-    state.push(Val::Num(id as f64));
-    state.push(Val::Num(amount as f64));
-    Ok(2)
+    super::reward_factions::push_reward_faction(state, Some(index))
 }

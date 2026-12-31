@@ -35,11 +35,10 @@ fn original_talent_utility_uses_supplied_spell_override_observations() {
         r#"
         local definition = {overriddenSpellID = 116}
         assert(TalentUtil.GetReplacesSpellNameFromInfo(definition) == 'Frostbolt')
-        A_Admin.SetSpellOverrideObservation(116, 0, true, 0, 133)
+        A_Admin.SetSpellOverride(116, 133)
         assert(TalentUtil.GetReplacesSpellNameFromInfo(definition) == 'Fireball')
-        A_Admin.SetSpellOverrideObservation(116, 0, true, 0, 172)
+        A_Admin.SetSpellOverride(116, 172)
         assert(TalentUtil.GetReplacesSpellNameFromInfo(definition) == 'Corruption')
-        assert(C_Spell.GetOverrideSpell(116, 0, false, 0) == 116)
     "#,
     )
     .expect("selected talent utility must display the exact observed replacement spell name");
@@ -52,11 +51,10 @@ fn original_tutorial_helper_finds_each_supplied_spellbook_override() {
         load_selected_spell_ui("A_Admin.SetActionSlot(1, 133); A_Admin.SetActionSlot(2, 172)");
     env.exec(
         r#"
-        A_Admin.SetSpellBookOverrideObservation(116, 133)
+        A_Admin.SetSpellOverride(116, 133)
         assert(TutorialHelper:GetActionButtonBySpellID(116) == ActionButton1)
-        A_Admin.SetSpellBookOverrideObservation(116, 172)
+        A_Admin.SetSpellOverride(116, 172)
         assert(TutorialHelper:GetActionButtonBySpellID(116) == ActionButton2)
-        assert(C_Spell.GetOverrideSpell(116) == 116, 'distinct override query remains separate')
         A_Admin.SetCallPetSpellInfo(883, 0, 'Kado')
         local index, name = GetCallPetSpellInfo(883)
         assert(index == 0 and name == 'Kado')
@@ -233,7 +231,7 @@ fn spell_info_by_name_reads_the_known_spells() {
             assert(info("!Flash of Light").spellID == 19750)
             A_Admin.LearnSpell(116)
             assert(info("Frostbolt").spellID == 116, "learned")
-            A_Admin.SetSpellOverrideObservation(116, 0, true, 0, 133)
+            A_Admin.SetSpellOverride(116, 133)
             assert(info("Frostbolt").name == "Fireball", "override")
             assert(info(116).name == "Frostbolt", "an ID stays")
             "#,

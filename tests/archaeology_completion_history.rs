@@ -29,6 +29,8 @@ fn seed_history(env: &WowLuaEnv) {
     let mut sim = state.borrow_mut();
     sim.archaeology.history_available = true;
     sim.archaeology.races = vec![ArchaeologyRace {
+        branch_id: 1,
+        currency_max: 200,
         name: "Dwarf".to_string(),
         texture: 460983,
         race_item_id: 63127,

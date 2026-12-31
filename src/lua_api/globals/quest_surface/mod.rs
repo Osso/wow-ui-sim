@@ -5,7 +5,7 @@
 //! objective tracker with no watched quests to render.
 
 pub mod data;
-mod handlers;
+pub(crate) mod handlers;
 #[cfg(feature = "client-wrath")]
 pub(crate) use handlers::push_required_item;
 #[cfg(any(modern_retail_api, classic_client_api))]

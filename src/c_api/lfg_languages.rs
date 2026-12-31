@@ -29,18 +29,17 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     }
     // Retail 70783 LFGList.lua:2704–2724 and Classic/LFGList.lua:2046 are the consumers; no
     // generated declaration.
-    if cfg!(classic_client_api) {
-        return table_set_rust_fn_static(
-            state,
-            namespace,
-            "SaveLanguageSearchFilter",
-            save_selected_languages,
-        );
-    }
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::registers_retail_12_1_models() {
         super::register_namespace_function_from_r88y(
             state,
             "C_LFGList",
+            "SaveLanguageSearchFilter",
+            save_selected_languages,
+        )?;
+    } else if cfg!(group_finder_api) {
+        table_set_rust_fn_static(
+            state,
+            namespace,
             "SaveLanguageSearchFilter",
             save_selected_languages,
         )?;

@@ -51,7 +51,6 @@ assert(closed == 1 and ItemTextGetItem() == nil and not ItemTextFrame:IsShown())
 "#;
 
 #[test]
-#[cfg(feature = "client-retail")]
 fn item_text_frame_pages_through_supplied_text() {
     run_cases(DIALOG_ROOTS, ITEM_TEXT_CASES, "ItemTextFrame");
 }
@@ -80,7 +79,6 @@ assert(closed == 1 and GetPetitionInfo() == nil and GetNumPetitionNames() == 0)
 "#;
 
 #[test]
-#[cfg(feature = "client-retail")]
 fn petition_frame_shows_supplied_charter_and_closes_session() {
     run_cases(DIALOG_ROOTS, PETITION_CASES, "PetitionFrame");
 }
@@ -100,7 +98,6 @@ assert(finished == 2, "no request left to decline")
 "#;
 
 #[test]
-#[cfg(feature = "client-retail")]
 fn duel_popup_declines_supplied_requests() {
     run_cases(DIALOG_ROOTS, DUEL_CASES, "duel popup");
 }

@@ -14,6 +14,7 @@ Functions of `C_Housing` and the house editor namespaces on Retail, PTR and Fore
 - [ ] VERIFIED: `GetHouseLevelRewardsForLevel(level)` answers from the client table with `RECEIVED_HOUSE_LEVEL_REWARDS(level, rewards)`. INFERRED: each row is an object reward. Forever has no rows.
 - [ ] VERIFIED: `GetCurrentHouseRefundAmount()` is 0 without a current house or with one house. INFERRED: else the plot cost.
 - [ ] VERIFIED: `CanTakeReportScreenshot(plot)` gives 4 without a player and 3 without the plot. The simulator has no camera, so 1 and 2 do not occur.
+- [ ] `C_HousingNeighborhood.InvitePlayerToNeighborhood`, `CancelInviteToNeighborhood` and `RequestPendingNeighborhoodInvites` get `NEIGHBORHOOD_INVITE_RESPONSE`, `CANCEL_NEIGHBORHOOD_INVITE_RESPONSE` and `PENDING_NEIGHBORHOOD_INVITES_RECIEVED` after the call. VERIFIED: the events and their payloads (stock documentation). INFERRED: the service accepts each request; a second invitation of the same player adds no row.
 - [ ] VERIFIED: a neighborhood search is false for an unknown Battle.net friend.
 - [ ] VERIFIED: `RotateDecor` and `RotateHouseExterior` turn a selected target by 15 degrees for each unit.
 - [ ] VERIFIED: `SelectNextRotationAxis` selects X, Y, Z and then X again.

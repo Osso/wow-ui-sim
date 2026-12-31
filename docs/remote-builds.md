@@ -671,7 +671,7 @@ A batch is one `systemd-run` service that executes `tools/full_suite_worker.py`.
 
 `tools/grouped-fixture-families.json` lists the families verified for shared-forked fixtures. For those families the Blizzard addon harness builds the fixture once per process and runs each case's unchanged assertions in a forked child, with the bytecode cache read-only in the child. Each fixture is built on its own thread, which also forks its children: the XML template registries are thread-local and libtest runs each test on a new thread. The runner passes the list to every integration batch service as `WOW_SIM_GROUPED_FIXTURE_FAMILIES`, named with `--setenv` because `systemd-run` forwards no other caller variable. A listed family is neither isolated nor split by saved per-name cost, because each saved cost includes a fixture build: up to 60 of its unguarded names share one process. A family that is not listed builds its fixture in-process exactly as before, and `WOW_SIM_GROUPED_FIXTURE_REPORT` records each such fallback by test name. Only families with identical per-name outcomes forward, reversed and ungrouped, and a measured CPU saving, belong in that file.
 
-`tools/integration-timeout-tests.json` marks known timeout-wrapper consumers. A guarded case may block on the global permit semaphore, so at most `min(timeout child slots, lanes − 1)` guarded batches run at once, leaving lanes for ordinary work. `WOW_SIM_TIMEOUT_CHILD_SLOTS` is set to min(6, floor(6 × CPUs / 16), floor(6 × GiB / 24)), with a minimum of two, and defaults to two outside the runner. The semaphore itself is unchanged and shared by all lanes.
+`tools/integration-timeout-tests.json` marks known timeout-wrapper consumers. A guarded case may block on the global permit semaphore, so at most `min(timeout child slots, lanes − 1)` guarded batches run at once, leaving lanes for ordinary work. `WOW_SIM_TIMEOUT_CHILD_SLOTS` is set to min(6, floor(6 × CPUs / 16), floor(6 × GiB / 24)), with a minimum of two, and outside the runner the test harness uses the same rule with the processors and the free memory of the machine. The semaphore itself is unchanged and shared by all lanes.
 
 Batch records are written to the attempt's `-timings.json` artifact; `tools/refresh_integration_costs.py` merges them into `tools/integration-costs.json` in a separate source-identified data commit. A batch that reports no outcome for a selected name is a failure, not a silent pass; `ignored, reason` lines count as ignored.
 
@@ -693,6 +693,14 @@ Main deploys with `./deploy.sh` from the repository root (a Python installer,
 not Bash). It installs only `tools/full_suite.py` as executable
 `~/bin/full-suite`; no simulator build, service restart or suite submission.
 Tracked edits alone do not update the installed entrypoint.
+
+## Client tests on GitHub
+
+The workflow `client-tests.yml` builds and runs all tests of Retail, PTR and Wrath on GitHub's machines. It starts by hand, on a push to a branch `ci/NAME`, and each Monday. These three clients need no game installation for their UI files.
+
+`python3 tools/client_tests.py CLIENT --out FOLDER` does the same work here. It calls Cargo directly, so the slot rules above are not applied. `--sync` downloads the UI files first, and for Retail and PTR the [dungeon score colours](specs/dungeon-score-rarity.md). The tests get an empty data folder, so the CVars of the user do not change a result. On a machine without game fonts, set `WOW_SIM_FALLBACK_FONT` to a font as narrow as the game font, as the workflow does with Liberation Sans: the first system font can lack Latin letters, and then widths are not whole pixels.
+
+[`tests/known-reds.tsv`](../tests/known-reds.tsv) names each test that is red now, with its client and the reason. The run is red for a red test that is not in the list, and for a line whose test passes or no longer exists. The report also names tests that say that they skipped work: they are no proof.
 
 ## Related
 

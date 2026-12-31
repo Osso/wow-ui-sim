@@ -1,6 +1,6 @@
 # Garrison combat-log spell information
 
-Retail and PTR expose `C_Garrison.GetCombatLogSpellInfo`, declared in pinned
+Retail, PTR and Forever expose `C_Garrison.GetCombatLogSpellInfo`, declared in pinned
 `Blizzard_APIDocumentationGenerated/GarrisonInfoDocumentation.lua:116-128`.
 
 ## What it must do
@@ -11,6 +11,7 @@ Retail and PTR expose `C_Garrison.GetCombatLogSpellInfo`, declared in pinned
 - [ ] Derive preview mask, tutorial flag and thorns using WM69's related-record
   comparisons. The identification of the related table as GarrAutoSpellEffect
   and of its `Effect`, `Points` and `TargetType` columns is **INFERRED**.
+- [ ] Forever has no `GarrAutoSpell` rows, so every ID is missing there.
 - [ ] Return nil for a missing ID; WM69 labels this missing-record return **INFERRED**.
 
 ## Implementation inventory

@@ -12,7 +12,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 use std::borrow::Cow;
 
 mod inferred_selection;
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 mod macro_spell;
 
 use inferred_selection::by_name;
@@ -46,7 +46,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumMacros", get_num_macros)?;
     LuaApiMut::register_function(lua, "GetMacroInfo", get_macro_info)?;
     LuaApiMut::register_function(lua, "GetMacroBody", get_macro_body)?;
-    #[cfg(classic_client_api)]
+    #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "GetMacroSpell", macro_spell::get_macro_spell)?;
     for (name, handler) in [
         ("GetLooseMacroIcons", get_loose_spell_icons as rilua::RustFn),

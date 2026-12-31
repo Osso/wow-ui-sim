@@ -15,21 +15,29 @@ const SET_TABLE_SECURITY_USAGE: &str = "Usage: SetTableSecurityOption(table, opt
 const PROTECTED: &[&str] = &[
     "AssistUnit",
     "AttackTarget",
+    #[cfg(not(feature = "client-wrath"))]
+    "C_CharacterServices.AssignFCMDistribution",
+    #[cfg(ptr_forever_api)]
+    "C_CharacterServices.AssignHCTDistribution",
+    #[cfg(not(feature = "client-wrath"))]
+    "C_CharacterServices.AssignNameChangeDistribution",
     "C_CharacterServices.AssignPCTDistribution",
+    #[cfg(not(feature = "client-wrath"))]
+    "C_CharacterServices.AssignRaceOrFactionChangeDistribution",
     "C_CharacterServices.AssignUpgradeDistribution",
     "C_CharacterServices.GetActiveCharacterUpgradeBoostType",
     "C_CharacterServices.GetActiveClassTrialBoostType",
     "C_CharacterServices.GetAutomaticBoost",
     "C_CharacterServices.GetAutomaticBoostCharacter",
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     "C_CharacterServices.GetCharacterServiceDisplayData",
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     "C_CharacterServices.GetCharacterServiceDisplayDataByVASType",
     #[cfg(not(feature = "retail-12-1-5"))]
     "C_CharacterServices.GetCharacterServiceDisplayInfo",
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     "C_CharacterServices.GetVASDistributions",
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     "C_CharacterServices.HasRequiredBoostForClassTrial",
     "C_CharacterServices.HasRequiredBoostForUnrevoke",
     "C_CharacterServices.SetAutomaticBoost",
@@ -79,6 +87,7 @@ const PROTECTED: &[&str] = &[
     "CastSpellByName",
     "ClearFocus",
     "ClearTarget",
+    "ClickWorldMapActionButton",
     "CopyToClipboard",
     "DeleteGMTicket",
     "DestroyTotem",
@@ -146,6 +155,7 @@ const PROTECTED: &[&str] = &[
     "TogglePetAutocast",
     "UseAction",
     "UseInventoryItem",
+    "UseWorldMapActionButtonSpellOnQuest",
     // INFERRED from `C_Item.UseItemByName`. Only Wrath registers this global; the
     // other clients alias the member, which is in this list.
     #[cfg(feature = "client-wrath")]
@@ -199,6 +209,7 @@ const NO_COMBAT: &[&str] = &[
     "SetBindingItem",
     "SetBindingMacro",
     "SetBindingSpell",
+    "SetMouselookOverrideBinding",
     "SetOverrideBinding",
     "SetOverrideBindingClick",
     "SetOverrideBindingItem",

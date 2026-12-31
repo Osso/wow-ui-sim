@@ -12,10 +12,12 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wrath"))]
+mod assignments;
+#[cfg(modern_retail_api)]
 mod display_inputs;
 pub mod display_model;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 mod display_queries;
 
 /// Host-supplied state queried by `C_CharacterServices`.
@@ -69,10 +71,15 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         "GetActiveClassTrialBoostType",
         get_active_class_trial_boost_type,
     )?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
+    #[cfg(not(feature = "client-wrath"))]
+    assignments::register(state, table_ref)?;
+    if ACTIVE != ClientProfile::Wrath {
+        register_name_and_token_queries(state, table_ref)?;
+    }
     register_public_surface(state)?;
     let screen_kind = borrow_state(state)?.screen_kind;
     update_queued_upgrade_registration(state, screen_kind)
@@ -86,6 +93,10 @@ fn register_live_copy_surface(
         return Ok(());
     }
     for (name, function) in [
+        (
+            "IsRealmlessRealmSelectionEnabled",
+            realmless_selection_enabled as rilua::RustFn,
+        ),
         (
             "IsLiveRegionCharacterListEnabled",
             live_character_list_enabled as rilua::RustFn,
@@ -106,6 +117,13 @@ fn register_live_copy_surface(
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
     Ok(())
+}
+
+/// A constant of the client: true on Forever (VERIFIED, clean-room 548). Retail and PTR have realms
+/// (INFERRED: false).
+fn realmless_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(ACTIVE == ClientProfile::WowForever));
+    Ok(1)
 }
 
 fn live_character_list_enabled(state: &mut LuaState) -> LuaResult<u32> {
@@ -137,6 +155,43 @@ fn live_key_bindings_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
         .character_services
         .live_key_bindings_copy_enabled;
     state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn register_name_and_token_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    for (name, function) in [
+        ("CapitalizeCharName", capitalize_char_name as rilua::RustFn),
+        // The model has no paid transfer and no boost token.
+        (
+            "ArePaidCharacterTransfersBetweenBnetAccountsEnabled",
+            no_service,
+        ),
+        ("HasRequiredBoostForUnrevoke", no_service),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+/// INFERRED from the rule for character names: the first letter is a capital, the others are
+/// small. A realm after the hyphen stays as it is.
+fn capitalize_char_name(state: &mut LuaState) -> LuaResult<u32> {
+    let text = String::from_stack(state, 1)?;
+    let (name, realm) = text.split_at(text.find('-').unwrap_or(text.len()));
+    let mut letters = name.chars();
+    let first = letters.next().into_iter().flat_map(char::to_uppercase);
+    let rest = letters.flat_map(char::to_lowercase);
+    let name: String = first.chain(rest).chain(realm.chars()).collect();
+    let name = create_string(state, &name);
+    state.push(name);
+    Ok(1)
+}
+
+fn no_service(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(false));
     Ok(1)
 }
 
@@ -188,7 +243,13 @@ fn query_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_trial_boost_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    let builder = builder.set_function("SetTrialBoostEnabled", supply_trial_boost)?;
+    builder.set_function("SetTrialBoostEnabled", supply_trial_boost)
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn register_display_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
     display_inputs::register_admin(builder)
 }
 

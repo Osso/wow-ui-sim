@@ -51,9 +51,9 @@ pub struct PvpTalentState {
     /// Simulator-session lock set; native lifetime and persistence are unknown.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub locked_talent_ids: std::collections::HashSet<i32>,
-    /// Host-supplied selected talent IDs in slot order.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub selected_talent_ids: Vec<i32>,
+    /// Selected talent of each slot, in slot order.
+    #[cfg(modern_retail_api)]
+    pub selected_talent_ids: Vec<Option<i32>>,
     /// Host-supplied slot unlock levels, keyed by talent slot.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub slot_unlock_levels: std::collections::HashMap<i32, i32>,
@@ -134,6 +134,8 @@ fn register_c_specialization_info_profile_methods(
     register_c_specialization_info_talent_info(state, t_ref)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_c_specialization_info_pvp_selection_methods(state, t_ref)?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(state, state.global, "LearnPvpTalent", learn_pvp_talent)?;
     #[cfg(feature = "retail-12-1-5")]
     register_c_specialization_info_retail_pvp_methods(state, t_ref)?;
     register_c_specialization_info_inspect_method(state, t_ref)?;
@@ -235,7 +237,6 @@ fn register_c_specialization_info_retail_pvp_methods(
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     super::c_tooltip_info_pvp_talent::register_slot_info(state, t_ref)?;
-    table_set_rust_fn_static(state, state.global, "LearnPvpTalent", learn_pvp_talent)?;
     table_set_rust_fn_static(
         state,
         t_ref,
@@ -259,14 +260,15 @@ fn register_c_specialization_info_retail_pvp_methods(
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-5")]
+/// `LearnPvpTalent(talentID, slotIndex)`: whether the slot has the talent now.
+#[cfg(modern_retail_api)]
 fn learn_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i32::from_stack(state, 1)?;
     let slot = u32::from_stack(state, 2)? as usize;
     let accepted = {
         let mut sim = borrow_state_mut(state)?;
-        select_retail_pvp_talent(&mut sim, id, slot)
+        select_pvp_talent(&mut sim, id, slot)
     };
     if accepted {
         dispatch_pvp_talent_update(state)?;
@@ -275,37 +277,76 @@ fn learn_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
-fn select_retail_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: usize) -> bool {
-    let pvp = &mut sim.pvp_talents;
-    let inputs = &mut sim.pvp_talent_tooltip;
+#[cfg(modern_retail_api)]
+fn select_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: usize) -> bool {
+    let pvp = &sim.pvp_talents;
     let eligible = pvp.can_use && pvp.info_by_id.get(&id).is_some_and(pvp_talent_eligible);
-    if !eligible
-        || !inputs
-            .slots
-            .get(&slot)
-            .is_some_and(|row| row.enabled && row.available_talent_ids.contains(&id))
-    {
-        return false;
-    }
-    let group = inputs.groups.entry(inputs.active_group_index).or_default();
-    let Some(index) = slot.checked_sub(1).filter(|index| *index < group.len()) else {
+    let Some(index) = slot.checked_sub(1) else {
         return false;
     };
-    for selected in group.iter_mut() {
+    if !eligible || !slot_accepts_pvp_talent(sim, slot, id) {
+        return false;
+    }
+    let mut selection = selected_pvp_talents(sim);
+    if index >= selection.len() {
+        return false;
+    }
+    for selected in &mut selection {
         if *selected == Some(id) {
             *selected = None;
         }
     }
-    group[index] = Some(id);
-    pvp.selected_talent_ids = group.iter().flatten().copied().collect();
-    for row in pvp.info_by_id.values_mut() {
-        row.selected = pvp.selected_talent_ids.contains(&row.talent_id);
-    }
+    selection[index] = Some(id);
+    store_selected_pvp_talents(sim, selection);
     true
 }
 
 #[cfg(feature = "retail-12-1-5")]
+fn slot_accepts_pvp_talent(sim: &crate::lua_api::SimState, slot: usize, id: i32) -> bool {
+    let row = sim.pvp_talent_tooltip.slots.get(&slot);
+    row.is_some_and(|row| row.enabled && row.available_talent_ids.contains(&id))
+}
+
+#[cfg(feature = "client-wowforever")]
+fn slot_accepts_pvp_talent(sim: &crate::lua_api::SimState, slot: usize, id: i32) -> bool {
+    let slot = i32::try_from(slot).ok();
+    let row = slot.and_then(|slot| sim.pvp_talents.slot_infos.get(&slot));
+    row.is_some_and(|row| row.enabled && row.available_talent_ids.contains(&id))
+}
+
+/// The selection of the active group.
+#[cfg(feature = "retail-12-1-5")]
+fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
+    let inputs = &sim.pvp_talent_tooltip;
+    let group = inputs.groups.get(&inputs.active_group_index);
+    group.copied().unwrap_or_default().to_vec()
+}
+
+/// One entry for each slot up to the last supplied one.
+#[cfg(feature = "client-wowforever")]
+fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
+    let pvp = &sim.pvp_talents;
+    let slots = pvp.slot_infos.keys().copied().max().unwrap_or(0);
+    let mut selection = pvp.selected_talent_ids.clone();
+    selection.resize(selection.len().max(slots.max(0) as usize), None);
+    selection
+}
+
+#[cfg(modern_retail_api)]
+fn store_selected_pvp_talents(sim: &mut crate::lua_api::SimState, selection: Vec<Option<i32>>) {
+    #[cfg(feature = "retail-12-1-5")]
+    {
+        let inputs = &mut sim.pvp_talent_tooltip;
+        let group = std::array::from_fn(|index| selection[index]);
+        inputs.groups.insert(inputs.active_group_index, group);
+    }
+    for row in sim.pvp_talents.info_by_id.values_mut() {
+        row.selected = selection.contains(&Some(row.talent_id));
+    }
+    sim.pvp_talents.selected_talent_ids = selection;
+}
+
+#[cfg(modern_retail_api)]
 fn pvp_talent_eligible(row: &PvpTalentInfoRecord) -> bool {
     row.available && row.unlocked == Some(true) && !row.dependencies_unmet
 }
@@ -605,7 +646,7 @@ fn set_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
 fn get_all_selected_pvp_talent_ids(state: &mut LuaState) -> LuaResult<u32> {
     let selected = borrow_state(state)?.pvp_talents.selected_talent_ids.clone();
     let result = create_table(state);
-    for (index, talent_id) in selected.iter().enumerate() {
+    for (index, talent_id) in selected.iter().flatten().enumerate() {
         super::helpers::set_table_array(
             state,
             result,
@@ -750,14 +791,15 @@ fn admin_set_selected_pvp_talent_ids(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "retail-12-1-5")]
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.pvp_talents.selected_talent_ids = selected.clone();
         let group = std::array::from_fn(|position| selected.get(position).copied());
+        sim.pvp_talents.selected_talent_ids = selected.into_iter().map(Some).collect();
         let active_group = sim.pvp_talent_tooltip.active_group_index;
         sim.pvp_talent_tooltip.groups.insert(active_group, group);
     }
     #[cfg(feature = "client-wowforever")]
     {
-        borrow_state_mut(state)?.pvp_talents.selected_talent_ids = selected;
+        borrow_state_mut(state)?.pvp_talents.selected_talent_ids =
+            selected.into_iter().map(Some).collect();
     }
     dispatch_pvp_talent_update(state)
 }
@@ -1001,8 +1043,17 @@ fn c_spec_get_specialization_info(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(n) => n as i32,
         _ => 1,
     };
+    // VERIFIED on Retail (clean-room 541, 10), INFERRED on PTR and Forever: an index without a
+    // specialization gives the empty tuple.
+    #[cfg(modern_retail_api)]
+    let spec = requested_spec(state, requested_index);
+    #[cfg(not(modern_retail_api))]
     let spec = requested_or_active_spec(state, requested_index);
     let Some(spec) = spec else {
+        if cfg!(modern_retail_api) {
+            push_specialization_defaults(state);
+            return Ok(10);
+        }
         return Ok(0);
     };
     push_specialization_info(state, spec);
@@ -1276,6 +1327,14 @@ fn requested_or_active_spec(
             let active_spec_index = active_spec_index.max(1);
             specializations::specs_for_class(class_id).nth((active_spec_index - 1) as usize)
         })
+}
+
+/// The specialization of the index; no other one takes its place.
+#[cfg(modern_retail_api)]
+fn requested_spec(state: &LuaState, index: i32) -> Option<&'static specializations::SpecInfo> {
+    let row = usize::try_from(index).ok()?.checked_sub(1)?;
+    let class_id = borrow_state(state).ok()?.player.class_index as u32;
+    specializations::specs_for_class(class_id).nth(row)
 }
 
 fn player_spec_by_index(

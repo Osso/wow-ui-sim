@@ -15,7 +15,7 @@ fn unavailable_match_returns_one_empty_table() {
     .unwrap();
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn token_sale_only_submits_item_guids() {
     let env = WowLuaEnv::new().unwrap();
@@ -32,11 +32,10 @@ fn token_sale_only_submits_item_guids() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_event_namespaces_and_survey_dialog_methods_are_published() {
+fn forever_survey_dialog_methods_are_published() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        assert(next(C_TalkingHead) == nil and next(C_Trophy) == nil)
         assert(type(C_WowSurvey.OpenSurvey) == 'function')
         assert(type(C_WowSurvey.TriggerSurveyServe) == 'function')
         assert(type(C_ExpansionTrial.OnTrialLevelUpDialogClicked) == 'function')

@@ -116,9 +116,7 @@ fn register_tree(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, handler)?;
     }
-    if ACTIVE.uses_retail_model() {
-        table_set_rust_fn_static(state, ns, "GetTree", get_tree)?;
-    }
+    table_set_rust_fn_static(state, ns, "GetTree", get_tree)?;
     Ok(())
 }
 

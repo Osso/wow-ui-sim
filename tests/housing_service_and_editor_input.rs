@@ -356,3 +356,30 @@ fn the_layout_camera_zooms_between_its_limits() {
     let sim = env.state().borrow();
     assert_eq!(sim.housing.editing_input.camera_directions, 4);
 }
+
+#[test]
+fn the_open_invitations_arrive_as_a_list() {
+    let env = housing_env();
+    run(
+        &env,
+        r#"
+        Listen("PENDING_NEIGHBORHOOD_INVITES_RECIEVED", "NEIGHBORHOOD_INVITE_RESPONSE")
+        C_HousingNeighborhood.InvitePlayerToNeighborhood("Thrynn")
+        C_HousingNeighborhood.InvitePlayerToNeighborhood("THRYNN")
+        C_HousingNeighborhood.InvitePlayerToNeighborhood("Branna")
+        C_HousingNeighborhood.RequestPendingNeighborhoodInvites()
+        assert(#Events == 0)
+    "#,
+    );
+    env.process_timers().expect("deliver the replies");
+    run(
+        &env,
+        r#"
+        assert(#Events == 4, #Events)
+        assert(Events[2][1] == "NEIGHBORHOOD_INVITE_RESPONSE")
+        assert(Events[2][2] == Enum.NeighborhoodInviteResult.Success)
+        local names = Events[4][3]
+        assert(#names == 2 and names[1] == "Thrynn" and names[2] == "Branna")
+    "#,
+    );
+}

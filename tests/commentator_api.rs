@@ -66,12 +66,9 @@ fn commentator_send_addon_message_rejects_by_body_semantics() {
     assert_eq!(result, Ok("ok".to_string()));
 }
 
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
+#[cfg(modern_retail_api)]
 #[test]
-fn commentator_send_addon_message_logged_publishes_at_interface_gate() {
+fn commentator_send_addon_message_logged_checks_its_arguments() {
     let result = result_of(
         r#"
         assert(type(C_Commentator.SendAddonMessageLogged) == "function")
@@ -95,9 +92,9 @@ fn commentator_send_addon_message_lockdown_gate_returns_11() {
     assert_eq!(result, Ok("ok".to_string()));
 }
 
-#[cfg(any(feature = "client-wowforever", feature = "client-mists"))]
+#[cfg(feature = "client-mists")]
 #[test]
-fn commentator_send_addon_message_logged_stays_unpublished_below_gate() {
+fn mists_has_no_logged_commentator_message() {
     let env = env();
     let published: bool = env
         .eval("return rawget(C_Commentator, \"SendAddonMessageLogged\") ~= nil")

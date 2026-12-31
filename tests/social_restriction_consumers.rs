@@ -161,6 +161,38 @@ fn original_guild_roster_menu_follows_trade_skill_capability() {
     });
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_guild_recipes_open_only_for_a_line_of_the_guild() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local shown = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("TRADE_SKILL_SHOW")
+        frame:SetScript("OnEvent", function() shown = shown + 1 end)
+        ViewGuildRecipes(164)
+        assert(shown == 0 and not CanViewGuildRecipes(164))
+        A_Admin.SetGuildRecipeLine(164, true)
+        assert(CanViewGuildRecipes(164) and not CanViewGuildRecipes(171))
+        assert(select("#", ViewGuildRecipes("164")) == 0)
+        assert(shown == 1 and C_TradeSkillUI.IsTradeSkillGuild())
+        C_TradeSkillUI.OpenTradeSkill(164)
+        assert(not C_TradeSkillUI.IsTradeSkillGuild(), "the window of the player")
+        ViewGuildRecipes(164)
+        C_TradeSkillUI.CloseTradeSkill()
+        assert(not C_TradeSkillUI.IsTradeSkillGuild())
+        local ok, message = pcall(ViewGuildRecipes)
+        assert(not ok and message:find("Usage: ViewGuildRecipes(skillLineID)", 1, true))
+        "##,
+    )
+    .unwrap();
+}
+
 #[test]
 fn trade_skill_providers_stay_published() {
     let env = WowLuaEnv::new().unwrap();

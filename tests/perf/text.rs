@@ -1,4 +1,6 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::common::cpu_timer::CpuTimer;
 
 use iced::{Point, Rectangle, Size};
 use sim_gui::render::{GlyphAtlas, QuadBatch, WowFontSystem, emit_text_quads};
@@ -43,7 +45,7 @@ pub fn measure_glyph_text_shaping_for_representative_strings() -> Duration {
     let mut glyph_atlas = GlyphAtlas::new();
     let mut batch = QuadBatch::new();
 
-    let started = Instant::now();
+    let started = CpuTimer::start();
     for (index, case) in REPRESENTATIVE_TEXT_CASES.iter().enumerate() {
         emit_text_quads(
             &mut batch,

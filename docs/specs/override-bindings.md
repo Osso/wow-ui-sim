@@ -17,6 +17,15 @@
 - [ ] ReloadUI removes all overrides before the new addons load (VERIFIED on Retail and Mists, answer 182). It forgets the releases of held keys, and saved normal bindings stay; an unsaved change is lost (INFERRED, [ReloadUI](reload-ui.md)).
 - [ ] No override function returns a value.
 
+## Mouse look overrides
+
+Clean-room answer 549, VERIFIED on Retail, Forever and Mists unless marked. Wrath is UNKNOWN and does not have the function.
+
+- [ ] `SetMouselookOverrideBinding(key, command)` stores one command for the key, with or without active mouse look. nil or an omitted command removes it.
+- [ ] The key is a string or a number; another value gives `Usage: SetMouselookOverrideBinding("key", "binding" or nil)`. The call returns no value and fires no event.
+- [ ] A tainted caller in combat is refused (INFERRED), as for `SetOverrideBinding`.
+- [ ] While mouse look is active, the command wins over each other binding of the key. Without mouse look it does nothing (INFERRED). `GetBindingAction` does not report it (INFERRED).
+
 ## Undeclared commands
 
 A command is declared when a binding file declares it. `SPELL`, `ITEM`, `MACRO` and `CLICK` actions and the simulator actions need no declaration. The rules are VERIFIED on Retail and Mists (answer 182) unless marked INFERRED; they are INFERRED on PTR, Forever, Era and Anniversary. Wrath is UNKNOWN and treats each command as declared.

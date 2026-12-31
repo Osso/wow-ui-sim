@@ -28,7 +28,7 @@ fn quick_join_placeholder_is_absent_before_blizzard_loads() {
     assert!(absent, "QuickJoin owns the toast button");
 }
 
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(modern_retail_api)] // the classic clients have no Blizzard_QuickJoin
 #[test]
 fn friends_update_uses_blizzard_quick_join_toast() {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();

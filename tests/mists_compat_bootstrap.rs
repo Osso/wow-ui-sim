@@ -312,7 +312,7 @@ fn query_mists_startup_api_shape(env: &WowLuaEnv) -> MistsStartupApiShape {
     env.eval(
         r#"
             local skillName, _header, _isExpanded, skillRank, tempPoints, _modifier, skillMaxRank = GetSkillLineInfo(GetSelectedSkill())
-            SetGuildRosterSelection(7)
+            SetGuildRosterSelection(2)
             local hk, contribution = GetPVPThisWeekStats()
             return GetNumClasses(),
                 GetSelectedSkill(),
@@ -342,7 +342,7 @@ fn expected_mists_startup_api_shape() -> MistsStartupApiShape {
         0,
         0,
         16,
-        7,
+        2,
         1,
         "table".to_string(),
     )

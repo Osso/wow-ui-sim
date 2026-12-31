@@ -16,6 +16,7 @@ INFERRED Retail 12.1.5 behavior from `Blizzard_FriendsFrame/Mainline/FriendsFrie
 
 ## Tests asserting this spec
 
+- `tests/forever_social_requests.rs` — Forever, which has the same functions.
 - `tests/api_gaps_78_consumers.rs` — `friends_friends_panel_uses_requested_accounts`.
 
 ## Known gaps

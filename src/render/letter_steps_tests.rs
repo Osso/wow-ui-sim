@@ -600,7 +600,9 @@ fn plain_text_and_text_with_icons_break_at_the_same_letter() {
         ("AA/", "AAA"),
         ("AA-", "AAA"),
         ("AA;", "AAA"),
-        ("A\" ", "(AA"),
+        // A system font draws `"` and `(`: with one letter only, the second line fits
+        // whatever their widths are.
+        ("A\" ", "(A"),
     ] {
         let text = format!("{first}{second}");
         let more = &second[..1];

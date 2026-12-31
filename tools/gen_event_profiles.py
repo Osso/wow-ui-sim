@@ -17,8 +17,8 @@ PRODUCTS = (
     # not the 2.5.6 product of wow_anniversary.
     ("era", "wow_classic_era", "Era"),
 )
-# Events that the stock UI of the Classic clients registers without a guard and that no capture tests: the
-# captures were made in the world. Key: the stock file under AddOns; it registers each name on these clients.
+# Events that the stock UI registers without a guard and that no capture tests. The captures of the
+# Classic clients were made in the world. Key: the stock file under AddOns; it registers each name on these clients.
 CLASSIC = ("mists", "era")
 STOCK_REGISTRATIONS = {
     ("Blizzard_AccountSaveUI/Blizzard_AccountSaveUI.lua", CLASSIC): (
@@ -52,6 +52,10 @@ STOCK_REGISTRATIONS = {
     ("Blizzard_Kiosk/Housing/Game.lua", CLASSIC): ("KIOSK_HOUSING_RESET",),
     ("Blizzard_Kiosk/Kiosk.lua", CLASSIC): (
         "KIOSK_SESSION_RESTART", "KIOSK_SESSION_SHUTDOWN", "KIOSK_SESSION_STARTED",
+    ),
+    # The payload of the event is read from the Forever client (clean-room 548).
+    ("Blizzard_Settings_Shared/Blizzard_Settings_PreferredPlaySettings.lua", ("ptr", "forever")): (
+        "PREFERRED_PLAY_SETTINGS_UPDATED",
     ),
 }
 

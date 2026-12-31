@@ -188,7 +188,7 @@ fn register_transmog_collection_outfits(
 
 /// INFERRED (retail-ui86): by-source camera query and usable refresh
 /// were missing. Retail matches their secure-publication rows; Mists declares both.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 fn register_retail_ui86_transmog_surface(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -207,7 +207,7 @@ fn register_retail_ui86_transmog_surface(
     )
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-mists")))]
+#[cfg(not(any(modern_retail_api, feature = "client-mists")))]
 fn register_retail_ui86_transmog_surface(
     _state: &mut LuaState,
     _table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -632,7 +632,7 @@ fn get_appearance_camera_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 /// Permanent-workaround classification (retail-ui86): permanent 3D-gap
 /// placeholder in `lua_api/workarounds/permanent/` scope — the camera
 /// ID feeds only 3D model-scene camera setup, an intentionally
@@ -654,7 +654,7 @@ fn get_appearance_camera_id_by_source(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 /// VERIFIED (retail-ui87 Q3a): retained text proves only that a native
 /// update helper runs; no usable-flag predicate is shown. Recorded
 /// no-op (retail-ui86): counts the call and mutates no collected or

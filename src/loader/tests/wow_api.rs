@@ -474,6 +474,8 @@ fn test_c_container_get_num_free_slots() {
     assert!(free >= 0);
 }
 
+/// Not on Wrath: that client (3.3.5a) has no `C_Container`, its bag functions are globals.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_c_container_functions_exist() {
     let env = WowLuaEnv::new().unwrap();

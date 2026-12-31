@@ -665,3 +665,36 @@ fn blizzard_housing_bulletin_board_dependency_loads_via_game_screen_pass(env: &W
     );
 }
 }
+
+prefork_full_ui_case! {
+fn the_invite_button_sends_the_capitalized_name(env: &WowLuaEnv) {
+    load_housing_bulletin_board(env);
+    env.exec(
+        r#"
+        local frame = HousingInviteResidentFrame
+        frame:Show()
+        frame.PlayerSearchBox:SetText("tHRYNN ")
+        frame:SetInviteEnabled(true)
+        frame.SendInviteButton:Click()
+        assert(frame.pendingInviteName == "Thrynn", tostring(frame.pendingInviteName))
+        assert(frame.InviteButtonLoadingSpinner:IsShown() and not frame.SendInviteButton:IsEnabled())
+        "#,
+    )
+    .unwrap();
+    env.process_timers().expect("deliver the replies");
+    env.exec(
+        r#"
+        local frame = HousingInviteResidentFrame
+        assert(not frame.InviteButtonLoadingSpinner:IsShown() and frame.SendInviteButton:IsEnabled())
+        assert(frame.pendingInvitesPool:GetNumActive() == 1 and not frame.ErrorText:IsShown())
+        local row = frame.pendingInvitesPool:EnumerateActive()()
+        assert(row.PlayerNameText:GetText() == "Thrynn")
+        C_HousingNeighborhood.CancelInviteToNeighborhood("thrynn")
+        "#,
+    )
+    .unwrap();
+    env.process_timers().expect("deliver the replies");
+    env.exec("assert(HousingInviteResidentFrame.pendingInvitesPool:GetNumActive() == 0)")
+        .unwrap();
+}
+}

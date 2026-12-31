@@ -25,7 +25,7 @@ use rilua::vm::state::LuaState;
 // Retail TraitConstantsDocumentation.lua:321.
 const INSPECT_CONFIG: i32 = -1;
 // Retail ClassTalentImportExport.lua:256 reads and fills it.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 const VIEW_CONFIG: i32 = -3;
 
 #[cfg(feature = "retail-12-1-5")]
@@ -41,7 +41,7 @@ pub(crate) fn is_inspect_config(config: i32) -> bool {
     ACTIVE.uses_retail_model() && config == INSPECT_CONFIG
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) fn loadout_for_config(
     sim: &crate::lua_api::SimState,
     config: i32,
@@ -52,7 +52,7 @@ pub(crate) fn loadout_for_config(
     is_inspect_config(config).then_some(&sim.scenario_observations.inspect_talent_loadout)
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(modern_retail_api))]
 pub(crate) fn loadout_for_config(
     _sim: &crate::lua_api::SimState,
     _config: i32,

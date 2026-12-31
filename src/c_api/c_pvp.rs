@@ -12,6 +12,8 @@ mod battlemaster;
 pub mod match_observations;
 mod outdoor_wait_state;
 pub(crate) mod pvp_flag;
+#[cfg(modern_retail_api)]
+mod rated_queues;
 mod rated_rewards;
 mod rated_season;
 #[cfg(any(
@@ -69,6 +71,8 @@ pub(crate) fn register_c_pvp_surface(state: &mut LuaState) -> LuaResult<()> {
         feature = "client-wowforever"
     ))]
     active_brawl::register(state, ns)?;
+    #[cfg(modern_retail_api)]
+    rated_queues::register(state)?;
     register_patch_12_1_c_pvp_surface(state, ns)?;
     register_training_grounds(state, ns)
 }
@@ -232,7 +236,7 @@ fn join_random_training_ground_bg(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// INFERRED request submission; the server outcome remains host-supplied.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) fn surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_api::state::BattlefieldStatus;

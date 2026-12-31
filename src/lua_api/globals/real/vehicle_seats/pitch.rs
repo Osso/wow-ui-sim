@@ -87,11 +87,16 @@ pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 /// The client captures have this name except on Era. The Wrath MainMenuBar.lua shows the pitch
-/// slider of the vehicle bar with it.
+/// slider of the vehicle bar with it and calculates with the value (`VehicleMenuBar.lua:630`), so
+/// Wrath gives 1 or nil.
 #[cfg(not(vanilla_client_api))]
 fn is_aim_angle_adjustable(state: &mut LuaState) -> LuaResult<u32> {
     let adjustable = borrow_state(state)?.vehicle_seats.pitch.is_some();
-    state.push(Val::Bool(adjustable));
+    state.push(match (cfg!(feature = "client-wrath"), adjustable) {
+        (true, true) => Val::Num(1.0),
+        (true, false) => Val::Nil,
+        (false, _) => Val::Bool(adjustable),
+    });
     Ok(1)
 }
 

@@ -98,6 +98,10 @@ pub(crate) fn native_projection_supported(cursor: &CursorInfo) -> bool {
         // VERIFIED (answer 130) for Mists. Wrath `ContainerFrame.lua:707` and
         // `Classic/ContainerFrame_Shared.lua:1302` read the same ("merchant", index).
         || native_mode(cursor) == Some(MODE_MERCHANT)
+        // INFERRED from the stock readers of `kind, _, _, spellID` in the Mists files, for
+        // example `Blizzard_SharedTalentSelectionTemplates.lua:137`.
+        || (ACTIVE == ClientProfile::Mists
+            && matches!(cursor, CursorInfo::Action { .. } | CursorInfo::Spell { .. }))
         || (ACTIVE == ClientProfile::WowForever
             && matches!(
                 cursor,

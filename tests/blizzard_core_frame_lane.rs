@@ -115,6 +115,49 @@ fn each_lane_addon_directory_resolves_with_a_toc() {
     }
 }
 
+/// The `## Dependencies` of `Blizzard_FrameXML` in the TOC of the active client.
+fn expected_frame_xml_deps() -> Vec<&'static str> {
+    if toc_layout::classic_cache() {
+        let mut deps = vec![
+            "Blizzard_UIParent",
+            "Blizzard_SettingsDefinitions_Frame",
+            "Blizzard_ItemButton",
+            "Blizzard_FrameXMLUtil",
+            "Blizzard_GameTooltip",
+            "Blizzard_UIPanelTemplates",
+            "Blizzard_UnitPopup",
+        ];
+        // Blizzard_FrameXML_Mists.toc has one more than Blizzard_FrameXML_Vanilla.toc.
+        if toc_layout::mists() {
+            deps.push("Blizzard_TransmogShared");
+        }
+        return deps;
+    }
+    let mut deps = vec![
+        "Blizzard_ObjectAPI",
+        "Blizzard_FrameXMLBase",
+        "Blizzard_UIErrorsFrame",
+        "Blizzard_UIParentPanelManager",
+        "Blizzard_SettingsDefinitions_Frame",
+        "Blizzard_ItemButton",
+        "Blizzard_FrameXMLUtil",
+        "Blizzard_RaidWarning",
+        "Blizzard_UIPanelTemplates",
+        "Blizzard_GameTooltip",
+        "Blizzard_MoneyFrame",
+        "Blizzard_Colors",
+        "Blizzard_TransmogShared",
+        "Blizzard_LFGUtil",
+        "Blizzard_ManagedFrameSystem",
+    ];
+    // PTR 12.1.7 and Forever 1.60.1 both declare GamepadSoftCursor on
+    // Blizzard_FrameXML.toc:19; Retail's pinned TOC does not.
+    if toc_layout::unified_toc_tree() {
+        deps.push("Blizzard_GamepadSoftCursor");
+    }
+    deps
+}
+
 #[test]
 fn lane_dep_edges_pin_canonical_chain() {
     if cfg!(feature = "client-wrath") {
@@ -156,71 +199,35 @@ fn lane_dep_edges_pin_canonical_chain() {
          {base_deps:?}"
     );
 
+    let (expected_uiparent_deps, expected_panel_deps): (&[&str], &[&str]) =
+        if toc_layout::classic_cache() {
+            (
+                &["Blizzard_FrameXMLBase", "Blizzard_ObjectAPI"],
+                &["Blizzard_UIParent"],
+            )
+        } else {
+            (
+                &["Blizzard_SharedXMLBase"],
+                &["Blizzard_ManagedFrameSystem", "Blizzard_GameMenuEsc"],
+            )
+        };
+
     let uiparent_deps = uiparent.dependencies();
     assert_eq!(
-        uiparent_deps,
-        vec!["Blizzard_SharedXMLBase".to_string()],
-        "UIParent pins only SharedXMLBase in the current retail TOC. Got: {uiparent_deps:?}"
+        uiparent_deps, expected_uiparent_deps,
+        "UIParent dependencies must match the active pinned TOC. Got: {uiparent_deps:?}"
     );
 
     let panel_deps = panel_manager.dependencies();
     assert_eq!(
-        panel_deps,
-        vec![
-            "Blizzard_ManagedFrameSystem".to_string(),
-            "Blizzard_GameMenuEsc".to_string(),
-        ],
-        "UIParentPanelManager pins its current managed-frame and game-menu dependencies. Got: \
-         {panel_deps:?}"
+        panel_deps, expected_panel_deps,
+        "UIParentPanelManager dependencies must match the active pinned TOC. Got: {panel_deps:?}"
     );
 
     let frame_xml_deps = frame_xml.dependencies();
-    // PTR 12.1.7 and Forever 1.60.1 both declare GamepadSoftCursor on
-    // Blizzard_FrameXML.toc:19; Retail's pinned TOC does not.
-    let expected_frame_xml_deps: &[&str] = if toc_layout::unified_toc_tree() {
-        &[
-            "Blizzard_ObjectAPI",
-            "Blizzard_FrameXMLBase",
-            "Blizzard_UIErrorsFrame",
-            "Blizzard_UIParentPanelManager",
-            "Blizzard_SettingsDefinitions_Frame",
-            "Blizzard_ItemButton",
-            "Blizzard_FrameXMLUtil",
-            "Blizzard_RaidWarning",
-            "Blizzard_UIPanelTemplates",
-            "Blizzard_GameTooltip",
-            "Blizzard_MoneyFrame",
-            "Blizzard_Colors",
-            "Blizzard_TransmogShared",
-            "Blizzard_LFGUtil",
-            "Blizzard_ManagedFrameSystem",
-            "Blizzard_GamepadSoftCursor",
-        ]
-    } else {
-        &[
-            "Blizzard_ObjectAPI",
-            "Blizzard_FrameXMLBase",
-            "Blizzard_UIErrorsFrame",
-            "Blizzard_UIParentPanelManager",
-            "Blizzard_SettingsDefinitions_Frame",
-            "Blizzard_ItemButton",
-            "Blizzard_FrameXMLUtil",
-            "Blizzard_RaidWarning",
-            "Blizzard_UIPanelTemplates",
-            "Blizzard_GameTooltip",
-            "Blizzard_MoneyFrame",
-            "Blizzard_Colors",
-            "Blizzard_TransmogShared",
-            "Blizzard_LFGUtil",
-            "Blizzard_ManagedFrameSystem",
-        ]
-    };
     assert_eq!(
         frame_xml_deps,
-        expected_frame_xml_deps
-            .iter()
-            .map(|dependency| dependency.to_string())
-            .collect::<Vec<_>>(),
+        expected_frame_xml_deps(),
         "FrameXML dependencies must match the active pinned TOC. PTR 12.1.7 and Forever \
          add Blizzard_GamepadSoftCursor at Blizzard_FrameXML.toc:19; Retail does not. \
          Classic-only declarations remain excluded by their annotations. Got: {frame_xml_deps:?}"
@@ -285,19 +292,17 @@ fn frame_xml_uses_load_first_to_run_before_other_eager_addons() {
          children that inherit FrameXML templates"
     );
 
-    for other in &[
-        "Blizzard_FrameXMLBase",
-        "Blizzard_FrameXMLUtil",
-        "Blizzard_UIParent",
-        "Blizzard_UIParentPanelManager",
+    // The classic UIParent TOCs carry `## LoadFirst: 1` too.
+    for (other, load_first) in [
+        ("Blizzard_FrameXMLBase", false),
+        ("Blizzard_FrameXMLUtil", false),
+        ("Blizzard_UIParent", toc_layout::classic_cache()),
+        ("Blizzard_UIParentPanelManager", false),
     ] {
-        let toc = parse_lane_toc(other);
-        assert!(
-            !toc.is_load_first(),
-            "`{other}` MUST NOT carry LoadFirst — only FrameXML uses LoadFirst in this lane. \
-             The dep-graph already orders FrameXMLBase / UIParent / panel manager ahead of \
-             FrameXML; LoadFirst on those would be a load-order conflict (LoadFirst on a dep \
-             of another LoadFirst addon is ill-defined)"
+        assert_eq!(
+            parse_lane_toc(other).is_load_first(),
+            load_first,
+            "`{other}` must have the LoadFirst value of the active pinned TOC"
         );
     }
 }
@@ -314,10 +319,14 @@ fn ui_parent_panel_manager_declares_current_dependencies_without_load_with() {
     let panel_manager = parse_lane_toc("Blizzard_UIParentPanelManager");
 
     let load_with = panel_manager.load_with();
-    assert!(
-        load_with.is_empty(),
-        "UIParentPanelManager no longer carries `## LoadWith`; its current required deps are \
-         Blizzard_ManagedFrameSystem and Blizzard_GameMenuEsc. Got LoadWith: {load_with:?}"
+    let expected_load_with: &[&str] = if toc_layout::classic_cache() {
+        &["Blizzard_UIParent"]
+    } else {
+        &[]
+    };
+    assert_eq!(
+        load_with, expected_load_with,
+        "UIParentPanelManager carries `## LoadWith` only in the shared classic TOC"
     );
 
     for other in &[
@@ -329,8 +338,8 @@ fn ui_parent_panel_manager_declares_current_dependencies_without_load_with() {
         let toc = parse_lane_toc(other);
         assert!(
             toc.load_with().is_empty(),
-            "`{other}` MUST NOT carry LoadWith — current retail lane TOCs do not use \
-             LoadWith. Adding it would create an inline-pull cascade that bypasses the \
+            "`{other}` MUST NOT carry LoadWith — no pinned TOC of it does. \
+             Adding it would create an inline-pull cascade that bypasses the \
              topological dep sort"
         );
     }
@@ -452,13 +461,16 @@ fn ui_parent_panel_manager_is_not_game_type_restricted() {
 
     let raw_panel = std::fs::read_to_string(lane_toc("Blizzard_UIParentPanelManager"))
         .expect("UIParentPanelManager TOC reads");
+    let windows_file = if toc_layout::classic_cache() {
+        assert!(raw_panel.contains("## AllowLoadGameType: classic"));
+        "Classic\\UIPanelWindows.lua"
+    } else {
+        assert!(!raw_panel.contains("## AllowLoadGameType"));
+        "[Family]\\UIPanelWindows.lua"
+    };
     assert!(
-        !raw_panel.contains("## AllowLoadGameType"),
-        "The 12.1.5 UIParentPanelManager TOC carries no game-type header"
-    );
-    assert!(
-        raw_panel.contains("[Family]\\UIPanelWindows.lua"),
-        "UIPanelWindows.lua resolves through the `[Family]` placeholder"
+        raw_panel.contains(windows_file),
+        "the panel manager TOC must list {windows_file}"
     );
     assert!(!panel_manager.is_game_type_restricted());
 }
@@ -571,10 +583,19 @@ fn lane_appears_in_eager_discovery_with_load_first_promoted_for_frame_xml() {
     let pos_panel_manager = pos("Blizzard_UIParentPanelManager");
     let pos_frame_xml = pos("Blizzard_FrameXML");
 
+    // The classic FrameXML does not depend on the panel manager, which follows UIParent
+    // (`## LoadWith`); it depends on UIParent itself.
+    let last_dependency = if toc_layout::classic_cache() {
+        let pos_ui_parent = pos("Blizzard_UIParent");
+        assert!(pos_ui_parent < pos_panel_manager);
+        ("Blizzard_UIParent", pos_ui_parent)
+    } else {
+        ("Blizzard_UIParentPanelManager", pos_panel_manager)
+    };
     for (name, position) in [
         ("Blizzard_FrameXMLBase", pos_base),
         ("Blizzard_FrameXMLUtil", pos_util),
-        ("Blizzard_UIParentPanelManager", pos_panel_manager),
+        last_dependency,
     ] {
         assert!(
             position < pos_frame_xml,

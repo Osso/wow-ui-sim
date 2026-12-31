@@ -23,6 +23,7 @@ use crate::c_api::container_inventory::{
     equip_cursor_item, pickup_container_item, pickup_inventory_item, split_container_item,
     use_container_item,
 };
+use crate::c_api::spell_overrides::replacement;
 use crate::c_api::{cursor_hold, cursor_return};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::font_strings_collection::mount_journal::displayed_mount_ids;
@@ -63,7 +64,7 @@ fn action_slot_valid(slot: u32) -> bool {
 
 /// The changed slot. VERIFIED for a place on Retail, PTR, Forever and Mists (clean room 353),
 /// INFERRED for a pickup, Era and Anniversary. Wrath: UNKNOWN, so it keeps the value 0 for all slots.
-fn fire_actionbar_slot_changed(state: &mut LuaState, slot: u32) {
+pub(crate) fn fire_actionbar_slot_changed(state: &mut LuaState, slot: u32) {
     let event_slot = if ACTIVE == ClientProfile::Wrath {
         0
     } else {
@@ -76,18 +77,13 @@ fn fire_actionbar_slot_changed(state: &mut LuaState, slot: u32) {
     );
 }
 
-/// Coalesce PTR cooldown refreshes until the next update tick (R29).
-#[cfg(feature = "client-ptr")]
-fn queue_actionbar_update_cooldown(state: &mut LuaState) -> LuaResult<()> {
+/// Coalesce cooldown refreshes until the next update tick (R29).
+pub(crate) fn queue_actionbar_update_cooldown(state: &mut LuaState) -> LuaResult<()> {
     borrow_state_mut(state)?.actionbar_cooldown_update_pending = true;
     Ok(())
 }
 
-#[cfg(not(feature = "client-ptr"))]
-fn queue_actionbar_update_cooldown(_state: &mut LuaState) -> LuaResult<()> {
-    Ok(())
-}
-
+/// The stored base spell: the cursor and the next slot keep it, and `GetCursorInfo` gives its replacement.
 fn action_spell_id(state: &mut LuaState, slot: u32) -> Option<u32> {
     borrow_state(state).ok()?.action_bars.get(&slot).copied()
 }
@@ -221,6 +217,7 @@ fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> LuaResu
             push_cursor_kind_number(state, "outfit", outfit_id as f64)?
         }
         Some(CursorInfo::Action { spell_id, .. }) => {
+            let spell_id = replacement(&*borrow_state(state)?, spell_id);
             return push_spell_action_info(state, spell_id);
         }
         Some(CursorInfo::ActionBar { item_id }) => push_cursor_kind_id(state, "item", item_id)?,
@@ -757,7 +754,9 @@ fn place_cursor_action(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
     }
     assign_action_to_slot(&mut *borrow_state_mut(state)?, slot, &cursor)?;
     fire_actionbar_slot_changed(state, slot);
-    queue_actionbar_update_cooldown(state)?;
+    if ACTIVE == ClientProfile::Ptr {
+        queue_actionbar_update_cooldown(state)?;
+    }
     cursor_model::legacy_changed(state);
     Ok(true)
 }

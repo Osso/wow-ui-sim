@@ -4,12 +4,10 @@
   "diff-wt-framexml-escapePatternSymbols-90",
   "diff-wt-global-api-C_Vignettes.GetNumVignettes-16",
   "diff-wt-global-api-C_Vignettes.GetVignetteInfoFromInstanceID-17",
-  "diff-wt-global-api-GetArchaeologyRaceInfoByID-20",
   "diff-wt-global-api-GetBestFlexRaidChoice-22",
   "diff-wt-global-api-GetFlexRaidDungeonInfo-23",
   "diff-wt-global-api-GetNumFlexRaidDungeons-27",
   "diff-wt-global-api-IsWargame-35",
   "diff-wt-widgets-GameTooltip:SetUnitConsolidatedBuff-132",
-  "wt-global-api-GetPVPRewards-17",
-  "wt-global-api-StartWarGame-8"
+  "wt-global-api-GetPVPRewards-17"
 ]

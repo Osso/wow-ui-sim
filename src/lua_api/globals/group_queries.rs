@@ -66,7 +66,7 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "GetNumSubgroupMembers", get_num_subgroup_members);
     set_global(state, "GetNumPartyMembers", get_num_subgroup_members);
     set_global(state, "GetNumRaidMembers", get_num_raid_members);
-    #[cfg(classic_client_api)]
+    #[cfg(not(feature = "client-wrath"))]
     set_global(state, "GetHomePartyInfo", get_home_party_info);
     set_global(state, "GetRaidRosterInfo", get_raid_roster_info);
     set_global(state, "IsInGroup", is_in_group);
@@ -312,7 +312,7 @@ fn get_num_group_members(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `GetHomePartyInfo(table)` fills the table, or a new one, with the names of the other members of
 /// the home group. The modeled group is always the home group.
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn get_home_party_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::{lua_api::methods::table_set_num, lua_bridge::stack_val};
     use rilua::vm::table::Table;

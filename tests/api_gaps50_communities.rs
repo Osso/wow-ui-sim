@@ -195,12 +195,14 @@ const ORIGINAL_CHAT_CHANNELS: &str = r#"
     ids = streamIDs('chat-beta')
     assert(#ids == 1 and ids[1] == idC)
     StaticPopupDialogs.CONFIRM_LEAVE_AND_DESTROY_COMMUNITY.OnAccept(nil, {clubId='chat-alpha'})
-    assert(not ChatFrame1:ContainsChannel(a) and not ChatFrame1:ContainsChannel(b))
+    -- Only the modern `ChatFrameOverrides.lua` takes the channels of a left community off a frame.
+    local kept = C_ChatInfo.GetClubStreamIDs == nil
+    assert(ChatFrame1:ContainsChannel(a) == kept and ChatFrame1:ContainsChannel(b) == kept)
     assert(ChatFrame1:ContainsChannel(c))
     assert(#streamIDs('chat-alpha') == 0 and GetChannelName(a) == 0)
     assert(streamIDs('chat-beta')[1] == idC)
     StaticPopupDialogs.CONFIRM_LEAVE_AND_DESTROY_COMMUNITY.OnAccept(nil, {clubId='chat-beta'})
-    assert(not ChatFrame1:ContainsChannel(c) and #streamIDs('chat-beta') == 0)
+    assert(ChatFrame1:ContainsChannel(c) == kept and #streamIDs('chat-beta') == 0)
 "#;
 
 #[test]

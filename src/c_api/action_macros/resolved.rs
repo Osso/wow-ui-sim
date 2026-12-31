@@ -6,6 +6,7 @@
 use super::macro_at_action_slot;
 use crate::c_api::item_spell::item_cast::running_item_cooldown;
 use crate::c_api::item_spell::{owned_item_id_by_name, selected_use_spell};
+use crate::c_api::spell_overrides::slot_spell;
 use crate::c_api::spell_tooltip_cooldown::times_left;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
@@ -126,7 +127,7 @@ fn plain_target(sim: &SimState, slot: u32) -> Option<MacroTarget> {
     match sim.action_collections.get(&slot) {
         Some(CollectionAction::Item(id)) => Some(MacroTarget::Item(*id)),
         Some(_) => None,
-        None => sim.action_bars.get(&slot).copied().map(MacroTarget::Spell),
+        None => slot_spell(sim, slot).map(MacroTarget::Spell),
     }
 }
 

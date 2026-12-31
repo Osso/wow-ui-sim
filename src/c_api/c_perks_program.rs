@@ -65,7 +65,7 @@ fn register_frozen_item_queries(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if !ACTIVE.uses_retail_model() {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     // PerksProgramDocumentation.lua:61–79,205–241; native held-state lifecycle UNKNOWN.

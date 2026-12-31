@@ -484,9 +484,8 @@ fn test_set_party_member_level_readable_via_unit_level() {
 #[test]
 fn new_party_members_have_the_level_of_the_player() {
     let env = env();
-    let expected: i32 = env
-        .eval("A_Admin.SetPlayerLevel(20) return UnitLevel('player')")
-        .unwrap();
+    env.exec("A_Admin.SetPlayerLevel(20)").unwrap();
+    let expected: i32 = env.eval("return UnitLevel('player')").unwrap();
     assert_eq!(expected, 20);
     env.exec(&format!(
         r#"

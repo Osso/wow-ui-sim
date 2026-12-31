@@ -100,7 +100,7 @@ fn id_for_identifier_finds_only_spellbook_names() {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     env.exec(
         r#"
-        A_Admin.SetSpellOverrideObservation(19750, 0, true, 0, 133)
+        A_Admin.SetSpellOverride(19750, 133)
         assert(C_Spell.GetSpellIDForSpellIdentifier("Flash of Light") == 133)
         assert(C_Spell.GetSpellIDForSpellIdentifier(19750) == 19750)
         "#,

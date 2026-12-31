@@ -4,6 +4,7 @@
 //! `HousingServiceState::requests` and supplies the state that a reply shows.
 
 use super::current_house::encode_house_info;
+use super::neighborhood_invites;
 use crate::c_api::c_player_interaction_manager::clear_interaction_type;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::SimState;
@@ -60,12 +61,17 @@ pub enum HousingRequest {
         guild_member: bool,
     },
     FriendNeighborhoods(i32),
+    InvitePlayer(String),
+    CancelInvite(String),
 }
 
-#[derive(Clone, Copy, Debug)]
-enum Reply {
+#[derive(Clone, Debug)]
+pub(super) enum Reply {
     CurrentHouse,
     Characters,
+    Invited,
+    InviteCancelled(String),
+    OpenInvites,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -73,6 +79,8 @@ pub struct HousingServiceState {
     pub requests: Vec<HousingRequest>,
     /// The neighborhood whose ownership another player offers to this one.
     pub ownership_offer: Option<String>,
+    /// The players with an open invitation to the neighborhood.
+    pub open_invites: Vec<String>,
     replies: Vec<Reply>,
 }
 
@@ -116,7 +124,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn send(state: &LuaState, request: HousingRequest) -> LuaResult<u32> {
+pub(super) fn send(state: &LuaState, request: HousingRequest) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .housing
         .service
@@ -304,7 +312,7 @@ fn leave_house(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn request_reply(state: &LuaState, reply: Reply) -> LuaResult<u32> {
+pub(super) fn request_reply(state: &LuaState, reply: Reply) -> LuaResult<u32> {
     borrow_state_mut(state)?.housing.service.replies.push(reply);
     Ok(0)
 }
@@ -324,6 +332,9 @@ pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
         match reply {
             Reply::CurrentHouse => publish_current_house(state)?,
             Reply::Characters => publish_characters(state)?,
+            Reply::Invited => neighborhood_invites::publish_invited(state)?,
+            Reply::InviteCancelled(name) => neighborhood_invites::publish_cancelled(state, &name)?,
+            Reply::OpenInvites => neighborhood_invites::publish_open(state)?,
         }
     }
     Ok(())

@@ -231,12 +231,12 @@ fn set_entry_fields(state: &mut LuaState, info: Val, entry: &LfgActiveEntry, ela
     set_patch_12_1_entry_fields(state, info, entry);
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(modern_retail_api)]
 fn set_patch_12_1_entry_fields(state: &mut LuaState, info: Val, entry: &LfgActiveEntry) {
     table_set(state, info, "censored", Val::Bool(entry.censored));
 }
 
-#[cfg(not(feature = "retail-12-1-0"))]
+#[cfg(not(modern_retail_api))]
 fn set_patch_12_1_entry_fields(_state: &mut LuaState, _info: Val, _entry: &LfgActiveEntry) {}
 
 fn read_general_playstyle(state: &mut LuaState, data: Val) -> LuaResult<i32> {

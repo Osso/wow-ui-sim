@@ -446,8 +446,17 @@ mod forever_item_button_helpers;
 #[path = "../forever_login_catalog_defaults.rs"]
 mod forever_login_catalog_defaults;
 
+#[path = "../forever_pvp_and_guild_requests.rs"]
+mod forever_pvp_and_guild_requests;
+
+#[path = "../forever_quest_dialog_requests.rs"]
+mod forever_quest_dialog_requests;
+
 #[path = "../forever_quest_log_reward_details.rs"]
 mod forever_quest_log_reward_details;
+
+#[path = "../forever_social_requests.rs"]
+mod forever_social_requests;
 
 #[path = "../forever_spec_group_config.rs"]
 mod forever_spec_group_config;
@@ -556,6 +565,9 @@ mod lfg_info_premade;
 
 #[path = "../lfg_list_counts.rs"]
 mod lfg_list_counts;
+
+#[path = "../live_event_clicks.rs"]
+mod live_event_clicks;
 
 #[path = "../live_fallback_client_identity.rs"]
 mod live_fallback_client_identity;

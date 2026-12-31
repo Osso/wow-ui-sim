@@ -99,7 +99,7 @@ pub(crate) fn set_admin_tutorial_flag(state: &mut LuaState) -> LuaResult<u32> {
 
 fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetTutorialsEnabled", tutorial::get_tutorials_enabled)?;
-    #[cfg(classic_client_api)]
+    #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "ClearTutorials", tutorial::clear_tutorials)?;
     // Wrath registers its tutorial flags with its other option panel functions.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
@@ -111,7 +111,7 @@ fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_audio_and_utility_globals(lua)?;
     register_item_spell_globals(lua)?;
     register_scene_and_ui_globals(lua)?;
-    register_spellbook_and_totem_globals(lua)?;
+    register_spellbook_globals(lua)?;
     encounter_journal::register_ej_globals(lua)
 }
 
@@ -120,6 +120,10 @@ fn register_audio_and_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "PlaySound", super::real::legacy_sound::play_sound)?;
     #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "PlaySound", c_api::c_sound::play_sound)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        let count = c_api::c_sound::get_sound_entry_count;
+        LuaApiMut::register_function(lua, "GetSoundEntryCount", count)?;
+    }
     LuaApiMut::register_function(lua, "PlaySoundFile", play_sound_file)?;
     LuaApiMut::register_function(lua, "StopSound", stop_sound)?;
     LuaApiMut::register_function(lua, "LaunchURL", launch_url)?;
@@ -171,13 +175,12 @@ fn register_string_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_spellbook_and_totem_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+fn register_spellbook_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(
         lua,
         "FindSpellBookSlotBySpellID",
         find_spell_book_slot_by_spell_id,
     )?;
-    LuaApiMut::register_function(lua, "GetMultiCastTotemSpells", get_multi_cast_totem_spells)?;
     LuaApiMut::register_function(lua, "GetMouseButtonClicked", get_mouse_button_clicked)?;
     Ok(())
 }
@@ -462,7 +465,7 @@ const COPY_TO_CLIPBOARD_USAGE: &str =
 /// Returns the number of bytes of the copied text, which ends at the first zero byte
 /// (clean-room 429). Any true value, also 0, removes the markup.
 fn copy_to_clipboard(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(raw) = clipboard_text(state) else {
+    let Some(raw) = super::real::stdlib_arguments::text_argument(state, 1) else {
         return Err(usage_error(state, 1, COPY_TO_CLIPBOARD_USAGE));
     };
     let raw = raw.split('\0').next().unwrap_or_default();
@@ -483,17 +486,6 @@ fn copy_to_clipboard(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `None` for a type that the client refuses. Bytes that are not UTF-8 are replaced: the simulator
 /// stores the clipboard as UTF-8.
-fn clipboard_text(state: &LuaState) -> Option<String> {
-    match stack_val(state, 1) {
-        number @ Val::Num(_) => Some(number.to_string()),
-        Val::Str(text) => {
-            let text = state.gc.string_arena.get(text)?;
-            Some(String::from_utf8_lossy(text.data()).into_owned())
-        }
-        _ => None,
-    }
-}
-
 fn get_max_level_for_latest_expansion(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(
         crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL,
@@ -616,16 +608,10 @@ fn find_spell_book_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let slot = {
         let sim = crate::lua_api::methods::borrow_state(state)?;
-        let base = crate::c_api::c_spell_book::overridden_spell(&sim, spell_id);
+        let base = crate::c_api::spell_overrides::overridden_spell(&sim, spell_id);
         crate::lua_api::globals::spellbook_data::held_book_slot(&sim, base.unwrap_or(spell_id))
     };
     state.push(slot.map_or(Val::Nil, |slot| Val::Num(f64::from(slot))));
-    Ok(1)
-}
-
-fn get_multi_cast_totem_spells(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    state.push(Val::Nil);
     Ok(1)
 }
 

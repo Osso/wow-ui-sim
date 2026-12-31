@@ -17,6 +17,24 @@ fn legacy_spell_flyout_globals_are_not_c_api_registration() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_flyouts_are_counted_in_the_supplied_order() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        assert(GetNumFlyouts() == 0 and select("#", GetFlyoutID(1)) == 0)
+        A_Admin.SetSpellFlyouts({
+            { flyoutID = 90, name = "First", description = "Travel", isKnown = true, slots = {} },
+            { flyoutID = 17, name = "Second", description = "Support", isKnown = false, slots = {} },
+        })
+        assert(GetNumFlyouts() == 2 and GetFlyoutID(1) == 90 and GetFlyoutID(2) == 17)
+        assert(GetFlyoutInfo(GetFlyoutID(1)) == "First")
+        "##,
+    )
+    .unwrap();
+}
+
 #[test]
 fn legacy_spell_flyout_globals_remain_registered() {
     let env = WowLuaEnv::new().expect("failed to create Lua environment");

@@ -35,8 +35,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// `/perfreport`: a report to the server without an answer. The simulator has no server.
-#[cfg(classic_client_api)]
-fn report_server_lag(_state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(any(modern_retail_api, classic_client_api))]
+pub(super) fn report_server_lag(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 

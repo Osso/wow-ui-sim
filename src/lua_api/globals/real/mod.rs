@@ -35,7 +35,7 @@ pub(crate) mod bnet_blocked_list;
     classic_client_api
 ))]
 pub(crate) mod bnet_friend_actions;
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod bnet_friend_index;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod break_up_large_numbers;
@@ -114,10 +114,12 @@ pub(crate) mod difficulty_info;
 pub(crate) mod difficulty_selection;
 pub(crate) mod display_channels;
 pub(crate) mod display_scale;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod essence;
 #[cfg(not(feature = "client-wrath"))]
 pub mod event_callbacks;
+#[cfg(not(feature = "client-wrath"))]
+pub mod exception_report;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod expansion_display;
 pub(crate) mod fast_string_sub;
@@ -135,6 +137,8 @@ pub(crate) mod game_clock;
     classic_client_api
 ))]
 pub(crate) mod game_message_info;
+#[cfg(any(feature = "client-wrath", modern_retail_api))]
+pub(crate) mod gaming_mouse;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod glancing;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -247,6 +251,8 @@ pub(crate) mod lfg_completion;
 pub mod lfg_ready_check;
 pub mod lfg_role_check;
 pub mod locale_info;
+#[cfg(modern_retail_api)]
+pub(crate) mod loot_and_quest_notices;
 pub mod loot_method;
 pub mod loot_specialization;
 pub(crate) mod lua_time;
@@ -272,6 +278,8 @@ pub(crate) mod mists_pvp_queues;
 pub(crate) mod mixins;
 pub mod modifier_keys;
 pub mod mouse_probes;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod name_declension;
 #[cfg(feature = "client-wowforever")]
 pub mod name_reservation;
 #[cfg(feature = "retail-12-0-5")]
@@ -322,7 +330,7 @@ pub(crate) mod quest_dialog;
 pub(crate) mod quest_faction_group;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod quest_giver;
-#[cfg(feature = "quest-giver-requests")]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod quest_giver_requests;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod quest_objective_info;
@@ -344,13 +352,13 @@ pub(crate) mod region;
 pub(crate) mod release_timer;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod reputation_placeholder_rows;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod reward_packs;
 pub(crate) mod run_binding;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod runes;
 pub(crate) mod screenshot;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod script_bucket_limits;
 pub(crate) mod secure_helpers;
 pub mod session_exit;
@@ -373,6 +381,8 @@ pub mod spell_tabs;
 pub(crate) mod stdlib_arguments;
 #[cfg(modern_retail_api)]
 pub mod string_extensions;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod survey_cases;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod system_events;
 pub mod table_extensions;
@@ -409,7 +419,6 @@ pub mod unit_relationships;
 pub(crate) mod unit_roles;
 pub(crate) mod unit_roles_assignment;
 pub(crate) mod unit_secret_predicates;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod unit_speed;
 #[cfg(any(
     feature = "client-wowforever",
@@ -427,7 +436,7 @@ pub mod vehicle_possession;
 pub mod vehicle_seats;
 pub mod voice_chat_probes;
 pub(crate) mod wand_equipped;
-#[cfg(feature = "client-mists")]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod war_games;
 pub(crate) mod web_ticket;
 pub(crate) mod window_mode;

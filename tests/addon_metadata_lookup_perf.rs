@@ -5,7 +5,9 @@
 //! milliseconds.
 
 use std::fmt::Write as _;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::common::cpu_timer::CpuTimer;
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -71,7 +73,7 @@ fn metadata_lookups_on_400k_key_toc_stay_under_budget() {
         let env = WowLuaEnv::new().unwrap();
         load_large_addon(&env, root.path());
         prepare_lookups(&env);
-        let started = Instant::now();
+        let started = CpuTimer::start();
         let (hits, misses): (i64, i64) = env.eval(RUN_LOOKUPS_LUA).unwrap();
         let elapsed = started.elapsed();
         eprintln!("{LOOKUPS} metadata lookups on {METADATA_KEYS} keys: {elapsed:.2?} (budget {LOOKUP_BUDGET:.2?})");

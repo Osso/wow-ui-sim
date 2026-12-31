@@ -795,6 +795,36 @@ fn obliterum_action_tracks_supplied_pending_item() {
     });
 }
 
+/// The slot takes the item of the cursor, and the button casts the spell that destroys it.
+#[cfg(feature = "client-retail")]
+#[test]
+fn obliterum_button_destroys_the_dropped_item() {
+    const SCRIPT: &str = r#"
+        A_Admin.SetManualClock(100)
+        A_Admin.SetObliterateItemEligible(6948, true)
+        A_Admin.AddBagItem(0, 5, 6948, 1)
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.ObliterumForge)
+        C_Container.PickupContainerItem(0, 5)
+        ObliterumForgeFrame.ItemSlot:Click()
+        assert(C_TradeSkillUI.GetPendingObliterateItemID() == 6948)
+        ObliterumForgeFrame.ObliterateButton:Click()
+        assert(select(9, UnitCastingInfo("player")) == 193024)
+        assert(C_Container.GetContainerItemID(0, 5) == 6948, "the cast still runs")
+        A_Admin.AdvanceTime(2)
+        --@ the cast ends
+        assert(C_Container.GetContainerItemID(0, 5) == nil)
+        assert(C_TradeSkillUI.GetPendingObliterateItemID() == nil)
+        assert(not ObliterumForgeFrame.ObliterateButton:IsEnabled())
+    "#;
+    with_shipped_retail_ui(|env| {
+        let forge = env.eval("return Enum.PlayerInteractionType.ObliterumForge");
+        let mut sim = env.state().borrow_mut();
+        sim.active_player_interactions.insert(forge.unwrap());
+        drop(sim);
+        crate::common::player_cast::run_with_cast_ends(env, SCRIPT);
+    });
+}
+
 #[cfg(feature = "client-retail")]
 const BULLETIN_REPLY: &str = r#"
     A_Admin.SetNeighborhoodBulletinReply([[{"info":{"neighborhoodType":0,"neighborhoodOwnerType":0,

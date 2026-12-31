@@ -4,7 +4,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::{state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::sim_substates::Keybindings;
@@ -26,13 +26,8 @@ const PRIMARY_KEYS: [&str; 2] = ["A", "D"];
 const NEEDS_DIALOG: &str = "accountNeedsTurnStrafeDialog";
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // Forever 70707 KeyBindingsDocumentation.lua:133–142 and 230–241.
-    if ACTIVE == ClientProfile::WowForever {
-        // Forever KeyBindingsDocumentation.lua:109.
-        table_set_rust_fn_static(state, namespace, "GetTurnStrafeStyle", get_style)?;
-        return table_set_rust_fn_static(state, namespace, "SetTurnStrafeStyle", set_style);
-    }
-    if !ACTIVE.uses_retail_model() {
+    // Forever 70707 KeyBindingsDocumentation.lua:109, 133–142 and 230–241.
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     table_set_rust_fn_static(state, namespace, "GetTurnStrafeStyle", get_style)?;

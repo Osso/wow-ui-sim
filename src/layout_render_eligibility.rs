@@ -12,11 +12,12 @@ pub fn frame_has_layout_anchor(
         || super::line_anchor_targets(frame).is_some()
 }
 
-/// UIParent, and the WorldFrame until something places it, fill the screen.
+/// UIParent and the WorldFrame fill the screen while they have no points.
 pub(super) fn is_root_screen_frame(frame: &crate::widget::Frame, id: u64) -> bool {
-    (frame.parent_id.is_none() && id == 1)
-        || (frame.widget_type == crate::widget::WidgetType::WorldFrame && frame.anchors.is_empty())
-        || frame.name.as_deref() == Some("UIParent")
+    frame.anchors.is_empty()
+        && ((frame.parent_id.is_none() && id == 1)
+            || frame.widget_type == crate::widget::WidgetType::WorldFrame
+            || frame.name.as_deref() == Some("UIParent"))
 }
 
 fn is_scroll_child(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> bool {

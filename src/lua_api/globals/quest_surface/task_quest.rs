@@ -181,7 +181,7 @@ fn quest_item_presentation(sim: &crate::lua_api::SimState, item_id: u32) -> (Opt
 }
 
 // INFERRED from Blizzard_ObjectiveTrackerShared.lua:53–67.
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 pub fn is_quest_log_special_item_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -198,8 +198,8 @@ pub fn is_quest_log_special_item_in_range(state: &mut LuaState) -> LuaResult<u32
     Ok(1)
 }
 
-/// A classic client uses the carried item, as a click in the bag does.
-#[cfg(classic_client_api)]
+/// Uses the carried item, as a click in the bag does. INFERRED on Forever.
+#[cfg(any(feature = "client-wowforever", classic_client_api))]
 pub fn use_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let item = borrow_state(state)?

@@ -675,7 +675,8 @@ fn public_spell_cooldown_fixture() -> wow_ui_sim::lua_api::WowLuaEnv {
     {
         let mut state = env.state().borrow_mut();
         state.start_time = Instant::now() - Duration::from_secs(335);
-        state.cooldowns_restricted = true;
+        // Only the classic clients ignore the restriction.
+        state.cooldowns_restricted = !cfg!(modern_retail_api);
         state.spell_cooldowns.clear();
         state.spell_cooldowns.insert(
             19750,

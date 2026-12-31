@@ -56,8 +56,9 @@ ticks / all-active-calls delivery required to revisit.
 ### GetCurrentGraphicsSetting / SetCurrentGraphicsSetting
 
 - Real stored state: `SimState::current_graphics_setting: i32`,
-  default 0, Retail-only (the registrar lives in the
-  `client-retail`-only `video_capabilities::graphics` module).
+  default 0, on Retail, PTR and Forever (registrar:
+  `video_capabilities::current_setting`). `tests/forever_pvp_and_guild_requests.rs`
+  covers Forever.
 - INFERRED: 0/1 rejection — only 0 (normal) and 1 (raid) are accepted;
   other writes are rejected (error) without mutation. The binding
   consumer only ever toggles 0 and 1; no VERIFIED evidence fixes the
@@ -128,7 +129,7 @@ removed). No new vocabulary findings in 90b.
   prefork target carries its pre-existing
   `requires client-retail or client-mists` compile guard, so no PTR
   prefork audit run exists. Profiler methods absent (rejected);
-  graphics pair not registered (`graphics_retail.rs` is Retail and PTR only).
+  graphics pair not registered (`current_setting.rs` is Retail and PTR only).
 - Mists and Wrath `cargo check --lib --tests`: both `Finished` with
   0 warnings / 0 errors (90b rerun recorded in handoff). Graphics
   code is Retail-gated out; profiler file is base-identical.
@@ -137,7 +138,7 @@ removed). No new vocabulary findings in 90b.
 
 - `src/c_api/c_addon_profiler.rs`: base-identical in 90b (no
   `MeasureCall`/`AddMeasuredCallEvent` entries).
-- `src/c_api/video_capabilities/graphics_retail.rs`: registrar, member
+- `src/c_api/video_capabilities/current_setting.rs`: registrar, member
   registrar, getter, setter for the graphics pair (INFERRED 0/1
   rejection, see registrar comment).
 - `src/lua_api/state/sim_state.rs`: `current_graphics_setting`

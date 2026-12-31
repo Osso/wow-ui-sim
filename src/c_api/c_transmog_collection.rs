@@ -73,7 +73,7 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     register_category_counts(state, table)?;
     #[cfg(collections_api)]
     table_set_rust_fn_static(state, table, "PlayerCanCollectSource", can_collect_source)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     table_set_rust_fn_static(
         state,
         table,
@@ -95,7 +95,7 @@ fn hidden_enchantment(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail TransmogItemsDocumentation.lua:495; INFERRED per inspected GUID.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn get_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
     let items = {
         let sim = borrow_state(state)?;
@@ -111,7 +111,7 @@ fn get_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) fn set_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let items = read_items(state, 2)?;

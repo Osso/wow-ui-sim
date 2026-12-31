@@ -17,6 +17,8 @@ use crate::traits::{
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashMap;
+#[cfg(modern_retail_api)]
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 pub(crate) mod c_traits;
@@ -81,6 +83,59 @@ pub(crate) fn learned_talent(sim: &crate::lua_api::SimState, spell_id: u32) -> O
     })
 }
 
+/// A committed talent whose spell replaces another one.
+#[cfg(modern_retail_api)]
+pub(crate) struct TalentOverride {
+    pub node_id: u32,
+    pub base: u32,
+    pub replacement: u32,
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn committed_overrides(
+    sim: &crate::lua_api::SimState,
+) -> impl Iterator<Item = TalentOverride> {
+    committed_talents(sim)
+        .filter(|talent| replaces_other_spell(talent.definition))
+        .map(|talent| TalentOverride {
+            node_id: talent.node_id,
+            base: talent.definition.overrides_spell_id,
+            replacement: talent.definition.spell_id,
+        })
+}
+
+/// Some talents name their own spell as the base, and two have no spell.
+#[cfg(modern_retail_api)]
+fn replaces_other_spell(definition: &crate::traits::TraitDefInfo) -> bool {
+    let base = definition.overrides_spell_id;
+    base != 0 && definition.spell_id != 0 && base != definition.spell_id
+}
+
+/// Whether a talent of the client replaces this spell. Most spells end here, without a look at the talents.
+#[cfg(modern_retail_api)]
+pub(crate) fn can_be_replaced(spell_id: u32) -> bool {
+    static BASES: LazyLock<HashSet<u32>> =
+        LazyLock::new(|| override_spells(|definition| definition.overrides_spell_id));
+    BASES.contains(&spell_id)
+}
+
+/// Whether a talent of the client replaces another spell with this one.
+#[cfg(modern_retail_api)]
+pub(crate) fn can_replace(spell_id: u32) -> bool {
+    static REPLACEMENTS: LazyLock<HashSet<u32>> =
+        LazyLock::new(|| override_spells(|definition| definition.spell_id));
+    REPLACEMENTS.contains(&spell_id)
+}
+
+#[cfg(modern_retail_api)]
+fn override_spells(spell_of: fn(&crate::traits::TraitDefInfo) -> u32) -> HashSet<u32> {
+    let definitions = TRAIT_DEFINITION_DB.values();
+    definitions
+        .filter(|definition| replaces_other_spell(definition))
+        .map(spell_of)
+        .collect()
+}
+
 struct CommittedTalent {
     node_id: u32,
     definition: &'static crate::traits::TraitDefInfo,
@@ -93,6 +148,7 @@ fn committed_talents(sim: &crate::lua_api::SimState) -> impl Iterator<Item = Com
     let talents = &sim.talents;
     let loadout = talents.committed_loadout_state(talents.active_config_id);
     loadout.into_iter().flat_map(move |loadout| {
+        // Of the committed choice: a staged hero tree does not count before the commit.
         let ranks = ConfigRanks {
             selections: &loadout.node_selections,
             character: Character {

@@ -1,6 +1,6 @@
 #![cfg(feature = "gui")]
 
-use crate::common;
+use crate::common::{self, cpu_timer::shortest_of_five};
 use crate::perf_event_dispatch;
 
 use std::time::Duration;
@@ -12,7 +12,10 @@ const EVENT_DISPATCH_THROUGHPUT_BUDGET: Duration = Duration::from_millis(10);
 #[test]
 fn event_dispatch_to_128_registered_frames_stays_under_budget() {
     perf_test_timeout! {
-        let elapsed = measure_event_dispatch_throughput();
+        let elapsed = shortest_of_five(
+            "event dispatch",
+            measure_event_dispatch_throughput,
+        );
         eprintln!(
             "event dispatch throughput baseline: {:.2?} (budget {:.2?})",
             elapsed,

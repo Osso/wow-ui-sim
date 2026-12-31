@@ -14,6 +14,8 @@ const LIST_REUSE_MS: u32 = 3_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum NearestCategory {
+    /// `TargetNearest`: no relationship test.
+    Any,
     Enemy,
     EnemyPlayer,
     Friend,
@@ -116,7 +118,7 @@ fn scan_forward<'a>(
 }
 
 fn eligible(row: &NearestTargetUnit, category: NearestCategory) -> bool {
-    use NearestCategory::{Enemy, EnemyPlayer, Friend, FriendPlayer};
+    use NearestCategory::{Any, Enemy, EnemyPlayer, Friend, FriendPlayer};
     if matches!(category, EnemyPlayer | FriendPlayer) && !row.unit.is_player {
         return false;
     }
@@ -124,6 +126,7 @@ fn eligible(row: &NearestTargetUnit, category: NearestCategory) -> bool {
         return false;
     }
     match category {
+        Any => true,
         Enemy | EnemyPlayer => row.can_attack && !row.is_ghost && !row.feigning_death,
         Friend | FriendPlayer => row.can_assist,
     }

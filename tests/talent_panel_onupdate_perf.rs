@@ -4,12 +4,12 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 // Anniversary and Wrath have neither.
 retail_ptr_forever_toc_fixture! {
 #[cfg(feature = "optional-tests")]
-use crate::common;
+use crate::common::{self, cpu_timer::CpuTimer};
 
 #[cfg(feature = "optional-tests")]
 use std::path::PathBuf;
 #[cfg(feature = "optional-tests")]
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 #[cfg(feature = "optional-tests")]
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
@@ -111,7 +111,7 @@ fn run_logged_headless_tick(env: &WowLuaEnv, phase: &str, tick: usize) -> Durati
 
 #[cfg(feature = "optional-tests")]
 fn run_headless_tick(env: &WowLuaEnv) -> Duration {
-    let started = Instant::now();
+    let started = CpuTimer::start();
     env.process_timers().unwrap();
     env.state().borrow_mut().ensure_layout_rects();
     env.fire_on_update(0.016).unwrap();

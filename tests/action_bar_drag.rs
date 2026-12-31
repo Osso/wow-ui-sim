@@ -226,9 +226,14 @@ fn pickup_action_accepts_ignore_removal_arg_and_place_restores_slot() {
     );
     assert!(!env.eval::<bool>("return HasAction(1)").unwrap());
 
-    // Retail and PTR project mode 3 as ("spell", book slot, book type,
-    // spell ID, ...) (WM46, WM56, R29); other profiles keep ("spell", spell ID).
-    let projection = if cfg!(feature = "client-retail") || cfg!(feature = "client-ptr") {
+    // Retail and PTR project mode 3 as ("spell", book slot, book type, spell ID, ...) (WM46, WM56,
+    // R29), and the stock talent frame of Mists reads the same four values; other profiles keep
+    // ("spell", spell ID).
+    let projection = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    )) {
         "local kind, _, _, spellID = GetCursorInfo(); return kind, spellID"
     } else {
         "return GetCursorInfo()"

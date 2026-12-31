@@ -22,7 +22,9 @@ const TRAINER_GLOBALS: &[TrainerGlobal] = &[
         "GetTrainerServiceDescription",
         get_trainer_service_description,
     ),
+    ("GetTrainerGreetingText", get_trainer_greeting_text),
     ("GetTrainerServiceIcon", get_trainer_service_icon),
+    ("GetTrainerServiceItemLink", get_trainer_service_item_link),
     ("GetTrainerServiceInfo", get_trainer_service_info),
     ("GetTrainerServiceLevelReq", get_trainer_service_level_req),
     (
@@ -120,6 +122,24 @@ fn get_trainer_service_cost(state: &mut LuaState) -> LuaResult<u32> {
 fn get_trainer_service_icon(state: &mut LuaState) -> LuaResult<u32> {
     let icon = service_from_stack(state)?.map(|service| service.icon);
     push_optional_number(state, icon.map(f64::from));
+    Ok(1)
+}
+
+/// The greeting is server text; the model has none.
+fn get_trainer_greeting_text(state: &mut LuaState) -> LuaResult<u32> {
+    let text = create_string(state, "");
+    state.push(text);
+    Ok(1)
+}
+
+/// INFERRED from the classic clients: a service that teaches a spell gives the spell link.
+fn get_trainer_service_item_link(state: &mut LuaState) -> LuaResult<u32> {
+    let link = service_from_stack(state)?.map(|service| {
+        let (spell, name) = (service.spell_id, service.name);
+        format!("|cff71d5ff|Hspell:{spell}|h[{name}]|h|r")
+    });
+    let link = link.map_or(Val::Nil, |link| create_string(state, &link));
+    state.push(link);
     Ok(1)
 }
 

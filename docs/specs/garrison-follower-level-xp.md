@@ -1,6 +1,6 @@
 # Garrison follower level XP
 
-`C_Garrison.GetFollowerXPTable(followerTypeID)` accepts a numeric follower type and returns a fresh table mapping follower levels to XP required for the next level. Rows are generated from `GarrFollowerLevelXP.csv` build 12.1.5.70391 by `python3 tools/gen_garrison_follower_xp.py --input <CSV>`. Unknown follower types return an empty table. The query is published for Retail and PTR.
+`C_Garrison.GetFollowerXPTable(followerTypeID)` accepts a numeric follower type and returns a fresh table mapping follower levels to XP required for the next level. Rows are generated from `GarrFollowerLevelXP.csv` build 12.1.5.70391 by `python3 tools/gen_garrison_follower_xp.py --input <CSV>`. Unknown follower types return an empty table. Retail, PTR and Forever publish the query. The table export of Forever 70707 has no `GarrFollowerLevelXP` rows, so there every type is unknown.
 
 ## Best-guess basis (best-guess, native UNKNOWN)
 

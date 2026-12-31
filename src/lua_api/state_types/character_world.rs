@@ -301,6 +301,10 @@ pub struct MovementState {
     pub manual_moving: bool,
     pub auto_running: bool,
     pub steering: bool,
+    /// `MouselookStart` holds mouse look.
+    pub mouselook_held: bool,
+    /// `TurnOrActionStart` holds mouse look.
+    pub turn_or_action_held: bool,
     /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
     pub walking: bool,
@@ -323,6 +327,10 @@ impl MovementState {
         self.descending = false;
     }
 
+    pub fn mouselooking(&self) -> bool {
+        self.mouselook_held || self.turn_or_action_held
+    }
+
     pub fn refresh_translation(&mut self) {
         let ground_input = self.manual_moving || self.auto_running || self.steering;
         // INFERRED: only flight or swimming turns a descent request into translation.
@@ -335,7 +343,6 @@ impl MovementState {
 }
 
 /// Simulator-assumed speed capabilities, in yards per second.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct MovementSpeeds {
     pub walk: f64,
@@ -344,7 +351,6 @@ pub struct MovementSpeeds {
     pub swim: f64,
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl Default for MovementSpeeds {
     fn default() -> Self {
         Self {
@@ -414,7 +420,7 @@ pub struct PlayerState {
     pub supplied_base_mana: Option<i32>,
     /// Secondary power pools keyed by Enum.PowerType value (e.g. Holy Power).
     pub secondary_powers: HashMap<i32, SecondaryPowerState>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) essence_fraction: f64,
     /// INFERRED (R88dy, native evidence pending): supplied display modifiers by PowerType.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -447,7 +453,6 @@ pub struct PlayerState {
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,
     pub movement: MovementState,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub movement_speeds: MovementSpeeds,
     /// Explicit player orientation in radians; unknown initially by simulator policy.
     pub facing: Option<f64>,
@@ -946,6 +951,9 @@ pub struct WorldState {
     pub pets: Vec<PetData>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
+    /// Supplied number of pets of a species that one account can own.
+    #[cfg(modern_retail_api)]
+    pub(crate) pet_species_limits: std::collections::HashMap<u32, u32>,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
     pub toys: Vec<ToyData>,

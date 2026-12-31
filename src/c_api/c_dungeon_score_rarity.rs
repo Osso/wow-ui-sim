@@ -93,12 +93,27 @@ fn push_color(state: &mut LuaState, color: Option<(f64, f64, f64)>) -> LuaResult
 #[cfg(feature = "client-wowforever")]
 fn register_forever(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_ChallengeMode")?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetDungeonScoreRarityColor",
-        supplied_rarity,
-    )
+    for (name, function) in [
+        (
+            "GetDungeonScoreRarityColor",
+            supplied_rarity as rilua::RustFn,
+        ),
+        ("GetSpecificDungeonOverallScoreRarityColor", unknown_rarity),
+        ("GetSpecificDungeonScoreRarityColor", unknown_rarity),
+        ("GetKeystoneLevelRarityColor", unknown_rarity),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+/// Forever publishes no color steps for a dungeon, a run or a keystone level.
+#[cfg(feature = "client-wowforever")]
+fn unknown_rarity(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Num(_) = unwrap_secret(state, stack_val(state, 1))? else {
+        return Err(runtime_error("expected number as argument 1"));
+    };
+    push_color(state, None)
 }
 
 #[cfg(feature = "client-wowforever")]

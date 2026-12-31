@@ -254,7 +254,6 @@ static NAMESPACE_EMPTY_TABLE_STUBS: &[NsStub] = &[
         "GetDungeonEntrancesForMap",
         stub_empty_table,
     ),
-    ("C_EncounterJournal", "GetEncountersOnMap", stub_empty_table),
     #[cfg(modern_retail_api)]
     (
         "C_Garrison",

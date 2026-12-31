@@ -44,10 +44,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         register_queue_role_queries(lua)?;
         LuaApiMut::register_function(lua, "CompleteLFGRoleCheck", complete_lfg_role_check)?;
     }
-    match ACTIVE {
-        ClientProfile::Wrath => {}
-        ClientProfile::WowForever => super::lfg_ready_check::register_queries(lua)?,
-        _ => super::lfg_ready_check::register(lua)?,
+    if ACTIVE != ClientProfile::Wrath {
+        super::lfg_ready_check::register(lua)?;
     }
     crate::c_api::lfg_role_check::register(lua.state_mut())
 }

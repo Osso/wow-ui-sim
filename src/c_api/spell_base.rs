@@ -75,9 +75,17 @@ fn read_requested_spec(state: &LuaState) -> LuaResult<u32> {
 
 /// The base spell for the active specialization of the player, or the spell itself.
 pub(super) fn player_base_spell(sim: &SimState, spell_id: u32) -> u32 {
-    active_spec_id(sim).map_or(spell_id, |spec_id| {
-        sim.base_spell_relationships.resolve(spec_id, spell_id)
-    })
+    active_spec_id(sim).map_or(spell_id, |spec_id| base_for_spec(sim, spec_id, spell_id))
+}
+
+/// A supplied relationship, else the spell that the given one overrides now. INFERRED: the same
+/// single step as that of `C_SpellBook.FindBaseSpellByID` (clean room answer 279).
+fn base_for_spec(sim: &SimState, spec_id: u32, spell_id: u32) -> u32 {
+    let supplied = sim.base_spell_relationships.resolve(spec_id, spell_id);
+    if supplied != spell_id || active_spec_id(sim) != Some(spec_id) {
+        return supplied;
+    }
+    super::spell_overrides::overridden_spell(sim, spell_id).unwrap_or(spell_id)
 }
 
 fn active_spec_id(sim: &SimState) -> Option<u32> {
@@ -104,7 +112,7 @@ pub(super) fn get_base_spell(state: &mut LuaState) -> LuaResult<u32> {
         } else {
             requested_spec
         };
-        sim.base_spell_relationships.resolve(spec_id, spell_id)
+        base_for_spec(&sim, spec_id, spell_id)
     };
     state.push(Val::Num(f64::from(base)));
     Ok(1)

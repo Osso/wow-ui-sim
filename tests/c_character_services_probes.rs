@@ -219,7 +219,7 @@ fn has_queued_upgrade_drives_the_original_character_select_update() {
 }
 
 #[test]
-#[cfg(feature = "client-retail")]
+#[cfg(modern_retail_api)]
 fn supplied_service_queries_preserve_protected_call_refusal() {
     let env = env();
     for supplied in [true, false] {
@@ -242,4 +242,53 @@ fn supplied_service_queries_preserve_protected_call_refusal() {
         )
         .unwrap();
     }
+}
+
+/// Clean-room answer 552: the arguments are those of the stock Glue Lua of each client.
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn an_assignment_without_a_service_is_an_argument_error_without_a_token() {
+    let env = env();
+    env.exec(
+        r##"
+        local function refuses(name, ...)
+            local ok, message = pcall(C_CharacterServices[name], ...)
+            assert(not ok and message:find("Usage: local hadArgumentError, clientToken = "
+                .. "C_CharacterServices." .. name .. "(", 1, true), message)
+        end
+        local function answers(name, count, ...)
+            local hadError, token = C_CharacterServices[name](...)
+            assert(select("#", C_CharacterServices[name](...)) == 2)
+            assert(hadError == true and token == 0, name)
+            refuses(name, unpack({ ... }, 1, count - 1))
+        end
+
+        local player = UnitGUID("player")
+        answers("AssignFCMDistribution", 6, 1, player, nil, nil, nil, true)
+        answers("AssignFCMDistribution", 6, 1, player, 2, player, player, false)
+        refuses("AssignFCMDistribution", 1, player, true)
+
+        local hasSurname = C_CharacterServices.AssignHCTDistribution ~= nil
+        for _, name in ipairs({ "AssignNameChangeDistribution", "AssignRaceOrFactionChangeDistribution" }) do
+            if hasSurname then
+                answers(name, 5, player, "Aster", "", true, 1)
+                refuses(name, player, "Aster", true, 1)
+            else
+                answers(name, 4, player, "Aster", true, 1)
+            end
+        end
+        if hasSurname then
+            answers("AssignHCTDistribution", 4, 1, player, 3, true)
+        end
+
+        forceinsecure()
+        assert(select("#", C_CharacterServices.AssignFCMDistribution()) == 0, "protected")
+        "##,
+    )
+    .unwrap();
+    assert_eq!(
+        env.eval::<bool>("return C_CharacterServices.AssignHCTDistribution ~= nil")
+            .unwrap(),
+        cfg!(any(feature = "client-ptr", feature = "client-wowforever"))
+    );
 }

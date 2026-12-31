@@ -207,7 +207,7 @@ fn register_c_traits_rank_action_fns(
     table_set_rust_fn_static(state, table_ref, "PurchaseRank", c_traits_purchase_rank)?;
     table_set_rust_fn_static(state, table_ref, "RefundRank", c_traits_refund_rank)?;
     register_c_traits_all_ranks_fns(state, table_ref)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     table_set_rust_fn_static(
         state,
         table_ref,

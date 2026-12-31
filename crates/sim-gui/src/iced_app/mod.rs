@@ -10,6 +10,7 @@
 //! - `render`: Shader/canvas rendering implementations
 
 // Always-compiled: no iced/GPU dependencies
+pub mod cpu_time;
 pub mod frame_collect;
 pub mod layout;
 #[cfg(test)]

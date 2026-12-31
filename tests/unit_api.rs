@@ -806,9 +806,12 @@ fn test_unit_is_unit_absent_tokens_never_compare_equal() {
         assert!(!same, "{expression} has no pair of existing identities");
     }
     let unknown: Option<bool> = env.eval("return UnitIsUnit('unknown', 'unknown')").unwrap();
-    #[cfg(feature = "retail-12-0-5")]
-    assert_eq!(unknown, None, "current retail denies non-comparable tokens");
-    #[cfg(not(feature = "retail-12-0-5"))]
+    #[cfg(modern_retail_api)]
+    assert_eq!(
+        unknown, None,
+        "the modern clients deny non-comparable tokens"
+    );
+    #[cfg(not(modern_retail_api))]
     assert_eq!(
         unknown,
         Some(false),

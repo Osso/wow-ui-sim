@@ -1,4 +1,4 @@
-# War games (Mists)
+# War games
 
 The third button of the Mists PvP window lists the war games (`Blizzard_PVPUI/Mists/Blizzard_PVPUI.lua:929-1150`). Native rules: clean room answer 534, VERIFIED for Mists 5.5.4 unless a line says otherwise.
 
@@ -11,11 +11,14 @@ The third button of the Mists PvP window lists the war games (`Blizzard_PVPUI/Mi
 - [ ] The selection is the ID of a row. `GetSelectedWarGameType()` gives its index in the visible list, or 0.
 - [ ] `StartWarGame(unit, name)` sends a request without a local event. Without the unit it gives the error `ERR_GENERIC_NO_TARGET`.
 - [ ] `WarGameRespond(accept)` gives no local event.
+- [ ] Retail, PTR, Forever, Era and Anniversary have the same functions with the rows of their own tables. INFERRED from the Mists rules; no stock code of these clients shows the list.
+- [ ] Retail, PTR and Forever number the kinds 3 and 4 in the table. INFERRED: the second value of a row is that number.
+- [ ] `StartSoloShuffleWarGameByName` and `StartSpectatorSoloShuffleWarGame` (Retail, PTR, Forever) send a request without a local event (INFERRED).
 - [ ] `/wargame` and `/spectatorwargame` run without an error (INFERRED: no local event).
 
 ## Implementation inventory
 
-- `tools/gen_battlegrounds.py` writes `crates/sim-data-profile/data/war_games_mists.rs`.
+- `tools/gen_battlegrounds.py` writes `crates/sim-data-profile/data/war_games_<client>.rs` for each client but Wrath.
 - `src/lua_api/globals/real/war_games.rs`
 
 ## Limits
@@ -28,4 +31,4 @@ The third button of the Mists PvP window lists the war games (`Blizzard_PVPUI/Mi
 
 ## Tests
 
-`tests/mists_windows.rs`
+`tests/mists_windows.rs`, `tests/forever_panel_state.rs`

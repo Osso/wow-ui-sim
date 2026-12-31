@@ -100,31 +100,6 @@ fn selected_talent_button_reads_award_history() {
 }
 
 #[test]
-fn encounter_completion_reads_supplied_map_records() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        A_Admin.SetEncounterJournalMapEncounters(84, {
-            {encounterID=101,mapX=0.25,mapY=0.5,completed=true},
-            {encounterID=202,mapX=0.75,mapY=0.5,completed=false},
-        })
-        assert(C_EncounterJournal.IsEncounterComplete(101) == true)
-        assert(C_EncounterJournal.IsEncounterComplete(202) == false)
-        assert(C_EncounterJournal.IsEncounterComplete(303) == false)
-        local rows = C_EncounterJournal.GetEncountersOnMap(84)
-        assert(#rows == 2 and rows[1].encounterID == 101 and rows[2].encounterID == 202)
-        A_Admin.SetEncounterJournalMapEncounters(84, {
-            {encounterID=202,mapX=0.75,mapY=0.5,completed=true},
-        })
-        assert(C_EncounterJournal.IsEncounterComplete(101) == false)
-        assert(C_EncounterJournal.IsEncounterComplete(202) == true)
-        assert(#C_EncounterJournal.GetEncountersOnMap(84) == 1)
-    "#,
-    )
-    .unwrap();
-}
-
-#[test]
 fn cursor_money_query_tracks_pickup_and_drop() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(

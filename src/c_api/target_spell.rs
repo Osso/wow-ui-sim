@@ -82,10 +82,11 @@ fn set_pending_target_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 impl PendingTargetSpell {
-    pub(crate) fn of_cast(cast_id: u32, request: CastRequest) -> Self {
+    pub(crate) fn of_cast(cast_id: u32, request: CastRequest, can_target_quest: bool) -> Self {
         Self {
             request: Some(request),
             cast_id,
+            can_target_quest,
             ..Self::default()
         }
     }

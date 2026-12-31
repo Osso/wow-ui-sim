@@ -7,6 +7,7 @@
 - [x] Retail and Forever: `CanPlayerUsePVPTalentUI` returns the supplied ability flag and failure reason. INFERRED shared contract; pinned `SpecializationInfoDocumentation.lua:11` (Retail), `:21` (Forever). The Retail micro-menu uses the flag before constructing PvP talent alerts.
 
 - [x] Return selected talent IDs as a list and inspected selections as an ID or nil.
+- [x] Retail, PTR and Forever: `LearnPvpTalent(talentID, slotIndex)` puts an available, unlocked talent in an enabled slot that lists it, takes it out of its former slot, returns true and dispatches the refresh event. Any other call returns false and changes nothing.
 - [x] Return integer unlock levels for matching talent/slot rows and nil for missing rows.
 - [x] Return supplied `PvpTalentInfo` and `PvpTalentSlotInfo` records through their original consumers.
 - [x] Return a Boolean from `IsPvpTalentLocked`; its setter normally returns no values.
@@ -31,6 +32,7 @@
 
 - `tests/pvp_talent_state.rs::retail_supplied_pvp_talent_state_reaches_open_player_spells_panel`
 - `tests/pvp_talent_state.rs::forever_supplied_pvp_talent_state_reaches_open_player_spells_panel`
+- `tests/forever_pvp_and_guild_requests.rs` — learning on Forever.
 - `tests/pvp_talent_native_consumers.rs` — existing Retail consumers and row behavior.
 
 ## Known gaps (current cycle)
@@ -42,7 +44,7 @@
 
 ## Out of scope
 
-- Talent learning, progression, persistence, and server-authoritative updates.
+- Talent progression, persistence, and server-authoritative updates.
 
 ## Evidence
 

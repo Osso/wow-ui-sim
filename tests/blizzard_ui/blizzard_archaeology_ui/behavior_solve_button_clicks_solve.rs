@@ -52,6 +52,8 @@ fn seed_solvable_artifact(env: &WowLuaEnv) {
     let state = env.state();
     let mut sim = state.borrow_mut();
     sim.archaeology.races = vec![ArchaeologyRace {
+        branch_id: 1,
+        currency_max: 200,
         name: "Dwarf".to_string(),
         texture: 460983,
         race_item_id: 0,

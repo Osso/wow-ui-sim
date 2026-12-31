@@ -34,8 +34,11 @@ pub(crate) mod autocast;
 pub(crate) mod presentation;
 
 use super::action_spell_range::{default_unit, queried_range};
-use super::action_usability::{is_replacement, push_usability, replacement, spell_usability};
+use super::action_usability::{push_usability, spell_usability};
 use super::helpers::ensure_namespace;
+#[cfg(modern_retail_api)]
+use super::spell_overrides::{OverrideQuery, resolve};
+use super::spell_overrides::{is_replacement, replacement};
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::c_api::spell_affordability::{
     cost_applies, has_required_aura, min_cost_points, points_per_second, total_cost_points,
@@ -310,10 +313,7 @@ pub(crate) fn register_ui_flags_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     presentation::register_admin(builder)?
         .set_function("SetPressHoldReleaseSpell", set_press_hold_release_spell)?
-        .set_function(
-            "SetSpellOverrideObservation",
-            set_spell_override_observation,
-        )
+        .set_function("SetSpellOverride", set_spell_override)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -348,14 +348,10 @@ fn is_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Exact supplied result for one documented spell override query.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-#[derive(Hash, PartialEq, Eq)]
-pub struct SpellOverrideRequest {
+#[cfg(modern_retail_api)]
+struct SpellOverrideRequest {
     spell_id: u32,
-    spec_id: u32,
-    only_known: bool,
-    ignore_spell_id: u32,
+    query: OverrideQuery,
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -363,11 +359,6 @@ fn read_override_request(state: &LuaState) -> LuaResult<SpellOverrideRequest> {
     let spell_id = read_strict_spell_argument(state, "C_Spell.GetOverrideSpell")?
         .ok_or_else(|| rilua::runtime_error("GetOverrideSpell: unresolved spell identifier"))?;
     let spec_id = read_override_number(state, 2, 0)?;
-    let spec_id = if spec_id == 0 {
-        player_override_spec(state)?
-    } else {
-        spec_id
-    };
     let only_known = match stack_val(state, 3) {
         Val::Nil => true,
         Val::Bool(value) => value,
@@ -377,12 +368,12 @@ fn read_override_request(state: &LuaState) -> LuaResult<SpellOverrideRequest> {
             ));
         }
     };
-    Ok(SpellOverrideRequest {
-        spell_id,
-        spec_id,
+    let query = OverrideQuery {
+        is_active_spec: spec_id == 0 || spec_id == player_spec(&*borrow_state(state)?),
         only_known,
-        ignore_spell_id: read_override_number(state, 4, 0)?,
-    })
+        ignored: read_override_number(state, 4, 0)?,
+    };
+    Ok(SpellOverrideRequest { spell_id, query })
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -403,68 +394,36 @@ fn read_override_number(state: &LuaState, index: i32, default: u32) -> LuaResult
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn player_override_spec(state: &LuaState) -> LuaResult<u32> {
-    Ok(override_spec_for_player(&*borrow_state(state)?))
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn override_spec_for_player(sim: &crate::lua_api::SimState) -> u32 {
+fn player_spec(sim: &crate::lua_api::SimState) -> u32 {
     crate::specializations::specs_for_class(sim.player.class_index as u32)
         .nth(sim.player.active_spec_index.max(1) as usize - 1)
         .map_or(0, |spec| spec.id)
 }
 
-/// The spell that replaces `spell_id` for the current player, or `spell_id` itself.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn effective_player_spell(sim: &crate::lua_api::SimState, spell_id: u32) -> u32 {
-    let request = SpellOverrideRequest {
-        spell_id,
-        spec_id: override_spec_for_player(sim),
-        only_known: true,
-        ignore_spell_id: 0,
-    };
-    sim.spell_override_observations
-        .get(&request)
-        .copied()
-        .unwrap_or(spell_id)
-}
-
-/// Whether `spell_id` replaces a spell that the current player knows.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn replaces_known_spell(sim: &crate::lua_api::SimState, spell_id: u32) -> bool {
-    let supplied = sim.spell_override_observations.iter();
-    let mut bases = supplied
-        .filter(|&(_, &replacement)| replacement == spell_id)
-        .map(|(request, _)| request.spell_id);
-    bases.any(|base| {
-        crate::lua_api::globals::spellbook_data::player_knows_spell(sim, base)
-            && effective_player_spell(sim, base) == spell_id
-    })
-}
-
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_override_spell(state: &mut LuaState) -> LuaResult<u32> {
     let request = read_override_request(state)?;
-    let result = borrow_state(state)?
-        .spell_override_observations
-        .get(&request)
-        .copied()
-        .unwrap_or(request.spell_id);
+    let result = resolve(&*borrow_state(state)?, request.spell_id, &request.query);
     state.push(Val::Num(f64::from(result)));
     Ok(1)
 }
 
+/// `A_Admin.SetSpellOverride(spellID, overrideSpellID)`; nil removes it.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn set_spell_override_observation(state: &mut LuaState) -> LuaResult<u32> {
-    let request = read_override_request(state)?;
-    let result = read_override_number(state, 5, 0)?;
-    if request.spell_id == 0 || result == 0 {
+fn set_spell_override(state: &mut LuaState) -> LuaResult<u32> {
+    let base = read_override_number(state, 1, 0)?;
+    let replacement = read_override_number(state, 2, 0)?;
+    if base == 0 || base == replacement {
         return Err(rilua::runtime_error(
-            "A_Admin.SetSpellOverrideObservation: positive spell IDs required",
+            "A_Admin.SetSpellOverride: two different positive spell IDs required",
         ));
     }
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    sim.spell_override_observations.insert(request, result);
+    if replacement == 0 {
+        sim.supplied_spell_overrides.remove(&base);
+    } else {
+        sim.supplied_spell_overrides.insert(base, replacement);
+    }
     sim.usability_watch.mark_dirty();
     Ok(0)
 }
@@ -659,15 +618,21 @@ fn icon_value(spell_id: u32) -> Val {
     spells::get_spell_icon(spell_id).map_or(Val::Nil, |icon| Val::Num(f64::from(icon)))
 }
 
+/// The icon of the spell that replaces `spell_id` now (VERIFIED for `C_Spell.GetSpellTexture`,
+/// answer 547; `SpellDocumentation.lua` says the same of `SpellInfo.iconID`).
+fn shown_icon(state: &LuaState, spell_id: u32) -> LuaResult<Val> {
+    Ok(icon_value(replacement(&*borrow_state(state)?, spell_id)))
+}
+
 fn push_spell_info(state: &mut LuaState, name: &str, spell_id: u32) -> LuaResult<()> {
     let info = create_table_with_capacity(state, SPELL_INFO_HASH_FIELDS);
     // Keep the DTO reachable while the identity wrapper allocates.
     state.push(info);
     let name = create_string(state, name);
     table_set_static(state, info, "name", name);
-    for field in ["iconID", "originalIconID"] {
-        table_set_static(state, info, field, icon_value(spell_id));
-    }
+    let icon = shown_icon(state, spell_id)?;
+    table_set_static(state, info, "iconID", icon);
+    table_set_static(state, info, "originalIconID", icon_value(spell_id));
     let cast_time = player_cast_time_ms(&*borrow_state(state)?, spell_id);
     table_set_static(state, info, "castTime", Val::Num(f64::from(cast_time)));
     for field in ["minRange", "maxRange"] {
@@ -690,9 +655,9 @@ fn get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     if !spells::spell_exists(spell_id) {
         return Ok(0);
     }
-    let icon_id = icon_value(spell_id);
+    let icon_id = shown_icon(state, spell_id)?;
     state.push(icon_id);
-    state.push(icon_id);
+    state.push(icon_value(spell_id));
     #[cfg(feature = "retail-12-1-0")]
     {
         state.push(Val::Nil);
@@ -1516,9 +1481,7 @@ pub(super) fn read_plain_spell_id(
 
 fn effective_spell_by_name(state: &LuaState, name: &str) -> Option<u32> {
     let known = known_rank_by_name(state, name)?;
-    #[cfg(modern_retail_api)]
-    let known = effective_player_spell(&*borrow_state(state).ok()?, known);
-    Some(known)
+    Some(replacement(&*borrow_state(state).ok()?, known))
 }
 
 /// A spell ID, or 0 for a name or a number without a spell. A value that is no number and no

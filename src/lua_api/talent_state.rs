@@ -169,7 +169,7 @@ pub struct TalentState {
     pub view_spec_id: Option<u32>,
     pub view_level: Option<i32>,
     /// Ranks and selections of the talent viewer, from `C_ClassTalents.ViewLoadout`.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) view_loadout: TalentLoadoutState,
     /// Per-node purchased ranks: node_id → ranks_purchased (default 0).
     pub node_ranks: HashMap<u32, u32>,
@@ -244,7 +244,7 @@ impl TalentState {
             active_spec_id,
             view_spec_id: None,
             view_level: None,
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             view_loadout: TalentLoadoutState::default(),
             node_ranks: HashMap::new(),
             node_selections: HashMap::new(),
@@ -468,7 +468,7 @@ impl TalentState {
     pub fn initialize_view_loadout(&mut self, spec_id: u32, level: Option<i32>) {
         self.view_spec_id = Some(spec_id);
         self.view_level = level;
-        #[cfg(feature = "retail-12-1-5")]
+        #[cfg(modern_retail_api)]
         {
             self.view_loadout = TalentLoadoutState::default();
         }

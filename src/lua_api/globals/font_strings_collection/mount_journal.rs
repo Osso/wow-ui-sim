@@ -194,7 +194,7 @@ fn register_mount_info(tb: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetDisplayedMountInfo", mount_get_displayed_info)?
         .set_function("GetMountInfoByID", mount_get_info_by_id)?
         .set_function("GetMountInfoExtraByID", mount_get_info_extra_by_id)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     let tb = tb.set_function(
         "GetDisplayedMountInfoExtra",
         crate::c_api::c_mount_spell_lookup::displayed_mount_extra,
@@ -258,9 +258,9 @@ fn register_mount_equipment_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
             "GetMountEquipmentUnlockLevel",
             crate::c_api::collections_availability::mount_equipment_unlock_level,
         )?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     let tb = crate::c_api::scenario_observations::mount_equipment::register(tb)?;
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     let tb = tb
         .set_function("GetAppliedMountEquipmentID", |_state| Ok(0))?
         .set_function("IsItemMountEquipment", |state| false.into_stack(state))?

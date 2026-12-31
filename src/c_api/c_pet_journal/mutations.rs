@@ -21,7 +21,6 @@ pub(crate) struct PetJournalState {
     pub(super) filters: PetFilters,
     loadout: [Option<LoadoutPet>; LOADOUT_SIZE],
     pub(super) sort_parameter: i32,
-    pub(super) species_limits: std::collections::HashMap<u32, u32>,
     retired_ids: std::collections::HashSet<String>,
 }
 

@@ -5,7 +5,9 @@
 //! fallback that loop took about 15 s of Questie's Mists login; a native
 //! library keeps 200,000 calls far inside the budget.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::common::cpu_timer::CpuTimer;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const CALLS: u64 = 200_000;
@@ -37,7 +39,7 @@ fn questie_scale_bit_band_calls_stay_under_budget() {
     perf_test_timeout! {
         let env = WowLuaEnv::new().unwrap();
         let script = RUN_LUA.replace("CALLS", &CALLS.to_string());
-        let started = Instant::now();
+        let started = CpuTimer::start();
         let matches: i64 = env.eval(&script).unwrap();
         let elapsed = started.elapsed();
         eprintln!("{CALLS} bit.band calls: {elapsed:.2?} (budget {BUDGET:.2?})");

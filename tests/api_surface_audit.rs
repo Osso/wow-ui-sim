@@ -19,14 +19,11 @@ const WORKAROUND: &str = "not-yet: temporary Lua workaround";
 /// Reason text of a name that only the wowless table of the later Forever build 71427 has.
 /// The documentation of the pinned build 70707 does not prove it.
 const WOWLESS_ONLY: &str = "wowless 71427 only";
-// Secure-only names that EnvironmentCleanup.lua does not list. Keep their behavior gaps listed
-// until their original consumers have RED/GREEN proof.
-const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
-    "C_CombatLogSecure.GetEntryCount",
-    "C_PingSecure.DisplayError",
-    "C_PingSecure.SendHitTestPing",
-    "C_PingSecure.SendUnitPing",
-];
+/// Documented namespaces that are only in the secure environment and that EnvironmentCleanup.lua
+/// does not list. The audit reads their members there.
+const RETAIL_SECURE_NAMESPACES: &[&str] =
+    &["C_CombatLogSecure", "C_PingSecure", "C_UnitAurasPrivate"];
+const FOREVER_SECURE_NAMESPACES: &[&str] = &["C_CombatLogSecure", "C_PingSecure"];
 
 /// The census rows of these `C_CombatLog` names are wrong: only `C_CombatLogSecure` has them
 /// (clean room answer 311, C).
@@ -41,9 +38,11 @@ const SECURE_COMBAT_LOG_MEMBERS: &[&str] = &[
     "ShouldShowCurrentEntry",
 ];
 
-#[cfg(feature = "client-wowforever")]
-const FOREVER_GLUE_FUNCTIONS: &[&str] = &[
+/// Functions that only the Glue screens have. The audit reads them on Character Select.
+const GLUE_FUNCTIONS: &[&str] = &[
+    #[cfg(feature = "client-wowforever")]
     "C_GameRules.AutoConnectToGameModeRealm",
+    #[cfg(feature = "client-wowforever")]
     "C_GameRules.GetGameModePromoGlobalString",
     "C_LiveEvent.OnLiveEventBannerClicked",
     "C_LiveEvent.OnLiveEventPopupClicked",
@@ -184,17 +183,12 @@ fn removed_names(source: &str) -> Vec<String> {
 
 fn is_audited_secure_name(removed: &BTreeSet<String>, name: &str) -> bool {
     let root = name.split('.').next().expect("root of the name");
-    if removed.contains(root) {
-        return true;
-    }
-    match ACTIVE {
-        ClientProfile::Retail => RETAIL_SECURE_CONSUMER_PROOFS.contains(&name),
-        // Forever has these two documented namespaces only in the secure environment.
-        ClientProfile::WowForever => {
-            name.starts_with("C_PingSecure.") || name.starts_with("C_CombatLogSecure.")
-        }
-        _ => false,
-    }
+    let secure_namespaces = match ACTIVE {
+        ClientProfile::Retail => RETAIL_SECURE_NAMESPACES,
+        ClientProfile::WowForever => FOREVER_SECURE_NAMESPACES,
+        _ => &[],
+    };
+    removed.contains(root) || secure_namespaces.contains(&root)
 }
 
 fn allowlist_path() -> PathBuf {
@@ -350,13 +344,17 @@ fn forever_documented_api_surface_matches_allowlist() {
     });
 }
 
-#[cfg(feature = "client-wowforever")]
 fn audit_screen_surfaces(
     env: &WowLuaEnv,
     mut documented: BTreeSet<String>,
 ) -> BTreeMap<String, bool> {
     use wow_ui_sim::screen::ScreenKind;
-    let glue: BTreeSet<_> = FOREVER_GLUE_FUNCTIONS
+    // MacroExecutionManager captures and removes this function before world entry.
+    #[cfg(feature = "client-retail")]
+    let setter = documented
+        .take("C_Macro.SetMacroExecuteLineCallback")
+        .expect("documented boot setter");
+    let glue: BTreeSet<_> = GLUE_FUNCTIONS
         .iter()
         .filter_map(|name| documented.take(*name))
         .collect();
@@ -366,22 +364,10 @@ fn audit_screen_surfaces(
     env.set_screen_mode(ScreenKind::CharacterSelect);
     gaps.extend(runtime_gaps(env, &glue, is_secure));
     env.set_screen_mode(ScreenKind::Game);
-    gaps
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-fn audit_screen_surfaces(
-    env: &WowLuaEnv,
-    mut documented: BTreeSet<String>,
-) -> BTreeMap<String, bool> {
-    // MacroExecutionManager captures and removes this function before world entry.
-    let setter = documented
-        .take("C_Macro.SetMacroExecuteLineCallback")
-        .expect("documented boot setter");
-    let removed = cleanup_removed_names();
-    let is_secure = |name: &str| is_audited_secure_name(&removed, name);
-    let mut gaps = runtime_gaps(env, &documented, is_secure);
-    let boot = WowLuaEnv::new().expect("create Retail environment before addon load");
-    gaps.extend(runtime_gaps(&boot, &BTreeSet::from([setter]), is_secure));
+    #[cfg(feature = "client-retail")]
+    {
+        let boot = WowLuaEnv::new().expect("create Retail environment before addon load");
+        gaps.extend(runtime_gaps(&boot, &BTreeSet::from([setter]), is_secure));
+    }
     gaps
 }

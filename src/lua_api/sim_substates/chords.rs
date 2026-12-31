@@ -134,19 +134,28 @@ impl Keybindings {
     /// normal binding. When that action cannot run, for example an undeclared
     /// command, the lookup goes on with fewer modifiers, not with the binding
     /// under the override (VERIFIED, request 185).
-    pub(crate) fn actions_for_chord(&self, chord: &BindingChord) -> Vec<(String, String)> {
+    pub(crate) fn actions_for_chord(
+        &self,
+        chord: &BindingChord,
+        mouselooking: bool,
+    ) -> Vec<(String, String)> {
         chord
             .candidates()
             .into_iter()
             .filter_map(|candidate| {
-                let action = self.action_of_chord(&candidate)?.to_string();
+                let action = self.action_of_chord(&candidate, mouselooking)?.to_string();
                 Some((candidate, action))
             })
             .collect()
     }
 
-    fn action_of_chord(&self, chord: &str) -> Option<&str> {
+    /// While mouse look is active its override wins (INFERRED, clean-room 549).
+    fn action_of_chord(&self, chord: &str, mouselooking: bool) -> Option<&str> {
         let names = |key: &str| ordered_chord_text(key) == chord;
+        let mut look_overrides = self.mouselook_overrides.iter();
+        if mouselooking && let Some((_, action)) = look_overrides.find(|(key, _)| names(key)) {
+            return Some(action);
+        }
         let winner = self
             .overrides
             .iter()
