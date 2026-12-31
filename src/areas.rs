@@ -61,17 +61,33 @@ fn area(id: i32) -> Option<Area> {
         id,
         parent: number(columns.next()?),
         is_sub_zone: columns.next()? == "1",
-        name: area_name(id, columns.next())?,
+        name: own_name(id, columns.next())?,
     })
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]
-fn area_name(_id: i32, column: Option<&'static str>) -> Option<&'static str> {
+fn own_name(_id: i32, column: Option<&'static str>) -> Option<&'static str> {
     column
 }
 
+/// The name of an `AreaTable` ID.
+#[cfg(not(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+)))]
+pub(crate) fn area_name(id: i32) -> Option<&'static str> {
+    area(id).map(|area| area.name)
+}
+
 #[cfg(feature = "retail-12-1-5")]
-fn area_name(id: i32, _column: Option<&'static str>) -> Option<&'static str> {
+fn own_name(id: i32, _column: Option<&'static str>) -> Option<&'static str> {
+    area_name(id)
+}
+
+/// The name of an `AreaTable` ID.
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) fn area_name(id: i32) -> Option<&'static str> {
     sim_data_profile::area_names_retail::get_area_name(u32::try_from(id).ok()?)
 }
 

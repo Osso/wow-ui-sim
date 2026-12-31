@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 use crate::lua_api::SimState;
+use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -75,24 +76,17 @@ fn read_requested_spec(state: &LuaState) -> LuaResult<u32> {
 
 /// The base spell for the active specialization of the player, or the spell itself.
 pub(super) fn player_base_spell(sim: &SimState, spell_id: u32) -> u32 {
-    active_spec_id(sim).map_or(spell_id, |spec_id| base_for_spec(sim, spec_id, spell_id))
+    player_spec_id(sim).map_or(spell_id, |spec_id| base_for_spec(sim, spec_id, spell_id))
 }
 
 /// A supplied relationship, else the spell that the given one overrides now. INFERRED: the same
 /// single step as that of `C_SpellBook.FindBaseSpellByID` (clean room answer 279).
 fn base_for_spec(sim: &SimState, spec_id: u32, spell_id: u32) -> u32 {
     let supplied = sim.base_spell_relationships.resolve(spec_id, spell_id);
-    if supplied != spell_id || active_spec_id(sim) != Some(spec_id) {
+    if supplied != spell_id || player_spec_id(sim) != Some(spec_id) {
         return supplied;
     }
     super::spell_overrides::overridden_spell(sim, spell_id).unwrap_or(spell_id)
-}
-
-pub(crate) fn active_spec_id(sim: &SimState) -> Option<u32> {
-    let index = usize::try_from(sim.player.active_spec_index - 1).ok()?;
-    crate::specializations::specs_for_class(sim.player.class_index as u32)
-        .nth(index)
-        .map(|spec| spec.id)
 }
 
 pub(super) fn get_base_spell(state: &mut LuaState) -> LuaResult<u32> {
@@ -107,7 +101,7 @@ pub(super) fn get_base_spell(state: &mut LuaState) -> LuaResult<u32> {
     let base = {
         let sim = borrow_state(state)?;
         let spec_id = if requested_spec == 0 {
-            active_spec_id(&sim)
+            player_spec_id(&sim)
                 .ok_or_else(|| runtime_error("player has no active specialization"))?
         } else {
             requested_spec

@@ -441,6 +441,7 @@ fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// UNKNOWN: the native results. `true` for both functions is the kept simulator answer.
+#[cfg(not(feature = "client-wrath"))]
 fn mute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(file) = val_to_string(state, stack_val(state, 1)) {
         borrow_state_mut(state)?.muted_sound_files.insert(file);
@@ -449,6 +450,7 @@ fn mute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn unmute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(file) = val_to_string(state, stack_val(state, 1)) {
         borrow_state_mut(state)?.muted_sound_files.remove(&file);

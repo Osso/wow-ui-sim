@@ -76,8 +76,6 @@ pub struct RecipeEntry {
     pub reagents: Vec<ReagentSlot>,
 }
 
-const BLACKSMITHING_LINE: i32 = 164;
-
 pub static PROFESSIONS: &[ProfessionInfo] = &[
     ProfessionInfo {
         profession_id: 164,

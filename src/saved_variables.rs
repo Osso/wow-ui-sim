@@ -1227,7 +1227,8 @@ mod tests {
 
         {
             let mut lua = env.rilua_mut();
-            let restored = mgr.restore_clobbered_globals(lua.state_mut(), "GTFO");
+            let restored =
+                SavedVariablesManager::restore_clobbered_globals(lua.state_mut(), "GTFO");
             assert_eq!(restored, 1);
         }
 

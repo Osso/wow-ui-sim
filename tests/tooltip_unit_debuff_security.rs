@@ -114,9 +114,9 @@ const ASSERTIONS: &str = r#"
         end
         assert(data.icon == nil, 'unchanged builder does not publish an icon')
         assert(#data.lines == 3, 'name/description/time payload')
-        assert(data.lines[1].type == Enum.TooltipDataLineType.SpellName)
+        -- Clean room answer 582: the title, the description and the time have no type of their own.
+        for i=1,3 do assert(data.lines[i].type == Enum.TooltipDataLineType.None) end
         assert(data.lines[1].leftText == name, 'concrete host aura identity')
-        assert(data.lines[2].type == Enum.TooltipDataLineType.SpellDescription)
         assert(type(data.lines[2].leftText) == 'string' and #data.lines[2].leftText > 0)
         assert(data.lines[2].wrapText == true)
         assert(data.lines[3].leftText:find(' remaining', 1, true), 'the time that is left')

@@ -1,7 +1,14 @@
-//! Evidenced Retail/Forever login entry points (R40/R42).
+//! Login entry points. Evidence: Retail and Forever (R40/R42). INFERRED for PTR, Mists, Era
+//! and Anniversary, whose stock login screen calls them with the same arguments.
 use super::*;
+use rilua::vm::{gc::arena::GcRef, table::Table};
 
-pub(super) fn login(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "Login", login)?;
+    table_set_rust_fn_static(state, namespace, "GetLogonQueueInfo", get_logon_queue_info)
+}
+
+fn login(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{
         borrow_state_mut, frame_id_from_stack, frame_id_from_stack_unrestricted,
     };
@@ -55,7 +62,7 @@ pub(super) fn login(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(super) fn get_logon_queue_info(state: &mut LuaState) -> LuaResult<u32> {
+fn get_logon_queue_info(state: &mut LuaState) -> LuaResult<u32> {
     let queue = borrow_state(state)?.glue_login.logon_queue;
     let (queued, position, seconds) = match queue {
         Some(queue) if queue.server_position > 1 => {

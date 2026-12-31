@@ -23,7 +23,7 @@ pub(crate) use temporary::wrath_minimap_ping_coordinates;
 pub(crate) use temporary::{wrath_arena_roster, wrath_trade_skill_filters};
 
 pub(crate) use temporary::classic_startup_defaults::register_all as register_classic_startup_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_modifier_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) use temporary::wrath_startup_defaults;
@@ -31,10 +31,9 @@ pub(crate) use temporary::wrath_startup_defaults;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) use temporary::party_ai_legacy::unit_in_party_is_ai;
 pub(crate) use temporary::pet_spec_catalog_default::default_catalog as default_pet_spec_catalog;
-pub(crate) use temporary::session_exit_defaults::register_all as register_session_exit_defaults;
 
 use logging::log_step;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 pub(crate) use runtime_surfaces::patch_account_store_set_storefront;
 pub(crate) use runtime_surfaces::patch_shared_xml_anim_mixins;
 use runtime_surfaces::*;
@@ -54,7 +53,7 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_chat_voice_button_surface",
         apply: patch_chat_voice_button_surface,
     },
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_character_select_selected_name",
         apply: patch_character_select_selected_name,
@@ -63,7 +62,7 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_character_create_defaults",
         apply: patch_character_create_defaults,
     },
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_character_frame_title_refresh",
         apply: patch_character_frame_title_refresh,
@@ -72,12 +71,12 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_vignette_pin_template",
         apply: patch_vignette_pin_template,
     },
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_fog_of_war_pin_mixin",
         apply: patch_fog_of_war_pin_mixin,
     },
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_map_exploration_pin_mixin",
         apply: patch_map_exploration_pin_mixin,
@@ -87,7 +86,7 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_paging_controls_page_text",
         apply: patch_paging_controls_page_text,
     },
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_talent_edge_frame_level_sync",
         apply: patch_talent_edge_frame_level_sync,
@@ -97,7 +96,7 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         apply: patch_catalog_shop_product_card_defaults,
     },
     // Retail and Forever startup dispatch per-addon ADDON_LOADED and own this XML frame.
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_container_frame_token_tracker",
         apply: patch_container_frame_token_tracker,
@@ -165,7 +164,7 @@ fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::ptr_bank_default::apply_bootstrap(lua)?;
     crate::c_api::private_aura_callbacks::apply_bootstrap(lua)?;
     temporary::private_aura_state::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::zone_story_default::apply_bootstrap(lua)?;
     Ok(())
 }
@@ -179,7 +178,7 @@ fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result
         feature = "client-wowforever"
     )))]
     temporary::secure_transfer_state::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::store_glue_state::apply_bootstrap(lua)?;
     #[cfg(not(any(
         feature = "client-retail",
@@ -208,56 +207,55 @@ fn apply_core_foundation_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_core_foundation_frame_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     apply_core_foundation_addon_defaults(lua)?;
     temporary::character_services_defaults::apply_bootstrap(lua)?;
     temporary::chat_voice_button_surface::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     apply_core_foundation_journal_defaults(lua)?;
     apply_core_foundation_catalog_defaults(lua)?;
     apply_core_foundation_environment_defaults(lua)
 }
 
 fn apply_core_foundation_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::camera_tutorial_defaults::apply_bootstrap(lua)?;
     temporary::catalog_shop_product_card_defaults::apply_bootstrap(lua)?;
     temporary::character_create_defaults::apply_bootstrap(lua)?;
     temporary::startup_namespace_defaults::apply_bootstrap(lua)?;
-    temporary::social_service_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::world_service_defaults::apply_bootstrap(lua)?;
     temporary::click_bindings_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
 fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     apply_core_foundation_tracking_defaults(lua)?;
     temporary::debug_environment_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::difficulty_pvp_util_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::merchant_raid_defaults::apply_bootstrap(lua)?;
     temporary::shared_character_services_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::configuration_warnings_defaults::apply_bootstrap(lua)?;
     temporary::container_default_shapes::apply_bootstrap(lua)?;
     Ok(())
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 fn apply_core_foundation_addon_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::addons_beta_policy_defaults::apply_bootstrap(lua)?;
     temporary::behavioral_messaging_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::achievement_search_preview::apply_bootstrap(lua)?;
     Ok(())
@@ -275,15 +273,15 @@ fn apply_core_foundation_state_defaults(lua: &mut rilua::Lua) -> crate::Result<(
 }
 
 fn apply_core_dispatcher_and_format_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     apply_dispatcher_defaults(lua)?;
     apply_format_and_game_defaults(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     apply_inventory_and_spell_defaults(lua)?;
     Ok(())
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::dispatcher_callback_defaults::apply_bootstrap(lua)?;
     temporary::dispatcher_surface::apply_bootstrap(lua)
@@ -295,7 +293,7 @@ fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 fn apply_inventory_and_spell_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::spell_metadata_defaults::apply_bootstrap(lua)?;
     temporary::spell_target_defaults::apply_bootstrap(lua)?;
@@ -303,10 +301,10 @@ fn apply_inventory_and_spell_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
 }
 
 fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::kiosk_namespace_defaults::apply_bootstrap(lua)?;
     temporary::legacy_talent_skill_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::modified_click_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
@@ -314,13 +312,13 @@ fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn apply_feature_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_feature_tool_defaults(lua)?;
     apply_feature_model_defaults(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     apply_feature_ui_defaults(lua)?;
     Ok(())
 }
 
 fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::party_info_static_defaults::apply_bootstrap(lua)?;
     apply_feature_progression_defaults(lua)
 }
@@ -330,21 +328,21 @@ fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
     temporary::proxy_object_factories::apply_bootstrap(lua)?;
     #[cfg(feature = "client-wrath")]
     temporary::quest_progress_requirements::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::scripted_animation_effect_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
 fn apply_feature_model_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
     temporary::transmog_outfit_slot_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     temporary::trade_info_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 fn apply_feature_ui_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::trade_skill_ui_fallbacks::apply_bootstrap(lua)?;
     Ok(())
@@ -365,12 +363,12 @@ pub(crate) fn apply_cpp_mixin_stubs_after_lua_file(env: &crate::lua_api::LoaderE
     let _ = temporary::cpp_mixin_stubs::patch_after_lua_file(env);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 pub(crate) fn patch_dispatcher_surface_for_addon_load(env: &crate::lua_api::LoaderEnv<'_>) {
     let _ = temporary::dispatcher_surface::patch_for_addon_load(env);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 pub(crate) fn patch_achievement_search_preview_for_addon_load(env: &crate::lua_api::LoaderEnv<'_>) {
     let _ = temporary::achievement_search_preview::patch_for_addon_load(env);
 }
@@ -440,7 +438,7 @@ fn show_chat_after_startup(env: &crate::lua_api::WowLuaEnv) {
 }
 
 fn refresh_post_event_surfaces(env: &crate::lua_api::WowLuaEnv) {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     refresh_character_frame_surface(env);
     patch_chat_voice_button_surface(env);
 }
@@ -449,7 +447,7 @@ pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_n
     #[cfg(feature = "client-mists")]
     crate::mists::post_load::apply_for_runtime_addon_load(env, addon_name);
     patch_runtime_core_addon_surfaces(env, addon_name);
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     if addon_name == "Blizzard_Collections" {
         patch_toggle_collections_journal_for_runtime_addon_load(env);
     }
@@ -470,7 +468,7 @@ fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_
     if addon_name == "Blizzard_PagedContent" {
         temporary::paging_controls_page_text::patch_loader(env);
     }
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     if matches!(
         addon_name,
         "Blizzard_SharedTalentUI" | "Blizzard_PlayerSpells"
@@ -481,7 +479,7 @@ fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_
 }
 
 fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     if matches!(addon_name, "Blizzard_ArtifactUI" | "Blizzard_Colors") {
         patch_item_quality_color_data_methods(env);
     }
@@ -492,7 +490,7 @@ fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, add
         patch_auth_challenge_frame_parent(env);
     }
     // Retail's Lua source and Rust surface already own the storefront setter.
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(modern_retail_api))]
     if addon_name == "Blizzard_AccountStore" {
         let _ = patch_account_store_set_storefront(env);
     }
@@ -519,9 +517,9 @@ fn patch_runtime_map_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_n
             | "Blizzard_WorldMap"
             | "Blizzard_BattlefieldMap"
     ) {
-        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+        #[cfg(not(modern_retail_api))]
         patch_fog_of_war_pin_mixin_for_runtime_addon_load(env);
-        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+        #[cfg(not(modern_retail_api))]
         patch_map_exploration_pin_mixin_for_runtime_addon_load(env);
     }
 }

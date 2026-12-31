@@ -79,7 +79,6 @@ pub trait Selection: Clone + std::fmt::Debug {
     fn family_subdir() -> &'static str;
     fn game_subdir() -> &'static str;
     fn is_variable_metadata(line: &str) -> bool;
-    fn is_mists_game_menu_shared_file(addon_dir: &Path, line: &str) -> bool;
     fn expands_regional_text_locale() -> bool;
     fn permits_ptr_only() -> bool;
     fn is_mists() -> bool;
@@ -453,13 +452,7 @@ struct ParsedToc {
 }
 
 impl ParsedToc {
-    fn push_line<P: Selection>(
-        &mut self,
-        addon_dir: &Path,
-        line: &str,
-        locale: &TocLocale,
-        line_number: usize,
-    ) {
+    fn push_line<P: Selection>(&mut self, line: &str, locale: &TocLocale, line_number: usize) {
         if let Some(rest) = line.strip_prefix("##") {
             insert_metadata::<P>(
                 &mut self.metadata,
@@ -471,7 +464,7 @@ impl ParsedToc {
             );
         } else if !line.is_empty() && !line.starts_with('#') {
             self.file_entries
-                .push_file_entry::<P>(addon_dir, line.trim_end(), locale, line_number);
+                .push_file_entry::<P>(line.trim_end(), locale, line_number);
         }
     }
 }
@@ -490,12 +483,11 @@ impl ParsedFileEntries {
     /// Process a non-metadata, non-comment TOC line as a file path entry.
     fn push_file_entry<P: Selection>(
         &mut self,
-        addon_dir: &Path,
         line: &str,
         locale: &TocLocale,
         line_number: usize,
     ) {
-        let Some(line) = normalize_file_entry_line::<P>(addon_dir, line, locale) else {
+        let Some(line) = normalize_file_entry_line::<P>(line, locale) else {
             return;
         };
         let Some(file_path) = resolve_selected_file_path(&line, locale) else {
@@ -518,12 +510,8 @@ impl ParsedFileEntries {
     }
 }
 
-fn normalize_file_entry_line<P: Selection>(
-    addon_dir: &Path,
-    line: &str,
-    locale: &TocLocale,
-) -> Option<String> {
-    if !is_allowed_game_type::<P>(line) && !P::is_mists_game_menu_shared_file(addon_dir, line) {
+fn normalize_file_entry_line<P: Selection>(line: &str, locale: &TocLocale) -> Option<String> {
+    if !is_allowed_game_type::<P>(line) {
         return None;
     }
     Some(expand_variables::<P>(line, locale))
@@ -568,7 +556,7 @@ impl<P: Selection> TocFile<P> {
         let mut parsed = ParsedToc::default();
         let contents = contents.strip_prefix('\u{feff}').unwrap_or(contents);
         for (index, line) in contents.lines().enumerate() {
-            parsed.push_line::<P>(addon_dir, line.trim_start(), locale, index + 1);
+            parsed.push_line::<P>(line.trim_start(), locale, index + 1);
         }
         let ParsedToc {
             metadata,

@@ -3,7 +3,7 @@ use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table_with_fields};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -164,7 +164,7 @@ fn info_guid(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register_global(lua: &mut rilua::Lua) -> crate::Result<()> {
     // UnitDocumentation.lua:3379 (Retail), :3504 (Forever), nullable UnitToken.
-    LuaApiMut::register_function(lua, "WorldLootObjectExists", object_exists)?;
+    rilua::LuaApiMut::register_function(lua, "WorldLootObjectExists", object_exists)?;
     Ok(())
 }
 

@@ -10,6 +10,7 @@ use super::owner::usage_error;
 use super::shown_item::shown_link;
 use crate::c_api::c_tooltip_info_hyperlink::parse::{HyperlinkRequest, parse};
 use crate::c_api::item_descriptor::parse_bounded_item_link;
+use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::frame::methods::core_state::show_or_hide;
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     build_unresolved_conversion_item_tooltip, unit_guid,
@@ -73,8 +74,9 @@ pub(super) fn set_spell_by_id(state: &mut LuaState, tooltip_id: u64) -> LuaResul
     let payload = c_tooltip_info_method(state, "GetSpellByID", &arguments)?;
     let known = has_rows(state, payload);
     if known {
-        let shown = Some(spell_id as u32);
-        show_payload(state, tooltip_id, payload, shown, Some(SPELL_SCRIPT))?;
+        // VERIFIED on Mists (clean room answer 241): `GetSpell` gives the resolved spell.
+        let shown = replacement(&*borrow_state(state)?, spell_id as u32);
+        show_payload(state, tooltip_id, payload, Some(shown), Some(SPELL_SCRIPT))?;
     } else {
         clear_tooltip(state, tooltip_id)?;
         show_or_hide(state, tooltip_id, false)?;

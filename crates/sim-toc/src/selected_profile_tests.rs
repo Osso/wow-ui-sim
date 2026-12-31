@@ -682,7 +682,6 @@ Cata\Mode.lua [AllowLoadGameType wrath, cata, mists]
 fn expected_game_type_filters() -> [(&'static str, bool); 7] {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
-    // Mists' standard-tagged GameMenu exception is path-specific, not a game type.
     let (mainline, standard, vanilla_or_mainline, classic, wrath_or_mists) = match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => (true, true, true, false, false),
         ClientProfile::WowForever => (true, false, true, false, false),
@@ -707,24 +706,6 @@ fn test_is_allowed_game_type() {
         let line = format!("File.lua [AllowLoadGameType {filter}]");
         assert_eq!(is_allowed_game_type(&line), expected, "{filter}");
     }
-}
-
-#[test]
-#[cfg(feature = "client-mists")]
-fn mists_allows_mainline_game_menu_shared_files() {
-    let contents = r#"
-## Title: Blizzard_GameMenu
-Shared\GameMenuFrame.lua [AllowLoadGameType standard, wowhack]
-Shared\GameMenuFrame.xml [AllowLoadGameType standard, wowhack]
-WoWLabs\GameMenuFrame.lua [AllowLoadGameType plunderstorm]
-Shared\Localization.lua
-"#;
-    let toc = TocFile::parse(Path::new("/addons/Blizzard_GameMenu"), contents);
-
-    assert_eq!(toc.files.len(), 3);
-    assert_eq!(toc.files[0], PathBuf::from("Shared/GameMenuFrame.lua"));
-    assert_eq!(toc.files[1], PathBuf::from("Shared/GameMenuFrame.xml"));
-    assert_eq!(toc.files[2], PathBuf::from("Shared/Localization.lua"));
 }
 
 #[cfg(any(

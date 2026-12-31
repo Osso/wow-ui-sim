@@ -15,7 +15,7 @@ use crate::lua_bridge::stack_val;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 pub fn get_num_pets(state: &mut LuaState) -> LuaResult<u32> {
     let owner = Option::<f64>::from_stack(state, 1)?.map(|n| n as i32);

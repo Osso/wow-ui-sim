@@ -5,9 +5,7 @@ use crate::c_api::action_macros::is_collected_mount_spell;
 use crate::c_api::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::spell_affordability::lacks_power;
-#[cfg(modern_retail_api)]
-use crate::c_api::spell_overrides;
-use crate::c_api::spell_overrides::{is_replacement, replacement};
+use crate::c_api::spell_overrides::{self, is_replacement, replacement};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
@@ -150,11 +148,8 @@ pub(crate) fn refresh_usability(state: &mut LuaState) -> LuaResult<()> {
     if !std::mem::take(&mut borrow_state_mut(state)?.usability_watch.dirty) {
         return Ok(());
     }
-    #[cfg(modern_retail_api)]
-    {
-        let changes = spell_overrides::take_changes(&mut *borrow_state_mut(state)?);
-        spell_overrides::announce(state, &changes)?;
-    }
+    let changes = spell_overrides::take_changes(&mut *borrow_state_mut(state)?);
+    spell_overrides::announce(state, &changes)?;
     let changed = scan_slots(&mut *borrow_state_mut(state)?);
     announce_usability(state, &changed)
 }

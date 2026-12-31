@@ -35,6 +35,7 @@ Rules below are VERIFIED code of clean room answer 637 (build 70631) where no ot
 - [ ] A click on an empty socket places the glyph: `UNIT_SPELLCAST_SUCCEEDED`, then `GLYPH_ADDED(socket)`. That the cast has no time is a guess; the native time is UNKNOWN. `PlaceGlyphInSocket` returns true, or false with the error of a closed socket, of another type or of a glyph that a socket has already. It returns nothing if the old glyph of the socket cannot be cleared. INFERRED: a refusal takes no reagent. Test: `a_refused_socket_reports_its_error`.
 - [ ] A click on a filled socket opens the stock popup; the new glyph takes the place of the old one, and `GLYPH_UPDATED(socket)` follows (VERIFIED, clean room answer 412). A right click with the shift key removes the glyph after the popup, and `GLYPH_REMOVED(socket)` follows. Each takes the reagent of `GetGlyphClearInfo` once (INFERRED). Test: `a_glyph_is_replaced_and_removed_through_its_popups`.
 - [ ] While a socket has a glyph, a spell text that names its spell (`$?s54924[..][..]`, 151 class spells and talents) shows the part for the glyph. INFERRED: the client counts the spell of the glyph as known. Test: `the_text_of_a_spell_follows_its_glyph`.
+- [ ] A glyph with aura 332 replaces a known spell of the class while a socket has it ([spell overrides](spell-overrides.md)).
 - [ ] The tooltip of a glyph has its name, its type in `GLYPH_COLOR` and its wrapped text; `SetGlyph` adds the grey hint to remove it. An empty socket and an unknown glyph show `GLYPH_INACTIVE` and `GLYPH_EMPTY_DESC`. A closed socket has the same rows: this build has no row for the level. Tests: `tests/mists_glyph_mastery_tooltips.rs`.
 
 ## Implementation inventory
@@ -44,7 +45,7 @@ Rules below are VERIFIED code of clean room answer 637 (build 70631) where no ot
 - `src/c_api/talent_clear.rs`: the reagent
 - `src/lua_api/state/class_kit.rs`: the spells of the talents
 - `src/lua_api/frame/methods/widgets/tooltip/mists_glyphs.rs`: the glyph tooltips
-- `tools/gen_mists_talents.py`: `data/talents/mists.tsv`, `data/glyphs/mists.tsv`
+- `tools/gen_mists_talents.py`: `data/talents/mists.tsv`, `data/glyphs/mists.tsv`, `data/glyphs/mists-overrides.tsv`
 - `src/lua_api/globals/real/talent_wipe.rs`: the reset
 - `src/lua_api/globals/real/mists_pet_specialization.rs`: the pet specializations
 
@@ -58,9 +59,8 @@ Rules below are VERIFIED code of clean room answer 637 (build 70631) where no ot
 ## Known gaps
 
 - The player knows all glyphs of his class. A glyph item teaches nothing.
-- Glyphs change no numbers of spells: 177 glyph spells have a modifier (auras 107 and 108: cooldown, cost, cast time, range, duration, amounts), which the tooltip does not show. 19 glyphs replace a spell with another one (aura 332); the simulator keeps the first one.
+- Glyphs change no numbers of spells: 177 glyph spells have a modifier (auras 107 and 108: cooldown, cost, cast time, range, duration, amounts), which the tooltip does not show.
 - Talents change no stats, and a passive talent has no effect.
 - Inspected players have no learned talents and no glyphs. There is one talent group.
 - The abilities of a pet specialization are not added to the pet book.
 - UNKNOWN: the native clear spell of each level, and the time of a glyph cast.
-- The client sorts the tab with the talent spells directly after General (VERIFIED code, answer 637). Here the class tab is between them.

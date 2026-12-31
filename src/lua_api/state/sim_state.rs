@@ -267,11 +267,6 @@ pub struct SimState {
     #[cfg(feature = "retail-12-1-5")]
     pub ui_cinematics: Vec<crate::c_api::c_cinematic_list::UiCinematic>,
     /// Host-supplied playback readiness by movie ID, independent of file presence.
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        classic_client_api
-    ))]
     pub playable_movies: HashSet<i32>,
     /// The calls of `C_AddOnProfiler.MeasureCall` that run now, the innermost last.
     #[cfg(not(feature = "client-wrath"))]
@@ -833,7 +828,6 @@ pub struct SimState {
     /// Base spell to replacing spell, as an aura gives it: see `spell_overrides`.
     pub supplied_spell_overrides: HashMap<u32, u32>,
     /// The overrides that the last events reported.
-    #[cfg(modern_retail_api)]
     pub announced_spell_overrides: std::collections::BTreeMap<u32, u32>,
     pub spell_tooltip_inputs: HashMap<u32, crate::c_api::spell_tooltip::SpellTooltipInput>,
     pub recipe_rank_tooltip_cache: crate::c_api::recipe_rank_tooltip::RecipeRankTooltipCache,
@@ -939,7 +933,6 @@ pub struct SimState {
     pub active_loss_of_control:
         HashMap<String, Vec<crate::c_api::c_loss_of_control::ActiveLossOfControlData>>,
     pub spell_flyouts: HashMap<u32, SpellFlyoutInfo>,
-    #[cfg(not(feature = "client-wrath"))]
     pub spell_flyout_order: Vec<u32>,
     /// Host-supplied call-pet spell membership and slot-index candidates.
     #[cfg(not(feature = "client-wrath"))]
@@ -2103,6 +2096,7 @@ pub struct SimState {
     pub debug_borders: bool,
     pub debug_anchors: bool,
     pub simulator_exit_requested: bool,
+    pub logout: crate::lua_api::globals::real::session_exit::LogoutState,
     pub pending_window_mode: Option<crate::lua_api::globals::real::window_mode::WindowMode>,
     pub ui_reload_requested: bool,
     pub(crate) session_lifecycle: super::super::env_lifecycle::SessionLifecycle,

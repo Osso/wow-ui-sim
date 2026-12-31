@@ -6,7 +6,7 @@ use super::timer_processing::{reschedule_timer, timer_should_wait};
 use crate::Result;
 use crate::font::WowFontSystem;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_text_after_display_change;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, registry_get};
+use crate::lua_api::methods::{borrow_state, registry_get};
 use crate::lua_bridge::table_set_rust_fn_static;
 use crate::screen::ScreenKind;
 use rilua::vm::closure::RustFn;
@@ -611,6 +611,7 @@ impl WowLuaEnv {
         &self,
         elapsed: f64,
     ) -> Result<super::on_update::OnUpdateStageTimings> {
+        super::globals::real::session_exit::advance_logout(self.rilua_mut().state_mut(), elapsed)?;
         self.run_engine_updates()?;
         let timings = super::on_update::fire(self, elapsed)?;
         let cooldown_update_pending =
@@ -762,6 +763,7 @@ fn update_screen_dimensions(state: &mut SimState, canvas: (f32, f32), physical: 
 }
 
 /// INFERRED: a requested resolution updates simulator display state and emits its display event.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn set_display_size_from_lua(
     lua_state: &mut rilua::vm::state::LuaState,
     width: f32,
@@ -781,7 +783,7 @@ pub(crate) fn set_display_size_from_lua(
             "window aspect ratio exceeds UI canvas range",
         ));
     }
-    let mut model = borrow_state_mut(lua_state)?;
+    let mut model = crate::lua_api::methods::borrow_state_mut(lua_state)?;
     update_screen_dimensions(&mut model, canvas, (width, height));
     drop(model);
     refresh_text_after_display_change(lua_state);

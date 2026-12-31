@@ -707,6 +707,23 @@ impl Frame {
         selection
     }
 
+    /// Put the caret at the letter `place`. `extends` (Shift) selects from the fixed end of the
+    /// selection to the new caret; otherwise the selection goes, also when the caret stays.
+    pub(crate) fn move_editbox_caret_to(&mut self, place: i32, extends: bool) {
+        let caret = self.editbox_cursor_pos;
+        let fixed = match self.editbox_highlight_range {
+            Some((start, end)) if caret == end => start,
+            Some((start, end)) if caret == start => end,
+            _ => caret,
+        };
+        self.editbox_highlight_range =
+            (extends && fixed != place).then(|| (fixed.min(place), fixed.max(place)));
+        if caret != place {
+            self.editbox_cursor_pos = place;
+            self.mark_editbox_cursor_changed();
+        }
+    }
+
     /// `tex_coords` as a part of the texture file.
     pub fn file_tex_coords(&self) -> Option<(f32, f32, f32, f32)> {
         let (Some(entry), Some(inner)) = (self.atlas_tex_coords, self.tex_coords) else {

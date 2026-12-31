@@ -192,7 +192,7 @@ fn cancel_temporary_enchantment(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED: enchants without remaining time have no expiration time.
 fn get_temporary_enchantment_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let enchant = temporary_enchant(&borrow_state(state)?, slot).cloned();
+    let enchant = temporary_enchant(&*borrow_state(state)?, slot).cloned();
     let Some(enchant) = enchant else {
         return Ok(0);
     };

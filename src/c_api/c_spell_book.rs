@@ -575,8 +575,12 @@ fn register_spell_flyout_queries(
 }
 
 /// A row keeps its base spell. Its name, icon, cooldown and tooltip are those of the spell that
-/// replaces the base now (VERIFIED on Retail, PTR and Forever, answer 547).
-fn shown_spell(state: &LuaState, entry: &spellbook_data::SpellBookEntry) -> LuaResult<u32> {
+/// replaces the base now (VERIFIED on Retail, PTR and Forever, answer 547; on Mists the tooltip is
+/// VERIFIED, answer 638, the rest INFERRED).
+pub(super) fn shown_spell(
+    state: &LuaState,
+    entry: &spellbook_data::SpellBookEntry,
+) -> LuaResult<u32> {
     Ok(replacement(&*borrow_state(state)?, entry.spell_id))
 }
 

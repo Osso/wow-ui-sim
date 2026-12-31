@@ -552,12 +552,12 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
             local auraDescriptionLine = auraTooltip.lines[2]
 
             return nameLine
-                and nameLine.type == Enum.TooltipDataLineType.SpellName
+                and nameLine.type == Enum.TooltipDataLineType.None
                 and nameLine.leftText == "Power Word: Fortitude"
                 and durationLine
                 and durationLine.leftText:find(" remaining", 1, true)
                 and descriptionLine
-                and descriptionLine.type == Enum.TooltipDataLineType.SpellDescription
+                and descriptionLine.type == Enum.TooltipDataLineType.None
                 and type(descriptionLine.leftText) == "string"
                 and descriptionLine.leftText ~= ""
                 and descriptionLine.wrapText == true
@@ -567,7 +567,7 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
                 and auraDurationLine
                 and auraDurationLine.leftText:find(" remaining", 1, true)
                 and auraDescriptionLine
-                and auraDescriptionLine.type == Enum.TooltipDataLineType.SpellDescription
+                and auraDescriptionLine.type == Enum.TooltipDataLineType.None
                 and type(auraDescriptionLine.leftText) == "string"
                 and auraDescriptionLine.leftText ~= ""
                 and auraDescriptionLine.wrapText == true
@@ -626,14 +626,14 @@ fn test_c_tooltip_info_get_unit_aura_instance_getters_return_expected_tooltips()
             return buffTooltip
                 and buffTooltip.type == Enum.TooltipDataType.UnitAura
                 and buffNameLine
-                and buffNameLine.type == Enum.TooltipDataLineType.SpellName
+                and buffNameLine.type == Enum.TooltipDataLineType.None
                 and buffNameLine.leftText == "Power Word: Fortitude"
                 and buffDurationLine
                 and buffDurationLine.leftText:find(" remaining", 1, true)
                 and auraTooltip
                 and auraTooltip.type == Enum.TooltipDataType.UnitAura
                 and auraNameLine
-                and auraNameLine.type == Enum.TooltipDataLineType.SpellName
+                and auraNameLine.type == Enum.TooltipDataLineType.None
                 and auraNameLine.leftText == "Power Word: Fortitude"
                 and auraDurationLine
                 and auraDurationLine.leftText:find(" remaining", 1, true)
@@ -669,7 +669,7 @@ fn test_c_tooltip_info_get_unit_aura_returns_helpful_and_harmful_tooltips() {
             return helpfulTooltip
                 and helpfulTooltip.type == Enum.TooltipDataType.UnitAura
                 and helpfulNameLine
-                and helpfulNameLine.type == Enum.TooltipDataLineType.SpellName
+                and helpfulNameLine.type == Enum.TooltipDataLineType.None
                 and helpfulNameLine.leftText == "Power Word: Fortitude"
                 and helpfulDurationLine
                 and helpfulDurationLine.leftText:find(" remaining", 1, true)

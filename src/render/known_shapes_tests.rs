@@ -133,23 +133,82 @@ fn a_new_font_shapes_again() {
     assert!(!Rc::ptr_eq(&before, &after));
 }
 
+/// What drawing and measuring read of a shape.
+fn drawn(shape: &Buffer) -> Vec<(usize, String, Vec<[f32; 3]>)> {
+    let glyphs = |run: &cosmic_text::LayoutRun<'_>| {
+        let steps = run.glyphs.iter();
+        steps.map(|glyph| [glyph.x, glyph.w, run.line_y]).collect()
+    };
+    let runs = shape.layout_runs();
+    runs.map(|run| (run.line_i, run.text.to_owned(), glyphs(&run)))
+        .collect()
+}
+
 #[test]
-fn a_full_store_forgets_the_old_shapes() {
-    let mut fonts = fonts();
-    let mut known = KnownShapes::default();
-    let key = |text: &str| ShapeKey::new((text, None), &FACE, limits());
-    let one = shape(&mut fonts, ("A", None), FACE, limits());
-    for number in 0..MAX_TEXTS {
-        known.insert(key(&number.to_string()), one.clone());
+fn another_limit_breaks_the_known_letters_as_new_ones() {
+    let text = ("AVA VA\nVAVA AV A\n\nAV", Some('A'));
+    let limited = |wrap, width, height| ShapeLimits {
+        wrap,
+        width,
+        height,
+    };
+    // The low height cuts lines, which then have no shaped letters.
+    let all = [
+        limited(Wrap::WordOrGlyph, None, None),
+        limited(Wrap::WordOrGlyph, Some(30.0), Some(5.0)),
+        limited(Wrap::WordOrGlyph, Some(30.0), None),
+        limited(Wrap::Glyph, Some(12.0), None),
+        limited(Wrap::None, Some(12.0), None),
+        limited(Wrap::WordOrGlyph, None, Some(100.0)),
+    ];
+    let mut known = fonts();
+    let mut line_counts = Vec::new();
+    for limits in all {
+        let reused = drawn(&shape(&mut known, text, FACE, limits));
+        let new = drawn(&shape(&mut fonts(), text, FACE, limits));
+        assert_eq!(reused, new);
+        line_counts.push(new.len());
     }
-    assert!(known.get(&key("0")).is_some());
-    known.insert(key("A"), one.clone());
-    assert!(known.get(&key("0")).is_none());
-    known.insert(key(&"V".repeat(MAX_BYTES)), one.clone());
-    assert!(
-        known.get(&key("A")).is_none(),
-        "too many bytes with the long text"
-    );
-    known.insert(key(&"V".repeat(MAX_BYTES + 1)), one);
-    assert_eq!(known.shapes.len(), 1, "a longer text is not kept");
+    assert!(line_counts[2] > line_counts[0], "{line_counts:?}");
+}
+
+#[test]
+fn the_letters_of_a_text_are_known_for_every_limit() {
+    let mut fonts = fonts();
+    shape(&mut fonts, ("AVA VA", None), FACE, limits());
+    let lines = |text: &str, face| {
+        let key = LettersKey::new((text, None), &face);
+        fonts.known_shapes.unbroken_lines(&key)
+    };
+    let known = lines("AVA VA", FACE).expect("the letters are kept");
+    assert!(known.iter().all(|line| line.shape_opt().is_some()));
+    assert!(known.iter().all(|line| line.layout_opt().is_none()));
+    assert!(lines("AVA V", FACE).is_none());
+    assert!(lines("AVA VA", TextFace { size: 11.0, ..FACE }).is_none());
+}
+
+#[test]
+fn a_full_store_forgets_the_oldest_shape() {
+    let mut known = KnownShapes::default();
+    let key = |text: &str| LettersKey::new((text, None), &FACE);
+    let one = shape(&mut fonts(), ("A", None), FACE, limits());
+    let wide = ShapeLimits::wrapped(None);
+    known.insert(key("0"), limits(), one.clone());
+    known.insert(key("0"), wide, one.clone());
+    for number in 2..MAX_SHAPES {
+        known.insert(key(&number.to_string()), limits(), one.clone());
+    }
+    assert!(known.get(&key("0"), limits()).is_some());
+    known.insert(key("A"), limits(), one.clone());
+    assert!(known.get(&key("0"), limits()).is_none());
+    assert!(known.get(&key("0"), wide).is_some(), "the next one stays");
+    known.insert(key("B"), limits(), one.clone());
+    assert!(known.get(&key("0"), wide).is_none());
+    assert!(known.get(&key("2"), limits()).is_some());
+
+    known.insert(key(&"V".repeat(MAX_BYTES - 1)), limits(), one.clone());
+    assert!(known.get(&key("A"), limits()).is_none(), "too many bytes");
+    assert!(known.get(&key("B"), limits()).is_some(), "one byte is free");
+    known.insert(key(&"V".repeat(MAX_BYTES + 1)), limits(), one);
+    assert_eq!(known.order.len(), 2, "a longer text is not kept");
 }

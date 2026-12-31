@@ -1,9 +1,8 @@
-//! Secret-value tracking and scrub helpers.
+//! Secret-value predicates and scrub helpers.
 //!
-//! Retail and Forever inspect authentic VM secret wrappers only (VERIFIED for
-//! Retail 12.1.5.70688 by R88ae.4: `issecretvalue` reads the value-slot marker;
-//! the wrapper mapping is INFERRED simulator mapping). Other profiles retain the
-//! legacy string-identity registry and closure-source fallbacks (UNKNOWN native).
+//! Only authentic VM secret wrappers are secret (VERIFIED for Retail
+//! 12.1.5.70688 by R88ae.4: `issecretvalue` reads the value-slot marker; the
+//! wrapper mapping is INFERRED simulator mapping).
 
 use rilua::LuaApiMut;
 use rilua::table_security::is_secret_value;
@@ -12,13 +11,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
-use crate::lua_api::methods::{registry_get, registry_set};
-
 use super::register_if_missing;
-
-const SECRET_VALUE_REGISTRY_KEY: &str = "__sim_secret_values";
-const SECRET_TAINT_MARKER: &str = "*** SimSecretValue ***";
-const LOADSTRING_SECRET_TAINT_MARKER: &str = "*** ForceTaint_Strong ***";
 
 pub(super) fn register_scrub_fallbacks(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_if_missing(lua, "scrub", scrub)?;
@@ -64,14 +57,13 @@ fn secretunwrap_native(state: &mut LuaState) -> LuaResult<u32> {
 /// boolean, number or string with nil.
 fn scrub(state: &mut LuaState) -> LuaResult<u32> {
     scrub_arguments(state, |state, value| {
-        matches!(value, Val::Bool(_) | Val::Num(_) | Val::Str(_))
-            && !value_is_secret_shallow(state, value)
+        matches!(value, Val::Bool(_) | Val::Num(_) | Val::Str(_)) && !is_secret_value(state, value)
     })
 }
 
 /// `scrubsecretvalues(...)` — replace only secret values with nil.
 fn scrub_secret_values(state: &mut LuaState) -> LuaResult<u32> {
-    scrub_arguments(state, |state, value| !value_is_secret_shallow(state, value))
+    scrub_arguments(state, |state, value| !is_secret_value(state, value))
 }
 
 fn scrub_arguments(
@@ -96,29 +88,20 @@ fn secretunwrap_passthrough(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(crate) fn mark_secret_value(state: &mut LuaState, value: Val) {
-    if !crate::client_profile::ACTIVE.uses_secret_values() {
-        return;
-    }
-    let Some(key) = secret_registry_key(state, value) else {
-        return;
-    };
-    let marker = Val::Str(state.gc.intern_string(SECRET_TAINT_MARKER.as_bytes()));
-    let table_ref = get_or_create_secret_value_table(state);
-    if let Some(table) = state.gc.tables.get_mut(table_ref) {
-        let _ = table.raw_set(key, marker, &state.gc.string_arena);
-    }
-}
-
 /// Recursive deep secret check: walks nested tables looking for any
 /// secret value. Used by `canaccesstable` (the deep
-/// accessibility check) and internally by `table_is_secret`.
+/// accessibility check) and internally by `table_is_secret`. The other
+/// checks inspect only the value itself: this walk traverses an entire
+/// frame's table tree, which is prohibitively expensive in pool Release hot
+/// paths (`SecureObjectPoolMixin:CheckAllowReleaseObject` calls
+/// `issecretvalue` on every released frame, plus SecureMap/SecureStack
+/// assertions on every reclaim).
 pub(super) fn value_is_secret(
     state: &mut LuaState,
     value: Val,
     visited: &mut HashSet<rilua::vm::gc::arena::GcRef<Table>>,
 ) -> bool {
-    if value_is_secret_shallow(state, value) {
+    if is_secret_value(state, value) {
         return true;
     }
 
@@ -126,77 +109,6 @@ pub(super) fn value_is_secret(
         Val::Table(table_ref) => table_is_secret(state, table_ref, visited),
         _ => false,
     }
-}
-
-/// Shallow secret check: only inspects the value itself without walking
-/// nested table contents. Retail does not treat closure-source metadata as a
-/// secret marker. Used by
-/// `issecretvalue`, `canaccessvalue`, and `canaccessallvalues`. The deep walk
-/// in `value_is_secret`/`table_is_secret` traverses an entire frame's table
-/// tree which is prohibitively expensive in pool Release hot paths
-/// (`SecureObjectPoolMixin:CheckAllowReleaseObject` calls `issecretvalue` on
-/// every released frame, plus SecureMap/SecureStack assertions on every
-/// reclaim).
-pub(super) fn value_is_secret_shallow(state: &mut LuaState, value: Val) -> bool {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return is_secret_value(state, value);
-    }
-    if is_secret_value(state, value) || value_has_secret_marker(state, value) {
-        return true;
-    }
-    match value {
-        Val::Function(func_ref) => function_is_secret(state, func_ref),
-        _ => false,
-    }
-}
-
-fn value_has_secret_marker(state: &mut LuaState, value: Val) -> bool {
-    let Some(key) = secret_registry_key(state, value) else {
-        return false;
-    };
-    let Val::Table(table_ref) = registry_get(state, SECRET_VALUE_REGISTRY_KEY) else {
-        return false;
-    };
-    state.gc.tables.get(table_ref).is_some_and(|table| {
-        matches!(
-            table.get(key, &state.gc.string_arena),
-            Val::Str(marker_ref)
-                if state.gc.string_arena.get(marker_ref).is_some_and(|marker| {
-                    marker.data() == SECRET_TAINT_MARKER.as_bytes()
-                })
-        )
-    })
-}
-
-fn secret_registry_key(state: &mut LuaState, value: Val) -> Option<Val> {
-    // Only strings carry persistent value-level taint in WoW's model
-    // (unit identity names are the canonical case). Tables/functions/userdata
-    // pass through pools and method dispatch and must not be permanently
-    // marked — frames in this simulator are Val::Table, so marking them
-    // poisons pool reuse via SecureMap's not-secret assertions.
-    let Val::Str(value_ref) = value else {
-        return None;
-    };
-    let key = format!("str:{}", value_ref.index());
-    Some(Val::Str(state.gc.intern_string(key.as_bytes())))
-}
-
-fn get_or_create_secret_value_table(state: &mut LuaState) -> rilua::vm::gc::arena::GcRef<Table> {
-    if let Val::Table(table_ref) = registry_get(state, SECRET_VALUE_REGISTRY_KEY) {
-        return table_ref;
-    }
-    let table_ref = state.gc.alloc_table(Table::new());
-    registry_set(state, SECRET_VALUE_REGISTRY_KEY, Val::Table(table_ref));
-    table_ref
-}
-
-fn function_is_secret(
-    state: &mut LuaState,
-    func_ref: rilua::vm::gc::arena::GcRef<rilua::vm::closure::Closure>,
-) -> bool {
-    crate::client_profile::ACTIVE.uses_secret_values()
-        && rilua::stdlib::taint::get_closure_taint(state, func_ref).as_deref()
-            == Some(LOADSTRING_SECRET_TAINT_MARKER)
 }
 
 pub(super) fn table_is_secret(

@@ -31,7 +31,7 @@ fn host_world_entry_reuses_owner_loader_with_selected_identity() {
         loaded.set(loaded.get() + 1);
         assert_eq!(env.state().borrow().screen_kind, ScreenKind::Game);
         assert!(env.has_host_world_entry_identity());
-        assert!(env.is_host_world_entry_bootstrap());
+        assert!(!env.is_initial_bootstrap());
         assert_eq!(env.state().borrow().player.name, "Roster");
         assert_eq!(
             env.state().borrow().player.surname.as_deref(),
@@ -104,7 +104,7 @@ fn queue_two_host_entries(env: &WowLuaEnv) {
 fn assert_host_game_registration(env: &WowLuaEnv, expected_name: &str) {
     assert_eq!(env.state().borrow().screen_kind, ScreenKind::Game);
     assert!(env.has_host_world_entry_identity());
-    assert!(env.is_host_world_entry_bootstrap());
+    assert!(!env.is_initial_bootstrap());
     assert!(
         env.eval::<bool>(
             "return InGlue() == false and EnterWorld == nil and type(UnitName) == 'function'"
@@ -262,4 +262,123 @@ fn a_saved_none_removes_the_xml_default() {
         keys_at_world_entry_and_after_reload("bind ALT-F9 NONE\nbind F10 MYACTION\n"),
         ["F10", "F10"]
     );
+}
+
+/// The Game UI of the logout tests saves the events that it hears to `EventLog`.
+fn log_logout_events(env: &WowLuaEnv) -> crate::Result<()> {
+    env.exec(
+        r#"
+        EventLog = {}
+        local observer = CreateFrame('Frame')
+        observer:RegisterEvent('PLAYER_CAMPING')
+        observer:RegisterEvent('LOGOUT_CANCEL')
+        observer:RegisterEvent('UI_ERROR_MESSAGE')
+        observer:SetScript('OnEvent', function(_, event) table.insert(EventLog, event) end)
+    "#,
+    )
+}
+
+fn heard_events(env: &WowLuaEnv) -> String {
+    env.eval("return table.concat(EventLog, ',')").unwrap()
+}
+
+/// `selected_glue_env` with a second character, which is in the world.
+fn second_character_in_world() -> (tempfile::TempDir, WowLuaEnv) {
+    let (session, mut env) = selected_glue_env();
+    {
+        let mut state = env.state().borrow_mut();
+        let mut second = state.glue_login.characters[0].clone();
+        let record = second.record.as_mut().unwrap();
+        record.account.character_name = "Second".into();
+        record.account.wow_account_guid = "Player-1-00000002".into();
+        second.character_id = "Player-1-00000002".into();
+        state.glue_login.characters.push(second);
+    }
+    env.set_reload_loader(|env, _| {
+        let in_game = env.state().borrow().screen_kind == ScreenKind::Game;
+        env.state().borrow_mut().in_world = in_game;
+        env.state().borrow_mut().is_logged_in = in_game;
+        log_logout_events(env)
+    });
+    env.exec("SelectCharacter(2); EnterWorld()").unwrap();
+    assert!(env.service_ui_transition(&mut None).unwrap());
+    (session, env)
+}
+
+#[test]
+fn a_rested_logout_returns_to_the_list_and_another_character_can_enter() {
+    let (_session, mut env) = second_character_in_world();
+    env.exec("A_Admin.SetResting(true)").unwrap();
+    env.state().borrow_mut().select_player_level(43);
+    env.exec("Logout()").unwrap();
+    assert!(!env.service_ui_transition(&mut None).unwrap());
+    env.fire_on_update(0.1).unwrap();
+    assert!(env.state().borrow().is_logged_in);
+    assert_eq!(heard_events(&env), "");
+    assert!(env.service_ui_transition(&mut None).unwrap());
+    {
+        let state = env.state().borrow();
+        assert_eq!(state.screen_kind, ScreenKind::CharacterSelect);
+        assert!(!state.is_logged_in && !state.in_world);
+        let levels = state.glue_login.characters.iter();
+        let levels: Vec<_> = levels
+            .map(|slot| slot.record.as_ref().unwrap().account.character_level)
+            .collect();
+        assert_eq!(levels, [42, 43]);
+        assert_eq!(state.glue_login.saved_character_index, Some(1));
+    }
+    assert!(!env.service_ui_transition(&mut None).unwrap());
+    env.exec("SelectCharacter(1); EnterWorld()").unwrap();
+    assert!(env.service_ui_transition(&mut None).unwrap());
+    assert_eq!(env.state().borrow().player.name, "Roster");
+    assert_eq!(env.state().borrow().player.level, 42);
+}
+
+#[test]
+fn an_accepted_logout_waits_and_a_completed_one_cannot_be_cancelled() {
+    let (_session, mut env) = second_character_in_world();
+    env.exec("A_Admin.SetResting(false); Logout(); Logout()")
+        .unwrap();
+    assert_eq!(heard_events(&env), "", "the server answers later");
+    env.fire_on_update(0.5).unwrap();
+    env.fire_on_update(19.0).unwrap();
+    assert_eq!(heard_events(&env), "PLAYER_CAMPING");
+    assert!(!env.service_ui_transition(&mut None).unwrap());
+    env.fire_on_update(0.5).unwrap();
+    env.exec("CancelLogout()").unwrap();
+    assert!(env.service_ui_transition(&mut None).unwrap());
+    assert_eq!(
+        env.state().borrow().screen_kind,
+        ScreenKind::CharacterSelect
+    );
+}
+
+/// VERIFIED (answer 641): `LOGOUT_CANCEL` comes for an abort of the server only.
+#[test]
+fn only_an_abort_of_the_server_sends_logout_cancel() {
+    let (_session, mut env) = second_character_in_world();
+    env.exec("A_Admin.SetResting(false); Logout()").unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("CancelLogout()").unwrap();
+    env.fire_on_update(30.0).unwrap();
+    assert_eq!(heard_events(&env), "PLAYER_CAMPING");
+
+    env.exec("EventLog = {}; Logout()").unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.state().borrow_mut().player.movement.moving = true;
+    env.fire_on_update(1.0).unwrap();
+    env.fire_on_update(30.0).unwrap();
+    assert_eq!(heard_events(&env), "PLAYER_CAMPING,LOGOUT_CANCEL");
+    assert!(!env.service_ui_transition(&mut None).unwrap());
+}
+
+#[test]
+fn combat_refuses_a_logout() {
+    let (_session, mut env) = second_character_in_world();
+    env.exec("Logout()").unwrap();
+    env.state().borrow_mut().player.in_combat = true;
+    env.fire_on_update(1.0).unwrap();
+    env.fire_on_update(30.0).unwrap();
+    assert_eq!(heard_events(&env), "UI_ERROR_MESSAGE");
+    assert!(!env.service_ui_transition(&mut None).unwrap());
 }

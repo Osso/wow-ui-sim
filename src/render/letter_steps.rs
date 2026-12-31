@@ -3,7 +3,7 @@
 
 use crate::font::{FontPixels, LineRule, WowFontSystem, font_pixels, line_height, line_metrics};
 use crate::render::inline_markup::{IconMetrics, WindowShape};
-use crate::render::known_shapes::ShapeKey;
+use crate::render::known_shapes::LettersKey;
 use crate::widget::TextOutline;
 use cosmic_text::skrifa::raw::{FontRef, TableProvider, tables::kern::SubtableKind};
 use cosmic_text::skrifa::{GlyphId, MetadataProvider, instance::LocationRef, instance::Size};
@@ -355,28 +355,35 @@ impl WowFontSystem {
         limits: ShapeLimits,
     ) -> Option<Rc<Buffer>> {
         let pixels = font_pixels(face.size, face.rule)?;
-        let key = ShapeKey::new(text, face, limits);
-        if let Some(shape) = self.known_shapes.get(&key) {
+        let key = LettersKey::new(text, face);
+        if let Some(shape) = self.known_shapes.get(&key, limits) {
             return Some(shape);
         }
-        let shape = Rc::new(self.shape_new_text(text, (face, pixels), limits)?);
-        self.known_shapes.insert(key, shape.clone());
+        let lines = match self.known_shapes.unbroken_lines(&key) {
+            Some(lines) => lines,
+            None => {
+                let attrs = letter_attributes(self.attrs_owned(face.path));
+                self.text_lines(text, &attrs, (face, pixels))
+            }
+        };
+        let shape = Rc::new(self.break_lines(lines, (face, pixels), limits)?);
+        self.known_shapes.insert(key, limits, shape.clone());
         Some(shape)
     }
 
-    fn shape_new_text(
+    /// Lay `lines` out within `limits`; shapes the letters of new lines.
+    fn break_lines(
         &mut self,
-        text: (&str, Option<char>),
+        lines: Vec<BufferLine>,
         (face, pixels): (&TextFace<'_>, FontPixels),
         limits: ShapeLimits,
     ) -> Option<Buffer> {
         let line_height = line_metrics(face.size, 0.0, face.rule)?.height;
         let size = pixels.drawn / face.rule.px_per_unit();
-        let attrs = letter_attributes(self.attrs_owned(face.path));
         let mut buffer = Buffer::new_empty(Metrics::new(size, line_height));
         buffer.set_wrap(&mut self.font_system, limits.wrap);
         buffer.set_size(&mut self.font_system, limits.width, limits.height);
-        buffer.lines = self.text_lines(text, &attrs, (face, pixels));
+        buffer.lines = lines;
         buffer.shape_until_scroll(&mut self.font_system, true);
         Some(buffer)
     }

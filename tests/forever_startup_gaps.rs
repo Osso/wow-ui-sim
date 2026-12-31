@@ -309,12 +309,20 @@ fn forever_original_guild_preference_actions() {
 fn forever_original_paper_doll_cursor_highlight() {
     let env = startup();
     let mut sim = env.state().borrow_mut();
-    sim.bag_items.insert((0, 1), wow_ui_sim::lua_api::state::BagItem {
-        owned_identity: None, item_id: 25, stack_count: 1, hyperlink: None,
-        durability: None, applied_transmog: None,
-    });
+    sim.bag_items.insert(
+        (0, 1),
+        wow_ui_sim::lua_api::state::BagItem {
+            owned_identity: None,
+            item_id: 25,
+            stack_count: 1,
+            hyperlink: None,
+            durability: None,
+            applied_transmog: None,
+        },
+    );
     drop(sim);
-    env.exec(r#"
+    env.exec(
+        r#"
         C_Container.PickupContainerItem(0, 1)
         PaperDollItemSlotButton_OnEvent(CharacterMainHandSlot, 'CURSOR_CHANGED')
         PaperDollItemSlotButton_OnEvent(CharacterHeadSlot, 'CURSOR_CHANGED')
@@ -323,13 +331,16 @@ fn forever_original_paper_doll_cursor_highlight() {
         ClearCursor()
         PaperDollItemSlotButton_OnEvent(CharacterMainHandSlot, 'CURSOR_CHANGED')
         assert(not CharacterMainHandSlot:IsHighlightLocked())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn forever_original_poi_vignette_selection() {
     let env = startup();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetVignettes({{vignetteGUID='Vignette-1', uiMapID=84, x=.2, y=.3},
             {vignetteGUID='Vignette-2', uiMapID=84, x=.4, y=.5}})
         local function click(guid)
@@ -341,14 +352,17 @@ fn forever_original_poi_vignette_selection() {
         assert(C_SuperTrack.GetSuperTrackedVignette() == 'Vignette-1')
         click('Vignette-2')
         assert(C_SuperTrack.GetSuperTrackedVignette() == 'Vignette-2')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn forever_original_poi_map_selection() {
     let env = startup();
     crate::common::area_points::supply_area_points(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         local function click(id)
             local b = CreateFrame('Button', nil, UIParent, 'POIButtonTemplate')
             b:SetAreaPOIID(id)
@@ -357,13 +371,16 @@ fn forever_original_poi_map_selection() {
             assert(kind == Enum.SuperTrackingMapPinType.AreaPOI and selected == id)
         end
         click(7000); click(7001)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn forever_original_combat_text_supplied_damage_and_cast() {
     let env = startup();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.LoadAddOn('Blizzard_CombatText'))
         CombatTextTypeInfo.DAMAGE.show = 1
         CombatTextTypeInfo.SPELL_CAST.show = 1
@@ -379,7 +396,9 @@ fn forever_original_combat_text_supplied_damage_and_cast() {
         A_Admin.FireEvent('COMBAT_TEXT_UPDATE', 'SPELL_CAST', 'Fireball')
         assert(messages[1] == '-123' and messages[2] == '<Fireball>')
         assert(select('#', C_CombatText.GetCurrentEventInfo()) == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 fn load_lane_addon(env: &WowLuaEnv, name: &str) {

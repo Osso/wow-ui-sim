@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::client_profile::{ACTIVE, ClientProfile, capped_character_level};
+use crate::lua_api::state_types::lfg_list_filter;
 
 pub(super) struct Catalog {
     pub(super) activities: &'static [ActivityRow],

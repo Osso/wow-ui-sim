@@ -1,15 +1,13 @@
 //! The set block of an item tooltip. See `docs/specs/tooltip-item-set-block.md`.
 
 use super::append_line;
-use super::builders::{
-    client_color_or_fallback, format_text, push_tooltip_line, tooltip_detail_color,
-};
+use super::builders::{client_color_or_fallback, format_text, push_tooltip_line};
 use super::item_detail_lines::{append_requirement, required_text};
 use super::spell::tooltip_line_count;
 use super::use_requirement_lines::{has_skill, skill_text};
-use crate::c_api::spell_base::active_spec_id;
 use crate::items;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::methods::{borrow_state, create_string, table_get};
 use crate::spell_description_resolver::resolve_spell_description;
 use crate::spell_descriptions::client_spell_description;
@@ -56,7 +54,7 @@ pub(super) fn append_item_set_lines(
 }
 
 fn shown_set(sim: &SimState, set_id: u32, set: &ItemSet) -> ShownSet {
-    let specialization = active_spec_id(sim).unwrap_or_default();
+    let specialization = player_spec_id(sim).unwrap_or_default();
     let is_for_player = |bonus: &&SetBonus| {
         bonus.specialization == 0 || u32::from(bonus.specialization) == specialization
     };

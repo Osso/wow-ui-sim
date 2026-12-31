@@ -18,7 +18,6 @@ use rilua::vm::state::LuaState;
 /// (clean room answer 315, A).
 pub(crate) const RANDOM_FAVORITE_MOUNT: u32 = 268_435_455;
 /// It gives the random favorite its icon and its tooltip.
-#[cfg(not(feature = "client-wrath"))]
 pub(crate) const RANDOM_FAVORITE_SPELL: u32 = 150_544;
 
 /// `C_MountJournal.SummonByID`, and the mount action of a slot. The ID 0 is a random favorite too.

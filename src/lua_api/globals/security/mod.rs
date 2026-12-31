@@ -95,11 +95,6 @@ fn register_secure_value_access(lua: &mut rilua::Lua) -> LuaResult<()> {
     )?;
     secure_env::register_simulator_secure_helper(
         lua,
-        "__sim_mark_secret_value",
-        value_access::mark_secret_values,
-    )?;
-    secure_env::register_simulator_secure_helper(
-        lua,
         "__sim_mark_slot_taint",
         value_access::mark_slot_taint,
     )?;

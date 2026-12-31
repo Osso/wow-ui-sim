@@ -485,7 +485,7 @@ fn selected_game_menu_close_button_lifecycle() {
     )
     .expect("active-profile GameMenu opens");
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
     env.exec(
         r#"
         -- Retail GameMenuFrame.lua:218 and MainMenuFrameTemplates.lua:25-78:
@@ -501,9 +501,10 @@ fn selected_game_menu_close_button_lifecycle() {
         closeButton:Click()
         "#,
     )
-    .expect("Retail last pooled button returns to the game");
+    .expect("last pooled button returns to the game");
 
-    #[cfg(not(feature = "client-retail"))]
+    // Only the PTR and Forever files have this field.
+    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
     env.exec(
         r#"
         assert(GameMenuFrame.closeButton)

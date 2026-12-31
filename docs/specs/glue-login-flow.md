@@ -790,6 +790,29 @@ published pre-implementation Retail RED first failed on the real
 compiled without warnings, but no Forever runtime result is claimed. New host
 implementation validation is not a full consumer GREEN or all-profile gate.
 
+### Offline login on every client
+
+- [x] `C_Login.Login(accountName, passwordEditBox)` and `C_Login.GetLogonQueueInfo()` exist on every client except Wrath. The stock login screen of Mists, Era and Anniversary calls them like Retail (`Classic/AccountLogin.lua` **230**, **524**); the same behavior there is INFERRED.
+- [x] After the login, each client shows the characters of a direct start on the character selection.
+- [x] On PTR and Forever, `GetBasicCharacterInfo` gives `fullName` and `surname`: the stock list row shows `fullName` (PTR `CharacterSelectListElements.lua` **800**).
+- [ ] Wrath has no login screen and no character list: its pinned interface source (3.3.5, 30300) has no `GlueXML` files.
+
+### Logout to the character selection
+
+Clean room answer 641 is VERIFIED for Retail, Forever and Mists. Era and Anniversary follow Mists (INFERRED). The host plays the server.
+
+- [ ] `Logout()` only sends a request and marks it as pending. The server answers at the next update.
+- [ ] A refusal clears the request and shows the error `ERR_LOGOUT_FAILED`. An accepted request with a wait sends `PLAYER_CAMPING`, without arguments. An instant logout sends no event.
+- [ ] The rules of the server are INFERRED: combat refuses a request, a resting player leaves at once, another one waits 20 seconds. Combat and movement stop the wait. `ForceLogout()` completes at once.
+- [ ] `CancelLogout()` ends the wait and sends no event. `LOGOUT_CANCEL` comes only when the server stops the wait.
+- [ ] The stock `CAMP` popup counts its own 20 seconds and calls `CancelLogout()` at the end. The logout is complete before that and stays complete.
+- [ ] `Quit()` closes the simulator at once, without `PLAYER_QUITING` (simulator policy).
+- [x] The old UI gets the logout events and is saved ([session finalization](session-finalization.md)); then the character selection starts with the list of the last login. The row of the played character shows its present level.
+- [ ] The selection starts at the last played character: Retail, PTR and Forever read `lastCharacterIndex`; Mists reads `lastCharacterGuid`, which a world entry sets. Era and Anniversary: as Mists (INFERRED).
+- [x] Another character can enter the world. Its name, class, race and level come from its row; the other world state stays.
+- [ ] After a direct start in the world, the list shows the shipped characters and not the played one.
+- [ ] Wrath: no character selection exists. `Logout()` only makes `IsLoggedIn()` false.
+
 ### IsCharacterVASLocked
 
 - [x] On the glue screens of every client except Wrath, `IsCharacterVASLocked(guid)` returns `false`: the simulator has no pending paid services. Each row of the character list calls it (Retail `CharacterSelectListElements.lua` **375**, PTR and Forever **384**). In game the global is nil; this Glue-only exposure is INFERRED.
