@@ -119,6 +119,12 @@ impl LoginState {
         self.world_entry_requests.pop_front()
     }
 
+    /// After an offline login or a disconnect this model has the connection, not the start screen.
+    fn holds_connection_state(&self) -> bool {
+        let models_disconnect = ACTIVE.uses_retail_model() || ACTIVE.has_classic_glue();
+        self.submitted || (models_disconnect && self.retail_glue.disconnect_state_is_authoritative)
+    }
+
     pub(crate) fn has_world_entry_request(&self) -> bool {
         !self.world_entry_requests.is_empty()
     }
@@ -362,19 +368,16 @@ pub(crate) fn is_connected_to_wow(state: &mut LuaState) -> LuaResult<bool> {
 fn get_login_state_values(state: &mut LuaState) -> LuaResult<(i32, bool, i32, bool)> {
     let sim = borrow_state(state)?;
     let login = &sim.glue_login;
-    let disconnected = (ACTIVE.uses_retail_model() || ACTIVE.has_classic_glue())
-        && login.retail_glue.disconnect_state_is_authoritative;
-    if login.submitted || disconnected {
-        Ok((
+    if login.holds_connection_state() {
+        return Ok((
             login.aurora_state,
             login.connected_to_wow,
             1,
             login.realm_list_available,
-        ))
-    } else {
-        let (aurora, connected, connection, _) = sim.screen_kind.login_state();
-        Ok((aurora, connected, connection, login.realm_list_available))
+        ));
     }
+    let (aurora, connected, connection, _) = sim.screen_kind.login_state();
+    Ok((aurora, connected, connection, login.realm_list_available))
 }
 
 fn push_wow_forever_login_state(

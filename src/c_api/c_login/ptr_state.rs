@@ -1,5 +1,6 @@
 //! PTR70668 GetState projection from R44-Q17 (lt-a667 ANSWER 51).
 
+use super::LoginState;
 use crate::lua_api::methods::{borrow_state, create_table, table_set};
 use crate::screen::ScreenKind;
 use rilua::vm::state::LuaState;
@@ -54,11 +55,26 @@ impl PtrConnectionState {
     }
 }
 
+/// The offline login replaces the connection of the host; its product gates stay.
+fn connection_input(login: &LoginState) -> PtrConnectionState {
+    let host = login.ptr_connection.clone();
+    if !login.holds_connection_state() {
+        return host;
+    }
+    PtrConnectionState {
+        aurora_state: login.aurora_state,
+        connected_to_wow: login.connected_to_wow,
+        realm_list_present: login.realm_list_available,
+        realm_list_available: login.realm_list_available,
+        ..host
+    }
+}
+
 pub(super) fn get_state(state: &mut LuaState) -> LuaResult<u32> {
     let (input, has_selected_preset) = {
         let sim = borrow_state(state)?;
         (
-            sim.glue_login.ptr_connection.clone(),
+            connection_input(&sim.glue_login),
             crate::c_api::experience_preset::has_selected(&sim.cvars)?,
         )
     };

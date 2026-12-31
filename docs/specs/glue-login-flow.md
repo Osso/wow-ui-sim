@@ -67,6 +67,7 @@ no native charcreate event.
 - Forever's current nothing-pending defaults are `hasSelectedExperiencePreset=false`,
   `superDistrictChoicePending=false`, `waitingForRuleSets=false`, and
   `keepingCharacterListOnRealmJoin=false`. Existing kiosk policy is unchanged.
+  The first offline login of Forever therefore shows the preset choice, then the character list.
 - A new explicit screen boot cancels pending login progression, preserving host
   inputs. Repeated Login replaces the pending offline progression.
 
@@ -190,7 +191,9 @@ The same answer supplies PTR70668 field projections. `PtrConnectionState` keeps
 the connection/pending/WoW-queue inputs separate from Battle.net queue snapshots,
 requires a present and available realm-list object, gates rule-set and
 superdistrict flags independently, and suppresses realm waiting during an active
-superdistrict choice. Connected-to-WoW suppresses the reported Aurora state to
+superdistrict choice. After an offline login or a disconnect the offline model replaces
+the Aurora state, the WoW flag and the realm list of that input; the product gates stay.
+Test: `an_offline_login_shows_the_characters_of_a_direct_start`. Connected-to-WoW suppresses the reported Aurora state to
 NONE. Product gates are host inputs, not guessed product configuration. Explicit
 screen boot seeds the existing connected/disconnected simulator fixture; it is
 not a native reset/disconnect callback. Host field changes emit no invented

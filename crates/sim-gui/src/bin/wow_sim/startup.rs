@@ -435,6 +435,8 @@ mod tests {
         )
         .expect("offline login");
         wow_ui_sim::startup::run_extra_update_ticks(&env, 5);
+        #[cfg(feature = "client-wowforever")]
+        choose_experience_preset(&env);
         let screen: String = env.eval("return GlueParent.currentScreen").unwrap();
         assert_eq!(screen, "charselect");
         assert_eq!(listed_characters(&env), direct);
@@ -454,6 +456,18 @@ mod tests {
         );
         assert_eq!(listed_characters(&env), direct);
         assert_character_enters_as_listed(&mut env, 0);
+    }
+
+    /// The first login of an account shows this screen before the character list.
+    #[cfg(feature = "client-wowforever")]
+    fn choose_experience_preset(env: &WowLuaEnv) {
+        env.exec(
+            r#"assert(GlueParent.currentScreen == "experiencepreset", GlueParent.currentScreen)
+            ClassicExperienceButton:Click()
+            SelectButton:Click()"#,
+        )
+        .expect("choose the classic preset");
+        wow_ui_sim::startup::run_extra_update_ticks(env, 5);
     }
 
     /// The level differs from the one of the player before the entry.
