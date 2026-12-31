@@ -1,0 +1,11 @@
+# Tests that are red now, for tools/client_tests.py. Columns: client, program, test, reason. A line whose test passes makes the run red: remove it.
+ptr	integration	stub_l_adventureguide_ownership::original_micromenu_preserves_adventureguide_is_available	expects Blizzard_MicroMenu_Mainline.toc; this client has Blizzard_MicroMenu.toc
+ptr	integration	patch_12_0_0_lfg_playstyle::lfg_general_playstyle_roundtrip_and_parent_shapes	the test gives no voiceMode, which LfgListingCreateData needs on this client
+ptr	integration	ptr_combat_audio_manager_consumer::manager_registers_unit_target_for_say_if_targeted	UNIT_TARGET is not registered; cause not known
+ptr	integration	blizzard_ui_blizzard_achievementui::load::achievement_ui_loaded_set_contains_every_declared_toc_dependency	the TOC of this client also names Blizzard_Plunderstorm
+ptr	wow_ui_sim_core	c_api::c_color_overrides::tests::secure_color_override_handlers_are_distinct_and_share_state	the secure C_ColorOverrides table is absent on this client; cause not known
+ptr	wow_ui_sim_core	c_api::c_color_overrides::tests::secure_color_override_namespace_matches_verified_r88y_members	the secure C_ColorOverrides table is absent on this client; cause not known
+wrath	integration	stub_l_adventureguide_ownership::original_micromenu_preserves_adventureguide_is_available	this client has no such micro menu addon
+wrath	integration	lfg_panel_perf::lfg_panel_open_gui_latency_stays_under_budget	the key L does not show the panel that the test looks for; not a time limit
+wrath	sim_gui	iced_app::mouse::mouse_test_modules::simple_html_tests::h1_wrath_original_item_text_preserves_block_geometry	the text of a paragraph overlaps the header; cause not known
+wrath	wow_sim_unit	startup::tests::reload_ui_rebuilds_the_real_no_addons_startup	Blizzard_CombatLog_Filters is nil after the reload; cause not known

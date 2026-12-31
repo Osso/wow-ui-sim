@@ -694,6 +694,14 @@ not Bash). It installs only `tools/full_suite.py` as executable
 `~/bin/full-suite`; no simulator build, service restart or suite submission.
 Tracked edits alone do not update the installed entrypoint.
 
+## Client tests on GitHub
+
+The workflow `client-tests.yml` builds and runs all tests of Retail, PTR and Wrath on GitHub's machines. It starts by hand, on a push to a branch `ci/NAME`, and each Monday. These three clients need no game installation for their UI files.
+
+`python3 tools/client_tests.py CLIENT --out FOLDER` does the same work here. It calls Cargo directly, so the slot rules above are not applied. `--sync` downloads the UI files first.
+
+[`tests/known-reds.tsv`](../tests/known-reds.tsv) names each test that is red now, with its client and the reason. The run is red for a red test that is not in the list, and for a line whose test passes or no longer exists. The report also names tests that say that they skipped work: they are no proof.
+
 ## Related
 
 - [Build-host contract](specs/build-host.md)
