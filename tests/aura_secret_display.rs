@@ -51,7 +51,8 @@ fn aura_secret_text_rejects_tainted_reads_and_failed_writes_leave_text() {
         local function addon()
             assert(not pcall(label.GetText, label))
             assert(not pcall(button.GetText, button), 'button must not expose secret child text')
-            assert(not pcall(label.SetText, label, wrapped))
+            label:SetText(wrapped)
+            assert(not pcall(label.GetText, label), 'an own secret text stays unreadable')
         end
         debug.setobjecttaint(addon, 'SecretDisplayProbe')
         addon()

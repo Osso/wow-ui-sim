@@ -547,11 +547,11 @@ mod ssp1 {
         {
             env.exec(&format!(
                 r#"
-                assert(Ssp1Result:{method} == {expected})
+                assert(Ssp1Result:{method} == {expected}, tostring(Ssp1Result:{method}))
                 local function addon()
                     local value = Ssp1Result:{method}
-                    assert(issecretvalue(value) == {restricted})
-                    assert({restricted} or value == {expected})
+                    assert(issecretvalue(value) == {restricted}, 'secrecy')
+                    assert({restricted} or value == {expected}, 'public value')
                     assert(debug.getstacktaint() == 'Ssp1DurationProbe')
                 end
                 debug.setobjecttaint(addon, 'Ssp1DurationProbe'); addon()

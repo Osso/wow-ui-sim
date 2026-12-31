@@ -87,13 +87,17 @@ fn power_is_public_only_for_flagged_types_and_types_the_unit_does_not_have() {
         local primary = UnitPowerType('player')
         assert(C_Secrets.GetPowerTypeSecrecy(primary) == Enum.SecrecyLevel.ContextuallySecret)
         AsAddon(function()
-            for _, read in ipairs({ UnitPower, UnitPowerMissing, UnitPowerPercent }) do
-                assert(issecretvalue(read('player')) and issecretvalue(read('player', primary)))
-                assert(not issecretvalue(read('player', Enum.PowerType.ComboPoints)))
-                assert(not issecretvalue(read('player', Enum.PowerType.Insanity)))
+            for _, name in ipairs({ 'UnitPower', 'UnitPowerMissing', 'UnitPowerPercent' }) do
+                local read = _G[name]
+                assert(issecretvalue(read('player')), name)
+                assert(issecretvalue(read('player', primary)), name .. ' primary')
+                for _, public in ipairs({ 'ComboPoints', 'Insanity' }) do
+                    local value = read('player', Enum.PowerType[public])
+                    assert(not issecretvalue(value), name .. ' ' .. public)
+                end
             end
-            assert(not issecretvalue(UnitPowerMax('player')))
-            assert(not issecretvalue(UnitPowerMax('player', Enum.PowerType.ComboPoints)))
+            assert(not issecretvalue(UnitPowerMax('player')), 'maximum')
+            assert(not issecretvalue(UnitPowerMax('player', Enum.PowerType.ComboPoints)), 'maximum 4')
         end)
         assert(not issecretvalue(UnitPower('player')))
     "#);
