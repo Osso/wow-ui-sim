@@ -3,8 +3,6 @@
   "wt-global-api-C_HousingCatalog.GetCatalogEntryDebugInfoForID-140",
   "wt-global-api-C_HousingDecor.GetDecorDebugInfoForGUID-186",
   "wt-global-api-C_HousingDecor.GetSelectedDecorDebugInfo-195",
-  "wt-global-api-C_Spell.GetAuraStatChanges-308",
-  "wt-global-api-OutageDetected-317",
   "wt-scriptobjects-HousingFixturePointFrame-339",
   "wt-scriptobjects-HousingLayoutPinFrame-340"
 ]

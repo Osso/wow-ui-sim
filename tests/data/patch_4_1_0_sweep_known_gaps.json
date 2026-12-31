@@ -1,9 +1,7 @@
 [
   "wt-global-api-CalendarContextEventCanRemove-12",
   "wt-global-api-CalendarEventGetTypesDisplayOrdered-13",
-  "wt-global-api-GetCurrentEventID-15",
   "wt-global-api-GetDebugSpellEffects-62",
-  "wt-global-api-GetEventTime-14",
   "wt-global-api-GetGuildBankBonusDepositMoney-64",
   "wt-global-api-GetMaxAnimFramerate-66",
   "wt-global-api-GetNamePlateMotionType-67",
