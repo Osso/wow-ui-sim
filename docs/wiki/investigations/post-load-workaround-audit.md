@@ -93,7 +93,6 @@ runtime subsystem instead of by one visible addon symptom:
 - [loader/addon.rs](../../../src/loader/addon.rs) — per-addon post-load hook table
 - [workarounds/mod.rs](../../../src/lua_api/workarounds/mod.rs) — runtime addon-surface dispatch and bootstrap hooks
 - [workarounds/temporary](../../../src/lua_api/workarounds/temporary) — isolated temporary workaround implementations and tests
-- [formatting_utility_defaults.rs](../../../src/lua_api/workarounds/temporary/formatting_utility_defaults.rs) — profile-scoped colon-split compatibility and Retail alias preservation
 - [secure_env.rs](../../../src/lua_api/globals/security/secure_env.rs) — secure-library copy and string alias identity tests
 - [env_init/mod.rs](../../../src/lua_api/env_init/mod.rs) — library alias initialization before secure-table construction
 - [strings/mod.rs](../../../src/lua_api/globals/strings/mod.rs) — UI-string registration

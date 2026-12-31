@@ -63,7 +63,6 @@ pub(crate) mod dispatcher_callback_defaults;
 pub(crate) mod dispatcher_surface;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod fog_of_war_pin;
-pub(crate) mod formatting_utility_defaults;
 pub(crate) mod garrison_mission_lists;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod glue_character_select_defaults;

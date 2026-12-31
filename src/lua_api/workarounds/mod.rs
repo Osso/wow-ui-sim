@@ -291,7 +291,6 @@ fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::formatting_utility_defaults::apply_bootstrap(lua)?;
     temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
     temporary::xml_script_requests::apply_bootstrap(lua)?;
     Ok(())

@@ -109,8 +109,8 @@ fn initialize_bootstrap_registry_and_secure_base(
         super::globals::utility_system_spell::register_secure_environment_base_globals(lua)?;
         // The secure environment snapshots `_G`, so install the native table first.
         super::globals::real::bit_library::register_all(lua)?;
-        crate::c_api::prepare_verified_string_library_copy(lua.state_mut())?;
     }
+    super::globals::utility_system_spell::register_string_aliases(lua.state_mut())?;
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         super::globals::real::math_extensions::register_fast_random_alias(lua)?;
     }

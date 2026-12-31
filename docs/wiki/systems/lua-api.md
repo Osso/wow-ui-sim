@@ -968,8 +968,7 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [Inline XML scroll arguments](../../specs/xml-scroll-arguments.md) — inline callback locals, preserved varargs, and bounded saved proof
 - [set-parent-cycles.md](../../specs/set-parent-cycles.md) — public hierarchy cycle-rejection contract and limits
 - [chat_window_defaults.rs](../../../src/lua_api/workarounds/temporary/chat_window_defaults.rs) — temporary chat-window name/docking state and public round-trip defaults
-- [compat_overrides.rs](../../../src/lua_api/globals/compat_overrides.rs) — table-form `string.split` compatibility
-- [formatting_utility_defaults.rs](../../../src/lua_api/workarounds/temporary/formatting_utility_defaults.rs) — string-metatable `:split` compatibility
+- [compat_overrides.rs](../../../src/lua_api/globals/compat_overrides.rs) — `print`, `ipairs` and the Wrath library aliases
 - [c_click_bindings.rs](../../../src/c_api/c_click_bindings.rs) — modeled per-environment interaction profile
 - [click_bindings_defaults.rs](../../../src/lua_api/workarounds/temporary/click_bindings_defaults.rs) — inert `ExecuteBinding` and temporary helpers
 - [loot.rs](../../../src/lua_api/globals/missing_surface/encounter_journal/loot.rs) — local Encounter Journal filter coercion

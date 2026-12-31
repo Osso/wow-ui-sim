@@ -283,7 +283,7 @@ fn client_info_queries_are_not_runtime_bootstrap_fallbacks() {
 }
 
 #[test]
-fn formatting_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
+fn formatting_utilities_are_not_runtime_bootstrap_fallbacks() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for symbol in [
@@ -309,10 +309,6 @@ fn formatting_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
             "{symbol} fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
         );
     }
-    assert!(
-        !bootstrap.contains("stringIndex:split"),
-        "string split fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
     for text_global in [
         "BACK = BACK",
         "NEXT = NEXT",
@@ -325,10 +321,6 @@ fn formatting_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
             "{text_global} fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
         );
     }
-    assert!(
-        !bootstrap.contains("difftime = os.difftime"),
-        "difftime fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
 }
 
 #[test]

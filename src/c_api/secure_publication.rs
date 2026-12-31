@@ -2,7 +2,7 @@
 
 use super::secure_publication_data::{
     CONTEXT_BOTH, CONTEXT_GAME, CONTEXT_GLUE, INFERRED_ROW_COUNT, SOURCE_ROW_COUNT, SOURCE_SHA256,
-    VERIFIED_MEMBERS, VERIFIED_STRING_LIBRARY_COPY_ALIASES,
+    VERIFIED_MEMBERS,
 };
 use super::{
     global_val, register_namespace_function_with_flags, register_namespace_value_with_flags,
@@ -13,40 +13,10 @@ use crate::lua_api::globals::security::{
     set_secure_env_key_state,
 };
 use crate::lua_api::methods::{create_table, registry_get, registry_set, table_get, table_set};
-use crate::lua_bridge::table_set_rust_fn;
 use crate::screen::ScreenKind;
 use rilua::vm::closure::{Closure, LuaClosure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-
-pub(crate) fn prepare_verified_string_library_copy(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
-        return Ok(());
-    }
-
-    let string = global_val(state, "string");
-    let Val::Table(string_table) = string else {
-        return Ok(());
-    };
-    for &(member, global_name) in VERIFIED_STRING_LIBRARY_COPY_ALIASES {
-        let function = global_val(state, global_name);
-        if !matches!(function, Val::Function(_)) {
-            continue;
-        }
-        let handler: rilua::vm::closure::RustFn = match member {
-            "concat" => crate::lua_api::globals::missing_surface::strconcat,
-            "split" => crate::lua_api::globals::utility_system_spell::strsplit,
-            "join" => crate::lua_api::globals::utility_system_spell::strjoin,
-            _ => {
-                return Err(runtime_error(format!(
-                    "unsupported R88y string library alias member: {member}"
-                )));
-            }
-        };
-        table_set_rust_fn(state, string_table, member, handler)?;
-    }
-    Ok(())
-}
 
 // The R88y flags are Retail measurements. PTR publishes ordinary functions only.
 const PTR_FLAG: u8 = 1;

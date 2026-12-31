@@ -16,7 +16,6 @@ Loaded Blizzard tooltip code owns money-line rendering. See [[tooltip-money-line
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/formatting_utility_defaults.rs` — no longer defines a pre-load `GameTooltip_AddMoneyLine` substitute.
 - Cached `Blizzard_GameTooltip` and `Blizzard_SharedXML` runtime files — own the loaded helper and formatter.
 
 ## Tests asserting this spec
