@@ -71,6 +71,7 @@ fn test_player_marked_dead_at_zero_health() {
 #[test]
 fn test_unit_health_event_fires_on_rot_tick() {
     let env = env();
+    env.exec("A_Admin.SetPlayerHealth(100000, 100000)").unwrap();
 
     // Register a frame to listen for UNIT_HEALTH on the player.
     env.exec(
@@ -110,6 +111,7 @@ fn test_unit_health_event_fires_on_rot_tick() {
 #[test]
 fn test_rot_damage_full_sequence_to_death() {
     let env = env();
+    env.exec("A_Admin.SetPlayerHealth(100000, 100000)").unwrap();
 
     // Track events via Lua.
     env.exec(

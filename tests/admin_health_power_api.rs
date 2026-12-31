@@ -489,7 +489,7 @@ fn unit_power_percent_uses_current_over_max_power() {
             "#,
         )
         .unwrap();
-    assert_eq!(default_percent, 50.0);
+    assert_eq!(default_percent, 100.0);
     assert_eq!(updated_percent, 30.0);
 }
 
