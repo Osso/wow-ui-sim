@@ -33,7 +33,6 @@ pub(crate) mod character_frame_surface_refresh;
 pub(crate) mod character_select_selected_name;
 pub(crate) mod character_services_defaults;
 pub(crate) mod chat_voice_button_surface;
-pub(crate) mod click_bindings_defaults;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod configuration_warnings_defaults;
 #[cfg(not(modern_retail_api))]

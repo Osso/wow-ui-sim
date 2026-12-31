@@ -17,6 +17,7 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+#[cfg(not(feature = "client-wrath"))]
 fn make_modifiers(state: &mut LuaState) -> LuaResult<u32> {
     let modifiers = {
         let sim = borrow_state(state)?;
@@ -350,7 +351,6 @@ pub(crate) fn click_script_button(state: &LuaState, script: &str, args: &[Val]) 
 
 fn register_modern_modifiers(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        LuaApiMut::register_function(lua, "MakeModifiers", make_modifiers)?;
         // Retail/Forever InputDocumentation declare byte-identical meta-side blocks.
         LuaApiMut::register_function(lua, "IsLeftMetaKeyDown", is_left_meta_key_down)?;
         LuaApiMut::register_function(lua, "IsRightMetaKeyDown", is_right_meta_key_down)?;
@@ -360,6 +360,8 @@ fn register_modern_modifiers(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_modern_modifiers(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    LuaApiMut::register_function(lua, "MakeModifiers", make_modifiers)?;
     let state = lua.state_mut();
     let g = state.global;
     table_set_rust_fn_static(state, g, "IsKeyDown", is_key_down)?;

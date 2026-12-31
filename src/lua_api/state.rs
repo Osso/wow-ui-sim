@@ -732,7 +732,7 @@ macro_rules! build_empty_sim_state {
             known_loose_asset_paths: HashSet::new(),
             last_delve_eligibility_map_id: None,
             curio_links: HashMap::new(),
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(modern_retail_api)]
             click_bindable_spells: HashSet::new(),
             #[cfg(feature = "unit-aura-queries")]
             cooldown_aura_associations: Default::default(),

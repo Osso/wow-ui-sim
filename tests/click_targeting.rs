@@ -312,22 +312,16 @@ fn secure_action_target_calls_target_unit() {
     }
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn click_bindings_default_profile_reports_interaction_but_execute_remains_inert() {
     test_timeout! {
         let env = env();
         env.exec("ClearTarget()").expect("ClearTarget");
 
-        #[cfg(not(feature = "retail-12-0-7"))]
-        let modifiers = "C_ClickBindings.MakeModifiers()";
-        #[cfg(feature = "retail-12-0-7")]
-        let modifiers = {
-            env.exec("assert(rawget(C_ClickBindings, 'MakeModifiers') == nil)").unwrap();
-            "MakeModifiers()"
-        };
+        env.exec("assert(rawget(C_ClickBindings, 'MakeModifiers') == nil)").unwrap();
         let binding_type: i32 = env
-            .eval(&format!("return C_ClickBindings.GetBindingType('LeftButton', {modifiers})"))
+            .eval("return C_ClickBindings.GetBindingType('LeftButton', MakeModifiers())")
             .unwrap();
         assert_eq!(binding_type, 3, "default left click should be an interaction");
 

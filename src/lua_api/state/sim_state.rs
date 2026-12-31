@@ -902,7 +902,7 @@ pub struct SimState {
     pub curio_links: HashMap<(u32, u32), String>,
     /// INFERRED host-declared click-bindable resolved spell IDs; empty by default.
     /// Selected interaction/spell bindings do not establish eligibility.
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(modern_retail_api)]
     pub click_bindable_spells: HashSet<u32>,
     #[cfg(feature = "unit-aura-queries")]
     pub cooldown_aura_associations:

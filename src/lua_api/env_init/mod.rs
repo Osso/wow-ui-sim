@@ -180,7 +180,7 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::battle_net_account::register(lua)?;
     crate::c_api::c_tts_settings::register(lua)?;
     crate::c_api::c_click_bindings::register(lua)?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(modern_retail_api)]
     crate::c_api::c_click_bindings_spell::register(lua.state_mut())?;
     crate::c_api::c_curve_util::register(lua)?;
     crate::c_api::seconds_formatter::register(lua)?;
