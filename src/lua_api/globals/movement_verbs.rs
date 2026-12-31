@@ -146,7 +146,7 @@ fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn toggle_sit(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let present = sim.player.present;
@@ -201,7 +201,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     register_movement_commands(lua)?;
     register_mouselook(lua)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     LuaApiMut::register_function(lua, "ToggleSit", toggle_sit)?;
     Ok(())
 }

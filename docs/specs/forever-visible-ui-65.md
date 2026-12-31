@@ -46,7 +46,7 @@ registration.
 
 ## What it must do
 
-- [x] `A_Admin.SetTrainerServices(rows)` (Forever only) replaces
+- [x] `A_Admin.SetTrainerServices(rows)` (Forever and PTR) replaces
   `TrainerState.services` and clears the selection. Each row requires
   `name` (non-empty); `spellID`, `icon`, `cost` are optional
   non-negative integers (default 0); `subText` defaults to empty;

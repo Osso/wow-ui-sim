@@ -394,7 +394,7 @@ pub fn get_raid_target_index(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Search the eight user markers, including the starting index; zero means exhausted.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn get_next_available_raid_target_marker_index(state: &mut LuaState) -> LuaResult<u32> {
     let start = i32::from_stack(state, 1)?;
     if !(1..=8).contains(&start) {
@@ -418,7 +418,7 @@ fn get_next_available_raid_target_marker_index(state: &mut LuaState) -> LuaResul
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn occupied_raid_target_markers(state: &LuaState, allow_dead: bool) -> LuaResult<[bool; 9]> {
     let sim = borrow_state(state)?;
     let mut occupied = [false; 9];
@@ -812,7 +812,7 @@ fn register_target_markers(
     state: &mut LuaState,
     g: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     table_set_rust_fn_static(
         state,
         g,

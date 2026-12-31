@@ -23,7 +23,7 @@ mod covenant_renown;
 mod gamepad_bindings;
 #[cfg(feature = "client-wowforever")]
 mod gamepad_raw;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 mod gamepad_targeting;
 pub(crate) mod group_activity;
 mod housing_observation;
@@ -97,7 +97,7 @@ pub(crate) struct Observations {
     pet_displays: pet_displays::PetDisplays,
     #[cfg(feature = "client-wowforever")]
     gamepad_raw_devices: Vec<gamepad_raw::RawDevice>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     gamepad_targeting: gamepad_targeting::Targeting,
 }
 
@@ -135,14 +135,10 @@ fn register_second_observations(state: &mut LuaState) -> LuaResult<()> {
     upgrades::register(state)?;
     service_catalog::register(state)?;
     #[cfg(feature = "client-wowforever")]
-    register_forever_gamepad(state)?;
-    Ok(())
-}
-
-#[cfg(feature = "client-wowforever")]
-fn register_forever_gamepad(state: &mut LuaState) -> LuaResult<()> {
     gamepad_raw::register(state)?;
-    gamepad_targeting::register(state)
+    #[cfg(ptr_forever_api)]
+    gamepad_targeting::register(state)?;
+    Ok(())
 }
 
 fn register_presentation(state: &mut LuaState) -> LuaResult<()> {
@@ -205,7 +201,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let builder = builder.set_function("SetGamePadRawDevices", gamepad_raw::supply)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     let builder = builder.set_function(
         "ObserveGamepadTargetSelection",
         gamepad_targeting::observe_selection,

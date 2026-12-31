@@ -22,18 +22,18 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, ns, "IsLegacyLootModeEnabled", legacy_loot_mode)?;
     }
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
     }
-    // Forever LootFrameDocumentation.lua:11.
+    // LootFrameDocumentation.lua:11 (Forever and PTR).
     let frame = ensure_namespace(state, "C_LootFrame")?;
     table_set_rust_fn_static(state, frame, "TryAutoLoot", try_auto_loot)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     register_gamepad_auto_loot(state)?;
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn register_gamepad_auto_loot(state: &mut LuaState) -> LuaResult<()> {
     let auto_loot = ensure_namespace(state, "C_AutoLoot")?;
     table_set_rust_fn_static(
@@ -44,7 +44,7 @@ fn register_gamepad_auto_loot(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn set_gamepad_auto_loot(state: &mut LuaState) -> LuaResult<u32> {
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
@@ -59,7 +59,7 @@ fn set_gamepad_auto_loot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 pub(super) fn auto_loot_interaction(state: &mut LuaState) -> LuaResult<()> {
     if resolve_auto_loot(state)? {
         try_auto_loot(state)?;
@@ -68,7 +68,7 @@ pub(super) fn auto_loot_interaction(state: &mut LuaState) -> LuaResult<()> {
 }
 
 // R88h245: the explicit gamepad byte wins; the physical modifier inverts the base.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn resolve_auto_loot(state: &mut LuaState) -> LuaResult<bool> {
     use crate::lua_api::methods::{call_function_state, create_string};
     use sim_input::InputInterfaceStyle;

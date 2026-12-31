@@ -48,18 +48,9 @@ fn register_extended_action_query(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    use crate::client_profile::ClientProfile;
     use crate::lua_bridge::table_set_rust_fn_static;
-    if ACTIVE == ClientProfile::WowForever {
-        // ActionBarFrameDocumentation.lua:814. INFERRED shared spell label model.
-        table_set_rust_fn_static(state, namespace, "IsInterruptAction", is_interrupt_action)?;
-        return table_set_rust_fn_static(
-            state,
-            namespace,
-            SPELL_RESTRICTION_FUNCTION,
-            spell_matches_action_spell_type_restriction,
-        );
-    }
+    // ActionBarFrameDocumentation.lua:814 (Forever). INFERRED shared spell label model.
+    table_set_rust_fn_static(state, namespace, "IsInterruptAction", is_interrupt_action)?;
     table_set_rust_fn_static(
         state,
         namespace,

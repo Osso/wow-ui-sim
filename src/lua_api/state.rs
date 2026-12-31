@@ -524,7 +524,7 @@ macro_rules! build_empty_sim_state {
             allied_races: HashMap::new(),
             active_player_interactions: HashSet::new(),
             last_confirmed_interaction: None,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(ptr_forever_api)]
             shard_transfer: Default::default(),
             generic_widget_display: Default::default(),
             outdoor_pvp_world_state: Default::default(),
@@ -1061,7 +1061,7 @@ macro_rules! build_empty_sim_state {
             credits: Default::default(),
             discord: DiscordState::default(),
             forever_startup: Box::new(crate::c_api::forever_startup::StartupInputs::stock()),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(ptr_forever_api)]
             tutorial_start_choices: Vec::new(),
             external_event_url: Default::default(),
             player_choice: PlayerChoiceState::default(),

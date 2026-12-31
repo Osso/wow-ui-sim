@@ -619,7 +619,7 @@ pub struct SimState {
     pub allied_races: HashMap<i64, AlliedRaceInfo>,
     pub active_player_interactions: HashSet<i32>,
     pub last_confirmed_interaction: Option<i32>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     pub shard_transfer: crate::c_api::c_player_interaction_manager::shard_transfer::ShardTransfer,
     pub generic_widget_display: crate::c_api::generic_widget_display::GenericWidgetDisplay,
     pub outdoor_pvp_world_state: crate::c_api::c_pvp::OutdoorPvpWorldState,
@@ -1517,7 +1517,7 @@ pub struct SimState {
         Option<crate::lua_api::globals::real::quest_spell_target::WorldMapSpell>,
     /// Host inputs for Forever 70532; other profiles do not publish these probes.
     pub forever_startup: Box<crate::c_api::forever_startup::StartupInputs>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     pub(crate) tutorial_start_choices: Vec<bool>,
     /// Host-supplied promotion state for the declared `C_ExternalEventURL` namespace.
     pub external_event_url: crate::c_api::external_event_url::ExternalEventUrlState,

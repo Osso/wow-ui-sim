@@ -15,9 +15,9 @@
 
 mod data;
 pub use data::{FactionFontColor, MajorFactionData, RenownHighlightInfo};
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 mod progression;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 pub use data::ProgressionCaps;
 pub(crate) mod legacy_track;
 mod renown_admin;
@@ -46,7 +46,7 @@ pub(crate) fn register_c_major_factions_surface(state: &mut LuaState) -> LuaResu
     register_renown_query(state, ns)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, ns, "IsWeeklyRenownCapped", weekly_renown_capped)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     progression::register(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetMajorFactionData", get_major_faction_data)?;
     table_set_rust_fn_static(state, ns, "GetRenownLevels", get_renown_levels)?;

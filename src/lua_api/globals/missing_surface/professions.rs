@@ -95,10 +95,10 @@ fn register_profile_trainer_globals(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         crate::lua_api::globals::real::trainer_services::register_legacy_globals(state)?;
     }
-    #[cfg(feature = "client-wowforever")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    #[cfg(ptr_forever_api)]
+    {
         let namespace = ensure_namespace(state, "C_Trainer")?;
-        crate::c_api::trainer_service::register_forever_trainer_namespace(state, namespace)?;
+        crate::c_api::trainer_service::register_trainer_namespace(state, namespace)?;
     }
     Ok(())
 }

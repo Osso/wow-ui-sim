@@ -21,7 +21,10 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
         super::c_input_interface_style::register(state)?;
     }
     #[cfg(ptr_forever_api)]
-    super::c_gamepad_ui::register(state)?;
+    {
+        super::c_gamepad_ui::register(state)?;
+        super::forever_tutorial_and_names::register(state)?;
+    }
     register_gamepad_tables(state)?;
     #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     super::c_edit_mode::register(state)?;
@@ -58,7 +61,7 @@ fn register_forever_profile_tables(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     super::forever_finite_constants::register(state);
-    super::forever_tutorial_and_names::register(state)
+    Ok(())
 }
 
 fn register_gamepad_tables(state: &mut LuaState) -> LuaResult<()> {

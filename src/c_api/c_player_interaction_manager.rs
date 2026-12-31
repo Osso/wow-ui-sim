@@ -30,7 +30,7 @@ use rilua::vm::state::LuaState;
 /// `globals/enum_data/game_system.rs` `PLAYER_INTERACTION_TYPE` (position 9
 /// after `None=0`, `TradePartner=1`, ..., `Banker=8`).
 const ALLIED_RACE_DETAILS_GIVER: i32 = 9;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 pub(crate) mod shard_transfer;
 pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
 /// `Enum.PlayerInteractionType.QuestGiver`.
@@ -74,7 +74,7 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
     if ACTIVE != ClientProfile::Wrath {
         register_confirmation(state, ns)?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     shard_transfer::register(state, ns)?;
     #[cfg(not(feature = "client-wrath"))]
     {
@@ -125,7 +125,7 @@ fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     borrow_state_mut(state)?.last_interacted_guid = Some(unit.guid);
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     if unit.interaction.has_loot {
         super::c_loot::auto_loot_interaction(state)?;
     }
