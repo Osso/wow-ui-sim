@@ -4,18 +4,8 @@
     feature = "client-ptr"
 ))]
 
-//! retire-workarounds-94: on Retail/PTR/Forever the temporary Settings bootstrap
-//! no longer fabricates the settings-group factory, noop previews, the seeded
-//! category constants/entries, or the hardcoded audio initializer. See
+//! The stock settings add-ons own `Settings` and `SettingsPanel`. See
 //! docs/specs/settings-surface-retire-workarounds-94.md.
-//!
-//! Fresh-env selectors are RED on base 664d87013b (partial load): Forever has a
-//! stub `GetOrCreateSettingsGroup` and noop previews; Retail and Forever both
-//! have seeded `INTERFACE_CATEGORY_ID`/`AUDIO_CATEGORY_ID` = 1/2. Full-startup
-//! selectors other than ping first repeat the fresh-env absence (so they fail
-//! at base or under a restored fabrication), then assert the shipped
-//! producer's output through the normal opener. The ping selector checks the
-//! shipped initializer only and passes on Forever at base. PTR uses the Retail model.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -31,65 +21,11 @@ fn full_startup_env() -> WowLuaEnv {
     env
 }
 
-const NO_CATEGORY_CONSTANTS: &str = r#"
-assert(rawget(Settings, "INTERFACE_CATEGORY_ID") == nil,
-    "seeded interface category constant must not be fabricated")
-assert(rawget(Settings, "AUDIO_CATEGORY_ID") == nil,
-    "seeded audio category constant must not be fabricated")
-"#;
-
-const NO_GROUP_FACTORY: &str = r#"
-assert(rawget(Settings, "GetOrCreateSettingsGroup") == nil,
-    "group factory stub must not be fabricated on model profiles")
-"#;
-
-const NO_NOOP_PREVIEWS: &str = r#"
-assert(rawget(SettingsPanel, "AccessibilityFontPreview") == nil,
-    "noop accessibility preview must not be fabricated")
-assert(rawget(SettingsPanel, "QuestTextPreview") == nil,
-    "noop quest-text preview must not be fabricated")
-"#;
-
 #[test]
-fn model_profiles_fabricate_no_group_factory_or_seeded_categories() {
-    let env = env();
-    env.exec(
-        r#"
-        assert(rawget(Settings, "GetOrCreateSettingsGroup") == nil,
-            "group factory stub must not be fabricated on model profiles")
-        assert(rawget(Settings, "INTERFACE_CATEGORY_ID") == nil,
-            "seeded interface category constant must not be fabricated")
-        assert(rawget(Settings, "AUDIO_CATEGORY_ID") == nil,
-            "seeded audio category constant must not be fabricated")
-        assert(rawget(SettingsPanel, "AccessibilityFontPreview") == nil,
-            "noop accessibility preview must not be fabricated")
-        assert(rawget(SettingsPanel, "QuestTextPreview") == nil,
-            "noop quest-text preview must not be fabricated")
-        "#,
-    )
-    .expect("model profiles must not fabricate retired Settings items");
-}
-
-#[test]
-fn model_profiles_fabricate_no_seeded_category_state_or_audio_initializer() {
-    let env = env();
-    env.exec(
-        r#"
-        local categories = rawget(Settings, "_categories")
-        if categories ~= nil then
-            assert(categories[1] == nil and categories[2] == nil,
-                "seeded Interface/Audio category entries must not exist")
-        end
-        local layouts = rawget(SettingsPanel, "_layouts")
-        if layouts ~= nil then
-            assert(layouts[1] == nil and layouts[2] == nil,
-                "seeded Interface/Audio layouts must not exist")
-        end
-        assert(Settings.GetCategory(2) == nil,
-            "fallback must not resolve the fabricated audio category 2")
-        "#,
-    )
-    .expect("model profiles must not fabricate seeded category state");
+fn the_settings_globals_do_not_exist_before_the_stock_addon() {
+    env()
+        .exec("assert(Settings == nil and SettingsPanel == nil and SettingsRegistrar == nil)")
+        .unwrap();
 }
 
 const SHIPPED_CATEGORY_IDS_AND_SELECTION: &str = r#"
@@ -278,8 +214,6 @@ assert(mirrored, "PingSystem must mirror the shipped ping initializer")
 #[test]
 fn full_startup_shipped_category_ids_and_interface_selection() {
     test_timeout! {
-        env().exec(NO_CATEGORY_CONSTANTS)
-            .expect("seeded category constants must stay unfabricated");
         full_startup_env()
             .exec(SHIPPED_CATEGORY_IDS_AND_SELECTION)
             .expect("normal opener must select the shipped Interface category");
@@ -289,8 +223,6 @@ fn full_startup_shipped_category_ids_and_interface_selection() {
 #[test]
 fn full_startup_shipped_audio_dropdown_has_live_options() {
     test_timeout! {
-        env().exec(NO_CATEGORY_CONSTANTS)
-            .expect("seeded audio constant must stay unfabricated");
         full_startup_env()
             .exec(SHIPPED_AUDIO_DROPDOWN_OPTIONS)
             .expect("live audio dropdown must have options");
@@ -300,8 +232,6 @@ fn full_startup_shipped_audio_dropdown_has_live_options() {
 #[test]
 fn full_startup_shipped_group_factory_returns_shipped_group() {
     test_timeout! {
-        env().exec(NO_GROUP_FACTORY)
-            .expect("group factory stub must stay unfabricated");
         full_startup_env()
             .exec(SHIPPED_GROUP_FACTORY)
             .expect("shipped group factory must create the shipped group");
@@ -311,8 +241,6 @@ fn full_startup_shipped_group_factory_returns_shipped_group() {
 #[test]
 fn full_startup_shipped_previews_are_xml_frames() {
     test_timeout! {
-        env().exec(NO_NOOP_PREVIEWS)
-            .expect("noop previews must stay unfabricated");
         full_startup_env()
             .exec(SHIPPED_PREVIEWS)
             .expect("shipped XML previews must be wired by Text.lua");
@@ -325,5 +253,27 @@ fn full_startup_shipped_ping_initializer_is_non_nil() {
         full_startup_env()
             .exec(SHIPPED_PING_INITIALIZER)
             .expect("shipped ping initializer must be published and mirrored");
+    }
+}
+
+const ADDON_CANVASES: &str = r#"
+local function add(name)
+    local frame = CreateFrame("Frame")
+    local category = Settings.RegisterCanvasLayoutCategory(frame, name)
+    Settings.RegisterAddOnCategory(category)
+    return frame, category:GetID()
+end
+local first, firstID = add("First Addon")
+local second, secondID = add("Second Addon")
+Settings.OpenToCategory(firstID)
+assert(first:IsVisible() and not second:IsVisible(), "the first canvas shows alone")
+Settings.OpenToCategory(secondID)
+assert(second:IsVisible() and not first:IsVisible(), "the second canvas replaces the first")
+"#;
+
+#[test]
+fn full_startup_the_settings_panel_shows_one_addon_canvas() {
+    test_timeout! {
+        full_startup_env().exec(ADDON_CANVASES).unwrap();
     }
 }

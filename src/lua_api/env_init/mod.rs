@@ -595,51 +595,6 @@ mod tests {
     }
 
     #[test]
-    fn settings_canvas_category_frames_show_only_when_opened() {
-        let env = WowLuaEnv::new().expect("fresh wow lua env");
-
-        let visible_states: (bool, bool, bool, bool) = env
-            .eval(
-                r#"
-                local first = CreateFrame("Frame", "SettingsCanvasFirstProbe", UIParent)
-                local second = CreateFrame("Frame", "SettingsCanvasSecondProbe", UIParent)
-                first:Show()
-                second:Show()
-
-                local firstCategory = Settings.RegisterCanvasLayoutCategory(first, "First Probe")
-                local secondCategory = Settings.RegisterCanvasLayoutCategory(second, "Second Probe")
-                local hiddenAfterRegister = (not first:IsShown()) and (not second:IsShown())
-
-                Settings.OpenToCategory(firstCategory:GetID())
-                local firstOpen = first:IsShown() and not second:IsShown()
-
-                Settings.OpenToCategory(secondCategory:GetID())
-                local secondOpen = (not first:IsShown()) and second:IsShown()
-
-                return hiddenAfterRegister, firstOpen, secondOpen, firstCategory:GetName() == "First Probe"
-                "#,
-            )
-            .expect("settings canvas visibility probe should run");
-
-        assert!(
-            visible_states.0,
-            "registering addon settings category frames should hide their canvases"
-        );
-        assert!(
-            visible_states.1,
-            "opening first category should show only its canvas"
-        );
-        assert!(
-            visible_states.2,
-            "opening second category should hide the previous canvas"
-        );
-        assert!(
-            visible_states.3,
-            "registered settings category should preserve its display name"
-        );
-    }
-
-    #[test]
     fn loadstring_skips_a_leading_utf8_bom() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         let result: String = env

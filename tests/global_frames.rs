@@ -265,27 +265,6 @@ fn test_chat_frame_util_get_window_name() {
     assert_eq!(name, "Chat Window 1");
 }
 
-// ============================================================================
-// UI Panel Globals
-// ============================================================================
-
-#[test]
-fn test_settings_panel_container_structure() {
-    let env = env();
-    let exists: bool = env
-        .eval("return SettingsPanel.Container.SettingsList.ScrollBox.ScrollTarget ~= nil")
-        .unwrap();
-    assert!(
-        exists,
-        "SettingsPanel.Container deep structure should exist"
-    );
-
-    let text: String = env
-        .eval("return SettingsPanel.Container.SettingsList.Header.Title:GetText()")
-        .unwrap();
-    assert_eq!(text, "");
-}
-
 // ObjectiveTrackerManager is defined by Blizzard_ObjectiveTrackerManager.lua
 // (loaded as an addon), not as a Rust-side global.
 

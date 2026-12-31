@@ -95,10 +95,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_tooltip_nineslice_surface",
         apply: patch_tooltip_nineslice_surface,
     },
-    WorkaroundStep {
-        label: "patch_settings_surface_defaults",
-        apply: patch_settings_surface_defaults,
-    },
     #[cfg(feature = "client-mists")]
     WorkaroundStep {
         label: "mists::post_load",
@@ -228,7 +224,12 @@ fn apply_core_foundation_defaults(
     skip_chat_frame_placeholder: bool,
 ) -> crate::Result<()> {
     apply_core_foundation_frame_defaults(lua, skip_chat_frame_placeholder)?;
-    apply_core_foundation_state_defaults(lua)?;
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    )))]
+    temporary::startup_service_capability_defaults::apply_bootstrap(lua)?;
     apply_core_dispatcher_and_format_defaults(lua)
 }
 
@@ -313,17 +314,6 @@ fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result
     temporary::perks_program_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::loot_journal_defaults::apply_bootstrap(lua)?;
-    Ok(())
-}
-
-fn apply_core_foundation_state_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::settings_surface_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(
-        feature = "client-wrath",
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )))]
-    temporary::startup_service_capability_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -507,10 +497,6 @@ pub(crate) fn patch_runtime_surface_for_addon_load(
             r#"if type({patch_function}) == "function" then {patch_function}() end"#
         ));
     }
-}
-
-fn patch_settings_surface_defaults(env: &crate::lua_api::WowLuaEnv) {
-    temporary::settings_surface_defaults::patch(env);
 }
 
 #[cfg(feature = "client-mists")]

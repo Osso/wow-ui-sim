@@ -1390,13 +1390,6 @@ local function __wow_preserve_nil_global(key)
       or key:match("^EMOTE%d+_CMD%d+$") ~= nil
       or key:match("^EMOTE%d+_TOKEN$") ~= nil
 end
-local function __wow_prepare_global_assignment(key, value)
-  local prepare = rawget(_G, "__wow_prepare_temporary_global_assignment")
-  if type(prepare) == "function" then
-    return prepare(key, value)
-  end
-  return value
-end
 -- The client has these values before any addon runs: creating one on first
 -- read must not give it the reader's taint.
 local function __wow_publish_default_global(t, key)
@@ -1452,7 +1445,6 @@ local function __wow_record_public_global_assignment(t, key, value)
 end
 
 __global_mt.__newindex = function(t, key, value)
-  value = __wow_prepare_global_assignment(key, value)
   local taint = debug and debug.getstacktaint and debug.getstacktaint()
   if __prev_newindex ~= nil then
     if type(__prev_newindex) == "function" then
