@@ -1,10 +1,11 @@
 use super::super::{
-    LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_BINDING, LINE_TYPE_ITEM_LEVEL, LINE_TYPE_ITEM_NAME,
-    LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM, set_table_array,
+    LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_BINDING, LINE_TYPE_ITEM_NAME, LINE_TYPE_SPELL_NAME,
+    TOOLTIP_TYPE_ITEM, set_table_array,
 };
 use super::item_effect_lines::{
     push_item_effect_lines, push_remaining_cooldown_line, push_spell_tooltips_of_effects,
 };
+use super::item_level_line::append_item_level_line;
 use super::socket_lines::append_socket_lines;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
@@ -26,6 +27,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
     registry_table_or_create, table_get, table_set, val_to_string,
 };
+use crate::lua_api::script_helpers::collect_lua_error;
 use crate::lua_api::state::{BagItem, EquippedItem, SimState};
 use crate::lua_bridge::stack_val;
 use crate::shown_item_types::{
@@ -694,20 +696,6 @@ pub(super) fn tooltip_detail_color(state: &mut LuaState) -> (f64, f64, f64) {
     client_color_or_fallback(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 0.82, 0.0))
 }
 
-fn push_item_level_line(state: &mut LuaState, lines: Val, item: &items::ItemInfo) {
-    let item_level = format!("Item Level {}", item.item_level);
-    let detail_color = tooltip_detail_color(state);
-    push_tooltip_line(
-        state,
-        lines,
-        2,
-        LINE_TYPE_ITEM_LEVEL,
-        &item_level,
-        Some(detail_color),
-        false,
-    );
-}
-
 fn item_binding_text(state: &mut LuaState, bonding: u8) -> Option<String> {
     if bonding != 1 {
         return None;
@@ -1273,9 +1261,11 @@ fn populate_item_tooltip_lines(
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     push_item_name_line(state, lines, item);
-    push_item_level_line(state, lines, item);
+    if let Err(error) = append_item_level_line(state, tooltip, item) {
+        collect_lua_error(state, &format!("item tooltip: {error}"));
+    }
 
-    let mut next_index = 3;
+    let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_item_binding_line(state, lines, &mut next_index, item);
     push_item_equip_slot_line(state, tooltip, item_id, item, &mut next_index);
     let values = item_value_lines(state, item_id, item);

@@ -598,9 +598,7 @@ const DEFAULT_PARTY_MEMBERS: &[PartyFixture<'_>] = &[
 
 /// A simple buff AuraInfo for seeding party member aura lists.
 fn make_party_buff(
-    name: &str,
-    spell_id: i32,
-    icon: i32,
+    (name, spell_id, icon, dispel_type): seeded_auras::PartyAura,
     source_unit: &str,
     aura_instance_id: i32,
 ) -> AuraInfo {
@@ -618,16 +616,14 @@ fn make_party_buff(
         is_stealable: false,
         can_apply_aura: true,
         is_from_player_or_player_pet: source_unit == "player",
-        dispel_type: None,
+        dispel_type: dispel_type.map(str::to_string),
         aura_instance_id,
     }
 }
 
 /// A simple debuff AuraInfo for seeding party member aura lists.
 fn make_party_debuff(
-    name: &str,
-    spell_id: i32,
-    icon: i32,
+    (name, spell_id, icon, dispel_type): seeded_auras::PartyAura,
     source_unit: &str,
     aura_instance_id: i32,
 ) -> AuraInfo {
@@ -645,7 +641,7 @@ fn make_party_debuff(
         is_stealable: false,
         can_apply_aura: false,
         is_from_player_or_player_pet: false,
-        dispel_type: None,
+        dispel_type: dispel_type.map(str::to_string),
         aura_instance_id,
     }
 }
@@ -718,8 +714,8 @@ fn make_default_party_member(
 /// - 3+ (party4): neither
 fn default_party_auras(i: usize) -> (Vec<AuraInfo>, Vec<AuraInfo>) {
     let [buff, debuff] = seeded_auras::party_auras();
-    let buff = make_party_buff(buff.0, buff.1, buff.2, "player", 1);
-    let debuff = make_party_debuff(debuff.0, debuff.1, debuff.2, "target", 2);
+    let buff = make_party_buff(buff, "player", 1);
+    let debuff = make_party_debuff(debuff, "target", 2);
     match i {
         0 => (vec![buff], vec![]),
         1 => (vec![], vec![debuff]),
@@ -777,8 +773,16 @@ pub fn tick_party_health(
     changed
 }
 
-/// (name, spell_id, icon_file_id, duration_secs, source_unit, can_apply_aura)
-type PoolBuff = (&'static str, i32, i32, f64, &'static str, bool);
+/// (name, spell_id, icon_file_id, duration_secs, source_unit, can_apply_aura, dispel_type)
+type PoolBuff = (
+    &'static str,
+    i32,
+    i32,
+    f64,
+    &'static str,
+    bool,
+    Option<&'static str>,
+);
 
 /// Pick random buffs from the pool (disabled by WOW_SIM_NO_BUFFS=1).
 pub fn default_player_buffs() -> Vec<AuraInfo> {
@@ -816,7 +820,7 @@ fn build_auras_from_indices(pool: &[PoolBuff], indices: &[usize]) -> Vec<AuraInf
 }
 
 fn build_pool_aura(index: usize, entry: PoolBuff) -> AuraInfo {
-    let (name, spell_id, icon, duration, source, can_apply) = entry;
+    let (name, spell_id, icon, duration, source, can_apply, dispel_type) = entry;
     // GetTime() ≈ 0 at init, so expiration = 0 + duration = duration.
     let expiration_time = if duration > 0.0 { duration } else { 0.0 };
     AuraInfo {
@@ -833,7 +837,7 @@ fn build_pool_aura(index: usize, entry: PoolBuff) -> AuraInfo {
         is_stealable: false,
         can_apply_aura: can_apply,
         is_from_player_or_player_pet: source == "player",
-        dispel_type: None,
+        dispel_type: dispel_type.map(str::to_string),
         aura_instance_id: (index + 1) as i32,
     }
 }

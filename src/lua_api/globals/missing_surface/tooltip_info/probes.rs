@@ -20,9 +20,7 @@ use super::sources::{
     feature = "client-anniversary"
 )))]
 use super::spell::spell_id_for_talent_id;
-use super::spell::{
-    tooltip_for_button_spell, tooltip_for_spell_id, tooltip_for_toy_item_id, tooltip_for_unit_aura,
-};
+use super::spell::{tooltip_for_button_spell, tooltip_for_spell_id, tooltip_for_toy_item_id};
 use super::unit::{tooltip_for_unit, tooltip_for_world_cursor, tooltip_for_world_loot};
 use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
 use crate::c_api::number_argument::read_enum_number;
@@ -718,11 +716,8 @@ pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u
 #[cfg(not(feature = "retail-12-0-5"))]
 pub(super) fn c_tooltip_get_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    let dont_override = stack_val(state, 4).is_truthy();
-    let is_link = stack_val(state, 6).is_truthy();
-    let Some(tooltip) =
-        super::spell::tooltip_for_spell_query(state, spell_id, dont_override, is_link)
-    else {
+    let options = super::spell::SpellQueryOptions::from_arguments(state);
+    let Some(tooltip) = super::spell::tooltip_for_spell_query(state, spell_id, options) else {
         return Ok(0);
     };
     state.push(tooltip);
@@ -741,7 +736,7 @@ pub(super) fn c_tooltip_get_unit_aura(state: &mut LuaState) -> LuaResult<u32> {
             .into_iter()
             .nth(offset)
     });
-    let tooltip = tooltip_for_unit_aura(state, aura);
+    let tooltip = super::aura_lines::tooltip_for_unit_aura(state, aura);
     state.push(tooltip);
     Ok(1)
 }

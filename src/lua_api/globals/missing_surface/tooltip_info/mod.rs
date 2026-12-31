@@ -1,6 +1,8 @@
+mod aura_lines;
 mod builders;
 mod cooldown_text;
 mod item_effect_lines;
+mod item_level_line;
 #[cfg(feature = "client-mists")]
 mod mists_currency;
 mod probes;
@@ -307,6 +309,8 @@ pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
 }
 
 pub(crate) use probes::trade_skill_item_tooltip;
+#[cfg(feature = "retail-12-0-5")]
+pub(crate) use spell::SpellQueryOptions;
 pub(crate) use spell::{tooltip_for_button_spell, tooltip_for_mount_link};
 
 pub(crate) fn uses_stance_spell_content() -> bool {
@@ -385,17 +389,15 @@ pub(crate) fn tooltip_for_socketed_relic_context(
     builders::tooltip_for_socketed_relic(state, item_id, item, relic)
 }
 
-/// `None` is a query without a return value.
+/// Without `options` the spell is that of a mount. `None` is a query without a return value.
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) fn tooltip_for_spell_identifier_options(
     state: &mut LuaState,
     spell_id: Option<u32>,
-    is_mount: bool,
-    dont_override: bool,
-    is_link: bool,
+    options: Option<SpellQueryOptions>,
 ) -> Option<rilua::Val> {
-    if !is_mount {
-        return spell::tooltip_for_spell_query(state, spell_id?, dont_override, is_link);
+    if let Some(options) = options {
+        return spell::tooltip_for_spell_query(state, spell_id?, options);
     }
     Some(match spell_id {
         Some(id) => spell::tooltip_for_mount_spell_id(state, id),
@@ -434,7 +436,7 @@ pub(crate) fn tooltip_for_aura_instance(
     }
     .into_iter()
     .find(|aura| aura.aura_instance_id == instance_id);
-    spell::tooltip_for_unit_aura(state, aura)
+    aura_lines::tooltip_for_unit_aura(state, aura)
 }
 
 /// Dispatch the selected clone through the unchanged aura payload builder.
@@ -442,7 +444,7 @@ pub(crate) fn tooltip_for_selected_indexed_aura(
     state: &mut LuaState,
     aura: Option<crate::lua_api::state::AuraInfo>,
 ) -> rilua::Val {
-    spell::tooltip_for_unit_aura(state, aura)
+    aura_lines::tooltip_for_unit_aura(state, aura)
 }
 
 /// Feed the selected totem's text through the existing tooltip publication path.
@@ -514,25 +516,37 @@ fn append_line_with_right(
     let line =
         builders::push_tooltip_line(state, lines, index, line_type, left_text, left_color, false);
     if let Some(right_text) = right_text {
-        if builders::uses_modern_tooltip_data() {
-            let rgb = right_color
-                .or_else(|| builders::client_color(state, b"NORMAL_FONT_COLOR"))
-                .unwrap_or((1.0, 0.82, 0.0));
-            let color = builders::color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
-            state.push(color);
-            crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
-            crate::c_api::tooltip_data::publish_side(state, line, true, Some(right_text), color);
-        } else {
-            let text = create_string(state, right_text);
-            table_set(state, line, "rightText", text);
-            if let Some((r, g, b)) = right_color {
-                let color = builders::color_table(state, r, g, b, 1.0);
-                table_set(state, line, "rightColor", color);
-            }
-        }
+        publish_right_side(state, line, right_text, right_color);
     }
     state.top = saved_top;
     line
+}
+
+/// Give a row its right text. The caller keeps the row alive.
+fn publish_right_side(
+    state: &mut LuaState,
+    line: Val,
+    right_text: &str,
+    right_color: Option<(f64, f64, f64)>,
+) {
+    let saved_top = state.top;
+    if builders::uses_modern_tooltip_data() {
+        let rgb = right_color
+            .or_else(|| builders::client_color(state, b"NORMAL_FONT_COLOR"))
+            .unwrap_or((1.0, 0.82, 0.0));
+        let color = builders::color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
+        state.push(color);
+        crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
+        crate::c_api::tooltip_data::publish_side(state, line, true, Some(right_text), color);
+    } else {
+        let text = create_string(state, right_text);
+        table_set(state, line, "rightText", text);
+        if let Some((r, g, b)) = right_color {
+            let color = builders::color_table(state, r, g, b, 1.0);
+            table_set(state, line, "rightColor", color);
+        }
+    }
+    state.top = saved_top;
 }
 
 fn next_line_index(state: &mut LuaState, lines: Val) -> i64 {
