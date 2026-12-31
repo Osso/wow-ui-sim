@@ -336,7 +336,7 @@ fn identity_queries_of_a_unit_that_does_not_exist() {
                     assert(not UnitExists(unit), unit)
                     local label = name .. ' ' .. unit
                     assert(select('#', query(unit)) == count, label .. ' count')
-                    assert(query(unit) == expected, label .. ' ' .. tostring(query(unit)))
+                    assert(query(unit) == expected, label .. ' ' .. tostring((query(unit))))
                     assert(select(2, query(unit)) == nil, label .. ' second result')
                 end
             end

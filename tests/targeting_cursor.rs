@@ -22,7 +22,7 @@ const SETUP: &str = r#"
     }) do
         watcher:RegisterEvent(event)
     end
-    watcher:SetScript("OnEvent", function(_, event, first, second, ...)
+    watcher:SetScript("OnEvent", function(_, event, first, second, third, fourth)
         local name = event:gsub("UNIT_SPELLCAST_", "")
         if event == "CURRENT_SPELL_CAST_CHANGED" then
             name = "CHANGED " .. tostring(first)
@@ -31,7 +31,7 @@ const SETUP: &str = r#"
         elseif event == "UNIT_SPELLCAST_SENT" then
             name = "SENT " .. tostring(second)
         elseif event == "CURSOR_CHANGED" then
-            name = "CURSOR " .. strjoin(" ", tostringall(first, second, ...))
+            name = "CURSOR " .. strjoin(" ", tostring(first), tostring(second), tostring(third), tostring(fourth))
         end
         seen[#seen + 1] = name
     end)
