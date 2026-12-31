@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -80,7 +80,36 @@ pub(crate) fn register_c_housing_bundles(state: &mut LuaState) -> LuaResult<()> 
         namespace,
         "HousingMarketActionViewBundle",
         view_bundle,
-    )
+    )?;
+    let reports: [(&str, rilua::RustFn); 4] = [
+        ("HousingMarketActionAddToCart", report_added_product),
+        ("HousingMarketActionClearCart", report_cleared_cart),
+        ("HousingMarketActionRemoveFromCart", report_product),
+        ("HousingMarketActionViewInStore", report_product),
+    ];
+    for (name, function) in reports {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+/// The cart actions only read their arguments and send telemetry: no returns, no event, no change
+/// of the cart (VERIFIED on Retail and Forever, clean-room answer 570).
+fn report_product(state: &mut LuaState) -> LuaResult<u32> {
+    i32::from_stack(state, 1)?;
+    Ok(0)
+}
+
+fn report_added_product(state: &mut LuaState) -> LuaResult<u32> {
+    report_product(state)?;
+    if stack_val(state, 2) == Val::Nil {
+        return Err(rilua::runtime_error("withPreview is required"));
+    }
+    Ok(0)
+}
+
+fn report_cleared_cart(_: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 fn read_bundle_id(state: &mut LuaState) -> LuaResult<i32> {

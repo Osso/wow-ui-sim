@@ -841,35 +841,6 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   GetMarketInfoForDecor = function(decorID)
     return __wow_housing_copy_market_info(decorID)
   end,
-  HousingMarketActionAddToCart = function(productID)
-    local market = __wow_housing_seeded_market_state[productID]
-    if not market then
-      return false
-    end
-    market.cartCount = market.cartCount + 1
-    return true
-  end,
-  HousingMarketActionClearCart = function()
-    for _decorID, market in pairs(__wow_housing_seeded_market_state) do
-      market.cartCount = 0
-    end
-  end,
-  HousingMarketActionRemoveFromCart = function(productID)
-    local market = __wow_housing_seeded_market_state[productID]
-    if not market then
-      return false
-    end
-    market.cartCount = 0
-    return true
-  end,
-  HousingMarketActionViewInStore = function(productID)
-    local market = __wow_housing_seeded_market_state[productID]
-    if not market then
-      return false
-    end
-    market.wasViewedInStore = true
-    return true
-  end,
   -- Promotion/placement is not modeled. Preserve only the old preview visibility transition.
   PromotePreviewDecor = function(decorID, previewDecorGUID)
     C_HousingCatalog.SetPreviewCartItemShown(previewDecorGUID, true)

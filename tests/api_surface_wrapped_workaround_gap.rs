@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "client-wowforever")]
-const WRAPPED_WORKAROUND: &str = "C_HousingCatalog.HousingMarketActionAddToCart";
+const WRAPPED_WORKAROUND: &str = "C_HousingCatalog.GetMarketInfoForDecor";
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 const WRAPPED_WORKAROUND: &str = "MuteSoundFile";
 

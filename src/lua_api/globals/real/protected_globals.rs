@@ -116,6 +116,14 @@ const RULES: &[Rule] = &[
     guild_request("C_GuildInfo.SetLeader"),
     always("C_GuildInfo.SetNote"),
     always("C_GuildInfo.Uninvite"),
+    #[cfg(modern_retail_api)]
+    always("C_HousingCatalog.HousingMarketActionAddToCart"),
+    #[cfg(modern_retail_api)]
+    always("C_HousingCatalog.HousingMarketActionClearCart"),
+    #[cfg(modern_retail_api)]
+    always("C_HousingCatalog.HousingMarketActionRemoveFromCart"),
+    #[cfg(modern_retail_api)]
+    always("C_HousingCatalog.HousingMarketActionViewInStore"),
     always("C_Item.ConfirmBindOnUse"),
     always("C_Item.ConfirmNoRefundOnUse"),
     always("C_Item.UseItemByName"),

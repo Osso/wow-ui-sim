@@ -226,6 +226,22 @@ fn nobody_changes_the_specialization_in_combat() {
     assert!(sim.casting.is_none());
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_housing_cart_actions_refuse_addon_code_before_their_arguments() {
+    let env = env_in_combat(false);
+    for action in ["AddToCart", "ClearCart", "RemoveFromCart", "ViewInStore"] {
+        let name = format!("HousingMarketAction{action}");
+        let report = format!("ADDON_ACTION_FORBIDDEN|KindAddon|{name}()");
+        let code = format!("return C_HousingCatalog.{name}()");
+        assert_eq!(addon(&env, &code), (0, report));
+    }
+}
+
 #[test]
 fn only_worn_slots_are_blocked() {
     let env = env_in_combat(true);

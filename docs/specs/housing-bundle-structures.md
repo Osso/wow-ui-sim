@@ -22,7 +22,7 @@ Retail 12.0.5 audit row 641 adds required numeric array `nonDecorProducts` to `H
 
 `tests/housing_bundle_structures.rs` is auto-included in the single `integration` binary. All-profile cases cover seeded view behavior, featured reflection, missing/repeated action results, host updates/removal, fresh nested snapshots through GC, optional/empty output, environment isolation, preview eligibility, and invalid inputs without mutation. Only the exact 12.0.5 declaration-shape case is feature-gated.
 
-Existing `tests/housing_catalog.rs::housing_catalog_storefront_and_market_methods_use_seeded_state` remains unchanged: seed 5001 still starts with two entry IDs, preview true, viewed false; the view action returns true and subsequent lookup reports viewed true. Its market/cart cases retain their independent decor-market state.
+Existing `tests/housing_catalog.rs::housing_catalog_storefront_and_market_methods_use_seeded_state` keeps its bundle cases: seed 5001 still starts with two entry IDs, preview true, viewed false; the view action returns true and subsequent lookup reports viewed true. Its cart cases prove that the four cart actions change nothing ([protected calls](protected-globals.md)).
 
 ## Proof and gaps
 
