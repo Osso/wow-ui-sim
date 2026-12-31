@@ -400,14 +400,17 @@ fn complete_record(order: usize, fields: Value) -> Value {
     record
 }
 
-fn supply(env: &WowLuaEnv, n: u32) {
+/// Supplies the record `n` of each case that `is_supplied` names.
+fn supply(env: &WowLuaEnv, n: u32, is_supplied: fn(&Case) -> bool) {
     let widget = |(index, case): (usize, &Case)| {
         let record = complete_record(index, (case.round)(n).0);
         let mut visualization = serde_json::Map::new();
         visualization.insert(case.name.into(), record);
         json!({"widgetID": FIRST_WIDGET + index, "visualization": visualization})
     };
-    let widgets: Vec<Value> = CASES.iter().enumerate().map(widget).collect();
+    let cases = CASES.iter().enumerate();
+    let supplied = cases.filter(|(_, case)| is_supplied(case));
+    let widgets: Vec<Value> = supplied.map(widget).collect();
     let set = json!({"layoutDirection": 0, "verticalPadding": 0, "widgets": widgets});
     env.exec(&format!("A_Admin.SetUIWidgetSet(1, [==[{set}]==])"))
         .expect("supply the widget set");
@@ -459,8 +462,15 @@ fn game_env() -> WowLuaEnv {
     env
 }
 
+/// The stock template of `UnitPowerBar` is a plain Frame, but `DisplayBarValue`
+/// (`Blizzard_UIWidgetTemplateBase.lua`) calls `GetStatusBarTexture` on it. The error stops the
+/// panel, so this type has its own test.
+fn stops_the_stock_panel(case: &Case) -> bool {
+    case.name == "UnitPowerBar"
+}
+
 #[test]
-fn stock_top_center_panel_shows_two_supplied_records_of_every_widget_type() {
+fn stock_top_center_panel_shows_two_supplied_records_of_every_other_widget_type() {
     crate::common::with_timeout(120, || {
         let env = game_env();
         let types: i64 = env
@@ -469,10 +479,11 @@ fn stock_top_center_panel_shows_two_supplied_records_of_every_widget_type() {
         assert_eq!(CASES.len() as i64, types, "one case per widget type");
         env.state().borrow_mut().lua_errors.clear();
         for n in [1, 2] {
-            supply(&env, n);
+            supply(&env, n, |case| !stops_the_stock_panel(case));
             let mut observed = BTreeMap::new();
             let mut expected = BTreeMap::new();
-            for (index, case) in CASES.iter().enumerate() {
+            let cases = CASES.iter().enumerate();
+            for (index, case) in cases.filter(|(_, case)| !stops_the_stock_panel(case)) {
                 observed.insert(case.name, seen(&env, index, case));
                 expected.insert(case.name, (case.round)(n).1);
             }
@@ -480,5 +491,25 @@ fn stock_top_center_panel_shows_two_supplied_records_of_every_widget_type() {
         }
         let errors = env.state().borrow().lua_errors.clone();
         assert!(errors.is_empty(), "{errors:?}");
+    });
+}
+
+#[test]
+fn the_unit_power_bar_shows_its_value_before_the_error_of_the_stock_template() {
+    crate::common::with_timeout(120, || {
+        let env = game_env();
+        env.state().borrow_mut().lua_errors.clear();
+        supply(&env, 1, stops_the_stock_panel);
+        let mut cases = CASES.iter().enumerate();
+        let (index, case) = cases
+            .find(|(_, case)| stops_the_stock_panel(case))
+            .expect("the case of UnitPowerBar");
+        assert_eq!(seen(&env, index, case), "25");
+        let errors = env.state().borrow().lua_errors.clone();
+        let is_stock_error = |error: &String| error.contains("'GetStatusBarTexture' (a nil value)");
+        assert!(
+            !errors.is_empty() && errors.iter().all(is_stock_error),
+            "{errors:?}"
+        );
     });
 }
