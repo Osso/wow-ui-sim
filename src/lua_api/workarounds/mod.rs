@@ -69,10 +69,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_character_frame_title_refresh",
         apply: patch_character_frame_title_refresh,
     },
-    WorkaroundStep {
-        label: "patch_vignette_pin_template",
-        apply: patch_vignette_pin_template,
-    },
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     WorkaroundStep {
         label: "patch_fog_of_war_pin_mixin",

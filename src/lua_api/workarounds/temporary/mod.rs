@@ -217,7 +217,6 @@ pub(crate) mod transmog_sets_defaults;
 pub(crate) mod transmog_util_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod unit_auras_state;
-pub(crate) mod vignette_pin_template;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod world_service_defaults;
 #[cfg(feature = "client-wrath")]
