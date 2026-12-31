@@ -9,6 +9,56 @@ use wow_ui_sim::lua_api::state::GossipQuestRow;
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
     (
+        "loot, trade and archaeology",
+        r##"
+        assert(next(GetLootInfo()) == nil and select("#", GetLootSourceInfo(1)) == 0)
+        A_Admin.AddLootItem(6948, 3)
+        local rows = GetLootInfo()
+        local icon, name, quantity, _, quality = GetLootSlotInfo(1)
+        assert(#rows == 1 and rows[1].item == name and rows[1].texture == icon)
+        assert(rows[1].quantity == quantity and quantity == 3 and rows[1].quality == quality)
+        assert(rows[1].locked == false and rows[1].isQuestItem == false and rows[1].roll == false)
+        local source, amount = GetLootSourceInfo(1)
+        assert(source == nil and amount == 3 and select("#", GetLootSourceInfo(2)) == 0)
+        assert(select("#", CancelMasterLootRoll(1)) == 0 and not pcall(CancelMasterLootRoll))
+        local texture = UIParent:CreateTexture()
+        assert(SetLootPortrait(texture) == false and texture:GetTexture() ~= nil)
+        assert(not pcall(SetLootPortrait) and not pcall(SetLootPortrait, UIParent))
+        for _, currency in ipairs({ GetPlayerTradeCurrency, GetTargetTradeCurrency }) do
+            local id, count = currency()
+            assert(id == 0 and count == 0)
+        end
+        assert(select("#", GetTabardInfo()) == 0)
+        assert(select("#", GetActiveArtifactByRace(1)) == 0 and CanItemBeSocketedToArtifact(1) == false)
+        SetSelectedArtifact(1)
+        assert(select("#", GetActiveArtifactByRace(1)) == 8 and select("#", GetActiveArtifactByRace(2)) == 0)
+        "##,
+    ),
+    (
+        "recipe list",
+        r##"
+        local low, high = C_TradeSkillUI.GetRecipeItemLevelFilter()
+        assert(low == 0 and high == 0 and C_TradeSkillUI.IsRecipeSearchInProgress() == false)
+        C_TradeSkillUI.SetRecipeItemLevelFilter(10, 20)
+        low, high = C_TradeSkillUI.GetRecipeItemLevelFilter()
+        assert(low == 10 and high == 20 and C_TradeSkillUI.IsRecipeSearchInProgress() == true)
+        C_TradeSkillUI.SetRecipeItemLevelFilter(0, 0)
+        assert(C_TradeSkillUI.IsRecipeRepeating() == false)
+        assert(select("#", C_TradeSkillUI.StopRecipeRepeat()) == 0)
+        assert(not pcall(C_TradeSkillUI.GetSubCategories))
+        assert(select("#", C_TradeSkillUI.GetSubCategories(-1)) == 0)
+        assert(C_TradeSkillUI.OpenTradeSkill(164))
+        local children = 0
+        for _, root in ipairs({ C_TradeSkillUI.GetCategories() }) do
+            for _, child in ipairs({ C_TradeSkillUI.GetSubCategories(root) }) do
+                children = children + 1
+                assert(C_TradeSkillUI.GetCategoryInfo(child).parentCategoryID == root)
+            end
+        end
+        assert(children > 0)
+        "##,
+    ),
+    (
         "player against player",
         r##"
         local function warGame(index)

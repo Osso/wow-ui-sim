@@ -24,11 +24,12 @@ use crate::spell_description_resolver::resolve_spell_description;
 use professions_legacy_craft::register_legacy_craft_globals;
 use professions_registration::{register_crafting_order_namespace, register_trade_skill_namespace};
 pub(crate) use professions_tables::profession_table as profession_info_table;
+pub(crate) use professions_tables::window_profession;
 use professions_tables::{
     category_table, child_profession_tables, id_table, item_icon, item_link_value,
     profession_for_inventory_slot, profession_slots, profession_table, reagent_index_from_stack,
     reagent_info_table, recipe_info_table, recipe_schematic_table, selected_profession,
-    set_number_field, skill_line_id_table, skill_rank, window_profession,
+    set_number_field, skill_line_id_table, skill_rank,
 };
 use professions_tracking::{
     c_trade_skill_ui_get_recipes_tracked, c_trade_skill_ui_is_recipe_learned,

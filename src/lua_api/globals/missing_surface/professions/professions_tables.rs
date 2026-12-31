@@ -375,7 +375,7 @@ pub(super) fn selected_profession(state: &mut LuaState) -> Option<ProfessionLine
 ///
 /// VERIFIED on Retail and Forever (clean-room answer 159, A.4): the categories do not depend on the
 /// child line. INFERRED: the same for the other callers, and on PTR. A pending change gives none.
-pub(super) fn window_profession(state: &mut LuaState) -> Option<ProfessionLine> {
+pub(crate) fn window_profession(state: &mut LuaState) -> Option<ProfessionLine> {
     selected_profession(state).or_else(|| open_profession(state))
 }
 

@@ -55,12 +55,11 @@
 //! `Blizzard_ArchaeologyUI.lua:102` during `OnLoad` and `ArchaeologyFrame`
 //! becomes a half-initialized table.
 
-use crate::c_api::number_argument::truncated_integer;
 use crate::event::{Event, EventArg};
-use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
+use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{ArchaeologyRace, SelectedArtifact};
-use crate::lua_bridge::{FromStack, stack_val};
+use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -102,24 +101,18 @@ fn push_race_info(state: &mut LuaState, race: Option<ArchaeologyRace>) -> u32 {
     RACE_VALUES
 }
 
-fn race_number(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
-    let value = stack_val(state, 1);
-    let number = coerce_number(state, value).ok_or_else(|| rilua::runtime_error(usage))?;
-    truncated_integer(number)
-}
-
 /// VERIFIED (answer 543) on the modern clients, INFERRED on Mists: both functions name their usage
 /// after `GetBranchInfo` and give the same six values, also for an unknown race.
 /// The second argument selects the other picture of the race; one picture is modeled.
 fn get_archaeology_race_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = race_number(state, "Usage: GetBranchInfo(index)")?;
+    let index = usage_integer(state, "Usage: GetBranchInfo(index)")?;
     let race = borrow_state(state)?.archaeology.race_at(index).cloned();
     Ok(push_race_info(state, race))
 }
 
 fn get_archaeology_race_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let usage = "Usage: Script_GetBranchInfoByResearchBranchID(researchBranchID)";
-    let id = race_number(state, usage)?;
+    let id = usage_integer(state, usage)?;
     let race = borrow_state(state)?
         .archaeology
         .races
@@ -127,6 +120,38 @@ fn get_archaeology_race_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
         .find(|race| i64::from(race.branch_id) == i64::from(id))
         .cloned();
     Ok(push_race_info(state, race))
+}
+
+/// `GetActiveArtifactByRace(index)`: the values of `GetSelectedArtifactInfo` for the current project
+/// of the race (clean-room answer 651h). The simulator knows only the project that is selected.
+#[cfg(modern_retail_api)]
+fn get_active_artifact_by_race(state: &mut LuaState) -> LuaResult<u32> {
+    let index = usage_integer(state, "Usage: GetActiveArtifactByRace(index)")?;
+    let info = {
+        let sim = borrow_state(state)?;
+        let selected = sim.archaeology.selected.as_ref();
+        let project = selected.filter(|item| item.race_id == index && item.artifact_id.is_none());
+        project.map(ArtifactInfo::from_selected)
+    };
+    match info {
+        Some(info) => push_artifact_info(state, info),
+        None => Ok(0),
+    }
+}
+
+/// `CanItemBeSocketedToArtifact(itemID)`. INFERRED: true for the keystone of the selected race.
+/// VERIFIED: the usage text has another function name.
+#[cfg(modern_retail_api)]
+fn can_socket_item(state: &mut LuaState) -> LuaResult<u32> {
+    let item_id = usage_integer(state, "Usage: CanItemBeAppliedToProject(itemID)")?;
+    let fits = {
+        let archaeology = &borrow_state(state)?.archaeology;
+        let selected = archaeology.selected.as_ref();
+        let race = selected.and_then(|item| archaeology.race_at(item.race_id));
+        race.is_some_and(|race| item_id > 0 && i64::from(race.race_item_id) == i64::from(item_id))
+    };
+    state.push(Val::Bool(fits));
+    Ok(1)
 }
 
 fn get_num_artifacts_by_race(state: &mut LuaState) -> LuaResult<u32> {
@@ -438,6 +463,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumArtifactsByRace", get_num_artifacts_by_race)?;
     LuaApiMut::register_function(lua, "GetSelectedArtifactInfo", get_selected_artifact_info)?;
     LuaApiMut::register_function(lua, "SetSelectedArtifact", set_selected_artifact)?;
+    #[cfg(modern_retail_api)]
+    {
+        LuaApiMut::register_function(lua, "GetActiveArtifactByRace", get_active_artifact_by_race)?;
+        LuaApiMut::register_function(lua, "CanItemBeSocketedToArtifact", can_socket_item)?;
+    }
     LuaApiMut::register_function(lua, "GetArtifactProgress", get_artifact_progress)?;
     LuaApiMut::register_function(lua, "CanSolveArtifact", can_solve_artifact)?;
     LuaApiMut::register_function(lua, "SolveArtifact", solve_artifact)?;

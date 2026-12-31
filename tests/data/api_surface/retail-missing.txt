@@ -19,29 +19,19 @@ C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
-C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
-C_TradeSkillUI.GetSubCategories # not-yet
-C_TradeSkillUI.IsRecipeRepeating # not-yet
-C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
-C_TradeSkillUI.StopRecipeRepeat # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 CanGamePadControlCursor # not-yet
-CanItemBeSocketedToArtifact # not-yet
 CanSwitchVehicleSeats # not-yet
-CancelMasterLootRoll # not-yet
 ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
 ClearAchievementSearchString # not-yet
 EJ_GetInstanceForMap # not-yet
-GetActiveArtifactByRace # not-yet
 GetCurrentScaledResolution # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetLatestCompletedComparisonAchievements # not-yet
 GetLatestUpdatedComparisonStats # not-yet
 GetLatestUpdatedStats # not-yet
-GetLootInfo # not-yet
-GetLootSourceInfo # not-yet
 GetMacroItem # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
@@ -51,12 +41,9 @@ GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
 GetPetTimeRemaining # not-yet
-GetPlayerTradeCurrency # not-yet
 GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
-GetTabardInfo # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround
-GetTargetTradeCurrency # not-yet
 GetVideoCaps # not-yet
 IsBNLogin # not-yet
 IsGamePadFreelookEnabled # not-yet
@@ -67,7 +54,6 @@ IsVehicleAimPowerAdjustable # not-yet
 OpenTrainer # not-yet
 PetStopAttack # not-yet
 SetGamePadFreeLook # not-yet
-SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet
 SetMoveEnabled # not-yet

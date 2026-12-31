@@ -10,7 +10,9 @@ use std::sync::LazyLock;
 use super::item_spell::equip_location_token;
 
 use crate::c_api::ensure_namespace;
+use crate::lua_api::globals::missing_surface::professions::window_profession;
 use crate::lua_api::globals::profession_data::{self, RecipeEntry, RelativeDifficulty};
+use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::crafting::{CraftingState, RecipeListFilters};
@@ -105,6 +107,12 @@ const MAINLINE_METHODS: &[Method] = &[
     ("ClearRecipeCategoryFilter", clear_category_filter),
     ("AnyRecipeCategoriesFiltered", any_categories_filtered),
     ("SetRecipeItemLevelFilter", set_item_level_filter),
+    ("GetRecipeItemLevelFilter", get_item_level_filter),
+    ("IsRecipeSearchInProgress", is_search_in_progress),
+    ("GetSubCategories", sub_categories),
+    // A craft of several items has no repeat state here: each request is complete at once.
+    ("IsRecipeRepeating", super::helpers::push_false::<()>),
+    ("StopRecipeRepeat", super::helpers::checked::<()>),
 ];
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -429,6 +437,35 @@ fn set_item_level_filter(state: &mut LuaState) -> LuaResult<u32> {
     // The Professions UI clears the range with (0, 0).
     let range = (min, max) != (0, 0);
     update_filters(state, |f| f.item_level_range = range.then_some((min, max)))
+}
+
+/// VERIFIED (clean-room answer 651h): two numbers, 0 without a filter.
+fn get_item_level_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let (min, max) = read_filters(state, |filters| filters.item_level_range)?.unwrap_or_default();
+    state.push(Val::Num(min.into()));
+    state.push(Val::Num(max.into()));
+    Ok(2)
+}
+
+/// INFERRED: a search runs until the list update of the changed filter.
+fn is_search_in_progress(state: &mut LuaState) -> LuaResult<u32> {
+    let pending = borrow_state(state)?.crafting.recipe_filter_update_pending;
+    push_bool(state, pending)
+}
+
+/// `GetSubCategories(categoryID) -> categoryID, ...`: the child categories that have recipes of the
+/// open window (INFERRED); no value without one.
+fn sub_categories(state: &mut LuaState) -> LuaResult<u32> {
+    let usage = "Usage: C_TradeSkillUI.GetSubCategories(categoryID)";
+    let parent = usage_integer(state, usage)?;
+    let categories = match window_profession(state) {
+        Some(line) => profession_data::sub_category_ids(line.base, parent),
+        None => Vec::new(),
+    };
+    for &category in &categories {
+        state.push(Val::Num(category.into()));
+    }
+    Ok(categories.len() as u32)
 }
 
 fn toggle(set: &mut BTreeSet<i32>, value: i32, present: bool) {

@@ -289,6 +289,31 @@ pub fn get_primary_category_ids(
         .collect()
 }
 
+/// The children of a category that hold recipes of the profession, in display order.
+pub fn sub_category_ids(base: &'static ProfessionInfo, parent_id: i32) -> Vec<i32> {
+    let profession = ProfessionLine::of_base(base);
+    let recipes = RECIPES
+        .iter()
+        .filter(|recipe| recipe.is_in_line(profession));
+    let used: HashSet<i32> = recipes
+        .flat_map(|recipe| {
+            let first = get_category(recipe.category_id);
+            std::iter::successors(first, |category| get_category(category.parent_category_id))
+        })
+        .map(|category| category.category_id)
+        .collect();
+    let mut children: Vec<&RecipeCategory> = RECIPE_CATEGORIES
+        .iter()
+        .filter(|row| parent_id > 0 && row.parent_category_id == parent_id)
+        .filter(|row| used.contains(&row.category_id))
+        .collect();
+    children.sort_by_key(|category| (category.ui_order, category.name));
+    children
+        .iter()
+        .map(|category| category.category_id)
+        .collect()
+}
+
 /// The first category of the skill line, if it has the progress bar flag.
 ///
 /// VERIFIED on Retail (clean-room answer 166): a first category without the flag ends the search.

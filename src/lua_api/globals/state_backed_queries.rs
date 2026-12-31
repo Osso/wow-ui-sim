@@ -338,16 +338,16 @@ fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> 
     Ok(6)
 }
 
-struct LootSlotDisplay {
-    texture: u32,
-    name: String,
-    quantity: i32,
-    currency_id: Option<i32>,
-    quality: i32,
+pub(crate) struct LootSlotDisplay {
+    pub(crate) texture: u32,
+    pub(crate) name: String,
+    pub(crate) quantity: i32,
+    pub(crate) currency_id: Option<i32>,
+    pub(crate) quality: i32,
 }
 
 /// A coin slot and an unknown item or currency keep the placeholder texture and name.
-fn loot_slot_display(sim: &SimState, slot: &LootSlot) -> LootSlotDisplay {
+pub(crate) fn loot_slot_display(sim: &SimState, slot: &LootSlot) -> LootSlotDisplay {
     let (record, quantity, currency_id) = match slot {
         LootSlot::Item(item) => {
             let record = sim.item_info(item.item_id).map(|info| {

@@ -33,31 +33,21 @@ C_PingSecure.SendPing # documented by Blizzard, not in the client (answer 434)
 C_PvP.GetArenaOpponentSpec # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
-C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet: wowless 71427 only
-C_TradeSkillUI.GetSubCategories # not-yet: wowless 71427 only
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
-C_TradeSkillUI.IsRecipeRepeating # not-yet: wowless 71427 only
-C_TradeSkillUI.IsRecipeSearchInProgress # not-yet: wowless 71427 only
-C_TradeSkillUI.StopRecipeRepeat # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 CanGamePadControlCursor # not-yet: wowless 71427 only
-CanItemBeSocketedToArtifact # not-yet: wowless 71427 only
 CanSwitchVehicleSeats # not-yet: wowless 71427 only
-CancelMasterLootRoll # not-yet: wowless 71427 only
 ChannelSetAllSilent # not-yet: wowless 71427 only
 ChannelSetPartyMemberSilent # not-yet: wowless 71427 only
 ClearAchievementSearchString # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
-GetActiveArtifactByRace # not-yet: wowless 71427 only
 GetCurrentScaledResolution # not-yet: wowless 71427 only
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetLatestCompletedComparisonAchievements # not-yet: wowless 71427 only
 GetLatestUpdatedComparisonStats # not-yet: wowless 71427 only
 GetLatestUpdatedStats # not-yet: wowless 71427 only
-GetLootInfo # not-yet: wowless 71427 only
-GetLootSourceInfo # not-yet: wowless 71427 only
 GetMacroItem # not-yet: wowless 71427 only
 GetModifiedClickAction # not-yet: wowless 71427 only
 GetMonitorAspectRatio # not-yet: wowless 71427 only
@@ -66,12 +56,9 @@ GetNumModifiedClickActions # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
 GetPetActionsUsable # not-yet: wowless 71427 only
 GetPetTimeRemaining # not-yet: wowless 71427 only
-GetPlayerTradeCurrency # not-yet: wowless 71427 only
 GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
-GetTabardInfo # not-yet: wowless 71427 only
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
-GetTargetTradeCurrency # not-yet: wowless 71427 only
 GetVideoCaps # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
 IsGamePadFreelookEnabled # not-yet: wowless 71427 only
@@ -83,7 +70,6 @@ IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
 PetStopAttack # not-yet: wowless 71427 only
 SetGamePadFreeLook # not-yet: wowless 71427 only
-SetLootPortrait # not-yet: wowless 71427 only
 SetMacroItem # not-yet: wowless 71427 only
 SetMacroSpell # not-yet: wowless 71427 only
 SetMoveEnabled # not-yet: wowless 71427 only
