@@ -90,7 +90,7 @@ fn the_guild_list_has_a_selection_and_an_order() {
             .into();
     }
     env.exec(
-        r#"
+        r##"
         SetGuildRosterSelection(1)
         SortGuildRoster("name")
         assert(GetGuildRosterInfo(1):find("Arthas", 1, true) and GetGuildRosterSelection() == 2)
@@ -99,7 +99,7 @@ fn the_guild_list_has_a_selection_and_an_order() {
         assert(select("#", GetGuildRosterLastOnline(2)) == 0, "online")
         SetGuildRosterShowOffline(false)
         assert(GetGuildRosterShowOffline() == false)
-        "#,
+        "##,
     )
     .unwrap();
 }
@@ -107,7 +107,7 @@ fn the_guild_list_has_a_selection_and_an_order() {
 #[test]
 fn old_reads_use_the_state_of_the_simulator() {
     check(
-        r#"
+        r##"
         A_Admin.SetPartySize(1)
         A_Admin.SetPartyMember(1, "Thrynn", 1, 20)
         local names = {}
@@ -121,6 +121,6 @@ fn old_reads_use_the_state_of_the_simulator() {
         assert(not IsTutorialFlagged(5))
         ClearTutorials()
         assert(IsTutorialFlagged(5))
-        "#,
+        "##,
     );
 }
