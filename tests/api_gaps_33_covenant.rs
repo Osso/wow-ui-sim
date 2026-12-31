@@ -25,28 +25,41 @@ fn covenant_reward_toast_uses_supplied_level_rows() {
     env.exec(REWARDS).unwrap();
 }
 
+/// Clean-room 413 and 416: the levels of the client table RenownRewards. The current level is 1
+/// without data, and the supplied level of another covenant counts too.
 #[test]
-fn covenants_without_progress_have_the_levels_of_the_table() {
-    let expected = if cfg!(feature = "client-retail") {
-        80
+fn renown_levels_come_from_the_client_table() {
+    let (covenant, count) = if cfg!(feature = "client-wowforever") {
+        (46, 14)
     } else {
-        0
+        (1, 80)
     };
     let env = WowLuaEnv::new().unwrap();
-    let count: i32 = env
-        .eval("return #C_CovenantSanctumUI.GetRenownLevels(3)")
-        .unwrap();
-    assert_eq!(count, expected);
-    #[cfg(feature = "client-retail")]
-    env.exec(
+    env.exec(&format!(
         r#"
-        local levels = C_CovenantSanctumUI.GetRenownLevels(3)
-        local milestone, capstone = levels[22], levels[3]
-        assert(milestone.level == 22 and milestone.locked and milestone.isMilestone)
-        assert(not milestone.isCapstone and capstone.isCapstone and not capstone.isMilestone)
-        assert(not levels[1].isMilestone and not levels[1].isCapstone)
-    "#,
-    )
+        local rows = C_CovenantSanctumUI.GetRenownLevels({covenant})
+        assert(#rows == {count}, #rows)
+        for index, row in ipairs(rows) do
+            assert(row.level == index, row.level)
+            assert(row.locked == (row.level > 1), "the current level is 1 without data")
+            assert(type(row.isMilestone) == "boolean" and type(row.isCapstone) == "boolean")
+        end
+        if {covenant} == 1 then
+            local first, last = rows[1], rows[#rows]
+            assert(not first.isMilestone and not first.isCapstone)
+            assert(last.isMilestone and not last.isCapstone)
+            assert(rows[3].isCapstone and not rows[3].isMilestone)
+        end
+        local supplied = {{}}
+        for level = 1, 6 do
+            supplied[level] = {{level=level, locked=level>5, isMilestone=false, isCapstone=false}}
+        end
+        A_Admin.SetCovenantRenown(999999, 5, supplied, false, false)
+        for _, row in ipairs(C_CovenantSanctumUI.GetRenownLevels({covenant})) do
+            assert(row.locked == (row.level > 5), row.level)
+        end
+        "#
+    ))
     .unwrap();
 }
 

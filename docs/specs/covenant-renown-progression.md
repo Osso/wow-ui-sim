@@ -5,7 +5,7 @@ Retail and Forever expose active covenant progress, supplied level rows and week
 ## What it must do
 
 - [ ] `GetRenownLevel` reports the active covenant level; no supplied covenant reports level zero.
-- [ ] `GetRenownLevels(covenantID)` returns the supplied dense level records. Without supplied progress, Retail and PTR give the 80 levels of `RenownRewards` for the covenants 1 to 4, all locked (INFERRED: a level above the renown, here 0, is locked). `isMilestone` is bit 0 and `isCapstone` bit 1 of the row flags, set when any row of the level has it (VERIFIED, answer 523-F). Other covenant IDs, and each one on Forever, have no rows.
+- [ ] `GetRenownLevels(covenantID)` returns the supplied dense level records of that covenant. Without them it returns the levels of the client table RenownRewards, one row for each level with a reward, `locked` above the current level; `isMilestone` is bit 0 and `isCapstone` bit 1 of the flags of all its rows. The current level is the supplied active level, 1 without data, for every covenant (VERIFIED on Retail, PTR and Forever, clean-room 413 and 416). Unknown covenant IDs have no rows. INFERRED from the table: a level with only conditional rows is always there, because those rows are the variants for the sexes, factions or quest states.
 - [ ] `HasMaximumRenown` derives from the final supplied level; weekly capped and catch-up status are separate supplied values.
 - [ ] `RequestCatchUpState()` synchronously emits `COVENANT_RENOWN_CATCH_UP_STATE_UPDATE` for the local supplied snapshot.
 - [ ] A change in supplied active level emits the documented new/old level event and the active covenant getter identifies the same covenant.
@@ -22,7 +22,7 @@ Retail and Forever expose active covenant progress, supplied level rows and week
 ## Tests asserting this spec
 
 - `tests/api_gaps_33_covenant.rs::renown_button_and_rewards_follow_covenant_progression` — original `LandingPageRenownButtonMixin.UpdateRenownLevel` (`Blizzard_LandingRenownButton.lua:30–32`).
-- `tests/api_gaps_33_covenant.rs::covenants_without_progress_have_the_levels_of_the_table`
+- `tests/api_gaps_33_covenant.rs::renown_levels_come_from_the_client_table` — table levels and `locked`.
 
 ## Known gaps (current cycle)
 
