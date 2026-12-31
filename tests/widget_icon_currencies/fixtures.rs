@@ -126,7 +126,7 @@ pub(super) fn updated() -> IconTextAndCurrenciesRecord {
     record.description_enabled_state = 4;
     record.text = "Updated currencies 947".into();
     record.description = "Updated description 947".into();
-    record.texture_kit = "shipmission_currencyicon-oil".into();
+    record.texture_kit = "ShipMission_CurrencyIcon-Oil".into();
     record.widget_tag = "updated-iconcurrencies-tag".into();
     record.order_index = -12.25;
     record.widget_scale = 0;
