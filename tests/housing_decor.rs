@@ -191,7 +191,8 @@ const LISTEN: &str = r#"
     local frame = CreateFrame("Frame")
     for _, name in ipairs({ "HOUSING_DECOR_PREVIEW_LIST_REMOVE_FROM_WORLD",
         "HOUSING_NUM_DECOR_PLACED_CHANGED", "HOUSING_STORAGE_ENTRY_UPDATED",
-        "HOUSING_BASIC_MODE_SELECTED_TARGET_CHANGED" }) do
+        "HOUSING_BASIC_MODE_SELECTED_TARGET_CHANGED",
+        "HOUSING_DECOR_ADD_TO_PREVIEW_LIST" }) do
         frame:RegisterEvent(name)
     end
     frame:SetScript("OnEvent", function(_, ...) Events[#Events + 1] = {...} end)
@@ -257,21 +258,37 @@ fn a_deleted_preview_leaves_the_world() {
 
 #[cfg(modern_retail_api)]
 #[test]
-fn a_market_decor_starts_a_preview_placement() {
+fn a_preview_placement_offers_the_piece_to_the_cart() {
     let env = env();
-    crate::common::housing_market::supply_chair_and_lamp(&env);
+    crate::common::housing_market::supply_catalog_lamp(&env);
     env.exec(LISTEN).unwrap();
     env.exec(
         r#"
         local mode = C_HousingBasicMode
         mode.StartPlacingPreviewDecor(7)
-        assert(not mode.IsPlacingNewDecor() and #Events == 0, "an unknown decor")
-        mode.StartPlacingPreviewDecor(1002, 5001)
-        assert(mode.IsPlacingNewDecor() and #Events == 1)
-        local _, hasTarget, targetType, isPreview = unpack(Events[1])
+        mode.StartPlacingPreviewDecor(1002, 4)
+        assert(not mode.IsPlacingNewDecor() and #Events == 0, "an unknown decor or bundle")
+
+        mode.StartPlacingPreviewDecor(1002)
+        assert(mode.IsPlacingNewDecor() and #Events == 2)
+        local item = Events[1][2]
+        assert(Events[1][1] == "HOUSING_DECOR_ADD_TO_PREVIEW_LIST")
+        assert(item.id == 6948 and item.decorID == 1002 and item.productID == 91003)
+        assert(item.name == "Sunspire Lamp" and item.icon == 134414)
+        assert(item.price == 150 and item.salePrice == 125)
+        assert(item.isBundleParent == false and item.isBundleChild == false)
+        assert(C_HousingDecor.GetNumPreviewDecor() == 1)
+        local _, hasTarget, targetType, isPreview = unpack(Events[2])
         assert(hasTarget and isPreview and targetType == Enum.HousingBasicModeTargetType.Decor)
+
         mode.CancelActiveEditing()
-        assert(not mode.IsPlacingNewDecor())
+        assert(not mode.IsPlacingNewDecor() and C_HousingDecor.GetNumPreviewDecor() == 0)
+        assert(#Events == 3 and Events[3][2] == item.decorGUID)
+
+        mode.StartPlacingPreviewDecor(1002, 5001)
+        local child = Events[4][2]
+        assert(child.bundleCatalogShopProductID == 5001 and child.productID == nil)
+        assert(child.isBundleChild and child.price == 0 and child.decorGUID ~= item.decorGUID)
         "#,
     )
     .unwrap();

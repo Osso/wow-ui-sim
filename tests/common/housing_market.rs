@@ -25,3 +25,16 @@ pub fn supply_chair_and_lamp(env: &WowLuaEnv) {
     ))
     .expect("supply the products");
 }
+
+/// The products above, and the catalog entry of the lamp with item 6948.
+pub fn supply_catalog_lamp(env: &WowLuaEnv) {
+    supply_chair_and_lamp(env);
+    env.exec(
+        r#"A_Admin.SetHousingCatalogBaseEntry([[{"recordID":1002,"entryType":1,"itemID":6948,
+            "name":"Sunspire Lamp","isUniqueTrophy":false,"totalNumStored":0,"totalNumPlaced":0,
+            "remainingRedeemable":0,"numStored":0,"destroyableInstanceCount":0,
+            "iconTexture":134414,"placementCost":3,"firstAcquisitionBonus":0,"sourceText":"",
+            "canCustomize":false}]])"#,
+    )
+    .unwrap();
+}

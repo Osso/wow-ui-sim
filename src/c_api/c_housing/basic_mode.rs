@@ -42,13 +42,18 @@ fn start_placing_new_decor(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_placing_new_decor(state: &mut LuaState) -> LuaResult<u32> {
-    let pending = borrow_state(state)?.housing.pending_new_decor.is_some();
+    let pending = {
+        let housing = &borrow_state(state)?.housing;
+        housing.pending_new_decor.is_some() || housing.pending_preview.is_some()
+    };
     state.push(Val::Bool(pending));
     Ok(1)
 }
 
 fn cancel_active_editing(state: &mut LuaState) -> LuaResult<u32> {
-    // Bounded cancellation inference; placed/customize/preview state stays untouched.
+    // Bounded cancellation inference; placed/customize state stays untouched.
+    #[cfg(modern_retail_api)]
+    super::preview::cancel_placement(state)?;
     borrow_state_mut(state)?.housing.pending_new_decor = None;
     Ok(0)
 }
