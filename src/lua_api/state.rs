@@ -1622,6 +1622,8 @@ macro_rules! build_empty_sim_state {
             consumable_items: ::std::collections::HashSet::new(),
             current_item_ids: ::std::collections::HashSet::new(),
             can_replace_guild_master: false,
+            #[cfg(modern_retail_api)]
+            raid_profiles: Default::default(),
             guild_roster_last_request: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             guild_news_last_request: None,

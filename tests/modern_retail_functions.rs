@@ -7,6 +7,39 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
     (
+        "raid profiles",
+        r##"
+        assert(GetNumRaidProfiles() == 0 and GetMaxNumCUFProfiles() == 5)
+        assert(select("#", GetRaidProfileName(1)) == 0 and not RaidProfileExists("Raid"))
+        CreateNewRaidProfile("Raid")
+        SetRaidProfileOption("Raid", "frameWidth", "90")
+        SetRaidProfileOption("Raid", "sortBy", "group")
+        CreateNewRaidProfile("Copy", "Raid")
+        assert(GetNumRaidProfiles() == 2 and GetRaidProfileName(2) == "Copy")
+        assert(GetRaidProfileOption("Copy", "frameWidth") == 90)
+        assert(not pcall(CreateNewRaidProfile, "Raid"))
+        assert(not pcall(SetRaidProfileOption, "Raid", "sortBy", "size"))
+        assert(not pcall(GetRaidProfileOption, "Raid", "noOption"))
+        assert(select("#", GetRaidProfileOption("None", "noOption")) == 0)
+
+        assert(not RaidProfileHasUnsavedChanges())
+        SaveRaidProfileCopy("Raid")
+        SetRaidProfileOption("Raid", "displayPets", 1)
+        assert(RaidProfileHasUnsavedChanges() and GetRaidProfileOption("Raid", "displayPets") == true)
+        RestoreRaidProfileFromCopy()
+        assert(not RaidProfileHasUnsavedChanges())
+        local options = GetRaidProfileFlattenedOptions("Raid")
+        assert(options.displayPets == false and options.sortBy == "group" and options.autoActivatePvP == nil)
+
+        SetRaidProfileSavedPosition("Raid", false, "TOP", 10, "BOTTOM", 20, "ATTACHED", 0)
+        local position = {GetRaidProfileSavedPosition("Raid")}
+        assert(#position == 7 and position[1] == false and position[3] == 10 and position[6] == "ATTACHED")
+        assert(not pcall(SetRaidProfileSavedPosition, "Raid", false, "LEFT", 10, "BOTTOM", 20, "LEFT", 0))
+        DeleteRaidProfile("Raid")
+        assert(GetRaidProfileName(1) == "Copy" and GetNumRaidProfiles() == 1)
+        "##,
+    ),
+    (
         "old guild queries",
         r##"
         A_Admin.SetGuildInfo("Test Guild", "Officer", 1)

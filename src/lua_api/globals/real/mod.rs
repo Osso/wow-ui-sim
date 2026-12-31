@@ -327,6 +327,8 @@ pub(crate) mod quest_objective_info;
 pub(crate) mod quest_reward_reads;
 pub(crate) mod quest_reward_values;
 pub(crate) mod quest_spell_target;
+#[cfg(modern_retail_api)]
+pub(crate) mod raid_profiles;
 #[cfg(feature = "raid-target-removal")]
 pub(crate) mod raid_targets;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

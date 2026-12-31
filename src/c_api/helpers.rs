@@ -35,13 +35,12 @@ pub(crate) fn usage_number(state: &LuaState, index: i32, usage: &str) -> LuaResu
     value.ok_or_else(|| rilua::runtime_error(usage))
 }
 
-/// Accept a string or a number; else the usage text of an old global.
+/// The text of a string or a number; else the usage text of an old global.
 #[cfg(modern_retail_api)]
-pub(crate) fn usage_text(state: &LuaState, index: i32, usage: &str) -> LuaResult<()> {
-    match crate::lua_bridge::stack_val(state, index) {
-        Val::Str(_) | Val::Num(_) => Ok(()),
-        _ => Err(rilua::runtime_error(usage)),
-    }
+pub(crate) fn usage_text(state: &LuaState, index: i32, usage: &str) -> LuaResult<String> {
+    let text = lua_text_bytes(state, crate::lua_bridge::stack_val(state, index));
+    let text = text.ok_or_else(|| rilua::runtime_error(usage))?;
+    Ok(String::from_utf8_lossy(&text).into_owned())
 }
 
 /// The table of the caller at `index`, cleared, or a new table.

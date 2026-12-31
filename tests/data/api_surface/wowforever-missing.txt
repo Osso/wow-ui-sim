@@ -53,8 +53,6 @@ ClearAchievementSearchString # not-yet: wowless 71427 only
 ClearAutoAcceptQuestSound # not-yet: wowless 71427 only
 ClearFailedPVPTalentIDs # not-yet: wowless 71427 only
 ClearFailedTalentIDs # not-yet: wowless 71427 only
-CreateNewRaidProfile # not-yet: wowless 71427 only
-DeleteRaidProfile # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
 GetActiveArtifactByRace # not-yet: wowless 71427 only
 GetActiveLevel # not-yet: wowless 71427 only
@@ -72,14 +70,12 @@ GetLatestUpdatedStats # not-yet: wowless 71427 only
 GetLootInfo # not-yet: wowless 71427 only
 GetLootSourceInfo # not-yet: wowless 71427 only
 GetMacroItem # not-yet: wowless 71427 only
-GetMaxNumCUFProfiles # not-yet: wowless 71427 only
 GetMaxTalentTier # not-yet: wowless 71427 only
 GetModifiedClickAction # not-yet: wowless 71427 only
 GetMonitorAspectRatio # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
 GetNumQuestLogTasks # not-yet: wowless 71427 only
-GetNumRaidProfiles # not-yet: wowless 71427 only
 GetNumTreasurePickerItems # not-yet: wowless 71427 only
 GetNumUnspentPvpTalents # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
@@ -91,10 +87,6 @@ GetPrimarySpecialization # not-yet: wowless 71427 only
 GetPvpTalentInfoBySpecialization # not-yet: wowless 71427 only
 GetQuestExpansion # not-yet: wowless 71427 only
 GetQuestLogPortraitTurnIn # not-yet: wowless 71427 only
-GetRaidProfileFlattenedOptions # not-yet: wowless 71427 only
-GetRaidProfileName # not-yet: wowless 71427 only
-GetRaidProfileOption # not-yet: wowless 71427 only
-GetRaidProfileSavedPosition # not-yet: wowless 71427 only
 GetRatedBattleGroundInfo # not-yet: wowless 71427 only
 GetRewardNumSkillUps # not-yet: wowless 71427 only
 GetRewardSkillLineID # not-yet: wowless 71427 only
@@ -111,7 +103,6 @@ GetTaskPOIs # not-yet: wowless 71427 only
 GetTreasurePickerItemInfo # not-yet: wowless 71427 only
 GetVideoCaps # not-yet: wowless 71427 only
 GetWarGameQueueStatus # not-yet: wowless 71427 only
-HasLoadedCUFProfiles # not-yet: wowless 71427 only
 IsAvailableQuestTrivial # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
 IsBreadcrumbQuest # not-yet: wowless 71427 only
@@ -133,12 +124,8 @@ QuestGetAutoLaunched # not-yet: wowless 71427 only
 QuestIsDaily # not-yet: wowless 71427 only
 QuestIsWeekly # not-yet: wowless 71427 only
 QuestLogRewardHasTreasurePicker # not-yet: wowless 71427 only
-RaidProfileExists # not-yet: wowless 71427 only
-RaidProfileHasUnsavedChanges # not-yet: wowless 71427 only
 RemovePvpTalent # not-yet: wowless 71427 only
 RemoveTalent # not-yet: wowless 71427 only
-RestoreRaidProfileFromCopy # not-yet: wowless 71427 only
-SaveRaidProfileCopy # not-yet: wowless 71427 only
 SetGamePadFreeLook # not-yet: wowless 71427 only
 SetLootPortrait # not-yet: wowless 71427 only
 SetMacroItem # not-yet: wowless 71427 only
@@ -146,8 +133,6 @@ SetMacroSpell # not-yet: wowless 71427 only
 SetMoveEnabled # not-yet: wowless 71427 only
 SetPOIIconOverlapDistance # not-yet: wowless 71427 only
 SetPOIIconOverlapPushDistance # not-yet: wowless 71427 only
-SetRaidProfileOption # not-yet: wowless 71427 only
-SetRaidProfileSavedPosition # not-yet: wowless 71427 only
 SetSelectedScreenResolutionIndex # not-yet: wowless 71427 only
 SetSpellbookPetAction # not-yet: wowless 71427 only
 SetTurnEnabled # not-yet: wowless 71427 only

@@ -2063,6 +2063,8 @@ pub struct SimState {
     /// Host-supplied resolved item IDs in the current-item list.
     pub current_item_ids: ::std::collections::HashSet<u32>,
     pub can_replace_guild_master: bool,
+    #[cfg(modern_retail_api)]
+    pub(crate) raid_profiles: crate::lua_api::globals::real::raid_profiles::RaidProfiles,
     pub(crate) guild_roster_last_request: Option<f64>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) guild_news_last_request: Option<f64>,

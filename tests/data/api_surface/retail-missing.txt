@@ -39,8 +39,6 @@ ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
-CreateNewRaidProfile # not-yet
-DeleteRaidProfile # not-yet
 EJ_GetInstanceForMap # not-yet
 GetActiveArtifactByRace # not-yet
 GetActiveLevel # not-yet
@@ -58,14 +56,12 @@ GetLatestUpdatedStats # not-yet
 GetLootInfo # not-yet
 GetLootSourceInfo # not-yet
 GetMacroItem # not-yet
-GetMaxNumCUFProfiles # not-yet
 GetMaxTalentTier # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumModifiedClickActions # not-yet
 GetNumQuestLogTasks # not-yet
-GetNumRaidProfiles # not-yet
 GetNumTreasurePickerItems # not-yet
 GetNumUnspentPvpTalents # not-yet
 GetPendingInviteConfirmations # not-yet
@@ -78,10 +74,6 @@ GetPrimarySpecialization # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogPortraitTurnIn # not-yet
-GetRaidProfileFlattenedOptions # not-yet
-GetRaidProfileName # not-yet
-GetRaidProfileOption # not-yet
-GetRaidProfileSavedPosition # not-yet
 GetRatedBattleGroundInfo # not-yet
 GetRewardNumSkillUps # not-yet
 GetRewardSkillLineID # not-yet
@@ -98,7 +90,6 @@ GetTaskPOIs # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
-HasLoadedCUFProfiles # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
@@ -119,12 +110,8 @@ QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
 QuestIsWeekly # not-yet
 QuestLogRewardHasTreasurePicker # not-yet
-RaidProfileExists # not-yet
-RaidProfileHasUnsavedChanges # not-yet
 RemovePvpTalent # not-yet
 RemoveTalent # not-yet
-RestoreRaidProfileFromCopy # not-yet
-SaveRaidProfileCopy # not-yet
 SetGamePadFreeLook # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
@@ -132,8 +119,6 @@ SetMacroSpell # not-yet
 SetMoveEnabled # not-yet
 SetPOIIconOverlapDistance # not-yet
 SetPOIIconOverlapPushDistance # not-yet
-SetRaidProfileOption # not-yet
-SetRaidProfileSavedPosition # not-yet
 SetSelectedScreenResolutionIndex # not-yet
 SetSpellbookPetAction # not-yet
 SetTurnEnabled # not-yet
