@@ -590,12 +590,19 @@ fn register_spell_flyout_queries(
     Ok(())
 }
 
+/// A row keeps its base spell. Its name, icon, cooldown and tooltip are those of the spell that
+/// replaces the base now (VERIFIED on Retail, PTR and Forever, answer 547).
+fn shown_spell(state: &LuaState, entry: &spellbook_data::SpellBookEntry) -> LuaResult<u32> {
+    Ok(replacement(&*borrow_state(state)?, entry.spell_id))
+}
+
 fn c_spell_book_get_spell_book_item_name(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         return Ok(0);
     };
-    let Some((name, subtext, _)) = spellbook_data::spell_metadata(entry.spell_id) else {
+    let spell_id = shown_spell(state, entry)?;
+    let Some((name, subtext, _)) = spellbook_data::spell_metadata(spell_id) else {
         return Ok(0);
     };
     let name = create_string_static(state, name);
@@ -620,7 +627,7 @@ fn c_spell_book_get_spell_book_item_type(state: &mut LuaState) -> LuaResult<u32>
         state.push(Val::Nil);
         return Ok(1);
     };
-    let spell_id = replacement(&*borrow_state(state)?, entry.spell_id);
+    let spell_id = shown_spell(state, entry)?;
     state.push(Val::Num(spell_book_item_type(entry)));
     state.push(Val::Num(entry.spell_id as f64));
     state.push(Val::Num(spell_id as f64));
@@ -713,7 +720,8 @@ fn resolve_player_spellbook_entry(state: &LuaState, slot: Val, bank: Val) -> Opt
     if !valid_slot {
         return None;
     }
-    spellbook_data::player_slot(state, slot as i32).map(|(_, entry, _)| entry.spell_id)
+    let (_, entry, _) = spellbook_data::player_slot(state, slot as i32)?;
+    shown_spell(state, entry).ok()
 }
 
 /// Shared book identity selection for cooldown outputs and C_Secrets queries.
@@ -970,7 +978,8 @@ fn c_spell_book_get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u
         state.push(Val::Nil);
         return Ok(1);
     };
-    let (_, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
+    let spell_id = shown_spell(state, entry)?;
+    let (_, _, icon_id) = spellbook_data::spell_metadata(spell_id).unwrap_or_default();
     state.push(Val::Num(icon_id as f64));
     Ok(1)
 }
@@ -1228,7 +1237,8 @@ fn c_spell_book_get_spell_book_item_power_cost(state: &mut LuaState) -> LuaResul
         state.push(Val::Nil);
         return Ok(1);
     };
-    let costs = super::c_spell::spell_power_costs_value(state, entry.spell_id)?;
+    let spell_id = shown_spell(state, entry)?;
+    let costs = super::c_spell::spell_power_costs_value(state, spell_id)?;
     state.push(costs);
     Ok(1)
 }
@@ -1371,7 +1381,7 @@ fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         return Ok(0);
     };
-    let spell_id = entry.spell_id;
+    let spell_id = shown_spell(state, entry)?;
     // `targetSelf`: `SpellBookDocumentation.lua`.
     if matches!(stack_val(state, 3), Val::Bool(true)) {
         combat_verbs::cancel_or_cast_spell(state, spell_id, Some("player"))?;
@@ -1564,10 +1574,10 @@ fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
 
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
-    let spell_id = replacement(&*borrow_state(state).ok()?, entry.spell_id);
-    let (name, _, icon_id) = spellbook_data::spell_metadata(spell_id).unwrap_or_default();
+    let spell_id = shown_spell(state, entry).ok()?;
+    let (name, sub_name, icon_id) = spellbook_data::spell_metadata(spell_id).unwrap_or_default();
     let name_val = create_string_static(state, name);
-    let sub_name_val = create_string_static(state, "");
+    let sub_name_val = create_string_static(state, sub_name);
 
     let info = create_table_with_capacity(state, SPELLBOOK_ITEM_INFO_HASH_FIELDS);
     table_set_static(state, info, "actionID", Val::Num(entry.spell_id as f64));

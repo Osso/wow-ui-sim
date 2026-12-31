@@ -4,7 +4,14 @@
 
 use crate::lua_api::SimState;
 #[cfg(modern_retail_api)]
-use crate::lua_api::globals::{missing_surface::traits, spellbook_data::player_knows_spell};
+use crate::lua_api::globals::{
+    missing_surface::traits, spellbook_data::player_knows_spell,
+    state_backed_queries::dispatch_event_now,
+};
+#[cfg(modern_retail_api)]
+use rilua::{LuaResult, Val, vm::state::LuaState};
+#[cfg(modern_retail_api)]
+use std::collections::BTreeMap;
 
 /// VERIFIED (`C_Spell.GetOverrideSpell`): the tenth step gives the original spell.
 #[cfg(modern_retail_api)]
@@ -120,6 +127,46 @@ pub(crate) fn base_spells(sim: &SimState, spell_id: u32) -> Vec<u32> {
         current = base;
     }
     steps.split_off(1)
+}
+
+/// The bases whose replacement is another one than at the last call, each with the new one.
+#[cfg(modern_retail_api)]
+pub(crate) fn take_changes(sim: &mut SimState) -> BTreeMap<u32, Option<u32>> {
+    let supplied = sim.supplied_spell_overrides.keys().copied();
+    let bases = supplied.chain(traits::committed_overrides(sim).map(|found| found.base));
+    let current: BTreeMap<u32, u32> = bases
+        .map(|base| (base, replacement(sim, base)))
+        .filter(|(base, replacement)| base != replacement)
+        .collect();
+    let previous = std::mem::replace(&mut sim.announced_spell_overrides, current);
+    let current = &sim.announced_spell_overrides;
+    let bases = previous.keys().chain(current.keys());
+    bases
+        .filter(|&base| previous.get(base) != current.get(base))
+        .map(|&base| (base, current.get(&base).copied()))
+        .collect()
+}
+
+/// VERIFIED on Retail, PTR and Forever (answer 547): the cooldown viewer event comes at the
+/// change; the icon queue drains before the queue of `SPELLS_CHANGED`. INFERRED: an override
+/// change always sends `SPELLS_CHANGED`, the event on which the stock spellbook reads its rows.
+#[cfg(modern_retail_api)]
+pub(crate) fn announce(
+    state: &mut LuaState,
+    changes: &BTreeMap<u32, Option<u32>>,
+) -> LuaResult<()> {
+    if changes.is_empty() {
+        return Ok(());
+    }
+    let number = |spell_id: u32| Val::Num(f64::from(spell_id));
+    for (&base, &replacement) in changes {
+        let payload = [number(base), replacement.map_or(Val::Nil, number)];
+        dispatch_event_now(state, "COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED", &payload)?;
+    }
+    for &base in changes.keys() {
+        dispatch_event_now(state, "SPELL_UPDATE_ICON", &[number(base)])?;
+    }
+    dispatch_event_now(state, "SPELLS_CHANGED", &[])
 }
 
 /// The spell of an action slot. The slot keeps the base spell; each reader gets its replacement

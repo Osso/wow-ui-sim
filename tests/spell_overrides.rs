@@ -116,3 +116,122 @@ fn supplied_overrides_are_followed_to_the_last_one() {
         assert(not pcall(A_Admin.SetSpellOverride, 133, 133))
     "#);
 }
+
+/// The order of the queues: clean room answer 547.
+#[test]
+fn an_override_sends_its_events_once_when_it_starts_and_when_it_ends() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec("A_Admin.SetSpellOverride(172, 116)").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"
+        SEEN = {}
+        local frame = CreateFrame("Frame")
+        for _, event in ipairs({
+            "COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED", "SPELL_UPDATE_ICON", "SPELLS_CHANGED",
+        }) do
+            frame:RegisterEvent(event)
+        end
+        frame:SetScript("OnEvent", function(_, event, base, replacement)
+            local now = C_Spell.GetOverrideSpell(19750)
+            table.insert(SEEN, strjoin(" ", event, tostringall(base, replacement, now)))
+        end)
+        function expect(...)
+            assert(table.concat(SEEN, "\n") == strjoin("\n", ...), table.concat(SEEN, "\n"))
+            SEEN = {}
+        end
+        A_Admin.SetSpellOverride(19750, 133)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"
+        expect(
+            "COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED 19750 133 133",
+            "SPELL_UPDATE_ICON 19750 nil 133",
+            "SPELLS_CHANGED nil nil 133"
+        )
+        A_Admin.SetSpellOverride(19750, nil)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"
+        expect(
+            "COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED 19750 nil 19750",
+            "SPELL_UPDATE_ICON 19750 nil 19750",
+            "SPELLS_CHANGED nil nil 19750"
+        )
+        "#,
+    )
+    .unwrap();
+}
+
+/// The original action button and the original spellbook row, without a new look at the page.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn the_stock_button_and_the_stock_book_follow_the_talent() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    env.exec(SENTINEL).unwrap();
+    env.exec(
+        r#"
+        PlayerSpellsUtil.ToggleSpellBookFrame()
+        local book = PlayerSpellsFrame.SpellBookFrame
+        assert(book:GoToSpell(BASE, true), "no row")
+        function row()
+            local found
+            book:ForEachDisplayedSpell(function(item)
+                if item.spellBookItemInfo.actionID == BASE then found = item end
+            end)
+            return found
+        end
+        BUTTON_ICON, ROW_ICON = ActionButton1.icon:GetTexture(), row().Button.Icon:GetTexture()
+        assert(BUTTON_ICON ~= ActionButton2.icon:GetTexture())
+        assert(row().Name:GetText() == "Avenging Wrath")
+        commit(1)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"
+        assert(ActionButton1.icon:GetTexture() == ActionButton2.icon:GetTexture(), "button")
+        assert(row().Name:GetText() == "Sentinel", row().Name:GetText())
+        assert(row().Button.Icon:GetTexture() ~= ROW_ICON, "row icon")
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetAction(1)
+        assert(GameTooltipTextLeft1:GetText() == "Sentinel")
+        commit(0)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"
+        assert(ActionButton1.icon:GetTexture() == BUTTON_ICON, "old button")
+        assert(row().Name:GetText() == "Avenging Wrath")
+        assert(row().Button.Icon:GetTexture() == ROW_ICON, "old row icon")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Numeric IDs: the cooldown is that of the given spell; the first icon and the tooltip are those
+/// of the replacing spell (answer 547).
+#[test]
+fn a_numeric_id_keeps_its_cooldown_and_gets_the_icon_and_the_tooltip_of_the_override() {
+    run(r#"
+        A_Admin.SetSpellCooldown(133, 90)
+        local own = C_Spell.GetSpellTexture(19750)
+        A_Admin.SetSpellOverride(19750, 133)
+        assert(C_Spell.GetSpellCooldown(19750).duration == 0)
+        local icon, original = C_Spell.GetSpellTexture(19750)
+        assert(icon == C_Spell.GetSpellTexture(133) and original == own and icon ~= own)
+        local info = C_Spell.GetSpellInfo(19750)
+        assert(info.iconID == icon and info.originalIconID == own and info.spellID == 19750)
+        assert(C_TooltipInfo.GetSpellByID(19750).lines[1].leftText == "Fireball")
+    "#);
+}

@@ -18,9 +18,14 @@ A committed talent can replace a spell that the player knows. Retail, PTR and Fo
 - [ ] An action slot keeps the base spell. `GetActionInfo`, `C_ActionBar.GetSpell`, the texture, the cooldown, the tooltip, the range and the use of the slot are those of the replacing spell. The check of a slot for a spell (`FindSpellActionButtons`) uses the base.
 - [ ] A spell name gives the replacing spell; a numeric ID stays as given ([identifiers](spell-identifier-resolver.md)).
 - [ ] `C_SpellBook.FindBaseSpellByID` and `C_Spell.GetBaseSpell` go one step up, from an override to the spell that it replaces (VERIFIED for the first one, answer 279; INFERRED for the second one).
-- [ ] A spellbook item: `actionID` is the base, `spellID` the replacing spell (`SpellBookDocumentation.lua`: "Will be the overriding spellID if spell is overriden, otherwise will match actionID"). INFERRED: `name` and `iconID` are those of `spellID`. The replacing spell of a known base has no own item (answer 300).
+- [ ] A spellbook item: `actionID` is the base, `spellID` the replacing spell. The name, subtext, icon, cooldown, charges and tooltip are those of `spellID` (VERIFIED, answer 547); the power cost and the cast too (INFERRED). The replacing spell of a known base has no own item (answer 300).
+- [ ] Numeric base ID (VERIFIED, answer 547): `C_Spell.GetSpellCooldown` and `GetSpellCharges` use the given spell. The first icon of `GetSpellTexture` and the tooltip of `GetSpellByID` are those of the replacing spell; the original icon is the own one. `GetSpellInfo.iconID` is the first icon (`SpellDocumentation.lua`).
+
+## Events
+
+- [ ] An override that starts, changes or ends sends, at the next event processing, `COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED(base, replacement or nil)` and `SPELL_UPDATE_ICON(base)` for each base, then one `SPELLS_CHANGED`. The order is VERIFIED (answer 547). INFERRED: `SPELLS_CHANGED` comes with each change; the stock spellbook reads its rows on it. The native trigger is UNKNOWN.
+- [ ] They come after `TRAIT_CONFIG_UPDATED` of the commit. CHOSEN: the native order of the two groups is UNKNOWN.
 
 ## Not done
 
-- The events of an override that starts or ends (`SPELL_UPDATE_ICON`, `COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED`, `SPELLS_CHANGED`).
-- The visible spell and the override icon of a talent definition.
+- The scores of six spells that native compares when two overrides have one base.

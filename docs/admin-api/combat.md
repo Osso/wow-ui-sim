@@ -14,7 +14,7 @@ Supply one call-pet spell and the current player pet name for its slot (0–4, f
 
 ### A_Admin.SetSpellOverride(spellID, overrideSpellID)
 
-Retail, PTR and Forever: `overrideSpellID` replaces `spellID`, as the override of an aura does: the player need not know one of the two. Nil removes it. Both are different positive integers. It sends no event. Each reader of the [spell overrides](../specs/spell-overrides.md) gets it; the talents of the player need no call.
+Retail, PTR and Forever: `overrideSpellID` replaces `spellID`, as the override of an aura does: the player need not know one of the two. Nil removes it. Both are different positive integers. Its [events](../specs/spell-overrides.md#events) follow at the next event processing. Each reader of the [spell overrides](../specs/spell-overrides.md) gets it; the talents of the player need no call.
 
 ### A_Admin.SetPressHoldReleaseSpell(spellID, pressHoldRelease)
 

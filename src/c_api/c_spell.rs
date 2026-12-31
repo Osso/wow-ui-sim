@@ -617,15 +617,21 @@ fn icon_value(spell_id: u32) -> Val {
     spells::get_spell_icon(spell_id).map_or(Val::Nil, |icon| Val::Num(f64::from(icon)))
 }
 
+/// The icon of the spell that replaces `spell_id` now (VERIFIED for `C_Spell.GetSpellTexture`,
+/// answer 547; `SpellDocumentation.lua` says the same of `SpellInfo.iconID`).
+fn shown_icon(state: &LuaState, spell_id: u32) -> LuaResult<Val> {
+    Ok(icon_value(replacement(&*borrow_state(state)?, spell_id)))
+}
+
 fn push_spell_info(state: &mut LuaState, name: &str, spell_id: u32) -> LuaResult<()> {
     let info = create_table_with_capacity(state, SPELL_INFO_HASH_FIELDS);
     // Keep the DTO reachable while the identity wrapper allocates.
     state.push(info);
     let name = create_string(state, name);
     table_set_static(state, info, "name", name);
-    for field in ["iconID", "originalIconID"] {
-        table_set_static(state, info, field, icon_value(spell_id));
-    }
+    let icon = shown_icon(state, spell_id)?;
+    table_set_static(state, info, "iconID", icon);
+    table_set_static(state, info, "originalIconID", icon_value(spell_id));
     let cast_time = player_cast_time_ms(&*borrow_state(state)?, spell_id);
     table_set_static(state, info, "castTime", Val::Num(f64::from(cast_time)));
     for field in ["minRange", "maxRange"] {
@@ -648,9 +654,9 @@ fn get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     if !spells::spell_exists(spell_id) {
         return Ok(0);
     }
-    let icon_id = icon_value(spell_id);
+    let icon_id = shown_icon(state, spell_id)?;
     state.push(icon_id);
-    state.push(icon_id);
+    state.push(icon_value(spell_id));
     #[cfg(feature = "retail-12-1-0")]
     {
         state.push(Val::Nil);
