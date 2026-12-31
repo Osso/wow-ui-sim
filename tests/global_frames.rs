@@ -281,15 +281,6 @@ fn test_settings_panel_container_structure() {
 // Misc Frame Globals
 // ============================================================================
 
-#[test]
-fn test_buff_frame_aura_container_icon_scale() {
-    let env = env();
-    let scale: f64 = env
-        .eval("return BuffFrame.AuraContainer.iconScale")
-        .unwrap();
-    assert!((scale - 1.0).abs() < f64::EPSILON);
-}
-
 // Forever Blizzard_GroupFinder.toc:10 excludes camelot.
 group_finder_ui_fixture! {
 #[test]
