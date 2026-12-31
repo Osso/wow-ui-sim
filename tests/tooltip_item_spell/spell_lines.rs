@@ -520,3 +520,21 @@ fn test_set_spell_by_id_unknown_spell_is_noop() {
     let count: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
     assert_eq!(count, 0, "Unknown spell should not add lines");
 }
+
+/// The spell has the subtext `Rank 2` in the tables of the client. The spells of Mists have no rank.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn a_spell_shows_its_subtext_only_on_request() {
+    let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
+    let is_modern = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    let spell = if is_modern { 231055 } else { 205 };
+    for (shows_subtext, expected) in [(true, "Rank 2"), (false, "")] {
+        let right: String = env
+            .eval(&format!(
+                "return C_TooltipInfo.GetSpellByID({spell}, false, {shows_subtext}).lines[1].rightText or ''"
+            ))
+            .unwrap();
+        assert_eq!(right, expected);
+    }
+}

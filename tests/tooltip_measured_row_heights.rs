@@ -1,6 +1,6 @@
 //! Retail/PTR tooltip row heights are the row FontString's own measured height.
 //!
-//! Item 6948 has four rows including its `Use:` line and header; the PTR feedback addon adds two.
+//! Item 6948 has three rows including its `Use:` line and header; the PTR feedback addon adds two.
 //! Heights follow each row's own FontString measurement on both profiles.
 //!
 //! Native contract: WM63 L23 section 3 (lines 42-44). Height adds attachment
@@ -89,7 +89,7 @@ const ITEM_ROWS: &str = r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:SetItemByID(6948), "item data must reach the tooltip")
         GameTooltip:Show()
-        local expectedRows = 4
+        local expectedRows = 3
         local reportRows = MTReportRows(GameTooltip, expectedRows)
         assert(GameTooltip:NumLines() == expectedRows + reportRows,
             "item 6948 lines on this profile: expected " .. tostring(expectedRows + reportRows) ..
@@ -110,9 +110,8 @@ const ITEM_ROWS: &str = r#"
                 tostring(body) .. "/" .. tostring(bodySize) .. ", got " ..
                 tostring(later) .. "/" .. tostring(laterSize))
         end
-        MTNear(heights[3], heights[2], "single-line binding uses body height")
-        assert(heights[4] > heights[2], "the Use description must wrap")
-        MTNear(GameTooltip:GetLeftLine(4):GetHeight(), heights[4], "stable wrapped height")
+        assert(heights[3] > heights[2], "the Use description must wrap")
+        MTNear(GameTooltip:GetLeftLine(3):GetHeight(), heights[3], "stable wrapped height")
     "#;
 
 #[test]

@@ -99,9 +99,11 @@ fn test_set_inventory_item_tooltip_content() {
         "Epic quality title should have purple/red color component"
     );
     let level = wow_ui_sim::items::get_item(12640).unwrap().item_level;
-    assert_eq!(tooltip.lines[1].left_text, format!("Item Level {level}"));
-    assert!(
-        tooltip.lines.len() >= 3,
-        "Should have at least 3 lines (name, ilvl, slot)"
-    );
+    let rows: Vec<_> = tooltip.lines[1..]
+        .iter()
+        .map(|line| &line.left_text)
+        .collect();
+    let expected = crate::common::level_and_slot_rows(level, "Head");
+    // The binding stands between the level and the slot.
+    assert!(expected.iter().all(|row| rows.contains(&row)), "{rows:?}");
 }

@@ -129,14 +129,13 @@ const ASSERTIONS: &str = r#"
             assert(next(data.lines) == nil, 'fresh line-empty UnitAura miss')
             return data
         end
-        assert(#data.lines == 3, 'existing name/duration/description payload')
+        assert(#data.lines == 3, 'existing name/description/time payload')
         assert(data.lines[1].type == Enum.TooltipDataLineType.SpellName)
         assert(data.lines[1].leftText == name, 'concrete aura identity ' .. tostring(id))
-        assert(data.lines[2].type == Enum.TooltipDataLineType.SpellName)
-        assert(data.lines[2].leftText == 'host aura time', 'R81 Q4: supplied final display text')
-        assert(data.lines[3].type == Enum.TooltipDataLineType.SpellDescription)
-        assert(type(data.lines[3].leftText) == 'string' and #data.lines[3].leftText > 0)
-        assert(data.lines[3].wrapText == true)
+        assert(data.lines[2].type == Enum.TooltipDataLineType.SpellDescription)
+        assert(type(data.lines[2].leftText) == 'string' and #data.lines[2].leftText > 0)
+        assert(data.lines[2].wrapText == true)
+        assert(data.lines[3].leftText:find(' remaining', 1, true), 'the time that is left')
         for i=1,3 do
             local rgb = ATRGB(data.lines[i].leftColor)
             assert(rgb, 'D56 every supplied side has public RGB')
@@ -196,15 +195,6 @@ const ASSERTIONS: &str = r#"
 fn seed_env(class: &str) -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("real tooltip namespace");
     env.state().borrow_mut().player.buffs = aura_rows();
-    // R81 Q4: unchanged security assertions consume explicit final remaining text.
-    for id in [1, 2] {
-        env.state()
-            .borrow_mut()
-            .aura_tooltip_inputs
-            .entry(id)
-            .or_default()
-            .remaining_text = Some("host aura time".into());
-    }
     env.exec(ASSERTIONS)
         .expect("assertions; no query/callback replacement");
     env.exec(&format!(

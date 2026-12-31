@@ -777,7 +777,7 @@ fn register_spell_aura_unit_methods(
 
 #[cfg(test)]
 mod tests {
-    use super::super::{LINE_TYPE_ITEM_LEVEL, LINE_TYPE_ITEM_NAME};
+    use super::super::{LINE_TYPE_ITEM_BINDING, LINE_TYPE_ITEM_NAME};
     use super::builders::tooltip_for_item_id;
     use super::unit::tooltip_for_unit;
     use crate::lua_api::env::WowLuaEnv;
@@ -786,7 +786,7 @@ mod tests {
     use rilua::{LuaApiMut, Val};
 
     #[test]
-    fn tooltip_for_item_id_populates_name_and_level_lines() {
+    fn tooltip_for_item_id_populates_name_and_binding_lines() {
         let env = WowLuaEnv::new().expect("should create WowLuaEnv");
         let mut lua = env.rilua_mut();
         let tooltip = tooltip_for_item_id(lua.state_mut(), 6948);
@@ -800,14 +800,11 @@ mod tests {
             Some("Hearthstone")
         );
 
-        let level_line = get_array_element(&mut state, lines, 2);
+        // The Hearthstone is not equippable, so it shows no item level.
+        let binding_line = get_array_element(&mut state, lines, 2);
         assert_eq!(
-            line_type(&mut state, level_line),
-            Some(LINE_TYPE_ITEM_LEVEL)
-        );
-        assert_eq!(
-            line_text(&mut state, level_line).as_deref(),
-            Some("Item Level 1")
+            line_type(&mut state, binding_line),
+            Some(LINE_TYPE_ITEM_BINDING)
         );
     }
 

@@ -56,3 +56,62 @@ fn an_aura_without_a_text_does_not_show_the_text_of_the_spell() {
         assert_eq!(aura_text(&env, spell), "", "{spell}");
     }
 }
+
+/// The rows of a new buff of `duration` seconds after `elapsed` seconds, joined with `/`.
+fn aura_rows(env: &WowLuaEnv, spell: u32, duration: f64, elapsed: f64) -> String {
+    env.eval(&format!(
+        r#"
+        A_Admin.ClearBuffs()
+        A_Admin.AddBuff({spell}, "Aura", 136243, {duration}, 0)
+        A_Admin.AdvanceTime({elapsed})
+        local rows = {{}}
+        for index, line in ipairs(C_TooltipInfo.GetUnitAura("player", 1, "HELPFUL").lines) do
+            rows[index] = line.leftText
+        end
+        return table.concat(rows, "/")
+        "#
+    ))
+    .unwrap()
+}
+
+/// 99999999 is no spell, so its aura has no text.
+#[test]
+fn the_time_that_is_left_is_the_last_row_of_an_aura() {
+    let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    for (duration, elapsed, global, count) in [
+        (30.0, 0.5, "SPELL_TIME_REMAINING_SEC", 30),
+        (30.0, 20.0, "SPELL_TIME_REMAINING_SEC", 10),
+        (120.0, 0.0, "SPELL_TIME_REMAINING_MIN", 2),
+        (7200.0, 0.0, "SPELL_TIME_REMAINING_HOURS", 2),
+    ] {
+        let expected: String = env
+            .eval(&format!("return {global}:format({count})"))
+            .unwrap();
+        let rows = aura_rows(&env, 99999999, duration, elapsed);
+        assert_eq!(rows, format!("Aura/{expected}"), "{duration} {elapsed}");
+    }
+    let (spell, text) = AURA_TEXTS[0];
+    let left: String = env
+        .eval("return SPELL_TIME_REMAINING_MIN:format(2)")
+        .unwrap();
+    assert_eq!(
+        aura_rows(&env, spell, 120.0, 0.0),
+        format!("Aura/{text}/{left}")
+    );
+    assert_eq!(aura_rows(&env, spell, 0.0, 0.0), format!("Aura/{text}"));
+}
+
+#[test]
+fn the_dispel_type_stands_on_the_right_of_the_name() {
+    let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
+    for (dispel_type, expected) in [(Some("Magic"), "Magic"), (None, "")] {
+        env.state().borrow_mut().player.buffs[0].dispel_type = dispel_type.map(str::to_string);
+        let right: String = env
+            .eval(r#"return C_TooltipInfo.GetUnitAura("player", 1, "HELPFUL").lines[1].rightText or """#)
+            .unwrap();
+        assert_eq!(right, expected);
+    }
+}

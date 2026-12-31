@@ -183,16 +183,12 @@ fn test_c_tooltip_info_get_item_by_guid_returns_bag_item_tooltip_and_guid() {
             end
 
             local nameLine = tooltip.lines[1]
-            local itemLevelLine = tooltip.lines[2]
-            local bindingLine = tooltip.lines[3]
+            local bindingLine = tooltip.lines[2]
 
             return tooltip.guid == guid
                 and nameLine
                 and nameLine.type == Enum.TooltipDataLineType.ItemName
                 and nameLine.leftText == "Hearthstone"
-                and itemLevelLine
-                and itemLevelLine.type == Enum.TooltipDataLineType.ItemLevel
-                and itemLevelLine.leftText == "Item Level 1"
                 and bindingLine
                 and bindingLine.type == Enum.TooltipDataLineType.ItemBinding
                 and bindingLine.leftText == ITEM_BIND_ON_PICKUP
@@ -220,8 +216,7 @@ fn test_c_tooltip_info_get_owned_item_by_id_returns_owned_bag_item_tooltip() {
             end
 
             local nameLine = tooltip.lines[1]
-            local itemLevelLine = tooltip.lines[2]
-            local bindingLine = tooltip.lines[3]
+            local bindingLine = tooltip.lines[2]
 
             return missing
                 and missing.type == Enum.TooltipDataType.Item
@@ -229,8 +224,6 @@ fn test_c_tooltip_info_get_owned_item_by_id_returns_owned_bag_item_tooltip() {
                 and nameLine
                 and nameLine.type == Enum.TooltipDataLineType.ItemName
                 and nameLine.leftText == "Hearthstone"
-                and itemLevelLine
-                and itemLevelLine.leftText == "Item Level 1"
                 and bindingLine
                 and bindingLine.leftText == ITEM_BIND_ON_PICKUP
             "#,
@@ -323,15 +316,15 @@ fn test_c_tooltip_info_get_upgrade_item_returns_selected_upgrade_item_tooltip() 
             end
 
             local nameLine = tooltip.lines[1]
-            local itemLevelLine = tooltip.lines[2]
+            local bindingLine = tooltip.lines[2]
             local emptyLine = emptyTooltip.lines[1]
             return tooltip.type == Enum.TooltipDataType.Item
                 and emptyTooltip.type == Enum.TooltipDataType.Item
                 and nameLine
                 and nameLine.type == Enum.TooltipDataLineType.ItemName
                 and nameLine.leftText == "Hearthstone"
-                and itemLevelLine
-                and itemLevelLine.leftText == "Item Level 1"
+                and bindingLine
+                and bindingLine.leftText == ITEM_BIND_ON_PICKUP
                 and emptyLine == nil
             "#,
         )
@@ -540,13 +533,6 @@ fn test_c_tooltip_info_get_spell_book_item_returns_spell_tooltip_lines() {
 fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();
     env.publish_tooltip_getters_for_tests();
-    // R81 Q4: preserve aura positions with already-formatted host text.
-    env.state()
-        .borrow_mut()
-        .aura_tooltip_inputs
-        .entry(1)
-        .or_default()
-        .remaining_text = Some("1 hr".into());
     seed_c_tooltip_info_test_state(&env);
 
     let has_real_tooltip: bool = env
@@ -559,17 +545,17 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
             end
 
             local nameLine = tooltip.lines[1]
-            local durationLine = tooltip.lines[2]
-            local descriptionLine = tooltip.lines[3]
+            local durationLine = tooltip.lines[3]
+            local descriptionLine = tooltip.lines[2]
             local auraNameLine = auraTooltip.lines[1]
-            local auraDurationLine = auraTooltip.lines[2]
-            local auraDescriptionLine = auraTooltip.lines[3]
+            local auraDurationLine = auraTooltip.lines[3]
+            local auraDescriptionLine = auraTooltip.lines[2]
 
             return nameLine
                 and nameLine.type == Enum.TooltipDataLineType.SpellName
                 and nameLine.leftText == "Power Word: Fortitude"
                 and durationLine
-                and durationLine.leftText == "1 hr"
+                and durationLine.leftText:find(" remaining", 1, true)
                 and descriptionLine
                 and descriptionLine.type == Enum.TooltipDataLineType.SpellDescription
                 and type(descriptionLine.leftText) == "string"
@@ -579,7 +565,7 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
                 and auraNameLine
                 and auraNameLine.leftText == "Power Word: Fortitude"
                 and auraDurationLine
-                and auraDurationLine.leftText == "1 hr"
+                and auraDurationLine.leftText:find(" remaining", 1, true)
                 and auraDescriptionLine
                 and auraDescriptionLine.type == Enum.TooltipDataLineType.SpellDescription
                 and type(auraDescriptionLine.leftText) == "string"
@@ -590,7 +576,7 @@ fn test_c_tooltip_info_get_unit_buff_returns_aura_tooltip_lines() {
         .unwrap();
     assert!(
         has_real_tooltip,
-        "C_TooltipInfo.GetUnitBuff and GetUnitAura should expose aura name, duration, and description lines",
+        "C_TooltipInfo.GetUnitBuff and GetUnitAura should expose aura name, description, and time lines",
     );
 }
 
@@ -619,13 +605,6 @@ fn test_c_tooltip_info_get_unit_debuff_returns_empty_without_simulated_debuffs()
 fn test_c_tooltip_info_get_unit_aura_instance_getters_return_expected_tooltips() {
     let env = WowLuaEnv::new().unwrap();
     env.publish_tooltip_getters_for_tests();
-    // R81 Q4: preserve aura positions with already-formatted host text.
-    env.state()
-        .borrow_mut()
-        .aura_tooltip_inputs
-        .entry(1)
-        .or_default()
-        .remaining_text = Some("1 hr".into());
     seed_c_tooltip_info_test_state(&env);
 
     let has_expected_tooltips: bool = env
@@ -636,9 +615,9 @@ fn test_c_tooltip_info_get_unit_aura_instance_getters_return_expected_tooltips()
             local debuffTooltip = C_TooltipInfo.GetUnitDebuffByAuraInstanceID("player", 1, "HARMFUL")
 
             local buffNameLine = buffTooltip and buffTooltip.lines and buffTooltip.lines[1]
-            local buffDurationLine = buffTooltip and buffTooltip.lines and buffTooltip.lines[2]
+            local buffDurationLine = buffTooltip and buffTooltip.lines and buffTooltip.lines[3]
             local auraNameLine = auraTooltip and auraTooltip.lines and auraTooltip.lines[1]
-            local auraDurationLine = auraTooltip and auraTooltip.lines and auraTooltip.lines[2]
+            local auraDurationLine = auraTooltip and auraTooltip.lines and auraTooltip.lines[3]
             local debuffIsEmpty = debuffTooltip
                 and debuffTooltip.type == Enum.TooltipDataType.UnitAura
                 and debuffTooltip.lines
@@ -650,14 +629,14 @@ fn test_c_tooltip_info_get_unit_aura_instance_getters_return_expected_tooltips()
                 and buffNameLine.type == Enum.TooltipDataLineType.SpellName
                 and buffNameLine.leftText == "Power Word: Fortitude"
                 and buffDurationLine
-                and buffDurationLine.leftText == "1 hr"
+                and buffDurationLine.leftText:find(" remaining", 1, true)
                 and auraTooltip
                 and auraTooltip.type == Enum.TooltipDataType.UnitAura
                 and auraNameLine
                 and auraNameLine.type == Enum.TooltipDataLineType.SpellName
                 and auraNameLine.leftText == "Power Word: Fortitude"
                 and auraDurationLine
-                and auraDurationLine.leftText == "1 hr"
+                and auraDurationLine.leftText:find(" remaining", 1, true)
                 and debuffIsEmpty
             "#,
         )
@@ -672,13 +651,6 @@ fn test_c_tooltip_info_get_unit_aura_instance_getters_return_expected_tooltips()
 fn test_c_tooltip_info_get_unit_aura_returns_helpful_and_harmful_tooltips() {
     let env = WowLuaEnv::new().unwrap();
     env.publish_tooltip_getters_for_tests();
-    // R81 Q4: preserve aura positions with already-formatted host text.
-    env.state()
-        .borrow_mut()
-        .aura_tooltip_inputs
-        .entry(1)
-        .or_default()
-        .remaining_text = Some("1 hr".into());
     seed_c_tooltip_info_test_state(&env);
 
     let has_expected_tooltips: bool = env
@@ -688,7 +660,7 @@ fn test_c_tooltip_info_get_unit_aura_returns_helpful_and_harmful_tooltips() {
             local harmfulTooltip = C_TooltipInfo.GetUnitAura("player", 1, "HARMFUL")
 
             local helpfulNameLine = helpfulTooltip and helpfulTooltip.lines and helpfulTooltip.lines[1]
-            local helpfulDurationLine = helpfulTooltip and helpfulTooltip.lines and helpfulTooltip.lines[2]
+            local helpfulDurationLine = helpfulTooltip and helpfulTooltip.lines and helpfulTooltip.lines[3]
             local harmfulIsEmpty = harmfulTooltip
                 and harmfulTooltip.type == Enum.TooltipDataType.UnitAura
                 and harmfulTooltip.lines
@@ -700,7 +672,7 @@ fn test_c_tooltip_info_get_unit_aura_returns_helpful_and_harmful_tooltips() {
                 and helpfulNameLine.type == Enum.TooltipDataLineType.SpellName
                 and helpfulNameLine.leftText == "Power Word: Fortitude"
                 and helpfulDurationLine
-                and helpfulDurationLine.leftText == "1 hr"
+                and helpfulDurationLine.leftText:find(" remaining", 1, true)
                 and harmfulIsEmpty
             "#,
         )

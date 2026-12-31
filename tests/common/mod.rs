@@ -686,6 +686,18 @@ pub fn actor_display_info(env: &WowLuaEnv, actor: &str) -> Option<i32> {
     actor.model_state().model_appearance.display_info
 }
 
+/// The first rows below the name of an equippable item without a binding row.
+/// Wrath shows the level only with its option `showItemLevel`, which is off by default.
+pub fn level_and_slot_rows(level: impl std::fmt::Display, slot: &str) -> Vec<String> {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let shows_level = !matches!(
+        ACTIVE,
+        ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::Wrath
+    );
+    let level_row = shows_level.then(|| format!("Item Level {level}"));
+    level_row.into_iter().chain([slot.to_string()]).collect()
+}
+
 /// A new environment with an owned `GameTooltip` that has its data setters.
 pub fn env_with_tooltip_data() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

@@ -1453,8 +1453,12 @@ fn test_character_slot_hover_shows_inventory_tooltip() {
     let item = wow_ui_sim::items::get_item(worn).unwrap();
     assert_eq!(td.lines[0].left_text, item.name);
     let level = item.item_level;
-    assert_eq!(td.lines[1].left_text, format!("Item Level {level}"));
-    assert_eq!(td.lines[2].left_text, "Head");
+    let rows: Vec<_> = td.lines[1..].iter().map(|line| &line.left_text).collect();
+    let expected = crate::common::level_and_slot_rows(level, "Head");
+    assert!(
+        rows.iter().copied().take(expected.len()).eq(&expected),
+        "{rows:?}"
+    );
 }
 
 #[cfg(modern_retail_api)]
@@ -1764,12 +1768,12 @@ fn test_tooltip_data_handler_set_upgrade_item_uses_upgrade_getter() {
             end
 
             local nameLine = tooltipData.lines[1]
-            local itemLevelLine = tooltipData.lines[2]
+            local bindingLine = tooltipData.lines[2]
             return info.getterName == "GetUpgradeItem"
                 and nameLine
                 and nameLine.leftText == "Hearthstone"
-                and itemLevelLine
-                and itemLevelLine.leftText == "Item Level 1"
+                and bindingLine
+                and bindingLine.leftText == ITEM_BIND_ON_PICKUP
             "#,
         )
         .unwrap();
