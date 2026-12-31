@@ -81,6 +81,18 @@ fn anchor_targets(state: &LuaState, id: u64) -> LuaResult<(Vec<(u64, bool)>, boo
     Ok(sim.widgets.anchor_geometry_targets(id))
 }
 
+/// The targets that collapsed regions lend to `id`. `anchor_targets` leads to them, because
+/// it has the collapsed regions.
+fn lent_targets(state: &LuaState, id: u64) -> LuaResult<Vec<u64>> {
+    let sim = borrow_state(state)?;
+    let Some(frame) = sim.widgets.get(id) else {
+        return Ok(Vec::new());
+    };
+    let lent = sim.widgets.lent_anchors(frame);
+    let targets = lent.filter_map(|(_, anchor)| anchor.relative_to_id);
+    Ok(targets.map(|target| target as u64).collect())
+}
+
 fn target_is_usable(state: &LuaState, target_id: u64, was_resolved: bool) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
     Ok(sim.widgets.get(target_id).is_some_and(|target| {
@@ -145,6 +157,9 @@ fn resolve_anchor_targets(
         let resolved = was_dirty || chain_changed;
         target_usable |= target_is_usable(state, target_id, resolved)?;
         target_changed |= resolved;
+    }
+    for target_id in lent_targets(state, id)? {
+        target_usable |= target_is_usable(state, target_id, target_changed)?;
     }
     let frame_changed = resolve_frame_rect_if_dirty(state, id, target_changed)?;
     clear_rect_valid(state, id, has_layout_path && target_usable)?;

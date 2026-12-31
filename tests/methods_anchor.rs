@@ -3,6 +3,9 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "methods_anchor/collapses_layout.rs"]
+mod collapses_layout;
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }

@@ -4,6 +4,7 @@ mod anchor;
 mod anchor_dependents;
 mod anchor_edits;
 mod button_slots;
+mod collapse;
 mod edge_fade;
 mod frame_storage;
 mod pixel_scale;
@@ -123,6 +124,8 @@ pub struct WidgetRegistry {
     rect_dirty_ids: FxHashSet<u64>,
     /// Dirty roots the heartbeat deferred because no visible consumer needs them.
     heartbeat_deferred_ids: FxHashSet<u64>,
+    /// Regions with `SetCollapsesLayout(true)`.
+    collapsing_ids: FxHashSet<u64>,
     /// Reverse index: line endpoint target -> line frame IDs.
     line_endpoint_dependents: anchor_dependents::AnchorDependents,
     #[cfg(any(test, feature = "test-support"))]
@@ -839,7 +842,11 @@ impl WidgetRegistry {
             self.note_region_shown(id);
         }
         self.mark_visual_dirty(id);
-        if !was_visible && self.is_ancestor_visible(id) {
+        let is_visible = self.is_ancestor_visible(id);
+        if was_visible != is_visible {
+            self.note_collapse_changes(id);
+        }
+        if !was_visible && is_visible {
             self.note_frames_visible(id);
             self.wake_deferred_roots_in_subtree(id);
         }
@@ -882,6 +889,9 @@ impl WidgetRegistry {
             widget.show_order = 0;
         } else if !was_visible && self.is_ancestor_visible(id) {
             self.note_frames_visible(id);
+        }
+        if was_visible != self.is_ancestor_visible(id) {
+            self.note_collapse_changes(id);
         }
     }
 

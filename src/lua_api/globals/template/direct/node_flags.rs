@@ -60,12 +60,12 @@ fn set_parent_independence(state: &mut SimState, frame_id: u64, node: &FrameXml)
 }
 
 fn set_layout_flags(state: &mut SimState, frame_id: u64, node: &FrameXml) {
+    if let Some(collapses) = node.collapses_layout {
+        state.widgets.set_collapses_layout(frame_id, collapses);
+    }
     let Some(frame) = state.widgets.get_mut(frame_id) else {
         return;
     };
-    if let Some(collapses) = node.collapses_layout {
-        frame.collapses_layout = collapses;
-    }
     if let Some(ignores) = node.ignore_children_for_bounds {
         frame.ignoring_children_for_bounds = ignores;
     }

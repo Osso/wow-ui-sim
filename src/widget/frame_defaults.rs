@@ -37,7 +37,6 @@ macro_rules! frame_defaults {
             secret_scroll_horizontal: false,
             secret_scroll_vertical: false,
             click_depth: 0,
-            collapses_layout: false,
             registered_events: HashSet::new(),
             registered_unit_events: HashMap::new(),
             frame_level: 0,
