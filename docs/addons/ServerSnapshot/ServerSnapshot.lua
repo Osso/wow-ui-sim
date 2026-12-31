@@ -31,6 +31,12 @@ local function first(fn, ...)
     return nil
 end
 
+-- The action functions of C_ActionBar. Wrath 3.3.5 has only the globals; the other clients
+-- have those only with the CVar loadDeprecationFallbacks.
+local function actionFunction(name, globalName)
+    return C_ActionBar and C_ActionBar[name] or _G[globalName or name]
+end
+
 local function getTime()
     return first(time) or 0
 end
@@ -95,6 +101,15 @@ local function getSpecInfo()
 end
 
 local function actionCooldown(slot)
+    if C_ActionBar and C_ActionBar.GetActionCooldown then
+        local info = first(C_ActionBar.GetActionCooldown, slot)
+        return info and {
+            start = info.startTime,
+            duration = info.duration,
+            enabled = info.isEnabled,
+            modRate = info.modRate,
+        }
+    end
     local ok, start, duration, enabled, modRate = call(GetActionCooldown, slot)
     if not ok then
         return nil
@@ -133,7 +148,7 @@ local function actionCharges(slot)
 end
 
 local function actionUsable(slot)
-    local ok, usable, noMana = call(IsUsableAction, slot)
+    local ok, usable, noMana = call(actionFunction("IsUsableAction"), slot)
     if not ok then
         return nil
     end
@@ -275,15 +290,15 @@ local function snapshotActionSlot(slot)
         id = id,
         subType = subType,
         spellID = spellID,
-        text = first(GetActionText, slot),
-        texture = first(GetActionTexture, slot),
-        count = first(GetActionCount, slot),
+        text = first(actionFunction("GetActionText"), slot),
+        texture = first(actionFunction("GetActionTexture"), slot),
+        count = first(actionFunction("GetActionUseCount", "GetActionCount"), slot),
         cooldown = actionCooldown(slot),
         charges = actionCharges(slot),
         usable = actionUsable(slot),
-        isAttack = first(IsAttackAction, slot),
-        isCurrent = first(IsCurrentAction, slot),
-        isEquipped = first(IsEquippedAction, slot),
+        isAttack = first(actionFunction("IsAttackAction"), slot),
+        isCurrent = first(actionFunction("IsCurrentAction"), slot),
+        isEquipped = first(actionFunction("IsEquippedAction"), slot),
         isPassive = first(IsActionPassive, slot),
     })
 end
