@@ -4,6 +4,8 @@ fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let fixture = if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
         "ExpectedActivity=799; ExpectedListing='Deadmines chill run'; ExpectedRaidCategory=114"
+    } else if cfg!(feature = "client-mists") {
+        "ExpectedActivity=163; ExpectedListing='Jade Serpent chill run'; ExpectedRaidCategory=114"
     } else {
         "ExpectedActivity=1195; ExpectedListing='+15 Mists chill run'; ExpectedRaidCategory=3"
     };

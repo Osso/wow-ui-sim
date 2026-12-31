@@ -666,8 +666,11 @@ fn heirloom_from_seed(seed: &HeirloomSeed) -> HeirloomData {
 }
 
 pub(super) fn default_premade_listings() -> Vec<PremadeListing> {
-    let seeds = if crate::client_profile::ACTIVE.has_vanilla_world() {
+    let client = crate::client_profile::ACTIVE;
+    let seeds = if client.has_vanilla_world() {
         &VANILLA_PREMADE_LISTINGS
+    } else if client == crate::client_profile::ClientProfile::Mists {
+        &MISTS_PREMADE_LISTINGS
     } else {
         &DEFAULT_PREMADE_LISTINGS
     };
@@ -813,6 +816,19 @@ const VANILLA_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
     premade_listing("Warsong Gulch", "Level 20–29", "Garrosh", 920, 0, 0, 1, 10, PLAYSTYLE_FUN_RELAXED, FACTION_HORDE),
     premade_listing("Arathi Basin", "Casual battleground", "Velen", 926, 1, 2, 4, 15, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
     premade_listing("Duskwood quests", "Questing together", "Malfurion", 855, 0, 0, 3, 4, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+];
+
+// INFERRED authored groups; the activity IDs are in defaults/lfg/mists.rs.
+#[rustfmt::skip]
+const MISTS_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
+    premade_listing("Jade Serpent chill run", "Looking for two more", "Thrallx", 163, 1, 1, 1, 5, PLAYSTYLE_FUN_SERIOUS, FACTION_ALLIANCE),
+    premade_listing("Scholomance heroic", "All welcome", "Jainavx", 168, 0, 1, 1, 5, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+    premade_listing("Mogu'shan Vaults 25 fresh", "Know the first bosses", "Anduin", 337, 2, 3, 7, 25, PLAYSTYLE_FUN_SERIOUS, FACTION_ALLIANCE),
+    premade_listing("Heart of Fear 10 learn", "Learning run, patient", "Sylvanas", 339, 1, 2, 4, 10, PLAYSTYLE_LEARNING, FACTION_HORDE),
+    premade_listing("Icecrown quests", "Finish the local quests", "Khadgar", 1119, 0, 0, 2, 5, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+    premade_listing("2v2 Arena chill", "Just capping", "Garrosh", 1797, 0, 0, 1, 2, PLAYSTYLE_FUN_RELAXED, FACTION_HORDE),
+    premade_listing("RBG yolo", "Casual RBG, no rage", "Velen", 1926, 1, 2, 4, 10, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+    premade_listing("Storm Peaks quests", "Questing together", "Malfurion", 1115, 0, 0, 3, 5, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
 ];
 
 const fn premade_listing(

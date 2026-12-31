@@ -1,0 +1,27 @@
+{
+  "build": "5.5.4.70268",
+  "fetched": "2026-12-31",
+  "locale": "enUS",
+  "files": {
+    "GroupFinderActivity.csv": {
+      "url": "https://wago.tools/db2/GroupFinderActivity/csv?build=5.5.4.70268",
+      "sha256": "cd7511b5470ae430795933d21031523111982b4d511f64f8a7b9795fa586c029"
+    },
+    "GroupFinderActivityGrp.csv": {
+      "url": "https://wago.tools/db2/GroupFinderActivityGrp/csv?build=5.5.4.70268",
+      "sha256": "badd0bdf5d86468f6a0ce582f53dc49d615797ea5d6439420cc5fc2422076995"
+    },
+    "GroupFinderCategory.csv": {
+      "url": "https://wago.tools/db2/GroupFinderCategory/csv?build=5.5.4.70268",
+      "sha256": "e06f660682451c79e5f968476873f99c0e6038cd4ead3c611740387d63f8ae17"
+    },
+    "LFGDungeonGroup.csv": {
+      "url": "https://wago.tools/db2/LFGDungeonGroup/csv?build=5.5.4.70268",
+      "sha256": "cd02a36c9f34097e91ffcd5f5ccb70bf25dd402051875a92ece988b1bc859b8d"
+    },
+    "LFGDungeons.csv": {
+      "url": "https://wago.tools/db2/LFGDungeons/csv?build=5.5.4.70268",
+      "sha256": "00e880abb423267572b295d1bd4457c4564318214c67a237f336978ffeaa31a8"
+    }
+  }
+}

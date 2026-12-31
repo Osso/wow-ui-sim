@@ -4,6 +4,8 @@ fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let fixture = if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
         "ExpectedRaidCategory=114; ExpectedDungeon1=799; ExpectedDungeon2=797; ExpectedGroup=285; ExpectedGroupName='Dungeons'; ExpectedDungeonName='Deadmines'; ExpectedRaid=839; ExpectedRaidSize=40; ExpectedCrossFaction=false; ExpectedMythicPlus=false"
+    } else if cfg!(feature = "client-mists") {
+        "ExpectedRaidCategory=114; ExpectedDungeon1=163; ExpectedDungeon2=168; ExpectedGroup=390; ExpectedGroupName='Pandaria Heroic Dungeons'; ExpectedDungeonName='Temple of the Jade Serpent (Heroic)'; ExpectedRaid=337; ExpectedRaidSize=25; ExpectedCrossFaction=false; ExpectedMythicPlus=false"
     } else {
         "ExpectedRaidCategory=3; ExpectedDungeon1=1195; ExpectedDungeon2=1188; ExpectedGroup=295; ExpectedGroupName='The War Within Mythic+'; ExpectedDungeonName='Mists of Tirna Scithe (M+)'; ExpectedRaid=1296; ExpectedRaidSize=20; ExpectedCrossFaction=true; ExpectedMythicPlus=true"
     };

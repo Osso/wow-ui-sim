@@ -1,13 +1,22 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// A dungeon for level 60: Stratholme on the clients with Vanilla content.
-const SPECIFIC_ID: i32 = if cfg!(client_map_tables) { 39 } else { 1203 };
+/// A dungeon of the player's level: Stratholme on the clients with Vanilla content, the heroic
+/// Temple of the Jade Serpent on Mists.
+const SPECIFIC_ID: i32 = if cfg!(client_map_tables) {
+    39
+} else if cfg!(feature = "client-mists") {
+    468
+} else {
+    1203
+};
 
 /// TypeID and Subtype of that row in the LFGDungeons export of the client.
 const INSTANCE_TYPE: (i32, i32) = if cfg!(feature = "client-wowforever") {
     (0, 0)
 } else if cfg!(client_map_tables) {
     (1, 0)
+} else if cfg!(feature = "client-mists") {
+    (1, 2)
 } else {
     (2, 2)
 };
@@ -75,6 +84,8 @@ fn enabled_ids() -> &'static str {
         "2, 33, 35, 37, 39"
     } else if cfg!(feature = "retail-12-1-5") {
         "2604, 1203, 1205, 1206, 1208"
+    } else if cfg!(feature = "client-mists") {
+        "468, 469, 470, 471, 472"
     } else {
         "1201, 1203, 1205, 1206, 1208"
     }

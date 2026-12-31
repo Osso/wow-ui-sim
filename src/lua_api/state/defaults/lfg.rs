@@ -4,6 +4,7 @@ use crate::client_profile::capped_character_level;
 mod catalog;
 mod era;
 mod forever;
+mod mists;
 
 pub(in crate::lua_api::state) fn default_lfg_category_info()
 -> std::collections::HashMap<i32, LfgCategoryInfo> {

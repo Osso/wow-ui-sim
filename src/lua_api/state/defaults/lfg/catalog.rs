@@ -1,4 +1,4 @@
-//! Group-finder rows of the clients with Vanilla content, from GroupFinder DB2 exports.
+//! Group-finder rows of the classic clients, from GroupFinder DB2 exports.
 //! See docs/specs/vanilla-lfg-catalog.md.
 
 use super::*;
@@ -35,11 +35,41 @@ pub(super) struct DungeonRow {
     pub(super) type_id: i32,
     pub(super) min_level: i32,
     pub(super) max_level: i32,
+    /// `LFG_SUBTYPEID_*` of the stock UI.
+    pub(super) subtype: i32,
+    /// Recommended level with its lowest and highest value; 0 where the table has none.
+    pub(super) recommended: [i32; 3],
+    pub(super) max_players: i32,
+    pub(super) min_gear: i32,
+    pub(super) expansion: i32,
+    pub(super) difficulty: i32,
+    /// ID of the header row in the dungeon list, or 0.
+    pub(super) header: i32,
+    pub(super) description: &'static str,
+}
+
+impl DungeonRow {
+    pub(super) const EMPTY: Self = Self {
+        id: 0,
+        name: "",
+        type_id: 0,
+        min_level: 0,
+        max_level: 0,
+        subtype: 0,
+        recommended: [0; 3],
+        max_players: 0,
+        min_gear: 0,
+        expansion: 0,
+        difficulty: 0,
+        header: 0,
+        description: "",
+    };
 }
 
 pub(super) fn active() -> Option<&'static Catalog> {
     match ACTIVE {
         ClientProfile::WowForever => Some(&forever::CATALOG),
+        ClientProfile::Mists => Some(&mists::CATALOG),
         ClientProfile::Era | ClientProfile::Anniversary => Some(&era::CATALOG),
         _ => None,
     }
@@ -69,29 +99,47 @@ impl Catalog {
     }
 }
 
-/// The table gives no group size, texture or random queue.
-/// INFERRED: the recommended level is the maximum level.
+/// `LfgType` of a random queue.
+const RANDOM: i32 = 6;
+
+/// The tables give no texture.
+/// INFERRED: a row without a recommended level recommends its maximum level.
 fn dungeon_info(row: &DungeonRow) -> LfdDungeonInfo {
-    LfdDungeonInfo::from(LfdDungeonSeed {
+    let recommended = |index: usize| match row.recommended[index] {
+        0 => row.max_level,
+        level => level,
+    };
+    let mut info = LfdDungeonInfo::from(LfdDungeonSeed {
         dungeon_id: row.id,
         name: row.name,
         type_id: row.type_id,
-        subtype_id: 0,
+        subtype_id: row.subtype,
         min_level: row.min_level,
         max_level: row.max_level,
-        rec_level: row.max_level,
-        max_players: 0,
-        expansion_level: 0,
+        rec_level: recommended(0),
+        max_players: row.max_players,
+        expansion_level: row.expansion,
         texture_filename: "",
-        description: "",
-        is_random: false,
+        description: row.description,
+        is_random: row.type_id == RANDOM,
         is_follower_dungeon: false,
-    })
+    });
+    info.min_rec_level = capped_character_level(recommended(1));
+    info.max_rec_level = capped_character_level(recommended(2));
+    info.group_id = row.header;
+    info.difficulty = row.difficulty;
+    info.min_gear = row.min_gear;
+    info
 }
 
-// INFERRED: categories other than Battlegrounds use the modeled PvE filter.
+/// Battlegrounds of the Vanilla clients, World PvP of Mists.
+const PVP_CATEGORY: i32 = 118;
+/// Battlegrounds and arenas of Mists.
+const RATED_PVP_CATEGORIES: [i32; 2] = [125, 126];
+
+// INFERRED: the other categories use the modeled PvE filter.
 fn filters(category: i32) -> u32 {
-    if category == 118 {
+    if category == PVP_CATEGORY || RATED_PVP_CATEGORIES.contains(&category) {
         LFG_FILTER_PVP
     } else {
         LFG_FILTER_PVE
