@@ -34,6 +34,19 @@ fn the_group_finder_queries_are_empty_at_rest() {
     );
 }
 
+/// `Classic/LFGList.lua:2046` saves the languages of the search menu.
+#[test]
+fn the_search_keeps_the_saved_languages() {
+    run(
+        &classic_env(),
+        r#"
+        assert(C_LFGList.SaveLanguageSearchFilter({ deDE = true, frFR = false }) == true)
+        local saved = C_LFGList.GetLanguageSearchFilter()
+        assert(saved.deDE == true and not saved.frFR)
+        "#,
+    );
+}
+
 /// `LevelUpDisplay.lua:361-377` reads the dungeons and the raids of the new level.
 #[test]
 fn the_level_up_instances_are_the_finder_rows_of_that_level() {
