@@ -1,5 +1,6 @@
 //! `C_MountJournal.Pickup`: what a mount of the journal puts on the cursor. VERIFIED on Retail and
-//! Mists (clean room answer 315, A and B); PTR and Forever follow Retail (INFERRED). See
+//! Mists (clean room answer 315, A and B); PTR and Forever follow Retail, Era and
+//! Anniversary follow Mists (INFERRED). See
 //! `docs/specs/mount-journal-lifecycle.md`.
 use crate::c_api::mount_summon::{RANDOM_FAVORITE_MOUNT, RANDOM_FAVORITE_SPELL};
 use crate::client_profile::ACTIVE;

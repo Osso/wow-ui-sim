@@ -21,7 +21,6 @@ pub(crate) mod account_store_set_storefront;
 pub(crate) mod achievement_search_preview;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod addons_beta_policy_defaults;
-pub(crate) mod adventure_journal_fallbacks;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod alert_frame_defaults;
 pub(crate) mod auction_house_search_context_aliases;
@@ -48,7 +47,6 @@ pub(crate) mod character_services_defaults;
 pub(crate) mod chat_voice_button_surface;
 pub(crate) mod chat_window_defaults;
 pub(crate) mod click_bindings_defaults;
-pub(crate) mod collections_journal_namespace;
 pub(crate) mod color_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod configuration_warnings_defaults;
@@ -94,8 +92,6 @@ pub(crate) mod item_button_helper_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod item_quality_color_data_methods;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod item_upgrade_availability_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod kiosk_namespace_defaults;
 pub(crate) mod layout_dirty_bridge;
 pub(crate) mod legacy_action_bar_globals;
@@ -115,8 +111,6 @@ pub(crate) mod misc_global_frame_defaults;
 pub(crate) mod modified_click_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod mount_journal_dynamic_flight_popup;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod mythic_plus_cache_defaults;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod paging_controls_page_text;
 #[cfg(not(feature = "retail-12-0-0"))]
@@ -134,8 +128,6 @@ pub(crate) mod pvp_talent_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
 pub(crate) mod restricted_actions_protected;
-#[cfg(not(scenario_api))]
-pub(crate) mod scenario_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod scripted_animation_effect_defaults;
 pub(crate) mod secure_env_global_snapshot;

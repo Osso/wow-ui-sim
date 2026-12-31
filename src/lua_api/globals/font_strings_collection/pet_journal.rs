@@ -259,6 +259,11 @@ pub fn register_rilua_pet_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     let tb = register_pet_journal_state_stubs(tb)?;
     let tb = register_pet_mutation_stubs(tb)?;
     let tb = register_pet_predicate_stubs(tb)?;
+    #[cfg(not(feature = "client-wrath"))]
+    let tb = tb.set_function(
+        "PetCanBeReleased",
+        crate::c_api::c_pet_journal::pet_can_be_released,
+    )?;
     let t = tb.build();
 
     set_global_val(lua.state_mut(), "C_PetJournal", t);

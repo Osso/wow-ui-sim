@@ -789,21 +789,6 @@ fn minimap_tracking_defaults_are_not_c_api_temporary_shims() {
 }
 
 #[test]
-fn mythic_plus_cache_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-
-    assert!(
-        !temporary_shims.contains("c_mythic_plus"),
-        "unmodeled C_MythicPlus weekly-chest/request defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_mythic_plus"),
-        "C_MythicPlus weekly-chest/request defaults should not be wired through c_api registration"
-    );
-}
-
-#[test]
 fn party_info_static_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
     let registration = include_str!("../src/c_api/registration.rs");

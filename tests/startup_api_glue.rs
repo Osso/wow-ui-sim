@@ -19,7 +19,6 @@ type GlueRuntimeProbe = (
     String,
     bool,
     bool,
-    bool,
     Option<String>,
     Option<f64>,
     String,
@@ -59,7 +58,6 @@ const GLUE_RUNTIME_LUA: &str = r#"
            select('#', GetServerName()) == 0 and "none" or type((GetServerName())),
            location:IsUnit(),
            location:IsValid(),
-           rawget(AdventureGuideUtil, "IsAvailable") ~= nil and AdventureGuideUtil.IsAvailable() or false,
            difficulty.GetDifficultyName and difficulty.GetDifficultyName(difficulty.ID.DungeonNormal) or nil,
            difficulty.GetMaxPlayers and difficulty.GetMaxPlayers(difficulty.ID.DungeonNormal) or nil,
            type(PlayerSpellsUtil),
@@ -113,15 +111,9 @@ fn assert_glue_background(probe: &GlueRuntimeProbe) {
 }
 
 fn assert_glue_location(probe: &GlueRuntimeProbe) {
-    let (.., player_location_kind, player_location_valid, adventure_guide_available, _, _, _, _, _) =
-        probe;
+    let (.., player_location_kind, player_location_valid, _, _, _, _, _) = probe;
     assert!(*player_location_kind);
     assert!(*player_location_valid);
-    assert_eq!(
-        *adventure_guide_available,
-        !wow_ui_sim::client_profile::ACTIVE.uses_retail_model(),
-        "Retail and PTR wait for the original Game helper; other profiles retain bootstrap"
-    );
 }
 
 fn assert_glue_utilities(probe: &GlueRuntimeProbe) {

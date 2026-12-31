@@ -233,11 +233,6 @@ impl WowLuaEnv {
     }
 
     fn update_screen_mode_workarounds(&self, screen_kind: ScreenKind) {
-        crate::lua_api::workarounds::update_adventureguide_for_screen(
-            &mut self.lua.borrow_mut(),
-            screen_kind,
-        )
-        .expect("AdventureGuide availability workaround should follow screen mode");
         crate::lua_api::workarounds::update_player_location_for_screen(
             &mut self.lua.borrow_mut(),
             screen_kind,

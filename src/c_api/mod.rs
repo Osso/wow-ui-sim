@@ -121,7 +121,7 @@ pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
 pub mod mount_filters;
-#[cfg(collections_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_summon;
 pub(crate) mod mount_usability;
