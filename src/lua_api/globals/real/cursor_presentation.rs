@@ -16,14 +16,21 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const POINT: u8 = 1;
+const CAST: u8 = 2;
 pub(crate) const BUY: u8 = 3;
+const INTERACT: u8 = 5;
 const INSPECT: u8 = 7;
 pub(crate) const REPAIR: u8 = 17;
+const PING: u8 = 38;
+const UI_MOVE: u8 = 45;
+const UI_RESIZE: u8 = 46;
 /// The error members of the documented `Cursormode` (`CursorConstDocumentation.lua`) come one number later
 /// on PTR and Forever, which have `GamepadInteractCursor`.
 const ERROR_SHIFT: u8 = matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) as u8;
-const CAST_ERROR: u8 = 48 + ERROR_SHIFT;
-pub(crate) const UNABLE_BUY: u8 = 49 + ERROR_SHIFT;
+/// From a member to its error member.
+pub(super) const ERROR_OFFSET: u8 = 46 + ERROR_SHIFT;
+const CAST_ERROR: u8 = CAST + ERROR_OFFSET;
+pub(crate) const UNABLE_BUY: u8 = BUY + ERROR_OFFSET;
 /// The last member of `Cursormode`.
 const CUSTOM: u8 = 91 + ERROR_SHIFT;
 
@@ -93,7 +100,11 @@ pub(crate) fn display(state: &mut LuaState, selector: u8) -> LuaResult<()> {
     {
         let mut sim = borrow_state_mut(state)?;
         let cursor = &mut sim.cursor_storage;
-        if selector == CUSTOM || cursor.presentation_display == selector {
+        if selector == CUSTOM {
+            return Ok(());
+        }
+        cursor.presentation_custom = None;
+        if cursor.presentation_display == selector {
             return Ok(());
         }
         cursor.presentation_display = selector;
@@ -247,12 +258,23 @@ fn set_cursor(state: &mut LuaState) -> LuaResult<u32> {
         "BUY_ERROR_CURSOR" => Some(UNABLE_BUY),
         "INSPECT_CURSOR" => Some(INSPECT),
         "REPAIR_CURSOR" => Some(REPAIR),
+        // INFERRED: the members of `Cursormode` with these names.
+        "CAST_CURSOR" => Some(CAST),
+        "CAST_ERROR_CURSOR" => Some(CAST_ERROR),
+        "INTERACT_CURSOR" => Some(INTERACT),
+        "UI_MOVE_CURSOR" => Some(UI_MOVE),
+        "UI_RESIZE_CURSOR" => Some(UI_RESIZE),
+        "PING_CURSOR" if ACTIVE.shares_retail_12_api() => Some(PING),
+        "PING_ERROR_CURSOR" if ACTIVE.shares_retail_12_api() => Some(PING + ERROR_OFFSET),
         _ => None,
     };
     if let Some(selector) = selector {
         display(state, selector)?;
+    } else if name.contains(['/', '\\']) {
+        // UNKNOWN: whether a picture by path gives CURSOR_CHANGED, and the result for a path
+        // without a file.
+        borrow_state_mut(state)?.cursor_storage.presentation_custom = Some(name);
     }
-    // EMULATED: unknown custom-cursor asset behavior retains the existing true result.
     state.push(Val::Bool(true));
     Ok(1)
 }

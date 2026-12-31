@@ -153,7 +153,7 @@ fn by_index(rows: &[MacroInfo], number: f64) -> Option<&MacroInfo> {
 
 // INFERRED simulator representation adapter, not a claim about the native icon helper.
 // Existing host macros can store either a numeric ID as text or a texture path.
-fn resolved_macro_icon(icon: &str) -> Option<u32> {
+pub(crate) fn resolved_macro_icon(icon: &str) -> Option<u32> {
     icon.parse()
         .ok()
         .or_else(|| crate::limited_listfile::lookup_texture_path(icon))

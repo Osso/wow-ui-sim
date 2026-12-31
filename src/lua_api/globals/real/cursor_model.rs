@@ -52,6 +52,8 @@ pub struct CursorStorage {
     /// Base and displayed cursor selectors; these are separate from held content.
     pub presentation_base: u8,
     pub presentation_display: u8,
+    /// The path of `SetCursor`; it replaces the picture of the display selector.
+    pub(crate) presentation_custom: Option<String>,
     /// WM86's two native gates have unknown meaning; supplied independently.
     pub presentation_gate_a: bool,
     pub presentation_gate_b: bool,
@@ -74,6 +76,7 @@ impl Default for CursorStorage {
         Self {
             presentation_base: 1,
             presentation_display: 1,
+            presentation_custom: None,
             presentation_gate_a: false,
             presentation_gate_b: false,
             stored_item_id: 0,
