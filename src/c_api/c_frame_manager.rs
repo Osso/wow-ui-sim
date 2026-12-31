@@ -6,7 +6,12 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    super::register_namespace_function_from_r88y(
+    let publish = if crate::client_profile::registers_retail_12_1_models() {
+        super::register_namespace_function_from_r88y
+    } else {
+        super::register_unknown_namespace_function
+    };
+    publish(
         state,
         "C_FrameManager",
         "GetFrameVisibilityState",
