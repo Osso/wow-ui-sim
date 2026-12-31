@@ -43,6 +43,8 @@ fn glyph_globals_live_under_real_globals_boundary() {
     );
 }
 
+/// Mists has its own glyph model: `tests/mists_windows.rs`.
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn has_pending_glyph_cast_tracks_cursor_state() {
     let env = WowLuaEnv::new().expect("env");
