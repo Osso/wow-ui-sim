@@ -1426,7 +1426,6 @@ pub struct SimState {
     pub lfg_next_application_id: u64,
     pub lfg_advanced_filter: LfgAdvancedFilter,
     pub lfg_language_filter: std::collections::HashMap<String, bool>,
-    #[cfg(feature = "retail-12-1-5")]
     pub lfd_lock_requests: crate::lua_api::globals::real::lfd_lock_requests::LfdLockRequestState,
     pub(crate) lfd_deserter_expiration: Option<f64>,
     pub lfg_roles: LfgRoleSelection,

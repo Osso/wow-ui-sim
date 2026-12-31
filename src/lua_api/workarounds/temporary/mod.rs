@@ -112,7 +112,6 @@ pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod level_link_spell_lock_state;
-pub(crate) mod lfg_lock_list;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod loot_journal_defaults;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]

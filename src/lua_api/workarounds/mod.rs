@@ -99,10 +99,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         apply: patch_tooltip_nineslice_surface,
     },
     WorkaroundStep {
-        label: "patch_lfg_lock_list",
-        apply: patch_lfg_lock_list,
-    },
-    WorkaroundStep {
         label: "patch_settings_surface_defaults",
         apply: patch_settings_surface_defaults,
     },

@@ -1,4 +1,5 @@
 //! R88i.6 (Retail 12.1.5.70688): asynchronous LFD lock-info requests.
+//! The Classic clients use the same model (INFERRED: their stock QueueUpdater is the same).
 //!
 //! Two host-controlled throttle gates are a neutral seam: native windows and
 //! their reset policy are UNKNOWN. Both default to admitting, not a guessed

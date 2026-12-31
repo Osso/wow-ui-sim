@@ -48,10 +48,7 @@ impl SimState {
         self.seed_retail_scenario();
         // The stock Dungeon Finder fills LFGLockList only from LFG_LOCK_INFO_RECEIVED,
         // the reply to a request that needs a connection.
-        #[cfg(feature = "retail-12-1-5")]
-        {
-            self.lfd_lock_requests.connection_present = true;
-        }
+        self.lfd_lock_requests.connection_present = true;
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
         #[cfg(feature = "client-mists")]

@@ -1137,7 +1137,6 @@ macro_rules! build_empty_sim_state {
                 m.insert("enUS".to_string(), true);
                 m
             },
-            #[cfg(feature = "retail-12-1-5")]
             lfd_lock_requests: Default::default(),
             lfd_deserter_expiration: None,
             lfg_roles: LfgRoleSelection::default(),

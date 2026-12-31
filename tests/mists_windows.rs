@@ -757,3 +757,29 @@ fn an_offered_world_battlefield_is_joined_through_its_popup() {
         run(&env, &script);
     }
 }
+
+#[test]
+fn the_dungeon_finder_gets_its_locks_from_the_reply_to_its_request() {
+    let env = mists_env();
+    run(
+        &env,
+        r#"
+        LockReplies = 0
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('LFG_LOCK_INFO_RECEIVED')
+        listener:SetScript('OnEvent', function() LockReplies = LockReplies + 1 end)
+        PVEFrame_ShowFrame('GroupFinderFrame', LFDParentFrame)
+        assert(LFDQueueFrame:IsVisible())
+        assert(LockReplies == 0, 'a request has no reply in the same call')
+        "#,
+    );
+    run(
+        &env,
+        r#"
+        assert(LockReplies == 1, 'the player and the party request have one reply')
+        assert(type(LFGLockList) == 'table')
+        LFDQueueFrame_SetType('specific')
+        assert(LFDQueueFrameSpecific:IsVisible() and #LFDDungeonList > 0)
+        "#,
+    );
+}
