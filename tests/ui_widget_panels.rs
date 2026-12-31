@@ -3,6 +3,8 @@
 //! a record that `A_Admin.SetUIWidgetSet` supplies shows, and a second record replaces it.
 //! Wrath has no `Blizzard_UIWidgets`. `UnitPowerBar` has no case: its stock template is a Frame, and
 //! `DisplayBarValue` in `Blizzard_UIWidgetTemplateBase.lua` calls a StatusBar method on it.
+//! On Mists, Era and Anniversary `SpellDisplay` has none: `UpdateTypeIcon` there unregisters
+//! `WORLD_LOOT_OBJECT_INFO_UPDATED`, which these clients do not know, and that is an error (answer 405).
 
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -50,6 +52,7 @@ fn tug_icon() -> Value {
     json!({"sourceType": 0, "sourceID": 0, "sizeType": 0, "tooltip": "", "tooltipLoc": 0})
 }
 
+#[cfg(not(classic_client_api))]
 fn spell(n: u32) -> Value {
     json!({
         "spellID": 133, "shownState": 1, "enabledState": 1, "tooltip": "",
@@ -305,6 +308,7 @@ const CASES: &[Case] = &[
             (fields, format!("{}/Zone {n}", 20 * n))
         },
     ),
+    #[cfg(not(classic_client_api))]
     case(
         "SpellDisplay",
         "text_of(w.Spell.Text, w.Spell.StackCount)",
@@ -458,10 +462,11 @@ fn stock_top_center_panel_shows_two_supplied_records_of_every_working_widget_typ
         let types: i64 = env
             .eval("local n = 0 for _ in pairs(Enum.UIWidgetVisualizationType) do n = n + 1 end return n")
             .unwrap();
+        let without_case = if cfg!(classic_client_api) { 2 } else { 1 };
         assert_eq!(
-            CASES.len() as i64 + 1,
+            CASES.len() as i64 + without_case,
             types,
-            "one case per widget type but UnitPowerBar"
+            "one case per working widget type"
         );
         env.state().borrow_mut().lua_errors.clear();
         for n in [1, 2] {
