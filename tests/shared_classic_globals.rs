@@ -258,8 +258,8 @@ fn looted_money_is_a_chat_line() {
         "##,
     )
     .unwrap();
-    let lines: usize = env.eval("return #lines").unwrap();
-    let zero_lines = usize::from(!cfg!(feature = "client-wowforever"));
+    let lines: i32 = env.eval("return #lines").unwrap();
+    let zero_lines = i32::from(!cfg!(feature = "client-wowforever"));
     assert_eq!(lines, 2 + zero_lines, "Forever has no line for zero");
 }
 
