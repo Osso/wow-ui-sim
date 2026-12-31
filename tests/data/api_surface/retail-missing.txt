@@ -6,9 +6,6 @@ ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
-BNCheckBattleTagInviteToGuildMember # not-yet
-BNCheckBattleTagInviteToUnit # not-yet
-BNSendFriendInviteByID # not-yet
 BNTokenFindName # not-yet
 BattlefieldMgrEntryInviteResponse # not-yet
 BattlefieldMgrExitRequest # not-yet
@@ -21,7 +18,6 @@ C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
-C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
@@ -171,7 +167,6 @@ ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
 CollapseGuildTradeSkillHeader # not-yet
-ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 CreateNewRaidProfile # not-yet
 DeclineName # not-yet

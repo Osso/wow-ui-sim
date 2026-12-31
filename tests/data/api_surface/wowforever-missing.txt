@@ -7,9 +7,6 @@ ArchaeologyGetIconInfo # not-yet: wowless 71427 only
 ArchaeologyMapUpdateAll # not-yet: wowless 71427 only
 ArcheologyGetVisibleBlobID # not-yet: wowless 71427 only
 AutoChooseCurrentGraphicsSetting # not-yet: wowless 71427 only
-BNCheckBattleTagInviteToGuildMember # not-yet: wowless 71427 only
-BNCheckBattleTagInviteToUnit # not-yet: wowless 71427 only
-BNSendFriendInviteByID # not-yet: wowless 71427 only
 BNTokenFindName # not-yet: wowless 71427 only
 BattlefieldMgrEntryInviteResponse # not-yet: wowless 71427 only
 BattlefieldMgrExitRequest # not-yet: wowless 71427 only
@@ -26,7 +23,6 @@ C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
-C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
 C_BlizzCon2026.SetExperience # not-yet
@@ -179,7 +175,6 @@ ClearTutorials # not-yet: wowless 71427 only
 ClickWorldMapActionButton # not-yet: wowless 71427 only
 CloseGuildRoster # not-yet: wowless 71427 only
 CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
-ConfirmBNRequestInviteFriend # not-yet: wowless 71427 only
 ConfirmLootSlot # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
 DeclineName # not-yet

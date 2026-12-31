@@ -1,13 +1,12 @@
 //! INFERRED legacy Battle.net friend counts from supplied friend and game-account state.
 
+#[cfg(any(modern_retail_api, classic_client_api))]
+pub(crate) mod battle_tag_checks;
 #[cfg(classic_client_api)]
 mod classic;
-#[cfg(classic_client_api)]
-mod classic_requests;
 mod friend_of_friend;
 #[cfg(any(modern_retail_api, classic_client_api))]
 mod group_requests;
-#[cfg(any(feature = "client-wrath", classic_client_api))]
 mod requests;
 #[cfg(feature = "client-wrath")]
 mod wrath;
@@ -42,7 +41,10 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
     register_friend_requests(state)?;
     #[cfg(any(modern_retail_api, classic_client_api))]
-    group_requests::register(state)?;
+    {
+        group_requests::register(state)?;
+        battle_tag_checks::register(state)?;
+    }
     register_friend_list(state)
 }
 
@@ -56,6 +58,7 @@ fn register_friend_requests(state: &mut LuaState) -> LuaResult<()> {
         "BNSendFriendInvite",
         crate::c_api::c_battle_net::send_friend_request,
     )?;
+    requests::register_by_id(state)?;
     Ok(())
 }
 
@@ -83,8 +86,7 @@ fn register_classic(lua: &mut rilua::Lua) -> LuaResult<()> {
     super::bnet_friend_actions::register(lua)?;
     super::bnet_friend_index::register_all(lua)?;
     classic::register(lua.state_mut())?;
-    requests::register(lua.state_mut())?;
-    classic_requests::register(lua.state_mut())
+    requests::register(lua.state_mut())
 }
 
 #[cfg(feature = "client-wrath")]

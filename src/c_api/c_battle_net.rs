@@ -263,6 +263,13 @@ fn register_patch_12_1_friend_query_methods(
         "SendVerifiedBattleNetFriendInvite",
         c_bnet_send_verified_battle_net_friend_invite,
     )?;
+    // Retail UnitPopupSharedButtonMixins.lua:3755.
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "BNCheckBattleTagInviteToRecentAlly",
+        crate::lua_api::globals::real::battle_net_friends::battle_tag_checks::check_recent_ally,
+    )?;
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -483,8 +490,11 @@ pub(crate) fn send_friend_request(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "bnet-friend-social")]
 fn c_bnet_send_verified_battle_net_friend_invite(state: &mut LuaState) -> LuaResult<u32> {
+    // Deprecated_BattleNet.lua:26 calls it without a name, after a BattleTag check.
     let Some(raw_name) = Option::<String>::from_stack(state, 1)? else {
-        return Ok(0);
+        return crate::lua_api::globals::real::battle_net_friends::battle_tag_checks::send_verified(
+            state,
+        );
     };
     let battle_tag = raw_name.trim();
     if battle_tag.is_empty() {
