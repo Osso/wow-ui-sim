@@ -406,13 +406,21 @@ fn housing_access_follows_the_owned_expansion() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        local owned = GetAccountExpansionLevel()
-        assert(C_Housing.HasHousingExpansionAccess() == true)
-        A_Admin.SetAccountExpansionLevel(owned - 1)
-        assert(GetAccountExpansionLevel() == owned - 1)
+        local owned, player = GetAccountExpansionLevel(), GetExpansionLevel()
+        assert(C_Housing.HasHousingExpansionAccess() == (owned >= 11))
+        local update
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("UPDATE_EXPANSION_LEVEL")
+        listener:SetScript("OnEvent", function(_, _, ...) update = {...} end)
+        A_Admin.SetAccountExpansionLevel(10)
+        assert(GetAccountExpansionLevel() == 10)
         assert(C_Housing.HasHousingExpansionAccess() == false)
-        A_Admin.SetAccountExpansionLevel(nil)
+        assert(update[1] == player and update[2] == 10 and update[3] == player)
+        assert(update[4] == owned and update[5] == false)
+        A_Admin.SetAccountExpansionLevel(11)
         assert(C_Housing.HasHousingExpansionAccess() == true)
+        A_Admin.SetAccountExpansionLevel(nil)
+        assert(GetAccountExpansionLevel() == owned)
         "#,
     )
     .unwrap();

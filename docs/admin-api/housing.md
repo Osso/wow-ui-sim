@@ -16,7 +16,7 @@ This is supplied scenario state, not an ownership service or a claim about live 
 
 ## Expansion access
 
-`A_Admin.SetAccountExpansionLevel(level)` (Retail, PTR and Forever) supplies the expansion that the account owns; `nil` restores the default, the current expansion of the client. `GetAccountExpansionLevel`, `CanUpgradeToCurrentExpansion` and `C_Housing.HasHousingExpansionAccess` read it. INFERRED: housing access needs the current expansion of the client. The setter fires no event.
+`A_Admin.SetAccountExpansionLevel(level)` (Retail, PTR and Forever) supplies the expansion that the account owns; `nil` restores the default, the current expansion of the client. `GetAccountExpansionLevel`, `CanUpgradeToCurrentExpansion` and `C_Housing.HasHousingExpansionAccess` read it. VERIFIED (clean-room answer 566): housing access needs level 11 on each of these clients. The default account level is a simulator choice: 11 on Retail and PTR, which gives access, and 0 on Forever, which gives no access. The setter fires `UPDATE_EXPANSION_LEVEL`.
 
 ## Placed decor
 

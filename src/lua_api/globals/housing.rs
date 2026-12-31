@@ -58,15 +58,17 @@ pub fn get_visit_cooldown_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
+const HOUSING_EXPANSION_LEVEL: i32 = 11;
+
 /// `C_Housing.HasHousingExpansionAccess` — gates the Midnight housing
 /// dashboard. Blizzard_HousingDashboard/Blizzard_HousingDashboardHouseInfoContent
 /// shows the upgrade offer when this returns false.
-/// INFERRED: the account must own the current expansion of the client.
+/// The account must own Midnight, on Forever too (clean-room answer 566).
 #[cfg(modern_retail_api)]
 pub fn has_housing_expansion_access(state: &mut LuaState) -> LuaResult<u32> {
     let owned = super::real::client_info::account_expansion_level(state)?;
-    let current = crate::client_profile::ACTIVE.current_expansion_level();
-    state.push(Val::Bool(owned >= current));
+    state.push(Val::Bool(owned >= HOUSING_EXPANSION_LEVEL));
     Ok(1)
 }
 

@@ -23,7 +23,8 @@ Functions of `C_Housing` and the house editor namespaces on Retail, PTR and Fore
 - [ ] VERIFIED: `ZoomLayoutCamera` moves by 5 between 30 and 120 and gives false without a change. UNKNOWN: the first distance.
 - [ ] VERIFIED: `ApplyDyeToSelectedDecor` needs the customize mode and a selected decor. INFERRED: `HOUSING_DECOR_CUSTOMIZATION_CHANGED` follows, and a slot without a color shows as 0.
 - [ ] INFERRED (Retail, PTR and Forever): `CommitDyesForSelectedDecor` puts the unsaved dyes on the decor, clears them and fires `HOUSING_DECOR_CUSTOMIZATION_CHANGED`. It returns false when no slot gets a different color.
-- [ ] INFERRED (Retail, PTR and Forever): `GetSelectedDecorInfo` and `IsDecorSelected` of the basic, expert and customize modes read one selection, in each editor mode. `IsHouseExteriorSelected` of the basic and expert modes reads one value.
+- [ ] VERIFIED (clean-room answer 566): `HasHousingExpansionAccess` is true from account expansion level 11. Simulator seed: the account owns the highest expansion of its client, thus Forever starts at level 0 without access; `A_Admin.SetAccountExpansionLevel(11)` gives it.
+- [ ] VERIFIED (clean-room answer 569; Retail, PTR and Forever): `GetSelectedDecorInfo` and `IsDecorSelected` of the basic, expert and customize modes read one selection, in each editor mode. `IsHouseExteriorSelected` of the basic and expert modes reads one value.
 - [ ] VERIFIED (API documentation): `ClearDyesForSelectedDecor` clears only unsaved dyes. `RemoveSelectedDecor` returns the decor to the house chest; the save functions keep the movement.
 
 ## Host
