@@ -100,7 +100,7 @@ fn aura_instance_ids_public_and_secure_queries_follow_admin_aura_lifecycle() {
     crate::common::install_private_aura_api_alias(&env);
     env.state().borrow_mut().player.buffs.clear();
     let expected_ordinary_query = if wow_ui_sim::client_profile::is_active_retail_12_1_5() {
-        "assert(C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs == nil)"
+        "assert(C_UnitAurasPrivate == nil)"
     } else {
         "assert(type(C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs) == 'function')"
     };
