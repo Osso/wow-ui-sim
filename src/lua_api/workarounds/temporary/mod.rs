@@ -34,8 +34,6 @@ pub(crate) mod character_select_selected_name;
 pub(crate) mod character_services_defaults;
 pub(crate) mod chat_voice_button_surface;
 #[cfg(not(modern_retail_api))]
-pub(crate) mod configuration_warnings_defaults;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod container_frame_token_tracker;
 pub(crate) mod cpp_mixin_stubs;
 pub(crate) mod damage_meter_scrollbox;

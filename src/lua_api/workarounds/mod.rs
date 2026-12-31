@@ -213,16 +213,8 @@ fn apply_core_foundation_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result
 }
 
 fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(modern_retail_api))]
-    apply_core_foundation_tracking_defaults(lua)?;
     temporary::debug_environment_defaults::apply_bootstrap(lua)?;
     temporary::shared_character_services_defaults::apply_bootstrap(lua)?;
-    Ok(())
-}
-
-#[cfg(not(modern_retail_api))]
-fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::configuration_warnings_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 

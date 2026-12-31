@@ -64,10 +64,10 @@ pub struct SimState {
     pub(crate) behavioral_messaging_receipts:
         Vec<crate::c_api::c_behavioral_messaging::BehavioralMessagingReceipt>,
     /// INFERRED host-supplied warning records; native behavior is pending R88du.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) configuration_warnings:
         Vec<crate::lua_api::globals::real::configuration_warnings::ConfigurationWarning>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) system_requirements_checked: bool,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) active_event_continent_name: Option<String>,

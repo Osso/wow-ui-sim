@@ -111,6 +111,19 @@ mod classic {
          C_StoreGlue.ClearVASProductReady();
          assert(not C_StoreGlue.GetVASProductReady())"
     );
+    // CharacterSelect.lua:591 and 601, GlueParent.lua:767 of these clients.
+    contract!(
+        a_configuration_warning_is_listed_until_it_is_seen,
+        "local api = C_ConfigurationWarnings;
+         assert(#api.GetConfigurationWarnings(true) == 0 and not HasCheckedSystemRequirements());
+         A_Admin.SetConfigurationWarnings({{warning = 3, text = 'Blocked'}, {warning = 4, text = 'Old'}});
+         api.SetConfigurationWarningSeen(3);
+         assert(api.GetConfigurationWarningSeen(3) and not api.GetConfigurationWarningSeen(4));
+         assert(#api.GetConfigurationWarnings(false) == 1 and #api.GetConfigurationWarnings(true) == 2);
+         assert(api.GetConfigurationWarningString(4) == 'Old');
+         SetCheckedSystemRequirements(true);
+         assert(HasCheckedSystemRequirements())"
+    );
     contract!(
         a_notification_receipt_is_recorded,
         "assert(select('#', C_BehavioralMessaging.SendNotificationReceipt(7, 1.5, 2.5)) == 0);

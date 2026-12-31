@@ -259,7 +259,6 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
 fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::console_presentation::register_admin(builder)?;
     let builder = crate::c_api::event_toasts::register_admin(builder)?;
-    let builder = super::real::configuration_warnings::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
     let builder = super::real::camera_fov_defaults::register_admin(builder)?;
     let builder = super::real::unit_observations::register_admin(builder)?;
@@ -271,6 +270,7 @@ fn register_admin_social(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
     let builder = crate::c_api::guild_trade_skills::register_admin(builder)?;
+    let builder = super::real::configuration_warnings::register_admin(builder)?;
     let builder = crate::c_api::c_behavioral_messaging::register_admin(builder)?;
     let builder = crate::c_api::chat_decoration::register_admin(builder)?;
     crate::c_api::c_chat_info::register_cautionary_admin(builder)

@@ -128,9 +128,9 @@ macro_rules! build_empty_sim_state {
             store_glue: Default::default(),
             #[cfg(not(feature = "client-wrath"))]
             behavioral_messaging_receipts: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             configuration_warnings: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             system_requirements_checked: false,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             active_event_continent_name: None,

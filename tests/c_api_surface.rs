@@ -571,21 +571,6 @@ fn glue_login_static_defaults_are_permanent_shims() {
 }
 
 #[test]
-fn configuration_warnings_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-
-    assert!(
-        !temporary_shims.contains("c_configuration_warnings"),
-        "unmodeled C_ConfigurationWarnings defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_configuration_warnings"),
-        "C_ConfigurationWarnings should not be wired through c_api registration"
-    );
-}
-
-#[test]
 fn item_targeting_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
     let item_spell = include_str!("../src/c_api/item_spell/mod.rs");
