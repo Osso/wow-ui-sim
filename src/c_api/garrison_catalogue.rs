@@ -6,7 +6,7 @@ use sim_data::garrison_follower_xp::FOLLOWER_LEVEL_XP;
 use sim_data::{garrison_buildings, garrison_followers, garrison_missions, garrison_shipments};
 
 /// ID, name, cooldown, duration, school mask, icon, preview mask, tutorial flag, thorns.
-type AutoSpell = (u32, &str, u32, u32, u32, u32, u32, u32, bool);
+type AutoSpell = (u32, &'static str, u32, u32, u32, u32, u32, u32, bool);
 
 pub(super) fn shipments() -> Option<&'static garrison_shipments::Catalogue> {
     ACTIVE

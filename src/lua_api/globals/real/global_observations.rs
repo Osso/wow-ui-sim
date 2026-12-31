@@ -53,7 +53,7 @@ pub(crate) struct GlobalObservations {
         feature = "client-wowforever"
     ))]
     character_newly_boosted: bool,
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     pub(crate) party_lfg_backfill_allowed: bool,
     cpu_bound: Option<bool>,
     pvp_gear_stat_rules: bool,
@@ -185,7 +185,7 @@ const QUERIES: &[(&str, RustFn)] = &[
     ))]
     ("IsCharacterNewlyBoosted", character_newly_boosted),
     // Undeclared: Retail/PTR Blizzard_GroupFinder/Shared/LFGFrame.lua:179/178.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(modern_retail_api)]
     ("CanPartyLFGBackfill", party_lfg_backfill_allowed),
     // Retail and Forever ClientDocumentation.lua:53.
     ("IsCpuBound", cpu_bound),
@@ -546,7 +546,7 @@ fn character_newly_boosted(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(modern_retail_api)]
 fn party_lfg_backfill_allowed(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = borrow_state(state)?
         .global_observations
