@@ -12,9 +12,10 @@
 //! - `C_EventUtils.*` — backed by the generated WoW event registry
 
 use super::ensure_namespace;
+use crate::c_api::helpers::lua_text_bytes;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-use crate::lua_bridge::FromStack;
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -336,8 +337,12 @@ fn c_vignette_info_get_vignette_info(_state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_event_utils_is_event_valid(state: &mut LuaState) -> LuaResult<u32> {
-    let event_name = String::from_stack(state, 1).unwrap_or_default();
-    state.push(Val::Bool(crate::event::is_frame_event(&event_name)));
+    let Some(name) = lua_text_bytes(state, stack_val(state, 1)) else {
+        let usage = "Usage: local valid = C_EventUtils.IsEventValid(eventName)";
+        return Err(usage_error(state, 1, usage));
+    };
+    let name = String::from_utf8_lossy(&name);
+    state.push(Val::Bool(crate::event::is_frame_event(&name)));
     Ok(1)
 }
 
@@ -364,7 +369,7 @@ fn c_soulbinds_get_active_soulbind_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_soulbinds_get_soulbind_data(state: &mut LuaState) -> LuaResult<u32> {
-    let soulbind_id = match crate::lua_bridge::stack_val(state, 1) {
+    let soulbind_id = match stack_val(state, 1) {
         Val::Num(value) if value.is_finite() => value as i32,
         _ => 0,
     };
