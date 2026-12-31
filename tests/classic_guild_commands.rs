@@ -350,6 +350,8 @@ fn open_guild_list(env: &WowLuaEnv) {
             {"name":"Birch","guid":"Player-1-000000B1","rankIndex":3,"online":false,"offlineHours":50},
             {"name":"Aspen","guid":"Player-1-000000A1","rankIndex":2,"online":false,"offlineHours":3}
         ] ]], UnitName('player'), UnitGUID('player')))
+        -- Mists shows the guild tab only with this option.
+        SetCVar('useClassicGuildUI', '1')
         FriendsFrame.selectedTab = FRIEND_TAB_GUILD or 3
         ShowUIPanel(FriendsFrame)
         FriendsFrame_Update()
@@ -388,9 +390,9 @@ fn the_column_headers_of_the_guild_list_sort_the_members() {
     env.exec(
         r#"
         local hours = GuildFrameGuildStatusButton2Online:GetText()
-        assert(hours == format(GetText('LASTONLINE_HOURS', nil, 3), 3), hours)
+        assert(hours == '3 hours', hours)
         local days = GuildFrameGuildStatusButton3Online:GetText()
-        assert(days == format(GetText('LASTONLINE_DAYS', nil, 2), 2), days)
+        assert(days == '2 days', days)
         assert(select('#', GetGuildRosterLastOnline(1)) == 0, 'the player is online')
         "#,
     )

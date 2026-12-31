@@ -281,15 +281,15 @@ fn a_timed_quest_shows_its_countdown() {
         assert(GetQuestLogTimeLeft() == 60)
         SelectQuestLogEntry(2)
         assert(GetQuestLogTimeLeft() == nil)
-        if QuestTimer1 then
+        if WatchFrame then -- Mists has the timer window too, but shows the timers here.
+            WatchFrame_Update()
+            assert(WATCHFRAME_NUM_TIMERS == 1 and tracked(' - 1 Min'))
+        else
             QuestTimerFrame:Update()
             assert(QuestTimer1:IsVisible() and QuestTimer1Text:GetText() == SecondsToTime(60))
             assert(not QuestTimer2:IsShown())
             QuestTimer1:Click()
             assert(QuestLogFrame:IsShown() and GetQuestLogSelection() == 3)
-        else
-            WatchFrame_Update()
-            assert(WATCHFRAME_NUM_TIMERS == 1 and tracked(' - ' .. SecondsToTime(60)))
         end
         A_Admin.SetQuestTimer(80001, nil)
         assert(select('#', GetQuestTimers()) == 0)
