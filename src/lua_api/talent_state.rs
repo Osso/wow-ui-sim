@@ -176,7 +176,7 @@ pub struct TalentState {
     /// Spec currently loaded into the talent viewer surface.
     pub view_spec_id: Option<u32>,
     /// Ranks and selections of the talent viewer, from `C_ClassTalents.ViewLoadout`.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) view_loadout: TalentLoadoutState,
     /// Per-node purchased ranks: node_id → ranks_purchased (default 0).
     pub node_ranks: HashMap<u32, u32>,
@@ -253,7 +253,7 @@ impl TalentState {
             spec_selection_enabled: !cfg!(feature = "client-wowforever"),
             active_spec_id,
             view_spec_id: None,
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             view_loadout: TalentLoadoutState::default(),
             node_ranks: HashMap::new(),
             node_selections: HashMap::new(),
@@ -500,7 +500,7 @@ impl TalentState {
 
     pub fn initialize_view_loadout(&mut self, spec_id: u32) {
         self.view_spec_id = Some(spec_id);
-        #[cfg(feature = "retail-12-1-5")]
+        #[cfg(modern_retail_api)]
         {
             self.view_loadout = TalentLoadoutState::default();
         }

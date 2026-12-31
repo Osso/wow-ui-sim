@@ -77,7 +77,7 @@ pub(crate) struct Observations {
     interaction_catalog: interaction_catalog::InteractionCatalog,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     inspect_guilds: std::collections::BTreeMap<String, inspect_guild::InspectGuild>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) inspect_talent_loadout: crate::lua_api::talent_state::TalentLoadoutState,
     layout_catalog: layout_catalog::LayoutCatalog,
     quest_observation: quest_observation::QuestObservation,
