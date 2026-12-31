@@ -37,7 +37,7 @@ client_data!("ptr");
 client_data!("retail");
 #[cfg(feature = "client-wowforever")]
 client_data!("wowforever");
-/// INFERRED: Wrath places no spell. Its stock UI has no intro animation and no event for one.
+// INFERRED: Wrath places no spell. Its stock UI has no intro animation and no event for one.
 #[cfg(feature = "client-wrath")]
 client_data!();
 
