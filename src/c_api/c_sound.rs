@@ -12,10 +12,11 @@ pub use options::PlaySoundRequest;
 use super::helpers::ensure_namespace;
 use crate::c_api::item_location::read_numeric_item_slot;
 use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
-use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Sound")?;
@@ -34,6 +35,16 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     options::register(state)?;
     Ok(())
+}
+
+/// The number of sound entries of a kit. The simulator knows one file for each of its kits; every
+/// other kit counts as unknown and has 0 entries.
+pub(crate) fn get_sound_entry_count(state: &mut LuaState) -> LuaResult<u32> {
+    let kit = usage_integer(state, "Usage: GetSoundEntryCount(soundKitID)")?;
+    let known =
+        u32::try_from(kit).is_ok_and(|kit| crate::sound::SUPPORTED_SOUND_KITS.contains(&kit));
+    state.push(Val::Num(f64::from(u8::from(known))));
+    Ok(1)
 }
 
 pub(crate) fn play_sound(state: &mut LuaState) -> LuaResult<u32> {

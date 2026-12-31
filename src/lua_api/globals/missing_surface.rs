@@ -120,6 +120,10 @@ fn register_audio_and_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "PlaySound", super::real::legacy_sound::play_sound)?;
     #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "PlaySound", c_api::c_sound::play_sound)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        let count = c_api::c_sound::get_sound_entry_count;
+        LuaApiMut::register_function(lua, "GetSoundEntryCount", count)?;
+    }
     LuaApiMut::register_function(lua, "PlaySoundFile", play_sound_file)?;
     LuaApiMut::register_function(lua, "StopSound", stop_sound)?;
     LuaApiMut::register_function(lua, "LaunchURL", launch_url)?;

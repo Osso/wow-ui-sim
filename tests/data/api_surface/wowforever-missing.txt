@@ -250,7 +250,6 @@ GetRewardNumSkillUps # not-yet: wowless 71427 only
 GetRewardSkillLineID # not-yet: wowless 71427 only
 GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
-GetSoundEntryCount # not-yet: wowless 71427 only
 GetSpecializationSpells # not-yet: wowless 71427 only
 GetSpellsForCharacterUpgradeTier # not-yet: wowless 71427 only
 GetTabardInfo # not-yet: wowless 71427 only

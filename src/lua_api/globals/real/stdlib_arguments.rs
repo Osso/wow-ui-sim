@@ -30,6 +30,13 @@ pub(super) fn detailed_usage_error(
     usage_error(state, index, &format!("{detail} - {usage}"))
 }
 
+/// The first argument as a truncated number. The error of another type is `usage` alone.
+pub(crate) fn usage_integer(state: &LuaState, usage: &str) -> LuaResult<i32> {
+    let number =
+        coerce_number(state, stack_val(state, 1)).ok_or_else(|| rilua::runtime_error(usage))?;
+    crate::c_api::number_argument::truncated_integer(number)
+}
+
 pub(crate) fn coerce_number(state: &LuaState, value: Val) -> Option<f64> {
     match value {
         Val::Num(number) => Some(number),

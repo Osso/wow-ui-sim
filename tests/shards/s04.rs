@@ -947,6 +947,9 @@ mod settings_retire_workarounds_94;
 #[path = "../shapeshift_forms.rs"]
 mod shapeshift_forms;
 
+#[path = "../small_client_globals.rs"]
+mod small_client_globals;
+
 #[path = "../social_settings.rs"]
 mod social_settings;
 
