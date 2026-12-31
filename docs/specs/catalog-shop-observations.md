@@ -11,6 +11,7 @@ INFERRED: Retail and Forever Catalog Shop read APIs project a supplied storefron
 - [ ] INFERRED: `GetSpellVisualInfoForMount` returns the supplied optional `animID` and `spellVisualKitID` fields. `GetRefundableDecors` returns fresh rows for the optional product filter and their minimum remaining seconds (zero for no rows).
 - [ ] VERIFIED (clean-room 508-B): `BulkRefundDecors({})` sends `BULK_REFUND_RESULT_RECEIVED(ResultInvalidRequest)` in the call. INFERRED: a list of refundable decors removes their rows and gives `ResultOk` after the call; a list with another decor changes nothing and gives `ResultInvalidRequest`.
 - [ ] INFERRED: `RefreshRefundableDecors()` sends `CATALOG_SHOP_REFUNDABLE_DECORS_UPDATED` (VERIFIED: without arguments) after the call.
+- [ ] VERIFIED (clean-room answer 568): `OpenCatalogShopInteractionFromHouse()` and `OpenCatalogShopInteractionFromShop()` return a new lowercase identifier (8-4-4-4-12 hexadecimal digits) at each call and send `SHOW_NEW_PRODUCT_NOTIFICATION` before that. They examine neither the shop, the player nor a house. INFERRED: `CATALOG_SHOP_DATA_REFRESH` and `CATALOG_SHOP_FETCH_SUCCESS` with that identifier follow after the call.
 - [ ] VERIFIED (508-B): `StartHousingVCPurchaseConfirmation(productID)` records the product for `C_SecureTransfer.GetHousingVCPurchaseProductID()` and sends `SECURE_TRANSFER_HOUSING_CURRENCY_PURCHASE_CONFIRMATION` in the call.
 
 ## Signature evidence

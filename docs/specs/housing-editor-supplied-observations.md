@@ -1,6 +1,6 @@
 # House editor supplied observations
 
-INFERRED: the Retail offline editor accepts independent presentation observations for preview restrictions, dye removal counts, and basic-mode exterior selection. No server-side placement or dye transaction is implied. Additional supplied observations cover preview dye slot rows, recent dye IDs, and door attachments.
+INFERRED: the Retail, PTR and Forever offline editor accepts independent presentation observations for preview restrictions, dye removal counts, and basic-mode exterior selection. No server-side placement or dye transaction is implied. Additional supplied observations cover preview dye slot rows, recent dye IDs, and door attachments.
 
 ## What it must do
 
@@ -9,12 +9,13 @@ INFERRED: the Retail offline editor accepts independent presentation observation
 - [x] `A_Admin.SetHousingBasicExteriorSelected(selected)` supplies whether the house exterior is being moved. `C_HousingBasicMode.IsHouseExteriorSelected()` projects it. The original basic-mode escape handler consumes escape when the exterior is selected even without a decor selection.
 
 - [x] INFERRED: `A_Admin.SetHousingPreviewDyes(json)` replaces an ordered array of `{dyeSlotID, dyeColorID}` rows. `C_HousingCustomizeMode.GetPreviewDyesOnSelectedDecor()` returns fresh rows; an empty array clears the observations. The original pane projects the dye item IDs.
+- [ ] VERIFIED (clean-room answer 574): `GetRecentlyUsedDyes`, `GetRecentlyUsedThemeSets` and `GetRecentlyUsedWallpapers` read three lists of at most four IDs, the newest at the end. A repeated ID moves to the end. A dye commit and the theme and wallpaper functions, for one component or the room, write them. INFERRED: with the request, not with its reply. UNKNOWN: whether a list survives a logout.
 - [x] INFERRED: `A_Admin.SetHousingRecentDyes(json)` replaces the ordered recent dye ID array. `C_HousingCustomizeMode.GetRecentlyUsedDyes()` returns that array afresh; the original popout shows the supplied recent swatches.
 - [x] INFERRED: `A_Admin.SetHousingDoorHasAttachedDecor(bool)` supplies the attachment observation. `C_HouseExterior.IsAnyDecorAttachedToDoor()` returns the observation in ExteriorCustomization mode on an owned plot, otherwise false (VERIFIED documentation gate). The original door option prompts for decor handling if attached, otherwise proceeds.
 
 VERIFIED additional declarations: Retail `HousingCustomizeModeUIDocumentation.lua:144–161,463–470` and `HouseExteriorUIDocumentation.lua:111–118`. `Blizzard_HouseEditor.toc:13–14,33–34` selects the dye and exterior option templates. UNKNOWN: native preview and history population, lifetime, and door attachment acquisition.
 
-VERIFIED declarations: Retail `HousingDecorUIDocumentation.lua:311–323`, `HousingCustomizeModeUIDocumentation.lua:124–131`, `HousingBasicModeUIDocumentation.lua:98–105`. The original `Blizzard_HouseEditor.toc:3–5,10–14,40–41` selects the basic mode, dye pane and mode button sources. The addon is standard-only; these scenarios do not establish original consumer reachability on Forever. Non-Retail compatibility remains unchanged.
+VERIFIED declarations: Retail `HousingDecorUIDocumentation.lua:311–323`, `HousingCustomizeModeUIDocumentation.lua:124–131`, `HousingBasicModeUIDocumentation.lua:98–105`. The original `Blizzard_HouseEditor.toc:3–5,10–14,40–41` selects the basic mode, dye pane and mode button sources. The addon is standard-only; these scenarios do not establish original consumer reachability on Forever. Forever uses the same model; the classic clients keep their earlier answers.
 
 ## Decoration budget and hover observations
 
@@ -22,7 +23,7 @@ VERIFIED declarations: Retail `HousingDecorUIDocumentation.lua:311–323`, `Hous
 - [x] INFERRED: `A_Admin.SetHousingExteriorHovered(bool)` supplies the house exterior hover observation, returned by `C_HousingDecor.IsHouseExteriorHovered()`. The original customize mode's base-show handler displays the house tooltip when hovered and no decor is hovered. The offline default is not hovered.
 - [x] INFERRED: `A_Admin.SetHousingFixtureHovered(bool)` supplies the independent fixture hover observation returned by `C_HouseExterior.HasHoveredFixture()`. The original exterior mode's show handler displays its occupied hookpoint tooltip when hovered. The offline default is not hovered.
 
-VERIFIED declarations: Retail `HousingDecorUIDocumentation.lua:193–200,242–261,291–298`; `HouseExteriorUIDocumentation.lua:77–83`. The standard-only `Blizzard_HouseEditor.toc:3–8,19–20,37–38` selects `Blizzard_HouseEditorTemplates.lua:3–10,321–330`, `Blizzard_HouseEditorCustomizeMode.lua:280–285` and `Blizzard_HouseEditorExteriorCustomizationMode.lua:88–105,247–259`, and their XML. UNKNOWN: native observation invalidation and context precedence (R88h185). Non-Retail compatibility remains unchanged.
+VERIFIED declarations: Retail `HousingDecorUIDocumentation.lua:193–200,242–261,291–298`; `HouseExteriorUIDocumentation.lua:77–83`. The standard-only `Blizzard_HouseEditor.toc:3–8,19–20,37–38` selects `Blizzard_HouseEditorTemplates.lua:3–10,321–330`, `Blizzard_HouseEditorCustomizeMode.lua:280–285` and `Blizzard_HouseEditorExteriorCustomizationMode.lua:88–105,247–259`, and their XML. UNKNOWN: native observation invalidation and context precedence (R88h185). Forever uses the same model; the classic clients keep their earlier answers.
 
 ## Implementation inventory
 

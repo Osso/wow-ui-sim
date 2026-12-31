@@ -6,7 +6,7 @@ Retail 12.0.5 audit row 641 adds required numeric array `nonDecorProducts` to `H
 
 - [ ] Register both getters and `HousingMarketActionViewBundle` on every client profile; replace their unconditional Lua publishers without a fallback.
 - [ ] Hold bundle content and viewed state in one typed per-environment record map. Featured IDs select those same records, never independent bundle copies.
-- [ ] Preserve the existing seed: featured bundle 5001, price 500, absent original price, decor IDs 1001/1002 with quantity 1, empty non-decor products, preview enabled, initially not viewed.
+- [ ] Retail, PTR and Forever start without bundles; `A_Admin.SetHousingMarketProducts` supplies them. The classic clients keep the seed: featured bundle 5001, price 500, absent original price, decor IDs 1001/1002 with quantity 1, empty non-decor products, preview enabled, initially not viewed.
 - [ ] Serialize declared numeric `productID`, `price`, optional numeric `originalPrice`, required numeric `nonDecorProducts` array, required `decorEntries` array, and boolean `canPreview` for both getters. Preserve array order, fractional numeric values and explicit zero quantities. Each decor row contains only numeric `decorID` and `quantity`.
 - [ ] Retain `entryIDs` and `wasViewed` as named simulator compatibility extensions, not native declaration fields. Derive `entryIDs` from ordered decor IDs rather than storing duplicate contents.
 - [ ] Viewing an existing bundle returns true and marks that record viewed; both subsequent getters reflect it. Repeated views return true; missing IDs return false and create no records. This boolean return preserves existing simulator behavior despite the cached action declaration listing no returns.
@@ -16,13 +16,13 @@ Retail 12.0.5 audit row 641 adds required numeric array `nonDecorProducts` to `H
 
 ## How it works
 
-[Lua API architecture](../lua-api.md) describes registration and stack dispatch. [Catalog shop products](../../src/c_api/c_catalog_shop_products.rs) supplies the typed input/explicit serializer and stack-rooting precedent; this slice deliberately retains the pre-existing bundle seed instead of copying that subsystem's empty defaults. `HousingBundles.records` owns data and viewed state; `featured_ids` owns only selection/order.
+[Lua API architecture](../lua-api.md) describes registration and stack dispatch. [Catalog shop products](../../src/c_api/c_catalog_shop_products.rs) supplies the typed input/explicit serializer and stack-rooting precedent; `HousingBundles.records` owns data and viewed state; `featured_ids` owns only selection/order.
 
 ## Tests asserting this spec
 
 `tests/housing_bundle_structures.rs` is auto-included in the single `integration` binary. All-profile cases cover seeded view behavior, featured reflection, missing/repeated action results, host updates/removal, fresh nested snapshots through GC, optional/empty output, environment isolation, preview eligibility, and invalid inputs without mutation. Only the exact 12.0.5 declaration-shape case is feature-gated.
 
-Existing `tests/housing_catalog.rs::housing_catalog_storefront_and_market_methods_use_seeded_state` keeps its bundle cases: seed 5001 still starts with two entry IDs, preview true, viewed false; the view action returns true and subsequent lookup reports viewed true. Its cart cases prove that the four cart actions change nothing ([protected calls](protected-globals.md)).
+Existing `tests/housing_catalog.rs::housing_catalog_storefront_and_market_methods_use_seeded_state` runs on the classic clients: seed 5001 still starts with two entry IDs, preview true, viewed false; the view action returns true and subsequent lookup reports viewed true. Its cart cases prove that the four cart actions change nothing ([protected calls](protected-globals.md)).
 
 ## Proof and gaps
 

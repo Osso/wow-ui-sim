@@ -16,9 +16,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         "install()"
     };
     let legacy = !ACTIVE.shares_retail_12_api();
-    let retail = cfg!(feature = "retail-12-1-5");
     let source = format!(
-        "local install = (function(legacy, retail)\n{HOUSING_CATALOG_STATE_LUA}\nend)({legacy}, {retail})\n{install_legacy}"
+        "local install = (function(legacy)\n{HOUSING_CATALOG_STATE_LUA}\nend)({legacy})\n{install_legacy}"
     );
     lua.exec(&source)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -75,12 +74,8 @@ mod tests {
                 if type(productIDs) ~= "table" or #productIDs == 0 then
                     return "bad_catalog_products"
                 end
-                local decorInfo = C_HousingDecor.GetSelectedDecorInfo()
-                if type(decorInfo) ~= "table" or decorInfo.decorID == nil then
-                    return "bad_decor"
-                end
                 local featured = C_HousingCatalog.GetFeaturedSmallProducts()
-                if type(featured) ~= "table" or #featured == 0 then
+                if type(featured) ~= "table" then
                     return "bad_featured"
                 end
                 local searcher = C_HousingCatalog.CreateCatalogSearcher()

@@ -1,8 +1,16 @@
 use wow_ui_sim::c_api::c_housing_bundles::{HousingBundleDecorEntryInfo, HousingBundleInfo};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn housing_bundle_fixture() -> WowLuaEnv {
+/// The classic clients start with bundle 5001; the modern clients need the shop service.
+fn env_with_bundle() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    #[cfg(modern_retail_api)]
+    crate::common::housing_market::supply_chair_and_lamp(&env);
+    env
+}
+
+fn housing_bundle_fixture() -> WowLuaEnv {
+    let env = env_with_bundle();
     env.state().borrow_mut().housing_bundles.records.insert(
         801,
         HousingBundleInfo {
@@ -28,8 +36,8 @@ fn housing_bundle_fixture() -> WowLuaEnv {
 }
 
 #[test]
-fn housing_bundle_seed_and_market_action_share_state_on_every_profile() {
-    let env = WowLuaEnv::new().unwrap();
+fn housing_bundle_and_market_action_share_state_on_every_profile() {
+    let env = env_with_bundle();
     env.exec(
         r#"
         local saved = C_HousingCatalog.GetBundleInfo(5001)
@@ -53,7 +61,7 @@ fn housing_bundle_seed_and_market_action_share_state_on_every_profile() {
     "#,
     )
     .unwrap();
-    let other = WowLuaEnv::new().unwrap();
+    let other = env_with_bundle();
     other
         .exec("assert(C_HousingCatalog.GetBundleInfo(5001).wasViewed == false)")
         .unwrap();

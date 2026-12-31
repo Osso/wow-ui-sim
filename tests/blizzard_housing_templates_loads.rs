@@ -436,7 +436,6 @@ fn blizzard_housing_templates_top_banner_mixin_exposes_lifecycle_and_play_method
 }
 }
 
-
 prefork_full_ui_case! {
 fn original_catalog_cart_respects_supplied_limit(env: &WowLuaEnv) {
     for addon in ["Blizzard_GenericShoppingCart", "Blizzard_HousingMarketCart"] {
@@ -452,6 +451,27 @@ fn original_catalog_cart_respects_supplied_limit(env: &WowLuaEnv) {
             assert(manager:GetNumItemsInCart() == limit, 'cart did not honor supplied capacity')
             if limit == 2 then assert(manager.cartList[2].id == 1002) end
         end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_cart_lists_a_decor_that_the_player_tries(env: &WowLuaEnv) {
+    for addon in ["Blizzard_GenericShoppingCart", "Blizzard_HousingMarketCart"] {
+        let toc = blizzard_ui_dir().join(addon).join(format!("{addon}.toc"));
+        wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    }
+    crate::common::housing_market::supply_catalog_lamp(env);
+    env.exec(r#"
+        local manager = CreateFromMixins(HousingMarketCartDataManagerMixin)
+        manager:Init("PreviewCartTest")
+        C_HousingBasicMode.StartPlacingPreviewDecor(1002)
+        assert(manager:GetNumItemsInCart() == 1)
+        local item = manager.cartList[1]
+        assert(item.name == "Sunspire Lamp" and item.price == 150 and item.salePrice == 125)
+        assert(item.decorGUID)
+        C_HousingBasicMode.CancelActiveEditing()
+        assert(item.decorGUID == nil, "the piece left the world")
     "#).unwrap();
 }
 }

@@ -4,12 +4,14 @@
 //! angles, the held directions and the layout requests from [`EditingInput`].
 
 use super::editor::{MODE_BASIC, MODE_EXPERT, MODE_LAYOUT};
+use super::exterior::EXTERIOR_CUSTOMIZATION_MODE;
 use super::placed_decor::remove_selected;
-use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::helpers::{bad_argument, ensure_namespace};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::HousingState;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 use std::collections::BTreeMap;
@@ -48,6 +50,7 @@ pub enum LayoutRequest {
         room_guid: Option<String>,
         left: bool,
     },
+    RemoveRoom(String),
 }
 
 #[derive(Clone, Debug)]
@@ -66,6 +69,8 @@ pub struct EditingInput {
     pub camera_directions: u32,
     /// UNKNOWN: the first distance; the simulator starts at the farthest one.
     pub camera_distance: f64,
+    /// The player drags the view of the layout, not a room.
+    pub view_dragged: bool,
     pub layout_requests: Vec<LayoutRequest>,
 }
 
@@ -80,6 +85,7 @@ impl Default for EditingInput {
             held_increments: 0,
             camera_directions: 0,
             camera_distance: FARTHEST_ZOOM,
+            view_dragged: false,
             layout_requests: Vec::new(),
         }
     }
@@ -168,6 +174,16 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             "RemoveSelectedDecor",
             remove_selected,
         ),
+        (
+            "C_HousingExpertMode",
+            "ResetPrecisionChanges",
+            reset_precision,
+        ),
+        (
+            "C_HouseExterior",
+            "CancelActiveExteriorEditing",
+            cancel_exterior,
+        ),
         ("C_HousingExpertMode", "SelectNextRotationAxis", next_axis),
         (
             "C_HousingExpertMode",
@@ -187,19 +203,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn editor_mode_is(sim: &SimState, mode: i32) -> bool {
+pub(super) fn editor_mode_is(sim: &SimState, mode: i32) -> bool {
     sim.housing.active_house_editor_mode == mode
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn exterior_is_selected(sim: &SimState) -> bool {
     sim.housing.editor_observations.basic_exterior_selected
-}
-
-/// Forever has no input for a selected house exterior.
-#[cfg(not(feature = "retail-12-1-5"))]
-fn exterior_is_selected(_sim: &SimState) -> bool {
-    false
 }
 
 fn decor_is_selected(sim: &SimState) -> bool {
@@ -333,4 +342,38 @@ fn zoom_camera(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(changed));
     Ok(1)
+}
+
+/// VERIFIED (clean-room answer 579): the argument is required and each value but nil and false
+/// limits the reset to the active submode. The model has unsaved movement only for the rotation.
+fn reset_precision(state: &mut LuaState) -> LuaResult<u32> {
+    let active_only = match stack_val(state, 1) {
+        Val::Nil => {
+            let function = "ResetPrecisionChanges";
+            return Err(bad_argument(1, function, "boolean expected, got nil"));
+        }
+        value => value != Val::Bool(false),
+    };
+    let mut sim = borrow_state_mut(state)?;
+    let resets_rotation = !active_only || sim.housing.precision.active() == Some(ROTATE_SUBMODE);
+    if editor_mode_is(&sim, MODE_EXPERT) && decor_is_selected(&sim) && resets_rotation {
+        sim.housing.editing_input.decor_angle = 0.0;
+    }
+    Ok(0)
+}
+
+/// VERIFIED (clean-room answer 579): the selection ends, and its event comes inside the call.
+fn cancel_exterior(state: &mut LuaState) -> LuaResult<u32> {
+    let point = {
+        let mut sim = borrow_state_mut(state)?;
+        if !editor_mode_is(&sim, EXTERIOR_CUSTOMIZATION_MODE) {
+            return Ok(0);
+        }
+        sim.housing.exterior.selected_fixture_point.take()
+    };
+    if point.is_some() {
+        let selected = [Val::Bool(false)];
+        dispatch_event_now(state, "HOUSING_FIXTURE_POINT_SELECTION_CHANGED", &selected)?;
+    }
+    Ok(0)
 }

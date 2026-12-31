@@ -957,6 +957,11 @@ fn get_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         Some(spell_id) => spell_id,
         None => read_spell_number_or_name(state)?,
     };
+    push_present_spell_cooldown(state, spell_id)
+}
+
+/// The cooldown row of a spell of the client, else no value.
+pub(crate) fn push_present_spell_cooldown(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
     if !has_cooldown_data(state, spell_id)? {
         return Ok(0);
     }

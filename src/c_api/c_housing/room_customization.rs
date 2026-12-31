@@ -1,4 +1,5 @@
 //! INFERRED host observations for room customization catalogs.
+use super::recently_used::remember;
 use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace, set_table_array};
 use crate::c_api::patch_12_0_7_inputs::{authenticate_arguments, integer_selector};
 use crate::lua_api::methods::{
@@ -16,25 +17,27 @@ pub struct RoomCustomizationState {
     pub variants: BTreeSet<(i32, i32)>,
     pub hovered: Option<RoomComponent>,
     pub selected: Option<RoomComponent>,
+    pub recent_themes: Vec<i32>,
+    pub recent_wallpapers: Vec<i32>,
 }
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct RoomComponent {
     #[serde(rename = "roomGUID")]
-    room_guid: String,
+    pub(super) room_guid: String,
     #[serde(rename = "type")]
-    component_type: i32,
+    pub(super) component_type: i32,
     #[serde(rename = "componentID")]
-    component_id: i32,
-    can_be_customized: bool,
-    current_theme_set: Option<i32>,
-    available_theme_sets: Vec<i32>,
+    pub(super) component_id: i32,
+    pub(super) can_be_customized: bool,
+    pub(super) current_theme_set: Option<i32>,
+    pub(super) available_theme_sets: Vec<i32>,
     current_wallpaper: Option<i32>,
     #[serde(rename = "currentRoomComponentTextureRecID")]
-    current_texture: Option<i32>,
+    pub(super) current_texture: Option<i32>,
     ceiling_type: i32,
-    door_type: i32,
+    pub(super) door_type: i32,
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -246,13 +249,14 @@ fn clear_component_selection(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED: accept changes only to supplied, customizable component observations.
 fn apply_theme(state: &mut LuaState) -> LuaResult<u32> {
     let theme = selector(&authenticate_arguments(state)?, 0)?;
-    change_selected_component(state, |_, component| {
+    change_selected_component(state, |catalog, component| {
         if !component.available_theme_sets.contains(&theme)
             || component.current_theme_set == Some(theme)
         {
             return false;
         }
         component.current_theme_set = Some(theme);
+        remember(&mut catalog.recent_themes, theme);
         true
     })
 }
@@ -269,6 +273,7 @@ fn apply_wallpaper(state: &mut LuaState) -> LuaResult<u32> {
         }
         // The selector names the texture record, not the separate wallpaper ID.
         component.current_texture = Some(texture);
+        remember(&mut catalog.recent_wallpapers, texture);
         true
     })
 }
@@ -300,7 +305,7 @@ fn set_ceiling_type(state: &mut LuaState) -> LuaResult<u32> {
 
 fn change_selected_component(
     state: &mut LuaState,
-    change: impl Fn(&RoomCustomizationState, &mut RoomComponent) -> bool,
+    change: impl Fn(&mut RoomCustomizationState, &mut RoomComponent) -> bool,
 ) -> LuaResult<u32> {
     let identity = {
         let mut sim = borrow_state_mut(state)?;
@@ -315,11 +320,6 @@ fn change_selected_component(
         catalog.selected = Some(selected);
         identity
     };
-    let room = create_string(state, &identity.0);
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        "HOUSING_ROOM_COMPONENT_CUSTOMIZATION_CHANGED",
-        &[room, Val::Num(f64::from(identity.1))],
-    )?;
+    super::room_requests::publish_change(state, &identity.0, identity.1)?;
     Ok(0)
 }

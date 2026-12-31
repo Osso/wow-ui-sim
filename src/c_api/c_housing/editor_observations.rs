@@ -1,6 +1,6 @@
 //! Supplied, independent House Editor presentation observations.
-use crate::c_api::helpers::{ensure_namespace, set_table_array};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
+use crate::c_api::helpers::ensure_namespace;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::HousingState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -85,11 +85,16 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             "IsHouseExteriorSelected",
             exterior_selected,
         ),
+        (
+            "C_HousingExpertMode",
+            "IsHouseExteriorSelected",
+            exterior_selected,
+        ),
     ] {
         let table = ensure_namespace(state, namespace)?;
         table_set_rust_fn_static(state, table, name, function)?;
     }
-    register_dye_and_door_queries(state)?;
+    register_door_query(state)?;
     register_hover_and_budget_queries(state)
 }
 
@@ -142,11 +147,8 @@ fn supply_door_attachment(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// VERIFIED: HousingCustomizeModeUIDocumentation.lua:144–161, 463–470;
-// HouseExteriorUIDocumentation.lua:111–118 (Retail).
-fn register_dye_and_door_queries(state: &mut LuaState) -> LuaResult<()> {
-    let customize = ensure_namespace(state, "C_HousingCustomizeMode")?;
-    table_set_rust_fn_static(state, customize, "GetRecentlyUsedDyes", recent_dyes)?;
+// VERIFIED: HouseExteriorUIDocumentation.lua:111–118 (Retail).
+fn register_door_query(state: &mut LuaState) -> LuaResult<()> {
     let exterior = ensure_namespace(state, "C_HouseExterior")?;
     table_set_rust_fn_static(
         state,
@@ -154,20 +156,6 @@ fn register_dye_and_door_queries(state: &mut LuaState) -> LuaResult<()> {
         "IsAnyDecorAttachedToDoor",
         door_has_attachment,
     )
-}
-
-fn recent_dyes(state: &mut LuaState) -> LuaResult<u32> {
-    let dyes = borrow_state(state)?
-        .housing
-        .editor_observations
-        .recent_dyes
-        .clone();
-    let result = create_table(state);
-    state.push(result);
-    for (index, id) in dyes.iter().enumerate() {
-        set_table_array(state, result, (index + 1) as i64, Val::Num(f64::from(*id)));
-    }
-    Ok(1)
 }
 
 fn door_has_attachment(state: &mut LuaState) -> LuaResult<u32> {

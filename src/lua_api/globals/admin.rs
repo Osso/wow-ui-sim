@@ -1049,6 +1049,8 @@ fn register_guild_details_and_rules(b: TableBuilder) -> LuaResult<TableBuilder> 
 
 fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_housing_and_pet_battles(b)?;
+    #[cfg(modern_retail_api)]
+    let b = super::real::client_info::register_admin(b)?;
     let b = register_lfg_services(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = crate::c_api::c_tts_settings::register_admin(b)?;

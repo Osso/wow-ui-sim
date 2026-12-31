@@ -51,17 +51,37 @@ pub fn get_max_house_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `C_Housing.GetVisitCooldownInfo` — dashboard teleport button probes this.
-/// No visit cooldown is simulated yet.
+/// "Teleport Home", the spell of the visit cooldown (clean-room answer 567).
+const VISIT_SPELL: u32 = 1_233_637;
+
+/// `C_Housing.GetVisitCooldownInfo`: the cooldown of the visit spell, without a check of the
+/// house. A client without the spell gives no value.
 pub fn get_visit_cooldown_info(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    Ok(1)
+    crate::c_api::c_spell::push_present_spell_cooldown(state, VISIT_SPELL)
 }
+
+#[cfg(modern_retail_api)]
+const HOUSING_EXPANSION_LEVEL: i32 = 11;
 
 /// `C_Housing.HasHousingExpansionAccess` — gates the Midnight housing
 /// dashboard. Blizzard_HousingDashboard/Blizzard_HousingDashboardHouseInfoContent
-/// blocks dashboard access when this returns false; the sim grants access so
-/// the dashboard renders populated.
+/// shows the upgrade offer when this returns false.
+/// The account must own Midnight, on Forever too (clean-room answer 566).
+#[cfg(modern_retail_api)]
+pub fn has_housing_expansion_access(state: &mut LuaState) -> LuaResult<u32> {
+    let owned = owns_housing_expansion(state)?;
+    state.push(Val::Bool(owned));
+    Ok(1)
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn owns_housing_expansion(state: &LuaState) -> LuaResult<bool> {
+    let owned = super::real::client_info::account_expansion_level(state)?;
+    Ok(owned >= HOUSING_EXPANSION_LEVEL)
+}
+
+/// The classic clients have no model of the owned expansion.
+#[cfg(not(modern_retail_api))]
 pub fn has_housing_expansion_access(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(true));
     Ok(1)

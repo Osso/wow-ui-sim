@@ -45,6 +45,8 @@ fn seed_player_choice(env: &WowLuaEnv) {
 }
 
 fn seed_pet_attachable_decor(env: &WowLuaEnv) {
+    use crate::common::placed_decor::{LAMP, place_chair_and_lamp};
+    place_chair_and_lamp(env, Some(LAMP));
     let mut state = env.state().borrow_mut();
     state.housing.pet_attachable_decor_ids = vec![2001];
 }

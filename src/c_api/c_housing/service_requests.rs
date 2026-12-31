@@ -3,8 +3,16 @@
 //! Evidence: clean-room answer 508, A1 to A7. The host is the service: it reads
 //! `HousingServiceState::requests` and supplies the state that a reply shows.
 
+use super::catalog::HousingCatalogEntryVariantID;
 use super::current_house::encode_house_info;
+use super::dye_preview::{self, SavedDyes};
+use super::layout_rooms::{self, RoomChange};
 use super::neighborhood_invites;
+use super::neighborhood_roster::{self, RosterChange};
+use super::placement;
+use super::plot_purchase::{self, PlotDeal};
+use super::preview;
+use super::room_requests::{self, RoomRequest};
 use crate::c_api::c_player_interaction_manager::clear_interaction_type;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::SimState;
@@ -16,9 +24,9 @@ use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, RustFn, Val};
+use rilua::{LuaResult, RustFn, Val, runtime_error};
 
 /// `Enum.PlayerInteractionType`: CreateGuildNeighborhood, NeighborhoodCharter and
 /// OpenNeighborhoodCharterConfirmation.
@@ -29,6 +37,8 @@ const CHARTER_CONFIRMATION: i32 = 77;
 const NAME_BYTES: usize = 200;
 const NAME_LENGTH: std::ops::RangeInclusive<usize> = 3..=50;
 const RETURN_AFTER_VISIT_SPELL: u32 = 1_270_311;
+/// `Enum.HousingResult.Success`.
+pub(super) const SUCCESS: u8 = 0;
 /// `Enum.InvalidPlotScreenshotReason`.
 const SCREENSHOT_ALLOWED: f64 = 0.0;
 const NO_NEIGHBORHOOD_FOUND: f64 = 3.0;
@@ -63,6 +73,30 @@ pub enum HousingRequest {
     FriendNeighborhoods(i32),
     InvitePlayer(String),
     CancelInvite(String),
+    /// The neighborhood of the open cornerstone.
+    PurchasePlot(String),
+    MoveHouse {
+        neighborhood: String,
+        plot: i32,
+    },
+    /// The plot of the resident.
+    EvictPlayer(i32),
+    PromoteToManager(String),
+    DemoteToResident(String),
+    TransferOwnership(String),
+    ThemeOfRoom {
+        room: String,
+        theme: i32,
+    },
+    WallpaperOfRoom {
+        room: String,
+        texture: i32,
+    },
+    DoorType {
+        room: String,
+        component: i32,
+        door_type: i32,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -72,6 +106,13 @@ pub(super) enum Reply {
     Invited,
     InviteCancelled(String),
     OpenInvites,
+    DyesSaved(SavedDyes),
+    DecorPlaced(HousingCatalogEntryVariantID),
+    PreviewPromoted(HousingCatalogEntryVariantID),
+    Plot(PlotDeal),
+    Roster(RosterChange),
+    Room(RoomChange),
+    RoomComponents(RoomRequest),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -81,6 +122,8 @@ pub struct HousingServiceState {
     pub ownership_offer: Option<String>,
     /// The players with an open invitation to the neighborhood.
     pub open_invites: Vec<String>,
+    /// `Enum.HousingResult` of the replies to plot, roster and room requests; 0 accepts them.
+    pub result: u8,
     replies: Vec<Reply>,
 }
 
@@ -124,6 +167,18 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetHousingServiceResult", supply_result)
+}
+
+fn supply_result(state: &mut LuaState) -> LuaResult<u32> {
+    let result = i32::from_stack(state, 1)?;
+    let result = u8::try_from(result)
+        .map_err(|_| runtime_error("SetHousingServiceResult: expected Enum.HousingResult"))?;
+    borrow_state_mut(state)?.housing.service.result = result;
+    Ok(0)
+}
+
 pub(super) fn send(state: &LuaState, request: HousingRequest) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .housing
@@ -164,7 +219,7 @@ fn send_name(state: &mut LuaState, request: fn(String) -> HousingRequest) -> Lua
     Ok(0)
 }
 
-fn interaction_is_open(state: &LuaState, interaction: i32) -> LuaResult<bool> {
+pub(super) fn interaction_is_open(state: &LuaState, interaction: i32) -> LuaResult<bool> {
     Ok(borrow_state(state)?
         .active_player_interactions
         .contains(&interaction))
@@ -327,7 +382,12 @@ fn request_characters(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Send the replies to the requests before this call. A request of a listener waits.
 pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
-    let replies = std::mem::take(&mut borrow_state_mut(state)?.housing.service.replies);
+    let (replies, result) = {
+        let mut sim = borrow_state_mut(state)?;
+        let service = &mut sim.housing.service;
+        (std::mem::take(&mut service.replies), service.result)
+    };
+    let accepted = result == SUCCESS;
     for reply in replies {
         match reply {
             Reply::CurrentHouse => publish_current_house(state)?,
@@ -335,6 +395,14 @@ pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
             Reply::Invited => neighborhood_invites::publish_invited(state)?,
             Reply::InviteCancelled(name) => neighborhood_invites::publish_cancelled(state, &name)?,
             Reply::OpenInvites => neighborhood_invites::publish_open(state)?,
+            Reply::PreviewPromoted(variant) => preview::publish_promotion(state, &variant)?,
+            Reply::DecorPlaced(variant) => placement::complete(state, &variant)?,
+            Reply::Plot(deal) => plot_purchase::complete(state, deal, accepted)?,
+            Reply::Roster(change) if accepted => neighborhood_roster::complete(state, change)?,
+            Reply::Room(change) if accepted => layout_rooms::complete(state, change)?,
+            Reply::RoomComponents(request) => room_requests::complete(state, request, result)?,
+            Reply::Roster(_) | Reply::Room(_) => {}
+            Reply::DyesSaved(saved) => dye_preview::complete_save(state, &saved)?,
         }
     }
     Ok(())
@@ -384,17 +452,6 @@ fn request_houses_of_others(state: &mut LuaState) -> LuaResult<u32> {
     send(state, request)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-fn owned_house_count(sim: &SimState) -> usize {
-    sim.housing.owned_houses.len()
-}
-
-/// The simulator has no list of owned houses on Forever.
-#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-fn owned_house_count(_sim: &SimState) -> usize {
-    0
-}
-
 /// VERIFIED: zero without a current house and for a player with one house.
 /// INFERRED: the plot value is the plot cost of the house.
 fn refund_amount(state: &mut LuaState) -> LuaResult<u32> {
@@ -402,7 +459,7 @@ fn refund_amount(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         let house = sim.housing.current_house_info.as_ref();
         house
-            .filter(|_| owned_house_count(&sim) > 1)
+            .filter(|_| sim.housing.owned_houses.len() > 1)
             .and_then(|house| house.plot_cost)
             .unwrap_or(0.0)
     };

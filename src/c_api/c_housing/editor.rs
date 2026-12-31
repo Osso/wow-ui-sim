@@ -193,7 +193,7 @@ fn leave(state: &mut LuaState) -> LuaResult<u32> {
 /// Returns whether an editor mode was active.
 fn leave_active_mode(sim: &mut SimState) -> bool {
     sim.housing.editor.pending_mode = None;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     super::preview::clear_session(&mut sim.housing);
     // INFERRED: leaving is a local transition; never requires a server acknowledgment.
     std::mem::replace(&mut sim.housing.active_house_editor_mode, MODE_NONE) != MODE_NONE

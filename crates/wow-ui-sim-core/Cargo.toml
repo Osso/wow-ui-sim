@@ -20,6 +20,7 @@ sim-event = { path = "../sim-event" }
 sim-addon-source = { path = "../sim-addon-source" }
 sim-edit-mode = { path = "../sim-edit-mode" }
 sim-game-rules = { path = "../sim-game-rules", default-features = false }
+sim-housing-state = { path = "../sim-housing-state" }
 sim-input = { path = "../sim-input" }
 sim-inventory = { path = "../sim-inventory", default-features = false }
 sim-lua-bridge = { path = "../sim-lua-bridge" }

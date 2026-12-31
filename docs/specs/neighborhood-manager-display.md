@@ -16,6 +16,7 @@
 
 - `src/c_api/c_housing/presentation.rs` — query and host input.
 - `src/lua_api/state/support_types.rs` — housing observation.
+- `src/c_api/c_housing/neighborhood_roster.rs` — accepted roster actions on the current player also change the observation ([contract](housing-service-and-editor-input.md)).
 
 ## Tests asserting this spec
 

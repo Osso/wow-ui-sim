@@ -35,17 +35,10 @@ const HOUSING_PREVIEW_CART_SCRIPT: &str = r#"
         return "preview_false_not_reflected"
     end
 
-    if C_HousingCatalog.PromotePreviewDecor(1001, previewGUID) ~= true then
-        return "preview_promotion_failed"
-    end
-
-    if C_HousingCatalog.IsPreviewCartItemShown(previewGUID) ~= true then
-        return "preview_promotion_not_reflected"
-    end
-
     return "ok"
 "#;
 
+#[cfg(not(modern_retail_api))]
 const HOUSING_CATALOG_SCRIPT: &str = r#"
     local featured = C_HousingCatalog.GetFeaturedSmallProducts()
     if #featured ~= 2 then
@@ -222,7 +215,7 @@ fn housing_catalog_cart_size_limit_returns_seeded_limit() {
 }
 
 #[test]
-fn housing_preview_cart_state_round_trips_and_promotes() {
+fn housing_preview_cart_state_round_trips() {
     let env = env();
     let result: String = env
         .eval(HOUSING_PREVIEW_CART_SCRIPT)
@@ -230,6 +223,7 @@ fn housing_preview_cart_state_round_trips_and_promotes() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(not(modern_retail_api))]
 #[test]
 fn housing_catalog_storefront_and_market_methods_use_seeded_state() {
     let env = env();
@@ -237,4 +231,94 @@ fn housing_catalog_storefront_and_market_methods_use_seeded_state() {
         .eval(HOUSING_CATALOG_SCRIPT)
         .expect("seeded C_HousingCatalog methods should be queryable");
     assert_eq!(result, "ok");
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn the_market_starts_without_products() {
+    env()
+        .exec(
+            r#"
+        assert(#C_HousingCatalog.GetFeaturedSmallProducts() == 0)
+        assert(#C_HousingCatalog.GetFeaturedBundles() == 0)
+        assert(not C_HousingCatalog.HasFeaturedEntries())
+        assert(select('#', C_HousingCatalog.GetMarketInfoForDecor(1001)) == 1)
+        assert(C_HousingCatalog.GetMarketInfoForDecor(1001) == nil)
+        "#,
+        )
+        .unwrap();
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn the_market_answers_the_supplied_products() {
+    let env = env();
+    crate::common::housing_market::supply_chair_and_lamp(&env);
+    env.exec(
+        r#"
+        local catalog = C_HousingCatalog
+        local chair, lamp = unpack(catalog.GetFeaturedSmallProducts())
+        assert(chair.productID == 91001 and chair.price == 100)
+        assert(chair.originalPrice == nil and chair.canPreview == true)
+        local id = chair.entryVariantID
+        assert(id.recordID == 1001 and id.variantIdentifier == 1)
+        assert(id.entryType == Enum.HousingCatalogEntryType.Decor)
+        assert(lamp.productID == 91003 and lamp.originalPrice == 150 and lamp.canPreview == false)
+
+        local info = catalog.GetMarketInfoForDecor(1002)
+        assert(info.productID == 91003 and info.price == 125)
+        assert(#info.bundleIDs == 1 and info.bundleIDs[1] == 5001)
+        assert(catalog.GetMarketInfoForDecor(7) == nil)
+        assert(catalog.GetBundleInfo(5001).decorEntries[2].decorID == 1002)
+        assert(catalog.HasFeaturedEntries())
+
+        assert(select('#', catalog.HousingMarketActionAddToCart(91001, true)) == 0)
+        assert(select('#', catalog.HousingMarketActionViewInStore(91001)) == 0)
+        assert(select('#', catalog.HousingMarketActionRemoveFromCart(91001)) == 0)
+        assert(select('#', catalog.HousingMarketActionClearCart()) == 0)
+        assert(select('#', catalog.RequestHousingMarketInfoRefresh()) == 0)
+        assert(select('#', catalog.RequestHousingMarketRefundInfo()) == 0)
+        assert(pcall(catalog.HousingMarketActionAddToCart, 91001, "any value"))
+        assert(not pcall(catalog.HousingMarketActionAddToCart, 91001))
+        assert(not pcall(catalog.HousingMarketActionViewInStore))
+
+        local repeated = [=[{"products":[{"productID":1,"decorID":1,"price":1},
+            {"productID":1,"decorID":2,"price":1}]}]=]
+        assert(not pcall(A_Admin.SetHousingMarketProducts, repeated))
+        assert(#catalog.GetFeaturedSmallProducts() == 2)
+        A_Admin.SetHousingMarketProducts('{}')
+        assert(#catalog.GetFeaturedSmallProducts() == 0 and catalog.GetBundleInfo(5001) == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 570.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_tainted_caller_cannot_report_a_market_action() {
+    env()
+        .exec(
+            r#"
+        local reports = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+        listener:SetScript("OnEvent", function(_, _, addon, name)
+            reports[#reports + 1] = addon .. "|" .. name
+        end)
+        local function addon()
+            for _, action in ipairs({ "AddToCart", "ClearCart", "RemoveFromCart", "ViewInStore" }) do
+                local report = C_HousingCatalog["HousingMarketAction" .. action]
+                assert(select('#', report()) == 0, "refused before the arguments are read")
+            end
+        end
+        debug.setobjecttaint(addon, "MarketFixture")
+        addon()
+        assert(#reports == 4)
+        for _, report in ipairs(reports) do
+            assert(report == "MarketFixture|report()")
+        end
+        "#,
+        )
+        .unwrap();
 }

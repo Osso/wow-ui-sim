@@ -118,11 +118,47 @@ fn get_account_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn account_expansion_level(state: &LuaState) -> LuaResult<i32> {
+pub(crate) fn account_expansion_level(state: &LuaState) -> LuaResult<i32> {
     // Simulator choice: unless supplied, the logged-in account owns the highest
     // expansion of the client, whatever level the client shows.
     let account_level = crate::lua_api::methods::borrow_state(state)?.account_expansion_level;
     Ok(account_level.unwrap_or(ACTIVE.current_expansion_level()))
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetAccountExpansionLevel", supply_account_expansion_level)
+}
+
+/// `A_Admin.SetAccountExpansionLevel([level])`: nil restores the highest expansion.
+/// `UPDATE_EXPANSION_LEVEL` carries the new and the old levels (clean-room answer 566); its
+/// last value tells an upgrade from an expansion trial.
+#[cfg(modern_retail_api)]
+fn supply_account_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
+    let level = Option::<i32>::from_stack(state, 1)?;
+    let previous = account_expansion_level(state)?;
+    let player_level = {
+        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+        sim.account_expansion_level = level;
+        sim.player_expansion_level
+    };
+    let owned = account_expansion_level(state)?;
+    let [player_level, owned, previous] =
+        [player_level, owned, previous].map(|level| Val::Num(f64::from(level)));
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "UPDATE_EXPANSION_LEVEL",
+        &[
+            player_level,
+            owned,
+            player_level,
+            previous,
+            Val::Bool(false),
+        ],
+    )?;
+    Ok(0)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

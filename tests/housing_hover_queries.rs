@@ -28,7 +28,9 @@ fn housing_hover_queries_share_the_observed_instance() {
 
 #[test]
 fn housing_decor_list_hover_input_feeds_the_shared_query() {
-    WowLuaEnv::new().unwrap().exec(LIST_HOVER_INPUT).unwrap();
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::placed_decor::place_chair_and_lamp(&env, None);
+    env.exec(LIST_HOVER_INPUT).unwrap();
 }
 
 #[test]
@@ -46,6 +48,9 @@ const REPLACED_RECORD_HOVER: &str = r#"
     assert(decor.IsHoveringDecor())
     assert(hovered ~= nil and hovered.decorGUID == guid, 'hovered info must match list guid')
     assert(hovered.decorID == 100)
+    -- Clean-room answer 575: the public client has no debug info.
+    assert(select('#', decor.GetHoveredDecorDebugInfo()) == 1)
+    assert(decor.GetHoveredDecorDebugInfo() == nil)
     assert(C_HousingExpertMode.GetHoveredDecorInfo().decorGUID == guid)
     assert(decor.GetNumDecorPlaced() == 1)
     assert(decor.GetDecorInstanceInfoForGUID(guid).decorID == 100)
@@ -83,8 +88,9 @@ fn decor(id: i32, name: &str) -> PlacedDecor {
         is_allowed_indoors: true,
         is_refundable: false,
         dye_slots: Vec::new(),
-        data_tags: serde_json::json!({}),
+        data_tags: serde_json::Map::new(),
         size: 66,
+        is_preview: false,
     }
 }
 

@@ -14,6 +14,25 @@ Each array entry uses the documented `HouseInfo` fields. `plotID` is required; a
 
 This is supplied scenario state, not an ownership service or a claim about live character data.
 
+## Expansion access
+
+`A_Admin.SetAccountExpansionLevel(level)` (Retail, PTR and Forever) supplies the expansion that the account owns; `nil` restores the default, the current expansion of the client. `GetAccountExpansionLevel`, `CanUpgradeToCurrentExpansion` and `C_Housing.HasHousingExpansionAccess` read it. VERIFIED (clean-room answer 566): housing access needs level 11 on each of these clients. The default account level is a simulator choice: 11 on Retail and PTR, which gives access, and 0 on Forever, which gives no access. The setter fires `UPDATE_EXPANSION_LEVEL`.
+
+## Placed decor
+
+`A_Admin.SetHousingPlacedDecor(json)` (Retail, PTR and Forever) replaces the decor pieces that stand in the house. The house starts empty. `{}` clears it. The setter fires no event and ends an unsaved movement or dye preview.
+
+```lua
+A_Admin.SetHousingPlacedDecor([[{
+  "records":[{"decorGUID":"Decor-1","decorID":1001,"name":"Chair","isLocked":false,
+    "canBeCustomized":true,"canBeRemoved":true,"isAllowedOutdoors":true,"isAllowedIndoors":true,
+    "isRefundable":false,"dyeSlots":[],"dataTagsByID":{},"size":66}],
+  "selected":"Decor-1","hovered":null
+}]])
+```
+
+A record has all fields of `HousingDecorInstanceInfo` except `canAttachPet`, which has its own model. Each `decorGUID` is unique; `selected` and `hovered` are optional and must name a record. `"isPreview":true` (default false) makes a record a piece that the player tries before he buys it: `GetNumPreviewDecor` counts it, and `GetNumDecorPlaced` and `GetAllPlacedDecor` leave it out.
+
 ## Neighborhood initiative observations
 
 `A_Admin.SetNeighborhoodInitiativeTask(neighborhoodGUID, taskID, taskName, completed)` replaces one task's supplied name and completion record. Neighborhood and task names must be nonempty strings, IDs positive signed 32-bit integers, and completion a boolean. Unspecified task requirements are empty. `A_Admin.SetNeighborhoodInitiativeEnabled(enabled)` supplies a boolean availability observation. Both setters are Retail/Forever-only and dispatch `NEIGHBORHOOD_INITIATIVE_UPDATED` after updating the model. The selected objective tracker listens for this event. No native task progression, account eligibility, or server event order is inferred. Forever retains its empty false availability default; Retail retains its prior absent-input result. Unknown tasks return nil.
@@ -58,7 +77,7 @@ See the [housing service contract](../specs/c-factory-m5-services.md).
 - Without inputs every request returns `GenericFailure` (existing INFERRED default). These are scenario inputs, not native housing permissions.
 
 
-### `A_Admin.SetHousingCatalogCategory(id, orderIndex, name, icon, anyStoredEntries, editorModeContext)` (Retail)
+### `A_Admin.SetHousingCatalogCategory(id, orderIndex, name, icon, anyStoredEntries, editorModeContext)` (Retail, PTR and Forever)
 
 Supplies or replaces one top-level category record (no subcategories, one explicit editor-mode context). `icon` can be nil; `anyStoredEntries` is an explicit boolean. Supply before opening or reopening the original catalog. The gameplay login fixture ensures the `All` category exists; an explicit supplied All record is preserved.
 
@@ -80,16 +99,16 @@ The example is a synthetic scenario, not native catalog evidence. `itemID` is op
 
 ## Layout and expert precision snapshots (Retail and WoW Forever)
 
-- `A_Admin.SetHousingLayout(json)` replaces all layout observations. Optional keys: `room` (selected room GUID), `door` (`componentId`, `roomGuid`), `floorplan` (selected candidate room ID), `accessibleDrag` (true or false when dragging; omit when stopped), `budget` (optional record with nullable `maximum` and `spent`), `connections` (array of `[roomGUID, componentID, candidateRoomID]` triples). Room and door selections are mutually exclusive. Use `{}` to clear the snapshot.
+- `A_Admin.SetHousingLayout(json)` replaces all layout observations. Optional keys: `room` (selected room GUID), `door` (`componentId`, `roomGuid`), `floorplan` (selected candidate room ID), `accessibleDrag` (true or false when dragging; omit when stopped), `budget` (optional record with nullable `maximum` and `spent`), `connections` (array of `[roomGUID, componentID, candidateRoomID]` triples), `rooms` (Retail, PTR and Forever: array of rooms with `roomGuid`, `recordId`, and optional `connectionCount`, `placementCost` and `quarterTurns`; a removed room gives its cost back to `spent`). Room and door selections are mutually exclusive. Use `{}` to clear the snapshot.
 - `A_Admin.SetHousingPrecision(json)` replaces the active nullable submode `active` and the `restrictions` map from submode enum number to restriction enum number. An absent restriction has the documented `None` value. Use `{}` to clear the snapshot.
 
 These are INFERRED scenario observations, not a native placement solver. See [layout selection and precision contract](../specs/housing-layout-selection.md).
 
 ### A_Admin.SetNeighborhoodBulletinReply(json)
 
-Supplies or clears (JSON `null`) the Retail bulletin-board response. The record has `info` (the documented `NeighborhoodInfo`), `textureSuffix`, and `members` (array of `NeighborhoodRosterMemberInfo`). The original request methods deliver `NEIGHBORHOOD_INFO_UPDATED` and `UPDATE_BULLETIN_BOARD_ROSTER` only when data is supplied. Delivery is synchronous in the simulator (INFERRED); native timing and no-data behavior are UNKNOWN (R88h129).
+Supplies or clears (JSON `null`) the bulletin-board response (Retail, PTR and Forever). The record has `info` (the documented `NeighborhoodInfo`), `textureSuffix`, and `members` (array of `NeighborhoodRosterMemberInfo`). The original request methods deliver `NEIGHBORHOOD_INFO_UPDATED` and `UPDATE_BULLETIN_BOARD_ROSTER` only when data is supplied. Delivery is synchronous in the simulator (INFERRED); native timing and no-data behavior are UNKNOWN (R88h129).
 
-## Catalog market and filter inputs (Retail)
+## Catalog market and filter inputs (Retail, PTR and Forever)
 
 INFERRED scenario inputs, not live market policy.
 
@@ -102,9 +121,20 @@ A_Admin.SetHousingCatalogFilterGroups([=[
 ]=])
 ```
 
+`A_Admin.SetHousingMarketProducts(json)` replaces the products and bundles of the shop service. The market starts empty, and `{}` clears it. A product needs `productID`, `decorID` and `price`; `variantIdentifier` (0), `originalPrice` (absent) and `canPreview` (true) are optional. The call fires no event.
+
+```lua
+A_Admin.SetHousingMarketProducts([=[{
+  "products": [{"productID":91001,"decorID":1001,"variantIdentifier":1,"price":100}],
+  "featuredProductIDs": [91001],
+  "bundles": [{"productID":5001,"price":500,"decorEntries":[{"decorID":1001,"quantity":2}]}],
+  "featuredBundleIDs": [5001]
+}]=])
+```
+
 See the [catalog market and filter input contract](../specs/housing-catalog-market-inputs.md).
 
-### Retail editor presentation observations
+### Editor presentation observations (Retail, PTR and Forever)
 
 INFERRED: supply these independently, then let the original editor refresh its controls. These calls do not commit placement or dye changes.
 
@@ -119,7 +149,7 @@ A_Admin.SetHousingBasicExteriorSelected(false)
 
 See [the observation contract](../specs/housing-editor-supplied-observations.md).
 
-### Retail editor presentation observations
+### Hover and budget observations (Retail, PTR and Forever)
 
 - INFERRED: `A_Admin.SetHousingDecorPlacementBudgets(indoorMax, indoorSpent, outdoorMax, outdoorSpent)` replaces the optional nonnegative decor placement budget records. Pass nil for an unavailable observation. The public getters select the current owned context.
 - INFERRED: `A_Admin.SetHousingExteriorHovered(hovered)` supplies the house exterior hover state.
@@ -127,7 +157,7 @@ See [the observation contract](../specs/housing-editor-supplied-observations.md)
 
 INFERRED: these setters supply offline observations, not a simulation of pointer hit-testing or server budget updates. See [the observation spec](../specs/housing-editor-supplied-observations.md).
 
-### Room component observations (Retail)
+### Room component observations (Retail, PTR and Forever)
 
 - `A_Admin.SetHousingHoveredRoomComponent(json)` — INFERRED: replace the hovered `HousingRoomComponentInstanceInfo` record, or clear with JSON `null`.
 - `A_Admin.SetHousingSelectedRoomComponent(json)` — INFERRED: replace the selected record of the same type, or clear with JSON `null`.

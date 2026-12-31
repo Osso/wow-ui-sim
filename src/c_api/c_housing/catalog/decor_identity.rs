@@ -9,7 +9,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 // VERIFIED: Retail and Forever HousingCatalogConstantsDocumentation.lua:50.
-const DECOR_ENTRY_TYPE: i32 = 1;
+pub(in crate::c_api::c_housing) const DECOR_ENTRY_TYPE: i32 = 1;
 
 pub(in crate::c_api::c_housing) fn register(state: &mut LuaState) -> LuaResult<()> {
     let decor = ensure_namespace(state, "C_HousingDecor")?;

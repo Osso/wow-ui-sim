@@ -11,6 +11,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 mod categories;
+#[cfg(modern_retail_api)]
+mod interaction;
 mod layout;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod observations;
@@ -148,6 +150,8 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     observations::register(state, namespace)?;
+    #[cfg(modern_retail_api)]
+    interaction::register(state)?;
     categories::register(state, namespace)?;
     layout::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetProductInfo", product_info)?;

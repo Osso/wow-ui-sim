@@ -21,10 +21,14 @@ pub mod example_activities;
 pub mod game_menu_fixture;
 pub mod grouped_fixture;
 pub mod guild;
+#[cfg(modern_retail_api)]
+pub mod housing_market;
 pub mod item_use;
 pub mod lua_error_assertions;
 pub mod named_spells;
 pub mod panel_fixtures;
+#[cfg(modern_retail_api)]
+pub mod placed_decor;
 pub mod player_cast;
 #[cfg(target_os = "linux")]
 pub(crate) mod prefork_process;

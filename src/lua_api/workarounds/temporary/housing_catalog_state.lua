@@ -542,16 +542,16 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
   GetFailureInfo = legacy and function() return nil, nil end or nil,
   RefreshVirtualCurrencyBalance = __wow_noop,
   GetVirtualCurrencyBalance = legacy and function() return 0 end or nil,
-  OpenCatalogShopInteractionFromShop = function()
+  OpenCatalogShopInteractionFromShop = legacy and function()
     local session_id = "seeded-catalog-shop-session"
     __wow_catalog_shop_emit_seeded_refresh(session_id)
     return session_id
-  end,
-  OpenCatalogShopInteractionFromHouse = function()
+  end or nil,
+  OpenCatalogShopInteractionFromHouse = legacy and function()
     local session_id = "seeded-catalog-house-session"
     __wow_catalog_shop_emit_seeded_refresh(session_id)
     return session_id
-  end,
+  end or nil,
   CloseCatalogShopInteraction = __wow_noop,
   GetFirstCategoryByProductID = legacy and function(productID)
     if productID == 2003 or productID == 20031 or productID == 20032 then
@@ -586,23 +586,22 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
 -- resolve to the no-op metamethod.
 C_Housing = __wow_merge_namespace(C_Housing, {})
 C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
-  IsDecorSelected = function() return C_HousingDecor.IsDecorSelected() end,
-  GetSelectedDecorInfo = function() return C_HousingDecor.GetSelectedDecorInfo() end,
+  IsDecorSelected = legacy and function() return C_HousingDecor.IsDecorSelected() end or nil,
+  GetSelectedDecorInfo = legacy and function() return C_HousingDecor.GetSelectedDecorInfo() end or nil,
   CommitDecorMovement = __wow_noop,
   CommitHouseExteriorPosition = __wow_noop,
-  -- Finish remains unmodeled: pending requests do not commit placed instances.
-  FinishPlacingNewDecor = __wow_noop,
-  StartPlacingPreviewDecor = __wow_noop,
+  FinishPlacingNewDecor = legacy and __wow_noop or nil,
+  StartPlacingPreviewDecor = legacy and __wow_noop or nil,
 })
 C_HousingExpertMode = __wow_merge_namespace(C_HousingExpertMode, {
-  IsDecorSelected = function() return C_HousingDecor.IsDecorSelected() end,
-  IsHouseExteriorSelected = function() return false end,
-  GetSelectedDecorInfo = function() return C_HousingDecor.GetSelectedDecorInfo() end,
+  IsDecorSelected = legacy and function() return C_HousingDecor.IsDecorSelected() end or nil,
+  IsHouseExteriorSelected = legacy and function() return false end or nil,
+  GetSelectedDecorInfo = legacy and function() return C_HousingDecor.GetSelectedDecorInfo() end or nil,
   CancelActiveEditing = __wow_noop,
   GetPrecisionSubmode = function() return 0 end,
   SetPrecisionSubmode = __wow_noop,
   GetPrecisionSubmodeRestriction = function() return 0 end,
-  ResetPrecisionChanges = __wow_noop,
+  ResetPrecisionChanges = legacy and __wow_noop or nil,
 })
 C_HousingLayout = __wow_merge_namespace(C_HousingLayout, {
   GetSpentPlacementBudget = function() return 0 end,
@@ -615,25 +614,22 @@ C_HousingLayout = __wow_merge_namespace(C_HousingLayout, {
   GetNumFloors = function() return 1 end,
   AnyRoomsOnFloor = function() return false end,
   IsDraggingRoom = function() return false end,
-  StartDrag = __wow_noop,
-  StopDrag = __wow_noop,
+  StartDrag = legacy and __wow_noop or nil,
+  StopDrag = legacy and __wow_noop or nil,
   StopDraggingRoom = __wow_noop,
   CancelActiveLayoutEditing = __wow_noop,
-  IsBaseRoom = function() return false end,
+  IsBaseRoom = legacy and function() return false end or nil,
   GetSelectedDoor = function() return nil end,
   HasValidConnection = function() return false end,
-  RemoveRoom = __wow_noop,
-  RotateRoom = __wow_noop,
+  RemoveRoom = legacy and __wow_noop or nil,
+  RotateRoom = legacy and __wow_noop or nil,
 })
 C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   CancelActiveEditing = __wow_noop,
   CommitDecorMovement = __wow_noop,
-  GetHoveredDecorDebugInfo = function() return C_HousingDecor.GetHoveredDecorInfo() end,
-  GetPreviewDyesOnSelectedDecor = function() return {} end,
-  GetRecentlyUsedDyes = function() return {} end,
   RemoveSelectedDecor = __wow_noop,
 })
-if not retail then
+if legacy then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     EnterPreviewState = function() __wow_housing_preview = true end,
     ExitPreviewState = function() __wow_housing_preview = false end,
@@ -641,8 +637,6 @@ if not retail then
     IsPreviewState = function() return __wow_housing_preview end,
     RemovePlacedDecorEntry = __wow_noop,
   })
-end
-if legacy then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     GetAllPlacedDecor = function()
       local placed = {}
@@ -673,8 +667,6 @@ if legacy then
     end,
     GetDecorIcon = function() return 0 end,
   })
-end
-if not retail then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     GetMaxPlacementBudget = function() return 100 end,
     GetSpentPlacementBudget = function() return 20 end,
@@ -684,23 +676,21 @@ if not retail then
 end
 C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   CancelActiveEditing = __wow_noop,
-  GetRecentlyUsedThemeSets = function() return { 1 } end,
-  GetRecentlyUsedWallpapers = function() return { 1 } end,
-  GetSelectedDecorInfo = function()
+  GetSelectedDecorInfo = legacy and function()
     return __wow_housing_decor_instance_info(__wow_housing_customize_mode_selected_decor)
-  end,
-  IsDecorSelected = function() return true end,
-  ApplyWallpaperToAllWalls = __wow_noop,
-  ApplyThemeToRoom = __wow_noop,
-  CommitDyesForSelectedDecor = function() return true end,
+  end or nil,
+  IsDecorSelected = legacy and function() return true end or nil,
+  ApplyWallpaperToAllWalls = legacy and __wow_noop or nil,
+  ApplyThemeToRoom = legacy and __wow_noop or nil,
+  CommitDyesForSelectedDecor = legacy and function() return true end or nil,
   GetNumDyesToSpendOnSelectedDecor = function() return 0 end,
 
   SetGridSnapEnabled = __wow_noop,
   SetGridVisible = __wow_noop,
-  SetRoomComponentDoorType = __wow_noop,
+  SetRoomComponentDoorType = legacy and __wow_noop or nil,
   SetFreePlaceEnabled = __wow_noop,
 })
-if not retail then
+if legacy then
   C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
     IsHouseExteriorSelected = function() return false end,
   })
@@ -720,8 +710,6 @@ if not retail then
     GetPreviewDyesOnSelectedDecor = function() return {} end,
     GetRecentlyUsedDyes = function() return {} end,
   })
-end
-if not retail then
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
     GetThemeSetInfo = function(themeSetID)
       return __wow_housing_theme_set_names[themeSetID]
@@ -734,21 +722,21 @@ if not retail then
 end
 C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
   CancelInviteToNeighborhood = legacy and __wow_noop or nil,
-  DemoteToResident = __wow_noop,
+  DemoteToResident = legacy and __wow_noop or nil,
   GetCurrentNeighborhoodTextureSuffix = function() return "dawnmeadow" end,
   GetNeighborhoodName = legacy and function() return "Dawnmeadow" end or nil,
   InvitePlayerToNeighborhood = legacy and __wow_noop or nil,
   IsPlayerInOtherPlayersPlot = function() return false end,
-  OnBulletinBoardClosed = __wow_noop,
-  PromoteToManager = __wow_noop,
+  OnBulletinBoardClosed = legacy and __wow_noop or nil,
+  PromoteToManager = legacy and __wow_noop or nil,
   RequestNeighborhoodInfo = __wow_noop,
   RequestNeighborhoodRoster = __wow_noop,
   RequestPendingNeighborhoodInvites = legacy and __wow_noop or nil,
   SetDesiredNeighborhoodType = __wow_noop,
-  TransferNeighborhoodOwnership = __wow_noop,
-  TryEvictPlayer = __wow_noop,
-  TryMoveHouse = __wow_noop,
-  TryPurchasePlot = __wow_noop,
+  TransferNeighborhoodOwnership = legacy and __wow_noop or nil,
+  TryEvictPlayer = legacy and __wow_noop or nil,
+  TryMoveHouse = legacy and __wow_noop or nil,
+  TryPurchasePlot = legacy and __wow_noop or nil,
 })
 if legacy then
   C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
@@ -811,10 +799,9 @@ local function install_legacy_exterior()
   })
 end
 C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
-  CancelActiveExteriorEditing = __wow_noop,
-  GetHoveredFixtureDebugInfo = function() return nil end,
+  CancelActiveExteriorEditing = legacy and __wow_noop or nil,
 })
-if not retail then
+if legacy then
   C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
     GetCoreFixtureOptionsInfo = function(coreFixtureType)
       if coreFixtureType == Enum.HousingFixtureType.Base then
@@ -832,28 +819,21 @@ if not retail then
   })
 end
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
-  DeletePreviewCartDecor = __wow_noop,
+  DeletePreviewCartDecor = legacy and __wow_noop or nil,
   GetDecorMaxOwnedCount = legacy and function() return 99 end or nil,
   GetDecorTotalOwnedCount = legacy and function() return 2, 0 end or nil,
-  GetFeaturedSmallProducts = function()
-    return __wow_housing_copy_featured_small_products()
-  end,
-  GetMarketInfoForDecor = function(decorID)
-    return __wow_housing_copy_market_info(decorID)
-  end,
-  -- Promotion/placement is not modeled. Preserve only the old preview visibility transition.
-  PromotePreviewDecor = function(decorID, previewDecorGUID)
+  GetFeaturedSmallProducts = legacy and __wow_housing_copy_featured_small_products or nil,
+  GetMarketInfoForDecor = legacy and __wow_housing_copy_market_info or nil,
+  PromotePreviewDecor = legacy and function(decorID, previewDecorGUID)
     C_HousingCatalog.SetPreviewCartItemShown(previewDecorGUID, true)
     return true
-  end,
-  RequestHousingMarketInfoRefresh = __wow_noop,
-  RequestHousingMarketRefundInfo = __wow_noop,
+  end or nil,
   IsProductIncludedInAnyBundle = function(productID)
     return productID == 20031 or productID == 20032
   end,
   GetProductAvailabilityTimeRemainingSecs = function() return 1 end,
 })
-if not retail then
+if legacy then
   C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
     GetAllFilterTagGroups = function() return {} end,
     GetCartSizeLimit = function() return 20 end,

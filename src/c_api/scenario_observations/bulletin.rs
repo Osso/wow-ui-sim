@@ -3,17 +3,47 @@ use super::{
     borrow_state, borrow_state_mut, create_string, create_table, read_input, register_methods,
 };
 use crate::c_api::helpers::set_table_array;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::table_set_static;
 use crate::lua_api::script_helpers::fire_named_event_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+/// `Enum.ResidentType`.
+pub(crate) const RESIDENT_PLAIN: i32 = 0;
+pub(crate) const RESIDENT_MANAGER: i32 = 1;
+pub(crate) const RESIDENT_OWNER: i32 = 2;
+
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct Bulletin {
+pub(crate) struct Bulletin {
     info: Neighborhood,
     texture_suffix: String,
     members: Vec<Member>,
+}
+
+impl Bulletin {
+    fn member(&mut self, player: &str) -> Option<&mut Member> {
+        self.members
+            .iter_mut()
+            .find(|member| member.player_guid == player)
+    }
+
+    fn transfer_to(&mut self, player: &str) -> Option<Vec<String>> {
+        let name = self.member(player)?.resident_name.clone();
+        let mut previous = Vec::new();
+        for member in &mut self.members {
+            if member.player_guid == player {
+                member.resident_type = RESIDENT_OWNER;
+            } else if member.resident_type == RESIDENT_OWNER {
+                member.resident_type = RESIDENT_MANAGER;
+                previous.push(member.player_guid.clone());
+            }
+        }
+        self.info.owner_guid = player.to_string();
+        self.info.owner_name = Some(name);
+        Some(previous)
+    }
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -73,6 +103,11 @@ fn request_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn request_roster(state: &mut LuaState) -> LuaResult<u32> {
+    publish_roster(state)?;
+    Ok(0)
+}
+
+pub(crate) fn publish_roster(state: &mut LuaState) -> LuaResult<()> {
     let bulletin = borrow_state(state)?.scenario_observations.bulletin.clone();
     if let Some(bulletin) = bulletin {
         let info = neighborhood_table(state, &bulletin.info);
@@ -83,7 +118,67 @@ fn request_roster(state: &mut LuaState) -> LuaResult<u32> {
         }
         fire_named_event_state(state, "UPDATE_BULLETIN_BOARD_ROSTER", &[info, members]);
     }
-    Ok(0)
+    Ok(())
+}
+
+pub(crate) fn publish_member_type(
+    state: &mut LuaState,
+    player: &str,
+    resident_type: i32,
+) -> LuaResult<()> {
+    let player = create_string(state, player);
+    let payload = [player, Val::Num(f64::from(resident_type))];
+    dispatch_event_now(state, "UPDATE_BULLETIN_BOARD_MEMBER_TYPE", &payload)
+}
+
+pub(crate) fn publish_statuses(state: &mut LuaState) -> LuaResult<()> {
+    let bulletin = borrow_state(state)?.scenario_observations.bulletin.clone();
+    let saved_top = state.top;
+    let statuses = create_table(state);
+    state.push(statuses);
+    for (i, member) in bulletin.iter().flat_map(|b| &b.members).enumerate() {
+        let status = create_table(state);
+        set_table_array(state, statuses, i as i64 + 1, status);
+        text(state, status, "playerGUID", &member.player_guid);
+        number(state, status, "residentType", member.resident_type);
+        table_set_static(state, status, "isOnline", Val::Bool(member.is_online));
+    }
+    let result = dispatch_event_now(state, "UPDATE_BULLETIN_BOARD_ROSTER_STATUSES", &[statuses]);
+    state.top = saved_top;
+    result
+}
+
+/// False without a resident of that plot.
+pub(crate) fn remove_resident_of_plot(state: &LuaState, plot_id: i32) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(bulletin) = sim.scenario_observations.bulletin.as_mut() else {
+        return Ok(false);
+    };
+    let before = bulletin.members.len();
+    bulletin.members.retain(|member| member.plot_id != plot_id);
+    Ok(bulletin.members.len() < before)
+}
+
+/// False when the player is no resident.
+pub(crate) fn set_resident_type(
+    state: &LuaState,
+    player: &str,
+    resident_type: i32,
+) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let bulletin = sim.scenario_observations.bulletin.as_mut();
+    let Some(member) = bulletin.and_then(|bulletin| bulletin.member(player)) else {
+        return Ok(false);
+    };
+    member.resident_type = resident_type;
+    Ok(true)
+}
+
+/// Gives the previous owners, or nothing when the player is no resident.
+pub(crate) fn transfer_ownership(state: &LuaState, player: &str) -> LuaResult<Option<Vec<String>>> {
+    let mut sim = borrow_state_mut(state)?;
+    let bulletin = sim.scenario_observations.bulletin.as_mut();
+    Ok(bulletin.and_then(|bulletin| bulletin.transfer_to(player)))
 }
 
 fn texture_suffix(state: &mut LuaState) -> LuaResult<u32> {
