@@ -1,0 +1,327 @@
+//! Each kind of protected call: combat lockdown, input scope and policy, and the place of the
+//! check before or after the arguments. See `docs/specs/protected-globals.md`.
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// `Addon(code)` runs `code` as add-on code: the number of returns and the reports.
+/// `Reports` holds `EVENT|origin|function`, and each `CVAR_UPDATE`.
+const HARNESS: &str = r#"
+    Reports = {}
+    local listener = CreateFrame('Frame')
+    for _, event in ipairs({ 'ADDON_ACTION_BLOCKED', 'ADDON_ACTION_FORBIDDEN', 'CVAR_UPDATE' }) do
+        listener:RegisterEvent(event)
+    end
+    listener:SetScript('OnEvent', function(_, event, origin, name)
+        table.insert(Reports, event .. '|' .. tostring(origin) .. '|' .. tostring(name))
+    end)
+    function Addon(code)
+        local run = assert(loadstring(code))
+        debug.setobjecttaint(run, 'KindAddon')
+        Reports = {}
+        local returns = select('#', run())
+        return returns, table.concat(Reports, ';')
+    end
+    PlainFrame = CreateFrame('Frame')
+    UseBagItem = C_Container and C_Container.UseContainerItem or UseContainerItem
+"#;
+
+fn env_in_combat(in_combat: bool) -> WowLuaEnv {
+    let env = WowLuaEnv::new().expect("create environment");
+    env.exec(HARNESS).expect("install harness");
+    env.state().borrow_mut().player.in_combat = in_combat;
+    env
+}
+
+fn addon(env: &WowLuaEnv, code: &str) -> (i32, String) {
+    env.eval(&format!("return Addon([==[{code}]==])"))
+        .unwrap_or_else(|error| panic!("{code}: {error}"))
+}
+
+fn assert_blocked(env: &WowLuaEnv, code: &str, function: &str) {
+    let report = format!("ADDON_ACTION_BLOCKED|KindAddon|{function}()");
+    assert_eq!(addon(env, code), (0, report), "{code}");
+}
+
+fn assert_no_report(env: &WowLuaEnv, code: &str) {
+    assert_eq!(addon(env, code).1, "", "{code}");
+}
+
+const LOCKDOWN_CALLS: &[(&str, &str)] = &[
+    ("return SetBinding('F9', 'JUMP')", "SetBinding"),
+    ("return SetBindingClick('F9', 'X')", "SetBindingClick"),
+    ("return SetBindingSpell('F9', 'X')", "SetBindingSpell"),
+    ("return SetBindingItem('F9', 'X')", "SetBindingItem"),
+    ("return SetBindingMacro('F9', 'X')", "SetBindingMacro"),
+    (
+        "return SetOverrideBinding(PlainFrame, false, 'F9', 'JUMP')",
+        "SetOverrideBinding",
+    ),
+    (
+        "return SetOverrideBindingClick(PlainFrame, false, 'F9', 'X')",
+        "SetOverrideBindingClick",
+    ),
+    (
+        "return ClearOverrideBindings(PlainFrame)",
+        "ClearOverrideBindings",
+    ),
+    ("return LoadBindings(1)", "LoadBindings"),
+    ("return SaveBindings(1)", "SaveBindings"),
+    ("return CreateMacro('A', 'B')", "CreateMacro"),
+    ("return EditMacro(1, 'A')", "EditMacro"),
+    ("return DeleteMacro(1)", "DeleteMacro"),
+    ("return PickupInventoryItem(18)", "PickupInventoryItem"),
+    (
+        "return CheckInteractDistance('player', 1)",
+        "CheckInteractDistance",
+    ),
+    ("return SetRaidSubgroup(1, 2)", "SetRaidSubgroup"),
+    ("return SwapRaidSubgroup(1, 2)", "SwapRaidSubgroup"),
+    ("return SetUIVisibility(false)", "SetUIVisibility"),
+    ("return SetCVar('daltonize', '1')", "SetCVar"),
+    (
+        "return PlainFrame:SetPropagateKeyboardInput(true)",
+        "SetPropagateKeyboardInput",
+    ),
+    #[cfg(not(feature = "client-wrath"))]
+    (
+        "return C_NamePlate.SetNamePlateSize(100, 20)",
+        "SetNamePlateSize",
+    ),
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    ("return C_PartyInfo.ConvertToParty()", "ConvertToParty"),
+];
+
+#[test]
+fn the_combat_lockdown_blocks_addon_code_without_a_return_or_an_error() {
+    let env = env_in_combat(true);
+    for (code, function) in LOCKDOWN_CALLS {
+        assert_blocked(&env, code, function);
+    }
+}
+
+#[test]
+fn outside_combat_the_same_calls_send_no_report() {
+    for (code, _) in LOCKDOWN_CALLS {
+        // An accepted CVar write sends its own event.
+        if !code.contains("SetCVar") && !code.contains("Macro(") {
+            assert_no_report(&env_in_combat(false), code);
+        }
+    }
+}
+
+#[test]
+fn trusted_code_is_not_blocked_in_combat() {
+    let env = env_in_combat(true);
+    env.exec(
+        r#"
+        SetBinding('F9', 'JUMP')
+        PlainFrame:SetPropagateKeyboardInput(true)
+        assert(GetBindingAction('F9') == 'JUMP' and PlainFrame:GetPropagateKeyboardInput())
+        assert(#Reports == 0, Reports[1])
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_blocked_call_changes_nothing() {
+    let env = env_in_combat(false);
+    env.exec("SetBinding('F9', 'JUMP') SetCVar('daltonize', '0') SetUIVisibility(true)")
+        .unwrap();
+    env.state().borrow_mut().player.in_combat = true;
+    for code in [
+        "SetBinding('F9')",
+        "LoadBindings(0)",
+        "SetCVar('daltonize', '1')",
+        "SetUIVisibility(false)",
+        "PlainFrame:SetPropagateKeyboardInput(true)",
+    ] {
+        addon(&env, code);
+    }
+    env.exec(
+        r#"
+        assert(GetBindingAction('F9') == 'JUMP', 'binding')
+        assert(GetCVar('daltonize') == '0', 'CVar')
+        assert(UIParent:IsShown(), 'UI visibility')
+        assert(not PlainFrame:GetPropagateKeyboardInput(), 'propagation')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_check_comes_before_or_after_the_arguments() {
+    let env = env_in_combat(true);
+    assert_blocked(&env, "return DeleteMacro({})", "DeleteMacro");
+    assert_blocked(
+        &env,
+        "return PlainFrame.SetPropagateKeyboardInput({}, 1)",
+        "SetPropagateKeyboardInput",
+    );
+    assert_eq!(addon(&env, "return SetBinding('')"), (1, String::new()));
+    assert_eq!(
+        addon(&env, "return pcall(CheckInteractDistance)").1,
+        "",
+        "the argument error comes first"
+    );
+}
+
+#[test]
+fn only_worn_slots_are_blocked() {
+    let env = env_in_combat(true);
+    assert_blocked(&env, "return PickupInventoryItem(1)", "PickupInventoryItem");
+    assert_no_report(&env, "return PickupInventoryItem(19)");
+}
+
+#[test]
+fn a_bag_item_is_not_equipped_by_addon_code_in_combat() {
+    let env = env_in_combat(true);
+    env.exec("A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, 25)")
+        .unwrap();
+    env.state().borrow_mut().player.equipped_items.clear();
+    let worn = "return GetInventoryItemID('player', 16)";
+    assert_blocked(&env, "return UseBagItem(0, 1)", "UseBagItem");
+    assert_eq!(env.eval::<Option<i32>>(worn).unwrap(), None);
+    env.exec("UseBagItem(0, 1)").unwrap();
+    assert_eq!(env.eval::<Option<i32>>(worn).unwrap(), Some(25));
+}
+
+#[test]
+fn a_range_check_of_an_enemy_is_not_blocked() {
+    let env = env_in_combat(true);
+    env.exec("TargetUnit('enemy1') assert(UnitIsEnemy('player', 'target'))")
+        .unwrap();
+    let check = "return CheckInteractDistance('target', 1)";
+    assert_eq!(addon(&env, check), (1, String::new()));
+    let missing = "return CheckInteractDistance('focus', 1)";
+    assert_eq!(addon(&env, missing), (1, String::new()));
+}
+
+/// UNKNOWN on PTR and Forever whether the relation counts.
+#[cfg(feature = "client-retail")]
+#[test]
+fn an_item_range_check_is_blocked_for_a_friend_only() {
+    let env = env_in_combat(true);
+    env.exec("TargetUnit('enemy1')").unwrap();
+    let enemy = "return C_Item.IsItemInRange(25, 'target')";
+    assert_eq!(addon(&env, enemy), (1, String::new()));
+    let friend = "return C_Item.IsItemInRange(25, 'player')";
+    assert_blocked(&env, friend, "IsItemInRange");
+}
+
+#[test]
+fn a_handler_of_the_report_can_call_the_function_again() {
+    let env = env_in_combat(true);
+    addon(
+        &env,
+        r#"
+        local again = CreateFrame('Frame')
+        again:RegisterEvent('ADDON_ACTION_BLOCKED')
+        again:SetScript('OnEvent', function() DeleteMacro(1) end)
+        "#,
+    );
+    assert_blocked(&env, "return DeleteMacro(1)", "DeleteMacro");
+}
+
+/// `ReloadButton` asks for a reload in its click, with add-on code.
+fn env_with_reload_button() -> WowLuaEnv {
+    let env = env_in_combat(false);
+    env.state().borrow_mut().in_world = true;
+    addon(
+        &env,
+        r#"
+        local button = CreateFrame('Button', 'ReloadButton', UIParent)
+        button:SetSize(20, 20)
+        button:SetPoint('CENTER')
+        button:SetScript('OnClick', function() C_UI.Reload() end)
+        "#,
+    );
+    env
+}
+
+fn take_reload_request(env: &WowLuaEnv) -> bool {
+    std::mem::take(&mut env.state().borrow_mut().ui_reload_requested)
+}
+
+fn reports(env: &WowLuaEnv) -> String {
+    env.eval("local all = table.concat(Reports, ';') Reports = {} return all")
+        .unwrap()
+}
+
+const BLOCKED_RELOAD: &str = "ADDON_ACTION_BLOCKED|KindAddon|Reload()";
+
+#[test]
+fn addon_code_reloads_only_in_the_scope_of_an_input() {
+    let env = env_with_reload_button();
+    assert_blocked(&env, "return C_UI.Reload()", "Reload");
+    assert!(!take_reload_request(&env), "add-on code without an input");
+
+    let id = env
+        .state()
+        .borrow()
+        .widgets
+        .get_id_by_name("ReloadButton")
+        .expect("button");
+    reports(&env);
+    env.send_click(id).unwrap();
+    assert_eq!(reports(&env), "");
+    assert!(take_reload_request(&env), "mouse click");
+
+    env.exec("SetBindingClick('F9', 'ReloadButton')").unwrap();
+    env.send_key_press("F9", None).unwrap();
+    assert_eq!(reports(&env), "");
+    assert!(take_reload_request(&env), "click binding");
+
+    assert_blocked(&env, "return C_UI.Reload()", "Reload");
+    assert!(!take_reload_request(&env), "the scope ends with the input");
+}
+
+#[test]
+fn a_click_from_lua_gives_no_input_scope() {
+    let env = env_with_reload_button();
+    assert_eq!(
+        addon(&env, "ReloadButton:Click()"),
+        (0, BLOCKED_RELOAD.into())
+    );
+    assert!(!take_reload_request(&env));
+}
+
+#[test]
+fn a_later_script_has_no_input_scope() {
+    let env = env_with_reload_button();
+    addon(
+        &env,
+        r#"
+        ReloadButton:SetScript('OnClick', function(self)
+            self:SetScript('OnUpdate', function(self)
+                self:SetScript('OnUpdate', nil)
+                C_UI.Reload()
+            end)
+        end)
+        "#,
+    );
+    let id = env
+        .state()
+        .borrow()
+        .widgets
+        .get_id_by_name("ReloadButton")
+        .expect("button");
+    env.send_click(id).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(reports(&env), BLOCKED_RELOAD);
+    assert!(!take_reload_request(&env));
+}
+
+#[test]
+fn trusted_code_and_the_glue_screens_reload_without_an_input() {
+    let env = env_with_reload_button();
+    env.exec("C_UI.Reload()").unwrap();
+    assert!(take_reload_request(&env), "trusted code");
+    env.state().borrow_mut().in_world = false;
+    assert_no_report(&env, "return C_UI.Reload()");
+    assert!(take_reload_request(&env), "outside the world");
+}

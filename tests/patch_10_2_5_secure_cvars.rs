@@ -22,9 +22,15 @@ fn isolated_env() -> (WowLuaEnv, tempfile::TempDir) {
 
 const WRITE_ASSERTIONS: &str = r#"
 local count, observedName, observedValue, observedRead = 0
+local blocked = 0
 local listener = CreateFrame('Frame')
+listener:RegisterEvent('ADDON_ACTION_BLOCKED')
 listener:RegisterEvent('CVAR_UPDATE')
 listener:SetScript('OnEvent', function(_, event, cvar, value)
+    if event == 'ADDON_ACTION_BLOCKED' then
+        blocked = blocked + 1
+        return
+    end
     count = count + 1
     observedName, observedValue = cvar, value
     observedRead = GetCVar(cvar)
@@ -47,7 +53,7 @@ if expectTaint then
 else
     assert(callerTaint == nil, name .. ': secure control must be untainted')
 end
-assert(ok == expectAccepted, name .. ': unexpected permission result')
+assert(ok, name .. ': a write raises no error')
 if expectAccepted then
     assert(result == true, name .. ': successful write must return true')
     assert(GetCVar(name) == '1', name .. ': global read after accepted write')
@@ -57,9 +63,8 @@ if expectAccepted then
     assert(observedName == name and observedValue == '1', name .. ': accepted event payload')
     assert(observedRead == '1', name .. ': event must observe committed value')
 else
-    assert(type(result) == 'string', name .. ': denial must report an error string')
-    assert(result:find('protected from insecure code in combat', 1, true),
-        name .. ': modeled combat protection required: ' .. result)
+    assert(result == nil, name .. ': denied write must return nothing')
+    assert(blocked == 1, name .. ': denied write must report once')
     assert(GetCVar(name) == '0', name .. ': denied write changed global read')
     assert(C_CVar.GetCVar(name) == '0', name .. ': denied write changed namespace read')
     assert(GetCVar(writeName) == '0', name .. ': denied write changed case-normalized read')

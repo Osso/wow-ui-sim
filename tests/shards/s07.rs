@@ -873,6 +873,9 @@ mod plural_words;
 #[path = "../protected_anchor_targets.rs"]
 mod protected_anchor_targets;
 
+#[path = "../protected_call_kinds.rs"]
+mod protected_call_kinds;
+
 #[path = "../protected_globals.rs"]
 mod protected_globals;
 
