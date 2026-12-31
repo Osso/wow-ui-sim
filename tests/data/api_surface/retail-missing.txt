@@ -27,14 +27,6 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
-C_CombatLogSecure.AddEventFilter # not-yet: native secure environment only
-C_CombatLogSecure.ClearEventFilters # not-yet: native secure environment only
-C_CombatLogSecure.CreateCombatLogMessage # not-yet: native secure environment only
-C_CombatLogSecure.GetCurrentEntryInfo # not-yet: native secure environment only
-C_CombatLogSecure.GetCurrentEventInfo # not-yet: independent current-event state
-C_CombatLogSecure.SeekToNewestEntry # not-yet: native secure environment only
-C_CombatLogSecure.SeekToPreviousEntry # not-yet: native secure environment only
-C_CombatLogSecure.ShouldShowCurrentEntry # not-yet: native secure environment only
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -74,22 +66,6 @@ C_Item.GetItemUpgradeInfo # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
-C_PingSecure.ClearHitTestPingInfo # not-yet: native secure environment only
-C_PingSecure.CreateFrame # not-yet: native secure environment only
-C_PingSecure.GetTargetPingReceiver # not-yet: native secure environment only
-C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
-C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
-C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
-C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
-C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
-C_PingSecure.SetPendingPingOffScreenCallback # not-yet: native secure environment only
-C_PingSecure.SetPingCooldownStartedCallback # not-yet: native secure environment only
-C_PingSecure.SetPingPinFrameAddedCallback # not-yet: native secure environment only
-C_PingSecure.SetPingPinFrameRemovedCallback # not-yet: native secure environment only
-C_PingSecure.SetPingPinFrameScreenClampStateUpdatedCallback # not-yet: native secure environment only
-C_PingSecure.SetPingRadialWheelCreatedCallback # not-yet: native secure environment only
-C_PingSecure.SetSendMacroPingCallback # not-yet: native secure environment only
-C_PingSecure.SetTogglePingListenerCallback # not-yet: native secure environment only
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
@@ -108,19 +84,6 @@ C_TradeSkillUI.StopRecipeRepeat # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_UnitAurasPrivate.AddPrivateAuraUpdateCallback # not-yet
-C_UnitAurasPrivate.AnchorPrivateAura # not-yet
-C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs # not-yet
-C_UnitAurasPrivate.GetAllPrivateAuras # not-yet
-C_UnitAurasPrivate.GetAuraDataByAuraInstanceIDPrivate # not-yet
-C_UnitAurasPrivate.GetPrivateAuraAnchors # not-yet
-C_UnitAurasPrivate.GetPrivateAuraCasterGUID # not-yet
-C_UnitAurasPrivate.IsPrivateAuraFilteredOutByInstanceID # not-yet
-C_UnitAurasPrivate.RemovePrivateAuraUpdateCallback # not-yet
-C_UnitAurasPrivate.SetPrivateAuraAnchorAddedCallback # not-yet
-C_UnitAurasPrivate.SetPrivateAuraAnchorRemovedCallback # not-yet
-C_UnitAurasPrivate.SetPrivateRaidBossMessageCallback # not-yet
-C_UnitAurasPrivate.SetPrivateWarningTextFrame # not-yet
 C_VoiceChat.GetProcesses # not-yet
 C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet

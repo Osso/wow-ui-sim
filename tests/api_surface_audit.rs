@@ -19,14 +19,11 @@ const WORKAROUND: &str = "not-yet: temporary Lua workaround";
 /// Reason text of a name that only the wowless table of the later Forever build 71427 has.
 /// The documentation of the pinned build 70707 does not prove it.
 const WOWLESS_ONLY: &str = "wowless 71427 only";
-// Secure-only names that EnvironmentCleanup.lua does not list. Keep their behavior gaps listed
-// until their original consumers have RED/GREEN proof.
-const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
-    "C_CombatLogSecure.GetEntryCount",
-    "C_PingSecure.DisplayError",
-    "C_PingSecure.SendHitTestPing",
-    "C_PingSecure.SendUnitPing",
-];
+/// Documented namespaces that are only in the secure environment and that EnvironmentCleanup.lua
+/// does not list. The audit reads their members there.
+const RETAIL_SECURE_NAMESPACES: &[&str] =
+    &["C_CombatLogSecure", "C_PingSecure", "C_UnitAurasPrivate"];
+const FOREVER_SECURE_NAMESPACES: &[&str] = &["C_CombatLogSecure", "C_PingSecure"];
 
 /// The census rows of these `C_CombatLog` names are wrong: only `C_CombatLogSecure` has them
 /// (clean room answer 311, C).
@@ -184,17 +181,12 @@ fn removed_names(source: &str) -> Vec<String> {
 
 fn is_audited_secure_name(removed: &BTreeSet<String>, name: &str) -> bool {
     let root = name.split('.').next().expect("root of the name");
-    if removed.contains(root) {
-        return true;
-    }
-    match ACTIVE {
-        ClientProfile::Retail => RETAIL_SECURE_CONSUMER_PROOFS.contains(&name),
-        // Forever has these two documented namespaces only in the secure environment.
-        ClientProfile::WowForever => {
-            name.starts_with("C_PingSecure.") || name.starts_with("C_CombatLogSecure.")
-        }
-        _ => false,
-    }
+    let secure_namespaces = match ACTIVE {
+        ClientProfile::Retail => RETAIL_SECURE_NAMESPACES,
+        ClientProfile::WowForever => FOREVER_SECURE_NAMESPACES,
+        _ => &[],
+    };
+    removed.contains(root) || secure_namespaces.contains(&root)
 }
 
 fn allowlist_path() -> PathBuf {
