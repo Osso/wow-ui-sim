@@ -36,6 +36,8 @@ Functions of `C_Housing` and the house editor namespaces on Retail, PTR and Fore
 - [ ] VERIFIED (clean-room answer 566): `HasHousingExpansionAccess` is true from account expansion level 11. Simulator seed: the account owns the highest expansion of its client, thus Forever starts at level 0 without access; `A_Admin.SetAccountExpansionLevel(11)` gives it.
 - [ ] VERIFIED (clean-room answer 569; Retail, PTR and Forever): `GetSelectedDecorInfo` and `IsDecorSelected` of the basic, expert and customize modes read one selection, in each editor mode. `IsHouseExteriorSelected` of the basic and expert modes reads one value.
 - [ ] VERIFIED (clean-room answer 567): `GetVisitCooldownInfo` answers the cooldown row of spell 1233637 ("Teleport Home"), without a check of the house. A client without the spell gives no value.
+- [ ] VERIFIED (clean-room answer 579): `ResetPrecisionChanges(activeSubmodeOnly)` needs a value, and each value but nil and false counts as true. Outside the expert mode or without a selected decor nothing changes. INFERRED: it drops the unsaved rotation, the only unsaved movement of the model, without an event.
+- [ ] VERIFIED (clean-room answer 579): `CancelActiveExteriorEditing()` ends the selection of a fixture point in the exterior mode and sends `HOUSING_FIXTURE_POINT_SELECTION_CHANGED(false)`; else it does nothing.
 - [ ] VERIFIED (API documentation): `ClearDyesForSelectedDecor` clears only unsaved dyes. `RemoveSelectedDecor` returns the decor to the house chest; the save functions keep the movement.
 
 ## Host

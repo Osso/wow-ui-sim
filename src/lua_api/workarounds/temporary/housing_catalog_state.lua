@@ -590,8 +590,7 @@ C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
   GetSelectedDecorInfo = legacy and function() return C_HousingDecor.GetSelectedDecorInfo() end or nil,
   CommitDecorMovement = __wow_noop,
   CommitHouseExteriorPosition = __wow_noop,
-  -- Finish remains unmodeled: pending requests do not commit placed instances.
-  FinishPlacingNewDecor = __wow_noop,
+  FinishPlacingNewDecor = legacy and __wow_noop or nil,
   StartPlacingPreviewDecor = legacy and __wow_noop or nil,
 })
 C_HousingExpertMode = __wow_merge_namespace(C_HousingExpertMode, {
@@ -602,7 +601,7 @@ C_HousingExpertMode = __wow_merge_namespace(C_HousingExpertMode, {
   GetPrecisionSubmode = function() return 0 end,
   SetPrecisionSubmode = __wow_noop,
   GetPrecisionSubmodeRestriction = function() return 0 end,
-  ResetPrecisionChanges = __wow_noop,
+  ResetPrecisionChanges = legacy and __wow_noop or nil,
 })
 C_HousingLayout = __wow_merge_namespace(C_HousingLayout, {
   GetSpentPlacementBudget = function() return 0 end,
@@ -800,7 +799,7 @@ local function install_legacy_exterior()
   })
 end
 C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
-  CancelActiveExteriorEditing = __wow_noop,
+  CancelActiveExteriorEditing = legacy and __wow_noop or nil,
 })
 if legacy then
   C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {

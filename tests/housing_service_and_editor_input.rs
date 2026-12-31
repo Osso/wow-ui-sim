@@ -7,6 +7,7 @@
 
 use crate::common::placed_decor::{LAMP, place_chair_and_lamp};
 use wow_ui_sim::c_api::c_housing::editing_input::LayoutRequest;
+use wow_ui_sim::c_api::c_housing::exterior::ExteriorFixturePoint;
 use wow_ui_sim::c_api::c_housing::service_requests::HousingRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -14,6 +15,7 @@ const BASIC_MODE: i32 = 1;
 const EXPERT_MODE: i32 = 2;
 const LAYOUT_MODE: i32 = 3;
 const CUSTOMIZE_MODE: i32 = 4;
+const EXTERIOR_MODE: i32 = 6;
 /// `Enum.PlayerInteractionType.HousingBulletinBoard`.
 const BULLETIN_BOARD: i32 = 72;
 
@@ -272,6 +274,72 @@ fn the_rotation_axes_follow_each_other() {
         "C_HousingExpertMode.SetPrecisionIncrementingActive(Enum.HousingIncrementType.RotateLeft, false)",
     );
     assert_eq!(axis(), None);
+}
+
+/// Clean-room answer 579.
+#[test]
+fn a_precision_reset_drops_the_unsaved_rotation() {
+    let env = housing_env();
+    let angle = || env.state().borrow().housing.editing_input.decor_angle;
+    run(
+        &env,
+        r#"
+        assert(not pcall(C_HousingExpertMode.ResetPrecisionChanges))
+        C_HousingExpertMode.SetPrecisionSubmode(Enum.HousingPrecisionSubmode.Translate)
+    "#,
+    );
+    env.state().borrow_mut().housing.editing_input.decor_angle = 1.0;
+    run(&env, "C_HousingExpertMode.ResetPrecisionChanges(false)");
+    assert_eq!(angle(), 1.0, "another editor mode");
+    set_mode(&env, EXPERT_MODE);
+    run(&env, "C_HousingExpertMode.ResetPrecisionChanges(true)");
+    assert_eq!(angle(), 1.0, "another submode");
+    run(&env, "C_HousingExpertMode.ResetPrecisionChanges(false)");
+    assert_eq!(angle(), 0.0);
+    env.state().borrow_mut().housing.editing_input.decor_angle = 1.0;
+    run(
+        &env,
+        r#"
+        C_HousingExpertMode.SetPrecisionSubmode(Enum.HousingPrecisionSubmode.Rotate)
+        C_HousingExpertMode.ResetPrecisionChanges("any value")
+    "#,
+    );
+    assert_eq!(angle(), 0.0);
+}
+
+/// Clean-room answer 579.
+#[test]
+fn the_end_of_exterior_editing_clears_the_fixture_point() {
+    let env = housing_env();
+    let point = ExteriorFixturePoint {
+        owner_hash: 11,
+        selected_fixture_id: None,
+        options: Vec::new(),
+        can_remove: false,
+    };
+    env.state()
+        .borrow_mut()
+        .housing
+        .exterior
+        .selected_fixture_point = Some(point);
+    run(
+        &env,
+        r#"
+        Listen("HOUSING_FIXTURE_POINT_SELECTION_CHANGED")
+        C_HouseExterior.CancelActiveExteriorEditing()
+        assert(#Events == 0 and C_HouseExterior.HasSelectedFixturePoint())
+    "#,
+    );
+    set_mode(&env, EXTERIOR_MODE);
+    run(
+        &env,
+        r#"
+        C_HouseExterior.CancelActiveExteriorEditing()
+        C_HouseExterior.CancelActiveExteriorEditing()
+        assert(#Events == 1 and Events[1][2] == false)
+        assert(not C_HouseExterior.HasSelectedFixturePoint())
+    "#,
+    );
 }
 
 #[test]

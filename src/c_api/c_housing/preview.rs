@@ -2,10 +2,9 @@
 //!
 //! Evidence: clean-room answer 572, the housing documentation and the stock shopping cart.
 
-use super::catalog::{
-    DECOR_ENTRY_TYPE, HousingCatalogEntryID, HousingCatalogEntryVariantID, publish_storage_update,
-};
+use super::catalog::{DECOR_ENTRY_TYPE, HousingCatalogEntryVariantID, publish_storage_update};
 use super::placed_decor::{TARGET_DECOR, drop_record, publish_lost_targets};
+use super::placement::{NewPiece, add_piece, decor_entry, take_from_chest};
 use super::service_requests::{Reply, request_reply};
 use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace};
 use crate::lua_api::SimState;
@@ -16,7 +15,6 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 use serde_json::{Value, json};
-use sim_housing_state::placed_decor::PlacedDecor;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let functions: [(&str, &str, RustFn); 7] = [
@@ -98,24 +96,18 @@ fn place_preview(
     decor_id: i32,
     guid: &str,
 ) -> Option<HousingCatalogEntryVariantID> {
-    let piece = housing.placed_decor.find_mut(guid)?;
+    let piece = housing.placed_decor.find(guid)?;
     if !piece.is_preview || piece.id != decor_id {
         return None;
     }
-    let (variant, stored) = housing
-        .catalog
-        .variants
-        .iter_mut()
+    let variants = housing.catalog.variants.iter();
+    let variant = *variants
         .filter(|(id, _)| id.record_id == decor_id && id.entry_type == DECOR_ENTRY_TYPE)
         .filter(|(_, record)| record.num_stored > 0)
-        .min_by_key(|(id, _)| id.variant_identifier)?;
-    let variant = *variant;
-    stored.num_stored -= 1;
-    piece.is_preview = false;
-    if let Some(entry) = housing.catalog.entries.get_mut(&decor_entry(decor_id)) {
-        entry.total_num_stored = entry.total_num_stored.map(|count| count.saturating_sub(1));
-        entry.total_num_placed = entry.total_num_placed.map(|count| count + 1);
-    }
+        .map(|(id, _)| id)
+        .min_by_key(|id| id.variant_identifier)?;
+    take_from_chest(housing, &variant)?;
+    housing.placed_decor.find_mut(guid)?.is_preview = false;
     Some(variant)
 }
 
@@ -163,13 +155,6 @@ fn is_preview(housing: &HousingState, guid: &str) -> bool {
     piece.is_some_and(|piece| piece.is_preview)
 }
 
-fn decor_entry(decor_id: i32) -> HousingCatalogEntryID {
-    HousingCatalogEntryID {
-        record_id: decor_id,
-        entry_type: DECOR_ENTRY_TYPE,
-    }
-}
-
 fn start_placing(state: &mut LuaState) -> LuaResult<u32> {
     let decor_id = i32::from_stack(state, 1)?;
     let bundle_id = Option::<i32>::from_stack(state, 2)?;
@@ -177,7 +162,7 @@ fn start_placing(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     cancel_placement(state)?;
-    let guid = add_piece(&mut borrow_state_mut(state)?.housing, &item);
+    let guid = add_preview(&mut borrow_state_mut(state)?.housing, &item);
     let item = allocate_lua_value_from_json(state, &item.event_data(&guid));
     dispatch_event_now(state, "HOUSING_DECOR_ADD_TO_PREVIEW_LIST", &[item])?;
     let target = [Val::Bool(true), Val::Num(TARGET_DECOR), Val::Bool(true)];
@@ -269,24 +254,15 @@ impl PreviewItem {
 }
 
 /// Puts the piece at the cursor. INFERRED: it has its GUID from the start of the placement.
-fn add_piece(housing: &mut HousingState, item: &PreviewItem) -> String {
-    housing.previews_started += 1;
-    let guid = format!("Housing-Preview-{}", housing.previews_started);
-    housing.placed_decor.records.push(PlacedDecor {
-        guid: guid.clone(),
-        id: item.decor_id,
+fn add_preview(housing: &mut HousingState, item: &PreviewItem) -> String {
+    let piece = NewPiece {
+        decor_id: item.decor_id,
         name: item.name.clone(),
-        is_locked: false,
-        can_be_customized: item.can_customize,
-        can_be_removed: true,
-        is_allowed_outdoors: true,
-        is_allowed_indoors: true,
-        is_refundable: false,
+        can_customize: item.can_customize,
         dye_slots: Vec::new(),
-        data_tags: serde_json::Map::new(),
-        size: 0,
         is_preview: true,
-    });
+    };
+    let guid = add_piece(housing, piece);
     housing.pending_preview = Some(guid.clone());
     guid
 }

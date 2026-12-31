@@ -293,3 +293,79 @@ fn a_preview_placement_offers_the_piece_to_the_cart() {
     )
     .unwrap();
 }
+
+/// Clean-room answer 579.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_finished_placement_puts_the_new_decor_into_the_house() {
+    let env = env();
+    crate::common::housing_market::supply_catalog_lamp(&env);
+    env.exec(PLACE_LISTEN).unwrap();
+    env.exec(
+        r#"
+        local mode = C_HousingBasicMode
+        Lamp = { recordID = 1002, entryType = 1, variantIdentifier = 0 }
+        A_Admin.SetHousingCatalogBaseEntry([[{"recordID":1002,"entryType":1,"itemID":6948,
+            "name":"Sunspire Lamp","isUniqueTrophy":false,"totalNumStored":1,"totalNumPlaced":0,
+            "remainingRedeemable":0,"numStored":1,"destroyableInstanceCount":0,
+            "iconTexture":134414,"placementCost":3,"firstAcquisitionBonus":0,"sourceText":"",
+            "canCustomize":true}]])
+        wipe(Events)
+        mode.FinishPlacingNewDecor()
+        assert(#Events == 1 and Events[1][1] == "HOUSING_DECOR_PLACE_FAILURE" and Events[1][2] == 81)
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().housing.active_house_editor_mode = 1;
+    env.exec(
+        r#"
+        local mode = C_HousingBasicMode
+        wipe(Events)
+        mode.FinishPlacingNewDecor()
+        assert(#Events == 1 and Events[1][2] == 26, "nothing is at the cursor")
+        mode.StartPlacingNewDecor(Lamp)
+        assert(mode.IsPlacingNewDecor())
+        wipe(Events)
+        assert(select('#', mode.FinishPlacingNewDecor()) == 0)
+        assert(#Events == 1 and not mode.IsPlacingNewDecor())
+        local event, guid, size, isNew, isPreview = unpack(Events[1])
+        assert(event == "HOUSING_DECOR_PLACE_SUCCESS" and guid == "" and size == 0)
+        assert(isNew == true and isPreview == false)
+        assert(C_HousingDecor.GetNumDecorPlaced() == 0)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(#Events == 4 and Events[2][1] == "HOUSING_NUM_DECOR_PLACED_CHANGED")
+        assert(Events[3][1] == "HOUSING_NEW_DECOR_PLACE_COMPLETE")
+        assert(Events[4][1] == "HOUSING_STORAGE_ENTRY_UPDATED" and Events[4][2].recordID == 1002)
+        local info = C_HousingDecor.GetDecorInstanceInfoForGUID(Events[3][2])
+        assert(info.decorID == 1002 and info.name == "Sunspire Lamp" and info.canBeCustomized)
+        assert(C_HousingDecor.GetNumDecorPlaced() == 1)
+        C_HousingBasicMode.StartPlacingNewDecor(Lamp)
+        assert(not C_HousingBasicMode.IsPlacingNewDecor(), "the chest is empty")
+
+        C_HousingBasicMode.StartPlacingPreviewDecor(1002)
+        wipe(Events)
+        C_HousingBasicMode.FinishPlacingNewDecor()
+        assert(#Events == 1 and Events[1][4] == true and Events[1][5] == true)
+        C_HousingBasicMode.CancelActiveEditing()
+        assert(C_HousingDecor.GetNumPreviewDecor() == 1, "the preview stays in the house")
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(modern_retail_api)]
+const PLACE_LISTEN: &str = r#"
+    Events = {}
+    local frame = CreateFrame("Frame")
+    for _, name in ipairs({ "HOUSING_DECOR_PLACE_SUCCESS", "HOUSING_DECOR_PLACE_FAILURE",
+        "HOUSING_NUM_DECOR_PLACED_CHANGED", "HOUSING_NEW_DECOR_PLACE_COMPLETE",
+        "HOUSING_STORAGE_ENTRY_UPDATED" }) do
+        frame:RegisterEvent(name)
+    end
+    frame:SetScript("OnEvent", function(_, ...) Events[#Events + 1] = {...} end)
+"#;

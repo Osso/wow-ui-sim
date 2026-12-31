@@ -9,6 +9,7 @@ use super::dye_preview::{self, SavedDyes};
 use super::layout_rooms::{self, RoomChange};
 use super::neighborhood_invites;
 use super::neighborhood_roster::{self, RosterChange};
+use super::placement;
 use super::plot_purchase::{self, PlotDeal};
 use super::preview;
 use super::room_requests::{self, RoomRequest};
@@ -106,6 +107,7 @@ pub(super) enum Reply {
     InviteCancelled(String),
     OpenInvites,
     DyesSaved(SavedDyes),
+    DecorPlaced(HousingCatalogEntryVariantID),
     PreviewPromoted(HousingCatalogEntryVariantID),
     Plot(PlotDeal),
     Roster(RosterChange),
@@ -394,6 +396,7 @@ pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
             Reply::InviteCancelled(name) => neighborhood_invites::publish_cancelled(state, &name)?,
             Reply::OpenInvites => neighborhood_invites::publish_open(state)?,
             Reply::PreviewPromoted(variant) => preview::publish_promotion(state, &variant)?,
+            Reply::DecorPlaced(variant) => placement::complete(state, &variant)?,
             Reply::Plot(deal) => plot_purchase::complete(state, deal, accepted)?,
             Reply::Roster(change) if accepted => neighborhood_roster::complete(state, change)?,
             Reply::Room(change) if accepted => layout_rooms::complete(state, change)?,

@@ -707,8 +707,16 @@ fn pending_lifecycle_preserves_instances_preview_and_emits_no_success() {
         ))
         .unwrap();
     }
-    env.exec("C_HousingBasicMode.FinishPlacingNewDecor(); assertExistingOutputs()")
-        .unwrap();
+    // Clean-room answer 579: without the basic mode the placement is refused.
+    env.exec(
+        r#"
+        C_HousingBasicMode.FinishPlacingNewDecor()
+        assertExistingOutputs()
+        assert(#pendingEvents == 1 and pendingEvents[1] == 'HOUSING_DECOR_PLACE_FAILURE')
+        wipe(pendingEvents)
+        "#,
+    )
+    .unwrap();
     assert_pending(&env, Some(variant_id(&env, "Room", 1)));
     env.exec("C_HousingBasicMode.CancelActiveEditing(); assertExistingOutputs(); assert(#pendingEvents == 0)").unwrap();
     assert_pending(&env, None);

@@ -446,8 +446,8 @@ pub struct HousingState {
     pub pending_new_decor: Option<crate::c_api::c_housing::catalog::HousingCatalogEntryVariantID>,
     /// The preview piece that the player holds, by its GUID.
     pub pending_preview: Option<String>,
-    /// Numbers the GUIDs of the previews, so that a removed piece never shares one.
-    pub previews_started: u32,
+    /// Numbers the GUIDs of the new pieces, so that a removed piece never shares one.
+    pub pieces_added: u32,
     // Preserve the simulator's enabled initial policy without claiming a native default.
     pub free_place_disabled: bool,
     pub grid_visible: bool,

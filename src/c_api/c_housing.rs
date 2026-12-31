@@ -52,6 +52,8 @@ mod neighborhood_roster;
 #[cfg(feature = "housing-room-queries")]
 pub(crate) mod patch_12_0_7;
 #[cfg(modern_retail_api)]
+mod placement;
+#[cfg(modern_retail_api)]
 mod plot_purchase;
 #[cfg(any(
     feature = "client-retail",
@@ -219,6 +221,7 @@ fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
         editor_observations::register(state)?;
         debug_info::register(state)?;
         recently_used::register(state)?;
+        placement::register(state)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     placed_decor::register(state)?;
