@@ -1,4 +1,4 @@
-# Functions that always give secrets
+# Health and power for add-ons
 
 Retail, PTR and Forever (from 12.0.5) mark some functions with `SecretReturns` in
 `Blizzard_APIDocumentationGenerated`. Their results are secret at any time, also outside a
@@ -14,6 +14,22 @@ for results that depend on a restriction.
 - [ ] An add-on cannot calculate with the number or compare it. It can give the number to a widget:
   see [secret-display-inputs.md](secret-display-inputs.md).
 - [ ] No result (`nil`) stays `nil`.
+
+- [ ] `UnitHealthMax` is public for the player, the own pet and the own vehicle while their identity
+  is public, and secret for every other unit, also for a group member. VERIFIED on Retail, INFERRED
+  on PTR and Forever.
+- [ ] `UnitPower`, `UnitPowerMissing`, `UnitPowerPercent` and `UnitPartialPower` are secret for every
+  unit, also for the player. Public are the types that the client flags never secret (VERIFIED), and
+  a type that the unit does not have (stock documentation). INFERRED: the flag is 0x10000 in the
+  table `PowerType`: combo points, and on Retail and PTR also runes, soul shards, holy power, chi,
+  arcane charges and essence.
+- [ ] `UnitPowerMax` is public for a flagged type and follows `UnitHealthMax` for the others.
+  VERIFIED on Retail, INFERRED on PTR and Forever.
+- [ ] `C_Secrets.ShouldUnitHealthMaxBeSecret`, `ShouldUnitPowerBeSecret`, `ShouldUnitPowerMaxBeSecret`
+  and `GetPowerTypeSecrecy` give the same decisions to every caller.
+- [ ] `C_Secrets.ShouldUnitSpellCastBeSecret(unit, spell)` is false for the player and the units of
+  the player. INFERRED: `GetSpellCastSecrecy` is contextual for every spell; the spells that the
+  client flags are not known. The simulator has only casts of the player, which are public.
 
 ## Difference from the client
 

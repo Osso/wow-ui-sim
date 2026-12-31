@@ -2,7 +2,9 @@
 
 use crate::lua_api::globals::group_queries::{unit_exists_in_state, visible_party_member};
 use crate::lua_api::globals::real::texture_result::stored_path;
-use crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns;
+use crate::lua_api::globals::real::unit_secret_predicates::{
+    finish_health_max, finish_power, finish_power_max, finish_secret_returns,
+};
 use crate::lua_api::globals::unit_stats::{is_secondary_power_type, secondary_power_max};
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_api::state_types::SecondaryPowerState;
@@ -29,7 +31,10 @@ pub(super) struct UnitVitals {
 
 fn names_player(state: &LuaState, unit: &str) -> bool {
     let sim = borrow_state(state).expect("sim state should exist");
-    crate::lua_api::globals::unit_api::canonical_unit(&sim, unit) == "player"
+    matches!(
+        crate::lua_api::globals::unit_api::canonical_unit(&sim, unit),
+        "player" | "self"
+    )
 }
 
 pub(super) fn lookup_unit_vitals(state: &LuaState, unit: &str) -> UnitVitals {
@@ -123,9 +128,9 @@ fn absent_vitals() -> UnitVitals {
     }
 }
 
-fn requested_power_type(state: &LuaState) -> Option<i64> {
+fn requested_power_type(state: &LuaState) -> Option<i32> {
     match stack_val(state, 2) {
-        Val::Num(n) => Some(n as i64),
+        Val::Num(n) => Some(n as i32),
         _ => None,
     }
 }
@@ -178,7 +183,7 @@ fn unit_health_max(state: &mut LuaState) -> LuaResult<u32> {
     }
     let vitals = lookup_unit_vitals(state, &unit);
     state.push(Val::Num(vitals.health_max as f64));
-    Ok(1)
+    finish_health_max(state, &unit, 1)
 }
 
 #[cfg(modern_retail_api)]
@@ -218,7 +223,19 @@ fn unit_power(state: &mut LuaState) -> LuaResult<u32> {
     let vitals = lookup_unit_vitals(state, &unit);
     let power = requested_power_values(state, &unit, &vitals).current;
     state.push(Val::Num(power as f64));
-    Ok(1)
+    let power_type = requested_power_type(state);
+    Ok(finish_power(state, &unit, power_type, 1))
+}
+
+/// The power type that the caller asks for, or the primary one; `None` if the unit has no such power.
+/// Capability is inferred from modeled presence, not resource quantities.
+/// Pet/vehicle primary vitals alias player, but secondary capabilities do not.
+pub(crate) fn unit_power_type(state: &LuaState, unit: &str, requested: Option<i32>) -> Option<i32> {
+    let vitals = lookup_unit_vitals(state, unit);
+    let power_type = requested.unwrap_or(vitals.power_type);
+    let has_power = power_type == vitals.power_type
+        || names_player(state, unit) && lookup_secondary_player_power(state, power_type).is_some();
+    (vitals.present && has_power).then_some(power_type)
 }
 
 #[cfg(modern_retail_api)]
@@ -231,18 +248,7 @@ fn unit_has_power_type(state: &mut LuaState) -> LuaResult<u32> {
     let unit = val_to_string(state, stack_val(state, 1))
         .ok_or_else(|| rilua::runtime_error("UnitHasPowerType: unitToken must be a string"))?;
     let power_type = read_power_capability_type(state)?;
-    let vitals = lookup_unit_vitals(state, &unit);
-    // Capability is inferred from modeled presence, not resource quantities.
-    // Pet/vehicle primary vitals alias player, but secondary capabilities do not.
-    let is_player = {
-        let sim = borrow_state(state)?;
-        matches!(
-            crate::lua_api::globals::unit_api::canonical_unit(&sim, &unit),
-            "player" | "self"
-        )
-    };
-    let has_secondary = is_player && lookup_secondary_player_power(state, power_type).is_some();
-    let has_power = vitals.present && (vitals.power_type == power_type || has_secondary);
+    let has_power = unit_power_type(state, &unit, Some(power_type)).is_some();
     state.push(Val::Bool(has_power));
     Ok(1)
 }
@@ -276,7 +282,8 @@ fn unit_power_max(state: &mut LuaState) -> LuaResult<u32> {
     let vitals = lookup_unit_vitals(state, &unit);
     let power_max = requested_power_values(state, &unit, &vitals).max;
     state.push(Val::Num(power_max as f64));
-    Ok(1)
+    let power_type = requested_power_type(state);
+    finish_power_max(state, &unit, power_type, 1)
 }
 
 /// `UnitPercentHealthFromGUID(guid)`: health fraction (0..1) of the visible unit with
@@ -315,7 +322,8 @@ fn unit_power_missing(state: &mut LuaState) -> LuaResult<u32> {
     let power = requested_power_values(state, &unit, &vitals);
     // Unmodified resource scaling is unmodeled, as in UnitPower/UnitPowerMax.
     state.push(Val::Num(power.max as f64 - power.current as f64));
-    Ok(1)
+    let power_type = requested_power_type(state);
+    Ok(finish_power(state, &unit, power_type, 1))
 }
 
 fn unit_power_percent(state: &mut LuaState) -> LuaResult<u32> {
@@ -330,7 +338,8 @@ fn unit_power_percent(state: &mut LuaState) -> LuaResult<u32> {
     // Unmodified resource scaling remains unmodeled.
     let result = evaluate_unit_percent(state, ratio, 4)?;
     state.push(result);
-    Ok(1)
+    let power_type = requested_power_type(state);
+    Ok(finish_power(state, &unit, power_type, 1))
 }
 
 fn evaluate_unit_percent(state: &mut LuaState, ratio: f64, curve_index: i32) -> LuaResult<Val> {
@@ -370,7 +379,6 @@ fn requested_power_values(
             max: vitals.power_max,
         };
     };
-    let requested = requested as i32;
     if requested == vitals.power_type {
         return SecondaryPowerState {
             current: vitals.power,

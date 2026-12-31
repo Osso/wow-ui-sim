@@ -41,22 +41,9 @@ const SHOULD_UNIT_SPELL_CASTING_BE_SECRET_USAGE: &str =
 #[cfg(modern_retail_api)]
 fn should_unit_spell_casting_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     let unit = read_spell_casting_unit(state, 1)?;
-    let should_be_secret = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        match crate::lua_api::globals::unit_misc::existing_guid_for_unit(&sim, &unit) {
-            None => true,
-            Some(unit_guid) => {
-                let player_guid =
-                    crate::lua_api::globals::unit_misc::existing_guid_for_unit(&sim, "player");
-                let belongs_to_player = player_guid.as_deref() == Some(unit_guid.as_str())
-                    || sim
-                        .player_owned_or_controlled_unit_guids
-                        .contains(&unit_guid);
-                !belongs_to_player
-            }
-        }
-    };
-    state.push(Val::Bool(should_be_secret));
+    let own =
+        crate::lua_api::globals::unit_misc::unit_belongs_to_player(&*borrow_state(state)?, &unit);
+    state.push(Val::Bool(!own));
     Ok(1)
 }
 

@@ -1,10 +1,14 @@
 //! C_Secrets describes current output policies, independently of caller taint.
 //! Contract: cached SecretPredicateAPIDocumentation.lua (not SecretsDocumentation.lua).
-//! Missing native spell-cast/power attributes and health/power/comparison/totem
-//! restriction models are explicitly distinguished from modeled restrictions.
+//! Missing native spell-cast attributes and comparison/totem restriction models are explicitly
+//! distinguished from modeled restrictions.
 
 use super::should_auras_be_secret;
 use crate::c_api::{c_spell, c_spell_book, charge_state, unit_aura_access};
+use crate::lua_api::globals::real::unit_secret_predicates::{
+    power_type_is_never_secret, unit_health_max_is_secret, unit_power_is_secret,
+    unit_power_max_is_secret,
+};
 use crate::lua_api::globals::unit_misc;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -110,6 +114,13 @@ fn read_unit(state: &LuaState, position: i32) -> LuaResult<String> {
     Ok(val_to_string(state, value).unwrap_or_default())
 }
 
+fn read_power_type(state: &LuaState, position: i32) -> LuaResult<Option<i32>> {
+    Ok(match unwrap_secret(state, stack_val(state, position))? {
+        Val::Num(power_type) => Some(power_type as i32),
+        _ => None,
+    })
+}
+
 fn read_spell(state: &LuaState, position: i32) -> LuaResult<Option<u32>> {
     let value = unwrap_secret(state, stack_val(state, position))?;
     Ok(c_spell::resolve_spell_identifier(state, value))
@@ -211,35 +222,41 @@ fn get_spell_cooldown_secrecy(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_power_type_secrecy(state: &mut LuaState) -> LuaResult<u32> {
-    authenticate_arguments(state, 1)?;
-    // INFERRED simulator default: no native power secrecy attribute dataset or
-    // restriction policy exists; UnitPower and UnitPowerMax currently stay public.
-    // NeverSecret describes those current outputs, not the native power dataset.
-    push_level(state, NEVER_SECRET)
+    let never_secret = read_power_type(state, 1)?.is_some_and(power_type_is_never_secret);
+    push_level(
+        state,
+        if never_secret {
+            NEVER_SECRET
+        } else {
+            CONTEXTUALLY_SECRET
+        },
+    )
 }
 
 fn get_spell_cast_secrecy(state: &mut LuaState) -> LuaResult<u32> {
     read_spell(state, 1)?;
-    // INFERRED simulator default: only public player cast/channel data exists.
-    // Native per-spell cast secrecy attributes and foreign casts are unmodeled.
-    push_level(state, NEVER_SECRET)
+    // INFERRED: no spell is flagged; which spells the client flags is not known.
+    push_level(state, CONTEXTUALLY_SECRET)
 }
 
 fn should_unit_health_max_be_secret(state: &mut LuaState) -> LuaResult<u32> {
-    authenticate_arguments(state, 1)?;
-    // INFERRED simulator default: UnitHealthMax has no health-max secrecy model.
-    push_bool(state, false)
+    let unit = read_unit(state, 1)?;
+    let secret = unit_health_max_is_secret(state, &unit)?;
+    push_bool(state, secret)
 }
 
 fn should_unit_power_be_secret(state: &mut LuaState) -> LuaResult<u32> {
-    authenticate_arguments(state, 2)?;
-    // INFERRED simulator default: power-type secrecy and power restrictions
-    // have no backing state. Do not borrow the unrelated unit-stat restriction.
-    push_bool(state, false)
+    let unit = read_unit(state, 1)?;
+    let power_type = read_power_type(state, 2)?;
+    let secret = unit_power_is_secret(state, &unit, power_type);
+    push_bool(state, secret)
 }
 
 fn should_unit_power_max_be_secret(state: &mut LuaState) -> LuaResult<u32> {
-    should_unit_power_be_secret(state)
+    let unit = read_unit(state, 1)?;
+    let power_type = read_power_type(state, 2)?;
+    let secret = unit_power_max_is_secret(state, &unit, power_type)?;
+    push_bool(state, secret)
 }
 
 fn can_compare_unit_tokens(state: &mut LuaState) -> LuaResult<u32> {
@@ -277,9 +294,10 @@ fn should_unit_threat_values_be_secret(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn should_unit_spell_cast_be_secret(state: &mut LuaState) -> LuaResult<u32> {
-    authenticate_arguments(state, 2)?;
-    // INFERRED simulator default: existing player-only cast readers stay public.
-    push_bool(state, false)
+    let unit = read_unit(state, 1)?;
+    read_spell(state, 2)?;
+    let own = unit_misc::unit_belongs_to_player(&*borrow_state(state)?, &unit);
+    push_bool(state, !own)
 }
 
 fn should_totem_slot_be_secret(state: &mut LuaState) -> LuaResult<u32> {

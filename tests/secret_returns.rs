@@ -62,3 +62,39 @@ fn an_addon_can_show_health_in_a_status_bar() {
         assert(bar:GetValue() == UnitHealth('player'))
     "#);
 }
+
+#[test]
+fn maximum_health_is_public_only_for_units_of_the_player() {
+    run(r#"
+        TargetUnit('enemy1')
+        assert(UnitExists('target'))
+        assert(C_Secrets.ShouldUnitHealthMaxBeSecret('target'))
+        assert(not C_Secrets.ShouldUnitHealthMaxBeSecret('player'))
+        assert(C_Secrets.ShouldUnitSpellCastBeSecret('target', 19750))
+        AsAddon(function()
+            assert(issecretvalue(UnitHealthMax('target')))
+            assert(not issecretvalue(UnitHealthMax('player')))
+        end)
+        assert(not issecretvalue(UnitHealthMax('target')))
+        TargetUnit('player')
+        AsAddon(function() assert(not issecretvalue(UnitHealthMax('target'))) end)
+    "#);
+}
+
+#[test]
+fn power_is_public_only_for_flagged_types_and_types_the_unit_does_not_have() {
+    run(r#"
+        local primary = UnitPowerType('player')
+        assert(C_Secrets.GetPowerTypeSecrecy(primary) == Enum.SecrecyLevel.ContextuallySecret)
+        AsAddon(function()
+            for _, read in ipairs({ UnitPower, UnitPowerMissing, UnitPowerPercent }) do
+                assert(issecretvalue(read('player')) and issecretvalue(read('player', primary)))
+                assert(not issecretvalue(read('player', Enum.PowerType.ComboPoints)))
+                assert(not issecretvalue(read('player', Enum.PowerType.Insanity)))
+            end
+            assert(not issecretvalue(UnitPowerMax('player')))
+            assert(not issecretvalue(UnitPowerMax('player', Enum.PowerType.ComboPoints)))
+        end)
+        assert(not issecretvalue(UnitPower('player')))
+    "#);
+}

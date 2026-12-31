@@ -268,6 +268,16 @@ pub(crate) fn unit_identity_is_secret_in_state(
     false
 }
 
+/// The player, a unit under the player's control, or one that the player owns.
+pub(crate) fn unit_belongs_to_player(sim: &crate::lua_api::state::SimState, unit: &str) -> bool {
+    let Some(guid) = existing_guid_for_unit(sim, unit) else {
+        return false;
+    };
+    let token = super::unit_api::canonical_unit(sim, unit);
+    matches!(token, "player" | "self" | "pet" | "vehicle")
+        || sim.player_owned_or_controlled_unit_guids.contains(&guid)
+}
+
 pub(crate) fn existing_guid_for_unit(
     sim: &crate::lua_api::state::SimState,
     unit: &str,
