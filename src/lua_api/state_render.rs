@@ -309,7 +309,7 @@ impl SimState {
         if pending.is_empty() {
             return;
         }
-        let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets, pending.len());
+        let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets);
         let sw = self.screen_width;
         let sh = self.screen_height;
         let pending_root_ids: Vec<u64> = pending
@@ -346,7 +346,7 @@ impl SimState {
         if dirty.is_empty() {
             return;
         }
-        let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets, dirty.len());
+        let mut cache = crate::layout::LayoutCache::for_bulk(&self.widgets);
         cache.heartbeat_demand = heartbeat_demand;
         let sw = self.screen_width;
         let sh = self.screen_height;
