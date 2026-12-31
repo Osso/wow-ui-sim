@@ -1271,6 +1271,10 @@ fn c_spec_set_specialization(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(n) => n as i32,
         _ => 0,
     };
+    if cfg!(modern_retail_api) && refuse_change_in_combat(state)? {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
     let can_set = player_spec_by_index(state, requested_index).is_some();
     if can_set {
         if let Some((cast_id, spell_id)) =
@@ -1281,6 +1285,20 @@ fn c_spec_set_specialization(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(can_set));
     Ok(1)
+}
+
+/// VERIFIED on Retail, PTR and Forever (clean-room answer 554): the error is for each caller, also for
+/// secure code. INFERRED: the call returns false. The rule of Mists is UNKNOWN.
+fn refuse_change_in_combat(state: &mut LuaState) -> LuaResult<bool> {
+    let in_combat = borrow_state(state)?.player.in_combat;
+    if in_combat {
+        crate::lua_api::globals::state_backed_queries::dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_AFFECTING_COMBAT",
+            "ERR_AFFECTING_COMBAT",
+        )?;
+    }
+    Ok(in_combat)
 }
 
 fn start_specialization_change(

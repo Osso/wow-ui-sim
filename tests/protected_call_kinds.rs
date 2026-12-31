@@ -196,6 +196,36 @@ fn addon_code_does_not_join_a_world_battle() {
     assert!(env.eval::<bool>(is_queued).unwrap());
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn nobody_changes_the_specialization_in_combat() {
+    let env = env_in_combat(true);
+    let errors = env
+        .eval::<i32>(
+            r#"
+            local errors = 0
+            local listener = CreateFrame('Frame')
+            listener:RegisterEvent('UI_ERROR_MESSAGE')
+            listener:SetScript('OnEvent', function(_, _, _, message)
+                if message == ERR_AFFECTING_COMBAT then errors = errors + 1 end
+            end)
+            assert(C_SpecializationInfo.SetSpecialization(1) == false)
+            return errors
+            "#,
+        )
+        .unwrap();
+    assert_eq!(errors, 1);
+    let code = "return C_SpecializationInfo.SetSpecialization(1)";
+    assert_no_report(&env, code);
+    let sim = env.state().borrow();
+    assert_eq!(sim.player.pending_spec_change, None);
+    assert!(sim.casting.is_none());
+}
+
 #[test]
 fn only_worn_slots_are_blocked() {
     let env = env_in_combat(true);
