@@ -278,6 +278,19 @@ pub struct LfgLockState {
     pub hide_entry: bool,
 }
 
+impl LfdDungeonInfo {
+    /// By the group size, or by the `TypeID` of the client table where no size is known.
+    /// Nothing for a zone or a battleground.
+    pub fn is_raid(&self) -> Option<bool> {
+        match (self.max_players, self.type_id) {
+            (0, 1) => Some(false),
+            (0, 2) => Some(true),
+            (0, _) => None,
+            (size, _) => Some(size > 5),
+        }
+    }
+}
+
 /// A dungeon entry for the LFD (Looking for Dungeon) panel.
 /// Drives `GetLFGDungeonInfo`, `GetLFDChoiceOrder`, etc.
 #[derive(Debug, Clone)]
