@@ -27,14 +27,14 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [x] Classic (clean room request 105, VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary): a tainted `C_Macro.RunMacroText` call emits `ADDON_ACTION_FORBIDDEN` in and out of combat, before the argument checks, and returns nothing. The Wrath global `RunMacroText` does the same (INFERRED).
 - [x] Classic, same evidence: a tainted `RunMacro` call for a macro that does not exist returns without an event. For a macro that exists it emits `ADDON_ACTION_FORBIDDEN`.
 - [x] Wrath: the global `UseItemByName` has the policy of `C_Item.UseItemByName` (INFERRED).
-- [x] In combat, `SetPropagateKeyboardInput` refuses add-on code on every frame, before the check of the receiver and the argument.
-- [x] In combat, add-on code cannot use the binding and override-binding setters, `ClearOverrideBindings`, `LoadBindings`, `SaveBindings`, `CreateMacro`, `EditMacro`, `DeleteMacro`, `C_NamePlate.SetNamePlateSize`, `SetRaidSubgroup`, `SwapRaidSubgroup`, `CancelUnitBuff`, `C_EquipmentSet.UseEquipmentSet` and `C_PetJournal.SummonPetByGUID`. `C_PartyInfo.ConvertToParty` refuses on Retail, PTR and Forever, and not on Mists.
-- [x] In combat, `PickupInventoryItem` refuses the slots 0 to 18 only, and `UseContainerItem` refuses only a use that equips the item.
-- [x] In combat, `SetUIVisibility(false)` is refused and `SetUIVisibility(true)` is not.
-- [x] In combat, `CheckInteractDistance`, and on Retail `C_Item.IsItemInRange`, refuse a unit that exists and is friendly. That the relation is "friendly" is INFERRED.
-- [x] In combat, `SetCVar` and `SetCVarBitfield` refuse only the CVars with the combat flag: no value, no write, no `CVAR_UPDATE`, and no Lua error. Flagged: `daltonize`, `colorblindWeaknessFactor`, `colorblindSimulator`, `loadDeprecationFallbacks`, and on Retail, PTR and Forever `latestSplashScreen`.
-- [x] In the world, `C_UI.Reload` and `ReloadUI` of add-on code run in `PreClick`, `OnClick`, `PostClick` and click bindings of a real input. `Button:Click()` is not refused and gives no input scope. A timer or an `OnUpdate` after the click has none.
-- [x] On Forever, a `SetCVar` of `InputDeviceInterfaceStyle` asks for its reload with the same check.
+- [ ] In combat, `SetPropagateKeyboardInput` refuses add-on code on every frame, before the check of the receiver and the argument.
+- [ ] In combat, add-on code cannot use the binding and override-binding setters, `ClearOverrideBindings`, `LoadBindings`, `SaveBindings`, `CreateMacro`, `EditMacro`, `DeleteMacro`, `C_NamePlate.SetNamePlateSize`, `SetRaidSubgroup`, `SwapRaidSubgroup`, `CancelUnitBuff`, `C_EquipmentSet.UseEquipmentSet` and `C_PetJournal.SummonPetByGUID`. `C_PartyInfo.ConvertToParty` refuses on Retail, PTR and Forever, and not on Mists. `C_PartyInfo.ConvertToRaid` and `C_PartyInfo.ConfirmConvertToRaid` do the same (INFERRED from `ConvertToParty`).
+- [ ] In combat, `PickupInventoryItem` refuses the slots 0 to 18 only, and `UseContainerItem` refuses only a use that equips the item.
+- [ ] In combat, `SetUIVisibility(false)` is refused and `SetUIVisibility(true)` is not.
+- [ ] In combat, `CheckInteractDistance`, and on Retail `C_Item.IsItemInRange`, refuse a unit that exists and is friendly. That the relation is "friendly" is INFERRED.
+- [ ] In combat, `SetCVar` and `SetCVarBitfield` refuse only the CVars with the combat flag: no value, no write, no `CVAR_UPDATE`, and no Lua error. Flagged: `daltonize`, `colorblindWeaknessFactor`, `colorblindSimulator`, `loadDeprecationFallbacks`, and on Retail, PTR and Forever `latestSplashScreen`.
+- [ ] In the world, `C_UI.Reload` and `ReloadUI` of add-on code run in `PreClick`, `OnClick`, `PostClick` and click bindings of a real input. `Button:Click()` is not refused and gives no input scope. A timer or an `OnUpdate` after the click has none.
+- [ ] On Forever, a `SetCVar` of `InputDeviceInterfaceStyle` asks for its reload with the same check.
 - [ ] Apply the same policy to the other registered names in the community list, without publishing missing functions.
 
 ## How it works
@@ -61,11 +61,12 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 
 - [ ] A refused call from a running macro emits `ADDON_ACTION_FORBIDDEN`, not `MACRO_ACTION_FORBIDDEN` (VERIFIED on Mists for the macro source). The taint model has no macro source.
 - [ ] Retail, PTR and Forever do not refuse a tainted `C_Macro.RunMacroText`; request 105 did not read those clients.
-- [ ] UNKNOWN, kept as before: combat lockdown of `SetMouselookOverrideBinding`, `C_PetJournal.SummonRandomPet`, `CancelSpellByName`, `LearnTalents`, `RemoveTalent`, `UnlearnSpecialization`, `C_Map.OpenWorldMap`, `C_PartyInfo.ConvertToRaid` and `C_PartyInfo.ConfirmConvertToRaid`.
+- [ ] UNKNOWN, kept as before: combat lockdown of `SetMouselookOverrideBinding`, `C_PetJournal.SummonRandomPet`, `CancelSpellByName`, `LearnTalents`, `RemoveTalent`, `UnlearnSpecialization`, and `C_Map.OpenWorldMap`.
 - [ ] UNKNOWN: the relation in `C_Item.IsItemInRange` on PTR, Forever and the classic clients, which refuse every unit.
 - [ ] UNKNOWN: the combat flag of the CVars from the notes of the patches 5.4.8 and 10.2.5. Retail and PTR refuse them.
 - [ ] UNKNOWN: which scripts other than the click scripts give the input scope. The other mouse and key scripts and typed slash commands give it here.
 - [ ] UNKNOWN: the state that lets the client refuse `SendChatMessage` and `DoCountdown`. They always run.
+- [ ] Known difference: the client consumes a permission in `DeleteCursorItem` (clean room 554). The simulator does not model it.
 - [ ] Exact native protection membership and event payload text remain unknown.
 - [ ] Protection lists can differ between client builds and profiles; the community list is not native proof for each build.
 - [ ] Test the remaining registered names and profile-specific exposure.
