@@ -37,10 +37,9 @@ pub(super) fn patch_talent_edge_frame_level_sync(env: &crate::lua_api::WowLuaEnv
     temporary::talent_edge_frame_level_sync::patch(env);
 }
 
-pub(super) fn patch_catalog_shop_product_card_defaults(env: &crate::lua_api::WowLuaEnv) {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+pub(super) fn patch_legacy_store_escape(env: &crate::lua_api::WowLuaEnv) {
     temporary::legacy_store_ui::patch_escape(env);
-    temporary::catalog_shop_product_card_defaults::patch(env);
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

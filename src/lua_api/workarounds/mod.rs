@@ -89,9 +89,10 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_talent_edge_frame_level_sync",
         apply: patch_talent_edge_frame_level_sync,
     },
+    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     WorkaroundStep {
-        label: "patch_catalog_shop_product_card_defaults",
-        apply: patch_catalog_shop_product_card_defaults,
+        label: "patch_legacy_store_escape",
+        apply: patch_legacy_store_escape,
     },
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     WorkaroundStep {
@@ -251,7 +252,6 @@ fn apply_core_foundation_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::camera_tutorial_defaults::apply_bootstrap(lua)?;
     temporary::catalog_shop_inbound_globals::apply_bootstrap(lua)?;
-    temporary::catalog_shop_product_card_defaults::apply_bootstrap(lua)?;
     temporary::character_create_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::class_trial_defaults::apply_bootstrap(lua)?;
@@ -595,9 +595,6 @@ fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, add
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     if addon_name == "Blizzard_AccountStore" {
         let _ = patch_account_store_set_storefront(env);
-    }
-    if addon_name == "Blizzard_CatalogShop" {
-        temporary::catalog_shop_product_card_defaults::patch_for_runtime_addon_load(env);
     }
     if addon_name == "Blizzard_DamageMeter" {
         patch_damage_meter_initial_scrollbox_extent(env);
