@@ -207,7 +207,7 @@ fn restricted_tainted_callers_receive_opaque_configured_outputs() {
             end
         end
         debug.setobjecttaint(probe, 'ExplicitStatProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assertExplicitStatOutputs(true)
     "#,

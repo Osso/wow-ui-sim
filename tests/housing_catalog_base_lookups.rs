@@ -304,7 +304,7 @@ fn ordinary_public_selectors_preserve_addon_taint() {
             assert(not issecure(), 'queries must not clear caller taint')
         end
         debug.setobjecttaint(addon, 'HousingBaseLookupFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'addon return must leave secure caller unchanged')
     "#,
     )
@@ -347,7 +347,7 @@ fn secret_scalar_selectors_reject_without_unwrapping_or_taint_changes() {
             assert(not issecure(), 'rejection must not clear caller taint')
         end
         debug.setobjecttaint(addon, 'HousingBaseLookupFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure()); reject()
         assertChair(C_HousingCatalog.GetCatalogEntryInfoByItem(6948))
     "#).unwrap();

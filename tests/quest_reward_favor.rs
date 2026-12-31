@@ -239,7 +239,7 @@ fn favor_tainted_secret_rejection_precedes_validation_and_lookup() {
             assert(debug.getstacktaint() == 'FavorProbe')
         end
         debug.setobjecttaint(probe, 'FavorProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(issecure())
         CheckFavor(FavorSecretQuest, FavorSecretFalse, 120)
     "#,

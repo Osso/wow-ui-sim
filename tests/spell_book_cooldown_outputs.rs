@@ -334,7 +334,7 @@ mod current {
                     assert(debug.getstacktaint() == 'CooldownOutputProbe')
                 end
                 debug.setobjecttaint(addon, 'CooldownOutputProbe')
-                addon()
+                assert(securecall(pcall, addon))
                 assert(issecure())
             "#
             ))
@@ -363,7 +363,7 @@ mod current {
                     end
                 end
                 debug.setobjecttaint(addon, 'CooldownOutputProbe')
-                addon()
+                assert(securecall(pcall, addon))
                 assert(issecure())
             "#,
             )
@@ -394,7 +394,7 @@ mod current {
                     assert(debug.getstacktaint() == 'CooldownOutputProbe')
                 end
                 debug.setobjecttaint(addon, 'CooldownOutputProbe')
-                addon()
+                assert(securecall(pcall, addon))
                 assert(issecure())
             "#,
             )
@@ -601,7 +601,7 @@ mod current {
                     assert(debug.getstacktaint() == 'CooldownSelectorProbe')
                 end
                 debug.setobjecttaint(addon, 'CooldownSelectorProbe')
-                addon()
+                assert(securecall(pcall, addon))
                 assert(issecure())
             "#
             ))
@@ -648,7 +648,7 @@ mod current {
                 assert(debug.getstacktaint() == 'CooldownSelectorProbe')
             end
             debug.setobjecttaint(addon, 'CooldownSelectorProbe')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure() and issecretvalue(SecretSpell))
         "#,
         )

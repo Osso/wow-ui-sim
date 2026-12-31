@@ -904,7 +904,7 @@ fn guarded_selector_retains_vm_access_policy_without_mutation_on_rejection() {
             end
         end
         debug.setobjecttaint(addon, 'HousingDestroyFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure() and firstID.recordID == 1001)
         assertCounts(firstID, 5, 3)
         assert(storageDispatchCount == 0 and #storageEvents == 0)

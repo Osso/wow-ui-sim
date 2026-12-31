@@ -282,7 +282,7 @@ fn guid_is_player_authenticates_real_secrets_before_type_and_lookup() {
             assert(debug.getstacktaint() == 'GUIDPlayerProbe', 'ordinary calls preserve taint')
         end
         debug.setobjecttaint(addon, 'GUIDPlayerProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'secure caller restored')
         assert(issecretvalue(hit) and issecretvalue(miss), 'wrapper round trip')
         check(true, query(hit))

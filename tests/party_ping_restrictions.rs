@@ -169,7 +169,7 @@ fn secret_enum_rejection_preserves_input_and_caller_taint() {
                 'rejection must not clear or replace caller taint')
         end
         debug.setobjecttaint(addon, 'PartyPingFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         "#,
     )

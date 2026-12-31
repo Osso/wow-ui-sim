@@ -148,7 +148,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'UnitBuffFixture', 'caller taint preserved')
         end
         debug.setobjecttaint(addon, 'UnitBuffFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'outer context restored')
     end
     function UBReject(denial, ...)

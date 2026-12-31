@@ -326,7 +326,7 @@ fn public_numeric_name_link_queries_work_in_tainted_context_without_clearing_tai
             assert(debug.getstacktaint() == 'CooldownPublicFixture')
         end
         debug.setobjecttaint(addon, 'CooldownPublicFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
     "#
     ))
     .expect("ordinary public calls honor tainted caller context");
@@ -362,7 +362,7 @@ fn actual_vm_secrets_and_wrapped_wrong_object_reject_secure_and_tainted_after_gc
             assert(debug.getstacktaint() == 'CooldownSecretFixture')
         end
         debug.setobjecttaint(addon, 'CooldownSecretFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
     "#,
     )
     .expect("INFERRED conservative secret rejection; native AllowedWhenTainted remains a gap");

@@ -28,7 +28,7 @@ fn create_tooltip_texture_secret_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'TooltipTextureProbe')
             end
             debug.setobjecttaint(addon, 'TooltipTextureProbe')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure(), 'outer context restored')
         end
         function TTTexturePublic(object, expected)

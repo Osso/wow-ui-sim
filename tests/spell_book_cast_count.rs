@@ -145,7 +145,7 @@ fn tainted_callers_are_denied_secret_selectors_before_resolution() {
             assert(debug.getstacktaint() == before, 'public recovery must retain taint')
         end
         debug.setobjecttaint(probe, 'CastCountProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertCastCount(9, false, SecretSlot, SecretBank)
         "#,

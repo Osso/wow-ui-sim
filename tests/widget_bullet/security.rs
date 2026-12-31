@@ -60,7 +60,7 @@ fn bullet_secrets_allowed_untainted_denied_tainted_before_present_absent_lookup(
             assertPublic(retained)
         end
         debug.setobjecttaint(addon, 'BulletSecurityProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer stack restored')
         local fresh = get(supplied)
         assert(fresh ~= retained and fresh.lines ~= retained.lines)

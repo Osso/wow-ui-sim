@@ -1198,8 +1198,10 @@ impl ProtectedCall {
         results
     }
 
-    /// After an error the failed frames stay until this unwind.
+    /// After an error the failed frames stay until this unwind. No former source comes back
+    /// (clean-room answer 625); a caller that needs its own uses [`keep_frame_taint`].
     fn unwind(self, state: &mut LuaState) {
+        state.adopt_failed_taint(self.ci);
         state.ci = self.ci;
         state.base = state.call_stack[state.ci].base;
         state.n_ccalls = self.n_ccalls;
@@ -1337,8 +1339,10 @@ pub(crate) fn chained_handler_is_addon_installed(state: &LuaState, value: Val) -
 fn call_chained_script_handler(state: &mut LuaState) -> LuaResult<u32> {
     let upvalues = rust_closure_upvalues(state)?;
     let args = current_rust_args(state);
-    call_function_state(state, upvalues[0], &args)?;
-    call_function_state(state, upvalues[1], &args)?;
+    // Each handler keeps its own source, as a script and its hooks do.
+    for handler in &upvalues[..2] {
+        keep_frame_taint(state, |state| call_function_state(state, *handler, &args))?;
+    }
     Ok(0)
 }
 

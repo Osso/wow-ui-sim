@@ -18,6 +18,7 @@ use crate::lua_api::methods::{
     table_set, val_to_string,
 };
 use crate::lua_api::script_helpers::call_error_handler_state;
+use crate::lua_api::taint::keep_frame_taint;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use crate::widget::{AnchorPoint, WidgetType};
 use rilua::table_security::unwrap_secret;
@@ -212,7 +213,9 @@ fn notify_radial_wheel_created(state: &mut LuaState, frame_id: u64) -> LuaResult
     }
     let frame = frame_ref(state, frame_id)?;
     // WM38: callback wrappers isolate Lua errors from the native caller.
-    if let Err(error) = call_function_state(state, callback, &[frame]) {
+    if let Err(error) = keep_frame_taint(state, |state| {
+        call_function_state(state, callback, &[frame])
+    }) {
         call_error_handler_state(state, &error.to_string());
     }
     Ok(())
@@ -313,7 +316,9 @@ fn dispatch_ping_callback(state: &mut LuaState, name: &str, input: Val) {
     let callbacks = callback_table(state);
     let callback = table_get(state, callbacks, name);
     if matches!(callback, Val::Function(_)) {
-        if let Err(error) = call_function_state(state, callback, &[input]) {
+        if let Err(error) = keep_frame_taint(state, |state| {
+            call_function_state(state, callback, &[input])
+        }) {
             call_error_handler_state(state, &error.to_string());
         }
     }

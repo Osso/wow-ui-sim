@@ -104,7 +104,7 @@ const SECURITY_CONTRACT: &str = r#"
             assert(debug.getstacktaint() == 'DressabilityTest', 'ordinary queries preserve taint')
         end
         debug.setobjecttaint(addon, 'DressabilityTest')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer untainted caller restored')
         assert(issecretvalue(numeric) and issecretvalue(hyperlink), 'wrappers survive round trip')
         suppliedValue(query(numeric))

@@ -254,7 +254,7 @@ fn friend_note_mutation_authenticates_both_original_arguments_before_type_or_wri
             denied(string.char(255), secretNote)
         end
         debug.setobjecttaint(probe, 'FriendNoteProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil, 'outer caller restored')
         assert(secretunwrap(secretName) == name and secretunwrap(secretNote) == 'blocked replacement')
         assert(secretunwrap(secretMiss) == 'NotSuppliedFriend-Realm')
@@ -283,7 +283,7 @@ fn friend_note_mutation_plain_tainted_calls_stay_environment_local() {
             assert(debug.getstacktaint() == 'PlainFriendNoteProbe', 'plain setter preserves taint')
         end
         debug.setobjecttaint(probe, 'PlainFriendNoteProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil, 'outer caller restored')
         "#,
     );

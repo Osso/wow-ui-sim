@@ -402,7 +402,7 @@ fn button_header_documented_secret_arguments_require_an_untainted_caller() {
             assert(query(760042) == nil)
         end
         debug.setobjecttaint(addon, 'ButtonHeaderDraftProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer caller restored')
         assert(issecretvalue(supplied) and issecretvalue(absent))
         assert(secretunwrap(supplied) == 760041 and secretunwrap(absent) == 760042)

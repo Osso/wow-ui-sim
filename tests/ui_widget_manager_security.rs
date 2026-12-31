@@ -168,7 +168,7 @@ fn widget_queries_deny_tainted_secrets_and_recover_public_isolated_snapshots() {
             assertPublicData(retainedIcon, expectedIcon)
         end
         debug.setobjecttaint(addon, 'WidgetSecurityDraftProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer caller restored')
         for _, case in ipairs(cases) do
             assert(issecretvalue(case.supplied) and issecretvalue(case.absent))

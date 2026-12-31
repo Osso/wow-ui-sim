@@ -140,10 +140,10 @@ fn real_cached_helper_preserves_original_getter_secret_boundary() {
         local secret = secretwrap(91)
         local function addon() return helper(secret) end
         debug.setobjecttaint(addon, 'RestrictedOutfitProbe')
-        assert(not pcall(addon), 'real helper must not bypass original getter authentication')
+        assert(not securecall(pcall, addon), 'real helper must not bypass original getter authentication')
         local function ordinary() return helper(305) end
         debug.setobjecttaint(ordinary, 'RestrictedOutfitProbe')
-        local ok, index = pcall(ordinary)
+        local ok, index = securecall(pcall, ordinary)
         assert(ok and index == 42)
         assert(issecure())
     "#,

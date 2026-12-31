@@ -239,7 +239,7 @@ fn actual_cached_deprecated_file_keeps_legacy_removal_durable_after_bootstrap() 
             assert(debug.getstacktaint() == 'SoundVendorFixture')
         end
         debug.setobjecttaint(addon, 'SoundVendorFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
     "#,
     )
     .expect("post-vendor legacy removal still reaches actual live ID set");
@@ -351,7 +351,7 @@ fn public_tainted_closure_removes_live_id_without_caller_or_combat_gate() {
             assert(debug.getstacktaint() == 'SoundPublicFixture')
         end
         debug.setobjecttaint(addon, 'SoundPublicFixture')
-        assert(issecure()); addon(); assert(issecure())
+        assert(issecure()); assert(securecall(pcall, addon)); assert(issecure())
     "#,
     )
     .expect("literal removal of restriction, not blanket secret permission");

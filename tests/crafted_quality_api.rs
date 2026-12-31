@@ -61,7 +61,7 @@ fn crafted_quality_secret_nil_authenticates_before_required_validation() {
             assert(debug.getstacktaint() == 'CraftedQualityTest', 'caller taint preserved')
         end
         debug.setobjecttaint(addon, 'CraftedQualityTest')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer untainted context restored')
         assert(issecretvalue(selector), 'wrapper survives both contexts')
         requiredArgumentError()

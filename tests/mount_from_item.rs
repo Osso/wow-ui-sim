@@ -96,7 +96,7 @@ fn mount_item_authenticates_secret_input_before_type_or_lookup() {
             assert(debug.getstacktaint() == 'MountItemTest', 'ordinary query preserves taint')
         end
         debug.setobjecttaint(addon, 'MountItemTest')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer secure caller restored')
         assert(issecretvalue(valid), 'secure/tainted round trip retains wrapper')
         miss(query(valid))
@@ -248,7 +248,7 @@ fn supplied_mount_item_secret_identity_hits_and_recovers_across_callers() {
             assert(debug.getstacktaint() == 'MountMappedSecret', 'ordinary mapped lookup preserves taint')
         end
         debug.setobjecttaint(addon, 'MountMappedSecret')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil and issecretvalue(key), 'secure caller and wrapper restored')
         hit(query(key))
         "#,

@@ -101,7 +101,7 @@ fn active_delve_does_not_access_secret_extras_for_either_caller() {
             assert(debug.getstacktaint() == 'DelvesActiveProbe')
         end
         debug.setobjecttaint(probe, 'DelvesActiveProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(issecretvalue(SecretMap) and secretunwrap(SecretMap) == 2339)
         "#,
@@ -171,7 +171,7 @@ fn eligibility_authenticates_secret_map_before_validation_or_mutation() {
             assert(debug.getstacktaint() == 'DelvesRequestProbe')
         end
         debug.setobjecttaint(probe, 'DelvesRequestProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(issecretvalue(SecretMap) and secretunwrap(SecretMap) == 2339)
         "#,
@@ -268,7 +268,7 @@ fn curio_rarity_is_never_secret_even_after_gc_and_for_tainted_callers() {
         end
         probe()
         debug.setobjecttaint(probe, 'DelvesCurioProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(rawequal(roots[1], SecretRarity) and rawequal(roots[2], SecretRarityString))
         assert(secretunwrap(SecretRarity) == 3 and secretunwrap(SecretRarityString) == '3')

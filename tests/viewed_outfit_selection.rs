@@ -157,7 +157,7 @@ fn viewed_outfit_authenticates_secrets_before_mutation_and_preserves_caller_tain
             api.ChangeViewedOutfit(deniedID)
         end
         debug.setobjecttaint(denied, 'ViewedOutfitProbe')
-        assert(not pcall(denied))
+        assert(not securecall(pcall, denied))
         assert(api.GetCurrentlyViewedOutfitID() == 91 and count == 0)
         assert(not pcall(api.ChangeViewedOutfit, secretwrap('305')))
         assert(api.GetCurrentlyViewedOutfitID() == 91 and count == 0)
@@ -167,7 +167,7 @@ fn viewed_outfit_authenticates_secrets_before_mutation_and_preserves_caller_tain
             assert(debug.getstacktaint() == 'ViewedOutfitProbe' and not issecure())
         end
         debug.setobjecttaint(ordinary, 'ViewedOutfitProbe')
-        ordinary()
+        assert(securecall(pcall, ordinary))
         assert(api.GetCurrentlyViewedOutfitID() == 305 and count == 1)
         assert(issecure() and debug.getstacktaint() == nil)
         "#,

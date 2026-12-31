@@ -133,7 +133,7 @@ fn follower_display_query_preserves_secure_and_addon_stack_taint() {
             assert(debug.getstacktaint() == 'FollowerDisplayAddon')
         end
         debug.setobjecttaint(addonQuery, 'FollowerDisplayAddon')
-        addonQuery()
+        assert(securecall(pcall, addonQuery))
         assert(debug.getstacktaint() == nil)
         "#,
     )
@@ -166,7 +166,7 @@ fn follower_display_authenticates_host_secret_token_and_restores_addon_context()
             assert(issecretvalue(FollowerSecretToken))
         end
         debug.setobjecttaint(addonQuery, 'FollowerSecretAddon')
-        addonQuery()
+        assert(securecall(pcall, addonQuery))
         assert(debug.getstacktaint() == nil)
         collectgarbage('collect')
         assert(issecretvalue(FollowerSecretToken))

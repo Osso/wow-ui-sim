@@ -514,6 +514,7 @@ pub fn call_function_state_multi(
     if let Err(error) = result {
         state.top = func_idx;
         state.base = saved_base;
+        state.adopt_failed_taint(saved_ci);
         state.ci = saved_ci;
         if state.ci < rilua::vm::state::MAXCALLS {
             state.ci_overflow = false;

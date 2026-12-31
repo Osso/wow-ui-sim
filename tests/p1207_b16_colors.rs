@@ -48,6 +48,6 @@ const OVERRIDE_PROBE: &str = r#"
             assert(C_EncounterEvents.GetEventColor(SecondColorID, 0).a == 0.875)
         end
         debug.setobjecttaint(probe, 'ColorProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(issecure())
         "#;

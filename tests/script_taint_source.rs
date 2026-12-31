@@ -13,7 +13,7 @@ fn env_with_helpers() -> WowLuaEnv {
         function as_addon(name, body)
             local function run() body(); Seen.after = debug.getstacktaint() or 'secure' end
             debug.setobjecttaint(run, name)
-            run()
+            assert(securecall(pcall, run))
         end
         "#,
     )
@@ -48,6 +48,38 @@ fn secure_scripts_stay_secure_when_an_addon_fires_them() {
         assert_eq!(seen(&env, key), "secure", "{key}");
     }
     assert_eq!(seen(&env, "after"), "CallerAddon", "caller restored");
+}
+
+#[test]
+fn a_secure_caller_keeps_the_source_of_an_addon_function_but_not_of_a_script() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local function addon() end
+        local function failing_addon() error('add-on failure') end
+        debug.setobjecttaint(addon, 'CalledAddon')
+        debug.setobjecttaint(failing_addon, 'CalledAddon')
+        local button = CreateFrame('Button')
+        button:Hide()
+        button:SetScript('OnShow', addon)
+        for key, call in pairs({
+            direct = function() addon() end,
+            caught = function() pcall(failing_addon) end,
+            handled = function() xpcall(failing_addon, function() end) end,
+            script = function() button:Show() end,
+            securecall = function() securecall(addon) end,
+        }) do
+            securecall(function() call(); record(key) end)
+        end
+        "#,
+    )
+    .unwrap();
+    for key in ["direct", "caught", "handled"] {
+        assert_eq!(seen(&env, key), "CalledAddon", "{key}");
+    }
+    for key in ["script", "securecall"] {
+        assert_eq!(seen(&env, key), "secure", "{key}");
+    }
 }
 
 #[test]

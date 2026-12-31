@@ -119,8 +119,8 @@ fn outfit_change_authenticates_both_secret_arguments_before_mutation() {
         end
         debug.setobjecttaint(addonIndex, 'OutfitProbe')
         debug.setobjecttaint(addonToggle, 'OutfitProbe')
-        assert(not pcall(addonIndex))
-        assert(not pcall(addonToggle))
+        assert(not securecall(pcall, addonIndex))
+        assert(not securecall(pcall, addonToggle))
         assert(api.GetActiveOutfitID() == 91)
         local function ordinary()
             assert(not issecure())
@@ -128,7 +128,7 @@ fn outfit_change_authenticates_both_secret_arguments_before_mutation() {
             assert(not issecure())
         end
         debug.setobjecttaint(ordinary, 'OutfitProbe')
-        ordinary()
+        assert(securecall(pcall, ordinary))
         assert(issecure())
     "#,
     )

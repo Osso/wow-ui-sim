@@ -58,7 +58,7 @@ fn fixture_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'SpaceLimitFixture', 'tainted context preserved')
             end
             debug.setobjecttaint(addon, 'SpaceLimitFixture')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure(), 'addon return restores secure caller')
         end
         "#,

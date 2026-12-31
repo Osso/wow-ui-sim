@@ -117,7 +117,7 @@ fn delve_query_ignores_extra_arguments_and_preserves_secret_wrappers_and_taint()
             assert(debug.getstacktaint() == 'DelveInstanceProbe')
         end
         debug.setobjecttaint(probe, 'DelveInstanceProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(issecretvalue(SecretDelveMap) and secretunwrap(SecretDelveMap) == 2339)
         assert(issecretvalue(SecretDelveText) and secretunwrap(SecretDelveText) == 'delve fixture')

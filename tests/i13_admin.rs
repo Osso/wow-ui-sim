@@ -49,7 +49,7 @@ fn tainted_admin_dispatch_preserves_blizzard_and_addon_handler_ownership() {
             assert(not issecure(), 'caller taint must be restored')
         end
         debug.setobjecttaint(runTest, 'I13TaintTest')
-        runTest()
+        assert(securecall(pcall, runTest))
         assert(secureAuraEvent, 'native aura dispatch must not inherit addon taint')
         assert(addonEventTainted, 'addon event handler must remain tainted')
         assert(addonUpdateTainted, 'addon OnUpdate handler must remain tainted')

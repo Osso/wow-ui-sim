@@ -308,7 +308,7 @@ fn public_numeric_selectors_preserve_caller_taint() {
             assert(not issecure(), 'queries must not clear caller taint')
         end
         debug.setobjecttaint(addon, 'HousingCategoryFixture')
-        assert(issecure()); addon(); assert(issecure())
+        assert(issecure()); assert(securecall(pcall, addon)); assert(issecure())
     "#,
     )
     .unwrap();
@@ -341,7 +341,7 @@ fn secret_numeric_selectors_reject_without_unwrapping_or_taint_changes() {
             assert(not issecure(), 'rejection must not clear caller taint')
         end
         debug.setobjecttaint(addon, 'HousingCategoryFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure()); reject(); assert(issecure())
         assert(C_HousingCatalog.GetCatalogCategoryInfo(101).ID == 101)
         assert(C_HousingCatalog.GetCatalogSubcategoryInfo(1001).ID == 1001)

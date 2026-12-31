@@ -141,7 +141,7 @@ fn ignore_gcd_tainted_secret_flags_are_denied_without_losing_taint() {
             assert(debug.getstacktaint() == 'IgnoreGcdProbe')
         end
         debug.setobjecttaint(addon, 'IgnoreGcdProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         assert(C_ActionBar.GetActionCooldownDuration(17, exclude):GetStartTime() == 12)
         assert(C_SpellBook.GetSpellBookItemCooldownDuration(5, 0, exclude):GetStartTime() == 12)
@@ -165,7 +165,7 @@ fn ignore_gcd_book_authenticates_flag_before_missing_entry_return() {
             assert(debug.getstacktaint() == 'IgnoreGcdOrderingProbe')
         end
         debug.setobjecttaint(addon, 'IgnoreGcdOrderingProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         assert(C_SpellBook.GetSpellBookItemCooldownDuration(19750, 0, flag) == nil)
         "#,

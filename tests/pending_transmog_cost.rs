@@ -266,7 +266,7 @@ fn pending_transmog_cost_secure_and_tainted_public_reads_preserve_context() {
             probe()
         end
         debug.setobjecttaint(addon, 'PendingCostFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure() and debug.getstacktaint() == nil)
         "#,
     )

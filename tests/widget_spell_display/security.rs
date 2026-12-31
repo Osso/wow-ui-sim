@@ -61,7 +61,7 @@ fn spell_display_real_secret_ids_allow_untainted_deny_tainted_recover() {
             public(retained)
         end
         debug.setobjecttaint(addon, 'SpellDisplaySecurityProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         local fresh = get(supplied)
         assert(fresh ~= retained)

@@ -803,7 +803,7 @@ fn secret_outer_nested_and_scalar_inputs_reject_without_clearing_taint() {
             assert(not issecure()); reject(); assert(not issecure())
         end
         debug.setobjecttaint(addon, 'PrivateAnchorFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
         assert(C_UnitAuras.AddPrivateAuraAnchor(AnchorArgs('target', 2, parent)) == first + 1)
     "#,
     )
@@ -840,7 +840,7 @@ fn secured_outer_and_nested_tables_respect_vm_access_guards() {
             end
         end
         debug.setobjecttaint(addon, 'PrivateAnchorFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
         assert(#SecurePrivateAuras.GetPrivateAuraAnchors() == 1)
         for index, args in ipairs(cases) do
             assert(C_UnitAuras.AddPrivateAuraAnchor(args) == first + index)
@@ -865,7 +865,7 @@ fn ordinary_public_add_and_remove_preserve_addon_taint() {
             assert(not issecure() and FindAnchor(id) == nil)
         end
         debug.setobjecttaint(addon, 'PrivateAnchorFixture')
-        assert(issecure()); addon(); assert(issecure())
+        assert(issecure()); assert(securecall(pcall, addon)); assert(issecure())
     "#,
     )
     .expect("restriction removal does not launder ordinary addon callers");

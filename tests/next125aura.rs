@@ -408,7 +408,7 @@ fn tainted_denial_each_argument_and_combined_precedes_unknown_lookup_and_recover
             end
         end
         debug.setobjecttaint(probe, 'IndexGetterProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         for _, case in ipairs(IndexCases) do
             local filter = case.filter == 'HELPFUL' and IndexSecretHelpful or IndexSecretHarmful
@@ -466,7 +466,7 @@ fn gc_rooted_secrets_keep_identity_security_and_secure_tainted_secure_roundtrip(
         roundtrip()
         local function tainted() roundtrip() end
         debug.setobjecttaint(tainted, 'IndexGetterGCProbe')
-        tainted()
+        assert(securecall(pcall, tainted))
         assert(debug.getstacktaint() == nil)
         collectgarbage('collect')
         roundtrip()
@@ -526,7 +526,7 @@ const AURA_DTO_STATE_PRESERVATION: &str = r#"
             assert(debug.getstacktaint() == 'IndexImmutableProbe')
         end
         debug.setobjecttaint(probe, 'IndexImmutableProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(rawequal(blocked, debug.getregistry().__wow_C_UnitAuras_blockedAuras))
         for key, value in pairs(snapshot) do assert(blocked[key] == value) end

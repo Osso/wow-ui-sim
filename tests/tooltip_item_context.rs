@@ -160,7 +160,7 @@ const ASSERTIONS: &str = r#"
             probe()
             assert(debug.getstacktaint() == 'ItemContextFixture')
         end
-        debug.setobjecttaint(addon, 'ItemContextFixture'); addon()
+        debug.setobjecttaint(addon, 'ItemContextFixture'); assert(securecall(pcall, addon))
         assert(issecure(), 'outer trust restored')
     end
     function ITTainted(probe)
@@ -169,7 +169,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'ItemContextFixture'); probe()
             assert(debug.getstacktaint() == 'ItemContextFixture')
         end
-        debug.setobjecttaint(addon, 'ItemContextFixture'); addon(); assert(issecure())
+        debug.setobjecttaint(addon, 'ItemContextFixture'); assert(securecall(pcall, addon)); assert(issecure())
     end
     function ITReject(denial, ...)
         local before = debug.getstacktaint()

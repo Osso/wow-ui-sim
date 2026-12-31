@@ -37,7 +37,7 @@ fn classic_secret_policy_identity_names_and_guid_are_ordinary() {
             assert(debug.getstacktaint() == 'ClassicSecretPolicyAddon')
         end
         debug.setobjecttaint(addonCaller, 'ClassicSecretPolicyAddon')
-        addonCaller()
+        assert(securecall(pcall, addonCaller))
         assert(debug.getstacktaint() == nil)
         "#,
     )
@@ -83,7 +83,7 @@ fn classic_secret_policy_restricted_stat_input_keeps_plain_numbers() {
             assert(debug.getstacktaint() == 'ClassicStatAddon')
         end
         debug.setobjecttaint(addonCaller, 'ClassicStatAddon')
-        addonCaller()
+        assert(securecall(pcall, addonCaller))
         assert(debug.getstacktaint() == nil)
         "#,
     )
@@ -125,7 +125,7 @@ fn classic_secret_policy_restricted_cooldown_input_keeps_plain_numbers() {
             assert(debug.getstacktaint() == 'ClassicCooldownAddon')
         end
         debug.setobjecttaint(addonCaller, 'ClassicCooldownAddon')
-        addonCaller()
+        assert(securecall(pcall, addonCaller))
         assert(debug.getstacktaint() == nil)
         "#,
     )
@@ -181,7 +181,7 @@ fn classic_secret_policy_loadstring_remains_tainted_not_secret() {
             assert(debug.getstacktaint() == 'ClassicLoadstringAddon')
         end
         debug.setobjecttaint(addonCaller, 'ClassicLoadstringAddon')
-        addonCaller()
+        assert(securecall(pcall, addonCaller))
         assert(debug.getstacktaint() == nil)
         assert(ClassicTaintedSlot == 17)
         "#,
@@ -211,7 +211,7 @@ fn classic_secret_policy_tainted_protected_action_still_denied() {
             assert(debug.getstacktaint() == 'ClassicProtectedAddon', 'post-write taint: ' .. tostring(debug.getstacktaint()))
         end
         debug.setobjecttaint(addonCaller, 'ClassicProtectedAddon')
-        addonCaller()
+        assert(securecall(pcall, addonCaller))
         assert(debug.getstacktaint() == nil, 'secure caller must regain untainted stack')
         protected:SetWidth(70)
         assert(protected:GetWidth(true) == 70, 'secure width: ' .. protected:GetWidth(true))

@@ -54,7 +54,7 @@ fn tainted_encounter_listener_observes_public_detached_multi_boss_snapshot() {
             A_Admin.SimulateBossKill(301, 'Fixture encounter', 16, 20, supplied)
         end
         debug.setobjecttaint(addonKill, 'EncounterProducerProbe')
-        addonKill()
+        assert(securecall(pcall, addonKill))
         assert(issecure(), 'producer call must preserve secure outer context')
         assert(observed[2][1].creatureName == 'Fixture Alpha')
         assert(observed[2][2].remainingHealthPercent == 11)

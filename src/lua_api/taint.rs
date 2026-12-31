@@ -96,8 +96,10 @@ pub(crate) fn restore_active_stack_taint(state: &mut LuaState, saved_taints: Sta
     }
 }
 
-/// Run a native scope: the taint that a function acquires in it does not stay with the running
-/// function. VERIFIED for scripts, timers, `securecall` and its relatives (clean-room 593).
+/// Run a native scope: the taint of the functions that it calls does not stay with the running
+/// function, as it does after an ordinary call (clean-room answer 625). VERIFIED for scripts,
+/// timers, `securecall` and its relatives (593). Any native that delivers to a stored callback
+/// needs it: the code that causes the delivery did not call that callback.
 pub(crate) fn keep_frame_taint<R>(
     state: &mut LuaState,
     scope: impl FnOnce(&mut LuaState) -> R,

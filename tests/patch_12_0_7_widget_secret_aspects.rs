@@ -179,7 +179,7 @@ const WIDGET_AUTH_DENIAL_SCRIPT: &str = r#"
             s:SetHorizontalScroll(8); s:SetVerticalScroll(9)
             assert(notifications == 3 and debug.getstacktaint() == 'AspectDeniedAddon')
         end
-        debug.setobjecttaint(addon, 'AspectDeniedAddon'); addon()
+        debug.setobjecttaint(addon, 'AspectDeniedAddon'); assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         for _, f in ipairs(receivers) do
             setFont(f, sp, sh, sf, extra)
@@ -221,7 +221,7 @@ fn widget_secret_outputs_are_returned_but_opaque_to_tainted_callers() {
             assert(not pcall(function() if enabled then return 1 end end))
             assert(debug.getstacktaint() == 'AspectOpaqueAddon')
         end
-        debug.setobjecttaint(addon, 'AspectOpaqueAddon'); addon()
+        debug.setobjecttaint(addon, 'AspectOpaqueAddon'); assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         assert(secretunwrap(b:GetButtonState()) == 'DISABLED' and secretunwrap(b:IsEnabled()) == false)
         assert(secretunwrap(s:GetHorizontalScroll()) == -13.75 and secretunwrap(s:GetVerticalScroll()) == 82.5)

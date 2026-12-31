@@ -142,7 +142,7 @@ fn navigation_addon_denial_preserves_host_selection_and_caller_taint() {
         end
         debug.setobjecttaint(addon, 'NavigationFixture')
         assert(issecure())
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'denial must restore outer caller')
         assert(C_Navigation.GetNearestPartyMemberToken() == 'party2')
         "#,
@@ -166,7 +166,7 @@ fn navigation_authorizes_before_reading_absent_host_selection() {
             assert(debug.getstacktaint() == 'NavigationFixture')
         end
         debug.setobjecttaint(addon, 'NavigationFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         "#,
     )

@@ -72,7 +72,7 @@ fn secure_function_hook_preserves_original_origin_and_results() {
             assert(not issecure(), 'hook construction cleared addon caller')
         end
         debug.setobjecttaint(addon, 'HookOriginAddon')
-        addon()
+        assert(securecall(pcall, addon))
         local first, gap, third = HookOriginFunction(7)
         assert(first == 7 and gap == nil and third == 3)
         assert(originalSecure == true and hookSecure == false)
@@ -80,7 +80,7 @@ fn secure_function_hook_preserves_original_origin_and_results() {
         assert(issecurevariable('HookOriginFunction'))
         local function call_from_addon() HookOriginFunction(8) end
         debug.setobjecttaint(call_from_addon, 'HookCallerAddon')
-        call_from_addon()
+        assert(securecall(pcall, call_from_addon))
         assert(originalSecure == false and hookSecure == false,
             'calling a hooked function must not clear its caller taint')
     "#,
@@ -732,7 +732,7 @@ debug.setobjecttaint(ownHook, 'HookSecureOwnAddon')
 hooksecurefunc('HookSecureTaggedOriginal', ownHook)
 local function caller() HookSecureTaggedOriginal() end
 debug.setobjecttaint(caller, 'HookSecureCallerAddon')
-caller()
+assert(securecall(pcall, caller))
 function HookSecureTaggedOriginalTwo() end
 debug.setobjecttaint(HookSecureTaggedOriginalTwo, 'HookSecureOriginalAddon')
 hooksecurefunc('HookSecureTaggedOriginalTwo', function()
@@ -807,7 +807,7 @@ local function caller()
     assert(table.concat(HookXmlLog, ',') == 'new,base', table.concat(HookXmlLog, ','))
 end
 debug.setobjecttaint(caller, 'HookTaintXmlCaller')
-caller()
+assert(securecall(pcall, caller))
 assert(issecure(), 'caller taint restored after XML chain')
 HookXmlLog = {}
 HookXmlFail = 'base'

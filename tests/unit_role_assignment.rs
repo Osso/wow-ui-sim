@@ -416,7 +416,7 @@ fn unit_role_assignment_tainted_secret_arguments_deny_before_validation_or_write
             end
         end
         debug.setobjecttaint(addon, 'RoleAssignmentAddon')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         assert(secretunwrap(unit) == 'player' and secretunwrap(missing) == 'not-a-unit')
         assert(secretunwrap(number) == 1 and secretunwrap(text) == 'HEALER' and secretunwrap(clear) == nil)
@@ -438,7 +438,7 @@ fn unit_role_assignment_plain_addon_calls_preserve_taint_and_live_backing() {
             assert(debug.getstacktaint() == 'RoleAssignmentAddon')
         end
         debug.setobjecttaint(addon, 'RoleAssignmentAddon')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         RoleView('party2', 'NONE', -1)
         "#,

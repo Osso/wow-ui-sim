@@ -315,7 +315,7 @@ fn public_addon_queries_preserve_caller_taint() {
             assert(not issecure(), 'public search must not clear addon taint')
         end
         debug.setobjecttaint(addon, 'HousingCategorySearchFixture')
-        assert(issecure()); addon(); assert(issecure())
+        assert(issecure()); assert(securecall(pcall, addon)); assert(issecure())
     "#).unwrap();
 }
 
@@ -360,7 +360,7 @@ fn secret_table_and_fields_reject_without_unwrapping_or_clearing_taint() {
             assert(not issecure()); reject(); assert(not issecure(), 'rejection must preserve taint')
         end
         debug.setobjecttaint(addon, 'HousingCategorySearchFixture')
-        addon(); assert(issecure()); reject(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure()); reject(); assert(issecure())
         assertIDs(C_HousingCatalog.SearchCatalogCategories({withStoredEntriesOnly = true}), {401})
         assertIDs(C_HousingCatalog.SearchCatalogSubcategories({withStoredEntriesOnly = true}), {501})
     "#).unwrap();
@@ -387,7 +387,7 @@ fn guarded_search_table_preserves_real_vm_access_policy() {
             end
         end
         debug.setobjecttaint(addon, 'HousingCategorySearchFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
         assert(guarded.withStoredEntriesOnly == true and guarded.editorModeContext == -37)
         assertIDs(C_HousingCatalog.SearchCatalogCategories(guarded), {401})
         assertIDs(C_HousingCatalog.SearchCatalogSubcategories(guarded), {501})

@@ -13,7 +13,7 @@ fn env_with_helpers() -> WowLuaEnv {
         r#"
         function as_addon(body)
             debug.setobjecttaint(body, 'FieldAddon')
-            return body()
+            return select(2, assert(securecall(pcall, body)))
         end
         function assert_tainted(object, key)
             local secure, source = issecurevariable(object, key)

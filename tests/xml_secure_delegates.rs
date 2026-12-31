@@ -51,7 +51,7 @@ fn secure_xml_delegate_preserves_callback_and_caller_taint() {
                 'receiver-only delegate must fail at the issecure entry assert')
         end
         debug.setobjecttaint(caller, 'DelegateProbe')
-        caller()
+        assert(securecall(pcall, caller))
         assert(issecure())
         "#,
     )
@@ -74,7 +74,7 @@ fn secure_xml_delegate_restores_caller_after_error() {
             assert(not issecure() and debug.getstacktaint() == 'DelegateErrorProbe')
         end
         debug.setobjecttaint(caller, 'DelegateErrorProbe')
-        caller()
+        assert(securecall(pcall, caller))
         assert(issecure())
         "#,
     )

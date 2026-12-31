@@ -398,7 +398,7 @@ fn public_queries_allow_tainted_callers_without_changing_taint() {
             assert(debug.getstacktaint() == 'ClassificationPublicFixture')
         end
         debug.setobjecttaint(addon, 'ClassificationPublicFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
     "#
         ))
         .unwrap();
@@ -417,7 +417,7 @@ fn actual_secret_values_reject_after_gc_with_identity_taint_and_public_recovery(
             assert(debug.getstacktaint() == 'ClassificationSecretFixture')
         end
         debug.setobjecttaint(addon, 'ClassificationSecretFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
     "#,
     )
     .expect("INFERRED conservative secret rejection in both caller contexts");

@@ -140,7 +140,7 @@ fn c_map_bounty_set_maps_tainted_secret_inputs_are_denied_before_lookup() {
             empty(get(90002))
         end
         debug.setobjecttaint(addon, 'BountySetMapsProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'untainted caller restored')
         empty(get(first))
         empty(get(second))

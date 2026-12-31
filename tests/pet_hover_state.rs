@@ -97,7 +97,7 @@ fn pet_hover_public_mutations_from_tainted_caller_update_owned_state() {
             assert(debug.getstacktaint() == 'PetHoverProbe')
         end
         debug.setobjecttaint(addon, 'PetHoverProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         "#
     ))
@@ -167,7 +167,7 @@ fn pet_hover_rejected_inputs_preserve_previous_owned_state() {
                 assert(debug.getstacktaint() == 'PetHoverProbe', 'taint retained')
             end
             debug.setobjecttaint(addon, 'PetHoverProbe')
-            addon()
+            assert(securecall(pcall, addon))
             assert(debug.getstacktaint() == nil)
             "#
         ))

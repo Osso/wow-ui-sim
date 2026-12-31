@@ -282,7 +282,7 @@ fn public_queries_work_secure_and_tainted_without_changing_caller_taint() {
             assert(debug.getstacktaint() == 'MawPublicFixture')
         end
         debug.setobjecttaint(addon, 'MawPublicFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
     "#,
     ))
     .expect("ordinary public identifiers preserve secure and tainted context");
@@ -318,7 +318,7 @@ fn authentic_secrets_reject_in_both_contexts_after_gc_and_public_queries_recover
             assert(debug.getstacktaint() == 'MawSecretFixture')
         end
         debug.setobjecttaint(addon, 'MawSecretFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
     "#,
     ))
     .expect("INFERRED conservative rejection, not native AllowedWhenTainted");

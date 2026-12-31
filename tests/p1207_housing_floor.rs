@@ -99,7 +99,7 @@ fn floor_secret_selector_and_extra_authentication_precede_miss() {
             end
             assert(debug.getstacktaint() == 'FloorProbe')
         end
-        debug.setobjecttaint(probe, 'FloorProbe'); probe()
+        debug.setobjecttaint(probe, 'FloorProbe'); assert(securecall(pcall, probe))
         assert(issecure() and issecretvalue(FloorSecret)); Floor(FloorSecret, true)
     "#,
     )

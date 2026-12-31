@@ -63,7 +63,7 @@ fn calendar_day_events_tainted_secret_authenticates_every_argument_before_type_o
             end
         end
         debug.setobjecttaint(addon,'CalendarDayProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint()==nil, 'untainted caller restored')
         CalendarDayOne(CalendarDayExpected('Host raid',136116),get(offset,day,position))
         CalendarDayCount(1,count(offset,day))

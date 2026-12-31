@@ -370,7 +370,7 @@ fn ordinary_public_calls_preserve_secure_and_tainted_contexts() {
             assert(debug.getstacktaint() == 'ActionPublicFixture')
         end
         debug.setobjecttaint(addon, 'ActionPublicFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
         "#,
     ))
     .unwrap();
@@ -412,7 +412,7 @@ fn actual_vm_secrets_reject_after_gc_without_mutation_and_public_calls_recover()
             assert(debug.getstacktaint() == 'ActionSecretFixture')
         end
         debug.setobjecttaint(addon, 'ActionSecretFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
         "#,
     ).expect("INFERRED conservative rejection even secure; native permissions unknown");
     assert_eq!(inputs(&env), before);

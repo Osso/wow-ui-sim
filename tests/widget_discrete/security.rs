@@ -61,7 +61,7 @@ fn discrete_secrets_allow_untainted_deny_tainted_and_recover_public_snapshots() 
             AssertPublicSnapshot(retained)
         end
         debug.setobjecttaint(addon, 'DiscreteSecurityProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer caller restored')
         local fresh = get(supplied)
         assert(fresh ~= retained)

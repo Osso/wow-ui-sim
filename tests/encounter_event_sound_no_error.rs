@@ -101,7 +101,7 @@ fn addon_sound_lookup_does_not_error_or_change_stack_taint() {
             assert(debug.getstacktaint() == before)
         end
         debug.setobjecttaint(probe, 'EncounterSoundProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(C_EncounterEvents.GetEventSound(1, 0).file == 123456)
         "#,

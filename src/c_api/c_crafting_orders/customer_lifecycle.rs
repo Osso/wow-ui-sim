@@ -4,6 +4,7 @@ use crate::lua_api::event_callback_lists::container_invoker;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{table_get, val_to_string};
 use crate::lua_api::script_helpers::protected_call_state;
+use crate::lua_api::taint::keep_frame_taint;
 use crate::lua_bridge::FromStack;
 use rilua::Val;
 use std::cmp::Ordering;
@@ -51,7 +52,10 @@ pub(super) fn invoke_request(state: &mut LuaState, request: Val, args: &[Val]) -
         .ok_or_else(|| runtime_error("expected crafting order request callback"))?;
     let mut arguments = vec![callback];
     arguments.extend_from_slice(args);
-    protected_call_state(state, invoke, &arguments).map_err(|error| {
+    keep_frame_taint(state, |state| {
+        protected_call_state(state, invoke, &arguments)
+    })
+    .map_err(|error| {
         runtime_error(
             val_to_string(state, error).unwrap_or_else(|| "crafting order callback failed".into()),
         )

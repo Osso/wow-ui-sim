@@ -125,7 +125,7 @@ fn timed_signal_map_accepts_secure_secret_deadline_before_enforcing_map_access()
             assert(debug.getstacktaint() == "TimedSignalMapProbe")
         end
         debug.setobjecttaint(guarded_probe, "TimedSignalMapProbe")
-        guarded_probe()
+        assert(securecall(pcall, guarded_probe))
         assert(debug.getstacktaint() == nil)
         "#,
     )
@@ -172,7 +172,7 @@ fn run_tainted(env: &WowLuaEnv, body: &str) {
             assert(debug.getstacktaint() == "TimedSignalSecretTest")
         end
         debug.setobjecttaint(addon, "TimedSignalSecretTest")
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         "#,
     ))

@@ -99,7 +99,7 @@ fn error_window_entry_of_an_addon_error_has_the_addon_taint() {
         local marker = 'error window taint'
         local function fail() securecallfunction(error, marker, 0) end
         debug.setobjecttaint(fail, 'FieldAddon')
-        fail()
+        assert(securecall(pcall, fail))
         local entries = 0
         for key in pairs(ScriptErrorsFrame.seen) do
             if key:sub(1, #marker + 1) == marker .. '\n' then

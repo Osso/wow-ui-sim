@@ -230,7 +230,7 @@ fn tainted_caller_rejects_host_secret_string_and_recovers_with_public_input() {
             assert(debug.getstacktaint() == before, 'public recovery retains taint')
         end
         debug.setobjecttaint(probe, 'AlteredFormProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertAlteredForm(SecretAlteredFormUnit, true)
         AssertAlteredForm('player', true)
@@ -264,7 +264,7 @@ fn rooted_secret_string_survives_gc_with_identity_security_and_public_recovery()
             assert(debug.getstacktaint() == 'AlteredFormGCProbe')
         end
         debug.setobjecttaint(probe, 'AlteredFormGCProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertAlteredForm(retained, true)
         AssertAlteredForm('player', true)

@@ -194,7 +194,7 @@ fn securecopy_slots_receive_current_execution_taint() {
         local source = {}
         local function addonWrite() source.name = 'addon'; source[1] = 'first' end
         debug.setobjecttaint(addonWrite, 'WriterAddon')
-        addonWrite()
+        assert(securecall(pcall, addonWrite))
         assert(not issecurevariable(source, 'name'), 'fixture slot must be tainted')
 
         local secureCopy = securecopy(source)
@@ -204,7 +204,7 @@ fn securecopy_slots_receive_current_execution_taint() {
 
         local function addonCopy() return securecopy({name = 'x', [1] = 'y'}) end
         debug.setobjecttaint(addonCopy, 'CopyAddon')
-        local taintedCopy = addonCopy()
+        local taintedCopy = select(2, assert(securecall(pcall, addonCopy)))
         local secureName, nameTaint = issecurevariable(taintedCopy, 'name')
         local secureIndex, indexTaint = issecurevariable(taintedCopy, 1)
         assert(not secureName and nameTaint == 'CopyAddon')

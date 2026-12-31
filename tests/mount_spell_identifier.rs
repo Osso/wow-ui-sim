@@ -351,7 +351,7 @@ fn actual_vm_secrets_reject_as_unmodeled_policy_in_secure_and_tainted_calls() {
             assert(debug.getstacktaint() == 'MountIdentifierFixture')
         end
         debug.setobjecttaint(addon, 'MountIdentifierFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
         "#,
     )
     .expect("AllowedWhenTainted UNMODELED: conservative simulator rejection, no native credit");

@@ -163,7 +163,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'AuraTooltipFixture', 'ordinary caller taint preserved')
         end
         debug.setobjecttaint(addon, 'AuraTooltipFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'outer secure context restored')
     end
     function ATTainted(probe)
@@ -174,7 +174,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'AuraTooltipFixture')
         end
         debug.setobjecttaint(addon, 'AuraTooltipFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'secure context restored after denial')
     end
     function ATReject(denial, ...)

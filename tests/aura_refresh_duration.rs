@@ -481,7 +481,7 @@ fn non_instance_secrets_remain_rejected_without_declassification_or_taint_change
             probe()
         end
         debug.setobjecttaint(addon, 'AuraDurationFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         "#,
     )

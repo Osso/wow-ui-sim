@@ -62,7 +62,7 @@ fn pet_hover_authenticates_real_secrets_before_string_validation() {
             assert(debug.getstacktaint() == 'PetHoverProbe', 'public mutations preserve taint')
         end
         debug.setobjecttaint(addon, 'PetHoverProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'secure caller restored')
         assert(issecretvalue(guid), 'success and failure retain original wrapper')
         assert(select('#', C_PetJournal.ClearHoveredBattlePet()) == 0, 'secure clear is void')

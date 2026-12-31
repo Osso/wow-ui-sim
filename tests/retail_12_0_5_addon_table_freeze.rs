@@ -37,7 +37,7 @@ fn retail_12_0_5_addon_can_freeze_its_own_table_without_freezing_children() {
             assert(debug.getstacktaint() == 'Retail1205FreezeProbe')
         end
         debug.setobjecttaint(addon, 'Retail1205FreezeProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'addon return must restore outer secure context')
         "#,
     )
