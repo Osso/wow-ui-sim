@@ -108,8 +108,11 @@ fn switch_data_source(state: &mut LuaState, base: &ProfessionInfo) -> LuaResult<
         if sim.crafting.active_base_profession_id.is_none() {
             sim.crafting.selected_profession_id = Some(0);
         }
+        sim.crafting.data_source_change = Some(DataSourceChange {
+            from: sim.crafting.listed_profession_id(),
+            announced: false,
+        });
         sim.crafting.active_base_profession_id = Some(base.skill_line_id);
-        sim.crafting.data_source_change = Some(DataSourceChange::Queued);
     }
     ensure_professions_frame_loaded(state);
     show_professions_frame(state);
@@ -121,20 +124,20 @@ fn switch_data_source(state: &mut LuaState, base: &ProfessionInfo) -> LuaResult<
 /// `..._CHANGING`; then the new child line, `..._CHANGED` and the list update.
 /// INFERRED: the next frame and the later client tick are two OnUpdate passes.
 pub(crate) fn advance_data_source_change(state: &mut LuaState) -> LuaResult<()> {
-    let step = borrow_state(state)?.crafting.data_source_change;
-    match step {
-        None => {}
-        Some(DataSourceChange::Queued) => {
-            borrow_state_mut(state)?.crafting.data_source_change =
-                Some(DataSourceChange::Announced);
-            fire_named_event_state(state, "TRADE_SKILL_DATA_SOURCE_CHANGING", &[]);
-        }
-        Some(DataSourceChange::Announced) => {
-            select_opened_line(&mut borrow_state_mut(state)?.crafting);
-            fire_named_event_state(state, "TRADE_SKILL_DATA_SOURCE_CHANGED", &[]);
-            fire_named_event_state(state, "TRADE_SKILL_LIST_UPDATE", &[]);
-        }
+    let Some(change) = borrow_state(state)?.crafting.data_source_change else {
+        return Ok(());
+    };
+    if change.announced {
+        select_opened_line(&mut borrow_state_mut(state)?.crafting);
+        fire_named_event_state(state, "TRADE_SKILL_DATA_SOURCE_CHANGED", &[]);
+        fire_named_event_state(state, "TRADE_SKILL_LIST_UPDATE", &[]);
+        return Ok(());
     }
+    borrow_state_mut(state)?.crafting.data_source_change = Some(DataSourceChange {
+        announced: true,
+        ..change
+    });
+    fire_named_event_state(state, "TRADE_SKILL_DATA_SOURCE_CHANGING", &[]);
     Ok(())
 }
 
