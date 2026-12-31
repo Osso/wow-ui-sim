@@ -628,7 +628,6 @@ C_HousingLayout = __wow_merge_namespace(C_HousingLayout, {
 C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   CancelActiveEditing = __wow_noop,
   CommitDecorMovement = __wow_noop,
-  GetHoveredDecorDebugInfo = function() return C_HousingDecor.GetHoveredDecorInfo() end,
   GetPreviewDyesOnSelectedDecor = function() return {} end,
   GetRecentlyUsedDyes = function() return {} end,
   RemoveSelectedDecor = __wow_noop,
@@ -806,7 +805,6 @@ local function install_legacy_exterior()
 end
 C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
   CancelActiveExteriorEditing = __wow_noop,
-  GetHoveredFixtureDebugInfo = function() return nil end,
 })
 if legacy then
   C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {

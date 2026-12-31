@@ -48,6 +48,9 @@ const REPLACED_RECORD_HOVER: &str = r#"
     assert(decor.IsHoveringDecor())
     assert(hovered ~= nil and hovered.decorGUID == guid, 'hovered info must match list guid')
     assert(hovered.decorID == 100)
+    -- Clean-room answer 575: the public client has no debug info.
+    assert(select('#', decor.GetHoveredDecorDebugInfo()) == 1)
+    assert(decor.GetHoveredDecorDebugInfo() == nil)
     assert(C_HousingExpertMode.GetHoveredDecorInfo().decorGUID == guid)
     assert(decor.GetNumDecorPlaced() == 1)
     assert(decor.GetDecorInstanceInfoForGUID(guid).decorID == 100)

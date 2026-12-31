@@ -116,7 +116,6 @@ pub(crate) mod glueparent_uiparent_attributes;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod gossip_poi_defaults;
 pub(crate) mod guild_info_namespace_fallback;
-pub(crate) mod house_exterior_debug;
 pub(crate) mod housing_catalog_state;
 pub(crate) mod inert_global_defaults;
 pub(crate) mod inventory_query_defaults;

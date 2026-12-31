@@ -17,6 +17,8 @@ pub enum HousingArea {
 mod basic_mode;
 pub mod catalog;
 mod charter;
+#[cfg(modern_retail_api)]
+mod debug_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod decor_instance;
 #[cfg(modern_retail_api)]
@@ -213,6 +215,7 @@ fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
     {
         room_customization::register(state)?;
         editor_observations::register(state)?;
+        debug_info::register(state)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     placed_decor::register(state)?;
