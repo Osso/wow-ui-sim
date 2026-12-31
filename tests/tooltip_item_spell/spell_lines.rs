@@ -524,7 +524,7 @@ fn test_set_spell_by_id_unknown_spell_is_noop() {
 /// The spell has the subtext `Rank 2` in the tables of the client. The spells of Mists have no rank.
 #[cfg(not(feature = "client-mists"))]
 #[test]
-fn a_spell_shows_its_subtext_only_on_request() {
+fn a_spell_shows_its_subtext_on_request_and_on_a_button() {
     let env = WowLuaEnv::new().unwrap();
     env.publish_tooltip_getters_for_tests();
     let is_modern = cfg!(any(feature = "client-retail", feature = "client-ptr"));
@@ -536,5 +536,17 @@ fn a_spell_shows_its_subtext_only_on_request() {
             ))
             .unwrap();
         assert_eq!(right, expected);
+    }
+    for mode in [0, 1] {
+        env.exec(&format!(
+            r#"
+            SetCVar("UberTooltips", "{mode}")
+            A_Admin.SetActionSlot(1, {spell})
+            local name = C_TooltipInfo.GetAction(1).lines[1]
+            assert(name.rightText == "Rank 2", tostring(name.rightText))
+            assert(math.abs(name.rightColor.r - DISABLED_FONT_COLOR.r) < 0.01, name.rightColor.r)
+            "#
+        ))
+        .unwrap();
     }
 }

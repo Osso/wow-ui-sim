@@ -3,8 +3,8 @@ use super::super::{
     TOOLTIP_TYPE_SPELL,
 };
 use super::builders::{
-    create_identified_tooltip, empty_tooltip, item_quality_color, push_tooltip_line,
-    stamp_data_instance, tooltip_for_item_id,
+    client_color_or_fallback, create_identified_tooltip, empty_tooltip, item_quality_color,
+    push_tooltip_line, stamp_data_instance, tooltip_for_item_id,
 };
 use super::cooldown_text::cooldown_text;
 use super::spell_cast_row::push_cast_row;
@@ -297,7 +297,12 @@ fn add_subtext(state: &mut LuaState, tooltip: Val, spell_id: u32) {
     let Some(name_row) = state.gc.tables.get(rows).map(|rows| rows.get_int(1)) else {
         return;
     };
-    super::publish_right_side(state, name_row, subtext, None);
+    let color = Some(client_color_or_fallback(
+        state,
+        b"DISABLED_FONT_COLOR",
+        (0.5, 0.5, 0.5),
+    ));
+    super::publish_right_side(state, name_row, subtext, color);
 }
 
 pub(super) fn read_spell_tooltip_input(
@@ -432,7 +437,8 @@ pub(super) fn tooltip_for_spell_id(state: &mut LuaState, spell_id: u32) -> Val {
 
 /// The spell of an action, macro or possession button. CVar `UberTooltips` 0 leaves out the costs and
 /// the range (VERIFIED, clean room answer 321, G1), the cast row (answer 314) and `Uses 100% mana`
-/// (answer 325, E). INFERRED from the stance button: also the description.
+/// (answer 325, E). INFERRED from the stance button: also the description. Both forms have the subtext
+/// (VERIFIED, answer 584).
 pub(crate) fn tooltip_for_button_spell(state: &mut LuaState, spell_id: u32) -> Val {
     let has_details = borrow_state(state).is_ok_and(|sim| shows_button_details(&sim));
     let source = if has_details {
@@ -441,7 +447,12 @@ pub(crate) fn tooltip_for_button_spell(state: &mut LuaState, spell_id: u32) -> V
         SpellTooltipSource::CompactButton
     };
     let effective = effective_spell_id(state, spell_id, false);
-    tooltip_for_spell_source(state, effective, source)
+    let tooltip = tooltip_for_spell_source(state, effective, source);
+    let saved_top = state.top;
+    state.push(tooltip);
+    add_subtext(state, tooltip, effective);
+    state.top = saved_top;
+    tooltip
 }
 
 fn shows_button_details(sim: &crate::lua_api::SimState) -> bool {
