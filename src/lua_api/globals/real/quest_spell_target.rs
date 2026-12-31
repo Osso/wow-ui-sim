@@ -7,9 +7,9 @@ use crate::lua_api::globals::combat_verbs::targeting_cursor::{
     TargetCheck, cast_waiting, report_target_error, start_on_quest,
 };
 use crate::lua_api::globals::quest_surface::handlers::has_quest_data;
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
-use crate::stdlib_arguments::coerce_number;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 

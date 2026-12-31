@@ -58,6 +58,11 @@ fn the_monument_keeps_the_saved_trophy() {
             lock_code: MATCH_CONDITION_SUCCESS,
             lock_reason: 0,
         });
+    // `Enum.PlayerInteractionType.Trophy`.
+    env.state()
+        .borrow_mut()
+        .active_player_interactions
+        .insert(36);
     env.exec(
         r#"
         assert(C_Trophy.MonumentGetCount() == 1 and C_Trophy.MonumentGetSelectedTrophyID() == nil)

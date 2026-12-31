@@ -57,10 +57,10 @@
 
 use crate::c_api::number_argument::truncated_integer;
 use crate::event::{Event, EventArg};
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{ArchaeologyRace, SelectedArtifact};
 use crate::lua_bridge::{FromStack, stack_val};
-use crate::stdlib_arguments::coerce_number;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 

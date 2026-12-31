@@ -27,11 +27,11 @@ use super::ensure_namespace;
 use crate::c_api::c_map::best_map_for_player;
 use crate::c_api::number_argument::truncated_integer;
 use crate::encounter_journal_data as data;
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
-use crate::stdlib_arguments::coerce_number;
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -440,7 +440,7 @@ fn ej_get_map_encounter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(11)
 }
 
-fn map_encounter_argument(state: &mut LuaState, position: usize) -> LuaResult<i32> {
+fn map_encounter_argument(state: &mut LuaState, position: i32) -> LuaResult<i32> {
     let value = stack_val(state, position);
     let number = coerce_number(state, value).ok_or_else(|| {
         rilua::runtime_error("Usage: EJ_GetMapEncounter(mapID, index, fromJournal")
