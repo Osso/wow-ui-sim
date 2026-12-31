@@ -67,6 +67,24 @@ fn a_changed_member_is_the_changed_target_and_focus() {
 }
 
 #[test]
+fn a_raid_member_has_events_for_its_raid_token() {
+    let env = group_env();
+    env.state().borrow_mut().party_is_raid = Some(true);
+    run(&env, "TargetUnit('party2')");
+    event_log::install(&env);
+    run(&env, "A_Admin.SetPartyMemberHealth(2, 1234, 80000)");
+    let member = [
+        "UNIT_HEALTH|party2",
+        "UNIT_HEALTH|raid3",
+        "UNIT_HEALTH|target",
+    ];
+    assert_eq!(health_events(&env), member);
+    run(&env, "A_Admin.SetPlayerHealth(800, 1000)");
+    let player = ["UNIT_HEALTH|player", "UNIT_HEALTH|raid1"];
+    assert_eq!(health_events(&env), player);
+}
+
+#[test]
 fn a_changed_selection_is_the_changed_member() {
     let env = group_env();
     run(
