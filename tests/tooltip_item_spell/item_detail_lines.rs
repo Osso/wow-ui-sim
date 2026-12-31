@@ -9,6 +9,8 @@ const THUNDERFURY: u32 = 19019;
 )))]
 const ALCHEMIST_STONE: u32 = 13503;
 const HEALTHSTONE: u32 = 5509;
+/// An item with an effect and a level on all clients.
+const MANNA_BISCUIT: u32 = 13724;
 const LIONHEART_HELM: u32 = 12640;
 /// Blue Murloc Egg; on Forever it has no account flag, but Zergling Leash has.
 #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
@@ -254,7 +256,7 @@ fn the_description_is_quoted_behind_the_unique_row() {
 
 #[test]
 fn the_effects_stand_before_the_requirements_only_on_the_modern_clients() {
-    let rows = item_rows(&tooltip_env(1, 90), HEALTHSTONE);
+    let rows = item_rows(&tooltip_env(1, 90), MANNA_BISCUIT);
     let place = |start: &str| rows.iter().position(|row| row.starts_with(start));
     let (effect, level) = (place("Use: ").unwrap(), place("Requires Level").unwrap());
     let effects_first = cfg!(any(
