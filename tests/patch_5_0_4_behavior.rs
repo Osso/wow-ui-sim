@@ -1,4 +1,6 @@
 //! Bounded pet-type state reads, not a pet-battle engine or native 2012 parity.
+#![cfg(not(feature = "client-wrath"))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::PetBattlePet;
 

@@ -374,6 +374,7 @@ fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilde
         feature = "client-wowforever"
     ))]
     let builder = crate::c_api::secure_transfer::register_admin(builder)?;
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_pet_battles::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell_book::register_admin(builder)?;
@@ -1064,11 +1065,12 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_housing_and_pet_battles(b: TableBuilder) -> LuaResult<TableBuilder> {
+    let b = b.set_function(
+        "SetHousingServiceEnabled",
+        super::housing::admin_set_housing_service_enabled,
+    )?;
+    #[cfg(not(feature = "client-wrath"))]
     let b = b
-        .set_function(
-            "SetHousingServiceEnabled",
-            super::housing::admin_set_housing_service_enabled,
-        )?
         .set_function(
             "SetPetBattleCounts",
             super::pet_battles::admin_set_pet_battle_counts,
@@ -1076,18 +1078,11 @@ fn register_housing_and_pet_battles(b: TableBuilder) -> LuaResult<TableBuilder> 
         .set_function(
             "SetPetBattleState",
             super::pet_battles::admin_set_pet_battle_state,
-        )?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    let b = b.set_function(
-        "SetPetBattleMatchmakingInfo",
-        super::pet_battles::admin_set_pet_battle_matchmaking_info,
-    )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let b = b
+        )?
+        .set_function(
+            "SetPetBattleMatchmakingInfo",
+            super::pet_battles::admin_set_pet_battle_matchmaking_info,
+        )?
         .set_function(
             "SetPetBattleAvailability",
             super::pet_battles::admin_set_pet_battle_availability,

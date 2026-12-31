@@ -395,6 +395,7 @@ pub mod c_party_info;
 pub(crate) mod c_perks_categories;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_perks_program;
+#[cfg(not(feature = "client-wrath"))]
 pub mod c_pet_battles;
 #[cfg(modern_retail_api)]
 pub mod c_pet_forever;
@@ -1165,29 +1166,22 @@ fn register_token_texture_xml_tables(state: &mut LuaState) -> LuaResult<()> {
 
 pub mod lfg_reward_writer;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod pet_battle_runtime_model;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_queue;
 
 #[cfg(feature = "retail-12-1-5")]
 mod pet_battle_effects;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_runtime;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod pet_battle_runtime_queries;
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_stats;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod pet_battle_type_chart;
 
 pub(crate) mod lfg_proposal_catalog;

@@ -1,58 +1,35 @@
 //! State-backed `C_PetBattles` identity and pet-type probes.
 
 use crate::c_api::ensure_namespace;
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-pub(crate) fn register_c_pet_battles_surface(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+type Query = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
+
+const QUERIES: &[Query] = &[
+    ("GetPetSpeciesID", get_pet_species_id),
+    ("GetPetType", get_pet_type),
+    ("GetIcon", get_icon),
+    ("GetName", get_name),
+    ("GetDisplayID", get_display_id),
+    ("CanPetSwapIn", can_pet_swap_in),
+    ("IsSkipAvailable", is_skip_available),
+    // The documentation of PTR and Mists omits this name, but their shared consumer
+    // calls it unconditionally (PTR:686, Mists:694).
+    ("CanActivePetSwapOut", can_active_pet_swap_out),
+];
+
+/// All of `C_PetBattles` but the two counts of `globals::pet_battles`.
+pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "UnitCanPetBattle", unit_can_pet_battle)?;
     let namespace = ensure_namespace(state, "C_PetBattles")?;
-    table_set_rust_fn_static(state, namespace, "GetPetSpeciesID", get_pet_species_id)?;
-    table_set_rust_fn_static(state, namespace, "GetPetType", get_pet_type)?;
-    register_pet_catalog(state, namespace)?;
-    register_action_queries(state, namespace)
-}
-
-const HAS_PET_BATTLES: bool = matches!(
-    ACTIVE,
-    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists | ClientProfile::WowForever
-);
-
-fn register_pet_catalog(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    if HAS_PET_BATTLES {
-        table_set_rust_fn_static(state, namespace, "GetIcon", get_icon)?;
-        table_set_rust_fn_static(state, namespace, "GetName", get_name)?;
+    for &(name, query) in QUERIES {
+        table_set_rust_fn_static(state, namespace, name, query)?;
     }
-    if HAS_PET_BATTLES {
-        table_set_rust_fn_static(state, namespace, "GetDisplayID", get_display_id)?;
-    }
-    Ok(())
-}
-
-fn register_action_queries(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    if HAS_PET_BATTLES {
-        table_set_rust_fn_static(state, namespace, "CanPetSwapIn", can_pet_swap_in)?;
-        table_set_rust_fn_static(state, namespace, "IsSkipAvailable", is_skip_available)?;
-        // PTR/Mists PetBattlesDocumentation omits this name, but their
-        // Shared consumer calls it unconditionally (PTR:686, Mists:694).
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "CanActivePetSwapOut",
-            can_active_pet_swap_out,
-        )?;
-    }
-    Ok(())
+    super::pet_battle_stats::register(state)?;
+    super::pet_battle_runtime::register(state)
 }
 
 fn can_pet_swap_in(state: &mut LuaState) -> LuaResult<u32> {
@@ -83,13 +60,9 @@ fn is_skip_available(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if !HAS_PET_BATTLES {
-        return Ok(builder);
-    }
-    let builder = builder.set_function("SetPetBattleActionLegality", set_action_legality)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let builder = builder.set_function("SetPetBattleDuelEligibility", set_duel_eligibility)?;
-    Ok(builder)
+    builder
+        .set_function("SetPetBattleActionLegality", set_action_legality)?
+        .set_function("SetPetBattleDuelEligibility", set_duel_eligibility)
 }
 
 fn set_action_legality(state: &mut LuaState) -> LuaResult<u32> {
@@ -244,7 +217,6 @@ fn get_pet_species_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Retail UnitDocumentation.lua:784–796. INFERRED supplied eligibility by GUID pair.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn unit_can_pet_battle(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
     let unit = String::from_stack(state, 1)?;
@@ -261,7 +233,6 @@ fn unit_can_pet_battle(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_duel_eligibility(state: &mut LuaState) -> LuaResult<u32> {
     let pair = (String::from_stack(state, 1)?, String::from_stack(state, 2)?);
     let eligible = bool::from_stack(state, 3)?;

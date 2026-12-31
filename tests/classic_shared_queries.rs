@@ -3,11 +3,35 @@
 
 use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
+use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn run(env: &WowLuaEnv, lua: &str) {
     env.exec(lua).unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
+}
+
+#[test]
+fn the_unit_menu_offers_a_pet_battle_only_to_an_eligible_pair() {
+    let env = classic_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetTarget("Liora", 60, 1, false)
+        local button = UnitPopupPetBattleDuelButtonMixin
+        assert(not button:CanShow({unit = "target"}))
+        A_Admin.SetPetBattleDuelEligibility(UnitGUID("player"), UnitGUID("target"), true)
+        assert(button:CanShow({unit = "target"}))
+        button:OnClick({unit = "target"})
+        "#,
+    );
+    assert_eq!(
+        env.state().borrow().pet_battles.runtime.requests,
+        [PetBattleRequest::StartDuel {
+            unit: "target".into(),
+            exact_match: true
+        }]
+    );
 }
 
 #[test]

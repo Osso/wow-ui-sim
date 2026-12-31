@@ -1077,6 +1077,7 @@ macro_rules! build_empty_sim_state {
             catalog_shop_interaction: Default::default(),
             store_public_eligibility: Default::default(),
             housing_bundles: Default::default(),
+            #[cfg(not(feature = "client-wrath"))]
             pet_battles: PetBattleState::default(),
             pet: Default::default(),
             lfg_list_counts: LfgListCounts::default(),
@@ -1791,13 +1792,15 @@ pub use super::sim_substates::{
     BattlefieldQueue, BattlefieldStatus, BattlemasterOffer, ChatChannel, ChatWindow, ColorRgb,
     FactionEntry, GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState,
     Keybindings, LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys,
-    MouseButtons, NetStats, PetBattlePet, PetBattleState, PetOrder, PetSpell, PetState, PetVitals,
-    QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
-    QuestRewardSpell, QuestRewardValues, RatedQueue, RelicSlotInfo, SelectedArtifact,
-    TorghastState, TradeState, ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember,
-    WowLabsAreaInfo, WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState,
-    WowLabsPartyInvite, WowLabsPartyMember, WowLabsPoint, WowLabsState,
+    MouseButtons, NetStats, PetOrder, PetSpell, PetState, PetVitals, QuestBounty, QuestLogEntry,
+    QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSpell, QuestRewardValues,
+    RatedQueue, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState, ViewedArtifactState,
+    VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo, WowLabsCircleInfo,
+    WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite, WowLabsPartyMember,
+    WowLabsPoint, WowLabsState,
 };
+#[cfg(not(feature = "client-wrath"))]
+pub use super::sim_substates::{PetBattlePet, PetBattleState};
 
 pub use sim_game_rules::{GameRuleKey, GameRuleValue, GameRulesState};
 

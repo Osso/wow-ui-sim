@@ -861,9 +861,6 @@ pub(crate) mod perf_text;
 #[path = "../perf/widget_registry.rs"]
 pub(crate) mod perf_widget_registry;
 
-#[path = "../pet_battle_bootstrap_boundaries.rs"]
-mod pet_battle_bootstrap_boundaries;
-
 #[path = "../photo_sharing_status.rs"]
 mod photo_sharing_status;
 

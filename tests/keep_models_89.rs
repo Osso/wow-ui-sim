@@ -140,9 +140,9 @@ fn a_classic_client_without_a_sound_device_plays_no_sound() {
         .unwrap();
 }
 
-#[cfg(any(feature = "client-ptr", feature = "client-mists"))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn pet_battle_legality_round_trips_on_ptr_and_mists() {
+fn pet_battle_legality_follows_the_supplied_turn() {
     env().exec(r#"
         local swap, skip = rawget(C_PetBattles, 'CanPetSwapIn'), rawget(C_PetBattles, 'IsSkipAvailable')
         assert(swap(1) == false and skip() == false)
@@ -157,27 +157,13 @@ fn pet_battle_legality_round_trips_on_ptr_and_mists() {
         supply(false, true, false, true, false)
         assert(not swap(1) and swap(2) and not swap(3) and not skip())
     "#).unwrap();
-    #[cfg(feature = "client-mists")]
-    env()
-        .exec("assert(rawget(A_Admin, 'SetPetBattleDuelEligibility') == nil)")
-        .unwrap();
 }
 
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(feature = "client-wrath")]
 #[test]
-fn pet_battle_legality_absent_on_wrath_era_anniversary() {
+fn wrath_has_no_pet_battles() {
     env()
-        .exec(
-            r#"
-        assert(rawget(C_PetBattles, 'CanPetSwapIn') == nil)
-        assert(rawget(C_PetBattles, 'IsSkipAvailable') == nil)
-        assert(rawget(A_Admin, 'SetPetBattleActionLegality') == nil)
-    "#,
-        )
+        .exec("assert(C_PetBattles == nil and UnitCanPetBattle == nil)")
         .unwrap();
 }
 

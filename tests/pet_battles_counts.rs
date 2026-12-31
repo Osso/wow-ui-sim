@@ -1,10 +1,6 @@
 //! `C_PetBattles.GetNumPets` + `C_PetBattles.GetBattleState` — the two
 //! probes the PLAN calls out, SimState-backed.
-//!
-//! NOTE: `tests/pet_battles.rs` is a separate aspirational test file for
-//! the full C_PetBattles engine (IsInBattle, GetActivePet, UseAbility, ...)
-//! — those stubs don't exist yet and the tests were failing before this
-//! PLAN item. This file scopes to the two probes we do implement.
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -123,24 +119,4 @@ fn negative_counts_clamp_to_zero() {
     let (p, e, _) = state(&env);
     assert_eq!(p, 0);
     assert_eq!(e, 0);
-}
-
-#[test]
-fn get_active_pet_stub_still_resolves() {
-    // Sanity: the earlier __wow_merge_namespace pass stubbed a handful of
-    // other C_PetBattles members. Our Rust registration only overrides
-    // GetNumPets + GetBattleState, so the pre-existing GetActivePet stub
-    // should still be callable.
-    let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
-            if type(C_PetBattles.GetActivePet) ~= "function" then
-                return "missing_get_active_pet"
-            end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok");
 }

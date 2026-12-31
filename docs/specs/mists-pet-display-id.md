@@ -4,7 +4,7 @@ Mists publishes `C_PetBattles.GetDisplayID(petOwner, petIndex)` from supplied ba
 
 ## What it must do
 
-- [ ] Register the producer only when `client_profile::ACTIVE` is Mists; preserve other profiles' existing surfaces.
+- [ ] Register the producer on every client but Wrath: all six wowless lists name it.
 - [ ] Read `PetBattlePet.display_id` from the same owner roster and one-based slot as GetName, independently of species ID or journal aliases. Return one number when supplied, without inventing a model/skin ID.
 - [ ] Return one nil for unsupplied display identity or absent owner/slot. This is an accepted simulator-unknown representation, not a documented native return contract. Native arity remains a laptop question.
 - [ ] Let the unchanged original Mists pet-name selectors proceed past Shared PetBattleUI line 1109 without a missing GetDisplayID call. Do not change Blizzard code or model coercion.
@@ -15,7 +15,7 @@ Mists publishes `C_PetBattles.GetDisplayID(petOwner, petIndex)` from supplied ba
 
 ## Implementation inventory
 
-- `src/c_api/c_pet_battles.rs` — Mists-only registration and roster display-ID query.
+- `src/c_api/c_pet_battles.rs` — registration and roster display-ID query.
 - `src/lua_api/sim_substates/mod.rs` — optional supplied field beside the per-pet name; seeded records leave it unknown.
 
 ## Tests asserting this spec

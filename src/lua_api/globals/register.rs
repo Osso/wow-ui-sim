@@ -412,6 +412,7 @@ fn register_world_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::guild_info::register_all(lua)?;
     super::housing::register_all(lua)?;
     super::transmog_outfit_info::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
     super::pet_battles::register_all(lua)?;
     crate::c_api::c_photo_sharing::register_all(lua)?;
     super::wowlabs::register_all(lua)?;

@@ -1,4 +1,4 @@
-//! Retail/Forever queries over explicitly supplied pet-battle inputs.
+//! Queries over explicitly supplied pet-battle inputs.
 //!
 //! INFERRED host projection unless a bounded native observation is named.
 //! R88f.D.49–63 does not establish complete absent tuples or argument parity.

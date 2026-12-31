@@ -1,5 +1,7 @@
 //! Tests for `C_PetBattles` probes backed by `SimState.pet_battles`.
+#![cfg(not(feature = "client-wrath"))]
 
+use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::PetBattlePet;
 
@@ -16,11 +18,8 @@ fn seeded_env() -> WowLuaEnv {
         sim.pet_battles.enemy_pets = vec![PetBattlePet::default_enemy()];
         sim.pet_battles.num_pets_player = 1;
         sim.pet_battles.num_pets_enemy = 1;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        {
-            sim.pet_battles.runtime.qualities.insert((1, 1), 3);
-            sim.pet_battles.runtime.qualities.insert((2, 1), 3);
-        }
+        sim.pet_battles.runtime.qualities.insert((1, 1), 3);
+        sim.pet_battles.runtime.qualities.insert((2, 1), 3);
     }
     env
 }
@@ -28,7 +27,7 @@ fn seeded_env() -> WowLuaEnv {
 // ── Defaults ─────────────────────────────────────────────────────────────────
 
 #[test]
-fn get_num_pets_default_roster_matches_profile() {
+fn no_pets_are_in_battle_by_default() {
     let env = env();
     let (player, enemy): (i32, i32) = env
         .eval(
@@ -37,16 +36,7 @@ fn get_num_pets_default_roster_matches_profile() {
             "#,
         )
         .unwrap();
-    let expected = if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        0
-    } else {
-        1 // INFERRED legacy sample roster remains unchanged.
-    };
-    assert_eq!(player, expected);
-    assert_eq!(enemy, expected);
+    assert_eq!((player, enemy), (0, 0));
 }
 
 #[test]
@@ -80,48 +70,6 @@ fn get_active_pet_reflects_mutation() {
 }
 
 // ── GetPetInfo ────────────────────────────────────────────────────────────────
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_pet_info_returns_seeded_player_pet_name() {
-    let env = seeded_env();
-    let name: String = env
-        .eval("local n = C_PetBattles.GetPetInfo(1, 1); return n")
-        .unwrap();
-    assert_eq!(name, "Squirrel");
-}
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_pet_info_enemy_returns_rabbit() {
-    let env = seeded_env();
-    let name: String = env
-        .eval("local n = C_PetBattles.GetPetInfo(2, 1); return n")
-        .unwrap();
-    assert_eq!(name, "Rabbit");
-}
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_pet_info_out_of_range_returns_nil() {
-    let env = seeded_env();
-    let result: Option<String> = env.eval("return C_PetBattles.GetPetInfo(1, 99)").unwrap();
-    assert!(result.is_none(), "out-of-range slot should return nil");
-}
-
-#[test]
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
-fn get_pet_info_by_pet_id_returns_nil() {
-    let env = env();
-    let result_count: i32 = env
-        .eval("return select('#', C_PetBattles.GetPetInfoByPetID('BattlePet-0-000000000000'))")
-        .unwrap();
-    assert_eq!(result_count, 0);
-}
 
 #[test]
 fn get_ability_info_by_id_unknown_returns_nil() {
@@ -193,88 +141,6 @@ fn get_pet_stats_mutation_reflects() {
     assert_eq!(power, 25);
 }
 
-// ── GetPetAbilityList ─────────────────────────────────────────────────────────
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_pet_ability_list_returns_ability_count() {
-    let env = seeded_env();
-    let count: i32 = env
-        .eval(
-            r#"
-            local ids, enabled = C_PetBattles.GetPetAbilityList(1, 1)
-            return #ids
-            "#,
-        )
-        .unwrap();
-    assert_eq!(count, 3, "default player pet has 3 abilities");
-}
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_pet_ability_list_first_id_correct() {
-    let env = seeded_env();
-    let first_id: i32 = env
-        .eval("local ids = C_PetBattles.GetPetAbilityList(1, 1); return ids[1]")
-        .unwrap();
-    assert_eq!(first_id, 110);
-}
-
-// ── GetAllEffectiveAbilityIDs ─────────────────────────────────────────────────
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_all_effective_ability_ids_returns_array() {
-    let env = seeded_env();
-    let (count, id): (i32, i32) = env
-        .eval(
-            r#"
-            local ids = C_PetBattles.GetAllEffectiveAbilityIDs(2, 1)
-            return #ids, ids[1]
-            "#,
-        )
-        .unwrap();
-    assert_eq!(count, 3);
-    assert_eq!(id, 120, "first enemy ability id");
-}
-
-// ── GetRoundTimingInfo ────────────────────────────────────────────────────────
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_round_timing_info_defaults() {
-    let env = env();
-    let (remaining, turn_time): (f64, f64) = env
-        .eval("return C_PetBattles.GetRoundTimingInfo()")
-        .unwrap();
-    assert_eq!(remaining, 0.0, "no round active by default");
-    assert_eq!(turn_time, 30.0, "default 30s turn time");
-}
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_round_timing_info_reflects_mutation() {
-    let env = env();
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.pet_battles.round_time_left_ms = 15_000.0;
-    }
-    let remaining: f64 = env
-        .eval("local r, _ = C_PetBattles.GetRoundTimingInfo(); return r")
-        .unwrap();
-    assert_eq!(remaining, 15.0);
-}
-
-// ── GetTurnResult ─────────────────────────────────────────────────────────────
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_turn_result_default_zero() {
-    let env = env();
-    let result: i32 = env.eval("return C_PetBattles.GetTurnResult(1)").unwrap();
-    assert_eq!(result, 0);
-}
-
 // ── GetBreedQuality ───────────────────────────────────────────────────────────
 
 #[test]
@@ -314,16 +180,15 @@ fn get_xp_returns_zero_by_default() {
 // ── IsPlayerNPC ───────────────────────────────────────────────────────────────
 
 #[test]
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn is_player_npc_returns_false() {
     let env = env();
-    let is_npc: bool = env.eval("return C_PetBattles.IsPlayerNPC()").unwrap();
+    let is_npc: bool = env.eval("return C_PetBattles.IsPlayerNPC(2)").unwrap();
     assert!(!is_npc);
 }
 
 #[test]
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn static_fallbacks_return_safe_default_shapes() {
+#[cfg(not(feature = "retail-12-1-5"))]
+fn queries_without_a_battle_return_empty_shapes() {
     let env = env();
     let (effect_count, trap_ready, trap_error, should_select): (i32, bool, i32, bool) = env
         .eval(
@@ -344,8 +209,7 @@ fn static_fallbacks_return_safe_default_shapes() {
 }
 
 #[test]
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn retail_pet_battle_runtime_queries_follow_admin_inputs() {
+fn pet_battle_runtime_queries_follow_admin_inputs() {
     let env = env();
     env.exec(
         "A_Admin.SetPetBattleEffectName('Supplied effect'); \
@@ -367,31 +231,16 @@ fn retail_pet_battle_runtime_queries_follow_admin_inputs() {
 // ── StartPVPMatchmaking ───────────────────────────────────────────────────────
 
 #[test]
-fn start_pvp_matchmaking_sets_flag() {
+fn start_pvp_matchmaking_requests_a_queue_place() {
     let env = env();
-    assert!(
-        !env.state().borrow().pet_battles.is_matchmaking,
-        "default false"
+    env.exec(
+        "C_PetBattles.StartPVPMatchmaking(); assert(C_PetBattles.GetPVPMatchmakingInfo() == nil)",
+    )
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().pet_battles.runtime.requests,
+        [PetBattleRequest::StartMatchmaking]
     );
-    env.eval::<()>("C_PetBattles.StartPVPMatchmaking()")
-        .unwrap();
-    assert!(
-        env.state().borrow().pet_battles.is_matchmaking,
-        "flag set after call"
-    );
-}
-
-// ── GetPetAbilityInfo ─────────────────────────────────────────────────────────
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_pet_ability_info_returns_name_and_charges() {
-    let env = seeded_env();
-    let (name, _icon, max_charges): (String, i32, i32) = env
-        .eval("return C_PetBattles.GetPetAbilityInfo(1, 1, 1)")
-        .unwrap();
-    assert!(name.contains("110"), "name mentions ability id 110");
-    assert_eq!(max_charges, 1);
 }
 
 // ── custom seed ───────────────────────────────────────────────────────────────

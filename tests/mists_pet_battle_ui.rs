@@ -2,7 +2,9 @@
 
 use crate::common::{blizzard_ui_dir, load_game_startup_inventory};
 
+use wow_ui_sim::c_api::pet_battle_runtime_model::{PetBattleAbility, PetBattleAbilityState};
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::PetBattlePet;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
 
@@ -21,9 +23,48 @@ fn load_full_game_ui() -> WowLuaEnv {
     env
 }
 
+fn supply_battle(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
+    let battle = &mut sim.pet_battles;
+    battle.player_pets = vec![PetBattlePet {
+        display_id: Some(1),
+        ability_ids: vec![110, 111, 112],
+        ..PetBattlePet::default_player()
+    }];
+    battle.enemy_pets = vec![PetBattlePet {
+        display_id: Some(2),
+        ..PetBattlePet::default_enemy()
+    }];
+    battle.num_pets_player = 1;
+    battle.num_pets_enemy = 1;
+    for (slot, id) in (1..).zip([110, 111, 112]) {
+        battle.runtime.abilities.insert(
+            id,
+            PetBattleAbility {
+                name: format!("Supplied ability {id}"),
+                icon: 136116,
+                max_cooldown: 0,
+                description: "Supplied description".into(),
+                num_turns: 1,
+                pet_type: 1,
+                no_strong_weak_hints: true,
+            },
+        );
+        battle.runtime.ability_states.insert(
+            (1, 1, slot),
+            PetBattleAbilityState {
+                usable: true,
+                cooldown: 0,
+                lockdown: 0,
+            },
+        );
+    }
+}
+
 #[test]
 fn mists_pet_journal_and_battle_pet_ui_render_and_interact() {
     let env = load_full_game_ui();
+    supply_battle(&env);
     env.exec(
         r#"
         ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_PETS)

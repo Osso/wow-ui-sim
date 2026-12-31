@@ -61,9 +61,9 @@ Retail 12.1 removes public `GetInventorySlotInfo`. Current `Blizzard_TransmogSha
 
 `C_SettingsUtil.OpenSettingsPanel(categoryID, scrollTarget)` forwards to `SettingsPanelMixin.OpenToCategory(SettingsPanel, categoryID, scrollTarget)`. An absent category ID becomes `0`; it returns no values and is a no-op if `SettingsPanel` or that mixin method is unavailable. The temporary Settings defaults add only missing category IDs and `Settings.OpenToCategory`, preserving Blizzard-provided members. `C_SettingsUtil.NotifySettingsLoaded` and category/element scrolling behavior beyond forwarding the supplied target remain unsupported.
 
-### Temporary pet-battle runtime
+### Pet battles
 
-`src/lua_api/workarounds/temporary/pet_battle_runtime_state.rs` seeds sample allied and enemy pets for compatibility. `C_PetBattles.GetBreedQuality(owner, petIndex)` returns seeded `Enum.BattlePetBreedQuality.Rare` (`3`) or numeric fallback `0` for an absent pet, allowing current `PetBattleFrame` OnLoad rarity rendering. It does not model pet ownership, breeding, capture, combat outcomes, or live battle data.
+`src/c_api/c_pet_battles.rs` and its `pet_battle_*` modules publish all of `C_PetBattles` on every client but Wrath, which has no such namespace. They read `SimState.pet_battles`. No battle runs until a host supplies one: the rosters are empty, and a request (`StartPVPMatchmaking`, `StartPVPDuel`) records a host request without a reply. `GetBreedQuality(owner, petIndex)` returns the supplied quality, or `0` for an absent pet. There is no combat simulation. The ability effect data are Retail and PTR tables; Forever and the Classic clients publish neither `GetAbilityEffectInfo` nor `GetAbilityStateModification`.
 
 ### Owned-house list service
 

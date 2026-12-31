@@ -1348,6 +1348,7 @@ pub struct SimState {
     pub catalog_shop_interaction: crate::c_api::ptr_store_override::CatalogShopInteraction,
     /// One bundle record store; preserves the existing simulator storefront seed.
     pub housing_bundles: crate::c_api::c_housing_bundles::HousingBundles,
+    #[cfg(not(feature = "client-wrath"))]
     pub pet_battles: PetBattleState,
     pub pet: Box<PetState>,
     pub lfg_list_counts: LfgListCounts,
