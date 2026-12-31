@@ -1,4 +1,4 @@
-//! Fallible shutdown shared by GUI close, Lua Quit and UI reload.
+//! Fallible shutdown shared by GUI close, Lua Quit, logout and UI reload.
 
 use super::env::WowLuaEnv;
 use super::state::{LuaErrorRecord, SimState};
@@ -13,6 +13,15 @@ pub(crate) enum SessionLifecycle {
     Incomplete(String),
     /// The addon data that the completed session did not save.
     Finished(Option<String>),
+}
+
+/// How the UI environment ends.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum SessionEnd {
+    Reload,
+    /// Return to the character selection.
+    Logout,
+    ClientClose,
 }
 
 /// Addons that a closing environment does not save, with the reason.
@@ -142,7 +151,7 @@ impl WowLuaEnv {
         &self,
         saved_vars: &mut Option<SavedVariablesManager>,
     ) -> Result<Option<String>> {
-        let exclusions = self.fire_shutdown_and_collect_exclusions(true)?;
+        let exclusions = self.fire_shutdown_and_collect_exclusions(SessionEnd::ClientClose)?;
         let Some(manager) = saved_vars else {
             return Ok(None);
         };
@@ -160,10 +169,10 @@ impl WowLuaEnv {
 
     /// Finish the shutdown callbacks and collect the owners that must not be saved.
     /// An error means that no addon data may be saved.
-    fn fire_shutdown_and_collect_exclusions(&self, closing_client: bool) -> Result<SaveExclusions> {
+    fn fire_shutdown_and_collect_exclusions(&self, end: SessionEnd) -> Result<SaveExclusions> {
         let first_error = self.state.borrow().lua_error_records.len();
         let mut exclusions = self.failed_owners();
-        let shutdown = self.fire_shutdown_events(closing_client);
+        let shutdown = self.fire_shutdown_events(end);
         self.ensure_ui_environment_usable()?;
         if let Err(error) = shutdown {
             let state = self.state.borrow();
@@ -271,12 +280,29 @@ impl WowLuaEnv {
         }
     }
 
-    /// Save for ReloadUI; returns whether the placed-frame layout was written.
-    pub(super) fn save_before_reload(
+    /// Close the UI before a new one replaces it: save the addon data, or discard the
+    /// data of a UI that failed. Returns whether the placed-frame layout was written.
+    pub(super) fn close_replaced_ui(
         &self,
         saved_vars: &mut Option<SavedVariablesManager>,
+        end: SessionEnd,
     ) -> Result<bool> {
-        let exclusions = self.fire_shutdown_and_collect_exclusions(false);
+        if self.is_ui_environment_usable() {
+            return self.save_replaced_ui(saved_vars, end);
+        }
+        if let Some(manager) = saved_vars {
+            self.collect_on_demand_addons(manager);
+            manager.discard_lua_environment();
+        }
+        Ok(false)
+    }
+
+    fn save_replaced_ui(
+        &self,
+        saved_vars: &mut Option<SavedVariablesManager>,
+        end: SessionEnd,
+    ) -> Result<bool> {
+        let exclusions = self.fire_shutdown_and_collect_exclusions(end);
         let Some(manager) = saved_vars else {
             return Ok(false);
         };
@@ -290,16 +316,16 @@ impl WowLuaEnv {
         Ok(save.layout_saved)
     }
 
-    fn fire_shutdown_events(&self, closing_client: bool) -> Result<()> {
+    fn fire_shutdown_events(&self, end: SessionEnd) -> Result<()> {
         let previous_errors = self.state.borrow().lua_errors.len();
         // docs/specs/loading-screen-events.md
-        if !closing_client && self.state.borrow().in_world {
+        if end == SessionEnd::Reload && self.state.borrow().in_world {
             self.fire_event("LOADING_SCREEN_ENABLED")?;
         }
         if ACTIVE == ClientProfile::Wrath {
             self.fire_wrath_reload_shutdown()?;
         } else {
-            self.fire_shared_shutdown(closing_client)?;
+            self.fire_shared_shutdown(end == SessionEnd::ClientClose)?;
         }
         // Normal event delivery reports callback errors and continues other listeners.
         // Keep that behavior while preventing a failed shutdown from producing a save.

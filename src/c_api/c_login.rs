@@ -120,6 +120,11 @@ impl LoginState {
         !self.world_entry_requests.is_empty()
     }
 
+    /// A new character selection asks for its list again.
+    pub(crate) fn forget_character_list_request(&mut self) {
+        self.retail_glue = Default::default();
+    }
+
     pub(crate) fn reset_connection(&mut self) {
         // Keep copied world-entry requests: the host transition resets connection
         // state before consuming subsequent queued requests. This is host policy.

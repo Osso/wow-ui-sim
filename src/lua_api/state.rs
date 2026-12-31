@@ -1679,6 +1679,7 @@ macro_rules! build_empty_sim_state {
             debug_borders: false,
             debug_anchors: false,
             simulator_exit_requested: false,
+            logout: Default::default(),
             pending_window_mode: None,
         }
     }};

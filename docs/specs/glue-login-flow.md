@@ -797,6 +797,15 @@ implementation validation is not a full consumer GREEN or all-profile gate.
 - [x] On PTR and Forever, `GetBasicCharacterInfo` gives `fullName` and `surname`: the stock list row shows `fullName` (PTR `CharacterSelectListElements.lua` **800**).
 - [ ] Wrath has no login screen and no character list: its pinned interface source (3.3.5, 30300) has no `GlueXML` files.
 
+### Logout to the character selection
+
+- [x] `Logout()` of a resting player and `ForceLogout()` leave the world at the next host step. Another player waits 20 seconds after `PLAYER_CAMPING`. `CancelLogout()` stops the wait and sends `LOGOUT_CANCEL`. The wait, the rest rule and the condition of the event are INFERRED (clean-room question 641 is open).
+- [x] The old UI gets the logout events and is saved ([session finalization](session-finalization.md)); then the character selection starts with the list of the last login. The row of the played character shows its present level.
+- [x] The selection starts at the last played character: Retail, PTR and Forever read `lastCharacterIndex`; the row on the Classic clients is INFERRED.
+- [x] Another character can enter the world. Its name, class, race and level come from its row; the other world state stays.
+- [ ] After a direct start in the world, the list shows the shipped characters and not the played one.
+- [ ] Wrath: no character selection exists. `Logout()` only makes `IsLoggedIn()` false.
+
 ### IsCharacterVASLocked
 
 - [x] On the glue screens of every client except Wrath, `IsCharacterVASLocked(guid)` returns `false`: the simulator has no pending paid services. Each row of the character list calls it (Retail `CharacterSelectListElements.lua` **375**, PTR and Forever **384**). In game the global is nil; this Glue-only exposure is INFERRED.

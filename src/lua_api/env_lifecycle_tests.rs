@@ -774,3 +774,48 @@ fn an_addon_that_removes_its_defaults_at_logout_saves_none_of_them() {
     fixture.finish().unwrap();
     fixture.read_back("assert(AccountDB.default == nil and AccountDB.own == 2)");
 }
+
+/// VERIFIED order on Retail, Mists and Forever (answer 621).
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_logout_saves_the_old_ui_after_its_shutdown_events() {
+    use crate::screen::ScreenKind;
+    let mut fixture = Fixture::new();
+    fixture
+        .env
+        .exec(
+            r#"
+        AccountDB.events = {}
+        local observer = CreateFrame('Frame')
+        for _, event in ipairs({
+            'LOADING_SCREEN_ENABLED', 'PLAYER_LEAVING_WORLD', 'ADDONS_UNLOADING', 'PLAYER_LOGOUT',
+        }) do
+            observer:RegisterEvent(event)
+        end
+        observer:SetScript('OnEvent', function(_, event, closing)
+            if event == 'ADDONS_UNLOADING' then assert(closing == false) end
+            table.insert(AccountDB.events, event)
+        end)
+    "#,
+        )
+        .unwrap();
+    fixture.env.state().borrow_mut().in_world = true;
+    fixture
+        .env
+        .set_reload_loader(|env, manager| register(env, manager.as_mut().unwrap()));
+    fixture.env.exec("ForceLogout()").unwrap();
+    assert!(
+        fixture
+            .env
+            .service_ui_transition(&mut fixture.manager)
+            .unwrap()
+    );
+    assert_eq!(
+        fixture.env.state().borrow().screen_kind,
+        ScreenKind::CharacterSelect
+    );
+    fixture.read_back(
+        "local events = table.concat(AccountDB.events, ',') \
+         assert(events == 'PLAYER_LEAVING_WORLD,ADDONS_UNLOADING,PLAYER_LOGOUT', events)",
+    );
+}

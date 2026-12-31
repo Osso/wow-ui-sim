@@ -32,7 +32,6 @@ pub(crate) use temporary::client_info_defaults::CLASSIC_EXPANSION_LEVEL;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) use temporary::party_ai_legacy::unit_in_party_is_ai;
 pub(crate) use temporary::pet_spec_catalog_default::default_catalog as default_pet_spec_catalog;
-pub(crate) use temporary::session_exit_defaults::register_all as register_session_exit_defaults;
 
 use logging::log_step;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

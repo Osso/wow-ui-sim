@@ -15,7 +15,7 @@ outcome without rerunning callbacks or saving again.
 
 ## Save rule
 
-Quit and ReloadUI use one rule (simulator policy):
+Quit, logout and ReloadUI use one rule (simulator policy):
 
 - Each healthy owner and each readable scope is saved.
 - An owner whose initialization or shutdown callback failed is not saved.
@@ -74,7 +74,7 @@ one completion result.
 
 All clients except Wrath send argless `PLAYER_LEAVING_WORLD` when the player is in
 the world, `ADDONS_UNLOADING(closingClient)`, then argless `PLAYER_LOGOUT`. The
-boolean is true for finalization and false for ReloadUI. The save comes after them,
+boolean is true for finalization and false for ReloadUI and logout. The save comes after them,
 so an addon can remove its default values at `PLAYER_LOGOUT`. The order is VERIFIED
 for ReloadUI and for logout to character selection on Retail, Mists and Forever, and
 INFERRED on PTR, Era and Anniversary. Finalization uses the logout order, INFERRED: the
