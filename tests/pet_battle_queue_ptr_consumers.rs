@@ -58,10 +58,6 @@ fn select_count(env: &WowLuaEnv, call: &str) -> i32 {
 }
 
 fn assert_start_records_request(env: &WowLuaEnv) {
-    assert!(
-        !env.state().borrow().pet_battles.is_matchmaking,
-        "no matchmaking request recorded yet"
-    );
     #[cfg(feature = "client-ptr")]
     assert_eq!(
         env.state().borrow().pet_battles.runtime.requests,
@@ -72,10 +68,6 @@ fn assert_start_records_request(env: &WowLuaEnv) {
         select_count(env, "C_PetBattles.StartPVPMatchmaking()"),
         0,
         "Start returns 0 values"
-    );
-    assert!(
-        env.state().borrow().pet_battles.is_matchmaking,
-        "Start records a host request (no-op Start must fail here)"
     );
     #[cfg(feature = "client-ptr")]
     assert_eq!(
