@@ -169,3 +169,25 @@ fn stock_templates_apply_their_xml_flags() {
     let drag = &sim.widgets.get(id).unwrap().registered_drag_buttons;
     assert_eq!(*drag, buttons(["LeftButton"]));
 }
+
+/// The stock popup calls no SetFocus for this dialog. After the login no box has the focus,
+/// so the key bindings work.
+#[test]
+fn a_stock_popup_with_an_edit_box_takes_the_free_focus() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    let focused = env.state().borrow().focused_frame_id;
+    assert_eq!(focused, None, "focus after the login");
+    env.exec(
+        r#"
+        StaticPopupDialogs["Z_AUTO_FOCUS"] = {
+            text = "Name", button1 = "OK", hasEditBox = 1, timeout = 0, hideOnEscape = 1,
+        }
+        local dialog = StaticPopup_Show("Z_AUTO_FOCUS")
+        local box = dialog.EditBox or dialog.editBox
+        assert(box:IsVisible() and box:HasFocus(), "the popup box has the focus")
+        StaticPopup_Hide("Z_AUTO_FOCUS")
+        assert(not box:HasFocus(), "the closed popup leaves the focus")
+    "#,
+    )
+    .unwrap();
+}
