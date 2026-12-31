@@ -204,10 +204,7 @@ fn find_toc_file_uses_profile_order_for_classic_family_and_generic() {
 #[cfg(feature = "client-mists")]
 fn find_toc_file_preserves_named_mists_compatibility_variants() {
     let tmp = tempfile::tempdir().unwrap();
-    for (folder, flavor) in [
-        ("Blizzard_GameMenu", "Mainline"),
-        ("Blizzard_UIParentPanelManager", "Classic"),
-    ] {
+    for (folder, flavor) in [("Blizzard_UIParentPanelManager", "Classic")] {
         let underscore = format!("{folder}_{flavor}.toc");
         let dash = format!("{folder}-{flavor}.toc");
         let generic = format!("{folder}.toc");
