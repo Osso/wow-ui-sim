@@ -116,6 +116,8 @@ pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(ptr_forever_api)]
     table_set_rust_fn_static(state, namespace, "GetQuestTimers", get_quest_timers)?;
+    #[cfg(ptr_forever_api)]
+    table_set_rust_fn_static(state, namespace, "IsEliteQuest", is_elite_quest)?;
     if ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "IsQuestTask", is_quest_task)?;
         table_set_rust_fn_static(state, namespace, "IsQuestBounty", is_quest_bounty)?;
@@ -557,9 +559,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetQuestAdditionalHighlights",
         additional_highlights,
     )?;
-    #[cfg(feature = "client-wowforever")]
-    register_forever_queries(state)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     share::register_legacy_command(state)?;
     if super::c_quest_log_watches::ENABLED {
         super::c_quest_log_watches::register(state)?;
@@ -653,13 +653,6 @@ fn can_abandon_id(sim: &crate::lua_api::SimState, id: i32) -> LuaResult<bool> {
         false
     };
     Ok(ready && classification & 256 == 0 && !conditional_blocked)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn register_forever_queries(state: &mut LuaState) -> LuaResult<()> {
-    let namespace = ensure_namespace(state, "C_QuestLog")?;
-    table_set_rust_fn_static(state, namespace, "IsEliteQuest", is_elite_quest)?;
-    share::register_legacy_command(state)
 }
 
 #[cfg(feature = "client-wowforever")]

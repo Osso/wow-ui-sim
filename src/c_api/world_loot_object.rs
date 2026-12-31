@@ -2,8 +2,6 @@
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table_with_fields};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
-#[cfg(not(feature = "client-wrath"))]
-use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashMap;
