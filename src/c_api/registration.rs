@@ -80,8 +80,10 @@ pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResul
     register_profile_spell_tables(state)?;
     #[cfg(feature = "client-wowforever")]
     super::c_swing_timer::register(state)?;
-    #[cfg(feature = "client-wowforever")]
-    super::c_flyout::register(state)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::c_flyout::register_globals(state)?;
+    #[cfg(ptr_forever_api)]
+    super::c_flyout::structured::register(state)?;
     c_spell::register_c_spell_surface(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_spell_deadly_debuff::register(state)?;

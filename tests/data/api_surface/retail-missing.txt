@@ -188,7 +188,6 @@ GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFlexRaidDungeonInfo # not-yet
-GetFlyoutID # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetGMTicket # not-yet
 GetGuildBankBonusDepositMoney # not-yet
@@ -217,7 +216,6 @@ GetNumBattlefieldVehicles # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumDeclensionSets # not-yet
 GetNumFlexRaidDungeons # not-yet
-GetNumFlyouts # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
 GetNumQuestLogTasks # not-yet

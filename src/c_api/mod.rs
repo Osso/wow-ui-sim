@@ -18,7 +18,7 @@ pub(crate) mod c_class_color;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_difficulty;
 pub(crate) mod c_encounter_journal_loot;
-#[cfg(feature = "client-wowforever")]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_flyout;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_function_containers;

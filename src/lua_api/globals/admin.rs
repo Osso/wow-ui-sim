@@ -305,7 +305,6 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
 fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = crate::c_api::c_ping_secure::forever_actions::register_admin(builder)?;
     let builder = crate::c_api::c_ping_secure::forever_world::register_admin(builder)?;
-    let builder = crate::c_api::c_flyout::register_admin(builder)?;
     let builder = crate::c_api::c_timerunning_ui::register_admin(builder)?;
     let builder = crate::c_api::item_stats::register_admin(builder)?;
     let builder = crate::c_api::item_set_bonuses::register_admin(builder)?;
@@ -377,6 +376,8 @@ fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::c_pet_battles::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell_book::register_admin(builder)?;
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = crate::c_api::c_flyout::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = super::real::spell_flyout_legacy::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

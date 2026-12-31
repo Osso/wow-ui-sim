@@ -954,7 +954,7 @@ pub struct SimState {
     pub active_loss_of_control:
         HashMap<String, Vec<crate::c_api::c_loss_of_control::ActiveLossOfControlData>>,
     pub spell_flyouts: HashMap<u32, SpellFlyoutInfo>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(not(feature = "client-wrath"))]
     pub spell_flyout_order: Vec<u32>,
     /// Host-supplied call-pet spell membership and slot-index candidates.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

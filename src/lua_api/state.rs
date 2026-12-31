@@ -775,7 +775,7 @@ macro_rules! build_empty_sim_state {
             player_has_full_control: true,
             active_loss_of_control: HashMap::new(),
             spell_flyouts: HashMap::new(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(not(feature = "client-wrath"))]
             spell_flyout_order: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             call_pet_spell_indices: HashMap::new(),
