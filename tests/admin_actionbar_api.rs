@@ -153,7 +153,10 @@ fn test_get_action_info_outfit_shadows_macro_and_spell() {
         sim.action_macros.insert(101, 78);
         sim.action_outfits.insert(101, 900);
     }
-    let info = || env.eval::<(String, i64)>("return GetActionInfo(101)").unwrap();
+    let info = || {
+        env.eval::<(String, i64)>("return GetActionInfo(101)")
+            .unwrap()
+    };
     assert_eq!(info(), ("outfit".into(), 900));
     env.state().borrow_mut().action_outfits.remove(&101);
     assert_eq!(info(), ("macro".into(), 78));
@@ -161,10 +164,9 @@ fn test_get_action_info_outfit_shadows_macro_and_spell() {
     assert_eq!(info(), ("spell".into(), 7001));
 }
 
-// Retail and Forever publish the legacy global from the original
-// Blizzard_DeprecatedActionBar addon (86dc74b163 retired the forwarding
-// fallback there).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+// Wrath has the native global; the other clients take it from the original
+// Blizzard_DeprecatedActionBar addon.
+#[cfg(not(feature = "client-wrath"))]
 fn bonus_bar_env() -> WowLuaEnv {
     use crate::common::blizzard_addon_harness::{
         blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
@@ -175,7 +177,7 @@ fn bonus_bar_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(feature = "client-wrath")]
 fn bonus_bar_env() -> WowLuaEnv {
     env()
 }
@@ -198,4 +200,25 @@ fn test_bonus_bar_offset_tracks_bonus_bar_index_above_main_pages() {
 
     assert_eq!(namespace_offset, 5);
     assert_eq!(global_offset, 5);
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn wrath_page_globals_change_the_action_bar_page() {
+    let env = env();
+    let (before, after, events): (i32, i32, i32) = env
+        .eval(
+            r#"
+            local events = 0
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+            frame:SetScript("OnEvent", function() events = events + 1 end)
+            local before = GetActionBarPage()
+            ChangeActionBarPage(3)
+            return before, GetActionBarPage(), events
+            "#,
+        )
+        .unwrap();
+
+    assert_eq!((before, after, events), (1, 3, 1));
 }

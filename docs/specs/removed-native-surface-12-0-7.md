@@ -18,7 +18,7 @@ Simulator registrations must stop publishing the page-listed retired natives at 
 - `src/c_api/c_spell_maw_powers.rs`: atlas lifetime gate; live link query retained.
 - `src/lua_api/globals/group_verbs.rs`: UninviteUnit publication gate; KickUnit retained.
 - `src/lua_api/frame/methods/map_frames.rs`: six setter publication/body gates.
-- `src/lua_api/workarounds/temporary/auto_complete_defaults.rs`: legacy forwarders for profiles without cached equivalents; modern profiles do not run this bootstrap.
+- `src/c_api/c_auto_complete.rs`: only the namespace; the globals come from the original Blizzard_DeprecatedAutoComplete.
 - `src/lua_api/workarounds/temporary/click_bindings_defaults.rs`: old namespace alias publication lifetime.
 
 ## Tests asserting this spec

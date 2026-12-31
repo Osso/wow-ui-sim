@@ -285,7 +285,6 @@ fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Resul
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn apply_core_foundation_addon_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::addons_beta_policy_defaults::apply_bootstrap(lua)?;
-    temporary::auto_complete_defaults::apply_bootstrap(lua)?;
     temporary::behavioral_messaging_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
@@ -341,7 +340,6 @@ fn apply_inventory_and_spell_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
 fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::kiosk_namespace_defaults::apply_bootstrap(lua)?;
-    temporary::legacy_action_bar_globals::apply_bootstrap(lua)?;
     temporary::legacy_talent_skill_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::modified_click_defaults::apply_bootstrap(lua)?;

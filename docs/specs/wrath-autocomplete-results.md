@@ -30,7 +30,6 @@ Cached native FrameXML behavior differs from modern tests: selection starts at z
 - `src/c_api/c_auto_complete/wrath.rs` — GUID-backed candidate projection and native matching/filter/limit behavior.
 - `src/lua_api/globals/real/wrath_autocomplete.rs` — legacy scalar coercion and vararg string boundary.
 - `src/lua_api/globals/real/wrath_startup_queries.rs` — Wrath-only registration.
-- `src/lua_api/workarounds/temporary/auto_complete_defaults.rs` — non-Wrath result forwarder and existing unmodeled realm defaults; no alternate modern result path under Wrath.
 - `tests/common/wrath_autocomplete.rs` — loads native FrameXML and supplies six explicit social names without replacing vendor functions.
 
 ## Tests asserting this spec

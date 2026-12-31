@@ -23,11 +23,6 @@ pub(crate) mod achievement_search_preview;
 pub(crate) mod addons_beta_policy_defaults;
 pub(crate) mod auction_house_search_context_aliases;
 pub(crate) mod auth_challenge_frame_parent;
-#[cfg(any(
-    test,
-    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
-))]
-pub(crate) mod auto_complete_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod behavioral_messaging_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -81,7 +76,6 @@ pub(crate) mod item_quality_color_data_methods;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod kiosk_namespace_defaults;
 pub(crate) mod layout_dirty_bridge;
-pub(crate) mod legacy_action_bar_globals;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;

@@ -114,10 +114,6 @@ end
 
 -- ─── Pre-Cata leftover globals that mists kept but retail removed ────────────
 
-if rawget(_G, "GetActionBarPage") == nil then
-  function GetActionBarPage() return 1 end
-end
-
 if rawget(_G, "GetQuestLogSelection") == nil then
   function GetQuestLogSelection() return 0 end
 end
@@ -201,10 +197,6 @@ end
 
 if rawget(_G, "GuildControlGetRank") == nil then
   function GuildControlGetRank() return nil end
-end
-
-if rawget(_G, "HasExtraActionBar") == nil then
-  function HasExtraActionBar() return false end
 end
 
 if rawget(_G, "HasLoadedCUFProfiles") == nil then
@@ -466,19 +458,6 @@ function DebugBarManager:GetScaledInternalBarsHeight() return 0 end
 function DebugBarManager:GetTotalHeight() return 0 end
 
 -- ─── Phase 4.4b: action-bar / LFD / raid / paperdoll helpers ─────────────────
-
-if rawget(_G, "GetExtraBarIndex") == nil then
-  -- ActionButton_CalculateAction does `(page - 1) * NUM_ACTIONBAR_BUTTONS` when
-  -- the button is marked self.isExtra, with no nil guard. Returning 1 gives
-  -- a (1-1)*N = 0 offset, so the resulting action slot is just self:GetID().
-  function GetExtraBarIndex() return 1 end
-end
-
-if rawget(_G, "GetMultiCastBarIndex") == nil then
-  -- Same reasoning as GetExtraBarIndex above: ActionButton_CalculateAction
-  -- expects a numeric page index when self.buttonType == "MULTICASTACTIONBUTTON".
-  function GetMultiCastBarIndex() return 1 end
-end
 
 if rawget(_G, "IsUsableAction") == nil then
   function IsUsableAction(slot)
