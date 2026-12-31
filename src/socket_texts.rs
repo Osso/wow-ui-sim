@@ -11,14 +11,14 @@ macro_rules! tables {
         const GEMS: &str = include_str!(concat!("../data/socket_texts/", $client, "-gems.tsv"));
         const BONUSES: &str =
             include_str!(concat!("../data/socket_texts/", $client, "-bonuses.tsv"));
-        const CONDITIONS: &str =
-            include_str!(concat!("../data/socket_texts/", $client, "-conditions.tsv"));
+        const CONDITIONS: &[(u32, &[Condition])] =
+            include!(concat!("../data/socket_texts/", $client, "-conditions.rs"));
     };
     () => {
         const TEXTS: &str = "";
         const GEMS: &str = "";
         const BONUSES: &str = "";
-        const CONDITIONS: &str = "";
+        const CONDITIONS: &[(u32, &[Condition])] = &[];
     };
 }
 
@@ -89,40 +89,17 @@ fn whole_amount(amount: f32) -> i32 {
     (rounded as i32).max(1)
 }
 
-/// A condition of a meta gem. The colors are places in `META_GEM`, `RED_GEM`, `YELLOW_GEM` and `BLUE_GEM`.
-pub(crate) enum Condition {
-    AtLeast { color: usize, count: usize },
-    MoreThan { color: usize, other: usize },
+/// A condition of a meta gem, `(color, other, count)`: at least `count` gems of the color, or `count` more than of
+/// the other color. The colors are places in `META_GEM`, `RED_GEM`, `YELLOW_GEM` and `BLUE_GEM`.
+pub(crate) type Condition = (usize, Option<usize>, usize);
+
+/// `worn`: the worn gems of each color.
+pub(crate) fn is_met(&(color, other, count): &Condition, worn: &[usize; 4]) -> bool {
+    worn[color] >= other.map_or(0, |other| worn[other]) + count
 }
 
-impl Condition {
-    /// `worn`: the worn gems of each color.
-    pub(crate) fn is_met(&self, worn: &[usize; 4]) -> bool {
-        match *self {
-            Self::AtLeast { color, count } => worn[color] >= count,
-            Self::MoreThan { color, other } => worn[color] > worn[other],
-        }
-    }
-
-    fn read(clause: &str) -> Option<Self> {
-        let mut words = clause.split(' ');
-        let color = words.next()?.parse::<usize>().ok()? - 1;
-        let kind = words.next()?;
-        let number = words.next()?.parse::<usize>().ok()?;
-        Some(match kind {
-            "least" => Self::AtLeast {
-                color,
-                count: number,
-            },
-            _ => Self::MoreThan {
-                color,
-                other: number - 1,
-            },
-        })
-    }
-}
-
-pub(crate) fn conditions(enchantment: u32) -> Vec<Condition> {
-    let clauses = row(CONDITIONS, enchantment).map_or("", |(_, clauses)| clauses);
-    clauses.split(';').filter_map(Condition::read).collect()
+pub(crate) fn conditions(enchantment: u32) -> &'static [Condition] {
+    CONDITIONS
+        .binary_search_by_key(&enchantment, |(id, _)| *id)
+        .map_or(&[], |place| CONDITIONS[place].1)
 }

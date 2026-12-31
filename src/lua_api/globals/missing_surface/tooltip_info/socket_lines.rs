@@ -6,7 +6,7 @@ use crate::client_profile::ACTIVE;
 use crate::items;
 use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set};
 use crate::lua_api::state::SimState;
-use crate::socket_texts::{Condition, bonus, conditions, enchantment_text, gem};
+use crate::socket_texts::{Condition, bonus, conditions, enchantment_text, gem, is_met};
 use rilua::Val;
 use rilua::vm::state::LuaState;
 use sim_inventory::ItemSocketProjectionRow;
@@ -135,12 +135,12 @@ fn gem_line_text(
     let enchantment = gem(socket.gem_item_id?)?.enchantment;
     let text = enchantment_text(enchantment, wearer.level)?;
     let conditions = conditions(enchantment);
-    let is_active = conditions.iter().all(|found| found.is_met(&wearer.gems));
+    let is_active = conditions.iter().all(|found| is_met(found, &wearer.gems));
     let mut shown = colored(state, &text, is_active)?;
-    for condition in &conditions {
+    for condition in conditions {
         let text = condition_text(state, condition)?;
         shown.push_str("\n  ");
-        shown.push_str(&colored(state, &text, condition.is_met(&wearer.gems))?);
+        shown.push_str(&colored(state, &text, is_met(condition, &wearer.gems))?);
     }
     Some(shown)
 }
@@ -156,19 +156,15 @@ fn colored(state: &mut LuaState, text: &str, is_active: bool) -> Option<String> 
     Some(format!("|cff{red:02x}{green:02x}{blue:02x}{text}|r"))
 }
 
-fn condition_text(state: &mut LuaState, condition: &Condition) -> Option<String> {
+fn condition_text(state: &mut LuaState, &(color, other, count): &Condition) -> Option<String> {
     let requires = super::global_text(state, "ENCHANT_CONDITION_REQUIRES")?;
-    let comparison = match *condition {
-        Condition::AtLeast { color, count } => {
-            super::global_text(state, "ENCHANT_CONDITION_MORE_VALUE")?
-                .replacen("%d", &count.to_string(), 1)
-                .replacen("%s", &gem_color_name(state, color)?, 1)
-        }
-        Condition::MoreThan { color, other } => {
-            super::global_text(state, "ENCHANT_CONDITION_MORE_COMPARE")?
-                .replacen("%s", &gem_color_name(state, color)?, 1)
-                .replacen("%s", &gem_color_name(state, other)?, 1)
-        }
+    let comparison = match other {
+        None => super::global_text(state, "ENCHANT_CONDITION_MORE_VALUE")?
+            .replacen("%d", &count.to_string(), 1)
+            .replacen("%s", &gem_color_name(state, color)?, 1),
+        Some(other) => super::global_text(state, "ENCHANT_CONDITION_MORE_COMPARE")?
+            .replacen("%s", &gem_color_name(state, color)?, 1)
+            .replacen("%s", &gem_color_name(state, other)?, 1),
     };
     Some(requires + &comparison)
 }

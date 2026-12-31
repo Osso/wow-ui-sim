@@ -3,7 +3,7 @@
 import unittest
 from types import SimpleNamespace
 
-from gen_socket_texts import bonus_rows, clauses, enchant_text, gem_rows
+from gen_socket_texts import bonus_rows, clauses, enchant_text, gem_rows, rust_conditions
 
 
 def item(item_id, gem=0, bonus=0, socket=0):
@@ -57,7 +57,9 @@ class SocketTexts(unittest.TestCase):
             self.assertEqual(found, ("Gem2 1 80 0.5 1.5 2.5", "+{1} Agility"))
 
     def test_the_clauses_keep_their_order(self):
-        self.assertEqual(list(clauses(condition((4, 5, 0, 2), (4, 3, 3, 0)))), ["4 least 2", "4 more 3"])
+        found = list(clauses(condition((4, 5, 0, 2), (4, 3, 3, 0))))
+        self.assertEqual(found, [(3, None, 2), (3, 2, 1)])
+        self.assertIn("\n    (9, &[(3, None, 2), (3, Some(2), 1)]),\n", rust_conditions([(9, found)]))
         with self.assertRaises(ValueError):
             list(clauses(condition((4, 2, 3, 0))))
 

@@ -3,14 +3,13 @@
 
 Usage: gen_socket_texts.py CACHE_DIR [CLIENT...]
 
-Each client has four files, sorted by ID, with the columns of `item_effect_texts.rs`:
+Each client has four files, sorted by ID. The `.tsv` files have the columns of `item_effect_texts.rs`:
 
 - `CLIENT-texts.tsv`: enchantment, scale, text. `{1}` to `{3}` in the text are the amounts. The scale has the curve of
   `item_effect_texts/CLIENT-curves.tsv`, the lowest and the highest level, and the three factors of the curve;
 - `CLIENT-gems.tsv`: gem item, `GemProperties.Type` (a mask of socket colors), enchantment;
 - `CLIENT-bonuses.tsv`: item, an empty column, enchantment of the socket bonus;
-- `CLIENT-conditions.tsv`: enchantment, an empty column, clauses with `;` between them. `2 least 3` is "at least 3 red
-  gems", `4 more 3` is "more blue gems than yellow gems". The colors are 1 meta, 2 red, 3 yellow, 4 blue.
+- `CLIENT-conditions.rs`: the clauses of each enchantment with conditions, as `Condition` of `socket_texts.rs`.
 
 PTR has the texts of Retail; the program checks this. Era, Anniversary and Forever have no gem. An enchantment whose
 amount depends on the player is left out, and `provenance.json` has its ID.
@@ -73,16 +72,17 @@ def enchant_text(text, row):
 
 
 def clauses(row):
-    """The clauses of a `SpellItemEnchantmentCondition` in stored order."""
+    """The clauses of a `SpellItemEnchantmentCondition` in stored order: `(color, other color or None, count)`.
+    The colors are 0 meta, 1 red, 2 yellow, 3 blue."""
     for place in range(5):
         color, other = row[f"Lt_operandType_{place}"], row[f"Rt_operandType_{place}"]
         kind = (row[f"Operator_{place}"], other != "0")
         if color == "0":
             continue
         if kind == (AT_LEAST, False):
-            yield f"{color} least {row[f'Rt_operand_{place}']}"
+            yield int(color) - 1, None, int(row[f"Rt_operand_{place}"])
         elif kind == (MORE_THAN, True):
-            yield f"{color} more {other}"
+            yield int(color) - 1, int(other) - 1, 1
         else:
             raise ValueError(f"condition {row['ID']}: no text for {kind}")
 
@@ -90,7 +90,17 @@ def clauses(row):
 def condition_rows(tables, enchantments):
     conditions = {key: int(row["Condition_ID"]) for key, row in enchantments.items() if int(row["Condition_ID"])}
     rows = tables.by_id("SpellItemEnchantmentCondition") if conditions else {}
-    return [(key, "", ";".join(clauses(rows[condition]))) for key, condition in conditions.items()]
+    return [(key, list(clauses(rows[condition]))) for key, condition in conditions.items()]
+
+
+def rust_conditions(rows):
+    """The Rust value of `condition_rows`."""
+
+    def clause(color, other, count):
+        return f"({color}, {'None' if other is None else f'Some({other})'}, {count})"
+
+    lines = [f"    ({key}, &[{', '.join(clause(*found) for found in clauses)}]),\n" for key, clauses in rows]
+    return "// Written by tools/gen_socket_texts.py.\n&[\n" + "".join(lines) + "]\n"
 
 
 def check_curves(client, texts):
@@ -121,7 +131,10 @@ def write_client(client, cache):
         if read_client(twin, cache)[0] != files:
             raise ValueError(f"{twin} has other texts than {client}")
     for name, rows in files.items():
-        write_rows(OUTPUT / f"{client}-{name}.tsv", rows)
+        if name == "conditions":
+            (OUTPUT / f"{client}-{name}.rs").write_text(rust_conditions(rows))
+        else:
+            write_rows(OUTPUT / f"{client}-{name}.tsv", rows)
     print(client, {name: len(rows) for name, rows in files.items()}, "left out:", len(left_out))
     return {
         "build": tables.build,
