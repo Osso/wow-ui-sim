@@ -96,9 +96,9 @@ fn spell_cast_secrecy_uses_the_cast_flags_of_the_client() {
         local function cast() return UnitCastingInfo('player') end
         debug.setobjecttaint(cast, 'CastProbe')
         A_Admin.SetCasting(1283895, 'Hidden', 'cast-icon', 20)
-        assert(issecretvalue((cast())))
+        assert(issecretvalue((securecall(cast))))
         A_Admin.SetCasting(19750, 'Flash of Light', 'cast-icon', 20)
-        assert(cast() == 'Flash of Light')
+        assert(securecall(cast) == 'Flash of Light')
         "#,
     )
     .expect("the cast flags decide before the unit");

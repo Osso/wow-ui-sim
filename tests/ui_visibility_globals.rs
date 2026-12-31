@@ -75,9 +75,9 @@ fn set_ui_visibility_clears_a_secret_shown_state() {
             local function addon() return pcall(UIParent.IsShown, UIParent) end
             debug.setobjecttaint(addon, "VisibilityProbe")
             UIParent:SetShown(secretwrap(false))
-            assert(not addon(), "a secret state is not readable")
+            assert(not securecall(addon), "a secret state is not readable")
             SetUIVisibility(true)
-            local is_readable, is_shown = addon()
+            local is_readable, is_shown = securecall(addon)
             assert(is_readable and is_shown)
             "#,
         )

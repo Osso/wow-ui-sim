@@ -29,7 +29,7 @@ const LARGE_NUMBERS: &str = r#"
         assert(issecretvalue(text) and issecretvalue(AbbreviateLargeNumbers(secretwrap(1234))))
     end
     debug.setobjecttaint(addon, "AbbreviateProbe")
-    addon()
+    assert(securecall(pcall, addon))
     assert(secretunwrap(text) == "5h")
 "#;
 

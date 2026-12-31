@@ -10,7 +10,7 @@ fn run(script: &str) {
         r#"
         function AsAddon(body)
             debug.setobjecttaint(body, 'SecretDisplayAddon')
-            return body()
+            return select(2, assert(securecall(pcall, body)))
         end
         "#,
     )
