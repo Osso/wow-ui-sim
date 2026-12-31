@@ -190,6 +190,17 @@ fn assigned_position(
     Some((winner.ui_map, map_position(winner, world)))
 }
 
+/// The taxi map of a world position and the position on it, y from the top.
+#[cfg(classic_client_api)]
+pub(crate) fn taxi_map_position(
+    sim: &SimState,
+    continent: i32,
+    world: Point,
+) -> Option<(i32, Point)> {
+    const TAXI_SYSTEM: i32 = 1;
+    assigned_position(sim, continent, world, TAXI_SYSTEM)
+}
+
 /// The override selects the map system and the map of the returned position. The winner
 /// is converted; it is not projected again on the override. A row of the override must
 /// also accept the world map.
