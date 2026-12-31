@@ -1,4 +1,4 @@
-#![cfg(not(classic_client_api))]
+#![cfg(not(any(classic_client_api, feature = "client-wrath")))]
 //! The unlock rows and the text of the allied race window, made by the Blizzard Lua.
 
 #[path = "common/selected_game_ui.rs"]

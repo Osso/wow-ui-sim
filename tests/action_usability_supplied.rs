@@ -1,14 +1,13 @@
 //! G3: supplied spell usability through unchanged cached public Lua.
 //! Wrath FrameXML/ActionButton.lua:313-328 (colors), :394-395 (event).
-//! Retail Blizzard_DeprecatedActionBar/Deprecated_ActionBar.lua:4-6,56-58.
-#![cfg(any(feature = "client-wrath", feature = "client-retail"))]
+//! Only Wrath loads this file. `action_usability_modern_supplied.rs` covers the Retail button.
+#![cfg(feature = "client-wrath")]
 
 use crate::common;
 use wow_ui_sim::c_api::action_usability::ActionUsability;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn load_cached_lua(env: &WowLuaEnv, relative: &str) {
-    // Cross-profile cache root: this fixture loads Wrath and Retail sources.
     let cache = common::blizzard_ui_cache_root();
     let path = cache.join(relative);
     let source = std::fs::read_to_string(&path)
@@ -21,15 +20,6 @@ fn consumer_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     // Full original file, not an extracted/reconstructed function.
     load_cached_lua(&env, "wrath/FrameXML/ActionButton.lua");
-    #[cfg(feature = "client-retail")]
-    {
-        env.exec("assert(GetCVarBool('loadDeprecationFallbacks'), 'wrapper must be enabled')")
-            .unwrap();
-        load_cached_lua(
-            &env,
-            "retail/AddOns/Blizzard_DeprecatedActionBar/Deprecated_ActionBar.lua",
-        );
-    }
     {
         let state = env.state();
         let mut sim = state.borrow_mut();
