@@ -119,6 +119,13 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = register_admin_player_services(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = register_forever_supplied_queries(builder)?;
+    #[cfg(ptr_forever_api)]
+    let builder =
+        crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
+    #[cfg(ptr_forever_api)]
+    let builder = crate::c_api::trainer_service::register_admin(builder)?;
+    #[cfg(feature = "client-ptr")]
+    let builder = crate::c_api::talebound::register_admin(builder)?;
     let builder = register_admin_character_services(builder)?;
     let builder = register_admin_calendar_services(builder)?;
     let builder = register_admin_combat(builder)?;
@@ -324,9 +331,6 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
         "SetUnitGroupMembershipObservation",
         super::group_queries::relationships::set_group_membership,
     )?;
-    let builder =
-        crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
-    let builder = crate::c_api::trainer_service::register_admin(builder)?;
     super::social_probes::register_titles_admin(builder)
 }
 
@@ -700,11 +704,7 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
-    #[cfg(any(
-        feature = "client-wowforever",
-        feature = "client-wrath",
-        classic_client_api
-    ))]
+    #[cfg(not(feature = "client-retail"))]
     let builder = crate::c_api::c_quest_log::quest_timer::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::portrait::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
@@ -1042,7 +1042,7 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_lfg_services(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = crate::c_api::c_tts_settings::register_admin(b)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     let b = crate::c_api::forever_tutorial_and_names::register_admin(b)?;
     #[cfg(group_finder_api)]
     let b = super::real::lfd_role_shortage::register_admin(b)?;

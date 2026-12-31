@@ -17,8 +17,8 @@ PTR 12.1.7 and WoW Forever declare no `GetMailInfo`. They publish
 (`{sender, money}` of the open message), `ShouldShowTradeRMTWarning` and
 `TakeMailMoney`. PTR also declares `GetVCPurchaseProductID`: the first product of
 the pending virtual-currency purchase, 0 for none; `Cancel()` and
-`CompleteHousingPurchase()` drop it (VERIFIED, clean-room request 97). Not
-modelled: `C_CatalogShop.ConfirmVCProductPurchase`, which sets it natively.
+`CompleteHousingPurchase()` drop it (VERIFIED, clean-room request 97).
+`C_CatalogShop.ConfirmVCProductPurchase` sets it ([ptr-functions.md](ptr-functions.md)).
 
 Native mapping from secure-transfer state is INFERRED from the
 `Blizzard_SecureTransferUI` consumer. Housing purchase members are out of scope.

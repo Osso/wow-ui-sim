@@ -232,6 +232,13 @@ pub(super) fn spell_target_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `C_Spell.PlaceTargetingSpellAtCursor()`. INFERRED: the same as a click in the world.
+#[cfg(ptr_forever_api)]
+pub(crate) fn place_at_cursor(state: &mut LuaState) -> LuaResult<u32> {
+    click_world(state)?;
+    Ok(0)
+}
+
 /// `SpellCanTargetUnit(unit)`: the kind of the unit, without its range. VERIFIED on Mists (clean room
 /// answer 333, B8), INFERRED on the other clients.
 pub(super) fn spell_can_target_unit(state: &mut LuaState) -> LuaResult<u32> {

@@ -1,4 +1,4 @@
-//! Forever player-link names and tutorial-start choice submissions.
+//! Forever and PTR player-link names and tutorial-start choice submissions.
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;

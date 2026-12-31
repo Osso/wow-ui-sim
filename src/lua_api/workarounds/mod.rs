@@ -43,27 +43,15 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_ui_parent_panel_toggles",
         apply: patch_ui_parent_panel_toggles,
     },
-    WorkaroundStep {
-        label: "patch_chat_voice_button_surface",
-        apply: patch_chat_voice_button_surface,
-    },
     #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_character_select_selected_name",
         apply: patch_character_select_selected_name,
     },
-    WorkaroundStep {
-        label: "patch_character_create_defaults",
-        apply: patch_character_create_defaults,
-    },
     #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_character_frame_title_refresh",
         apply: patch_character_frame_title_refresh,
-    },
-    WorkaroundStep {
-        label: "patch_vignette_pin_template",
-        apply: patch_vignette_pin_template,
     },
     #[cfg(not(modern_retail_api))]
     WorkaroundStep {
@@ -85,35 +73,10 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_talent_edge_frame_level_sync",
         apply: patch_talent_edge_frame_level_sync,
     },
-    WorkaroundStep {
-        label: "patch_catalog_shop_product_card_defaults",
-        apply: patch_catalog_shop_product_card_defaults,
-    },
-    // Retail and Forever startup dispatch per-addon ADDON_LOADED and own this XML frame.
     #[cfg(not(modern_retail_api))]
     WorkaroundStep {
-        label: "patch_container_frame_token_tracker",
-        apply: patch_container_frame_token_tracker,
-    },
-    WorkaroundStep {
-        label: "patch_lfg_lock_list",
-        apply: patch_lfg_lock_list,
-    },
-    WorkaroundStep {
-        label: "patch_auction_house_search_context_aliases",
-        apply: patch_auction_house_search_context_aliases_from_env,
-    },
-    WorkaroundStep {
-        label: "patch_auth_challenge_frame_parent",
-        apply: patch_auth_challenge_frame_parent_from_env,
-    },
-    WorkaroundStep {
-        label: "patch_settings_surface_defaults",
-        apply: patch_settings_surface_defaults,
-    },
-    WorkaroundStep {
-        label: "patch_settings_canvas_layout_visibility",
-        apply: patch_settings_canvas_layout_visibility,
+        label: "patch_legacy_store_escape",
+        apply: patch_legacy_store_escape,
     },
     #[cfg(feature = "client-mists")]
     WorkaroundStep {
@@ -187,7 +150,6 @@ fn apply_core_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Resu
 
 fn apply_core_foundation_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_core_foundation_frame_defaults(lua)?;
-    apply_core_foundation_state_defaults(lua)?;
     apply_core_dispatcher_and_format_defaults(lua)
 }
 
@@ -195,19 +157,11 @@ fn apply_core_foundation_frame_defaults(lua: &mut rilua::Lua) -> crate::Result<(
     #[cfg(not(modern_retail_api))]
     temporary::addons_beta_policy_defaults::apply_bootstrap(lua)?;
     temporary::character_services_defaults::apply_bootstrap(lua)?;
-    temporary::chat_voice_button_surface::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
     apply_core_foundation_journal_defaults(lua)?;
-    apply_core_foundation_catalog_defaults(lua)?;
-    apply_core_foundation_environment_defaults(lua)
-}
-
-fn apply_core_foundation_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(modern_retail_api))]
     temporary::camera_tutorial_defaults::apply_bootstrap(lua)?;
-    temporary::catalog_shop_product_card_defaults::apply_bootstrap(lua)?;
-    temporary::character_create_defaults::apply_bootstrap(lua)?;
-    Ok(())
+    apply_core_foundation_environment_defaults(lua)
 }
 
 fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -219,11 +173,6 @@ fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Re
 #[cfg(not(modern_retail_api))]
 fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::achievement_search_preview::apply_bootstrap(lua)?;
-    Ok(())
-}
-
-fn apply_core_foundation_state_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::settings_surface_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -307,14 +256,6 @@ pub(crate) fn patch_runtime_surface_for_addon_load(
     }
 }
 
-fn patch_settings_surface_defaults(env: &crate::lua_api::WowLuaEnv) {
-    temporary::settings_surface_defaults::patch(env);
-}
-
-fn patch_settings_canvas_layout_visibility(env: &crate::lua_api::WowLuaEnv) {
-    temporary::settings_canvas_visibility::patch(env);
-}
-
 #[cfg(feature = "client-mists")]
 fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
     crate::mists::post_load::apply(env);
@@ -322,7 +263,8 @@ fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
 
 pub fn apply_post_event(env: &crate::lua_api::WowLuaEnv) {
     show_chat_after_startup(env);
-    refresh_post_event_surfaces(env);
+    #[cfg(not(modern_retail_api))]
+    refresh_character_frame_surface(env);
 }
 
 fn show_chat_after_startup(env: &crate::lua_api::WowLuaEnv) {
@@ -334,12 +276,6 @@ fn show_chat_after_startup(env: &crate::lua_api::WowLuaEnv) {
     if screen != crate::screen::ScreenKind::CharacterSelect && !is_modeled_login {
         crate::lua_api::chat_init::show_chat_frame(env);
     }
-}
-
-fn refresh_post_event_surfaces(env: &crate::lua_api::WowLuaEnv) {
-    #[cfg(not(modern_retail_api))]
-    refresh_character_frame_surface(env);
-    patch_chat_voice_button_surface(env);
 }
 
 pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
@@ -354,15 +290,6 @@ pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_n
 }
 
 fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    if matches!(
-        addon_name,
-        "Blizzard_ChatFrame"
-            | "Blizzard_QuickJoin"
-            | "Blizzard_Channels"
-            | "Blizzard_VoiceToggleButton"
-    ) {
-        temporary::chat_voice_button_surface::patch_loader(env);
-    }
     #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
     if addon_name == "Blizzard_PagedContent" {
         temporary::paging_controls_page_text::patch_loader(env);
@@ -382,27 +309,14 @@ fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, add
     if matches!(addon_name, "Blizzard_ArtifactUI" | "Blizzard_Colors") {
         patch_item_quality_color_data_methods(env);
     }
-    if addon_name == "Blizzard_AuctionHouseUI" {
-        patch_auction_house_runtime_surface(env);
-    }
-    if addon_name == "Blizzard_AuthChallengeUI" {
-        patch_auth_challenge_frame_parent(env);
-    }
     // Retail's Lua source and Rust surface already own the storefront setter.
     #[cfg(not(modern_retail_api))]
     if addon_name == "Blizzard_AccountStore" {
         let _ = patch_account_store_set_storefront(env);
     }
-    if addon_name == "Blizzard_CatalogShop" {
-        temporary::catalog_shop_product_card_defaults::patch_for_runtime_addon_load(env);
-    }
     if addon_name == "Blizzard_DamageMeter" {
         patch_damage_meter_initial_scrollbox_extent(env);
     }
-}
-
-fn patch_auction_house_runtime_surface(env: &crate::lua_api::LoaderEnv<'_>) {
-    patch_auction_house_search_context_aliases(env);
 }
 
 fn patch_runtime_map_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
@@ -425,7 +339,6 @@ fn patch_runtime_map_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_n
 
 #[cfg(test)]
 mod tests {
-    use super::temporary::settings_canvas_visibility::SETTINGS_CANVAS_LAYOUT_HIDE_LUA;
     use crate::lua_api::WowLuaEnv;
 
     #[test]
@@ -442,118 +355,5 @@ mod tests {
                 .expect("patch global probe should run");
             assert!(is_function, "{patch_fn} should be a global function");
         }
-    }
-
-    #[test]
-    fn settings_canvas_registration_hides_frame_until_displayed() {
-        let env = WowLuaEnv::new().expect("env should initialize");
-        env.exec(
-            r#"
-            SettingsLayoutMixin = { LayoutType = { Canvas = "Canvas" } }
-
-            local categories = {}
-            local layouts = {}
-
-            SettingsPanel = {
-                shown = false,
-                currentLayout = nil,
-                currentCategory = nil,
-                GetAllCategories = function()
-                    return categories
-                end,
-                GetLayout = function(_, category)
-                    return layouts[category]
-                end,
-                IsShown = function(self)
-                    return self.shown
-                end,
-                GetCurrentLayout = function(self)
-                    return self.currentLayout
-                end,
-                GetCurrentCategory = function(self)
-                    return self.currentCategory
-                end,
-            }
-
-            Settings = {
-                RegisterCanvasLayoutCategory = function(frame, name)
-                    local category = { name = name }
-                    local layout = {
-                        frame = frame,
-                        GetFrame = function(self)
-                            return self.frame
-                        end,
-                        GetLayoutType = function()
-                            return SettingsLayoutMixin.LayoutType.Canvas
-                        end,
-                    }
-                    table.insert(categories, category)
-                    layouts[category] = layout
-                    return category, layout
-                end,
-                OpenToCategory = function(category)
-                    SettingsPanel.shown = true
-                    SettingsPanel.currentCategory = category
-                    SettingsPanel.currentLayout = layouts[category]
-                    return category
-                end,
-            }
-            "#,
-        )
-        .expect("fake settings surface should install");
-
-        env.exec(SETTINGS_CANVAS_LAYOUT_HIDE_LUA)
-            .expect("settings canvas workaround should apply");
-
-        let hidden_after_register: bool = env
-            .eval(
-                r#"
-                local frame = CreateFrame("Frame", "SettingsCanvasLeakProbe")
-                frame:Show()
-                local category, layout = Settings.RegisterCanvasLayoutCategory(frame, "Probe")
-                return not frame:IsShown()
-                "#,
-            )
-            .expect("registration probe should run");
-
-        assert!(
-            hidden_after_register,
-            "settings canvas frame should be hidden after registration"
-        );
-
-        let opened_canvas_visible_others_hidden: bool = env
-            .eval(
-                r#"
-                local first = SettingsCanvasLeakProbe
-                local firstCategory = SettingsPanel:GetAllCategories()[1]
-                local second = CreateFrame("Frame", "SettingsSecondCanvasLeakProbe")
-                second:Show()
-                local secondCategory = Settings.RegisterCanvasLayoutCategory(second, "Second")
-
-                Settings.OpenToCategory(firstCategory)
-                local firstOpened = first:IsShown() and not second:IsShown()
-
-                Settings.OpenToCategory(secondCategory)
-                return firstOpened and (not first:IsShown()) and second:IsShown()
-                "#,
-            )
-            .expect("open category probe should run");
-
-        assert!(
-            opened_canvas_visible_others_hidden,
-            "opening a settings category should show only that category's canvas"
-        );
-    }
-}
-
-#[cfg(all(test, feature = "client-retail"))]
-mod retail_token_tracker_ownership_tests {
-    #[test]
-    fn original_startup_owns_token_tracker_without_repair_registration() {
-        assert!(
-            super::POST_LOAD_WORKAROUNDS
-                .iter()
-                .all(|step| step.label != "patch_container_frame_token_tracker")
-        );
     }
 }

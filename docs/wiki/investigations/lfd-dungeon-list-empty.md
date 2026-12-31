@@ -56,7 +56,7 @@ Implementation:
 - **`group_queries.rs`**: added `UnitHasLFGRandomCooldown` → `false`.
 - **`runtime_surface_bootstrap.lua`**: added Lua-fallback stubs for `GetNumRandomScenarios`, `GetRandomScenarioInfo`, `GetLFDRoleRestrictions`, `GetLFGRoleShortageRewards`.
 - **`startup.rs`**: fire `LFG_UPDATE_RANDOM_INFO` in the post-login event sequence so `LFDQueueFrame_SetType` runs and the Specific/Random sub-frame becomes visible (`OnShow` populates the data provider).
-- **`workarounds.rs`** (`patch_lfg_lock_list`): assign `LFGLockList = GetLFGLockList()` directly instead of firing `LFG_LOCK_INFO_RECEIVED`. The event would also wake up RaidFinder and ScenarioFinder, which require many additional unmodeled APIs (`GetNumRFDungeons`, etc.). Direct assignment satisfies the LFD panel without that cascade.
+- **`lfd_lock_requests.rs`**: `RequestLFDPlayerLockInfo` and `RequestLFDPartyLockInfo` queue one reply, and the next timer tick fires `LFG_LOCK_INFO_RECEIVED` and `LFG_UPDATE_RANDOM_INFO` on every client. The world entry sends the player request itself. The stock handler then fills `LFGLockList`.
 - **`state.rs`** (`default_lfd_dungeons`): split the random header (negative id, `is_random=false`) from a real positive-id "Random Heroic Dungeon" entry (`id=999, is_random=true`). Matches retail data shape.
 
 Follow-up implementation:
@@ -106,10 +106,6 @@ Queue-verb follow-up:
 - **`battlefield_lfg_probes.rs`**: registered `ClearAllLFGDungeons`, `SetLFGDungeon`, `JoinLFG`, and `GetLFGInfoServer`. `JoinLFG` now marks the category queued through existing LFG active-category state, and Blizzard's Lua `GetLFGMode` sees it through the server-info tuple.
 - **Root cause**: after the group-size gate passed, Blizzard's `LFG_JoinDungeon()` called the real queue verbs. They were still missing, so the path aborted at `ClearAllLFGDungeons` before it could enter queued mode.
 - **`tests/lfd_globals.rs`**: covers the individual queue verbs, `GetLFGInfoServer`, and a copied specific-dungeon `LFG_JoinDungeon` path reaching queued mode.
-
-## Why direct LFGLockList assignment over event firing
-
-Firing `LFG_LOCK_INFO_RECEIVED` triggers `RaidFinderFrame_OnEvent` → `GetBestRFChoice` → `RaidFinderFrame_UpdateAvailability` → `GetNumRFDungeons` → `ScenarioFinderFrame_UpdateAvailability` → `GetNumRandomScenarios`. None of those exist in the sim. We could stub all of them, but the goal is just to populate `LFGLockList` for the LFD panel; the event broadcast is wider than needed.
 
 ## Sources
 

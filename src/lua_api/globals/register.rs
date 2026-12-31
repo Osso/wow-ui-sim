@@ -365,7 +365,6 @@ fn register_interaction_and_merchant_actions(lua: &mut rilua::Lua) -> crate::Res
     super::real::game_message_info::register(lua)?;
     super::real::player_actions::register_all(lua)?;
     super::real::vehicle_seats::register_all(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
     super::real::lfd_lock_requests::register_all(lua)?;
     register_lfd_deserter(lua)?;
     #[cfg(feature = "interaction-dialogs")]

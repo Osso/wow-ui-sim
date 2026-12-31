@@ -16,7 +16,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string_bytes, create_table, table_set, table_set_static,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
-use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
+use rilua::{LuaResult, Val, vm::state::LuaState};
 
 /// Already-published host values. Their native conversions/shapes are UNKNOWN.
 #[derive(Clone, Debug)]
@@ -98,8 +98,7 @@ fn id_field(fields: &[(String, PublishedValue)]) -> Option<i32> {
     })
 }
 
-pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let state = lua.state_mut();
+pub(super) fn install(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_CharacterCreation")?;
     table_set_rust_fn_static(state, namespace, "GetAvailableCustomizations", publish)?;
     for &(name, function) in creation::MEMBERS {

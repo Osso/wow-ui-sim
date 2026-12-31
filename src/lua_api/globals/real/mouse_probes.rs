@@ -41,7 +41,7 @@ fn get_cursor_delta(state: &mut LuaState) -> LuaResult<u32> {
 
 // Best guess for Forever (R88h55): the original reticle divides this Y by
 // effective scale, so return the base-canvas aim position, not pointer pixels.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn get_cursor_center_position(state: &mut LuaState) -> LuaResult<u32> {
     let (x, y) = {
         let sim = borrow_state(state)?;
@@ -235,7 +235,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetCursorDelta", get_cursor_delta)?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     LuaApiMut::register_function(lua, "GetCursorCenterPosition", get_cursor_center_position)?;
     #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {

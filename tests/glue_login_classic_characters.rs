@@ -308,6 +308,14 @@ fn classic_self_found_checkbox_marks_the_created_character() {
 }
 
 #[test]
+fn classic_character_creation_has_no_function_in_game() {
+    let env = WowLuaEnv::new_for_screen(ScreenKind::CharacterCreate).expect("Glue environment");
+    check(&env, "type(C_CharacterCreation.GetSelectedRace) == 'function'");
+    env.set_screen_mode(ScreenKind::Game);
+    check(&env, "next(C_CharacterCreation or {}) == nil");
+}
+
+#[test]
 fn classic_character_create_back_returns_to_character_select() {
     test_timeout! {
       common::with_shared_workload(|| {

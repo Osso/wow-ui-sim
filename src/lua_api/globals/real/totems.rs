@@ -9,6 +9,8 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 mod lifecycle;
 pub(crate) mod multi_cast;
+#[cfg(modern_retail_api)]
+pub(crate) use lifecycle::active_totem_argument;
 pub(crate) use lifecycle::{admin_set_totem, expire_totems};
 
 #[derive(Debug, Clone)]

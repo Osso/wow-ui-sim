@@ -233,7 +233,6 @@ mod legacy_talent_actions;
 pub mod legacy_talents;
 pub(crate) mod legacy_tutorials;
 pub(crate) mod lfd_deserter;
-#[cfg(feature = "retail-12-1-5")]
 pub mod lfd_lock_requests;
 pub(crate) mod lfd_role_restrictions;
 #[cfg(group_finder_api)]

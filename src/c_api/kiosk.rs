@@ -41,7 +41,7 @@ pub(crate) struct KioskSession {
     threshold2: f32,
     threshold2_active: bool,
     housing_reset_pending: bool,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     blizzcon: blizzcon::Session,
 }
 
@@ -52,7 +52,7 @@ pub(crate) struct KioskLoginInfo {
     pub realm_address: String,
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 mod blizzcon;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -66,7 +66,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     table_set_rust_fn_static(state, namespace, "GetKioskLoginInfo", get_kiosk_login_info)?;
     register_gated(state, namespace)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     blizzcon::register(state, namespace)?;
     Ok(())
 }
@@ -247,7 +247,7 @@ fn boolean_session_query(
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetKioskSession", set_kiosk_session)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     let builder = blizzcon::register_admin(builder)?;
     Ok(builder)
 }

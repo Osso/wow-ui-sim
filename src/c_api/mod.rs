@@ -91,6 +91,8 @@ pub use c_tooltip_info_round7::{
     ItemInteractionTooltipInput, ItemInteractionTooltipLine, SlottedKeystoneKeyFloor,
     SlottedKeystoneTooltipInput,
 };
+#[cfg(modern_retail_api)]
+mod aura_stat_changes;
 pub(crate) mod c_tooltip_info_totem;
 pub(crate) mod c_tooltip_info_weekly;
 pub mod chr_select_screen_data;
@@ -118,11 +120,15 @@ pub mod item_overlay;
 pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
+#[cfg(modern_retail_api)]
+mod modern_retail_functions;
 pub mod mount_filters;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_summon;
 pub(crate) mod mount_usability;
+#[cfg(feature = "client-ptr")]
+pub(crate) mod ptr_functions;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_store_override;
@@ -139,6 +145,8 @@ pub(crate) mod reincarnation;
 pub(crate) mod scripted_animations;
 #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
 pub(crate) mod specialization_system;
+#[cfg(feature = "client-ptr")]
+pub(crate) mod talebound;
 pub(crate) mod task_quest;
 pub(crate) mod tooltip_data;
 pub(crate) mod tooltip_power_catalog_data;
@@ -884,7 +892,7 @@ pub(crate) mod c_gamepad_ui;
 pub(crate) mod forever_edit_mode_enums;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_finite_constants;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 pub(crate) mod forever_tutorial_and_names;
 #[cfg(modern_retail_api)]
 pub(crate) mod gamepad_configuration;
@@ -1079,6 +1087,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         c_level_squish::register(state)?;
         c_system_visibility_manager::register(state)?;
         c_unavailable_services::register(state)?;
+        modern_retail_functions::register(state)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_garrison_trade_skill::register(state)?;

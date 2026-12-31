@@ -958,9 +958,6 @@ mod secure_legacy_unit_globals_retire_96;
 #[path = "../server_snapshot_import.rs"]
 mod server_snapshot_import;
 
-#[path = "../settings_bootstrap_boundaries.rs"]
-mod settings_bootstrap_boundaries;
-
 #[path = "../special_event_brawl.rs"]
 mod special_event_brawl;
 

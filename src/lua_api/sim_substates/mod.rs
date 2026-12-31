@@ -402,6 +402,8 @@ pub struct VoiceChatState {
     /// Supplied voice-service login state; independent of connection and readiness.
     /// INFERRED R88eb: no initial voice login session.
     pub logged_in: bool,
+    /// `C_VoiceChat.Logout` without its answer.
+    pub logout_requested: bool,
     /// Host-supplied settings-access observation; None is unknown, not denied.
     pub can_access_settings: Option<bool>,
     /// Supplied device catalogs; None answers the documented nil result.
@@ -469,6 +471,7 @@ impl Default for VoiceChatState {
     fn default() -> Self {
         Self {
             logged_in: false,
+            logout_requested: false,
             can_access_settings: initial_voice_settings_access(),
             input_devices: Some(vec![VoiceAudioDevice::system_default()]),
             output_devices: Some(vec![VoiceAudioDevice::system_default()]),

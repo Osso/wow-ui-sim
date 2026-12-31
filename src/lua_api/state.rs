@@ -511,7 +511,7 @@ macro_rules! build_empty_sim_state {
             allied_races: HashMap::new(),
             active_player_interactions: HashSet::new(),
             last_confirmed_interaction: None,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(ptr_forever_api)]
             shard_transfer: Default::default(),
             generic_widget_display: Default::default(),
             outdoor_pvp_world_state: Default::default(),
@@ -825,6 +825,8 @@ macro_rules! build_empty_sim_state {
             nearest_target_world: None,
             #[cfg(feature = "retail-12-1-5")]
             nearest_target_list: None,
+            #[cfg(feature = "retail-12-1-5")]
+            holds_target_direction: false,
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
             #[cfg(classic_client_api)]
@@ -1045,7 +1047,7 @@ macro_rules! build_empty_sim_state {
             credits: Default::default(),
             discord: DiscordState::default(),
             forever_startup: Box::new(crate::c_api::forever_startup::StartupInputs::stock()),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(ptr_forever_api)]
             tutorial_start_choices: Vec::new(),
             external_event_url: Default::default(),
             player_choice: PlayerChoiceState::default(),
@@ -1054,6 +1056,8 @@ macro_rules! build_empty_sim_state {
             catalog_shop_products: crate::c_api::c_catalog_shop_products::CatalogShopProducts::with_navigation_defaults(),
             #[cfg(feature = "client-ptr")]
             catalog_shop_interaction: Default::default(),
+            #[cfg(feature = "client-ptr")]
+            talebound: Default::default(),
             store_public_eligibility: Default::default(),
             housing_bundles: Default::default(),
             #[cfg(not(feature = "client-wrath"))]
@@ -1121,7 +1125,6 @@ macro_rules! build_empty_sim_state {
                 m.insert("enUS".to_string(), true);
                 m
             },
-            #[cfg(feature = "retail-12-1-5")]
             lfd_lock_requests: Default::default(),
             lfd_deserter_expiration: None,
             lfg_roles: LfgRoleSelection::default(),

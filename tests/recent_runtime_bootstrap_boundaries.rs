@@ -409,17 +409,14 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "RegisterWidgetVisTypeTemplate = __wow_noop",
         "temporary UI widget manager workaround",
     ),
-    (
-        "Settings = Settings",
-        "temporary Settings surface workaround",
-    ),
+    ("Settings = Settings", "stock settings add-ons"),
     (
         "function InterfaceOptions_AddCategory",
-        "temporary Settings surface workaround",
+        "stock settings add-ons",
     ),
     (
         "function Settings.RegisterCanvasLayoutCategory",
-        "temporary Settings surface workaround",
+        "stock settings add-ons",
     ),
     (
         "function GetInventoryItemTexture",
@@ -498,10 +495,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "TextureKitConstants =",
         "temporary shared XML utility workaround",
     ),
-    (
-        "EditModeAccountSettingsMixin =",
-        "temporary Settings/EditMode workaround",
-    ),
+    ("EditModeAccountSettingsMixin =", "stock Blizzard_EditMode"),
     (
         "BaseActionButtonMixin =",
         "temporary legacy action-bar workaround",
@@ -545,12 +539,9 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ),
     ("ContainerFrameContainer =", "Blizzard_UIPanels_Game XML"),
     ("ChatFrame1", "temporary chat-window workaround"),
-    ("SettingsPanel", "temporary Settings surface workaround"),
-    (
-        "AccessibilityFontPreview",
-        "temporary Settings surface workaround",
-    ),
-    ("QuestTextPreview", "temporary Settings surface workaround"),
+    ("SettingsPanel", "stock settings add-ons"),
+    ("AccessibilityFontPreview", "stock settings add-ons"),
+    ("QuestTextPreview", "stock settings add-ons"),
     (
         "EventToastManagerFrame =",
         "temporary global-frame workaround",

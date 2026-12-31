@@ -39,7 +39,7 @@ fn register_ptr_game_rules(
     enums: Val,
 ) -> LuaResult<()> {
     #[cfg(feature = "client-ptr")]
-    super::ptr_store_override::register(state)?;
+    register_ptr_models(state)?;
     let store = super::helpers::ensure_namespace(state, "C_StorePublic")?;
     table_set_rust_fn(
         state,
@@ -63,6 +63,13 @@ fn register_ptr_game_rules(
     register_splash_queries(state, namespace)?;
     register_recent_allies_categories(state, enums);
     Ok(())
+}
+
+#[cfg(feature = "client-ptr")]
+fn register_ptr_models(state: &mut LuaState) -> LuaResult<()> {
+    super::ptr_store_override::register(state)?;
+    super::ptr_functions::register(state)?;
+    super::talebound::register(state)
 }
 
 /// Glue and game (VERIFIED, answer 465). They return what the server sent last.
@@ -102,7 +109,7 @@ fn show_game_mode_splash(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn rewards_shop_mirror(cvars: &crate::cvars::CVarStorage) -> LuaResult<bool> {
+pub(super) fn rewards_shop_mirror(cvars: &crate::cvars::CVarStorage) -> LuaResult<bool> {
     cvars
         .get_server_mirrored_bool("rewardsShopEnabled")
         .ok_or_else(|| rilua::runtime_error("missing-input: PTR rewardsShopEnabled mirror"))

@@ -37,6 +37,20 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         table_set_rust_fn_static(state, state.global, "ReportPlayerIsPVPAFK", report_afk)?;
+        // INFERRED: the same eligibility as for the other reports.
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "CanReportPlayerForLanguage",
+            can_report_player,
+        )?;
+        // INFERRED: only a message to the server, as `ReportServerLag`.
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "ReportStuckInCombat",
+            super::c_chat_info::report_server_lag,
+        )?;
         super::permanent_shims::c_report_screenshot::register(state, table_ref)?;
     }
     Ok(())

@@ -85,6 +85,19 @@ const fn guild_request(name: &'static str) -> Rule {
 }
 
 const RULES: &[Rule] = &[
+    // VERIFIED (answer 647).
+    #[cfg(modern_retail_api)]
+    always("OutageDetected"),
+    #[cfg(modern_retail_api)]
+    always("TargetTotem"),
+    #[cfg(modern_retail_api)]
+    always("TargetToggle"),
+    #[cfg(feature = "retail-12-1-5")]
+    always("TargetDirectionEnemy"),
+    #[cfg(feature = "retail-12-1-5")]
+    always("TargetDirectionFriend"),
+    #[cfg(modern_retail_api)]
+    always("C_GamePad.AddSDLMapping"),
     always("AssistUnit"),
     always("AttackTarget"),
     #[cfg(not(feature = "client-wrath"))]
@@ -290,6 +303,7 @@ const RULES: &[Rule] = &[
     always("TurnLeftStop"),
     always("TurnOrActionStart"),
     always("TurnOrActionStop"),
+    always("TurnOrActionToggle"),
     always("TurnRightStart"),
     always("TurnRightStop"),
     // Combat lockdown.
@@ -326,6 +340,7 @@ const RULES: &[Rule] = &[
     // Only for the slots of worn equipment.
     lockdown("PickupInventoryItem").inside(),
     lockdown("C_Spell.CancelSpellByID"),
+    lockdown("C_Spell.PlaceTargetingSpellAtCursor"),
     #[cfg(modern_retail_api)]
     lockdown("C_UnitAuras.CancelAuraByInstanceID").inside(),
     lockdown("EquipCursorItem").inside(),

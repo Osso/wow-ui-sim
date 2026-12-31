@@ -14,6 +14,7 @@ pub(super) fn register(state: &mut LuaState, kiosk: GcRef<Table>) -> LuaResult<(
     let ns = ensure_namespace(state, "C_BlizzCon2026")?;
     table_set_rust_fn_static(state, ns, "IsActive", is_active)?;
     table_set_rust_fn_static(state, ns, "GetExperience", get_experience)?;
+    table_set_rust_fn_static(state, ns, "SetExperience", set_experience)?;
     table_set_rust_fn_static(state, ns, "IsColdSwapFeatureEnabled", cold_swap)?;
     table_set_rust_fn_static(state, kiosk, "IsSessionActive", session_active)?;
     register_enum(state)
@@ -34,10 +35,7 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn set_session(state: &mut LuaState) -> LuaResult<u32> {
-    let experience = u32::from_stack(state, 2)?;
-    if experience > 1 {
-        return Err(runtime_error("expected a Bc26Experience"));
-    }
+    let experience = read_experience(state, 2)?;
     let session = Session {
         active: bool::from_stack(state, 1)?,
         experience,
@@ -45,6 +43,21 @@ fn set_session(state: &mut LuaState) -> LuaResult<u32> {
         session_active: Some(bool::from_stack(state, 4)?),
     };
     borrow_state_mut(state)?.kiosk_session.blizzcon = session;
+    Ok(0)
+}
+
+fn read_experience(state: &LuaState, index: i32) -> LuaResult<u32> {
+    let experience = u32::from_stack(state, index)?;
+    if experience > 1 {
+        return Err(runtime_error("expected a Bc26Experience"));
+    }
+    Ok(experience)
+}
+
+/// The kiosk start screen (`Glue.lua:177`) selects the experience that `GetExperience` reads.
+fn set_experience(state: &mut LuaState) -> LuaResult<u32> {
+    let experience = read_experience(state, 1)?;
+    borrow_state_mut(state)?.kiosk_session.blizzcon.experience = experience;
     Ok(0)
 }
 

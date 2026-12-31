@@ -82,6 +82,18 @@ const PANEL_METHODS: &[(&str, ArtifactUiFn)] = &[
         panel::is_viewed_artifact_equipped,
     ),
     ("CheckRespecNPC", panel::check_respec_npc),
+    #[cfg(modern_retail_api)]
+    ("GetRespecArtifactInfo", panel::get_respec_artifact_info),
+    #[cfg(modern_retail_api)]
+    (
+        "GetRespecArtifactArtInfo",
+        panel::get_respec_artifact_art_info,
+    ),
+    // The forge camera belongs to the 3D scene, which the simulator does not draw.
+    #[cfg(modern_retail_api)]
+    ("SetForgeCamera", crate::c_api::helpers::checked::<()>),
+    #[cfg(modern_retail_api)]
+    ("ClearForgeCamera", crate::c_api::helpers::checked::<()>),
     // Panel power getters.
     ("GetPowerInfo", panel::get_power_info),
     ("GetPowers", panel::get_powers),

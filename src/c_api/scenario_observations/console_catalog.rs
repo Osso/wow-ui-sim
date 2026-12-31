@@ -13,6 +13,20 @@ use std::collections::{BTreeMap, BTreeSet};
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct ConsoleCatalog {
     collections: BTreeMap<u32, Collection>,
+    scripts: BTreeMap<u32, Script>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Script {
+    name: String,
+    #[serde(default)]
+    help: String,
+    script: String,
+    #[serde(default)]
+    params: String,
+    #[serde(default)]
+    is_lua_script: bool,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -55,6 +69,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ("GetCollectionDataByID", collection_by_id),
             ("GetCollectionDataByTag", collection_by_tag),
             ("GetElements", collection_elements),
+            ("GetScriptData", script_data),
         ],
     )
 }
@@ -68,6 +83,33 @@ fn collection_by_id(state: &mut LuaState) -> LuaResult<u32> {
         .get(&id)
         .map(|row| row.name.clone());
     push_collection(state, name.map(|name| (id, name)))
+}
+
+/// INFERRED: nil for an unknown script, as for an unknown collection.
+fn script_data(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let script = borrow_state(state)?
+        .scenario_observations
+        .console_catalog
+        .scripts
+        .get(&id)
+        .cloned();
+    let value = match script {
+        Some(script) => {
+            let fields = [
+                ("ID", Val::Num(f64::from(id))),
+                ("name", create_string(state, &script.name)),
+                ("help", create_string(state, &script.help)),
+                ("script", create_string(state, &script.script)),
+                ("params", create_string(state, &script.params)),
+                ("isLuaScript", Val::Bool(script.is_lua_script)),
+            ];
+            create_table_with_fields(state, &fields)
+        }
+        None => Val::Nil,
+    };
+    state.push(value);
+    Ok(1)
 }
 
 fn collection_by_tag(state: &mut LuaState) -> LuaResult<u32> {

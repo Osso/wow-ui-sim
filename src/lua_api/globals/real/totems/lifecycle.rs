@@ -61,6 +61,13 @@ fn get_totem_cannot_dismiss(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The slot argument and its live totem, `None` for an empty slot.
+#[cfg(modern_retail_api)]
+pub(crate) fn active_totem_argument(state: &mut LuaState) -> LuaResult<Option<(usize, Totem)>> {
+    let slot = read_slot(state)?;
+    Ok(active_totem(state, slot)?.map(|totem| (slot, totem)))
+}
+
 fn destroy_totem(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_slot(state)?;
     if active_totem(state, slot)?.is_none() || cannot_dismiss(state, slot)? {

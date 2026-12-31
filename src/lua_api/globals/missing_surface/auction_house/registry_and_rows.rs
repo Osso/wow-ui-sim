@@ -173,6 +173,8 @@ const AUCTION_HOUSE_METHODS: &[(&'static str, AuctionHouseMethod)] = &[
         c_auction_house_send_sell_search_query,
     ),
     ("SearchForFavorites", c_auction_house_search_for_favorites),
+    #[cfg(modern_retail_api)]
+    ("SearchForItemKeys", c_auction_house_search_for_item_keys),
     (
         "CalculateItemDeposit",
         c_auction_house_calculate_item_deposit,
@@ -363,6 +365,9 @@ fn apply_browse_selection(
             sim.auction_favorites
                 .contains(&(row.item_id, row.item_level, 0, 0))
         });
+    }
+    if let Some(keys) = &query.item_keys {
+        rows.retain(|row| keys.contains(&(row.item_id, row.item_level)));
     }
     rows.retain(|row| {
         matches_browse_level(sim, row, query) && matches_browse_class(sim, row, query)

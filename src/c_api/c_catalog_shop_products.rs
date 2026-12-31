@@ -16,8 +16,12 @@ mod interaction;
 mod layout;
 #[cfg(not(feature = "client-wrath"))]
 mod observations;
+#[cfg(feature = "client-ptr")]
+mod ptr_purchase;
 pub use categories::CatalogShopCategoryInfo;
 pub use layout::{CatalogShopBundleChildInfo, CatalogShopSectionInfo};
+#[cfg(feature = "client-ptr")]
+pub(crate) use ptr_purchase::deliver_balances;
 
 /// Explicit per-environment inputs; no built-in storefront products.
 #[derive(Clone, Debug, Default)]
@@ -31,6 +35,8 @@ pub struct CatalogShopProducts {
     pub new_product_ids: Vec<i32>,
     #[cfg(not(feature = "client-wrath"))]
     observations: observations::CatalogObservations,
+    #[cfg(feature = "client-ptr")]
+    balance_requests: ptr_purchase::BalanceRequests,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -150,6 +156,8 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
         observations::register(state, namespace)?;
         interaction::register(state)?;
     }
+    #[cfg(feature = "client-ptr")]
+    ptr_purchase::register(state, namespace)?;
     categories::register(state, namespace)?;
     layout::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetProductInfo", product_info)?;

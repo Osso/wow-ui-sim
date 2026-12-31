@@ -181,6 +181,22 @@ fn remove_prompt(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The spells whose first prompt effect keeps the prompt on Escape: `tools/gen_prompts_kept_on_escape.py`.
+#[cfg(feature = "client-ptr")]
+const KEPT_ON_ESCAPE: &str = include_str!("../../../../data/prompts_kept_on_escape.txt");
+
+/// `C_Spell.GetConfirmationPromptHideOnEscape(spellID)`, VERIFIED (answer 646): it reads the spell effects,
+/// not an open prompt, and a spell without a prompt effect gives true.
+#[cfg(feature = "client-ptr")]
+pub(crate) fn hides_on_escape(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = require_number(stack_val(state, 1), "spellID")?;
+    let is_kept = KEPT_ON_ESCAPE
+        .lines()
+        .any(|line| line.parse() == Ok(spell_id));
+    state.push(Val::Bool(!is_kept));
+    Ok(1)
+}
+
 /// The argument and the two values are VERIFIED on Retail and Forever (answer 543): they come from the
 /// spell effects of the client data, not from an open prompt. We do not have those effects, so the
 /// host supplies the pair. INFERRED: another spell gives no value.

@@ -215,7 +215,7 @@ On Forever, `platformHandheld` and `displayRaidRolesInSocialFrame` also default 
 
 The input supplies records, not matchmaking, rendering, class eligibility policy or profession unlock rules. Each API result table is a copy of the supplied data.
 
-`A_Admin.SetConsoleCollectionCatalog(json)` replaces `collections`, a map of collection IDs to `{name, tag?, elements}`. `elements` is an ordered array of `{collectionId?, consoleScriptId?}`. Duplicate tags are rejected. ID and tag queries return the same collection name/ID, nil when absent; the elements query returns an empty table when absent. It does not execute or load scripts.
+`A_Admin.SetConsoleCollectionCatalog(json)` replaces `collections`, a map of collection IDs to `{name, tag?, elements}`. `elements` is an ordered array of `{collectionId?, consoleScriptId?}`. Duplicate tags are rejected. ID and tag queries return the same collection name/ID, nil when absent; the elements query returns an empty table when absent. The optional key `scripts` maps script IDs to `{name, help?, script, params?, isLuaScript?}` for `C_ConsoleScriptCollection.GetScriptData`. It does not execute or load scripts.
 
 ### Existing record projections
 

@@ -5,6 +5,8 @@
 use crate::c_api::helpers::ensure_namespace;
 use crate::event::{Event, EventArg};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+#[cfg(feature = "client-ptr")]
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
@@ -16,6 +18,9 @@ use std::hash::{BuildHasher, RandomState};
 enum Source {
     House = 1,
     Shop = 2,
+    /// `ValidateOverrideShopInteraction` accepts only this source.
+    #[cfg(feature = "client-ptr")]
+    Rewards = 3,
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -32,6 +37,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "OpenCatalogShopInteractionFromShop",
         open_from_shop,
     )?;
+    #[cfg(feature = "client-ptr")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "OpenCatalogShopInteractionFromRewards",
+        open_from_rewards,
+    )?;
     table_set_rust_fn_static(state, namespace, "CloseCatalogShopInteraction", close)
 }
 
@@ -41,6 +53,20 @@ fn open_from_house(state: &mut LuaState) -> LuaResult<u32> {
 
 fn open_from_shop(state: &mut LuaState) -> LuaResult<u32> {
     open(state, Source::Shop)
+}
+
+#[cfg(feature = "client-ptr")]
+fn open_from_rewards(state: &mut LuaState) -> LuaResult<u32> {
+    let is_enabled =
+        crate::c_api::ptr_i4_game_rules::rewards_shop_mirror(&borrow_state(state)?.cvars)?;
+    if is_enabled {
+        return open(state, Source::Rewards);
+    }
+    // VERIFIED (answer 646): without the rewards shop the call closes the interaction.
+    forget_interaction(state)?;
+    let no_session = create_string(state, "");
+    state.push(no_session);
+    Ok(1)
 }
 
 fn open(state: &mut LuaState, source: Source) -> LuaResult<u32> {

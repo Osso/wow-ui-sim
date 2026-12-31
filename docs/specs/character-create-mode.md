@@ -14,7 +14,7 @@
 - [ ] VERIFIED: Mists has neither intro event; the older clients get none here.
 - [ ] Retail uses the same handler behavior. The simulator exposes the modeled setter on Glue screens only.
 
-R27 native probe: Forever's Glue registration, argument truthiness, error behavior, return count, mode-flag mutation, repeated-state no-op, and absence of named events are VERIFIED for build 1.60.1.70707. Retail's handler pattern is VERIFIED for build 12.1.5.70688. PTR's handler exists, but its registration location is UNKNOWN; the simulator retains its prior user-approved PTR registration.
+R27 native probe: Forever's Glue registration, argument truthiness, error behavior, return count, mode-flag mutation, repeated-state no-op, and absence of named events are VERIFIED for build 1.60.1.70707. Retail's handler pattern is VERIFIED for build 12.1.5.70688. PTR's handler exists, but its registration location is UNKNOWN; the simulator registers it on the Glue screens, as on Retail.
 
 ## How it works
 
@@ -26,7 +26,6 @@ R27 native probe: Forever's Glue registration, argument truthiness, error behavi
 - `src/c_api/c_character_creation.rs`: implements the mode setter and Glue-screen registration.
 - `src/c_api/c_character_creation/preview_intro.rs`: the pending signal and the event of the class intro.
 - `src/lua_api/env_runtime.rs`: updates the C API surface when the selected screen changes.
-- `src/lua_api/workarounds/temporary/character_create_defaults.rs`: retains the existing PTR registration path while using the shared setter.
 
 ## Tests asserting this spec
 
@@ -40,7 +39,7 @@ R27 native probe: Forever's Glue registration, argument truthiness, error behavi
 
 - [ ] `CHAR_CREATE_ANIM_KIT_FINISHED(animKitID, spellVisualKitID)` is not sent: the simulator has no kit lifetimes. `PlayAnimKitOnCharacter` never asks for it (VERIFIED). So the stock screen stays in the first class animation: it starts no idle animation and no repeat, and the druid and demon hunter models stay hidden.
 - [ ] Native entry/exit reset targets other than the R41 altered-form choice remain UNKNOWN. Do not invent scene, selection, or customization resets.
-- [ ] PTR registration location is UNKNOWN; keep the existing user-approved registration path.
+- [ ] PTR registration location is UNKNOWN; the Glue-screen registration is INFERRED from Retail.
 - [ ] Targeted Forever tests remain pending slot 3 admission.
 
 ## Out of scope

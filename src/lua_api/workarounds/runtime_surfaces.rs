@@ -9,28 +9,9 @@ pub(super) fn patch_damage_meter_initial_scrollbox_extent(env: &crate::lua_api::
     temporary::damage_meter_scrollbox::patch(env);
 }
 
-pub(super) fn patch_vignette_pin_template(env: &crate::lua_api::WowLuaEnv) {
-    if !crate::client_profile::ACTIVE.uses_vignette_info_model() {
-        temporary::vignette_pin_template::patch(env);
-    }
-}
-
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_character_select_selected_name(env: &crate::lua_api::WowLuaEnv) {
     temporary::character_select_selected_name::patch(env);
-}
-
-pub(super) fn patch_chat_voice_button_surface(env: &crate::lua_api::WowLuaEnv) {
-    temporary::chat_voice_button_surface::patch(env);
-}
-
-pub(super) fn patch_lfg_lock_list(env: &crate::lua_api::WowLuaEnv) {
-    temporary::lfg_lock_list::patch(env);
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(super) fn patch_container_frame_token_tracker(env: &crate::lua_api::WowLuaEnv) {
-    temporary::container_frame_token_tracker::patch(env);
 }
 
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
@@ -43,10 +24,9 @@ pub(super) fn patch_talent_edge_frame_level_sync(env: &crate::lua_api::WowLuaEnv
     temporary::talent_edge_frame_level_sync::patch(env);
 }
 
-pub(super) fn patch_catalog_shop_product_card_defaults(env: &crate::lua_api::WowLuaEnv) {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
+pub(super) fn patch_legacy_store_escape(env: &crate::lua_api::WowLuaEnv) {
     temporary::legacy_store_ui::patch_escape(env);
-    temporary::catalog_shop_product_card_defaults::patch(env);
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -57,10 +37,6 @@ pub(super) fn patch_fog_of_war_pin_mixin(env: &crate::lua_api::WowLuaEnv) {
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_map_exploration_pin_mixin(env: &crate::lua_api::WowLuaEnv) {
     temporary::map_exploration_pin::patch(env);
-}
-
-pub(super) fn patch_character_create_defaults(env: &crate::lua_api::WowLuaEnv) {
-    temporary::character_create_defaults::patch(env);
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -97,22 +73,6 @@ pub(super) fn patch_toggle_collections_journal_for_runtime_addon_load(
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_item_quality_color_data_methods(env: &crate::lua_api::LoaderEnv<'_>) {
     temporary::item_quality_color_data_methods::patch(env);
-}
-
-pub(super) fn patch_auction_house_search_context_aliases(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::auction_house_search_context_aliases::patch(env);
-}
-
-pub(super) fn patch_auction_house_search_context_aliases_from_env(env: &crate::lua_api::WowLuaEnv) {
-    temporary::auction_house_search_context_aliases::patch_env(env);
-}
-
-pub(super) fn patch_auth_challenge_frame_parent(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::auth_challenge_frame_parent::patch(env);
-}
-
-pub(super) fn patch_auth_challenge_frame_parent_from_env(env: &crate::lua_api::WowLuaEnv) {
-    temporary::auth_challenge_frame_parent::patch_env(env);
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

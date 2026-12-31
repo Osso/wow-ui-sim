@@ -120,6 +120,37 @@ pub fn prefer_hires_atlases() -> bool {
     PREFER_HIRES_ATLASES.load(Ordering::Relaxed)
 }
 
+#[cfg(all(
+    modern_retail_api,
+    not(feature = "client-ptr"),
+    not(feature = "client-wowforever")
+))]
+const ATLAS_MEMBERS: &str =
+    include_str!("../data/db2/retail-12.1.5.70575/UiTextureAtlasMember.csv");
+#[cfg(feature = "client-ptr")]
+const ATLAS_MEMBERS: &str = include_str!("../data/db2/ptr-12.1.7.70493/UiTextureAtlasMember.csv");
+#[cfg(feature = "client-wowforever")]
+const ATLAS_MEMBERS: &str =
+    include_str!("../data/db2/wowforever-1.60.1.70707/UiTextureAtlasMember.csv");
+
+/// The `UiTextureAtlasID` of the first member row of an element.
+#[cfg(modern_retail_api)]
+pub fn atlas_id_of_element(element: u32) -> Option<u32> {
+    static BY_ELEMENT: LazyLock<HashMap<u32, u32>> = LazyLock::new(|| {
+        // CommittedName,ID,UiTextureAtlasID,(six sizes),UiTextureAtlasElementID,...
+        let ids = |line: &str| {
+            let fields: Vec<_> = line.split(',').collect();
+            Some((fields.get(9)?.parse().ok()?, fields.get(2)?.parse().ok()?))
+        };
+        let mut by_element = HashMap::new();
+        for (element, atlas) in ATLAS_MEMBERS.lines().skip(1).filter_map(ids) {
+            by_element.entry(element).or_insert(atlas);
+        }
+        by_element
+    });
+    BY_ELEMENT.get(&element).copied()
+}
+
 /// The element with a name in any letter case: its ID and the name as the client writes it.
 /// The lowest ID wins when several elements have the same name.
 pub fn find_atlas_element(name: &str) -> Option<(u32, &'static str)> {

@@ -513,6 +513,18 @@ fn c_addons_reset_addons(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// VERIFIED (answer 647, C): each choice of the character gets its saved state again, also an enabled one.
+/// INFERRED: an add-on without a saved choice has the default state, enabled.
+fn c_addons_reset_disabled(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(snapshot) = sim.addon_saved_enable_state.clone() {
+        for addon in &mut sim.addons {
+            addon.enabled = snapshot.saved_enabled(&addon.folder_name).unwrap_or(true);
+        }
+    }
+    Ok(0)
+}
+
 fn c_addons_has_load_error(state: &mut LuaState) -> LuaResult<u32> {
     let name = addon_name_from_value(state, stack_val(state, 1));
     let failed = name.is_some_and(|name| {

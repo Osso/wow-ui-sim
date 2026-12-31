@@ -602,6 +602,7 @@ fn fire_world_enter_sequence(env: &WowLuaEnv) {
         log_with_timestamp(env, &format!("Error calling RequestTimePlayed: {e}"));
     }
 
+    env.state().borrow_mut().lfd_lock_requests.enter_world();
     log_with_timestamp(env, "[Startup] Firing PLAYER_ENTERING_WORLD");
     let reloaded = env.state().borrow().ui_reloaded;
     let _profile = crate::loader::chunk_cache::GeneratedChunkScope::enter("PLAYER_ENTERING_WORLD");
@@ -721,15 +722,17 @@ fn fire_chat_event(env: &WowLuaEnv, event: &str, name: Option<&str>, tail: &[Val
 }
 
 fn finish_post_login_events(env: &WowLuaEnv) {
-    // Drives LFDQueueFrame_SetType, which shows the Specific/Follower
-    // sub-frame whose OnShow=LFDQueueFrame_Update populates the dungeon
-    // list. Without this, opening the Dungeons & Raids panel leaves the
-    // list empty until the user changes the Type dropdown.
-    //
-    // Retail lock observations arrive through the next-tick LFD lock request
-    // reply, not through an unconditional startup event.
-    fire_simple_event(env, "LFG_UPDATE_RANDOM_INFO");
+    publish_login_lfd_locks(env);
     seed_buff_durations(env);
+}
+
+/// The reply to the lock request of the world entry. INFERRED: it comes after PLAYER_ENTERING_WORLD.
+/// The stock Dungeon Finder fills its lock list and its dungeon list from the two events.
+fn publish_login_lfd_locks(env: &WowLuaEnv) {
+    let pending = std::mem::take(&mut env.state().borrow_mut().lfd_lock_requests.reply_pending);
+    if pending && let Err(e) = env.publish_lfd_locks() {
+        log_with_timestamp(env, &format!("Error firing the dungeon lock events: {e}"));
+    }
 }
 
 pub fn resize_party_state(state: &mut crate::lua_api::SimState, size: usize) {

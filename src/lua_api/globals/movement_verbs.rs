@@ -98,6 +98,13 @@ fn register_mouselook(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "TurnOrActionStop", |state| {
         change_mouselook(state, |movement| movement.turn_or_action_held = false)
     })?;
+    // The binding TOGGLECAMERA of the WoW Hack file; INFERRED: it changes what Start and Stop set.
+    #[cfg(feature = "client-ptr")]
+    LuaApiMut::register_function(lua, "TurnOrActionToggle", |state| {
+        change_mouselook(state, |movement| {
+            movement.turn_or_action_held = !movement.turn_or_action_held
+        })
+    })?;
     LuaApiMut::register_function(lua, "IsMouselooking", is_mouselooking)
 }
 
@@ -146,7 +153,7 @@ fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn toggle_sit(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let present = sim.player.present;
@@ -201,7 +208,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     register_movement_commands(lua)?;
     register_mouselook(lua)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     LuaApiMut::register_function(lua, "ToggleSit", toggle_sit)?;
     Ok(())
 }

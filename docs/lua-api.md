@@ -479,6 +479,5 @@ Applied after addon loading via `env.apply_post_load_workarounds()`:
 | `globals/c_stubs_api.rs` | C_* namespace stubs |
 | `animation/` | Animation types, ticking |
 | `workarounds/mod.rs` | Post-load workaround ordering |
-| `workarounds/temporary/settings_surface_defaults.rs` | Additive-only Settings defaults and replacement SettingsPanel/Settings reconciliation |
 | `c_api/c_settings_util.rs` | `C_SettingsUtil.OpenSettingsPanel` forwarding surface |
 | `c_api/c_string_util.rs` | Retail-family C_StringUtil escaping and wrapping helpers |

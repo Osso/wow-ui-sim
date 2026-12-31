@@ -480,7 +480,7 @@ Enum initialization seeds known `Enum.*` values into existing child tables rathe
 
 ### Loader Environment Boundaries
 
-`LoaderEnv::exec()` runs dynamic loader code in the currently loading addon's environment, including secure-environment and loading-scoped fenv state. `LoaderEnv::exec_public()` deliberately skips that loading fenv state while preserving the addon's secure file execution. Use it only for an addon-specific bridge that must publish a narrow compatibility surface to `_G`; it is not a generic secure-to-public mirroring mechanism. Secure Lua assignments and Rust secure frame exports are tracked in a secure-only publication ledger, so same-addon nil-symbol reconciliation checks the environment in which the name was read. The AuthChallenge workaround uses this boundary to restore five exported callbacks publicly while the `Blizzard_AuthChallengeUI` addon remains secure (`src/lua_api/loader_env.rs`, `src/lua_api/workarounds/temporary/auth_challenge_frame_parent.rs`).
+`LoaderEnv::exec()` runs dynamic loader code in the currently loading addon's environment, including secure-environment and loading-scoped fenv state. Secure Lua assignments and Rust secure frame exports are tracked in a secure-only publication ledger, so same-addon nil-symbol reconciliation checks the environment in which the name was read.
 
 Retail 12.1 removes public `_G.GetInventorySlotInfo`; current `Blizzard_TransmogShared` calls `C_PaperDollInfo.GetInventorySlotInfo` directly. No loader-scoped legacy-global compatibility remains. See [[transmog-inventory-slot-scope]] for the retired stale-source workaround.
 
@@ -675,7 +675,7 @@ For known WoW texture paths resolved by the bundled texture manifest, `Texture:G
 
 **Guild panel toggle ownership** — `ToggleGuildFrame()` remains a simulator fallback on non-retail profiles. Retail leaves the global unpublished by the simulator so `Blizzard_Communities` supplies the canonical implementation after loading; a bare retail environment therefore has no `ToggleGuildFrame`, while reduced fixtures must load that addon before invoking it.
 
-**Settings panel surface** — The post-load temporary workaround in `settings_surface_defaults.rs` reconciles the canonical `_G.SettingsPanel`/`Settings` pair when Blizzard replaces either surface. It adds only absent category IDs and `Settings.OpenToCategory`, preserving existing members; reapplying it is idempotent for the same panel identity. Retail 12.1 also pins the 13 housing Settings labels/tooltips required for the canonical Interface registrant to finish. `C_SettingsUtil.OpenSettingsPanel(categoryID, scrollTarget)` is modeled: it forwards to `SettingsPanelMixin.OpenToCategory(SettingsPanel, categoryID, scrollTarget)`, defaults an absent category ID to `0`, and is a no-op if either required surface is absent. `C_SettingsUtil.NotifySettingsLoaded` remains unsupported; category/element scrolling semantics beyond the supplied target remain unmodeled.
+**Settings panel surface** — The stock Settings add-ons create `SettingsPanel` and `Settings`; the simulator supplies neither ([spec](../../specs/settings-surface-retire-workarounds-94.md)). Retail 12.1 also pins the 13 housing Settings labels/tooltips required for the canonical Interface registrant to finish. `C_SettingsUtil.OpenSettingsPanel(categoryID, scrollTarget)` is modeled: it forwards to `SettingsPanelMixin.OpenToCategory(SettingsPanel, categoryID, scrollTarget)`, defaults an absent category ID to `0`, and is a no-op if either required surface is absent. `C_SettingsUtil.NotifySettingsLoaded` remains unsupported; category/element scrolling semantics beyond the supplied target remain unmodeled.
 
 **Focused compatibility boundaries** — `EJ_SetLootFilter()` accepts integer Lua values and numeric strings locally; nil, invalid, and non-integral inputs become zero without changing global argument coercion. Chat startup assigns `DEFAULT_CHAT_FRAME` whenever `ChatFrame1` exists, while `ChatFrame1.editBox` remains conditional on `ChatFrame1EditBox`. Temporary chat-window state also backs `SetChatWindowName()` and `SetChatWindowDocked()` round-trips through `GetChatWindowInfo()`; these fields remain in the compatibility table until saved chat-layout state is modeled.
 
@@ -922,7 +922,6 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [spell_description_resolver.rs](../../../src/spell_description_resolver.rs) — shared spell-description token resolver
 - [container_portrait_texture.rs](../../../src/lua_api/workarounds/temporary/container_portrait_texture.rs) — retail texture fileDataID proof
 - [item_button_helper_defaults.rs](../../../src/lua_api/workarounds/temporary/item_button_helper_defaults.rs) — item-button texture fileDataID proof
-- [settings_surface_defaults.rs](../../../src/lua_api/workarounds/temporary/settings_surface_defaults.rs) — additive-only Settings defaults and replacement-surface reconciliation
 - [owned_houses.rs](../../../src/c_api/c_housing/owned_houses.rs) and [house_finder.rs](../../../src/c_api/c_housing/house_finder.rs) — supplied owned-house and House Finder models of Retail, PTR and Forever
 - [c_settings_util.rs](../../../src/c_api/c_settings_util.rs) — `C_SettingsUtil.OpenSettingsPanel` forwarding boundary
 - [c_string_util.rs](../../../src/c_api/c_string_util.rs) — C_StringUtil helper implementation
@@ -947,7 +946,6 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [secure_env.rs](../../../src/lua_api/globals/security/secure_env.rs) — isolated secure globals and secure publication tracking
 - [precompiled.rs](../../../src/loader/precompiled.rs) — raw `_G.self` lifecycle receiver handling
 - rilua commits `1a7c9de` and `3630419` — VM-scoped syntactic-global lookup provenance and `debug.isglobalindex()`
-- [auth_challenge_frame_parent.rs](../../../src/lua_api/workarounds/temporary/auth_challenge_frame_parent.rs) — addon-specific AuthChallenge public export bridge
 - [enums.rs](../../../src/lua_api/env_init/enums.rs) — enum-table reseeding that preserves existing Blizzard extensions
 - [strings/mod.rs](../../../src/lua_api/globals/strings/mod.rs) — generated and versioned UI-string registration
 - [more_strings.rs](../../../src/lua_api/globals/strings/string_data/more_strings.rs) — live retail 12.1 string data table

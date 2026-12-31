@@ -107,10 +107,8 @@ pub(crate) fn register_mythic_plus_surface(state: &mut LuaState) -> LuaResult<()
     register_challenge_mode_surface(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     score_links::register(state)?;
-    if uses_tracked_season_maps() {
-        table_set_rust_fn_static(state, ns, "GetCurrentUIDisplaySeason", get_ui_season_number)?;
-    }
     if uses_display_seasons() {
+        table_set_rust_fn_static(state, ns, "GetCurrentUIDisplaySeason", get_ui_season_number)?;
         register_season_surface(state)?;
     }
     Ok(())

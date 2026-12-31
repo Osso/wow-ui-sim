@@ -6,61 +6,27 @@ ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
 BNTokenFindName # not-yet
-C_AddOns.ResetDisabledAddOns # not-yet
-C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
-C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
-C_ArtifactUI.GetRespecArtifactInfo # not-yet
-C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
-C_AuctionHouse.SearchForItemKeys # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
-C_CatalogShop.BulkPurchaseProducts # not-yet
-C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
-C_ChallengeMode.GetGuildLeaders # not-yet
-C_Club.SetCommunityID # not-yet
-C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
-C_ClubFinder.ClearAllFinderCache # not-yet
-C_ClubFinder.ClearClubApplicantsCache # not-yet
-C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
-C_ConsoleScriptCollection.GetScriptData # not-yet
-C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
-C_CurveUtil.EvaluateGameCurve # not-yet
 C_Debug.DashboardIsEnabled # not-yet
 C_Debug.FrameXMLDebug # not-yet
 C_Debug.ToggleDebugCharInfo # not-yet
-C_EncounterJournal.GetEncounterJournalLink # not-yet
-C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
-C_EncounterJournal.SetPreviewPvpTier # not-yet
-C_GamePad.AddSDLMapping # not-yet
-C_GamePad.StickIndexToConfigName # not-yet
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
-C_Item.EndRefund # not-yet
-C_Item.GetItemUpgradeInfo # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
-C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
-C_ReportSystem.CanReportPlayerForLanguage # not-yet
-C_ReportSystem.ReportStuckInCombat # not-yet
-C_Spell.GetAuraStatChanges # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
-C_Texture.GetAtlasID # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
 C_TradeSkillUI.StopRecipeRepeat # not-yet
-C_Traits.CloseTraitSystemInteraction # not-yet
-C_Traits.TalentTestUnlearnSpells # not-yet
-C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_VoiceChat.GetProcesses # not-yet
-C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
@@ -68,7 +34,6 @@ CanItemBeSocketedToArtifact # not-yet
 CanJoinBattlefieldAsGroup # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
-CaseAccentInsensitiveParse # not-yet
 ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
 ClearAchievementSearchString # not-yet
@@ -104,11 +69,9 @@ GetAvailableLevel # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
-GetCurrentEventID # not-yet
 GetCurrentScaledResolution # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
-GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFlexRaidDungeonInfo # not-yet
@@ -133,7 +96,6 @@ GetMacroItem # not-yet
 GetMaxNumCUFProfiles # not-yet
 GetMaxRewardCurrencies # not-yet
 GetMaxTalentTier # not-yet
-GetMaximumExpansionLevel # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetNumBattlefieldVehicles # not-yet
@@ -197,8 +159,6 @@ LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
 OpenTrainer # not-yet
-OpeningCinematic # not-yet
-OutageDetected # not-yet
 PetStopAttack # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
@@ -209,8 +169,6 @@ RaidProfileHasUnsavedChanges # not-yet
 RefreshLFGList # not-yet
 RemovePvpTalent # not-yet
 RemoveTalent # not-yet
-ReportBug # not-yet
-ReportSuggestion # not-yet
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
 SearchLFGGetEncounterResults # not-yet
@@ -221,7 +179,6 @@ SearchLFGGetResults # not-yet
 SearchLFGJoin # not-yet
 SearchLFGLeave # not-yet
 SearchLFGSort # not-yet
-SetConsoleKey # not-yet
 SetGamePadFreeLook # not-yet
 SetGuildMemberRank # not-yet
 SetGuildTradeSkillCategoryFilter # not-yet
@@ -241,13 +198,7 @@ SetTurnEnabled # not-yet
 SetupFullscreenScale # not-yet
 SortGuildTradeSkill # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
-Stuck # not-yet
 SummonRandomCritter # not-yet
-TargetDirectionEnemy # not-yet
-TargetDirectionFinished # not-yet
-TargetDirectionFriend # not-yet
-TargetToggle # not-yet
-TargetTotem # not-yet
 ToggleAnimKitDisplay # not-yet
 ToggleCollision # not-yet
 ToggleCollisionDisplay # not-yet

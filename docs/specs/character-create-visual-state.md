@@ -8,7 +8,7 @@
 
 - [ ] Register `GetCurrentCameraZoom`, `SetCameraZoomLevel`, `SetModelDressState`, and `SetSelectedPreviewGearType` on Retail and Forever Glue screens only.
 - [ ] **INFERRED:** Mists, Era and Anniversary register `SetSelectedPreviewGearType` on Glue screens only, with the same argument checks. Their other preview APIs are not registered. See [Classic Glue start globals](glue-login-flow.md#classic-glue-start-globals).
-- [ ] Keep the current PTR surface unchanged. PTR registration is UNKNOWN for these APIs.
+- [ ] PTR uses the same Rust registration as Retail. INFERRED: the native PTR registration is the same.
 
 ### Camera zoom
 
@@ -36,7 +36,6 @@
 
 - `src/c_api/c_character_creation.rs` — Glue registration, argument conversion, camera zoom storage/readback, and preview-input validation.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment zoom and custom-zoom flag.
-- `src/lua_api/workarounds/temporary/character_create_defaults.rs` — retains the prior PTR-only Lua fallbacks.
 
 ## Tests asserting this spec
 
@@ -46,7 +45,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] PTR registration is UNKNOWN for these APIs; retain existing PTR fallback behavior and do not publish new Rust registrations there.
+- [ ] Native PTR registration is UNKNOWN for these APIs.
 - [ ] The native initial camera-zoom and custom-zoom flag values are UNKNOWN. The simulator initializes zoom to 0 and the custom flag to false; no native custom-zoom producer is modeled.
 - [ ] Retail numeric-string and failed-value conversion behavior is UNKNOWN; its matching simulator implementation does not prove native parity.
 - [ ] Acceptance and conversion details for non-finite numbers, secret values, and restricted stack states are UNKNOWN.

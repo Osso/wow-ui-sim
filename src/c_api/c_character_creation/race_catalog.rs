@@ -154,36 +154,12 @@ fn faction_pair(race_id: i64) -> Option<(&'static str, &'static str)> {
     Some((matched.name.as_str(), matched.internal_name.as_str()))
 }
 
-pub(super) fn publish_race_text(state: &mut LuaState) -> LuaResult<u32> {
-    let race_id = i64::from_stack(state, 1)?;
-    let female = is_female_creation_sex(borrow_state(state)?.character_create_selected_sex);
-    let Some(row) = catalog().races.get(&race_id) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let name = create_string(state, display_name(row, female));
-    let file_name = create_string(state, &row.file_name);
-    let lore = create_string(state, &row.lore_description);
-    state.push(name);
-    state.push(file_name);
-    state.push(lore);
-    Ok(3)
-}
-
 fn display_name(row: &RaceText, female: bool) -> &str {
     if female && !row.female_name.is_empty() {
         &row.female_name
     } else {
         &row.name
     }
-}
-
-pub(super) fn publish_racial_traits(state: &mut LuaState) -> LuaResult<u32> {
-    let race_id = i64::from_stack(state, 1)?;
-    let abilities = abilities_for(state, race_id)?;
-    let rows = build_sequence(state, &abilities, publish_racial_trait);
-    state.push(rows);
-    Ok(1)
 }
 
 fn abilities_for(

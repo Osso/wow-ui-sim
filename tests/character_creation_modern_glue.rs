@@ -129,6 +129,31 @@ fn a_new_race_class_or_sex_removes_the_auxiliary_models() {
 }
 
 #[test]
+fn an_unknown_class_selects_the_first_offered_class() {
+    let env = create_env();
+    env.exec(
+        r#"
+        local classes = C_CharacterCreation.GetAvailableClasses()
+        assert(classes[1].classID == 1 and classes[1].enabled == true)
+        C_CharacterCreation.SetSelectedClass(2)
+        assert(C_CharacterCreation.GetSelectedClass().classID == 2)
+        C_CharacterCreation.SetSelectedClass(9999)
+        assert(C_CharacterCreation.GetSelectedClass().classID == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_cleared_template_is_not_in_use() {
+    let env = create_env();
+    env.state().borrow_mut().character_create_using_template = true;
+    env.exec("C_CharacterCreation.ClearCharacterTemplate()")
+        .unwrap();
+    assert!(!env.state().borrow().character_create_using_template);
+}
+
+#[test]
 fn the_members_exist_only_on_the_glue_screens() {
     let env = create_env();
     env.set_screen_mode(ScreenKind::Game);

@@ -1,4 +1,5 @@
-//! The auxiliary models of character creation: pets and other shapes next to the character.
+//! The model scene of character creation: the character and its auxiliary models (pets and
+//! other shapes next to it).
 //! Permanent gap: the simulator renders no 3D models, so only the model indices exist.
 
 use crate::lua_api::methods::borrow_state_mut;
@@ -12,6 +13,13 @@ pub(crate) const MEMBERS: &[(&str, RustFn)] = &[
     ("EquipWeaponsOnAuxModel", unrendered_model_call),
     ("PlaySpellVisualKitOnAuxModel", unrendered_model_call),
     ("SetAuxModelHiddenState", unrendered_model_call),
+    ("SetCharCustomizeFrame", unrendered_model_call),
+    ("SetCharCustomizeBackground", unrendered_model_call),
+    ("PlayClassIdleAnimationOnCharacter", unrendered_model_call),
+    (
+        "PlayCustomizationIdleAnimationOnCharacter",
+        unrendered_model_call,
+    ),
 ];
 
 /// The state of one model index.

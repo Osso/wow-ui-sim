@@ -55,6 +55,12 @@ fn register_club_finder_query_handlers(
         "GetPlayerApplicantSettings",
         player_applicant_settings,
     )?;
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "CheckAllPlayerApplicantSettings",
+        check_all_player_applicant_settings,
+    )?;
     register_club_finder_status_handlers(state, table_ref)?;
     register_club_finder_list_handlers(state, table_ref)?;
     Ok(())
@@ -161,6 +167,9 @@ const NOOP_METHODS: &[&str] = &[
     "ApplicantAcceptClubInvite",
     "ApplicantDeclineClubInvite",
     "CancelMembershipRequest",
+    "ClearAllFinderCache",
+    "ClearClubApplicantsCache",
+    "ClearClubFinderPostingsCache",
     "LookupClubPostingFromClubFinderGUID",
     "PlayerRequestPendingClubsList",
     "PostClub",
@@ -257,6 +266,22 @@ fn pending_guilds(state: &mut LuaState) -> LuaResult<u32> {
             is_guild: true,
         }],
     )
+}
+
+/// VERIFIED (answer 647, D): flags 1 to 11 and every language, each only in a registered CVar.
+/// INFERRED: flag N is bit N, as in `Enum.ClubFinderSettingFlags`.
+fn check_all_player_applicant_settings(state: &mut LuaState) -> LuaResult<u32> {
+    const SETTINGS: &str = "clubFinderPlayerSettings";
+    const ALL_FLAGS: i64 = 0xFFE;
+    let sim = borrow_state(state)?;
+    let flags = sim
+        .cvars
+        .get(SETTINGS)
+        .and_then(|value| value.parse::<i64>().ok());
+    let flags = flags.unwrap_or(0) | ALL_FLAGS;
+    sim.cvars.set(SETTINGS, &flags.to_string());
+    sim.cvars.set("clubFinderPlayerLanguageSettings", "-1");
+    Ok(0)
 }
 
 fn matching_communities(state: &mut LuaState) -> LuaResult<u32> {

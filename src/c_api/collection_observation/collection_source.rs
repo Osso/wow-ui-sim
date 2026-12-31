@@ -48,6 +48,27 @@ pub(super) fn category(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED: an item fits only the category of its own appearances.
+#[cfg(modern_retail_api)]
+pub(super) fn is_category_valid(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+
+    let category = i32::from_stack(state, 1)?;
+    let item = Val::from_stack(state, 2)?;
+    let item = crate::c_api::item_spell::parse_item_id_key(state, item);
+    let valid = {
+        let sim = borrow_state(state)?;
+        sim.world
+            .transmog_appearances
+            .iter()
+            .filter(|row| Some(row.item_id as u32) == item)
+            .filter_map(|row| read_source_info(&sim, i64::from(row.source_id)))
+            .any(|source| source.category == category)
+    };
+    state.push(Val::Bool(valid));
+    Ok(1)
+}
+
 fn source_id(state: &LuaState) -> LuaResult<i64> {
     // Match the existing source-ID selector's authenticated-secret policy.
     crate::c_api::c_transmog_collection::appearance_sources::read_source_id(state)

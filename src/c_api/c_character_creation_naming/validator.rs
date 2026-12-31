@@ -13,11 +13,13 @@ pub enum NameListMatch {
 }
 
 /// Which name is checked. The joined Forever name has no three-letter check and
-/// double length limits.
+/// double length limits. A guild name has up to 24 letters of any script, and INFERRED: one
+/// space between two words.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Subject {
     Part,
     Joined,
+    Guild,
 }
 
 /// The permitted-script mask is 0, so every script is permitted.
@@ -58,6 +60,7 @@ impl Script {
         match subject {
             Subject::Part => part,
             Subject::Joined => 2 * part,
+            Subject::Guild => 24,
         }
     }
 }
@@ -71,6 +74,9 @@ pub(super) fn check_name<'a>(
     let name = std::str::from_utf8(bytes).map_err(|_| "CHAR_NAME_FAILURE")?;
     let letters: Vec<char> = name.chars().collect();
     let first = *letters.first().ok_or("CHAR_NAME_NO_NAME")?;
+    if subject == Subject::Guild {
+        check_spaces(&letters)?;
+    }
     let script = Script::of(first).ok_or("CHAR_NAME_INVALID_CHARACTER")?;
     for index in 0..letters.len() {
         check_letter(&letters, index, script, subject)?;
@@ -92,6 +98,17 @@ pub(super) fn joined_name(name: &str, surname: &str) -> String {
     first.chain(letters.flat_map(char::to_lowercase)).collect()
 }
 
+fn check_spaces(letters: &[char]) -> Result<(), &'static str> {
+    if letters.first() == Some(&' ') || letters.last() == Some(&' ') {
+        return Err("CHAR_NAME_INVALID_SPACE");
+    }
+    let has_double_space = letters.windows(2).any(|pair| pair == [' ', ' ']);
+    if has_double_space {
+        return Err("CHAR_NAME_CONSECUTIVE_SPACES");
+    }
+    Ok(())
+}
+
 fn check_letter(
     letters: &[char],
     index: usize,
@@ -99,12 +116,15 @@ fn check_letter(
     subject: Subject,
 ) -> Result<(), &'static str> {
     let letter = letters[index];
+    if subject == Subject::Guild && letter == ' ' {
+        return Ok(());
+    }
     match Script::of(letter) {
         Some(found) if found == script => {}
         Some(_) => return Err("CHAR_NAME_MIXED_LANGUAGES"),
         None => return Err("CHAR_NAME_INVALID_CHARACTER"),
     }
-    if subject == Subject::Part && ends_three_equal_letters(&letters[..=index]) {
+    if subject != Subject::Joined && ends_three_equal_letters(&letters[..=index]) {
         return Err("CHAR_NAME_THREE_CONSECUTIVE");
     }
     match script {

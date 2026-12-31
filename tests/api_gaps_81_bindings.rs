@@ -284,6 +284,20 @@ fn selected_by_binding(env: &WowLuaEnv, command: &str) -> String {
 }
 
 prefork_full_ui_case! {
+fn target_direction_takes_the_nearest_enemy_inside_the_cone(env: &WowLuaEnv) {
+    supply_target_world(env, [[2.0, 0.0, 0.0], [0.0, 9.0, 0.0], [0.0, 5.0, 0.0]]);
+    let target = |call: &str| -> String {
+        env.eval(&format!("ClearTarget() {call} return UnitName('target') or '<none>'"))
+            .unwrap()
+    };
+    assert_eq!(target("TargetDirectionEnemy(math.pi / 2)"), "Enemy Three");
+    assert_eq!(target("TargetDirectionEnemy(math.pi)"), "<none>");
+    assert_eq!(target("TargetDirectionEnemy(math.pi, 2 * math.pi)"), "Enemy One");
+    assert_eq!(target("TargetDirectionFriend(0)"), "<none>");
+}
+}
+
+prefork_full_ui_case! {
 fn hostile_player_binding_ranks_cone_before_squared_distance(env: &WowLuaEnv) {
     let mut observed = Vec::new();
     env.exec("A_Admin.SetManualClock(100)").unwrap();

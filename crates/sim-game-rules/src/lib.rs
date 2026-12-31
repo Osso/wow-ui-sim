@@ -62,6 +62,8 @@ pub struct GameRulesState {
     pub splash_game_mode: Option<i32>,
     pub splash_game_mode_record: Option<i32>,
     pub show_game_mode_splash: bool,
+    /// The splash screen of the game mode was open since the client started, PTR only.
+    pub splash_already_shown: bool,
     /// Last supplied SD/HD selection origin, with no native telemetry policy.
     pub sd_toggle_usage_location: Option<i32>,
     /// `Enum.EventRealmQueues` flags; `0 = None` outside event realms.
@@ -91,6 +93,7 @@ impl Default for GameRulesState {
             splash_game_mode: None,
             splash_game_mode_record: None,
             show_game_mode_splash: false,
+            splash_already_shown: false,
             sd_toggle_usage_location: None,
             event_realm_queues: 0,
             mainline_lobby_queue_enabled: false,

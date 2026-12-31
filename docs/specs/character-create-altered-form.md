@@ -6,7 +6,7 @@
 
 ### Registration and values
 
-- [ ] Register both functions on Retail and Forever Glue screens. Keep both unregistered on PTR because native PTR registration is UNKNOWN.
+- [ ] Register both functions on Retail, PTR and Forever Glue screens. PTR uses the same Rust registration as Retail. INFERRED: the native PTR registration is the same.
 - [ ] `SetViewingAlteredForm` requires a non-nil argument. Missing or nil raises `Usage: C_CharacterCreation.SetViewingAlteredForm(isViewingAlteredForm)`.
 - [ ] Lua truthiness applies: only `false` selects false; other non-nil values select true.
 - [ ] The setter returns no values. It does nothing when the selected race has no host-supplied altered model, except that it stores false.
@@ -31,7 +31,6 @@
 - `src/c_api/c_character_creation.rs` — registration, argument behavior, host-model lookup and stored state.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment model IDs and stored choice.
 - `src/lua_api/env_runtime.rs` — selected-screen registration and CharacterCreate initialization.
-- `src/lua_api/workarounds/temporary/character_create_defaults.rs` — maps simulated race, sex, class and `ResetCharCustomize` setters to the native state transitions.
 
 ## Tests asserting this spec
 
@@ -39,7 +38,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] PTR registration is UNKNOWN; do not register or assert these methods on PTR.
+- [ ] Native PTR registration is UNKNOWN.
 - [ ] No camera, model, animation, or other 3D presentation effects are modeled.
 - [ ] Indirect Lua event behavior is UNKNOWN and is not asserted.
 

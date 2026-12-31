@@ -65,6 +65,9 @@ fn tool_is_red(env: &WowLuaEnv) -> bool {
 #[test]
 fn an_enchantment_names_its_tool_and_no_worn_item() {
     let env = tooltip_env(ROGUE, 90);
+    // The older clients declare the color in Lua, and this environment has no stock files.
+    env.exec("RED_FONT_COLOR = RED_FONT_COLOR or { r = 1, g = 0.1, b = 0.1 }")
+        .unwrap();
     env.exec("A_Admin.ClearBags()").unwrap();
     let rows = spell_rows(&env, ENCHANT_BRACER);
     assert!(

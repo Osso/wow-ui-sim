@@ -251,7 +251,6 @@ Nested runtime-addon loads finalize failures, nil observations, and missing requ
 - [runtime surface bootstrap](../../../src/lua_api/env_init/runtime_surface_bootstrap.lua) — `_G.__index` diagnostic gate, nil-returning `C_*` diagnostic lookup, and raw namespace restoration
 - [secure environment](../../../src/lua_api/globals/security/secure_env.rs) — separate secure environment and secure publication recording
 - [precompiled lifecycle helpers](../../../src/loader/precompiled.rs) — raw `_G.self` receiver snapshot/restore
-- [settings surface defaults](../../../src/lua_api/workarounds/temporary/settings_surface_defaults.rs) — post-load replacement SettingsPanel/Settings reconciliation
 - [panel fixture](../../../tests/common/panel_fixtures.rs) and [Blizzard addon harness](../../../tests/common/blizzard_addon_harness.rs) — Game-screen panel-root closure discovery, pre-load root assertion, and shared ordered loading
 - [panel publisher regressions](../../../tests/targeting_verbs.rs) — direct fixture evidence without clearing its initial Lua errors
 - [startup warning tests](../../../tests/startup_warnings.rs) and [nil-symbol tests](../../../tests/addon_nil_symbol_report.rs) — zero-failure startup health, typed runtime diagnostic draining, attribution/deduplication, and direct-global versus explicit-`_G` behavior

@@ -394,7 +394,7 @@ pub fn get_raid_target_index(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Search the eight user markers, including the starting index; zero means exhausted.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn get_next_available_raid_target_marker_index(state: &mut LuaState) -> LuaResult<u32> {
     let start = i32::from_stack(state, 1)?;
     if !(1..=8).contains(&start) {
@@ -418,7 +418,7 @@ fn get_next_available_raid_target_marker_index(state: &mut LuaState) -> LuaResul
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn occupied_raid_target_markers(state: &LuaState, allow_dead: bool) -> LuaResult<[bool; 9]> {
     let sim = borrow_state(state)?;
     let mut occupied = [false; 9];
@@ -548,6 +548,85 @@ fn select_spatial_target(
         facing: sim.player.facing.map(|facing| facing as f32),
     }
     .select(&mut sim.nearest_target_list)
+}
+
+/// `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend` (answer 647, A). The first
+/// choice stays until `TargetDirectionFinished`. INFERRED: no change without a unit there.
+#[cfg(feature = "retail-12-1-5")]
+fn select_direction(state: &mut LuaState, category: NearestCategory) -> LuaResult<u32> {
+    let direction = f64::from_stack(state, 1)? as f32;
+    let cone = Option::<f64>::from_stack(state, 2)?.map(|angle| angle as f32);
+    let candidate = {
+        let sim = &mut *borrow_state_mut(state)?;
+        if sim.holds_target_direction {
+            return Ok(0);
+        }
+        let query = sim_input::DirectionQuery {
+            category,
+            direction,
+            cone,
+            facing: sim.player.facing.map(|facing| facing as f32),
+        };
+        let candidate = sim
+            .nearest_target_world
+            .as_ref()
+            .and_then(|world| sim_input::nearest_in_direction(world, &query))
+            .cloned();
+        sim.holds_target_direction = candidate.is_some();
+        candidate
+    };
+    select_candidate(state, candidate)
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn register_direction(
+    state: &mut LuaState,
+    globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, globals, "TargetDirectionEnemy", |state| {
+        select_direction(state, NearestCategory::Enemy)
+    })?;
+    table_set_rust_fn_static(state, globals, "TargetDirectionFriend", |state| {
+        select_direction(state, NearestCategory::Friend)
+    })?;
+    table_set_rust_fn_static(state, globals, "TargetDirectionFinished", |state| {
+        borrow_state_mut(state)?.holds_target_direction = false;
+        Ok(0)
+    })
+}
+
+/// `TargetToggle()` (answer 647, A): a target is cleared first, then the soft target becomes the target. The
+/// simulator has no soft enemy and no soft friend, only the soft interaction unit.
+#[cfg(modern_retail_api)]
+fn target_toggle(state: &mut LuaState) -> LuaResult<u32> {
+    if borrow_state(state)?.current_target.is_some() {
+        clear_target(state)?;
+    }
+    let candidate = unit_record(&*borrow_state(state)?, "softinteract").map(Cow::into_owned);
+    select_candidate(state, candidate)?;
+    Ok(0)
+}
+
+/// `TargetTotem(slot)`; an empty or unknown slot changes nothing (answer 647, A).
+#[cfg(modern_retail_api)]
+fn target_totem(state: &mut LuaState) -> LuaResult<u32> {
+    let Some((slot, totem)) = super::real::totems::active_totem_argument(state)? else {
+        return Ok(0);
+    };
+    let unit = {
+        let sim = borrow_state(state)?;
+        TargetInfo {
+            unit_id: format!("totem{slot}"),
+            name: totem.name,
+            is_player: false,
+            guid: format!("Creature-0-0-0-0-{}-{slot:010X}", totem.spell_id),
+            creature_type: "Totem".to_string(),
+            health: 1,
+            health_max: 1,
+            ..player_target_info(&sim)
+        }
+    };
+    select_target(state, Some(unit))
 }
 
 fn select_nearest(
@@ -812,7 +891,7 @@ fn register_target_markers(
     state: &mut LuaState,
     g: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     table_set_rust_fn_static(
         state,
         g,
@@ -857,6 +936,12 @@ fn register_target_history(
 ) -> LuaResult<()> {
     table_set_rust_fn_static(state, globals, "TargetLastTarget", target_last_target)?;
     table_set_rust_fn_static(state, globals, "TargetNearest", target_nearest)?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(state, globals, "TargetToggle", target_toggle)?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(state, globals, "TargetTotem", target_totem)?;
+    #[cfg(feature = "retail-12-1-5")]
+    register_direction(state, globals)?;
     table_set_rust_fn_static(state, globals, "TargetNearestEnemy", target_nearest_enemy)?;
     table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;
     table_set_rust_fn_static(state, globals, "TargetLastEnemy", target_last_enemy)?;

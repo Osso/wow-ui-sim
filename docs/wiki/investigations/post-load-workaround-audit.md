@@ -29,9 +29,8 @@ masking. The remaining runtime hooks still isolate the temporary Lua surfaces in
 
 **VERIFIED (Retail 12.1.5 cache and selector):** the original Glue-selected
 CharacterCreate Lua/XML owns selected-state updates, overlay textures and alpha,
-and Back/Forward labels. Retail no longer installs those fallback wrappers in
-`character_create_defaults.rs`; other profiles retain them pending separate
-consumer evidence. The test and XML `parentArray` root-cause fix are recorded in
+and Back/Forward labels. No client installs a wrapper for them: the file
+`character_create_defaults.rs` is deleted ([spec](../../specs/character-create-retire-workarounds-95.md)). The test and XML `parentArray` root-cause fix are recorded in
 [Lua-owned fallback retirement](lua-owned-fallback-retirement.md#retail-character-create-fallback-retirement-queue-462).
 Authentication parenting, secure/public binding and Submit behavior are outside
 this retirement.

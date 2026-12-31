@@ -52,6 +52,7 @@ pub(super) fn register_c_addons_methods(state: &mut LuaState, t: LuaTableRef) ->
     )?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, t, "DoesAddOnHaveLoadError", c_addons_has_load_error)?;
+        table_set_rust_fn_static(state, t, "ResetDisabledAddOns", c_addons_reset_disabled)?;
         table_set_rust_fn_static(
             state,
             t,

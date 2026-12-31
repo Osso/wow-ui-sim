@@ -605,7 +605,7 @@ pub struct SimState {
     pub allied_races: HashMap<i64, AlliedRaceInfo>,
     pub active_player_interactions: HashSet<i32>,
     pub last_confirmed_interaction: Option<i32>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     pub shard_transfer: crate::c_api::c_player_interaction_manager::shard_transfer::ShardTransfer,
     pub generic_widget_display: crate::c_api::generic_widget_display::GenericWidgetDisplay,
     pub outdoor_pvp_world_state: crate::c_api::c_pvp::OutdoorPvpWorldState,
@@ -1026,6 +1026,9 @@ pub struct SimState {
     pub nearest_target_world: Option<sim_input::NearestTargetWorld>,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) nearest_target_list: Option<sim_input::NearestTargetList>,
+    /// `TargetDirection*` chose a target, and `TargetDirectionFinished` did not follow.
+    #[cfg(feature = "retail-12-1-5")]
+    pub(crate) holds_target_direction: bool,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,
     /// Modeled setting only; not linked to CVar state or audio playback.
@@ -1330,6 +1333,8 @@ pub struct SimState {
     /// R75 neutral host inputs; native mode/session writers remain unknown.
     #[cfg(feature = "client-ptr")]
     pub catalog_shop_interaction: crate::c_api::ptr_store_override::CatalogShopInteraction,
+    #[cfg(feature = "client-ptr")]
+    pub(crate) talebound: Box<crate::c_api::talebound::TaleboundState>,
     /// One bundle record store; preserves the existing simulator storefront seed.
     pub housing_bundles: crate::c_api::c_housing_bundles::HousingBundles,
     #[cfg(not(feature = "client-wrath"))]
@@ -1411,7 +1416,6 @@ pub struct SimState {
     pub lfg_next_application_id: u64,
     pub lfg_advanced_filter: LfgAdvancedFilter,
     pub lfg_language_filter: std::collections::HashMap<String, bool>,
-    #[cfg(feature = "retail-12-1-5")]
     pub lfd_lock_requests: crate::lua_api::globals::real::lfd_lock_requests::LfdLockRequestState,
     pub(crate) lfd_deserter_expiration: Option<f64>,
     pub lfg_roles: LfgRoleSelection,
@@ -1503,7 +1507,7 @@ pub struct SimState {
         Option<crate::lua_api::globals::real::quest_spell_target::WorldMapSpell>,
     /// Host inputs for Forever 70532; other profiles do not publish these probes.
     pub forever_startup: Box<crate::c_api::forever_startup::StartupInputs>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     pub(crate) tutorial_start_choices: Vec<bool>,
     /// Host-supplied promotion state for the declared `C_ExternalEventURL` namespace.
     pub external_event_url: crate::c_api::external_event_url::ExternalEventUrlState,

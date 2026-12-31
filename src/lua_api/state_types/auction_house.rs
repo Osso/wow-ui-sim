@@ -156,6 +156,8 @@ pub struct AuctionItemClassFilter {
 #[derive(Debug, Clone, Default)]
 pub struct BrowseQuery {
     pub favorites_only: bool,
+    /// `(itemID, itemLevel)` of `SearchForItemKeys`; `None` for the other searches.
+    pub item_keys: Option<Vec<(i32, i32)>>,
     pub search_string: String,
     pub sorts: Vec<AuctionSortSpec>,
     pub min_level: Option<i32>,

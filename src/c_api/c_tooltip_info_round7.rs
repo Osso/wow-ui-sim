@@ -135,9 +135,6 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     crate::c_api::c_tooltip_info_azerite_essence::register_essence(state, namespace)?;
     crate::c_api::c_tooltip_info_azerite_essence::register_slot(state, namespace)?;
     register_lfg_rewards(state, namespace)?;
-    if ACTIVE == ClientProfile::Ptr {
-        return Ok(());
-    }
     register_getters(
         state,
         namespace,

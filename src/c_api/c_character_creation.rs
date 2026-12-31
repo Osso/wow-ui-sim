@@ -122,6 +122,8 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     register_race_lookups(state, ns)?;
     register_model_alpha(state, ns)?;
     register_creation_selection(state, ns)?;
+    register_template_catalog(state, ns)?;
+    super::c_character_creation_customizations::install(state)?;
     #[cfg(feature = "retail-12-1-5")]
     register_retail_creation_restrictions(state, ns)?;
     Ok(())
@@ -129,7 +131,6 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
 
 #[cfg(feature = "retail-12-1-5")]
 fn register_retail_creation_restrictions(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    register_template_catalog(state, ns)?;
     #[cfg(feature = "retail-12-1-5")]
     table_set_rust_fn_static(
         state,
@@ -194,25 +195,7 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     table_set_rust_fn_static(state, ns, "GetSelectedSex", query_creation_sex)?;
     table_set_rust_fn_static(state, ns, "SetSelectedSex", set_creation_sex)?;
     table_set_rust_fn_static(state, ns, "ResetCharCustomize", reset_character_creation)?;
-    register_racial_traits_input(state)?;
     Ok(())
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn register_racial_traits_input(state: &mut LuaState) -> LuaResult<()> {
-    let globals = state.global;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "__wow_character_create_racial_traits",
-        race_catalog::publish_racial_traits,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "__wow_character_create_race_text",
-        race_catalog::publish_race_text,
-    )
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -333,11 +316,8 @@ fn register_class_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<(
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_creation_class(state: &mut LuaState) -> LuaResult<u32> {
-    let requested = stack_val(state, 1);
-    let catalog = LuaApiMut::get_global_val(state, "__wow_character_create_classes");
-    let accepted = find_creation_catalog_row(state, catalog, "classID", requested);
-    let row = accepted.unwrap_or_else(|| catalog_row(state, catalog, 1));
-    let id = creation_catalog_id(state, row, "classID")?;
+    let accepted = class_catalog::selectable_class(stack_val(state, 1));
+    let id = accepted.unwrap_or(i64::from(WARRIOR_CLASS_ID));
     let has_altered_model = selected_race_has_altered_model_value(state)?;
     let mut sim = borrow_state_mut(state)?;
     sim.character_create_selected_class_id = id;
@@ -350,50 +330,6 @@ fn set_creation_class(state: &mut LuaState) -> LuaResult<u32> {
         preview_intro::rebuild_preview(state)?;
     }
     Ok(0)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn catalog_row(state: &LuaState, catalog: Val, index: i64) -> Val {
-    let Val::Table(table) = catalog else {
-        return Val::Nil;
-    };
-    state
-        .gc
-        .tables
-        .get(table)
-        .map_or(Val::Nil, |t| t.get_int(index))
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn find_creation_catalog_row(
-    state: &mut LuaState,
-    catalog: Val,
-    key: &str,
-    id: Val,
-) -> Option<Val> {
-    if !matches!(id, Val::Num(_)) {
-        return None;
-    }
-    for index in 1.. {
-        let row = catalog_row(state, catalog, index);
-        if row == Val::Nil {
-            break;
-        }
-        if crate::lua_api::methods::table_get(state, row, key) == id {
-            return Some(row);
-        }
-    }
-    None
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn creation_catalog_id(state: &mut LuaState, row: Val, key: &str) -> LuaResult<i64> {
-    match crate::lua_api::methods::table_get(state, row, key) {
-        Val::Num(id) => Ok(id as i64),
-        _ => Err(rilua::runtime_error(format!(
-            "missing character creation catalog {key}"
-        ))),
-    }
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -477,20 +413,20 @@ fn get_model_alpha(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_template_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetNumCharacterTemplates", template_count)?;
     table_set_rust_fn_static(state, ns, "GetCharacterTemplateInfo", template_info)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn template_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.character_create_templates.len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn template_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let index = u32::from_stack(state, 1)?;
@@ -667,7 +603,6 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, screen: ScreenKind) {
 }
 
 fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
-    update_altered_form_model_helper(state, is_glue)?;
     let namespace = match LuaApiMut::get_global_val(state, "C_CharacterCreation") {
         Val::Table(namespace) => namespace,
         _ if is_glue => ensure_namespace(state, "C_CharacterCreation")?,
@@ -702,10 +637,11 @@ fn update_creation_policy_registration(
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    let queries: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 5] = [
+    let queries: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 6] = [
         ("UseBeginnerMode", use_beginner_mode),
         ("IsUsingCharacterTemplate", is_using_character_template),
         ("IsForcingCharacterTemplate", is_forcing_character_template),
+        ("ClearCharacterTemplate", clear_character_template),
         ("IsNewPlayerRestricted", is_new_player_restricted),
         ("IsTrialAccountRestricted", is_trial_account_restricted),
     ];
@@ -737,6 +673,11 @@ fn is_using_character_template(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn clear_character_template(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.character_create_using_template = false;
+    Ok(0)
+}
+
 fn is_forcing_character_template(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.character_create_forcing_template;
     state.push(Val::Bool(enabled));
@@ -747,26 +688,6 @@ fn use_beginner_mode(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.character_create_beginner_mode;
     state.push(Val::Bool(enabled));
     Ok(1)
-}
-
-fn update_altered_form_model_helper(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
-    let global = state.global;
-    if is_glue && ACTIVE.shares_retail_12_api() {
-        table_set_rust_fn_static(
-            state,
-            global,
-            "__wow_character_create_has_altered_model",
-            selected_race_has_altered_model,
-        )
-    } else {
-        table_set_static(
-            state,
-            Val::Table(global),
-            "__wow_character_create_has_altered_model",
-            Val::Nil,
-        );
-        Ok(())
-    }
 }
 
 fn update_starting_zone_choices_registration(
@@ -1137,12 +1058,6 @@ fn is_viewing_altered_form(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn selected_race_has_altered_model(state: &mut LuaState) -> LuaResult<u32> {
-    let has_altered_model = selected_race_has_altered_model_value(state)?;
-    state.push(Val::Bool(has_altered_model));
-    Ok(1)
-}
-
 fn selected_race_has_altered_model_value(state: &mut LuaState) -> LuaResult<bool> {
     let Some(race_id) = read_creation_race_id(state)? else {
         return Ok(false);
@@ -1217,7 +1132,7 @@ fn read_selected_character_create_id(state: &mut LuaState, name: &str) -> Option
     }
 }
 
-pub(crate) fn set_in_character_create(state: &mut LuaState) -> LuaResult<u32> {
+fn set_in_character_create(state: &mut LuaState) -> LuaResult<u32> {
     let value = unwrap_secret(state, stack_val(state, 1))?;
     if matches!(value, Val::Nil) {
         return Err(rilua::runtime_error(SET_IN_CHARACTER_CREATE_USAGE));

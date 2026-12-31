@@ -1,0 +1,256 @@
+//! Retail, PTR and Forever functions of `docs/specs/documented-client-functions.md` that no stock
+//! file calls.
+#![cfg(modern_retail_api)]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Each row is one group of calls with the state that they read or change.
+const GROUPS: &[(&str, &str)] = &[
+    (
+        "artifact respec",
+        r##"
+        assert(select("#", C_ArtifactUI.GetRespecArtifactInfo()) == 0)
+        assert(select("#", C_ArtifactUI.GetRespecArtifactArtInfo()) == 0)
+        C_ArtifactUI.SetForgeCamera()
+        C_ArtifactUI.ClearForgeCamera()
+        "##,
+    ),
+    (
+        "console scripts",
+        r##"
+        A_Admin.SetConsoleCollectionCatalog([[{"scripts": {"7":
+            {"name": "Reload", "script": "ReloadUI()", "isLuaScript": true}}}]])
+        local data = C_ConsoleScriptCollection.GetScriptData(7)
+        assert(data.ID == 7 and data.name == "Reload" and data.script == "ReloadUI()")
+        assert(data.isLuaScript and data.params == "")
+        assert(C_ConsoleScriptCollection.GetScriptData(8) == nil)
+        "##,
+    ),
+    (
+        "encounter journal",
+        r##"
+        assert(C_EncounterJournal.GetEncounterJournalLink(1, 89, "Boss", 2)
+            == "|cff66bbff|Hjournal:1:89:2|h[Boss]|h|r")
+        assert(C_EncounterJournal.GetEncounterJournalLink(3, 89, "Tier", 65538)
+            == "|cff66bbff|Hjournal:3:89:2|h[Tier]|h|r")
+        assert(not pcall(C_EncounterJournal.GetEncounterJournalLink, 4, 89, "Boss", 2))
+        local heard = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("EJ_DIFFICULTY_UPDATE")
+        listener:SetScript("OnEvent", function(_, _, difficulty) table.insert(heard, difficulty) end)
+        C_EncounterJournal.SetPreviewMythicPlusLevel(10)
+        C_EncounterJournal.SetPreviewPvpTier(2)
+        assert(#heard == 2 and heard[1] == EJ_GetDifficulty())
+        "##,
+    ),
+    (
+        "item upgrade",
+        r##"
+        assert(C_Item.GetItemUpgradeInfo("no such item") == nil)
+        assert(not pcall(C_Item.GetItemUpgradeInfo, {}))
+        local plain = C_Item.GetItemUpgradeInfo(19019)
+        assert(plain.currentLevel == 0 and plain.maxLevel == 0 and plain.trackString == nil)
+        A_Admin.SetItemUpgradePreview(19019, [==[{"currentItemLevel": 200,
+            "isPvpItemLevel": false,
+            "info": {"iconID": 135349, "name": "Supplied", "itemUpgradeable": true,
+            "displayQuality": 4, "highWatermarkSlot": 0, "currUpgrade": 1, "maxUpgrade": 2,
+            "minItemLevel": 200, "maxItemLevel": 204, "customUpgradeString": "Champion",
+            "upgradeCostTypesForSeason": [], "upgradeLevelInfos": []}}]==])
+        local info = C_Item.GetItemUpgradeInfo(19019)
+        assert(info.currentLevel == 1 and info.maxLevel == 2 and info.maxItemLevel == 204)
+        assert(info.trackString == "Champion" and info.trackStringID == nil)
+        "##,
+    ),
+    (
+        "atlas ID",
+        r##"
+        assert(C_Texture.GetAtlasID("MainPet-PetFamilyFrame") == 88)
+        assert(C_Texture.GetAtlasID("no-such-atlas") == 0)
+        "##,
+    ),
+    (
+        "gamepad",
+        r##"
+        local guid = string.rep("0a", 16)
+        assert(C_GamePad.AddSDLMapping(0, guid .. ",Pad,a:b0"))
+        assert(not C_GamePad.AddSDLMapping(0, "Pad,a:b0"))
+        assert(C_GamePad.AddSDLMapping(1, guid .. ",Pad,a:b0") == false)
+        assert(not pcall(C_GamePad.AddSDLMapping, 2, guid .. ",Pad,a:b0"))
+        assert(not pcall(C_GamePad.AddSDLMapping, nil, guid .. ",Pad,a:b0"))
+        assert(C_GamePad.StickIndexToConfigName)
+        "##,
+    ),
+    (
+        "totem target",
+        r##"
+        ClearTarget()
+        TargetTotem(1)
+        assert(not UnitExists("target"))
+        A_Admin.SetTotem(1, { name = "Searing Totem", startTime = GetTime(), duration = 60,
+            icon = 135825, modRate = 1, spellID = 3599, cannotDismiss = false })
+        TargetTotem(1)
+        assert(UnitName("target") == "Searing Totem")
+        TargetTotem(9)
+        assert(UnitName("target") == "Searing Totem")
+        TargetToggle()
+        assert(not UnitExists("target"))
+        "##,
+    ),
+    (
+        "club finder settings",
+        r##"
+        SetCVar("clubFinderPlayerSettings", 4096)
+        C_ClubFinder.CheckAllPlayerApplicantSettings()
+        assert(GetCVar("clubFinderPlayerSettings") == "8190")
+        assert(GetCVar("clubFinderPlayerLanguageSettings") == "-1")
+        "##,
+    ),
+    (
+        "single calls",
+        r##"
+        assert(CaseAccentInsensitiveParse("Élan ÑANDÚ ЁЖ") == "élan ñandú ёж")
+        local key = GetCVar("ConsoleKey")
+        SetConsoleKey("z")
+        assert(GetCVar("ConsoleKey") == key)
+        assert(GetCurrentEventID() == nil)
+        assert(select("#", GetEventTime(1)) == 0)
+        assert(C_CurveUtil.EvaluateGameCurve(0, 5) == 0)
+        assert(GetMaximumExpansionLevel() >= GetExpansionLevel())
+        "##,
+    ),
+    (
+        "services that the simulator does not have",
+        r##"
+        assert(C_CatalogShop.BulkPurchaseProducts({ 1 }) == false)
+        assert(next(C_CatalogShop.GetAvailableTransmogRaceInfos()) == nil)
+        for name, call in pairs({
+            OpeningCinematic = OpeningCinematic, OutageDetected = OutageDetected, Stuck = Stuck,
+            ReportStuckInCombat = C_ReportSystem.ReportStuckInCombat,
+            ClearAllFinderCache = C_ClubFinder.ClearAllFinderCache,
+            ClearClubApplicantsCache = C_ClubFinder.ClearClubApplicantsCache,
+            ClearClubFinderPostingsCache = C_ClubFinder.ClearClubFinderPostingsCache,
+            GetGuildLeaders = C_ChallengeMode.GetGuildLeaders,
+            TalentTestUnlearnSpells = C_Traits.TalentTestUnlearnSpells,
+        }) do
+            assert(select("#", call()) == 0, name)
+        end
+        ReportBug("text")
+        ReportSuggestion("text")
+        C_Club.SetCommunityID("1")
+        C_Item.EndRefund(0)
+        assert(select("#", C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID(1)) == 0)
+        assert(select("#", C_PvP.GetGlobalPvpScalingInfoForSpecID(62)) == 0)
+        "##,
+    ),
+];
+
+#[test]
+fn each_group_answers_from_its_state() {
+    let env = WowLuaEnv::new().unwrap();
+    let failures: Vec<String> = GROUPS
+        .iter()
+        .filter_map(|(name, body)| {
+            let error = env.exec(body).err()?;
+            Some(format!("{name}: {error}"))
+        })
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn closing_a_trait_system_ends_its_interaction() {
+    const TRAIT_SYSTEM: i32 = 61;
+    let env = WowLuaEnv::new().unwrap();
+    env.state()
+        .borrow_mut()
+        .active_player_interactions
+        .insert(TRAIT_SYSTEM);
+    env.exec("C_Traits.CloseTraitSystemInteraction()").unwrap();
+    assert!(env.state().borrow().active_player_interactions.is_empty());
+}
+
+/// The answer to the request comes with the next update.
+#[test]
+fn a_voice_logout_ends_the_session_later() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        assert(C_VoiceChat.Logout() == Enum.VoiceChatStatusCode.ClientNotLoggedIn)
+        assert(select("#", C_VoiceChat.GetProcesses()) == 0)
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("VOICE_CHAT_LOGOUT")
+        listener:SetScript("OnEvent", function(_, _, status) HEARD = status end)
+        A_Admin.SetVoiceChatLoggedIn(true)
+        assert(C_VoiceChat.Logout() == Enum.VoiceChatStatusCode.OperationPending)
+        assert(HEARD == nil)
+        "##,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r##"
+        assert(HEARD == Enum.VoiceChatStatusCode.Success)
+        assert(not C_VoiceChat.IsLoggedIn())
+        "##,
+    )
+    .unwrap();
+}
+
+/// The amounts are those of the client tables. Only PTR has the third value.
+#[test]
+fn a_spell_gives_the_changes_of_its_auras() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local health, powers, stats = C_Spell.GetAuraStatChanges(23050)
+        assert(health == 500 and next(powers) == nil and stats == nil)
+        health, powers, stats = C_Spell.GetAuraStatChanges(1)
+        assert(health == 0 and next(powers) == nil and stats == nil)
+        "##,
+    )
+    .unwrap();
+    let count: i32 = env
+        .eval("return select('#', C_Spell.GetAuraStatChanges(1132))")
+        .unwrap();
+    assert_eq!(count, if cfg!(feature = "client-ptr") { 3 } else { 2 });
+}
+
+/// Two choices of the WoW Hack event: "+10 Maximum Energy", and "+3% Critical Strike Chance, +3% Dodge".
+#[cfg(feature = "client-ptr")]
+#[test]
+fn a_wow_hack_choice_changes_energy_or_crit_and_dodge() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local _, powers = C_Spell.GetAuraStatChanges(1246353)
+        assert(#powers == 1 and powers[1].powerType == Enum.PowerType.Energy and powers[1].amount == 10)
+        local _, _, stats = C_Spell.GetAuraStatChanges(1296680)
+        assert(stats.critPercentChange == 3 and stats.meleeHitChanceTakenChange == 3)
+        _, _, stats = C_Spell.GetAuraStatChanges(1132)
+        assert(stats.critPercentChange == 10 and stats.maxStatChange == 0)
+        "##,
+    )
+    .unwrap();
+}
+
+#[test]
+fn an_item_fits_only_the_category_of_its_appearances() {
+    let env = WowLuaEnv::new().unwrap();
+    let fits: String = env
+        .eval(
+            r##"
+            local source
+            for category = 1, 11 do
+                for _, look in ipairs(C_TransmogCollection.GetCategoryAppearances(category) or {}) do
+                    source = source or C_TransmogCollection.GetAllAppearanceSources(look.visualID)[1]
+                end
+            end
+            local own = C_TransmogCollection.GetCategoryForItem(source)
+            local item = C_TransmogCollection.GetSourceItemID(source)
+            local valid = C_TransmogCollection.IsCategoryValidForItem
+            return tostring(valid(own, item)) .. "," .. tostring(valid(own + 1, item))
+            "##,
+        )
+        .unwrap();
+    assert_eq!(fits, "true,false");
+}

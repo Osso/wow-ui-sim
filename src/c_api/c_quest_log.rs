@@ -1,12 +1,12 @@
 //! Quest queries projected from explicitly supplied simulator state.
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 use super::helpers::set_table_array;
 use super::helpers::{ensure_namespace, validate_supplied_relation_id};
 use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 use crate::lua_api::methods::create_table_with_capacity;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, val_to_string,
@@ -27,11 +27,7 @@ pub(crate) mod campaign_headers;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
 pub mod portrait;
-#[cfg(any(
-    feature = "client-wowforever",
-    feature = "client-wrath",
-    classic_client_api
-))]
+#[cfg(not(feature = "client-retail"))]
 pub(crate) mod quest_timer;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod share;
@@ -118,8 +114,10 @@ pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
         register_calling_availability(state)?;
         offer_classification::register(state, namespace)?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     table_set_rust_fn_static(state, namespace, "GetQuestTimers", get_quest_timers)?;
+    #[cfg(ptr_forever_api)]
+    table_set_rust_fn_static(state, namespace, "IsEliteQuest", is_elite_quest)?;
     if ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "IsQuestTask", is_quest_task)?;
         table_set_rust_fn_static(state, namespace, "IsQuestBounty", is_quest_bounty)?;
@@ -128,7 +126,7 @@ pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
 }
 
 // VERIFIED (R88h212; Forever 70707): retain exact zero only for positive stored timers.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn quest_timer_remaining(
     timer: &quest_timer::QuestTimer,
     now: std::time::Duration,
@@ -138,7 +136,7 @@ fn quest_timer_remaining(
     (timer.initial_seconds > 0.0 && remaining >= 0.0).then_some((timer.quest_id, remaining))
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn get_quest_timers(state: &mut LuaState) -> LuaResult<u32> {
     let timers = {
         let sim = borrow_state(state)?;
@@ -559,9 +557,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetQuestAdditionalHighlights",
         additional_highlights,
     )?;
-    #[cfg(feature = "client-wowforever")]
-    register_forever_queries(state)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     share::register_legacy_command(state)?;
     if super::c_quest_log_watches::ENABLED {
         super::c_quest_log_watches::register(state)?;
@@ -655,13 +651,6 @@ fn can_abandon_id(sim: &crate::lua_api::SimState, id: i32) -> LuaResult<bool> {
         false
     };
     Ok(ready && classification & 256 == 0 && !conditional_blocked)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn register_forever_queries(state: &mut LuaState) -> LuaResult<()> {
-    let namespace = ensure_namespace(state, "C_QuestLog")?;
-    table_set_rust_fn_static(state, namespace, "IsEliteQuest", is_elite_quest)?;
-    share::register_legacy_command(state)
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -798,7 +787,7 @@ fn get_quest_difficulty_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn is_elite_quest(state: &mut LuaState) -> LuaResult<u32> {
     // Forever's QuestConstantsDocumentation declares this tag as QUEST_INFO_ELITE_ID.
     const ELITE_TAG_ID: i32 = 1;

@@ -35,10 +35,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "RaidGroupSetRole",
     "ReportCheating",
     "RequestInspectData",
-    #[cfg(not(feature = "retail-12-1-5"))]
-    "RequestLFDPartyLockInfo",
-    #[cfg(not(feature = "retail-12-1-5"))]
-    "RequestLFDPlayerLockInfo",
     // RequestPartyLootMethod is SimState-backed in globals::real::loot_method, not a stub.
     // QuestMapFrame::UpdatePOIs still calls this legacy helper after
     // QuestMapUpdateAllQuests; the sim's quest blob rendering is state-backed

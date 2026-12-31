@@ -33,7 +33,8 @@ pub(crate) fn has_solo_roles() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
     matches!(
         ACTIVE,
-        ClientProfile::WowForever
+        ClientProfile::Ptr
+            | ClientProfile::WowForever
             | ClientProfile::Mists
             | ClientProfile::Era
             | ClientProfile::Anniversary

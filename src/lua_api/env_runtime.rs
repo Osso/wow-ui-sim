@@ -359,25 +359,37 @@ impl WowLuaEnv {
     pub fn process_timers(&self) -> Result<usize> {
         let replies = self.take_timer_reply_snapshot();
         let bank_purchase = std::mem::take(&mut self.state.borrow_mut().bank_slot_purchase_pending);
-        #[cfg(feature = "retail-12-1-5")]
         let lfd_reply =
             std::mem::take(&mut self.state.borrow_mut().lfd_lock_requests.reply_pending);
         let timer_fired = self.run_due_timer_callbacks()?;
         let fired = self.dispatch_timer_replies(timer_fired, replies)?;
         #[cfg(modern_retail_api)]
-        crate::c_api::c_housing::service_requests::deliver_replies(
-            self.lua.borrow_mut().state_mut(),
-        )?;
+        self.deliver_service_replies()?;
         if bank_purchase {
             let mut lua = self.lua.borrow_mut();
             crate::lua_api::globals::real::classic_bank::complete_purchase(lua.state_mut())?;
         }
-        #[cfg(feature = "retail-12-1-5")]
         if lfd_reply {
-            self.fire_event("LFG_LOCK_INFO_RECEIVED")?;
+            self.publish_lfd_locks()?;
             return Ok(fired + 1);
         }
         Ok(fired)
+    }
+
+    #[cfg(modern_retail_api)]
+    fn deliver_service_replies(&self) -> Result<()> {
+        let mut lua = self.lua.borrow_mut();
+        crate::c_api::c_housing::service_requests::deliver_replies(lua.state_mut())?;
+        crate::c_api::c_voice_chat_login::deliver_logout(lua.state_mut())?;
+        #[cfg(feature = "client-ptr")]
+        crate::c_api::ptr_functions::deliver_replies(lua.state_mut())?;
+        Ok(())
+    }
+
+    /// The two events of a lock reply, in their order (clean room answer 645).
+    pub(crate) fn publish_lfd_locks(&self) -> Result<()> {
+        self.fire_event("LFG_LOCK_INFO_RECEIVED")?;
+        self.fire_event("LFG_UPDATE_RANDOM_INFO")
     }
 
     fn run_due_timer_callbacks(&self) -> Result<usize> {

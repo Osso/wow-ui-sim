@@ -46,6 +46,8 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
 /// TextureUtilsDocumentation.lua, all clients with API documentation.
 fn register_atlas_elements(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetAtlasElementID", get_atlas_element_id)?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(state, namespace, "GetAtlasID", get_atlas_id)?;
     table_set_rust_fn_static(state, namespace, "GetAtlasElements", get_atlas_elements)
 }
 
@@ -54,6 +56,16 @@ fn get_atlas_element_id(state: &mut LuaState) -> LuaResult<u32> {
     let atlas = String::from_stack(state, 1)?;
     let id = crate::atlas::find_atlas_element(&atlas).map_or(0, |(id, _)| id);
     state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
+/// The `UiTextureAtlas` row that holds the element. INFERRED: 0 for an unknown name.
+#[cfg(modern_retail_api)]
+fn get_atlas_id(state: &mut LuaState) -> LuaResult<u32> {
+    let atlas = String::from_stack(state, 1)?;
+    let id = crate::atlas::find_atlas_element(&atlas)
+        .and_then(|(element, _)| crate::atlas::atlas_id_of_element(element));
+    state.push(Val::Num(f64::from(id.unwrap_or(0))));
     Ok(1)
 }
 
