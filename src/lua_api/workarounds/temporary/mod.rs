@@ -59,7 +59,6 @@ pub(crate) mod dispatcher_surface;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod fog_of_war_pin;
 pub(crate) mod garrison_mission_lists;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod glue_character_select_defaults;
 pub(crate) mod housing_catalog_state;
 #[cfg(not(modern_retail_api))]

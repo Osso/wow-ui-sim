@@ -890,7 +890,6 @@ macro_rules! build_empty_sim_state {
             spell_range_checks: Default::default(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             weekly_reward_progress: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             auto_complete_realms: Vec::new(),
             weekly_rewards: Default::default(),
             vault_season: Default::default(),
