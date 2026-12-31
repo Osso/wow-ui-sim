@@ -198,7 +198,7 @@ pub(super) fn notify_quest_log_changed(state: &mut LuaState) -> LuaResult<()> {
 }
 
 /// INFERRED: the current offer uses the supplied flags of its quest record.
-fn offer_has_flag(sim: &SimState, flag: u32) -> bool {
+fn offer_has_flag(sim: &crate::lua_api::SimState, flag: u32) -> bool {
     let flags = sim.pending_quest_offer.as_ref().and_then(|offer| {
         sim.quest_log_entries
             .abandon_record_flags
@@ -228,7 +228,7 @@ pub(crate) fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
 fn auto_accept_offer(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: the auto-accept bit of the quest flags in the open Wrath server projects.
     const QUEST_FLAG_AUTO_ACCEPT: u32 = 0x80000;
-    let value = offer_has_flag(&*borrow_state(state)?, QUEST_FLAG_AUTO_ACCEPT);
+    let value = offer_has_flag(&borrow_state(state)?, QUEST_FLAG_AUTO_ACCEPT);
     state.push(Val::Bool(value));
     Ok(1)
 }
