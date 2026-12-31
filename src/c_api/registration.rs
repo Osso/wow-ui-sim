@@ -191,7 +191,7 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     register_retirement_successors(state)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     register_addon_chat_senders(state)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     super::c_talking_head::register(state)?;
     #[cfg(feature = "rest-policy-flags")]
     {
@@ -239,7 +239,7 @@ fn register_interaction_crafting(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     super::c_obliterum::register(state)?;
     super::c_trade_skill_cooldown::register(state)?;
     super::c_trade_skill_crafting_ui::register(state)?;

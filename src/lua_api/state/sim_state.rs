@@ -47,8 +47,8 @@ pub struct SimState {
     /// Missing key = no row; None = no summary ref. No native data is fabricated.
     #[cfg(feature = "cinematic-summary")]
     pub cinematic_summaries: HashMap<u32, Option<String>>,
-    /// INFERRED host input for Retail talking-head consumers; native fields remain UNKNOWN.
-    #[cfg(feature = "retail-12-1-5")]
+    /// INFERRED host input for the talking-head consumers of Retail and Forever; native fields remain UNKNOWN.
+    #[cfg(modern_retail_api)]
     pub talking_head: crate::c_api::c_talking_head::TalkingHeadState,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) scripted_animation_effects:

@@ -1,10 +1,10 @@
-# Retail TalkingHead state
+# TalkingHead state
 
-Retail exposes `C_TalkingHead` state to the Blizzard talking-head and splash-screen consumers. The simulator uses explicit empty-default host input because native return values remain unknown (R88bf pending). See [Lua API](../lua-api.md).
+Retail, PTR and Forever expose `C_TalkingHead` state to the Blizzard talking-head and splash-screen consumers. The simulator uses explicit empty-default host input because native return values remain unknown (R88bf pending). See [Lua API](../lua-api.md).
 
 ## What it must do
 
-- [ ] Publish `GetConversationsDeferred`, `GetCurrentLineAnimationInfo`, `GetCurrentLineInfo`, `IgnoreCurrentTalkingHead`, `IsCurrentTalkingHeadIgnored`, and `SetConversationsDeferred` on Retail only.
+- [ ] Publish `GetConversationsDeferred`, `GetCurrentLineAnimationInfo`, `GetCurrentLineInfo`, `IgnoreCurrentTalkingHead`, `IsCurrentTalkingHeadIgnored`, and `SetConversationsDeferred` on Retail, PTR and Forever.
 - [ ] With no host line, both current-line queries return no values. With a line, return ten line fields and four animation fields in the order used by `Blizzard_FrameXML/TalkingHeadUI.lua:143,275`.
 - [ ] Read and write the conversation-deferred and ignored flags from empty-default host state.
 - [ ] Original `Blizzard_FrameXML` and `Blizzard_SplashFrame` consumers run against the modeled state without errors.
@@ -16,8 +16,8 @@ Retail exposes `C_TalkingHead` state to the Blizzard talking-head and splash-scr
 
 ## Implementation inventory
 
-- `src/c_api/c_talking_head.rs` — Retail registration, host state and Lua return projection.
-- `src/c_api/registration.rs` — Retail registration wiring.
+- `src/c_api/c_talking_head.rs` — registration, host state and Lua return projection.
+- `src/c_api/registration.rs` — registration wiring.
 - `src/lua_api/state/sim_state.rs` — environment-local talking-head input.
 
 ## Tests asserting this spec

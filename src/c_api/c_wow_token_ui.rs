@@ -10,8 +10,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // VERIFIED: the captures of Retail, PTR, Mists and Era have it.
-    if ACTIVE.uses_retail_model() || cfg!(classic_client_api) {
+    // VERIFIED: the captures of every client except Wrath have it.
+    if ACTIVE != ClientProfile::Wrath {
         register_token_sell(state)?;
     }
     if !supports_token_ui() {

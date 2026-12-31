@@ -37,9 +37,6 @@ C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_ChallengeMode.GetGuildLeaders # not-yet
-C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
-C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
-C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
 C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet: wowless 71427 only
 C_CharacterServices.AssignFCMDistribution # not-yet: wowless 71427 only
@@ -52,11 +49,6 @@ C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowl
 C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet: wowless 71427 only
 C_CharacterServices.IsRealmlessRealmSelectionEnabled # not-yet: wowless 71427 only
-C_ClassTalents.DeleteConfig # not-yet
-C_ClassTalents.ImportLoadout # not-yet
-C_ClassTalents.RenameConfig # not-yet
-C_ClassTalents.SetUsesSharedActionBars # not-yet
-C_ClassTalents.ViewLoadout # not-yet
 C_Club.GetAvatarIdList # not-yet
 C_Club.SetCommunityID # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
@@ -142,17 +134,8 @@ C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionMa
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
 C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_PerksProgram.GetDraggedPerksVendorItem # not-yet
-C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
-C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
-C_PerksProgram.IsFrozenPerksVendorItem # not-yet
-C_PerksProgram.PickupPerksVendorItem # not-yet
-C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
-C_PetBattles.CancelPVPDuel # not-yet: wowless 71427 only
-C_PetBattles.DeclineQueuedPVPMatch # not-yet: wowless 71427 only
 C_PetBattles.GetAbilityEffectInfo # not-yet: wowless 71427 only
 C_PetBattles.GetAbilityStateModification # not-yet: wowless 71427 only
-C_PetBattles.StopPVPMatchmaking # not-yet: wowless 71427 only
 C_PetJournal.GetOwnedBattlePetString # not-yet: wowless 71427 only
 C_PetJournal.GetPetInfoByItemID # not-yet: wowless 71427 only
 C_PetJournal.GetPetTeamAverageLevel # not-yet: wowless 71427 only
@@ -162,13 +145,6 @@ C_PetJournal.PetCanBeReleased # not-yet: wowless 71427 only
 C_PetJournal.PetIsCapturable # not-yet: wowless 71427 only
 C_PetJournal.PetIsUsable # not-yet: wowless 71427 only
 C_PetJournal.SetPetLoadOutInfo # not-yet: wowless 71427 only
-C_PhotoSharing.BeginAuthorizationFlow # not-yet
-C_PhotoSharing.CompleteAuthorizationFlow # not-yet
-C_PhotoSharing.GetCropRatio # not-yet
-C_PhotoSharing.GetPhotoSharingAuthURL # not-yet
-C_PhotoSharing.SetScreenshotPreviewTexture # not-yet
-C_PhotoSharing.TakePhoto # not-yet
-C_PhotoSharing.UploadPhotoToService # not-yet
 C_PingSecure.ClearPendingPingInfo # documented by Blizzard, not in the client (answer 434)
 C_PingSecure.GetTargetWorldPing # documented by Blizzard, not in the client (answer 434)
 C_PingSecure.GetTargetWorldPingAndSend # documented by Blizzard, not in the client (answer 434)
@@ -184,20 +160,10 @@ C_Soulbinds.GetTree # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
-C_TalkingHead.GetConversationsDeferred # not-yet: wowless 71427 only
-C_TalkingHead.GetCurrentLineAnimationInfo # not-yet: wowless 71427 only
-C_TalkingHead.GetCurrentLineInfo # not-yet: wowless 71427 only
-C_TalkingHead.IgnoreCurrentTalkingHead # not-yet: wowless 71427 only
-C_TalkingHead.IsCurrentTalkingHeadIgnored # not-yet: wowless 71427 only
-C_TalkingHead.SetConversationsDeferred # not-yet: wowless 71427 only
 C_Texture.GetAtlasID # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet: wowless 71427 only
-C_TradeSkillUI.ClearPendingObliterateItem # not-yet: wowless 71427 only
-C_TradeSkillUI.CloseObliterumForge # not-yet: wowless 71427 only
 C_TradeSkillUI.DropPendingObliterateItemFromCursor # not-yet: wowless 71427 only
 C_TradeSkillUI.GetObliterateSpellID # not-yet: wowless 71427 only
-C_TradeSkillUI.GetPendingObliterateItemID # not-yet: wowless 71427 only
-C_TradeSkillUI.GetPendingObliterateItemLink # not-yet: wowless 71427 only
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet: wowless 71427 only
 C_TradeSkillUI.GetSubCategories # not-yet: wowless 71427 only
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
@@ -213,20 +179,11 @@ C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_Trophy.MonumentChangeAppearanceToTrophyID # not-yet: wowless 71427 only
 C_Trophy.MonumentCloseMonumentUI # not-yet: wowless 71427 only
-C_Trophy.MonumentGetCount # not-yet: wowless 71427 only
-C_Trophy.MonumentGetSelectedTrophyID # not-yet: wowless 71427 only
-C_Trophy.MonumentGetTrophyInfoByIndex # not-yet: wowless 71427 only
-C_Trophy.MonumentLoadList # not-yet: wowless 71427 only
-C_Trophy.MonumentLoadSelectedTrophyID # not-yet: wowless 71427 only
-C_Trophy.MonumentRevertAppearanceToSaved # not-yet: wowless 71427 only
-C_Trophy.MonumentSaveSelection # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_VoiceChat.GetProcesses # not-yet
 C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-C_WowTokenUI.StartTokenSell # not-yet
 CanGamePadControlCursor # not-yet: wowless 71427 only
 CanInitiateWarGame # not-yet: wowless 71427 only
 CanItemBeSocketedToArtifact # not-yet: wowless 71427 only

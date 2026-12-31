@@ -96,17 +96,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let table_ref = ensure_c_photo_sharing_table(state);
     table_set_rust_fn_static(state, table_ref, "IsAuthorized", is_authorized)?;
     table_set_rust_fn_static(state, table_ref, "IsEnabled", is_enabled)?;
-    // Forever PhotoSharingUIDocumentation.lua declares the account-link pair
-    // byte-identically; the external-service shims stay Retail-only.
-    if cfg!(any(
-        feature = "retail-12-0-5",
-        feature = "client-wowforever"
-    )) {
+    #[cfg(modern_retail_api)]
+    {
         table_set_rust_fn_static(state, table_ref, "GetStatus", get_status)?;
         table_set_rust_fn_static(state, table_ref, "ClearAuthorization", clear_authorization)?;
+        super::permanent_shims::c_photo_sharing_service::register(state, table_ref)?;
     }
-    #[cfg(feature = "retail-12-0-5")]
-    super::permanent_shims::c_photo_sharing_service::register(state, table_ref)?;
     Ok(())
 }
 

@@ -443,6 +443,9 @@ mod forever_lfg_vanilla_style_apis;
 #[path = "../forever_merchant_buyback_cursor.rs"]
 mod forever_merchant_buyback_cursor;
 
+#[path = "../forever_panel_state.rs"]
+mod forever_panel_state;
+
 #[path = "../forever_profession_quality_consumer.rs"]
 mod forever_profession_quality_consumer;
 

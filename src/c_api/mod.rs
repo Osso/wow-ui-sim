@@ -393,7 +393,7 @@ pub(crate) mod c_nameplate_manager;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_navigation;
 pub mod c_neighborhood_initiative;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod c_obliterum;
 pub mod c_paper_doll_info;
 pub mod c_party_info;
@@ -448,7 +448,7 @@ pub mod c_super_track;
 pub(crate) mod c_swing_timer;
 #[cfg(modern_retail_api)]
 pub(crate) mod c_system_visibility_manager;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub mod c_talking_head;
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;

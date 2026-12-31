@@ -10,15 +10,17 @@ baseline entry intact. PTR and legacy profiles are unchanged.
 - [x] `C_EndOfMatchUI.GetEndOfMatchDetails()` (Retail + Forever): no
   arguments, always 1 table — an empty MatchDetail table when unavailable
   (VERIFIED). The simulator has no end-of-match producer.
-- [x] Forever `C_TalkingHead` / `C_Trophy` are empty tables (VERIFIED
-  event-only publication). Retail keeps its modeled members; nothing is
-  removed on Retail.
+- [x] `C_TalkingHead` and `C_Trophy` have the same modeled members on Retail,
+  PTR and Forever. The capture of the running Forever client has them, and its
+  own `TalkingHeadUI.lua:49,143,275` and `SplashFrame.lua:16,24` call them.
+  Clean-room answer 3 called both tables empty on Retail and Forever; that
+  agrees with neither client's Lua.
 - [x] Forever `C_WowSurvey.OpenSurvey` / `TriggerSurveyServe` and
   `C_ExpansionTrial.OnTrialLevelUpDialogClicked` /
   `OnTrialLevelUpDialogShown`: reuse the existing Retail receipt models,
   returning 0 values on the unrestricted arm (VERIFIED returns 0 values
   when restricted; success effects UNKNOWN).
-- [x] `C_WowTokenUI.StartTokenSell(guid)`: published on Retail, PTR, Mists, Era and Anniversary
+- [x] `C_WowTokenUI.StartTokenSell(guid)`: published on every client except Wrath
   (VERIFIED registration + GUID-tag gate + packet effect). Success effect
   and returns UNKNOWN. VERIFIED (W19): the gate checks GUID kind 0x15. INFERRED: accept the item GUID format supplied by `WoWTokenSellFrameMixin:GetSellToken` via `C_Item.GetItemGUID`, record the request and return no values. Reject other kinds without submission. No pending server errors or auction completion are modeled.
 - [x] `C_DuelInfo` stays absent on both builds (VERIFIED absent).
@@ -28,7 +30,7 @@ baseline entry intact. PTR and legacy profiles are unchanged.
 - `src/c_api/c_end_of_match_ui.rs` — EndOfMatch query.
 - `src/c_api/c_wow_survey.rs`, `src/c_api/c_expansion_trial.rs` — existing
   receipt models, now also registered on Forever.
-- `src/c_api/c_wow_token_ui.rs` — `StartTokenSell` on all clients except Wrath and Forever; PTR and
+- `src/c_api/c_wow_token_ui.rs` — `StartTokenSell` on all clients except Wrath; PTR and
   Forever publish `ShouldDisplayInAuctionHouse`.
 - `src/c_api/registration.rs`, `src/c_api/mod.rs` — profile gates
   (Retail/Forever only).

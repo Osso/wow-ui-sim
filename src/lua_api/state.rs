@@ -307,7 +307,7 @@ macro_rules! build_empty_sim_state {
             party_invite_confirmations: Default::default(),
             #[cfg(black_market_api)]
             black_market: Default::default(),
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             talking_head: Default::default(),
             adventure_map: AdventureMapState::default(),
             encounter_journal: EncounterJournalState::default(),
