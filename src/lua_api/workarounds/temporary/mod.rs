@@ -59,8 +59,6 @@ pub(crate) mod configuration_warnings_defaults;
 #[cfg(not(feature = "client-wowforever"))]
 pub(crate) mod container_default_shapes;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod container_frame_token_tracker;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod contribution_collector_defaults;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod cooldown_viewer_defaults;

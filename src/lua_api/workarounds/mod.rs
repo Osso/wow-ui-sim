@@ -102,12 +102,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_tooltip_nineslice_surface",
         apply: patch_tooltip_nineslice_surface,
     },
-    // Retail and Forever startup dispatch per-addon ADDON_LOADED and own this XML frame.
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    WorkaroundStep {
-        label: "patch_container_frame_token_tracker",
-        apply: patch_container_frame_token_tracker,
-    },
     WorkaroundStep {
         label: "patch_lfg_lock_list",
         apply: patch_lfg_lock_list,
@@ -786,18 +780,6 @@ mod tests {
         assert!(
             opened_canvas_visible_others_hidden,
             "opening a settings category should show only that category's canvas"
-        );
-    }
-}
-
-#[cfg(all(test, feature = "client-retail"))]
-mod retail_token_tracker_ownership_tests {
-    #[test]
-    fn original_startup_owns_token_tracker_without_repair_registration() {
-        assert!(
-            super::POST_LOAD_WORKAROUNDS
-                .iter()
-                .all(|step| step.label != "patch_container_frame_token_tracker")
         );
     }
 }

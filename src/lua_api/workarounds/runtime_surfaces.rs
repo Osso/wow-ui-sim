@@ -37,11 +37,6 @@ pub(super) fn patch_tooltip_nineslice_surface(env: &crate::lua_api::WowLuaEnv) {
     temporary::tooltip_nineslice_surface::patch(env);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(super) fn patch_container_frame_token_tracker(env: &crate::lua_api::WowLuaEnv) {
-    temporary::container_frame_token_tracker::patch(env);
-}
-
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(super) fn patch_paging_controls_page_text(env: &crate::lua_api::WowLuaEnv) {
     temporary::paging_controls_page_text::patch(env);
