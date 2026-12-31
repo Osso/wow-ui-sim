@@ -1,46 +1,94 @@
-//! R88i.6 (Retail 12.1.5.70688): asynchronous LFD lock-info requests.
-//! The Classic clients use the same model (INFERRED: their stock QueueUpdater is the same).
-//!
-//! Two host-controlled throttle gates are a neutral seam: native windows and
-//! their reset policy are UNKNOWN. Both default to admitting, not a guessed
-//! duration. INFERRED: admitted connected requests coalesce until the next
-//! timer tick, which publishes the current host lock/catalog observation via
-//! LFG_LOCK_INFO_RECEIVED. No synchronous event or invented lock data.
+//! The dungeon lock requests. VERIFIED on Mists and Retail (clean room answer 645), INFERRED on the other
+//! clients: the world entry requests the player locks itself, and the two functions return whether the call
+//! passed the throttle. INFERRED: the requests before one timer tick share one reply, which shows the
+//! current lock state of the host. See `docs/specs/default-scenario.md`.
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use std::time::{Duration, Instant};
 
-/// Host transport inputs and an observable request outbox, not a server reply.
 #[derive(Debug, Default)]
 pub struct LfdLockRequestState {
-    pub first_throttle_blocked: bool,
-    pub second_throttle_blocked: bool,
+    player_throttle: Throttle,
+    party_throttle: Throttle,
     pub connection_present: bool,
     pub reply_pending: bool,
-    /// Host bookkeeping for admitted calls; not a native counter/window claim.
-    pub admitted_calls: u64,
-    /// Same request kind, with VERIFIED player flag true (1) or false (0).
+    /// The sent requests: true for the player, false for the party.
     pub submitted_player_flags: Vec<bool>,
 }
 
+impl LfdLockRequestState {
+    /// Without a connection the client sends nothing.
+    fn send(&mut self, player: bool) {
+        if self.connection_present {
+            self.submitted_player_flags.push(player);
+            self.reply_pending = true;
+        }
+    }
+
+    /// The request of the client at each world entry. It does not count for the throttle.
+    pub(crate) fn enter_world(&mut self) {
+        self.send(true);
+    }
+}
+
+/// One call in a second and two in ten seconds. The unit is INFERRED.
+#[derive(Debug, Default)]
+struct Throttle {
+    short: FixedWindow,
+    long: FixedWindow,
+}
+
+impl Throttle {
+    /// A call that only the long window refuses still uses up the short one.
+    fn admits(&mut self, now: Instant) -> bool {
+        self.short.admits(now, Duration::from_secs(1), 1)
+            && self.long.admits(now, Duration::from_secs(10), 2)
+    }
+}
+
+/// INFERRED: a window starts with the first call after the end of the last one.
+#[derive(Debug, Default)]
+struct FixedWindow {
+    start: Option<Instant>,
+    calls: u32,
+}
+
+impl FixedWindow {
+    fn admits(&mut self, now: Instant, length: Duration, limit: u32) -> bool {
+        let running = self
+            .start
+            .filter(|&start| now.saturating_duration_since(start) < length);
+        if running.is_none() {
+            *self = Self {
+                start: Some(now),
+                calls: 0,
+            };
+        }
+        let admitted = self.calls < limit;
+        self.calls += u32::from(admitted);
+        admitted
+    }
+}
+
+/// The functions do not read their arguments (VERIFIED).
 fn request(state: &mut LuaState, player: bool) -> LuaResult<u32> {
     let admitted = {
         let mut sim = borrow_state_mut(state)?;
-        let request = &mut sim.lfd_lock_requests;
-        let admitted = !request.first_throttle_blocked && !request.second_throttle_blocked;
+        let now = sim.clock_now();
+        let requests = &mut sim.lfd_lock_requests;
+        let throttle = if player {
+            &mut requests.player_throttle
+        } else {
+            &mut requests.party_throttle
+        };
+        let admitted = throttle.admits(now);
         if admitted {
-            request.admitted_calls = request.admitted_calls.saturating_add(1);
-            if request.connection_present {
-                request.submitted_player_flags.push(player);
-                request.reply_pending = true;
-            }
+            requests.send(player);
         }
         admitted
     };
-    // Supplied arguments are intentionally not parsed (VERIFIED).
     state.push(Val::Bool(admitted));
-    // Player arity is VERIFIED. Party full arity is UNKNOWN; one boolean is
-    // the explicitly authorized provisional convention, not native evidence.
     Ok(1)
 }
 

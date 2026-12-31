@@ -25,8 +25,7 @@ pub fn apply_decoded_message(
         let mut sim = env.state().borrow_mut();
         rebuild_reward_groups(&mut sim, message);
     }
-    env.fire_event("LFG_LOCK_INFO_RECEIVED")?;
-    env.fire_event("LFG_UPDATE_RANDOM_INFO")
+    env.publish_lfd_locks()
 }
 
 fn rebuild_reward_groups(sim: &mut SimState, message: DecodedLfgRewardMessage) {

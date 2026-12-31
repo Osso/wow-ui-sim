@@ -383,10 +383,16 @@ impl WowLuaEnv {
             crate::lua_api::globals::real::classic_bank::complete_purchase(lua.state_mut())?;
         }
         if lfd_reply {
-            self.fire_event("LFG_LOCK_INFO_RECEIVED")?;
+            self.publish_lfd_locks()?;
             return Ok(fired + 1);
         }
         Ok(fired)
+    }
+
+    /// The two events of a lock reply, in their order (clean room answer 645).
+    pub(crate) fn publish_lfd_locks(&self) -> Result<()> {
+        self.fire_event("LFG_LOCK_INFO_RECEIVED")?;
+        self.fire_event("LFG_UPDATE_RANDOM_INFO")
     }
 
     fn run_due_timer_callbacks(&self) -> Result<usize> {

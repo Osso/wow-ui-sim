@@ -56,7 +56,7 @@ Implementation:
 - **`group_queries.rs`**: added `UnitHasLFGRandomCooldown` → `false`.
 - **`runtime_surface_bootstrap.lua`**: added Lua-fallback stubs for `GetNumRandomScenarios`, `GetRandomScenarioInfo`, `GetLFDRoleRestrictions`, `GetLFGRoleShortageRewards`.
 - **`startup.rs`**: fire `LFG_UPDATE_RANDOM_INFO` in the post-login event sequence so `LFDQueueFrame_SetType` runs and the Specific/Random sub-frame becomes visible (`OnShow` populates the data provider).
-- **`lfd_lock_requests.rs`**: `RequestLFDPlayerLockInfo` and `RequestLFDPartyLockInfo` queue one reply, and the next timer tick fires `LFG_LOCK_INFO_RECEIVED` on every client. The stock handler then fills `LFGLockList`.
+- **`lfd_lock_requests.rs`**: `RequestLFDPlayerLockInfo` and `RequestLFDPartyLockInfo` queue one reply, and the next timer tick fires `LFG_LOCK_INFO_RECEIVED` and `LFG_UPDATE_RANDOM_INFO` on every client. The world entry sends the player request itself. The stock handler then fills `LFGLockList`.
 - **`state.rs`** (`default_lfd_dungeons`): split the random header (negative id, `is_random=false`) from a real positive-id "Random Heroic Dungeon" entry (`id=999, is_random=true`). Matches retail data shape.
 
 Follow-up implementation:
