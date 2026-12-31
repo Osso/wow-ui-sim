@@ -435,7 +435,7 @@ fn an_addon_frame_on_a_protected_frame_changes_in_combat() {
 }
 
 /// Answers 368 and 630.
-#[cfg(not(any(feature = "client-wrath", feature = "client-retail")))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn addon_code_does_not_see_the_private_aura_functions() {
     let env = env_in_combat(false);
@@ -443,6 +443,27 @@ fn addon_code_does_not_see_the_private_aura_functions() {
     assert!(env.eval::<bool>(public).unwrap());
     let secure = "return type(__secureenv.C_UnitAurasPrivate.GetAllPrivateAuras) == 'function'";
     assert!(env.eval::<bool>(secure).unwrap());
+}
+
+/// Taint alone is no reason to refuse the sound calls (answer 630).
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn addon_code_adds_an_aura_sound_in_combat() {
+    let env = env_in_combat(true);
+    env.exec("Sound = { unitToken = 'player', spellID = 1001, soundFileID = 11 }")
+        .unwrap();
+    let mut calls = vec!["C_UnitAuras.AddPrivateAuraAppliedSound(Sound)"];
+    if cfg!(modern_retail_api) {
+        calls.push("C_UnitAuras.AddAuraSound(0, Sound)");
+    }
+    for call in calls {
+        assert_no_report(&env, &format!("SoundID = {call}"));
+        assert!(
+            env.eval::<bool>("return type(SoundID) == 'number'")
+                .unwrap(),
+            "{call}"
+        );
+    }
 }
 
 /// A secure-only function that add-on code got by another way.

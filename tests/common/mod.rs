@@ -100,10 +100,9 @@ pub fn install_private_aura_api_alias(env: &WowLuaEnv) {
     } else {
         "__secureenv.C_UnitAurasPrivate"
     };
-    // Retail keeps the simulator's `_state` in the public table.
     env.exec(&format!(
         "SecurePrivateAuras = {namespace}
-        PrivateAuraStore = SecurePrivateAuras._state or C_UnitAurasPrivate._state"
+        PrivateAuraStore = SecurePrivateAuras._state"
     ))
     .expect("install private-aura API fixture alias");
 }

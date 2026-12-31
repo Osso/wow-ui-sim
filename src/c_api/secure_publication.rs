@@ -138,7 +138,20 @@ pub(crate) fn publish_verified_secure_namespace_members(
     let (unmodeled, context_counts) =
         publish_verified_manifest_rows(state, screen_kind, ordinary_snapshots, secure_snapshots)?;
     trace_r88y_manifest(context_counts);
+    remove_public_private_auras(state)?;
     Ok(unmodeled)
+}
+
+/// Each member of this namespace has flag 2 (VERIFIED), so ordinary code gets no table. The secure
+/// table takes the state of the simulator.
+fn remove_public_private_auras(state: &mut LuaState) -> LuaResult<()> {
+    let (ordinary, secure) = namespace_tables(state, "C_UnitAurasPrivate")?;
+    if matches!(ordinary, Val::Table(_)) {
+        let simulator_state = table_get(state, ordinary, "_state");
+        table_set(state, secure, "_state", simulator_state);
+        set_global_val(state, "C_UnitAurasPrivate", Val::Nil);
+    }
+    Ok(())
 }
 
 fn registry_snapshot_tables(state: &mut LuaState) -> LuaResult<(Val, Val)> {
@@ -826,12 +839,10 @@ mod tests {
                     hasDistinctHandlers(store, secureStore, "GetProductGroups"),
                     type(securePrivateAuras) == "table"
                         and type(rawget(securePrivateAuras, "GetPrivateAuraAnchors")) == "function",
-                    type(privateAuras) == "table"
-                        and rawget(privateAuras, "GetPrivateAuraAnchors") == nil,
+                    privateAuras == nil,
                     type(securePrivateAuras) == "table"
                         and type(rawget(securePrivateAuras, "AnchorPrivateAura")) == "function"
-                        and type(privateAuras) == "table"
-                        and rawget(privateAuras, "AnchorPrivateAura") == nil,
+                        and type(rawget(securePrivateAuras, "_state")) == "table",
                     (type(catalog) ~= "table"
                         or rawget(catalog, "GetAvailableTransmogRaceInfos") == nil)
                         and (type(secureCatalog) ~= "table"
