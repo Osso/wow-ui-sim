@@ -247,10 +247,10 @@ fn forever_top_center_widgets_render_the_supplied_records() {
     });
 }
 
-fn feed_prey(env: &WowLuaEnv, progress: u8) {
-    use wow_ui_sim::c_api::c_prey::PreyHuntProgressWidget;
+fn feed_prey(env: &WowLuaEnv, progress: u32) {
+    use wow_ui_sim::c_api::ui_widget_manager::PreyHuntProgressRecord;
     let entry = WidgetSetEntry {widget_id: 770006.0, widget_type: 31, unit_token: None};
-    let record = PreyHuntProgressWidget {shown_state: 1, progress_state: progress, ..Default::default()};
+    let record = PreyHuntProgressRecord {shown_state: 1, progress_state: progress, ..Default::default()};
     env.update_ui_widget(TOP_CENTER_SET, entry, WidgetVisualization::PreyHuntProgress(record)).unwrap();
 }
 

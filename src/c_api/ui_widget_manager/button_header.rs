@@ -7,13 +7,10 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-/// Retail, PTR and Forever UIWidgetManagerDocumentation.lua declare the same
+/// UIWidgetManagerDocumentation.lua of every client but Wrath declares the same
 /// function and `ButtonHeaderWidgetVisualizationInfo` structure.
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
     let namespace = crate::c_api::ensure_namespace(state, "C_UIWidgetManager")?;

@@ -5,12 +5,12 @@ use super::{
     BulletTextListRecord, CaptureBarRecord, CaptureZoneRecord, DiscreteProgressStepsRecord,
     DoubleIconAndTextRecord, DoubleStateIconRowRecord, DoubleStatusBarRecord, FillUpFramesRecord,
     HorizontalCurrenciesRecord, IconTextAndBackgroundRecord, IconTextAndCurrenciesRecord,
-    ItemDisplayRecord, MapPinAnimationRecord, ScenarioHeaderCurrenciesRecord,
-    ScenarioHeaderDelvesRecord, ScenarioHeaderTimerRecord, SpacerRecord, SpellDisplayRecord,
-    StackedResourceTrackerRecord, StatusBarRecord, TextColumnRowVisualizationInfo,
-    TextWithStateRecord, TextWithSubtextRecord, TextureAndTextRecord, TextureAndTextRowRecord,
-    TextureWithAnimationRecord, TugOfWarRecord, UnitPowerBarRecord, WidgetId, WidgetVisualization,
-    ZoneControlRecord,
+    ItemDisplayRecord, MapPinAnimationRecord, PreyHuntProgressRecord,
+    ScenarioHeaderCurrenciesRecord, ScenarioHeaderDelvesRecord, ScenarioHeaderTimerRecord,
+    SpacerRecord, SpellDisplayRecord, StackedResourceTrackerRecord, StatusBarRecord,
+    TextColumnRowVisualizationInfo, TextWithStateRecord, TextWithSubtextRecord,
+    TextureAndTextRecord, TextureAndTextRowRecord, TextureWithAnimationRecord, TugOfWarRecord,
+    UnitPowerBarRecord, WidgetId, WidgetVisualization, ZoneControlRecord,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -108,6 +108,7 @@ pub struct UiWidgetInputs {
     pub scenario_currencies: HashMap<WidgetId, ScenarioHeaderCurrenciesRecord>,
     pub scenario_timers: HashMap<WidgetId, ScenarioHeaderTimerRecord>,
     pub scenario_delves: HashMap<WidgetId, ScenarioHeaderDelvesRecord>,
+    pub prey_hunt_progress: HashMap<WidgetId, PreyHuntProgressRecord>,
     pub text_with_state: HashMap<WidgetId, TextWithStateRecord>,
     pub text_with_subtext: HashMap<WidgetId, TextWithSubtextRecord>,
     pub double_icon_and_text: HashMap<WidgetId, DoubleIconAndTextRecord>,

@@ -70,6 +70,7 @@ fn register_widget_kinds_third(state: &mut LuaState) -> LuaResult<()> {
     super::text_with_subtext::register(state)?;
     super::bullet::register(state)?;
     super::spell_display::register(state)?;
+    super::prey_hunt_progress::register(state)?;
     super::hud::register(state)
 }
 

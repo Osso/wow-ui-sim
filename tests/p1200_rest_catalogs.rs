@@ -129,14 +129,14 @@ fn p1200_rest_prey_missing() {
         let mut state = env.state().borrow_mut();
         let id = state.quest_log_entries.entries[0].quest_id as u32;
         state.prey_inputs.active_quest = Some(id);
-        state.prey_inputs.widgets.insert(
-            1001,
-            wow_ui_sim::c_api::c_prey::PreyHuntProgressWidget {
+        state.ui_widget_inputs.prey_hunt_progress.insert(
+            wow_ui_sim::c_api::ui_widget_manager::WidgetId::from_number(1001.0),
+            wow_ui_sim::c_api::ui_widget_manager::PreyHuntProgressRecord {
                 shown_state: 1,
                 progress_state: 3,
                 tooltip: "Ready to hunt".into(),
                 texture_kit: "prey".into(),
-                scripted_animation_effect_id: 42,
+                scripted_animation_effect_id: 42.0,
                 ..Default::default()
             },
         );
