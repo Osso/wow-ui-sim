@@ -45,3 +45,13 @@ fn level_80_characters_have_the_values_that_players_read() {
     let dwarf = [180.0, 108.0, 161.0, 34.0, 58.0];
     assert_eq!(attributes(DWARF, 6, 80), dwarf);
 }
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn a_level_outside_the_curve_has_the_values_of_its_nearest_end() {
+    const DEATH_KNIGHT: i32 = 6;
+    for (level, end) in [(1, 55), (54, 55), (90, 80)] {
+        let [outside, nearest] = [level, end].map(|level| attributes(HUMAN, DEATH_KNIGHT, level));
+        assert_eq!(outside, nearest);
+    }
+}

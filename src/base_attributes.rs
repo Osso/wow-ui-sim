@@ -30,8 +30,9 @@ pub(crate) fn base_attributes(character: Character) -> Attributes {
     })
 }
 
-/// The curve through the points (Lagrange).
+/// The curve through the points (Lagrange). It holds its first and its last value outside the points.
 fn value_at(points: &[(i32, Attributes)], level: i32, index: usize) -> f64 {
+    let level = level.clamp(points[0].0, points[points.len() - 1].0);
     let weight = |own: i32| -> f64 {
         let others = points.iter().filter(|point| point.0 != own);
         others

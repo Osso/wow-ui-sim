@@ -7,7 +7,7 @@ The attributes of a character without items follow its race, class and level.
 - [ ] On Era, Anniversary, Forever and Wrath, `UnitStat("player", 1..5)` without items gives the values of the race, class and level. The spell texts and the regeneration from Spirit read the same values.
 - [ ] A change of the race, class or level changes the attributes at once. The other stats, such as a supplied parry chance, stay.
 - [ ] A race is a fixed difference from a human at each level. Wrath has its own differences for some races.
-- [ ] A death knight starts at level 55.
+- [ ] A death knight starts at level 55. Below this level he has the values of level 55, and a level above the last known one has the values of that one.
 - [ ] An unknown race has the values of a human. This includes the new Forever races.
 - [ ] Retail, PTR and Mists keep the fixed scenario values 120, 100, 350 and 100, and Spirit 0.
 
