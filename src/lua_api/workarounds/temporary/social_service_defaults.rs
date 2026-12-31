@@ -11,16 +11,12 @@ local function install(namespace, name, fn)
 end
 C_PartyInfo = C_PartyInfo or {}
 C_SocialRestrictions = C_SocialRestrictions or {}
-C_LFGInfo = C_LFGInfo or {}
 C_LFGList = C_LFGList or {}
 C_GuildBank = C_GuildBank or {}
 
 -- Missing per-member faction/category roster. Existing party members have no
 -- faction field; their legacy faction query inherits the player's faction.
 install(C_PartyInfo, "IsCrossFactionParty", function(category) return false end)
--- Missing LFD service availability.
--- Existing dungeon/listing data does not establish either service capability.
-install(C_LFGInfo, "IsLFDEnabled", function() return false end)
 -- Missing realm guild-bank capability. Preserve Mists' existing storage-backed
 -- publication; other profiles have no enabled bank service snapshot.
 install(C_GuildBank, "IsGuildBankEnabled", function() return false end)

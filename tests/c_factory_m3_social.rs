@@ -29,10 +29,15 @@ contract!(
     receive_chat_policy_is_explicitly_unrestricted,
     "assert(C_SocialRestrictions.CanReceiveChat() == true)"
 );
-contract!(
-    lfd_service_is_explicitly_unavailable,
-    "assert(C_LFGInfo.IsLFDEnabled() == false)"
-);
+#[test]
+fn the_dungeon_finder_is_on_where_the_client_has_random_queues() {
+    let has_queues = cfg!(any(feature = "client-mists", feature = "retail-12-1-5"));
+    let enabled: bool = WowLuaEnv::new()
+        .unwrap()
+        .eval("return C_LFGInfo.IsLFDEnabled()")
+        .unwrap();
+    assert_eq!(enabled, has_queues);
+}
 #[cfg(not(any(feature = "client-wowforever", feature = "client-ptr")))]
 contract!(
     group_finder_service_is_explicitly_unavailable,
