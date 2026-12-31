@@ -686,11 +686,12 @@ pub fn apply_xml_widget_values(
     if !sim.widgets.get(frame_id).is_some_and(is_slider) {
         return;
     }
-    for node in chain.iter().map(|entry| &entry.frame).chain([frame]) {
-        if let Some(step) = node.value_step {
-            // The value of the XML takes the step without a call of OnValueChanged.
-            store_slider_step(&mut sim, frame_id, step);
-        }
+    let nodes = || chain.iter().map(|entry| &entry.frame).chain([frame]);
+    if let Some(step) = nodes().filter_map(|node| node.value_step).last() {
+        // The value of the XML takes the step without a call of OnValueChanged.
+        store_slider_step(&mut sim, frame_id, step);
+    }
+    for node in nodes() {
         if let Some(obey) = node.obey_step_on_drag
             && let Some(slider) = sim.widgets.get_mut(frame_id)
         {
