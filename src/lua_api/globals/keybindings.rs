@@ -12,6 +12,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     click_from_key_binding, find_bound_button,
 };
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id,
     frame_ref, pcall_function, table_get,
@@ -526,7 +527,13 @@ pub fn is_binding_for_game_pad(state: &mut LuaState) -> LuaResult<u32> {
 pub fn set_binding(state: &mut LuaState) -> LuaResult<u32> {
     let key = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let action = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    if key.is_empty() || refuses_command(state, &key, &action)? {
+    if key.is_empty() {
+        return false.into_stack(state);
+    }
+    if refused_inside(state, "SetBinding")? {
+        return Ok(0);
+    }
+    if refuses_command(state, &key, &action)? {
         return false.into_stack(state);
     }
     update_working_binding(state, &key, &action)
@@ -546,6 +553,14 @@ fn refuses_command(state: &LuaState, key: &str, command: &str) -> LuaResult<bool
     Ok(!bindings.is_command(command) && (in_mode || !bindings.accepts_undeclared(key, command)))
 }
 
+/// The common end of the setters for a click, a spell, an item and a macro.
+fn bind_target(state: &mut LuaState, key: &str, action: &str) -> LuaResult<u32> {
+    if refused_inside(state, "SetBinding")? {
+        return Ok(0);
+    }
+    update_working_binding(state, key, action)
+}
+
 fn update_working_binding(state: &mut LuaState, key: &str, action: &str) -> LuaResult<u32> {
     borrow_state_mut(state)?.keybindings.set(key, action);
     crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_BINDINGS", &[]);
@@ -560,7 +575,7 @@ pub fn set_binding_click(state: &mut LuaState) -> LuaResult<u32> {
     }
     let mouse_button = click_mouse_button(state, 3)?;
     let action = ClickBinding::action_text(&button_name, &mouse_button);
-    update_working_binding(state, &key, &action)
+    bind_target(state, &key, &action)
 }
 
 /// The optional mouse-button argument of the `SetBindingClick` functions.
@@ -587,7 +602,7 @@ pub fn set_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() || spell.is_empty() {
         return false.into_stack(state);
     }
-    update_working_binding(state, &key, &format!("SPELL {spell}"))
+    bind_target(state, &key, &format!("SPELL {spell}"))
 }
 
 pub fn set_binding_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -596,7 +611,7 @@ pub fn set_binding_item(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() || item.is_empty() {
         return false.into_stack(state);
     }
-    update_working_binding(state, &key, &format!("ITEM {item}"))
+    bind_target(state, &key, &format!("ITEM {item}"))
 }
 
 pub fn set_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
@@ -605,7 +620,7 @@ pub fn set_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() || macro_name.is_empty() {
         return false.into_stack(state);
     }
-    update_working_binding(state, &key, &format!("MACRO {macro_name}"))
+    bind_target(state, &key, &format!("MACRO {macro_name}"))
 }
 
 pub fn set_override_binding(state: &mut LuaState) -> LuaResult<u32> {
@@ -625,6 +640,9 @@ fn set_override_action(state: &mut LuaState, action: String) -> LuaResult<u32> {
         key,
         action,
     };
+    if refused_inside(state, "SetOverrideBinding")? {
+        return Ok(0);
+    }
     borrow_state_mut(state)?.keybindings.set_override(binding);
     Ok(0)
 }
@@ -672,6 +690,9 @@ pub fn set_override_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn clear_override_bindings(state: &mut LuaState) -> LuaResult<u32> {
     let owner = override_owner(state);
+    if refused_inside(state, "ClearOverrideBindings")? {
+        return Ok(0);
+    }
     borrow_state_mut(state)?.keybindings.clear_overrides(owner);
     Ok(0)
 }
@@ -694,7 +715,11 @@ fn set_mouselook_override_binding(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn save_bindings(state: &mut LuaState) -> LuaResult<u32> {
-    if Option::<i32>::from_stack(state, 1)? == Some(ACCOUNT_BINDING_SET) {
+    let set = Option::<i32>::from_stack(state, 1)?;
+    if refused_inside(state, "SaveBindings")? {
+        return Ok(0);
+    }
+    if set == Some(ACCOUNT_BINDING_SET) {
         borrow_state_mut(state)?.keybindings.commit_working();
     }
     Ok(0)
@@ -703,6 +728,9 @@ pub fn save_bindings(state: &mut LuaState) -> LuaResult<u32> {
 pub fn load_bindings(state: &mut LuaState) -> LuaResult<u32> {
     const DEFAULT_BINDING_SET: i32 = 0; // KeyBindingsDocumentation.lua:212
     let set = Option::<i32>::from_stack(state, 1)?;
+    if refused_inside(state, "LoadBindings")? {
+        return Ok(0);
+    }
     {
         let mut sim = borrow_state_mut(state)?;
         match set {

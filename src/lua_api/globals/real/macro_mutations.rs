@@ -144,6 +144,9 @@ fn macro_icon_argument(state: &mut LuaState, index: i32) -> LuaResult<String> {
 pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let icon = macro_icon_argument(state, 2)?;
+    if super::protected_globals::refused_inside(state, "CreateMacro")? {
+        return Ok(0);
+    }
     // The selected MacroPopupFrame passes nil before the user edits the body.
     let body = Option::<String>::from_stack(state, 3)?.unwrap_or_default();
     let per_character = Option::<bool>::from_stack(state, 4)?.unwrap_or(false);

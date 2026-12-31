@@ -4,8 +4,9 @@ use super::super::real::unit_secret_predicates::{
 use super::super::unit_api::{
     active_group_member_index, canonical_unit, is_raid_group, raid_roster_index,
 };
-use super::{is_friendly_unit, visible_party_member};
+use super::{is_friendly_unit, unit_exists_in_state, visible_party_member};
 use crate::lua_api::game_data::class_roles;
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_api::state::{SimState, SubgroupOwnerRoster};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -300,10 +301,20 @@ pub(super) fn unit_in_range(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn check_interact_distance(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let dist_index = i32::from_stack(state, 2)?;
+    if range_refused(state, "CheckInteractDistance", &unit)? {
+        return Ok(0);
+    }
     let valid_index = matches!(dist_index, 1..=4);
     let in_range = valid_index && unit_is_in_range(state, &unit)?;
     state.push(Val::Bool(in_range));
     Ok(1)
+}
+
+/// The combat lockdown closes a range check only for a unit that exists and has the relation
+/// that the client asks for (VERIFIED, clean room 554). INFERRED: the relation is "friendly".
+pub(crate) fn range_refused(state: &mut LuaState, function: &str, unit: &str) -> LuaResult<bool> {
+    let exists = unit_exists_in_state(&*borrow_state(state)?, unit);
+    Ok(exists && is_friendly_unit(state, unit)? && refused_inside(state, function)?)
 }
 
 fn unit_is_in_range(state: &LuaState, unit: &str) -> LuaResult<bool> {

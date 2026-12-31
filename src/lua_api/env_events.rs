@@ -471,19 +471,38 @@ impl WowLuaEnv {
         call_args: &[Val],
     ) -> Val {
         let previous = self.enter_click_context(lua, handler_name, call_args);
-        let returned = call_widget_handler_state(
-            lua.state_mut(),
-            &self.state,
-            widget_id,
-            addon_idx,
-            handler_name,
-            handler,
-            call_args,
-        );
+        let call = || {
+            call_widget_handler_state(
+                lua.state_mut(),
+                &self.state,
+                widget_id,
+                addon_idx,
+                handler_name,
+                handler,
+                call_args,
+            )
+        };
+        let returned = if is_input_script(handler_name) {
+            self.with_input_scope(call)
+        } else {
+            call()
+        };
         if let Some(previous) = previous {
             self.state.borrow_mut().mouse_buttons.script_button = previous;
         }
         returned
+    }
+
+    /// Run what a key or a mouse button of the host starts.
+    pub(super) fn with_input_scope<T>(&self, run: impl FnOnce() -> T) -> T {
+        let scope = |value| {
+            let buttons = &mut self.state.borrow_mut().mouse_buttons;
+            std::mem::replace(&mut buttons.input_scope, value)
+        };
+        let previous = scope(true);
+        let result = run();
+        scope(previous);
+        result
     }
 
     fn enter_click_context(
@@ -751,13 +770,36 @@ impl WowLuaEnv {
                 continue;
             }
             let msg_val = create_string(state, msg);
-            let _ = call_rilua_function(&mut lua, handler, &[msg_val])?;
+            let _ = self.with_input_scope(|| call_rilua_function(&mut lua, handler, &[msg_val]))?;
             let _ = name;
             return Ok(true);
         }
 
         Ok(false)
     }
+}
+
+/// The scripts that a key or a mouse button of the host starts. VERIFIED for the three click
+/// scripts (clean room 554). UNKNOWN for the others: add-on code in them can reload the UI.
+fn is_input_script(handler_name: &str) -> bool {
+    matches!(
+        handler_name,
+        "PreClick"
+            | "OnClick"
+            | "PostClick"
+            | "OnDoubleClick"
+            | "OnMouseDown"
+            | "OnMouseUp"
+            | "OnMouseWheel"
+            | "OnHyperlinkClick"
+            | "OnKeyDown"
+            | "OnKeyUp"
+            | "OnChar"
+            | "OnEnterPressed"
+            | "OnEscapePressed"
+            | "OnSpacePressed"
+            | "OnTabPressed"
+    )
 }
 
 /// Same binding/filter, budget, error and timing policy as fire_script_handler.

@@ -87,7 +87,7 @@ impl ModifierKeys {
     }
 }
 
-/// Mouse-button down state backing `IsMouseButtonDown([button])`.
+/// Mouse-button state, with the down state backing `IsMouseButtonDown([button])`.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct MouseButtons {
     pub left: bool,
@@ -97,6 +97,9 @@ pub struct MouseButtons {
     pub button5: bool,
     /// Current click-script button number, independent of physical down state.
     pub script_button: Option<u8>,
+    /// Whether a script or a binding of a key or a mouse button runs. `Button:Click()` does not
+    /// start it. It permits a UI reload by add-on code.
+    pub input_scope: bool,
 }
 
 impl MouseButtons {

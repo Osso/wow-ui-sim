@@ -12,6 +12,7 @@ use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_overlay::owned_context::OwnedItemContext;
 use crate::c_api::item_spell::cursor_slot_compatibility::equipment_slots;
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::state::{CursorInfo, SimState};
 
 /// Native flags and locally retained lock reasons for a single owned item.
@@ -927,6 +928,9 @@ pub(crate) fn equip_used_bag_item(
             source,
         }
     };
+    if refused_inside(state, "UseContainerItem")? {
+        return Ok(true);
+    }
     equip_used(state, staged)?;
     Ok(true)
 }

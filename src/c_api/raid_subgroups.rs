@@ -1,5 +1,6 @@
 //! INFERRED local raid membership changes consumed by the original Raid UI.
 use crate::lua_api::globals::group_queries::relationships::{is_group_assistant, is_group_leader};
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_api::is_raid_group;
 use crate::lua_api::methods::borrow_state_mut;
@@ -43,6 +44,9 @@ fn assign(sim: &mut SimState, row: usize, group: u8) {
 fn set_subgroup(state: &mut LuaState) -> LuaResult<u32> {
     let row = u32::from_stack(state, 1)? as usize;
     let group = u32::from_stack(state, 2)?;
+    if refused_inside(state, "SetRaidSubgroup")? {
+        return Ok(0);
+    }
     if move_member(&mut *borrow_state_mut(state)?, row, group) {
         dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
     }
@@ -70,6 +74,9 @@ fn move_member(sim: &mut SimState, row: usize, group: u32) -> bool {
 fn swap_subgroup(state: &mut LuaState) -> LuaResult<u32> {
     let first = u32::from_stack(state, 1)? as usize;
     let second = u32::from_stack(state, 2)? as usize;
+    if refused_inside(state, "SwapRaidSubgroup")? {
+        return Ok(0);
+    }
     if swap_members(&mut *borrow_state_mut(state)?, first, second) {
         dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
     }

@@ -10,6 +10,7 @@ use crate::c_api::item_spell::item_use_confirm::use_item_at;
 use crate::lua_api::globals::combat_verbs::read_unit_argument;
 use crate::lua_api::globals::combat_verbs::targeting_cursor;
 use crate::lua_api::globals::real::merchant_purchases::{Destination, checkout_held_offer};
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::classic_bag_layout;
 use crate::lua_api::state::{EquippedItem, SimState};
@@ -207,10 +208,16 @@ fn stack_payloads_match(sim: &SimState, a: &BagItem, b: &BagItem) -> bool {
         && a.applied_transmog == b.applied_transmog
 }
 
+/// The slots that the combat lockdown closes for add-on code (VERIFIED, clean room 554).
+const WORN_SLOTS: std::ops::RangeInclusive<i32> = 0..=18;
+
 pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
+    if WORN_SLOTS.contains(&slot) && refused_inside(state, "PickupInventoryItem")? {
+        return Ok(0);
+    }
     if super::merchant_repair::repair_equipped_click(state, slot)? {
         return Ok(0);
     }

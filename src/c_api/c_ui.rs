@@ -1,5 +1,6 @@
 //! Owner-serviced UI lifecycle requests, shared with the legacy ReloadUI global.
 
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::methods::borrow_state_mut;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::{borrow_state, frame_ref};
@@ -44,6 +45,15 @@ pub(crate) fn register_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 pub(crate) fn request_reload(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.ui_reload_requested = true;
+    if !reload_refused(state)? {
+        borrow_state_mut(state)?.ui_reload_requested = true;
+    }
     Ok(0)
+}
+
+/// In the world, add-on code can reload only while a script or a binding of a key or a mouse
+/// button runs (VERIFIED, clean room 455 and 554).
+pub(crate) fn reload_refused(state: &mut LuaState) -> LuaResult<bool> {
+    Ok(crate::lua_api::methods::borrow_state(state)?.in_world
+        && refused_inside(state, "C_UI.Reload")?)
 }

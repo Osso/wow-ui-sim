@@ -1,5 +1,7 @@
-//! Protected-call policy based on the community API tags; native membership is unknown.
+//! The functions that refuse a tainted caller, with the reason and the order of the check.
+//! VERIFIED members: clean-room answer 554. The others follow the community API tags.
 
+use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::utility_system_spell;
 use crate::lua_api::methods::{
@@ -12,107 +14,162 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 const SET_TABLE_SECURITY_USAGE: &str = "Usage: SetTableSecurityOption(table, option)";
 
-const PROTECTED: &[&str] = &[
-    "AssistUnit",
-    "AttackTarget",
+/// Why a tainted call is refused. The marks of the API documentation (`HasRestrictions`)
+/// are no reason. See `docs/specs/protected-globals.md`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    /// At all times.
+    Always,
+    /// During the combat lockdown.
+    Lockdown,
+    /// Outside the scripts and bindings that a key or a mouse button starts.
+    InputScope,
+    /// By state of the server or the account that the simulator does not model: never refused.
+    Policy,
+}
+
+struct Rule {
+    name: &'static str,
+    kind: Kind,
+    /// The refusal comes before the function reads its arguments. If not, the function itself
+    /// asks `refused_inside` after the arguments that the client reads first.
+    before_arguments: bool,
+}
+
+impl Rule {
+    const fn new(name: &'static str, kind: Kind) -> Self {
+        Self {
+            name,
+            kind,
+            before_arguments: true,
+        }
+    }
+
+    const fn inside(mut self) -> Self {
+        self.before_arguments = false;
+        self
+    }
+}
+
+const fn always(name: &'static str) -> Rule {
+    Rule::new(name, Kind::Always)
+}
+
+const fn lockdown(name: &'static str) -> Rule {
+    Rule::new(name, Kind::Lockdown)
+}
+
+/// The Retail handlers read the required names before their own check.
+const fn guild_request(name: &'static str) -> Rule {
+    let rule = always(name);
+    if cfg!(all(feature = "client-retail", feature = "retail-12-1-5")) {
+        rule.inside()
+    } else {
+        rule
+    }
+}
+
+const RULES: &[Rule] = &[
+    always("AssistUnit"),
+    always("AttackTarget"),
     #[cfg(not(feature = "client-wrath"))]
-    "C_CharacterServices.AssignFCMDistribution",
+    always("C_CharacterServices.AssignFCMDistribution"),
     #[cfg(ptr_forever_api)]
-    "C_CharacterServices.AssignHCTDistribution",
+    always("C_CharacterServices.AssignHCTDistribution"),
     #[cfg(not(feature = "client-wrath"))]
-    "C_CharacterServices.AssignNameChangeDistribution",
-    "C_CharacterServices.AssignPCTDistribution",
+    always("C_CharacterServices.AssignNameChangeDistribution"),
+    always("C_CharacterServices.AssignPCTDistribution"),
     #[cfg(not(feature = "client-wrath"))]
-    "C_CharacterServices.AssignRaceOrFactionChangeDistribution",
-    "C_CharacterServices.AssignUpgradeDistribution",
-    "C_CharacterServices.GetActiveCharacterUpgradeBoostType",
-    "C_CharacterServices.GetActiveClassTrialBoostType",
-    "C_CharacterServices.GetAutomaticBoost",
-    "C_CharacterServices.GetAutomaticBoostCharacter",
+    always("C_CharacterServices.AssignRaceOrFactionChangeDistribution"),
+    always("C_CharacterServices.AssignUpgradeDistribution"),
+    always("C_CharacterServices.GetActiveCharacterUpgradeBoostType"),
+    always("C_CharacterServices.GetActiveClassTrialBoostType"),
+    always("C_CharacterServices.GetAutomaticBoost"),
+    always("C_CharacterServices.GetAutomaticBoostCharacter"),
     #[cfg(not(modern_retail_api))]
-    "C_CharacterServices.GetCharacterServiceDisplayData",
+    always("C_CharacterServices.GetCharacterServiceDisplayData"),
     #[cfg(not(modern_retail_api))]
-    "C_CharacterServices.GetCharacterServiceDisplayDataByVASType",
+    always("C_CharacterServices.GetCharacterServiceDisplayDataByVASType"),
     #[cfg(not(feature = "retail-12-1-5"))]
-    "C_CharacterServices.GetCharacterServiceDisplayInfo",
+    always("C_CharacterServices.GetCharacterServiceDisplayInfo"),
     #[cfg(not(modern_retail_api))]
-    "C_CharacterServices.GetVASDistributions",
+    always("C_CharacterServices.GetVASDistributions"),
     #[cfg(not(modern_retail_api))]
-    "C_CharacterServices.HasRequiredBoostForClassTrial",
-    "C_CharacterServices.HasRequiredBoostForUnrevoke",
-    "C_CharacterServices.SetAutomaticBoost",
-    "C_CharacterServices.SetAutomaticBoostCharacter",
-    "C_Club.CreateClub",
-    "C_Club.KickMember",
-    "C_Club.SetClubMemberNote",
+    always("C_CharacterServices.HasRequiredBoostForClassTrial"),
+    always("C_CharacterServices.HasRequiredBoostForUnrevoke"),
+    always("C_CharacterServices.SetAutomaticBoost"),
+    always("C_CharacterServices.SetAutomaticBoostCharacter"),
+    always("C_Club.CreateClub"),
+    always("C_Club.KickMember"),
+    always("C_Club.SetClubMemberNote"),
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    "C_CovenantSanctumUI.DepositAnima",
-    "C_Debug.DashboardIsEnabled",
-    "C_Debug.GetAllPortLocsForMap",
-    "C_Debug.GetMapDebugObjects",
-    "C_Debug.TeleportToMapDebugObject",
-    "C_Debug.TeleportToMapLocation",
-    "C_GuildInfo.Demote",
-    "C_GuildInfo.Disband",
-    "C_GuildInfo.Leave",
-    "C_GuildInfo.Promote",
-    "C_GuildInfo.SetLeader",
-    "C_GuildInfo.SetNote",
-    "C_GuildInfo.Uninvite",
-    "C_Item.ConfirmBindOnUse",
-    "C_Item.ConfirmNoRefundOnUse",
-    "C_Item.UseItemByName",
-    "C_ItemUpgrade.UpgradeItem",
+    always("C_CovenantSanctumUI.DepositAnima"),
+    always("C_Debug.DashboardIsEnabled"),
+    always("C_Debug.GetAllPortLocsForMap"),
+    always("C_Debug.GetMapDebugObjects"),
+    always("C_Debug.TeleportToMapDebugObject"),
+    always("C_Debug.TeleportToMapLocation"),
+    guild_request("C_GuildInfo.Demote"),
+    guild_request("C_GuildInfo.Disband"),
+    always("C_GuildInfo.Leave"),
+    always("C_GuildInfo.Promote"),
+    guild_request("C_GuildInfo.SetLeader"),
+    always("C_GuildInfo.SetNote"),
+    always("C_GuildInfo.Uninvite"),
+    always("C_Item.ConfirmBindOnUse"),
+    always("C_Item.ConfirmNoRefundOnUse"),
+    always("C_Item.UseItemByName"),
+    always("C_ItemUpgrade.UpgradeItem"),
     #[cfg(any(
         feature = "client-wrath",
         feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"
     ))]
-    "C_Macro.RunMacroText",
+    always("C_Macro.RunMacroText"),
     #[cfg(not(feature = "retail-12-1-5"))]
-    "C_MountJournal.ApplyMountEquipment",
+    always("C_MountJournal.ApplyMountEquipment"),
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    "C_Ping.SendMacroPing",
+    always("C_Ping.SendMacroPing"),
     #[cfg(not(feature = "client-wowforever"))]
-    "C_Ping.TogglePingListener",
-    "C_ReportSystem.SendReport",
-    "CameraOrSelectOrMoveStart",
-    "CameraOrSelectOrMoveStop",
-    "CancelShapeshiftForm",
-    "CastPetAction",
-    "CastShapeshiftForm",
-    "CastSpell",
-    "CastSpellByID",
-    "CastSpellByName",
-    "ClearFocus",
-    "ClearTarget",
-    "ClickWorldMapActionButton",
-    "CopyToClipboard",
-    "DeleteGMTicket",
-    "DestroyTotem",
-    "FocusUnit",
-    "ForceLogout",
-    "ForceQuit",
-    "GuildControlSetRank",
-    "GuildControlSetRankFlag",
-    "JoinRatedBattlefield",
-    "LaunchURL",
-    "Logout",
-    "PetAggressiveMode",
-    "PetAttack",
-    "PetDefensiveMode",
-    "PetFollow",
-    "PetMoveTo",
-    "PetPassiveMode",
-    "PetWait",
-    "PitchDownStart",
-    "PitchDownStop",
-    "PitchUpStart",
-    "PitchUpStop",
-    "PlaceRaidMarker",
-    "PortGraveyard",
-    "Quit",
+    always("C_Ping.TogglePingListener"),
+    always("C_ReportSystem.SendReport"),
+    always("CameraOrSelectOrMoveStart"),
+    always("CameraOrSelectOrMoveStop"),
+    always("CancelShapeshiftForm"),
+    always("CastPetAction"),
+    always("CastShapeshiftForm"),
+    always("CastSpell"),
+    always("CastSpellByID"),
+    always("CastSpellByName"),
+    always("ClearFocus"),
+    always("ClearTarget"),
+    always("ClickWorldMapActionButton"),
+    always("CopyToClipboard"),
+    always("DeleteGMTicket"),
+    always("DestroyTotem"),
+    always("FocusUnit"),
+    always("ForceLogout"),
+    always("ForceQuit"),
+    always("GuildControlSetRank"),
+    always("GuildControlSetRankFlag"),
+    always("JoinRatedBattlefield"),
+    always("LaunchURL"),
+    always("Logout"),
+    always("PetAggressiveMode"),
+    always("PetAttack"),
+    always("PetDefensiveMode"),
+    always("PetFollow"),
+    always("PetMoveTo"),
+    always("PetPassiveMode"),
+    always("PetWait"),
+    always("PitchDownStart"),
+    always("PitchDownStop"),
+    always("PitchUpStart"),
+    always("PitchUpStop"),
+    always("PlaceRaidMarker"),
+    always("PortGraveyard"),
+    always("Quit"),
     // Classic checks after the macro lookup, in `spell_macro_verbs::run_macro`.
     #[cfg(not(any(
         feature = "client-wrath",
@@ -120,104 +177,119 @@ const PROTECTED: &[&str] = &[
         feature = "client-era",
         feature = "client-anniversary"
     )))]
-    "RunMacro",
-    "RunMacroText",
-    "SetMoveEnabled",
-    "SetMultiCastSpell",
-    "SetPartyAssignment",
-    "SetRaidTarget",
-    "SetSendMailCOD",
-    "SetSendMailMoney",
-    "SetTurnEnabled",
-    "SpellStopCasting",
-    "SpellStopTargeting",
-    "SpellTargetItem",
-    "SpellTargetUnit",
-    "StartAttack",
-    "StopMacro",
-    "Stuck",
-    "TargetDirectionEnemy",
-    "TargetDirectionFinished",
-    "TargetDirectionFriend",
-    "TargetLastEnemy",
-    "TargetLastFriend",
-    "TargetLastTarget",
-    "TargetNearest",
-    "TargetNearestEnemy",
-    "TargetNearestEnemyPlayer",
-    "TargetNearestFriend",
-    "TargetNearestFriendPlayer",
-    "TargetNearestPartyMember",
-    "TargetNearestRaidMember",
-    "TargetPriorityHighlightEnd",
-    "TargetPriorityHighlightStart",
-    "TargetUnit",
-    "TogglePetAutocast",
-    "UseAction",
-    "UseInventoryItem",
-    "UseWorldMapActionButtonSpellOnQuest",
+    always("RunMacro"),
+    always("RunMacroText"),
+    always("SetMoveEnabled"),
+    always("SetMultiCastSpell"),
+    always("SetPartyAssignment"),
+    always("SetRaidTarget"),
+    always("SetSendMailCOD"),
+    always("SetSendMailMoney"),
+    always("SetTurnEnabled"),
+    always("SpellStopCasting"),
+    always("SpellStopTargeting"),
+    always("SpellTargetItem"),
+    always("SpellTargetUnit"),
+    always("StartAttack"),
+    always("StopMacro"),
+    always("Stuck"),
+    always("TargetDirectionEnemy"),
+    always("TargetDirectionFinished"),
+    always("TargetDirectionFriend"),
+    always("TargetLastEnemy"),
+    always("TargetLastFriend"),
+    always("TargetLastTarget"),
+    always("TargetNearest"),
+    always("TargetNearestEnemy"),
+    always("TargetNearestEnemyPlayer"),
+    always("TargetNearestFriend"),
+    always("TargetNearestFriendPlayer"),
+    always("TargetNearestPartyMember"),
+    always("TargetNearestRaidMember"),
+    always("TargetPriorityHighlightEnd"),
+    always("TargetPriorityHighlightStart"),
+    always("TargetUnit"),
+    always("TogglePetAutocast"),
+    always("UseAction"),
+    always("UseInventoryItem"),
+    always("UseWorldMapActionButtonSpellOnQuest"),
     // INFERRED from `C_Item.UseItemByName`. Only Wrath registers this global; the
     // other clients alias the member, which is in this list.
     #[cfg(feature = "client-wrath")]
-    "UseItemByName",
-];
-
-const PROTECTED_MOVEMENT: &[&str] = &[
-    "AscendStop",
-    "DescendStop",
-    "JumpOrAscendStart",
-    "MoveAndSteerStart",
-    "MoveAndSteerStop",
-    "MoveBackwardStart",
-    "MoveBackwardStop",
-    "MoveForwardStart",
-    "MoveForwardStop",
-    "SitStandOrDescendStart",
-    "StartAutoRun",
-    "StopAutoRun",
-    "StrafeLeftStart",
-    "StrafeLeftStop",
-    "StrafeRightStart",
-    "StrafeRightStop",
-    "ToggleAutoRun",
-    "ToggleRun",
-    "TurnLeftStart",
-    "TurnLeftStop",
-    "TurnOrActionStart",
-    "TurnOrActionStop",
-    "TurnRightStart",
-    "TurnRightStop",
-];
-
-const NO_COMBAT: &[&str] = &[
-    "C_EquipmentSet.UseEquipmentSet",
-    "C_Item.IsItemInRange",
-    // C_Map.OpenWorldMap applies this combat-only policy in its Rust handler.
-    "C_PetJournal.SummonPetByGUID",
-    "C_PetJournal.SummonRandomPet",
-    "CancelSpellByName",
-    "CancelUnitBuff",
-    "CheckInteractDistance",
-    "ClearOverrideBindings",
-    "CreateMacro",
-    "EditMacro",
-    "LearnTalents",
-    "PickupInventoryItem",
-    "RemoveTalent",
-    "SetBinding",
-    "SetBindingClick",
-    "SetBindingItem",
-    "SetBindingMacro",
-    "SetBindingSpell",
-    "SetMouselookOverrideBinding",
-    "SetOverrideBinding",
-    "SetOverrideBindingClick",
-    "SetOverrideBindingItem",
-    "SetOverrideBindingMacro",
-    "SetOverrideBindingSpell",
-    "SetRaidSubgroup",
-    "SwapRaidSubgroup",
-    "UnlearnSpecialization",
+    always("UseItemByName"),
+    // Movement.
+    always("AscendStop"),
+    always("DescendStop"),
+    always("JumpOrAscendStart"),
+    always("MoveAndSteerStart"),
+    always("MoveAndSteerStop"),
+    always("MoveBackwardStart"),
+    always("MoveBackwardStop"),
+    always("MoveForwardStart"),
+    always("MoveForwardStop"),
+    always("SitStandOrDescendStart"),
+    always("StartAutoRun"),
+    always("StopAutoRun"),
+    always("StrafeLeftStart"),
+    always("StrafeLeftStop"),
+    always("StrafeRightStart"),
+    always("StrafeRightStop"),
+    always("ToggleAutoRun"),
+    always("ToggleRun"),
+    always("TurnLeftStart"),
+    always("TurnLeftStop"),
+    always("TurnOrActionStart"),
+    always("TurnOrActionStop"),
+    always("TurnRightStart"),
+    always("TurnRightStop"),
+    // Combat lockdown.
+    lockdown("C_EquipmentSet.UseEquipmentSet").inside(),
+    // UNKNOWN for the other clients whether the relation of the unit counts.
+    #[cfg(feature = "client-retail")]
+    lockdown("C_Item.IsItemInRange").inside(),
+    #[cfg(not(feature = "client-retail"))]
+    lockdown("C_Item.IsItemInRange"),
+    lockdown("C_Map.OpenWorldMap").inside(),
+    lockdown("C_NamePlate.SetNamePlateSize"),
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    lockdown("C_PartyInfo.ConfirmConvertToRaid"),
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    lockdown("C_PartyInfo.ConvertToParty"),
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    lockdown("C_PartyInfo.ConvertToRaid"),
+    lockdown("C_PetJournal.SummonPetByGUID").inside(),
+    lockdown("C_PetJournal.SummonRandomPet"),
+    lockdown("CancelSpellByName"),
+    lockdown("CancelUnitBuff").inside(),
+    lockdown("CheckInteractDistance").inside(),
+    lockdown("ClearOverrideBindings").inside(),
+    lockdown("CreateMacro").inside(),
+    lockdown("DeleteMacro"),
+    lockdown("EditMacro"),
+    lockdown("Frame:SetPropagateKeyboardInput").inside(),
+    lockdown("LearnTalents"),
+    lockdown("LoadBindings").inside(),
+    // Only for the slots of worn equipment.
+    lockdown("PickupInventoryItem").inside(),
+    lockdown("RemoveTalent"),
+    lockdown("SaveBindings").inside(),
+    // `SetBindingClick`, `SetBindingItem`, `SetBindingMacro` and `SetBindingSpell` too.
+    lockdown("SetBinding").inside(),
+    // Only for the CVars of `cvar_combat_policy`.
+    lockdown("SetCVar").inside(),
+    lockdown("SetMouselookOverrideBinding"),
+    // `SetOverrideBindingClick`, `...Item`, `...Macro` and `...Spell` too.
+    lockdown("SetOverrideBinding").inside(),
+    lockdown("SetRaidSubgroup").inside(),
+    // Only to hide the UI.
+    lockdown("SetUIVisibility").inside(),
+    lockdown("SwapRaidSubgroup").inside(),
+    lockdown("UnlearnSpecialization"),
+    // Only when the use equips the item.
+    lockdown("UseContainerItem").inside(),
+    Rule::new("C_UI.Reload", Kind::InputScope).inside(),
+    Rule::new("DoCountdown", Kind::Policy),
+    Rule::new("SendChatMessage", Kind::Policy),
 ];
 
 const SECURECALL_ORIGIN: &str = "__sim_protected_securecall_origin";
@@ -339,19 +411,49 @@ fn read_live_function_name(state: &LuaState, frame: usize) -> Vec<u8> {
 /// Refuses a tainted caller of the running native function (in combat only with
 /// `combat_only`) and reports its live Lua call name (clean-room answers 432 and 455).
 pub(crate) fn protected_call_refused(state: &mut LuaState, combat_only: bool) -> LuaResult<bool> {
-    let origin = read_caller_origin(state);
-    let blocked = origin != Val::Nil && (!combat_only || borrow_state(state)?.in_combat_lockdown());
-    if blocked {
-        let function = read_live_function_name(state, state.ci);
-        let function = Val::Str(state.gc.intern_string(&function));
-        let event = if combat_only {
-            "ADDON_ACTION_BLOCKED"
-        } else {
-            "ADDON_ACTION_FORBIDDEN"
-        };
-        dispatch_event_now(state, event, &[origin, function])?;
+    let kind = if combat_only {
+        Kind::Lockdown
+    } else {
+        Kind::Always
+    };
+    refused_by_kind(state, kind)
+}
+
+/// The check of a function whose rule in `RULES` comes after its first arguments.
+/// A refused call has no effect and no returns (clean-room answer 554).
+pub(crate) fn refused_inside(state: &mut LuaState, name: &str) -> LuaResult<bool> {
+    let rule = RULES
+        .iter()
+        .find(|rule| rule.name == name && !rule.before_arguments);
+    match rule {
+        Some(rule) => refused_by_kind(state, rule.kind),
+        None => Ok(false),
     }
-    Ok(blocked)
+}
+
+fn refused_by_kind(state: &mut LuaState, kind: Kind) -> LuaResult<bool> {
+    let origin = read_caller_origin(state);
+    if origin == Val::Nil || !kind_applies(&*borrow_state(state)?, kind) {
+        return Ok(false);
+    }
+    let event = match kind {
+        Kind::Always => "ADDON_ACTION_FORBIDDEN",
+        _ => "ADDON_ACTION_BLOCKED",
+    };
+    // As in `refuse_tainted_caller`: a handler of the report can call the function again.
+    if !borrow_state(state)?.restriction_report_active {
+        report_refused_call(state, event, origin)?;
+    }
+    Ok(true)
+}
+
+fn kind_applies(sim: &SimState, kind: Kind) -> bool {
+    match kind {
+        Kind::Always => true,
+        Kind::Lockdown => sim.in_combat_lockdown(),
+        Kind::InputScope => !sim.mouse_buttons.input_scope,
+        Kind::Policy => false,
+    }
 }
 
 /// `guard(original, combatOnly)`: a native function that refuses tainted callers.
@@ -460,24 +562,14 @@ fn install_table_security(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn restriction_wrapper_source() -> String {
-    use crate::client_profile::is_active_retail_12_1_5;
     let mut source = String::from(RESTRICTION_WRAPPER);
-    for (names, combat_only) in [
-        (PROTECTED, false),
-        (NO_COMBAT, true),
-        (PROTECTED_MOVEMENT, false),
-    ] {
-        for name in names {
-            // These Retail handlers parse required names before checking protection.
-            let native_guild = is_active_retail_12_1_5()
-                && matches!(
-                    *name,
-                    "C_GuildInfo.Demote" | "C_GuildInfo.SetLeader" | "C_GuildInfo.Disband"
-                );
-            if !native_guild {
-                source.push_str(&format!("wrap({name:?}, {combat_only})\n"));
-            }
-        }
+    for rule in RULES.iter().filter(|rule| rule.before_arguments) {
+        let combat_only = match rule.kind {
+            Kind::Always => false,
+            Kind::Lockdown => true,
+            Kind::InputScope | Kind::Policy => continue,
+        };
+        source.push_str(&format!("wrap({:?}, {combat_only})\n", rule.name));
     }
     source
 }
