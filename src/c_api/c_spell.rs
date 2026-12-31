@@ -348,6 +348,7 @@ fn is_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 struct SpellOverrideRequest {
     spell_id: u32,
     query: OverrideQuery,
