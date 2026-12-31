@@ -2,7 +2,7 @@
 
 use super::env;
 
-/// `Box(setter, value)` makes an EditBox with one limit. The link has 15 visible and
+/// `Box(setter, value)` makes an EditBox with one limit. The link has 16 visible and
 /// 12 invisible bytes.
 const HELPERS: &str = r#"
     Link = "|Hitem:1|h[Worn Shortswor]|h"
@@ -41,7 +41,7 @@ fn max_bytes_counts_the_end_byte() {
 #[test]
 fn the_visible_limit_does_not_count_markup() {
     run(r#"
-        local box = Box("SetVisibleTextByteLimit", 15)
+        local box = Box("SetVisibleTextByteLimit", 16)
         box:SetText(Link .. "x")
         Check(box, Link)
         box = Box("SetVisibleTextByteLimit", 2)
@@ -77,12 +77,12 @@ fn a_cut_keeps_each_code_whole() {
 #[test]
 fn letters_count_markup_only_on_request() {
     run(r#"
-        local box = Box("SetMaxLetters", 15)
+        local box = Box("SetMaxLetters", 16)
         box:SetText(Link .. "x")
         Check(box, Link)
         box:SetCountInvisibleLetters(true)
         box:SetText("|cffff0000abcdefgh")
-        Check(box, "|cffff0000abcde")
+        Check(box, "|cffff0000abcdef")
     "#);
 }
 
