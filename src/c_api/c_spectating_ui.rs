@@ -13,8 +13,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 
-/// `Enum.GameRule.AfterDeathSpectatingUI`
-const SPECTATING_RULE_ID: i32 = 49;
+/// The game rule that allows spectating: its id and its name in `Enum.GameRule`.
+const SPECTATING_RULE: (i32, &str) = (49, "AfterDeathSpectatingUI");
 
 /// What the server told about the spectated player. `SimState::spectating` says whether there is one.
 #[derive(Debug, Default)]
@@ -149,9 +149,12 @@ fn spectate_change(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn start_spectating(state: &mut LuaState) -> LuaResult<u32> {
-    let allowed = super::c_game_rules::read_numeric_rule_active(state, SPECTATING_RULE_ID)?;
-    let has_target = borrow_state(state)?.spectating;
-    if allowed && has_target {
+    let starts = {
+        let sim = borrow_state(state)?;
+        let (rule_id, rule_name) = SPECTATING_RULE;
+        sim.spectating && sim.game_rules.fixed_rule_value(rule_id, rule_name) != 0
+    };
+    if starts {
         dispatch_event_now(state, "SPECTATE_BEGIN", &[])?;
     }
     Ok(0)
