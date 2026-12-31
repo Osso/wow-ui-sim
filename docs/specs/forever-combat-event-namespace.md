@@ -28,7 +28,7 @@ Existing grouped `integration` target:
 - `forever_combat_namespace::direct_environment_selects_meter_without_legacy_getter`
 - `forever_combat_namespace::deprecated_publisher_does_not_restore_legacy_getter`
 - `forever_combat_namespace::the_secure_getter_follows_the_supplied_history`
-- Existing `combat_log_globals_have_stable_stub_behavior` and `combat_log_namespaces_iterate_seeded_entries_and_messages` retain profile-specific expectations.
+- `classic_combat_log_panel` and `wrath_unmasked_combatlog` cover the history on the other clients.
 
 The existing unit `installs_shared_combat_log_state_and_navigation` uses the getter appropriate to its profile.
 

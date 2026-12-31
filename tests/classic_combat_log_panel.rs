@@ -26,6 +26,7 @@ local errors = {}
 seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
 assert(C_AddOns.IsAddOnLoaded("Blizzard_CombatLog"), "UIParent PLAYER_LOGIN loads the combat log")
 
+SetCVar("breakUpLargeNumbers", "1") -- off by default on Era and Anniversary
 local ME, MOB = UnitGUID("player"), "Creature-0-1-1-1-99-0000000001"
 local MINE, HOSTILE = 0x511, 0x10a48
 local function swing(time, fromMe, amount)
