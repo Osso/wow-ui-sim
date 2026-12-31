@@ -829,6 +829,11 @@ pub(super) fn client_color(state: &mut LuaState, key: &[u8]) -> Option<(f64, f64
     crate::lua_api::global_colors::client_color_rgb(state, name)
 }
 
+/// The green of an active or good row. Wrath has no constant for it.
+pub(super) fn friendly_green(state: &mut LuaState) -> (f64, f64, f64) {
+    client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0))
+}
+
 pub(super) fn client_color_or_fallback(
     state: &mut LuaState,
     key: &[u8],
@@ -1359,7 +1364,7 @@ fn push_value_lines(
 ) {
     const LINE_TYPE_NONE: f64 = 0.0;
     let detail = tooltip_detail_color(state);
-    let raised = client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0));
+    let raised = friendly_green(state);
     for line in lines {
         let ValueLine {
             left,

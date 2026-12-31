@@ -3,7 +3,7 @@
 
 use super::super::LINE_TYPE_ITEM_BINDING;
 use super::builders::{
-    OwnedPresentation, client_color_or_fallback, format_text, push_tooltip_line,
+    OwnedPresentation, client_color_or_fallback, format_text, friendly_green, push_tooltip_line,
     tooltip_detail_color,
 };
 use super::spell::tooltip_line_count;
@@ -259,7 +259,7 @@ pub(super) fn append_open_hint(state: &mut LuaState, tooltip: Val, item_id: u32)
         return Ok(());
     }
     let text = required_text(state, "ITEM_OPENABLE")?;
-    let green = client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0));
+    let green = friendly_green(state);
     append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(green));
     Ok(())
 }

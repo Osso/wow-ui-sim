@@ -2,7 +2,7 @@
 //! See `docs/specs/tooltip-item-use-line.md`.
 
 use super::builders::{
-    client_color_or_fallback, global_string_or_fallback, push_plain_line, push_tooltip_line,
+    friendly_green, global_string_or_fallback, push_plain_line, push_tooltip_line,
     tooltip_detail_color,
 };
 use super::cooldown_text::cooldown_text;
@@ -98,7 +98,7 @@ fn push_effect_line(
     let color = if effect.teaches_recipe {
         tooltip_detail_color(state)
     } else {
-        client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0))
+        friendly_green(state)
     };
     let line_type = effect_line_type(effect.trigger);
     let line = push_tooltip_line(
