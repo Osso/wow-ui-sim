@@ -76,8 +76,7 @@ separate evidence requirement.
 
 ## Recovery policy (2026-11-01)
 
-The existing Wrath shutdown evidence and researched Forever event order are
-unchanged. The archived
+The existing Wrath shutdown evidence is unchanged. The archived
 Blizzard 5.4 announcement above was rechecked: it protects the affected addon's
 saved data after an out-of-memory loading failure, rather than establishing a
 permanent process-wide failure rule for every Lua or optional-import error.
