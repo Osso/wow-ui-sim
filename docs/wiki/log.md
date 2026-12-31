@@ -1,3 +1,7 @@
+## [2026-12-31] add | All widget types on every client with widgets
+
+The stock widget sets exist from the start, `A_Admin.SetUIWidgetSet` supplies any of the 32 record types, and Mists, Era and Anniversary publish all getters ([page](systems/ui-widget-manager-state.md)).
+
 ## [2026-12-28] fix | The environment cleanup stays
 
 The simulator no longer publishes again the store, token and secure-helper names that `Blizzard_EnvironmentCleanup` removes ([audit](investigations/post-load-workaround-audit.md)).

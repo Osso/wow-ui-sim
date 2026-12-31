@@ -35,7 +35,15 @@ Production `0745fe84f` supplies full bar producers, HUD selectors and host feeds
 - [ ] Unregistering a consumer stops its updates; removal and reactivation leave no stale consumer state.
 - [ ] Behavioral tests exercise activation, removal, hidden-state transitions, and unregister through the actual cached Blizzard manager consumer path.
 
-- [ ] INFERRED: Retail `A_Admin.SetUIWidgetTextSet(setID, json)` replaces supplied set membership and full TextWithState visualizations before `UPDATE_ALL_UI_WIDGETS`. The original Delves companion portrait (`Blizzard_DelvesCompanionConfiguration.lua:200–207`) registers the set via `GameTooltip_AddWidgetSet`; native set 1331 membership and visualization inputs are UNKNOWN and are not seeded or inferred. The supplied test texts are scenarios, not native data.
+### Every widget type on every client
+
+A result is complete when all of these boxes have a green test on Retail, PTR, Forever, Mists, Era and Anniversary. Wrath has no `Blizzard_UIWidgets`.
+
+- [ ] Each of the 32 types of `Enum.UIWidgetVisualizationType` has a record with every documented field and type, and its getter exists on each of these six clients.
+- [ ] `A_Admin.SetUIWidgetSet(setID, json)` replaces the members of a set and their records, then sends `UPDATE_ALL_UI_WIDGETS`. The JSON is `{"layoutDirection":0,"verticalPadding":0,"widgets":[{"widgetID":1,"visualization":{"StatusBar":{…}}}]}`: the enum name of the type, then the documented field names. An unknown, missing or wrong field is an error and changes nothing.
+- [ ] The stock top-center panel shows a supplied record of each type, and a second record replaces what it shows.
+- [ ] The sets that stock Lua registers by a fixed ID exist from the start, without widgets: 1, 2, 240, 249, 252, 283, 514 on Retail, PTR and Forever, also 563 and 676 on Retail and PTR; 1 and 2 on Mists, Era and Anniversary. Set 2 has the vertical padding 4 on Retail, PTR and Forever. The rows are VERIFIED in `UiWidgetSet`; that `GetWidgetSetInfo` answers from this table is INFERRED. Other sets of the table are absent until something supplies them.
+- [ ] Which widgets a zone, quest or scenario of the game server shows is not modeled: nothing appears without a supplied record. Widgets on a unit (nameplates) come only from the Rust host feed, not from `A_Admin`.
 
 ## How it works
 
@@ -72,7 +80,9 @@ The cached manager assigns `widgetTag` when acquiring a frame; ordinary setup re
 - `src/c_api/ui_widget_manager/queries.rs` — registration calls both implemented `bars` and `hud` modules.
 - `src/c_api/ui_widget_manager/text_with_subtext_record.rs` / `text_with_subtext.rs` — complete27-field supplied record and fresh projection, shared registration, owned input map and normal type25 feed; bounded Retail/PTR verification described above.
 - `src/c_api/ui_widget_manager/feed.rs` — `WidgetVisualization` integration for StatusBar type2 and CaptureBar type1; actual bar-consumer adaptation uses host feeds instead of direct state changes or manual events.
-- `src/c_api/ui_widget_manager/fixtures.rs` — existing demo initialization. The old PowerBar bootstrap is removed without fallback in the new implementation scope.
+- `src/c_api/ui_widget_manager/admin.rs` — `A_Admin.SetUIWidgetSet`.
+- `src/c_api/ui_widget_manager/prey_hunt_progress.rs` — the prey record; `src/c_api/c_prey.rs` keeps the active quest only.
+- `src/c_api/ui_widget_manager/fixtures.rs` — the stock sets and the demo initialization. The old PowerBar bootstrap is removed without fallback in the new implementation scope.
 - `src/lua_api/state/sim_state.rs` — environment-owned manager, ButtonHeader, and Prey input state.
 - `src/lua_api/globals/quest_surface/task_quest.rs` — exact supplied quest/type lookup.
 
@@ -82,6 +92,8 @@ At `d11908dcf`, five supplied-state cases execute 0 PASS / 5 query-boundary FAIL
 
 Latest bounded core evidence: two lifecycle cases physically pass at `e887` (scoped PASS 2); the prior 23 passing state/security/control cases at `67775404d` are reused unchanged, not rerun at `e887`. This is 25 logical cases with separate proof scopes, not a fresh 25-case execution. No bar/HUD next-slice GREEN is included. Requirement checkboxes remain conservative: only assertions backed by those tests qualify; unit registration/context-data isolation remains unproven.
 
+- `tests/ui_widget_panels.rs` — two records of all 32 types in the stock top-center panel (not Wrath).
+- `tests/ui_widget_manager_hud_containers.rs` — the stock sets register without records.
 - `tests/ui_widget_manager_state.rs` — supplied-state isolation, metadata, ordered membership, complete records, and exact mappings.
 - `tests/ui_widget_manager_lifecycle.rs` — cached manager incremental/full reconciliation and actual consumer lifecycle behavior.
 - `tests/ui_widget_manager_security.rs` — actual host-secret caller policy and public recovery.
