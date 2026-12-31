@@ -15,9 +15,7 @@ use crate::lua_api::frame::methods::text_attribute_event::{
     MeasurementInputChange, refresh_after_measurement_input_change,
     refresh_auto_text_height_after_width_change, refresh_auto_text_width_after_zero_width,
 };
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, frame_ref,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state, frame_ref};
 use crate::lua_api::script_helpers::{
     ScriptBinding, get_script as get_rilua_script, get_script_taint, set_script_binding_with_taint,
 };
