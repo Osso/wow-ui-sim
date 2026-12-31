@@ -1,4 +1,6 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::common::cpu_timer::CpuTimer;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -10,7 +12,7 @@ pub fn measure_create_frame_throughput() -> Duration {
 
     let frames_before = env.state().borrow().widgets.iter_ids().count();
 
-    let started = Instant::now();
+    let started = CpuTimer::start();
     env.exec(&format!("__perf_create_frames({CREATE_FRAME_COUNT})"))
         .expect("CreateFrame perf helper should run");
     let elapsed = started.elapsed();

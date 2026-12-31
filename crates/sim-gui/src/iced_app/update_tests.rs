@@ -1190,16 +1190,18 @@ fn get_framerate_returns_the_measured_tick_rate() {
 
 #[cfg(unix)]
 #[test]
-fn main_thread_cpu_time_advances_with_busy_work() {
+fn thread_cpu_time_advances_with_busy_work() {
+    use crate::iced_app::cpu_time::thread_cpu_time;
+
     const WORK_ITERATIONS: usize = 1_000_000;
     const MULTIPLIER: u64 = 6364136223846793005;
 
-    let before = main_thread_cpu_time().expect("unix reports thread CPU time");
+    let before = thread_cpu_time().expect("unix reports thread CPU time");
     let mut accumulator = 0u64;
     for _ in 0..WORK_ITERATIONS {
         accumulator = std::hint::black_box(accumulator.wrapping_mul(MULTIPLIER).wrapping_add(1));
     }
-    let after = main_thread_cpu_time().expect("unix reports thread CPU time after busy work");
+    let after = thread_cpu_time().expect("unix reports thread CPU time after busy work");
     assert!(
         after > before,
         "busy work should advance thread CPU time: {before:?} -> {after:?}"

@@ -822,6 +822,8 @@ mod tests {
         assert!(error.contains("source tree"));
     }
 
+    // The files of the fixture are those of the Mainline clients.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     #[test]
     fn active_toc_index_excludes_other_flavors_and_follows_xml_scripts() {
         let directory = tempfile::tempdir().expect("temporary directory should create");

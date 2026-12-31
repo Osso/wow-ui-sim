@@ -1,0 +1,64 @@
+name: Client tests
+
+# All tests of a client, compared with tests/known-reds.tsv. About 2 to 5 hours, so not on each push:
+# start it by hand, push a branch ci/NAME, or wait for the weekly run.
+on:
+  push:
+    branches: ['ci/**']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: client-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: "0"
+  # Without it the first system font counts, and that can be one without Latin letters.
+  WOW_SIM_FALLBACK_FONT: /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf
+
+jobs:
+  tests:
+    name: ${{ matrix.client }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [retail, ptr, wrath]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the patch manifests refer to files of old commits
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mold pkg-config libicu-dev libasound2-dev libudev-dev mesa-vulkan-drivers fonts-liberation
+          test -r "$WOW_SIM_FALLBACK_FONT"
+
+      - name: Use CI cargo config
+        run: cp .cargo/config.ci.toml .cargo/config.toml
+
+      # No Rust cache: it would push the cache of test.yml out of the 10 GB of the repository.
+      - name: Build and run all tests
+        run: python3 tools/client_tests.py ${{ matrix.client }} --sync --out "$RUNNER_TEMP/client-tests"
+
+      - name: Show the report
+        if: always()
+        run: cat "$RUNNER_TEMP/client-tests/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # Only names and short messages: complete logs can contain UI files.
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-tests-${{ matrix.client }}
+          path: |
+            ${{ runner.temp }}/client-tests/report.md
+            ${{ runner.temp }}/client-tests/results.tsv

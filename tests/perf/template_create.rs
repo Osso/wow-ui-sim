@@ -1,5 +1,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::common::cpu_timer::CpuTimer;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -52,7 +54,7 @@ pub fn measure_template_create(env: &WowLuaEnv, bench: &TemplateBench) -> Templa
         bench.count, bench.widget_type, bench.template,
     );
 
-    let started = Instant::now();
+    let started = CpuTimer::start();
     env.exec(&code)
         .unwrap_or_else(|e| panic!("template bench {} failed: {e}", bench.template));
     let elapsed = started.elapsed();
@@ -97,7 +99,7 @@ pub fn measure_action_bar_button_family(env: &WowLuaEnv, count: usize) -> Templa
     "#,
     );
 
-    let started = Instant::now();
+    let started = CpuTimer::start();
     env.exec(&code)
         .unwrap_or_else(|e| panic!("action-bar button family bench failed: {e}"));
     let elapsed = started.elapsed();

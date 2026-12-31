@@ -14,6 +14,7 @@ pub mod aura_container_harness;
 pub mod blizzard_addon_harness;
 pub mod blizzard_addon_manifest;
 pub mod collection_rows;
+pub mod cpu_timer;
 mod event_helpers;
 pub mod event_log;
 pub mod game_menu_fixture;

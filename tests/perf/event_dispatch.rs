@@ -1,4 +1,6 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::common::cpu_timer::CpuTimer;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -24,7 +26,7 @@ pub fn measure_event_dispatch_throughput() -> Duration {
         "event dispatch perf helper should register every frame"
     );
 
-    let started = Instant::now();
+    let started = CpuTimer::start();
     env.exec(&format!("__perf_dispatch_event(\"{PERF_EVENT_NAME}\")"))
         .expect("event dispatch perf event should fire");
     let elapsed = started.elapsed();

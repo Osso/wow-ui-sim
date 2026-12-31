@@ -2,7 +2,9 @@ use crate::common;
 use crate::common::blizzard_ui_dir;
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::common::cpu_timer::CpuTimer;
 
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -180,7 +182,7 @@ fn apply_workarounds_and_bootstrap_harness(env: &WowLuaEnv) {
 }
 
 fn run_tick_batch(env: &WowLuaEnv, fn_name: &str, ticks: u32) -> Duration {
-    let started = Instant::now();
+    let started = CpuTimer::start();
     env.exec(&format!("{fn_name}({ticks})"))
         .unwrap_or_else(|err| panic!("{fn_name}({ticks}) should succeed: {err}"));
     started.elapsed()
