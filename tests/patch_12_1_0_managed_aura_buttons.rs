@@ -64,18 +64,18 @@ const STYLE: &str = "Enum.CustomAuraButtonDispelTypeTextureStyle";
 const STEALABLE: &str = "Enum.CustomAuraButtonDispelTypeStealableFilter";
 
 /// (case, AddDispelTypeTexture options, readout per aura 301..304: atlas or
-/// vertex colour when shown, `-` when hidden)
+/// vertex colour when shown, `-` when hidden). `GetAtlas` gives the letter case of the client table.
 fn dispel_texture_cases() -> Vec<(&'static str, String, &'static str)> {
     vec![
         (
             "default border with icon on typed debuffs",
             "nil".into(),
-            "- ui-debuff-border-magic-icon ui-debuff-border-curse-icon -",
+            "- UI-Debuff-Border-Magic-Icon UI-Debuff-Border-Curse-Icon -",
         ),
         (
             "border style",
             format!("{{style = {STYLE}.Border}}"),
-            "- ui-debuff-border-magic-noicon ui-debuff-border-curse-noicon -",
+            "- UI-Debuff-Border-Magic-NoIcon UI-Debuff-Border-Curse-NoIcon -",
         ),
         (
             "icon style",
@@ -85,23 +85,23 @@ fn dispel_texture_cases() -> Vec<(&'static str, String, &'static str)> {
         (
             "stealable only",
             format!("{{stealableFilter = {STEALABLE}.Stealable}}"),
-            "- ui-debuff-border-magic-icon - -",
+            "- UI-Debuff-Border-Magic-Icon - -",
         ),
         (
             "not stealable only",
             format!("{{stealableFilter = {STEALABLE}.NotStealable}}"),
-            "- - ui-debuff-border-curse-icon -",
+            "- - UI-Debuff-Border-Curse-Icon -",
         ),
         (
             "show always",
             "{showAlways = true}".into(),
-            "ui-debuff-border-default-noicon ui-debuff-border-magic-icon ui-debuff-border-curse-icon ui-debuff-border-default-noicon",
+            "UI-Debuff-Border-Default-NoIcon UI-Debuff-Border-Magic-Icon UI-Debuff-Border-Curse-Icon UI-Debuff-Border-Default-NoIcon",
         ),
         (
             "helpful and untyped opt-ins",
             "{showWhenHelpful = true, showWithoutDispelType = true, showWhenHarmful = false}"
                 .into(),
-            "ui-debuff-border-default-noicon - - -",
+            "UI-Debuff-Border-Default-NoIcon - - -",
         ),
         (
             "colour map",
@@ -201,8 +201,8 @@ fn multiple_dispel_textures_select_by_style_and_stealable_filter() {
         .unwrap();
     assert_eq!(
         readout,
-        "2,ui-debuff-border-magic-noicon,RaidFrame-Icon-DebuffMagic \
-         2,ui-debuff-border-curse-noicon,-"
+        "2,UI-Debuff-Border-Magic-NoIcon,RaidFrame-Icon-DebuffMagic \
+         2,UI-Debuff-Border-Curse-NoIcon,-"
     );
     assert_no_lua_errors(&env);
 }
