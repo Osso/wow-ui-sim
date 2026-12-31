@@ -5,12 +5,8 @@ use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod retail;
-#[cfg(feature = "retail-12-1-5")]
-pub(crate) use retail::register;
-#[cfg(feature = "client-wowforever")]
-pub(crate) use retail::register_forever;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) use retail::{SavedLoadouts, publish_created_loadout, saved_config_info};
+#[cfg(modern_retail_api)]
+pub(crate) use retail::{SavedLoadouts, publish_created_loadout, register, saved_config_info};
 
 // Retail/Forever TraitConstantsDocumentation.lua MAX_COMBAT_TRAIT_CONFIGS.
 const MAX_COMBAT_TRAIT_CONFIGS: usize = 40;

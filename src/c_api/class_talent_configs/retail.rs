@@ -1,8 +1,6 @@
 //! Saved combat loadouts (Retail and Forever). R88h154 bounds the local reply model.
 use super::MAX_COMBAT_TRAIT_CONFIGS;
-#[cfg(feature = "retail-12-1-5")]
 use crate::c_api::helpers::bad_argument;
-#[cfg(feature = "retail-12-1-5")]
 use crate::c_api::number_argument::{
     NumberKind, checked_number, passed_arguments, read_usage_number,
 };
@@ -12,35 +10,29 @@ use crate::lua_api::globals::missing_surface::traits::configs::{
 };
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::methods::{create_string, table_get};
 use crate::lua_api::talent_state::{TalentLoadoutState, TalentState, highest_seeded_config_id};
-#[cfg(feature = "retail-12-1-5")]
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
 
-#[cfg(feature = "retail-12-1-5")]
 const IMPORT_USAGE: &str = "Usage: local success, importError = C_ClassTalents.ImportLoadout(configID, entries, name [, importString])";
 
 /// Where a function has its `ImportLoadoutEntryInfo` list, for the texts of its errors.
-#[cfg(feature = "retail-12-1-5")]
 struct EntryList {
     argument: i32,
     method: &'static str,
     usage: &'static str,
 }
 
-#[cfg(feature = "retail-12-1-5")]
 const IMPORT_ENTRIES: EntryList = EntryList {
     argument: 2,
     method: "ImportLoadout",
     usage: IMPORT_USAGE,
 };
 
-#[cfg(feature = "retail-12-1-5")]
 const VIEW_ENTRIES: EntryList = EntryList {
     argument: 1,
     method: "ViewLoadout",
@@ -48,7 +40,6 @@ const VIEW_ENTRIES: EntryList = EntryList {
 };
 
 /// One `ImportLoadoutEntryInfo`; the client reads signed numbers.
-#[cfg(feature = "retail-12-1-5")]
 struct ImportEntry {
     node_id: i32,
     ranks_granted: i32,
@@ -80,7 +71,6 @@ impl SavedLoadouts {
     }
 }
 
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     // ClassTalentsDocumentation.lua:238–249,287–300.
     table_set_rust_fn_static(state, ns, "RequestNewConfig", request_new_config)?;
@@ -91,13 +81,6 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "DeleteConfig", delete_config)?;
     table_set_rust_fn_static(state, ns, "RenameConfig", rename_config)?;
     table_set_rust_fn_static(state, ns, "SetUsesSharedActionBars", set_shared_action_bars)
-}
-
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn register_forever(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    // Forever ClassTalentsDocumentation.lua:237–250,287–300.
-    table_set_rust_fn_static(state, ns, "RequestNewConfig", request_new_config)?;
-    table_set_rust_fn_static(state, ns, "IsConfigPopulated", is_config_populated)
 }
 
 fn request_new_config(state: &mut LuaState) -> LuaResult<u32> {
@@ -196,7 +179,6 @@ fn saved_tree_id(state: &LuaState, spec_id: u32, config_id: i32) -> Option<u32> 
 }
 
 // INFERRED: edit the published saved record and refresh the original menu.
-#[cfg(feature = "retail-12-1-5")]
 fn rename_config(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let name = String::from_stack(state, 2)?;
@@ -205,7 +187,6 @@ fn rename_config(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn set_shared_action_bars(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let shared = bool::from_stack(state, 2)?;
@@ -213,7 +194,6 @@ fn set_shared_action_bars(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn edit_saved_loadout(
     state: &mut LuaState,
     id: i32,
@@ -234,7 +214,6 @@ fn edit_saved_loadout(
     Ok(true)
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn delete_config(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let removed = {
@@ -248,7 +227,6 @@ fn delete_config(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn remove_saved_loadout(talents: &mut TalentState, id: i32) -> bool {
     let saved = &mut talents.saved_loadouts;
     if saved.pending_reply == Some(id) {
@@ -287,7 +265,6 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
 
 // INFERRED: the original Lua decoder supplies the selected node entries; use
 // the existing config-created response and saved-loadout lifecycle.
-#[cfg(feature = "retail-12-1-5")]
 fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let source = read_usage_number(state, 1, NumberKind::Int32, IMPORT_USAGE)?.trunc() as i32;
     let entries = decode_entries(state, &IMPORT_ENTRIES)?;
@@ -312,7 +289,6 @@ fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED (clean-room 508-B): a local operation on the view config with a boolean result.
 /// VERIFIED (514): it needs the view config, so false without `InitializeViewLoadout`. UNKNOWN: an event, so none is sent.
-#[cfg(feature = "retail-12-1-5")]
 fn view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let entries = decode_entries(state, &VIEW_ENTRIES)?;
     let loadout = loadout_of(&entries);
@@ -330,7 +306,6 @@ fn view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn decode_entries(state: &mut LuaState, source: &EntryList) -> LuaResult<Vec<ImportEntry>> {
     let passed = passed_arguments(state);
     let Val::Table(list) = stack_val(state, source.argument) else {
@@ -351,7 +326,6 @@ fn decode_entries(state: &mut LuaState, source: &EntryList) -> LuaResult<Vec<Imp
 
 /// The argument number of an error is the stack position in the client: an entry is after the
 /// `passed` arguments and its field after the entry (answer 350).
-#[cfg(feature = "retail-12-1-5")]
 fn read_import_entry(
     state: &mut LuaState,
     row: Val,
@@ -379,14 +353,12 @@ fn read_import_entry(
 }
 
 /// `Enum.TraitNodeType`: 2 is `Selection`, 3 is `SubTreeSelection`.
-#[cfg(feature = "retail-12-1-5")]
 fn has_choice(node_id: u32) -> bool {
     let node = crate::traits::TRAIT_NODE_DB.get(&node_id);
     node.is_some_and(|node| matches!(node.node_type, 2 | 3))
 }
 
 /// INFERRED: an entry with a negative number belongs to no loadout.
-#[cfg(feature = "retail-12-1-5")]
 fn loadout_of(entries: &[ImportEntry]) -> Option<TalentLoadoutState> {
     let mut loadout = TalentLoadoutState::default();
     for entry in entries {
