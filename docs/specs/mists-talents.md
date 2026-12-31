@@ -53,7 +53,7 @@ Glyphs (the last tab):
 ## Known gaps
 
 - The player knows all glyphs of his class. A glyph item teaches nothing.
-- Glyphs change no amounts, costs, cast times or cooldowns of spells and replace no spells.
+- Glyphs change no numbers of spells: 177 glyph spells have a modifier (auras 107 and 108: cooldown, cost, cast time, range, duration, amounts), which the tooltip does not show. 19 glyphs replace a spell with another one (aura 332); the simulator keeps the first one.
 - Talents change no stats, and a passive talent has no effect.
 - Inspected players have no learned talents and no glyphs. There is one talent group.
 - The abilities of a pet specialization are not added to the pet book.
