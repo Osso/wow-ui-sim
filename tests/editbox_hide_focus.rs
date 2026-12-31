@@ -93,8 +93,8 @@ fn set_parent_under_hidden_frame_releases_focus_before_on_hide() {
 
 #[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.
 #[test]
-fn set_ui_visibility_releases_focus() {
-    assert_eq!(events_of_change("SetUIVisibility(false)"), "A:lost:false");
+fn set_ui_visibility_releases_focus_before_on_hide() {
+    assert_eq!(events_of_change("SetUIVisibility(false)"), LOST_THEN_HIDE);
 }
 
 #[cfg(not(feature = "client-wrath"))] // Wrath has no GetCurrentKeyBoardFocus.

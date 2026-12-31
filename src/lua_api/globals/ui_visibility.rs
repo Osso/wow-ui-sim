@@ -7,20 +7,21 @@
 //! `SetInWorldUIVisibility` is currently a compatibility no-op: the simulator
 //! does not model a separate in-world UI layer yet.
 
-use crate::lua_api::frame::methods::widgets::release_invisible_focus;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::frame::methods::core_state::visibility::show_or_hide;
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::taint::is_active_stack_tainted;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 
+/// The same transition as `UIParent:Show()` and `UIParent:Hide()`: the visible descendants run
+/// their OnShow or OnHide before UIParent (clean room answer 546).
 fn set_ui_parent_visibility(state: &mut LuaState, visible: bool) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    let Some(ui_parent_id) = sim.widgets.get_id_by_name("UIParent") else {
-        return Ok(());
-    };
-    sim.set_frame_visible(ui_parent_id, visible);
-    Ok(())
+    let ui_parent = borrow_state(state)?.widgets.get_id_by_name("UIParent");
+    match ui_parent {
+        Some(id) => show_or_hide(state, id, visible),
+        None => Ok(()),
+    }
 }
 
 /// `SetUIVisibility(visible)` — toggles UIParent visibility.
@@ -34,7 +35,6 @@ fn set_ui_visibility(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     set_ui_parent_visibility(state, visible)?;
-    release_invisible_focus(state)?;
     Ok(0)
 }
 

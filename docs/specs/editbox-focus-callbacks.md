@@ -20,7 +20,7 @@ VERIFIED on Retail 12.1.5.70688 and Mists 5.5.4.70631; INFERRED on PTR, Wrath, E
 - [x] `SetFocus()` on an invisible widget does nothing: no focus, no event, no later focus on `Show`.
 - [x] A shown `autoFocus` edit box takes the focus only when no widget has it. Nothing restores an earlier focus on `Show`.
 - [x] `SetParent(nil)` keeps the focus: `IsVisible()` and `HasFocus()` stay true.
-- [x] `SetUIVisibility(false)` releases the focus and fires `OnEditFocusLost`.
+- [x] `SetUIVisibility` changes UIParent as `UIParent:Hide()` and `UIParent:Show()` do (clean room answer 546): the focus is released first, then the visible descendants run `OnHide` or `OnShow`, a child before its parent. A frame whose effective visibility does not change runs no script.
 
 Simulator behavior without native evidence:
 

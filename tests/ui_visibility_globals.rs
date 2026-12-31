@@ -35,6 +35,36 @@ fn set_ui_visibility_toggles_ui_parent_visibility() {
     );
 }
 
+/// Clean room answer 546: the scripts run as for `UIParent:Hide()`, a child before its parent.
+#[test]
+fn set_ui_visibility_runs_the_scripts_of_the_visible_frames() {
+    env()
+        .exec(
+            r#"
+            local log = {}
+            local function watched(name, parent)
+                local frame = CreateFrame("Frame", nil, parent)
+                frame:SetScript("OnShow", function() log[#log + 1] = name .. ":show" end)
+                frame:SetScript("OnHide", function() log[#log + 1] = name .. ":hide" end)
+                return frame
+            end
+            local window = watched("window", UIParent)
+            watched("child", window)
+            watched("hidden", window):Hide()
+            local function events_of(visible)
+                log = {}
+                SetUIVisibility(visible)
+                return table.concat(log, ",")
+            end
+            assert(events_of(false) == "child:hide,window:hide", table.concat(log, ","))
+            assert(events_of(false) == "", "no change, no script")
+            assert(window:IsShown() and not window:IsVisible())
+            assert(events_of(true) == "child:show,window:show", table.concat(log, ","))
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn open_world_map_maximized_does_not_error_on_set_ui_visibility() {
     let env = env();
