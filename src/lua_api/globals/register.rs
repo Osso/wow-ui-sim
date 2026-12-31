@@ -579,11 +579,9 @@ fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::gaming_mouse::register_all(lua)?;
     #[cfg(modern_retail_api)]
     super::real::loot_and_quest_notices::register_all(lua)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        super::real::legacy_guild_roster::register_all(lua)?;
-        super::real::group_loot::register_all(lua)?;
-        super::real::wand_equipped::register_all(lua)?;
-    }
+    super::real::legacy_guild_roster::register_all(lua)?;
+    super::real::group_loot::register_all(lua)?;
+    super::real::wand_equipped::register_all(lua)?;
     #[cfg(not(feature = "client-wrath"))]
     super::real::name_declension::register_all(lua)?;
     #[cfg(not(feature = "client-wrath"))]

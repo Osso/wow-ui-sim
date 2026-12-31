@@ -262,12 +262,6 @@ if Blizzard_CombatLog_RefreshGlobalLinks == nil then
   end
 end
 
-if GetActionBarToggles == nil then
-  function GetActionBarToggles()
-    return false, false, false, false, false, false
-  end
-end
-
 if GetActiveVoiceChannel == nil then
   function GetActiveVoiceChannel()
     return nil

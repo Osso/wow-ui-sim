@@ -158,6 +158,22 @@ fn a_request_for_the_bottom_left_bar_only_asks() {
     .unwrap();
 }
 
+#[cfg(feature = "client-wrath")]
+#[test]
+fn the_action_bar_toggles_keep_the_values_of_the_options_panel() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        SetActionBarToggles("1", nil, "1", nil, nil)
+        local a, b, c, d = GetActionBarToggles()
+        assert(a and not b and c and not d)
+        SetActionBarToggles()
+        assert(not (GetActionBarToggles()))
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn the_action_bar_toggles_drive_the_stock_multibars() {
