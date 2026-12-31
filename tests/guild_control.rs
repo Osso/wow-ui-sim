@@ -41,6 +41,8 @@ fn supplied_guild_has_rank_names() {
 fn clearing_the_guild_updates_the_roster() {
     let env = WowLuaEnv::new().unwrap();
     supply_default_guild(&env);
+    // The roster update of the join.
+    env.process_timers().unwrap();
     env.exec(
         r#"
         updates = {}
