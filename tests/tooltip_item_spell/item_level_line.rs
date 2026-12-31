@@ -67,7 +67,7 @@ fn the_level_line_has_its_number_and_the_normal_color() {
         local line = C_TooltipInfo.GetItemByID({SULFURON_HAMMER}).lines[2]
         local level = select(4, C_Item.GetItemInfo({SULFURON_HAMMER}))
         assert(line.itemLevel == level, tostring(line.itemLevel))
-        assert(math.abs(line.leftColor.b - NORMAL_FONT_COLOR.b) < 0.01, line.leftColor.b)
+        assert(line.leftColor.b == 0, line.leftColor.b)
         "#
     ))
     .unwrap();
