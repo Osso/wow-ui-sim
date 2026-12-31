@@ -562,10 +562,6 @@ if rawget(C_ProductChoice, "MakeSelection") == nil then
   function C_ProductChoice.MakeSelection() return false end
 end
 
-C_UIWidgetManager = C_UIWidgetManager or {}
-function C_UIWidgetManager.GetTopCenterWidgetSetID() return 0 end
-function C_UIWidgetManager.GetBelowMinimapWidgetSetID() return 0 end
-
 if rawget(_G, "UNIT_NAMEPLATES_MAX_DISTANCE") == nil then
   UNIT_NAMEPLATES_MAX_DISTANCE = "Nameplate maximum distance"
 end
