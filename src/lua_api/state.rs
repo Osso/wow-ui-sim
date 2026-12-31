@@ -94,10 +94,10 @@ pub struct CinematicFinishRecord {
     pub did_error: bool,
 }
 
-/// Empty-default Classic movie inputs and cinematic state.
+/// Empty-default movie inputs and cinematic state.
 #[derive(Debug, Default)]
 pub struct MoviePlaybackState {
-    /// UNKNOWN native playback outcome; absent movie IDs have no supplied result.
+    /// Supplied result codes of `StartMovie` by movie ID.
     pub start_results: HashMap<u32, u32>,
     /// UNKNOWN game-movie flag; no verified setter in this scope, so it starts unset.
     pub(crate) game_movie_flag_set: bool,

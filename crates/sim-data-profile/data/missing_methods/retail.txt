@@ -64,9 +64,7 @@ LineTranslation:SetSmoothProgress
 Model:GetModelDrawLayer
 Model:GetViewTranslation
 ModelScene:GetViewTranslation
-MovieFrame:StartMovie
 MovieFrame:StartMovieByName
-MovieFrame:StopMovie
 OffScreenFrame:ApplySnapshot
 OffScreenFrame:Flush
 OffScreenFrame:GetMaxSnapshots

@@ -914,11 +914,10 @@ remains.
 
 ## Classic MovieFrame start result
 
-- **VERIFIED (R88ao, Mists Classic 5.5.4.70631):** `StartMovie` returns a Boolean and a numeric code. Code 0 is success; if no candidate movie record is accepted, the result code is 2 (`Missing Rec`). The error return does not itself dispatch `OnMovieFinished`; a later stop can find the handle installed by the start routine.
-- **VERIFIED (Mists cache 5.5.4.70268):** `MovieFrame_PlayMovie` branches on `playSuccess`; a false result closes the secondary screen. It does not require nil return values or inspect the error code for this branch.
-- **INFERRED (simulator mapping):** with no simulator Movie DB2 records, an absent host outcome maps to `(false, 2)`. Explicit host outcomes remain available for success and codes 1–4. This mapping is not a claim about playback when real records or files are present.
-- **UNKNOWN (native offline playback):** outcomes for available records and files still depend on the records, files, and playback state.
-- **INFERRED (Era and Anniversary):** `StartMovie` and `StopMovie` follow the Mists contract. **VERIFIED:** their cached `Blizzard_GlueXML/MovieFrame.lua` and `MovieFrame.xml` are byte-equal to the Mists files. `CinematicStarted` and `CinematicFinished` follow the same inference.
+The contract of `StartMovie` and `StopMovie` is in [movie-start.md](movie-start.md).
+
+- **VERIFIED (Mists cache 5.5.4.70268):** `MovieFrame_PlayMovie` branches on `playSuccess`; a false result closes the secondary screen. It does not inspect the error code for this branch.
+- **INFERRED (Era and Anniversary):** `CinematicStarted` and `CinematicFinished` follow the Mists contract. **VERIFIED:** their cached `Blizzard_GlueXML/MovieFrame.lua` and `MovieFrame.xml` are byte-equal to the Mists files.
 
 ## Classic Glue start globals
 

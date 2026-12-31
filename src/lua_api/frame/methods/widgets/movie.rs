@@ -1,16 +1,22 @@
-//! MovieFrame subtitle preferences and the Classic movie-handle lifecycle
-//! (Mists R88ao; Era and Anniversary load the same Glue `MovieFrame.lua`).
+//! MovieFrame subtitle preferences and the movie-handle lifecycle (R88ao, clean room answer 546).
+//! Contract: docs/specs/movie-start.md.
 
+use crate::c_api::number_argument::{NumberKind, read_number};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_api::state::MoviePlaybackState;
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_data_profile::movies::MOVIES;
 
 const MOVIE_SUCCESS_CODE: u32 = 0;
 const MOVIE_MISSING_RECORD_CODE: u32 = 2;
-const MOVIE_MAX_RESULT_CODE: u32 = 4;
+const MOVIE_OPEN_FAILED_CODE: u32 = 4;
+const MOVIE_MAX_RESULT_CODE: u32 = MOVIE_OPEN_FAILED_CODE;
+const START_MOVIE_USAGE: &str =
+    "Usage: local success, returnCode = self:StartMovie(movieID [, looping])";
 
 fn enable_subtitles(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -35,29 +41,46 @@ fn enable_subtitles(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The start result of a movie. Nothing plays, so the optional `looping` has no effect.
 fn start_movie(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
-    let movie_id = u32::from_stack(state, 2)?;
+    let movie_id = read_number(state, 2, "StartMovie", NumberKind::Int32, START_MOVIE_USAGE)?;
     require_movie_frame(state, frame_id, "StartMovie")?;
-    let host_result = borrow_state(state)?
-        .movie_playback
-        .start_results
-        .get(&movie_id)
-        .copied();
-    // INFERRED (simulator mapping): no simulator Movie records => native Missing Rec path.
-    let result_code = host_result.unwrap_or(MOVIE_MISSING_RECORD_CODE);
+    let mut sim = borrow_state_mut(state)?;
+    // A negative ID has no movie row, as its unsigned form.
+    let result_code = start_result(&sim.movie_playback, movie_id.trunc() as i32 as u32);
     if result_code > MOVIE_MAX_RESULT_CODE {
         return Err(runtime_error(
             "StartMovie host result code must be between 0 and 4",
         ));
     }
-    borrow_state_mut(state)?
-        .movie_playback
-        .active_handles
-        .insert(frame_id);
+    if leaves_a_player(result_code) {
+        sim.movie_playback.active_handles.insert(frame_id);
+    }
+    drop(sim);
     state.push(Val::Bool(result_code == MOVIE_SUCCESS_CODE));
-    state.push(Val::Num(result_code as f64));
+    state.push(Val::Num(f64::from(result_code)));
     Ok(2)
+}
+
+/// The supplied result of the host. Without one the file of a known movie is absent, because the
+/// simulator has no video.
+fn start_result(playback: &MoviePlaybackState, movie_id: u32) -> u32 {
+    let absent = match MOVIES.binary_search(&movie_id) {
+        Ok(_) => MOVIE_OPEN_FAILED_CODE,
+        Err(_) => MOVIE_MISSING_RECORD_CODE,
+    };
+    let supplied = playback.start_results.get(&movie_id).copied();
+    supplied.unwrap_or(absent)
+}
+
+/// A start that fails after the file was opened leaves a player, which `StopMovie` finishes
+/// (R88ao). INFERRED: without a record or an open file there is no player.
+fn leaves_a_player(result_code: u32) -> bool {
+    !matches!(
+        result_code,
+        MOVIE_MISSING_RECORD_CODE | MOVIE_OPEN_FAILED_CODE
+    )
 }
 
 fn stop_movie(state: &mut LuaState) -> LuaResult<u32> {
@@ -122,9 +145,6 @@ fn dispatch_pending_movie_finishes(state: &mut LuaState) -> LuaResult<()> {
 
 pub(super) fn register_movie(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, metatable, "EnableSubtitles", enable_subtitles)?;
-    if crate::client_profile::ACTIVE.has_classic_glue() {
-        table_set_rust_fn_static(state, metatable, "StartMovie", start_movie)?;
-        table_set_rust_fn_static(state, metatable, "StopMovie", stop_movie)?;
-    }
-    Ok(())
+    table_set_rust_fn_static(state, metatable, "StartMovie", start_movie)?;
+    table_set_rust_fn_static(state, metatable, "StopMovie", stop_movie)
 }

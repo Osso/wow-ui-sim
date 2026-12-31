@@ -659,7 +659,6 @@ fn classic_cursor_and_cinematic_globals_follow_the_screen() {
 
 // VERIFIED (R88ao, Mists Classic 5.5.4.70631): StartMovie returns a Boolean and numeric code;
 // no accepted movie record returns code 2, "Missing Rec".
-// INFERRED (simulator mapping): no simulator Movie records take that native path.
 // INFERRED: Era and Anniversary load the same Glue MovieFrame.lua as Mists.
 #[cfg(any(
     feature = "client-mists",
