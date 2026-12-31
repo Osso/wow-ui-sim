@@ -35,12 +35,12 @@ pub(crate) fn player_base_mana(sim: &SimState) -> Option<i32> {
 }
 
 #[cfg(not(feature = "client-wrath"))]
-fn client_base_mana(class_id: i32, level: i32) -> Option<i32> {
+pub(crate) fn client_base_mana(class_id: i32, level: i32) -> Option<i32> {
     Some(class_base_mana(TABLE, class_id, level))
 }
 
 #[cfg(feature = "client-wrath")]
-fn client_base_mana(class_id: i32, level: i32) -> Option<i32> {
+pub(crate) fn client_base_mana(class_id: i32, level: i32) -> Option<i32> {
     match level {
         ..=60 => Some(class_base_mana(TABLE, class_id, level)),
         61..=80 => Some(class_base_mana(LEVELS_61_TO_80, class_id, level - 60)),

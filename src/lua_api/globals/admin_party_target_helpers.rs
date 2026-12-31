@@ -3,7 +3,7 @@
 //! 750-line cap without disturbing the public `A_Admin.*` surface.
 
 use crate::class_power::class_pool;
-use crate::lua_api::game_data::{PARTY_MANA, PartyMember};
+use crate::lua_api::game_data::{MEMBER_HEALTH, PartyMember, member_pool};
 use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
@@ -74,8 +74,8 @@ fn default_party_member(slot: usize) -> PartyMember {
         race_index: None,
         class_index: 1,
         level: crate::client_profile::capped_character_level(80),
-        health: 100_000,
-        health_max: 100_000,
+        health: MEMBER_HEALTH,
+        health_max: MEMBER_HEALTH,
         power: 0,
         power_max: 100,
         power_type: 1,
@@ -360,9 +360,8 @@ pub(super) fn set_party_leader(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED R88h121: class changes reseed the simulated class's primary resource.
-// The mana is that of the scenario party, not a native value of the level.
-fn reset_party_member_power(member: &mut PartyMember, class_index: i32) {
-    let pool = class_pool(class_index, (PARTY_MANA, PARTY_MANA));
+fn reset_party_member_power(member: &mut PartyMember, class_index: i32, level: i32) {
+    let pool = member_pool(class_index, level, 100);
     member.power_type = pool.power_type;
     member.power_type_name = pool.token.to_string();
     member.power_max = pool.max;
@@ -404,7 +403,7 @@ fn update_party_identity(
         member.debuffs.clear();
     }
     if member.class_index != class_index {
-        reset_party_member_power(member, class_index);
+        reset_party_member_power(member, class_index, level);
     }
     member.name = name;
     member.class_index = class_index;

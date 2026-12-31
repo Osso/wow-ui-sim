@@ -11,10 +11,11 @@ pub use allied_races::default_allied_races;
 pub use empower::EmpowerTiming;
 pub(crate) use seeded_auras::target_debuffs;
 
+use crate::base_mana::client_base_mana;
 use crate::c_api::c_major_factions::FactionFontColor;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
-use crate::class_power::class_pool;
-use crate::client_profile::ACTIVE;
+use crate::class_power::{PowerPool, class_pool};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::{MajorFactionData, RenownLevelInfo};
 use sim_data_profile::spell_table::{self, SpellFlag};
 use std::collections::{HashMap, HashSet};
@@ -583,19 +584,32 @@ pub const XP_LEVELS: &[(&'static str, f64)] = &[
     ("100%", 1.0),
 ];
 
-/// Default party member definitions: (name, race_index, class_index, health_max, mana). The mana counts
-/// only for a class that shows mana.
+/// The maximum health of a usual party member of the scenario. It fits the member level of the
+/// client: 80, or 60 on the clients with the original world. Not a native value.
+pub(crate) const MEMBER_HEALTH: i32 = match ACTIVE {
+    ClientProfile::Retail | ClientProfile::Ptr => 100_000,
+    ClientProfile::Wrath | ClientProfile::Mists => 16_000,
+    ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever => 3_500,
+};
+
+/// The power of a new party member. The maximum mana is the base mana of the client for class and
+/// level.
+pub(crate) fn member_pool(class_index: i32, level: i32, mana_percent: i32) -> PowerPool {
+    let mana = client_base_mana(class_index, level).unwrap_or(0);
+    class_pool(class_index, (mana * mana_percent / 100, mana))
+}
+
+type PartyFixture<'a> = (&'a str, usize, i32, i32, i32);
+/// Default party member definitions: (name, race_index, class_index, percent of `MEMBER_HEALTH`,
+/// percent of the maximum mana). The mana counts only for a class that shows mana.
 /// Race indices are 0-based into `RACE_DATA` (0=Human, 1=Orc, 2=Dwarf, 7=Troll).
 /// INFERRED (R88h272 pending): seeded members carry distinct races so the
 /// party tooltip race line is observable per member.
-type PartyFixture<'a> = (&'a str, usize, i32, i32, i32);
-/// The maximum mana of a party member of the scenario.
-pub(crate) const PARTY_MANA: i32 = 80_000;
 const DEFAULT_PARTY_MEMBERS: &[PartyFixture<'_>] = &[
-    ("Thrynn", 0, 2, 120_000, PARTY_MANA),   // Human Paladin
-    ("Kazzara", 1, 1, 180_000, PARTY_MANA),  // Orc Warrior
-    ("Sylvanas", 7, 3, 100_000, PARTY_MANA), // Troll Hunter
-    ("Jaina", 2, 8, 90_000, 64_000),         // Dwarf Mage
+    ("Thrynn", 0, 2, 120, 100),   // Human Paladin
+    ("Kazzara", 1, 1, 180, 100),  // Orc Warrior
+    ("Sylvanas", 7, 3, 100, 100), // Troll Hunter
+    ("Jaina", 2, 8, 90, 80),      // Dwarf Mage
 ];
 
 /// A simple buff AuraInfo for seeding party member aura lists.
@@ -680,10 +694,12 @@ pub(crate) fn guid_for_player_name(name: &str) -> String {
 
 fn make_default_party_member(
     index: usize,
-    (name, race_index, class_index, health_max, mana): PartyFixture<'_>,
+    (name, race_index, class_index, health_percent, mana_percent): PartyFixture<'_>,
 ) -> PartyMember {
     let (buffs, debuffs) = default_party_auras(index);
-    let pool = class_pool(class_index, (mana, PARTY_MANA));
+    let level = crate::client_profile::capped_character_level(80);
+    let health_max = MEMBER_HEALTH / 100 * health_percent;
+    let pool = member_pool(class_index, level, mana_percent);
     PartyMember {
         raid_subgroup: None,
         map_position: None,
@@ -696,7 +712,7 @@ fn make_default_party_member(
         connected: true,
         race_index: Some(race_index),
         class_index,
-        level: crate::client_profile::capped_character_level(80),
+        level,
         health: health_max,
         health_max,
         power: pool.current,
@@ -1001,4 +1017,25 @@ pub fn default_action_bars() -> HashMap<u32, u32> {
         (12, 642),   // Divine Shield (oh-shit button)
     ];
     prot_paladin_bar.iter().copied().collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn party_members_have_the_health_and_mana_of_their_level() {
+        let expected = match ACTIVE {
+            ClientProfile::Retail | ClientProfile::Ptr => (120_000, 50_000),
+            ClientProfile::Mists => (19_200, 3_600),
+            ClientProfile::Wrath => (19_200, 4_394),
+            ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever => {
+                (4_200, 1_512)
+            }
+        };
+        let paladin = make_default_party_member(0, DEFAULT_PARTY_MEMBERS[0]);
+        assert_eq!((paladin.health_max, paladin.power_max), expected);
+        let warrior = make_default_party_member(1, DEFAULT_PARTY_MEMBERS[1]);
+        assert_eq!((warrior.power, warrior.power_max), (0, 100));
+    }
 }

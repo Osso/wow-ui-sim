@@ -20,7 +20,8 @@ The primary power of a class is VERIFIED table data. The rest is an INFERRED sim
 
 - [ ] The maximum is `PowerType.MaxBasePower` and the first amount is `PowerType.DefaultPower`, in
   displayed points: Rage, Runic Power and Fury 0 of 100, Focus and Energy 100 of 100. Talents that
-  raise the maximum are not modelled. The mana of a unit is a scenario value.
+  raise the maximum are not modelled. The mana of a party member
+  is the base mana of the client for class and level; the mana of a target is a scenario value.
 - [ ] INFERRED: a class that the client does not have shows Mana.
 - [x] Bear displays Rage and Cat displays Energy. Druid outside those forms displays Mana. The simulated prior pools are retained when the displayed resource changes.
 

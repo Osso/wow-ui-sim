@@ -10,6 +10,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - [ ] Companions: species 39, 87, 68, 162, 341, 56, 72, 40, 47 and 757, in this order; 757 is not collected.
 - [ ] Titles: 8 "Private", 9 "Corporal" and 37 "Master Angler" are known. `GetNumTitles()` is 39, the highest title mask of the table. `GetTitleName` gives nil for the other titles.
 - [ ] Player buffs come from the spells 19740, 19742, 1459, 6673, 604 and 19705. The party member has buff 19740 and debuff 7386. The target has debuff 7386 (instance 1) and 1130 (instance 2). Durations and casters are scenario values. On each client a seeded aura has an aura text.
+- [ ] Party members have the base mana of the client for class and level, and a scenario health that fits the level, on all clients. On WoW Forever the level is 60 and a usual member has 3,500 health.
 - [ ] Renown factions: only the legacy track 2802. The table has none of the War Within and Midnight factions.
 - [ ] Wardrobe: five looks for each armor type and the newest looks of each weapon type, all from the wardrobe catalog of the build, with the table IDs of the sources and looks. The fifth look of each type is not collected.
 - [ ] No allied races ([allied races](allied-race-info.md)).
@@ -28,6 +29,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - `tools/gen_forever_seed_rows.py`: writes `data/db2/wowforever-1.60.1.70707/{MountRows,BattlePetSpeciesRows,CharTitlesRows}.tsv` from the client tables.
 - `src/lua_api/state_defaults/forever_seeds.rs`: mounts, companions and titles.
 - `src/lua_api/game_data/seeded_auras.rs`: auras of all clients.
+- `src/lua_api/game_data.rs`: `MEMBER_HEALTH`, `member_pool`, with a unit test.
 - `src/lua_api/game_data.rs`, `src/c_api/c_event_scheduler.rs`: empty factions and events.
 - `tools/gen_wardrobe.py`: the wardrobe catalog with armor looks for WoW Forever.
 - `src/lua_api/state_defaults.rs`: `default_transmog_appearances`.
