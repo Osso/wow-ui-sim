@@ -18,8 +18,6 @@ use crate::lua_api::methods::borrow_state;
 #[cfg(not(feature = "retail-12-0-7"))]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::create_table;
-#[cfg(not(feature = "retail-12-0-7"))]
-use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_bridge::FromStack;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
