@@ -1,4 +1,6 @@
-use super::{NearestCategory, NearestTargetList, SpatialSelection};
+use super::{
+    DirectionQuery, NearestCategory, NearestTargetList, SpatialSelection, nearest_in_direction,
+};
 use crate::{NearestTargetUnit, NearestTargetWorld, TargetInfo, UnitInteraction};
 
 fn unit(guid: &str) -> TargetInfo {
@@ -167,4 +169,30 @@ fn equal_distances_keep_the_measured_small_list_order() {
         let picks = [0, 1].map(|now| session.enemy(false, now).unwrap());
         assert_eq!(picks, expected);
     }
+}
+
+#[test]
+fn a_direction_prefers_its_cone_and_then_the_least_turn() {
+    // The direction runs clockwise, so a quarter turn points to negative y.
+    let choose = |rows: &[(&str, [f32; 3])], direction: f32, facing: Option<f32>| {
+        let world = world(rows);
+        let query = DirectionQuery {
+            category: NearestCategory::Enemy,
+            direction,
+            cone: Some(0.1),
+            facing,
+        };
+        nearest_in_direction(&world, &query).map(|unit| unit.guid.clone())
+    };
+    let quarter = std::f32::consts::FRAC_PI_2;
+    let sides = [("left", [1.0, 20.0, 0.0]), ("right", [1.0, -20.0, 0.0])];
+    let cone = [("near", [2.0, 5.0, 0.0]), ("cone", [40.0, 7.0, 0.0])];
+    let outside = [("wide", [5.0, 20.0, 0.0]), ("narrow", [20.0, 10.0, 0.0])];
+    let far = [("far", [52.0, 0.0, 0.0])];
+    let behind = [("behind", [-5.0, 0.0, 0.0])];
+    assert_eq!(choose(&sides, quarter, Some(0.0)).as_deref(), Some("right"));
+    assert_eq!(choose(&cone, 0.0, Some(0.0)).as_deref(), Some("cone"));
+    assert_eq!(choose(&outside, 0.0, Some(0.0)).as_deref(), Some("narrow"));
+    assert_eq!(choose(&far, 0.0, Some(0.0)), None);
+    assert_eq!(choose(&behind, 0.0, Some(0.0)), None);
 }

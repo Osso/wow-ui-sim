@@ -109,7 +109,7 @@ pub(super) fn map_system(_ui_map: i32) -> i32 {
     0
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(client_ui_map_table)]
 pub(crate) fn first_assigned_world_map_id(ui_map_id: i32) -> Option<i32> {
     rows_of(ui_map_id).next().map(|row| row.continent)
 }

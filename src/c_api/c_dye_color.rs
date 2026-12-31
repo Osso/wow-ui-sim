@@ -1,10 +1,9 @@
 //! Explicit dye catalog and consumable ownership from held/banked bag stacks.
 
-use crate::c_api::helpers::{ensure_namespace, global_val, set_table_array};
+use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
-    table_set_static,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -166,7 +165,7 @@ fn push_color_info(
     count: i64,
 ) -> LuaResult<()> {
     let row = create_table(state);
-    state.push(row); // Root DTO across both Lua ColorMixin callbacks.
+    state.push(row); // Root DTO across both color objects.
     for (field, value) in [
         ("ID", id),
         ("dyeColorCategoryID", record.category_id),
@@ -189,17 +188,7 @@ fn push_color_info(
         ("swatchColorStart", record.swatch_start),
         ("swatchColorEnd", record.swatch_end),
     ] {
-        let factory = global_val(state, "CreateColor");
-        let color = call_function_state(
-            state,
-            factory,
-            &[
-                Val::Num(rgb[0]),
-                Val::Num(rgb[1]),
-                Val::Num(rgb[2]),
-                Val::Num(1.0),
-            ],
-        )?;
+        let color = super::c_ui_color::new_color(state, [rgb[0], rgb[1], rgb[2], 1.0]);
         table_set_static(state, row, field, color);
     }
     Ok(())

@@ -62,7 +62,6 @@ Actual consumer `Blizzard_HousingTemplates/Blizzard_HousingCatalogEntry.lua:728â
 - `src/c_api/c_housing/catalog/{input,snapshot}.rs`: unchanged shared selector/VM access guards and rooted serializers.
 - `src/c_api/c_housing/catalog/destroy_input.rs`: B72 producer `7f7d0fe8a` authenticates both original top-level arguments before selector/boolean type errors, and all three original identity fields before field type, integer/range/domain or model validation. The underlying selector and original fields are stack-rooted across allocations; `check_table_access` retains underlying table policy. Stack top is restored on success/error. This DestroyEntry-only AllowedWhenUntainted boundary has independent582 bounded acceptance below.
 - `src/c_api/c_housing/catalog/storage.rs`: DestroyEntry now uses that method-local reader. Existing exact-variant count validation, eligible-subset mutation and admin event publication after releasing the model borrow remain unchanged. Shared catalog/Admin/pending inputs, cancellation equivalence, payload rooting and no post-dispatch write remain unchanged; no taint clearing.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua`: exact `DestroyEntry` no-op removed; unrelated seeded policies unchanged. No fallback.
 
 ## Tests asserting this spec
 

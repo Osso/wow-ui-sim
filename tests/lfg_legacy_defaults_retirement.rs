@@ -134,12 +134,10 @@ fn assert_cleared_queue_rows(env: &WowLuaEnv) {
 
 #[test]
 #[cfg(not(feature = "client-wrath"))]
-fn empty_category_fallback_is_retail_and_forever_only() {
+fn only_retail_lists_its_dungeons_without_supplied_rows() {
     let env = env();
-    let stock = cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    ));
+    // The dungeons of Forever are not in a queue of the Dungeon Finder.
+    let stock = cfg!(feature = "retail-12-1-5");
     let unsupplied: bool = env
         .eval("return next(C_LFGInfo.GetAllEntriesForCategory(1)) ~= nil")
         .unwrap();
@@ -162,14 +160,38 @@ fn empty_category_fallback_is_retail_and_forever_only() {
 }
 
 #[test]
+#[cfg(feature = "client-mists")]
+fn get_dungeon_info_reads_the_row_of_the_group_finder() {
+    env()
+        .exec(
+            r#"
+        local count = 0
+        for level = 1, 90 do
+            for _, isRaid in ipairs({ false, true }) do
+                for _, id in ipairs(C_LFGInfo.GetLevelUpInstances(level, isRaid)) do
+                    assert(C_LFGInfo.GetDungeonInfo(id).name == (GetLFGDungeonInfo(id)), id)
+                    count = count + 1
+                end
+            end
+        end
+        assert(count > 50, count)
+        local azjol = C_LFGInfo.GetDungeonInfo(204)
+        assert(azjol.name == "Azjol-Nerub" and azjol.iconID == 237593)
+        assert(azjol.link == "|cff66bbff|Hjournal:0:272:1|h[Azjol-Nerub]|h|r", azjol.link)
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
 #[cfg(not(feature = "client-wrath"))]
 fn get_dungeon_info_projects_supplied_catalog() {
     let env = env();
     let missing: bool = env
         .eval(
             r#"
-            local value = C_LFGInfo.GetDungeonInfo(17)
-            return value == nil and select('#', C_LFGInfo.GetDungeonInfo(17)) == 0
+            local value = C_LFGInfo.GetDungeonInfo(999999)
+            return value == nil and select('#', C_LFGInfo.GetDungeonInfo(999999)) == 0
             "#,
         )
         .unwrap();
@@ -349,7 +371,8 @@ fn deserter_expiration_follows_supplied_deadline() {
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",
-    feature = "client-mists"
+    feature = "client-mists",
+    feature = "client-wowforever"
 ))]
 fn role_restrictions_follow_supplied_map() {
     let env = env();
@@ -374,33 +397,6 @@ fn role_restrictions_follow_supplied_map() {
         "#,
     )
     .unwrap();
-}
-
-#[test]
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn global_observation_role_restrictions_are_retail_only() {
-    let env = env();
-    let accepted: bool = env
-        .eval(
-            r#"
-            A_Admin.SetGlobalObservations('{"dualWieldAllowed":true}')
-            return pcall(
-                A_Admin.SetGlobalObservations,
-                '{"lfdRoleRestrictions":{"1203":[true,false,true]}}'
-            )
-            "#,
-        )
-        .unwrap();
-    if cfg!(feature = "client-wowforever") {
-        assert!(!accepted);
-        let dual_wield: bool = env.eval("return CanDualWield()").unwrap();
-        assert!(
-            dual_wield,
-            "rejected input must not mutate earlier observations"
-        );
-    } else {
-        assert!(accepted);
-    }
 }
 
 #[test]

@@ -18,7 +18,6 @@ Retail12.0.5 `C_Navigation.GetNearestPartyMemberToken` returns explicit host-sel
 - `src/c_api/c_navigation.rs`: trusted query and caller authorization.
 - `src/c_api/mod.rs`: feature-scoped registration.
 - `src/lua_api/state/sim_state.rs`, `state.rs`: host input and absent initialization.
-- `src/lua_api/workarounds/temporary/navigation_defaults.rs`: removes Retail12.0.5 nearest-token default; other temporary entries unchanged.
 
 ## Tests asserting this spec
 

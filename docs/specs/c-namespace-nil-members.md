@@ -16,8 +16,7 @@ The October 20, 2026 removal decision makes unmodeled `C_*` members nil, rather 
 ## Implementation inventory
 
 - `src/lua_api/env_init/runtime_surface_bootstrap.lua` — shared nil diagnostic lookup.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua` — explicit housing defaults only.
-- `src/lua_api/workarounds/temporary/{game_rules_namespace_fallback,guild_info_namespace_fallback,secure_transfer_state}.rs` — explicit surfaces and nil diagnostics, never arbitrary member fabrication.
+- `src/c_api/c_housing/without_houses.rs` — the empty answers of the housing functions on Mists, Era and Anniversary.
 
 ## Tests asserting this spec
 
@@ -27,7 +26,7 @@ The October 20, 2026 removal decision makes unmodeled `C_*` members nil, rather 
 - `tests/wowless_pass.rs::c_namespaces_are_plain_tables` — modern `getmetatable(ns) == nil` contract.
 - `tests/namespace_member_absence.rs` and `tests/classic_startup_namespaces.rs` — strict, ordinary and constructed namespace absence.
 - `tests/guild_info_probes.rs` and `tests/housing.rs` — unknown-member nil expectations alongside unchanged explicit-state checks.
-- Embedded tests in the three Rust modules above — preserved state/actions and nil expectations.
+- Embedded tests in the modules above — preserved state/actions and nil expectations.
 
 ## Known gaps (current cycle)
 

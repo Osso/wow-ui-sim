@@ -359,9 +359,7 @@ fn achievement_ui_load_on_demand_triggers_via_lua_load_addon_api() {
         assert!(
             !pre_loaded,
             "Pre-condition violated: `C_AddOns.IsAddOnLoaded(\"{ROOT}\")` returned true BEFORE \
-             the LoadAddOn dispatch ran. This means a panel-baseline workaround or runtime \
-             preload (e.g. `apply_for_runtime_addon_preload` at src/c_api/c_addons.rs:584) \
-             auto-loaded AchievementUI as a side effect — which would short-circuit the \
+             the LoadAddOn dispatch ran. This means a panel-baseline workaround auto-loaded AchievementUI as a side effect — which would short-circuit the \
              LoadAddOn call below and invalidate this test's contract. If this assertion ever \
              trips, audit the panel baseline and any workaround paths for AchievementUI \
              auto-load."

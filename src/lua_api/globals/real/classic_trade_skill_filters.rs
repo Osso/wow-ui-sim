@@ -26,7 +26,7 @@ fn open_line(state: &LuaState) -> LuaResult<Option<u32>> {
 
 /// Answers before a window was opened.
 #[cfg(feature = "client-wrath")]
-use crate::lua_api::workarounds::wrath_trade_skill_filters as before_window;
+use super::wrath_trade_skill_filters as before_window;
 
 #[cfg(not(feature = "client-wrath"))]
 mod before_window {

@@ -277,7 +277,7 @@ fn is_lfg_dungeon_joinable_out_of_range() {
     let result: String = env
         .eval(
             &r#"
-            A_Admin.SetPlayerLevel(20)
+            A_Admin.SetPlayerLevel(5)
             local all, player, hide, size = IsLFGDungeonJoinable(OPEN_AT_70)
             if all ~= false then return "all=" .. tostring(all) end
             if player ~= false then return "player=" .. tostring(player) end
@@ -353,6 +353,9 @@ const LFG_ENCOUNTERS: &str = r#"
             return "ok"
             "#;
 
+/// The level of the client rows that no player reaches.
+const NEVER_OPEN: i32 = 255;
+
 #[test]
 fn seeded_friends_and_group_finder_rows_stay_within_the_level_cap() {
     let env = env();
@@ -364,7 +367,11 @@ fn seeded_friends_and_group_finder_rows_stay_within_the_level_cap() {
         .flat_map(|friend| &friend.game_accounts)
         .map(|account| account.character_level);
     let dungeons = state.lfd_dungeons.iter().map(|row| row.max_level);
-    let activities = state.lfg_activities.iter().map(|row| row.min_level);
+    let activities = state
+        .lfg_activities
+        .iter()
+        .map(|row| row.min_level)
+        .filter(|level| *level != NEVER_OPEN);
     for (rows, highest) in [
         ("friends", friends.max()),
         ("game accounts", accounts.max()),

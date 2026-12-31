@@ -1,7 +1,7 @@
 //! Console presentation model; initial font height is from the original saved-variable default.
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
@@ -66,8 +66,8 @@ fn color_from_type(state: &mut LuaState) -> LuaResult<u32> {
         .get(&color_type)
         .copied()
         .unwrap_or([1.0; 3]);
-    let factory = crate::c_api::global_val(state, "CreateColor");
-    let color = call_function_state(state, factory, &channels.map(Val::Num))?;
+    let [r, g, b] = channels;
+    let color = crate::c_api::c_ui_color::new_color(state, [r, g, b, 1.0]);
     state.push(color);
     Ok(1)
 }

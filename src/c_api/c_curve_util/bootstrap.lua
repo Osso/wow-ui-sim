@@ -1,8 +1,7 @@
-local readCurveInput, wrapCurveOutput, readCurveNumber, isForever = ...
+local readCurveInput, wrapCurveOutput, readCurveNumber, newColor, isForever = ...
 local luaobject = debug.getregistry().__wow_luaobject
 local objects = setmetatable({}, {__mode='k'})
 debug.getregistry().__wow_curve_objects = objects
-local internalColor = CreateColor
 
 local function state(object, expected)
     local value = objects[object]
@@ -37,12 +36,12 @@ local function color_value(value, level)
     local g, sg = color_channel(plain.g, wholeSecret, level)
     local b, sb = color_channel(plain.b, wholeSecret, level)
     local a, sa = color_channel(plain.a, wholeSecret, level)
-    return CreateColor(r, g, b, a), wholeSecret or sr or sg or sb or sa
+    return newColor(r, g, b, a), wholeSecret or sr or sg or sb or sa
 end
 
 local function copy_value(value, isColor)
     if not isColor then return value end
-    return CreateColor(value.r, value.g, value.b, value.a)
+    return newColor(value.r, value.g, value.b, value.a)
 end
 
 local function stored_number(value)
@@ -50,7 +49,7 @@ local function stored_number(value)
 end
 
 local function plain_color(value)
-    return internalColor(
+    return newColor(
         stored_number(value.r), stored_number(value.g),
         stored_number(value.b), stored_number(value.a))
 end
@@ -71,7 +70,7 @@ end
 
 local function interpolate(left, right, fraction, isColor)
     if not isColor then return left + (right - left) * fraction end
-    return internalColor(
+    return newColor(
         left.r + (right.r - left.r) * fraction,
         left.g + (right.g - left.g) * fraction,
         left.b + (right.b - left.b) * fraction,
@@ -133,7 +132,7 @@ local function catmull_channel(p0, p1, p2, p3, t)
 end
 
 local function catmull_color(a, b, c, d, t)
-    return internalColor(
+    return newColor(
         catmull_channel(a.r, b.r, c.r, d.r, t),
         catmull_channel(a.g, b.g, c.g, d.g, t),
         catmull_channel(a.b, b.b, c.b, d.b, t),
@@ -174,7 +173,7 @@ end
 
 local function evaluate_color_curve(s, target)
     local points = s.points
-    if #points == 0 then return internalColor(0, 0, 0, 0), false end
+    if #points == 0 then return newColor(0, 0, 0, 0), false end
     if #points == 1 then return evaluate_step(points, target, true), true end
     local kind = s.curveType
     if kind == 1 then return evaluate_step(points, target, true), true end
@@ -264,7 +263,7 @@ local function install_add_point(methods, curve, isColor)
         local px, sx = scalar_value(x or 0, 2)
         local value, sy
         if isColor then
-            value, sy = color_value(y or CreateColor(0, 0, 0, 0), 2)
+            value, sy = color_value(y or newColor(0, 0, 0, 0), 2)
         else
             value, sy = scalar_value(y or 0, 2)
         end
@@ -369,7 +368,7 @@ local function evaluate_color_value(self, kind, x)
     local secret = inputSecret or s.secretMarker == 1
     local color, routed = evaluate_color_curve(s, input)
     if routed or secret then return color, secret end
-    return CreateColor(color.r, color.g, color.b, color.a), secret
+    return newColor(color.r, color.g, color.b, color.a), secret
 end
 
 local function install_evaluate_unpacked(methods, kind)

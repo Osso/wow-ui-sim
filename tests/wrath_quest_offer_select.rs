@@ -326,3 +326,19 @@ fn greeting_index_one_control() {
 fn greeting_index_two_control() {
     exercise_click(2, true);
 }
+
+#[test]
+fn the_auto_accept_flag_belongs_to_the_open_offer() {
+    let env = seed_env();
+    exec(
+        &env,
+        r#"
+        A_Admin.SetQuestRecordFlags(990202, 0x80000)
+        assert(QuestGetAutoAccept() == false, "no offer")
+        SelectAvailableQuest(1)
+        assert(QuestGetAutoAccept() == false, "an ordinary quest")
+        SelectAvailableQuest(2)
+        assert(QuestGetAutoAccept() == true and QuestFlagsPVP() == false)
+    "#,
+    );
+}

@@ -8,7 +8,7 @@ M4 resolves original cached Blizzard consumers recorded by [factory removal](c-n
 - [x] Modern `C_PvP.IsMatchActive` projects existing match state. PTR quest objectives project existing supplied objective snapshots, including unknown-objective absence.
 - [x] Modern private-aura callbacks retain registrations until removed for that unit and callback identity. Other units/callbacks survive removal; repeated removal is harmless. Raid-boss callback replacement and clearing retain only the current registration. Original AuraContainer callback handles can register/unregister and receive the update-info object as their first argument, as consumed by the original cached callback. Update and raid-message registrations use FunctionContainers, matching all original cached consumers; no alternate plain-function dispatch is supported.
 - [x] Forever exposes existing loaded CVar state, hidden-group-buff snapshots and unit-identity secrecy policy through the missing public queries, without enabling unrelated visual-alert APIs or an unrouted hidden-buff setter. Hidden-buff compatibility snapshots retain their existing Lua-owned input field.
-- [x] Named temporary policies disable hybrid minimap and expansion landing unlocks, report unknown honor rewards as nil and no calling membership. Classic map highlights return no values, PvP wait estimates are zero and numeric quest-reward-spell lists are empty. Forever experience preset is nil and quest timers are empty. Each policy names its missing backing system and retirement condition; none claims native defaults.
+- [x] Without supplied state the owners in `src/c_api` disable hybrid minimap and expansion landing unlocks, report unknown honor rewards as nil and no calling membership. Classic map highlights return no values, PvP wait times follow the [battleground list](battleground-list.md) and numeric quest-reward-spell lists are empty. Forever experience preset is nil and quest timers are empty. None claims native defaults.
 
 SuperTrack absent-target defaults are superseded by the edit-only [CF-2 model](super-track-state.md); its runtime proof remains pending. Historical M4 receipts below retain their original scope.
 
@@ -21,8 +21,6 @@ SuperTrack absent-target defaults are superseded by the edit-only [CF-2 model](s
 - `src/c_api/combat_audio_throttle.rs`, `c_pvp.rs`, `quest_objectives/queries.rs`, `c_secrets.rs` — existing setting/snapshot projections and profile publication; the throttle setter retains its original Retail epoch gate.
 - `src/c_api/private_aura_callbacks.{rs,lua}` — rooted environment-local callback lifecycle and authored dispatch; replaces the temporary update-callback implementation.
 - `src/c_api/c_cvar_readiness.rs` — synchronous CVar initialization invariant, formerly published by the legacy CVar registrar.
-- `src/lua_api/workarounds/temporary/world_service_defaults.rs` — named absent-world-service policies.
-- `src/lua_api/workarounds/temporary/unit_auras_state.rs` — existing hidden-buff snapshot read extended to Forever; existing visual-alert and setter publication stays at its original Retail epoch.
 
 ## Tests asserting this spec
 

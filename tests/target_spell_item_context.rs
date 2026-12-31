@@ -1,4 +1,4 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -33,6 +33,7 @@ fn item_context_uses_supplied_pending_target_spell_metadata() {
     .expect("stock item-context consumer should read supplied target-spell metadata");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn item_context_uses_supplied_item_condition_target_spell() {
     let env = load_stock_ui();
@@ -47,6 +48,7 @@ fn item_context_uses_supplied_item_condition_target_spell() {
     .expect("original item context distinguishes the supplied condition flag");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_world_map_action_button_tracks_quest_spell_transitions() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
@@ -80,6 +82,7 @@ fn original_world_map_action_button_tracks_quest_spell_transitions() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn the_world_map_spell_waits_for_a_quest() {
     let env = WowLuaEnv::new().unwrap();

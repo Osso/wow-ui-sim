@@ -319,6 +319,9 @@ mod classic_combat_text_wrath;
 #[path = "../classic_consumer_applicability.rs"]
 mod classic_consumer_applicability;
 
+#[path = "../classic_flight_master.rs"]
+mod classic_flight_master;
+
 #[path = "../classic_item_quality_color.rs"]
 mod classic_item_quality_color;
 
@@ -1064,3 +1067,6 @@ mod xml_intrinsic_tags;
 
 #[path = "../xml_parsing_animations.rs"]
 mod xml_parsing_animations;
+
+#[path = "../startup_namespace_models.rs"]
+mod startup_namespace_models;

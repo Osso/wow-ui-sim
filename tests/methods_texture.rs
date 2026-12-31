@@ -240,12 +240,12 @@ fn test_vertex_color_default_alpha() {
 }
 
 #[test]
-fn test_set_vertex_color_accepts_create_color_object() {
+fn test_set_vertex_color_accepts_color_table() {
     let env = env();
     let (_, tex) = setup_texture(&env, "VCColorObject");
     let values: (f64, f64, f64, f64) = env
         .eval(&format!(
-            "{tex}:SetVertexColor(CreateColor(0.9, 0.8, 0.7, 0.6)); return {tex}:GetVertexColor()"
+            "{tex}:SetVertexColor({{ r = 0.9, g = 0.8, b = 0.7, a = 0.6 }}); return {tex}:GetVertexColor()"
         ))
         .unwrap();
     assert_eq!(
@@ -261,7 +261,7 @@ fn test_set_vertex_color_object_alpha_argument_overrides_table_alpha() {
     let values: (f64, f64, f64, f64) = env
         .eval(&format!(
             r#"
-            local color = CreateColor(0.25, 0.5, 0.75, 0.9)
+            local color = {{ r = 0.25, g = 0.5, b = 0.75, a = 0.9 }}
             {tex}:SetVertexColor(color, 0.4)
             return {tex}:GetVertexColor()
             "#

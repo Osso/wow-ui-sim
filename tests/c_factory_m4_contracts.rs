@@ -92,8 +92,44 @@ mod classic {
         "assert(select('#', C_Map.GetMapHighlightInfoAtPosition(1, 0.5, 0.5)) == 0)"
     );
     contract!(
-        world_pvp_queue_has_no_wait_estimate,
-        "assert(C_PvP.GetWorldPvPWaitTime(1) == 0)"
+        world_pvp_wait_is_the_start_time_of_the_zone,
+        "local zone;
+         for row = 1, 40 do zone = zone or C_PvP.GetWorldPVPAreaInfo(row) end;
+         assert(C_PvP.GetWorldPvPWaitTime(zone.bgID) == zone.startTime and zone.startTime > 0);
+         assert(C_PvP.GetWorldPvPWaitTime(1) == 0, 'a battleground without a zone')"
+    );
+    // CharacterSelect.lua:585, 770 and 1003 of these clients: product, state, errors.
+    contract!(
+        store_glue_reads_the_purchase_and_the_logout_flags,
+        "A_Admin.SetStoreGluePurchaseState('Player-1-a1', 2003, 3, {7, 8});
+         local product, state, errors = C_StoreGlue.GetVASPurchaseStateInfo('Player-1-a1');
+         assert(product == 2003 and state == 3 and #errors == 2 and errors[2] == 8);
+         assert(not C_StoreGlue.GetDisconnectOnLogout() and not C_StoreGlue.GetVASProductReady());
+         C_StoreSecure.SetDisconnectOnLogout(true);
+         C_StoreSecure.SetVASProductReady(true);
+         assert(C_StoreGlue.GetDisconnectOnLogout() and C_StoreGlue.GetVASProductReady());
+         C_StoreGlue.ClearVASProductReady();
+         assert(not C_StoreGlue.GetVASProductReady())"
+    );
+    // CharacterSelect.lua:591 and 601, GlueParent.lua:767 of these clients.
+    contract!(
+        a_configuration_warning_is_listed_until_it_is_seen,
+        "local api = C_ConfigurationWarnings;
+         assert(#api.GetConfigurationWarnings(true) == 0 and not HasCheckedSystemRequirements());
+         A_Admin.SetConfigurationWarnings({{warning = 3, text = 'Blocked'}, {warning = 4, text = 'Old'}});
+         api.SetConfigurationWarningSeen(3);
+         assert(api.GetConfigurationWarningSeen(3) and not api.GetConfigurationWarningSeen(4));
+         assert(#api.GetConfigurationWarnings(false) == 1 and #api.GetConfigurationWarnings(true) == 2);
+         assert(api.GetConfigurationWarningString(4) == 'Old');
+         SetCheckedSystemRequirements(true);
+         assert(HasCheckedSystemRequirements())"
+    );
+    contract!(
+        a_notification_receipt_is_recorded,
+        "assert(select('#', C_BehavioralMessaging.SendNotificationReceipt(7, 1.5, 2.5)) == 0);
+         local receipts = A_Admin.GetBehavioralNotificationReceipts();
+         assert(#receipts == 1 and receipts[1].dbId == 7);
+         assert(receipts[1].openTimeSeconds == 1.5 and receipts[1].readTimeSeconds == 2.5)"
     );
     contract!(
         quest_reward_spell_ids_are_not_inferred_from_legacy_names,

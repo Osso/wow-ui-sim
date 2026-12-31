@@ -132,32 +132,53 @@ fn eligible(row: &NearestTargetUnit, category: NearestCategory) -> bool {
     }
 }
 
-/// The nearest unit of the category whose direction from the player is inside a cone.
-/// INFERRED: `facing` is a world direction, `cone` the full angle, both in radians; the range is
-/// that of the nearest-target cone.
-pub fn nearest_in_direction(
-    world: &NearestTargetWorld,
-    category: NearestCategory,
-    facing: f32,
-    cone: f32,
-) -> Option<&TargetInfo> {
-    let distance = |row: &NearestTargetUnit| -> f32 {
-        (0..3)
-            .map(|axis| (row.position[axis] - world.origin[axis]).powi(2))
-            .sum()
-    };
-    let in_cone = |row: &NearestTargetUnit| {
-        let [x, y] = std::array::from_fn(|axis| row.position[axis] - world.origin[axis]);
-        let turn = (y.atan2(x) - facing).rem_euclid(std::f32::consts::TAU);
-        turn.min(std::f32::consts::TAU - turn) <= cone / 2.0
+/// A direction for a target choice, all angles in radians.
+pub struct DirectionQuery {
+    pub category: NearestCategory,
+    /// A world direction, clockwise.
+    pub direction: f32,
+    /// The full angle; at least and by default one eighth of pi.
+    pub cone: Option<f32>,
+    /// Facing of the player; units behind it are no candidates.
+    pub facing: Option<f32>,
+}
+
+/// VERIFIED (answer 647, A): a unit in the cone comes before one outside. Inside, the least distance wins; outside,
+/// the least `distance * (1 - cos)^2`. INFERRED: the distance inside is that of the world, not of the screen, and
+/// the test of the forward side is the half space before the player.
+pub fn nearest_in_direction<'a>(
+    world: &'a NearestTargetWorld,
+    query: &DirectionQuery,
+) -> Option<&'a TargetInfo> {
+    const LEAST_CONE: f32 = std::f32::consts::FRAC_PI_8;
+    let least_cosine = (query.cone.unwrap_or(LEAST_CONE).max(LEAST_CONE) / 2.0).cos();
+    let direction = [query.direction.cos(), -query.direction.sin()];
+    let rank = |row: &NearestTargetUnit| {
+        let [x, y, z] = std::array::from_fn(|axis| row.position[axis] - world.origin[axis]);
+        let squared = x * x + y * y + z * z;
+        let is_before = query
+            .facing
+            .is_none_or(|facing| x * facing.cos() + y * facing.sin() > 0.0);
+        if squared > IN_CONE_DISTANCE_SQUARED || !is_before {
+            return None;
+        }
+        let cosine = (x * direction[0] + y * direction[1]) / x.hypot(y).max(f32::EPSILON);
+        let is_outside = cosine < least_cosine;
+        let score = if is_outside {
+            squared.sqrt() * (1.0 - cosine).powi(2)
+        } else {
+            squared
+        };
+        Some((is_outside, score))
     };
     world
         .candidates
         .iter()
-        .filter(|row| eligible(row, category) && in_cone(row))
-        .filter(|row| distance(row) <= IN_CONE_DISTANCE_SQUARED)
-        .min_by(|left, right| distance(left).total_cmp(&distance(right)))
-        .map(|row| &row.unit)
+        .filter(|row| eligible(row, query.category))
+        .filter(|row| row.creature_type_flags & SKIP_NEAREST_CREATURE_TYPE == 0)
+        .filter_map(|row| Some((rank(row)?, row)))
+        .min_by(|(left, _), (right, _)| left.0.cmp(&right.0).then(left.1.total_cmp(&right.1)))
+        .map(|(_, row)| &row.unit)
 }
 
 struct RankedCandidate<'a> {

@@ -42,10 +42,9 @@
 
 | Path | Current role |
 |---|---|
-| `src/c_api/private_aura_anchors/warning.rs` | Typed per-environment request/private-frame state and sole providers; preserves `_state.warningTextFrame` identity. |
+| `src/c_api/private_aura_anchors/warning.rs` | Typed per-environment request/private-frame state and sole providers. |
 | `src/c_api/private_aura_anchors/input.rs` | Shared strict, secret/access-aware binding parser; exposed without duplicating parsing. |
 | `src/lua_api/frame/methods/button_anchor_hierarchy/` | Reused native parent mutation exposed for C API placement; visibility dispatch retained after complete geometry update. |
-| `src/lua_api/workarounds/temporary/{unit_auras_state,private_aura_state}.rs` | Obsolete warning providers removed; existing unit controls use actual frames/correct binding. |
 | `tests/common/blizzard_addon_harness.rs` | Existing real TOC dependency closure loader, reused without changes. |
 | `tests/private_warning_text_anchor.rs` | Ten original behavioral fixtures plus hierarchy/callback/override and secured-table controls in grouped `integration` target. |
 
@@ -116,7 +115,7 @@ Both replaced providers were unconditional. Cached Mists and Forever consumers a
 ## Out of scope
 
 - Warning message/event production, private raid-boss callback delivery, text rendering and visibility enforcement: producer work not authorized in this slice.
-- Native private-setter invalid/nil input semantics and removal of `_state.warningTextFrame` identity compatibility: unsupported; valid frame registration remains the bounded contract.
+- Native private-setter invalid/nil input semantics: unsupported; valid frame registration remains the bounded contract.
 - Other private-aura APIs, 12.0.0 gating/parity, all profiles, full startup/suite acceptance, native security parity and audit status promotion: bounded placement only.
 - Vendor changes, callback impersonation, public-parent geometry rewrites and new fallback behavior: prohibited.
 

@@ -21,7 +21,6 @@
 - `src/c_api/container_inventory.rs` — shared transfer operations and namespaced registration.
 - `src/c_api/item_spell/c_container.rs` — owning namespace registrar installs the transfer operation alongside container queries.
 - `src/lua_api/globals/inventory_verbs.rs` — legacy registrations route to the same operations.
-- `src/lua_api/workarounds/temporary/container_default_shapes.rs` — superseded pickup no-op removed; later split/use and quest retirements are tracked by the [remaining workaround boundary](../wiki/systems/lua-api.md#remaining-container-default-shapes), not by this transfer proof.
 - `src/c_api/mod.rs` — module declaration.
 
 ## Tests asserting this spec

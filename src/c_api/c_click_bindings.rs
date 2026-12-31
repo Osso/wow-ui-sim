@@ -51,7 +51,7 @@ fn register_profile(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "ResetCurrentProfile", reset_profile)
 }
 
-pub(crate) fn has_modeled_click_execution() -> bool {
+fn has_modeled_click_execution() -> bool {
     ACTIVE.shares_retail_12_api()
 }
 

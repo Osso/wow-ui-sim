@@ -1,8 +1,7 @@
 //! Tests for UIDropDownMenu system (dropdown_api.rs).
 //!
-//! Retail and Forever no longer install the DropDownList frame defaults
-//! (c41f3201e2); tests that read those frames run only where the defaults
-//! remain.
+//! The stock `UIDropDownMenu.xml` makes the lists: see
+//! `original_shared_xml_dropdown_template_creates_list_handlers`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -39,126 +38,8 @@ fn test_open_dropdownmenus_is_table() {
 }
 
 // ============================================================================
-// DropDownList Frames
+// Frame creation
 // ============================================================================
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_dropdown_list_frames_exist() {
-    let env = env();
-    for level in 1..=3 {
-        let exists: bool = env
-            .eval(&format!("return DropDownList{} ~= nil", level))
-            .unwrap();
-        assert!(exists, "DropDownList{} should exist", level);
-    }
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_dropdown_list_is_hidden_initially() {
-    let env = env();
-    let visible: bool = env.eval("return DropDownList1:IsVisible()").unwrap();
-    assert!(!visible, "DropDownList1 should be hidden initially");
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_dropdown_list_buttons_exist() {
-    let env = env();
-    for level in 1..=3 {
-        for btn in 1..=8 {
-            let exists: bool = env
-                .eval(&format!("return DropDownList{}Button{} ~= nil", level, btn))
-                .unwrap();
-            assert!(exists, "DropDownList{}Button{} should exist", level, btn);
-        }
-    }
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_dropdown_list_button_text_frames_exist() {
-    let env = env();
-    let exists: bool = env
-        .eval("return DropDownList1Button1NormalText ~= nil")
-        .unwrap();
-    assert!(exists, "Button NormalText child should exist");
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_dropdown_dynamic_buttons_create_named_children() {
-    let env = env();
-    env.exec(
-        r#"
-        local first = UIDropDownMenu_CreateInfo()
-        first.text = "First"
-        UIDropDownMenu_AddButton(first, 1)
-
-        local second = UIDropDownMenu_CreateInfo()
-        second.text = "Second"
-        UIDropDownMenu_AddButton(second, 1)
-    "#,
-    )
-    .unwrap();
-
-    let (normal_text_exists, icon_exists, invisible_button_exists): (bool, bool, bool) = env
-        .eval(
-            r#"
-        return DropDownList1Button2NormalText ~= nil,
-               DropDownList1Button2Icon ~= nil,
-               DropDownList1Button2InvisibleButton ~= nil
-    "#,
-        )
-        .unwrap();
-
-    assert!(
-        normal_text_exists,
-        "dynamic dropdown button should expose NormalText"
-    );
-    assert!(icon_exists, "dynamic dropdown button should expose Icon");
-    assert!(
-        invisible_button_exists,
-        "dynamic dropdown button should expose InvisibleButton"
-    );
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_dropdown_add_button_creates_buttons_past_seeded_range() {
-    let env = env();
-    env.exec(
-        r#"
-        for index = 1, 9 do
-            local info = UIDropDownMenu_CreateInfo()
-            info.text = "Entry " .. index
-            UIDropDownMenu_AddButton(info, 1)
-        end
-    "#,
-    )
-    .unwrap();
-
-    let (button_exists, icon_exists, invisible_button_exists): (bool, bool, bool) = env
-        .eval(
-            r#"
-        return DropDownList1Button9 ~= nil,
-               DropDownList1Button9Icon ~= nil,
-               DropDownList1Button9InvisibleButton ~= nil
-    "#,
-        )
-        .unwrap();
-
-    assert!(
-        button_exists,
-        "dropdown button 9 should be created on demand"
-    );
-    assert!(icon_exists, "dropdown button 9 should expose Icon");
-    assert!(
-        invisible_button_exists,
-        "dropdown button 9 should expose InvisibleButton"
-    );
-}
 
 #[test]
 fn test_dropdown_createframes_attribute_refires_for_delegate() {
@@ -185,14 +66,6 @@ fn test_dropdown_createframes_attribute_refires_for_delegate() {
         count, 2,
         "dropdown delegates reuse createframes=true to request frame creation"
     );
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_dropdown_list_num_buttons_initially_zero() {
-    let env = env();
-    let num: i32 = env.eval("return DropDownList1.numButtons").unwrap();
-    assert_eq!(num, 0);
 }
 
 // ============================================================================
@@ -245,62 +118,6 @@ fn test_initialize_stores_init_function() {
     .unwrap();
     let has_init: bool = env.eval("return TestDropDown2.initialize ~= nil").unwrap();
     assert!(has_init, "Init function should be stored on frame");
-}
-
-// ============================================================================
-// UIDropDownMenu_AddButton
-// ============================================================================
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_add_button_increments_num_buttons() {
-    let env = env();
-    env.exec(
-        r#"
-        local info = UIDropDownMenu_CreateInfo()
-        info.text = "Option 1"
-        UIDropDownMenu_AddButton(info, 1)
-    "#,
-    )
-    .unwrap();
-    let num: i32 = env.eval("return DropDownList1.numButtons").unwrap();
-    assert_eq!(num, 1);
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_add_button_sets_text() {
-    let env = env();
-    env.exec(
-        r#"
-        local info = UIDropDownMenu_CreateInfo()
-        info.text = "Test Option"
-        UIDropDownMenu_AddButton(info, 1)
-    "#,
-    )
-    .unwrap();
-    let text: String = env.eval("return DropDownList1Button1:GetText()").unwrap();
-    assert_eq!(text, "Test Option");
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_add_button_copies_info_properties() {
-    let env = env();
-    env.exec(
-        r#"
-        local info = UIDropDownMenu_CreateInfo()
-        info.text = "With Arrow"
-        info.hasArrow = true
-        info.value = 42
-        UIDropDownMenu_AddButton(info, 1)
-    "#,
-    )
-    .unwrap();
-    let has_arrow: bool = env.eval("return DropDownList1Button1.hasArrow").unwrap();
-    assert!(has_arrow);
-    let value: i32 = env.eval("return DropDownList1Button1.value").unwrap();
-    assert_eq!(value, 42);
 }
 
 // ============================================================================
@@ -380,69 +197,6 @@ fn test_set_and_get_selected_value() {
 }
 
 // ============================================================================
-// ToggleDropDownMenu / CloseDropDownMenus
-// ============================================================================
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_toggle_dropdown_menu_shows_list() {
-    let env = env();
-    let before: bool = env.eval("return DropDownList1:IsVisible()").unwrap();
-    assert!(!before);
-
-    env.exec("ToggleDropDownMenu(1)").unwrap();
-    let after: bool = env.eval("return DropDownList1:IsVisible()").unwrap();
-    assert!(after, "DropDownList1 should be visible after toggle");
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_toggle_dropdown_menu_hides_on_second_toggle() {
-    let env = env();
-    env.exec("ToggleDropDownMenu(1)").unwrap();
-    env.exec("ToggleDropDownMenu(1)").unwrap();
-    let visible: bool = env.eval("return DropDownList1:IsVisible()").unwrap();
-    assert!(
-        !visible,
-        "DropDownList1 should be hidden after double toggle"
-    );
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_close_dropdown_menus() {
-    let env = env();
-    env.exec("ToggleDropDownMenu(1)").unwrap();
-    env.exec("ToggleDropDownMenu(2)").unwrap();
-
-    let l1_vis: bool = env.eval("return DropDownList1:IsVisible()").unwrap();
-    let l2_vis: bool = env.eval("return DropDownList2:IsVisible()").unwrap();
-    assert!(l1_vis);
-    assert!(l2_vis);
-
-    env.exec("CloseDropDownMenus()").unwrap();
-    let l1_after: bool = env.eval("return DropDownList1:IsVisible()").unwrap();
-    let l2_after: bool = env.eval("return DropDownList2:IsVisible()").unwrap();
-    assert!(!l1_after);
-    assert!(!l2_after);
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_close_dropdown_menus_from_level() {
-    let env = env();
-    env.exec("ToggleDropDownMenu(1)").unwrap();
-    env.exec("ToggleDropDownMenu(2)").unwrap();
-
-    // Close only level 2+
-    env.exec("CloseDropDownMenus(2)").unwrap();
-    let l1_vis: bool = env.eval("return DropDownList1:IsVisible()").unwrap();
-    let l2_vis: bool = env.eval("return DropDownList2:IsVisible()").unwrap();
-    assert!(l1_vis, "Level 1 should still be visible");
-    assert!(!l2_vis, "Level 2 should be closed");
-}
-
-// ============================================================================
 // UIDropDownMenu_EnableDropDown / DisableDropDown
 // ============================================================================
 
@@ -459,31 +213,6 @@ fn test_enable_disable_dropdown() {
     // The attribute is stored internally — we just verify no errors occur
     env.exec("UIDropDownMenu_EnableDropDown(TestEnableDD)")
         .unwrap();
-}
-
-// ============================================================================
-// UIDropDownMenu_AddSeparator / AddSpace
-// ============================================================================
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_add_separator_adds_button() {
-    let env = env();
-    // Reset numButtons first by using level 2
-    let before: i32 = env.eval("return DropDownList2.numButtons").unwrap();
-    env.exec("UIDropDownMenu_AddSeparator(2)").unwrap();
-    let after: i32 = env.eval("return DropDownList2.numButtons").unwrap();
-    assert_eq!(after, before + 1);
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_add_space_adds_button() {
-    let env = env();
-    let before: i32 = env.eval("return DropDownList3.numButtons").unwrap();
-    env.exec("UIDropDownMenu_AddSpace(3)").unwrap();
-    let after: i32 = env.eval("return DropDownList3.numButtons").unwrap();
-    assert_eq!(after, before + 1);
 }
 
 // ============================================================================
@@ -587,38 +316,4 @@ fn test_set_initialize_function() {
     .unwrap();
     let has_init: bool = env.eval("return TestInitFunc.initialize ~= nil").unwrap();
     assert!(has_init, "SetInitializeFunction should store init on frame");
-}
-
-// ============================================================================
-// UIDropDownMenu_SetFrameStrata
-// ============================================================================
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_set_frame_strata() {
-    let env = env();
-    env.exec(
-        r#"
-        UIDropDownMenu_SetFrameStrata(DropDownList1, "DIALOG")
-    "#,
-    )
-    .unwrap();
-    let strata: String = env.eval("return DropDownList1:GetFrameStrata()").unwrap();
-    assert_eq!(strata, "DIALOG");
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_set_frame_strata_blizzard_is_ignored() {
-    let env = env();
-    let strata: String = env
-        .eval(
-            r#"
-            UIDropDownMenu_SetFrameStrata(DropDownList1, "HIGH")
-            UIDropDownMenu_SetFrameStrata(DropDownList1, "BLIZZARD")
-            return DropDownList1:GetFrameStrata()
-            "#,
-        )
-        .unwrap();
-    assert_eq!(strata, "HIGH");
 }

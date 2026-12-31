@@ -8,8 +8,8 @@ mod wow_api_tooltip_units;
 use super::*;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use wow_api_tooltip_helpers::{
-    assert_item_tooltip_has_name_level_and_slot, seed_c_tooltip_info_test_state,
-    tooltip_shape_checks_match_handler,
+    assert_item_tooltip_has_name_level_and_slot, install_item_level_check,
+    seed_c_tooltip_info_test_state, tooltip_shape_checks_match_handler,
 };
 
 #[test]
@@ -37,6 +37,7 @@ fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
     let env = WowLuaEnv::new().unwrap();
     env.publish_tooltip_getters_for_tests();
     super::load_color_globals(&env);
+    install_item_level_check(&env);
     let has_full_item_tooltip_colors: bool = env
         .eval(
             r#"
@@ -59,23 +60,20 @@ fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
                 return false
             end
 
-            local itemLevelLine = tooltip.lines[2]
-            if not itemLevelLine
-                or itemLevelLine.type ~= Enum.TooltipDataLineType.ItemLevel
-                or type(itemLevelLine.leftText) ~= "string"
-                or not string.find(itemLevelLine.leftText, "Item Level", 1, true)
-                or type(itemLevelLine.leftColor) ~= "table"
-            then
+            if not item_level_row_ok(tooltip, 18404) then
                 return false
             end
 
             local hR, hG, hB = HIGHLIGHT_FONT_COLOR:GetRGB()
-            local levelR, levelG, levelB = itemLevelLine.leftColor:GetRGB()
-            if math.abs(levelR - hR) > 0.01 or math.abs(levelG - hG) > 0.01 or math.abs(levelB - hB) > 0.01 then
+            local nR, nG, nB = NORMAL_FONT_COLOR:GetRGB()
+            -- The older clients leave the normal color out of the row.
+            local levelColor = BINDING_ROW == 3 and tooltip.lines[2].leftColor or NORMAL_FONT_COLOR
+            local levelR, levelG, levelB = levelColor:GetRGB()
+            if math.abs(levelR - nR) > 0.01 or math.abs(levelG - nG) > 0.01 or math.abs(levelB - nB) > 0.01 then
                 return false
             end
 
-            local bindingLine = tooltip.lines[3]
+            local bindingLine = tooltip.lines[BINDING_ROW]
             if not bindingLine
                 or bindingLine.type ~= Enum.TooltipDataLineType.ItemBinding
                 or bindingLine.leftText ~= ITEM_BIND_ON_PICKUP
@@ -368,6 +366,7 @@ fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
         input.cost = Some("10% of Base MANA".into());
         input.cast_ms = Some(1500);
     }
+    install_item_level_check(&env);
     let has_real_tooltip: bool = env
         .eval(
             r#"
@@ -378,7 +377,6 @@ fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
             end
 
             local itemNameLine = itemTooltip.lines[1]
-            local itemLevelLine = itemTooltip.lines[2]
             local spellNameLine = spellTooltip.lines[1]
             local spellCastLine = spellTooltip.lines[3]
             local spellHasCostLine = false
@@ -393,9 +391,7 @@ fn test_c_tooltip_info_get_hyperlink_returns_item_and_spell_tooltips() {
                 and itemNameLine
                 and itemNameLine.type == Enum.TooltipDataLineType.ItemName
                 and itemNameLine.leftText == "Copper Chain Pants"
-                and itemLevelLine
-                and itemLevelLine.type == Enum.TooltipDataLineType.ItemLevel
-                and itemLevelLine.leftText == "Item Level " .. select(4, C_Item.GetItemInfo(2852))
+                and item_level_row_ok(itemTooltip, 2852)
                 and spellNameLine
                 and spellNameLine.type == Enum.TooltipDataLineType.SpellName
                 and spellNameLine.leftText == "Flash of Light"

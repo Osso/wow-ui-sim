@@ -26,7 +26,6 @@ The [variant spec's cached provenance](housing-catalog-variants.md#cached-declar
 - `src/c_api/c_housing/catalog.rs`: adds explicit count input on `HousingCatalogVariantRecord`; default catalog remains empty.
 - `tests/housing_catalog_variants.rs`: existing fixture explicitly supplies counts; nested `destroyable_count` module contains ten expectations in the existing grouped integration target.
 - `src/c_api/c_housing/catalog/queries.rs`: unconditional query registration consumes the explicit count through the exact full variant key. Shared selector/table-access and integer parsers reject secret fields without unwrapping or clearing caller taint; missing keys publish one ordinary zero (simulator inference).
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua`: only the overlapping `GetDestroyableInstanceCount` seeded producer is removed. Other seeds and mutation/placement/event/cart/filter providers are unchanged.
 
 ## Tests asserting this spec
 
@@ -72,6 +71,5 @@ Parent `batch19-green-startup-run.json`: exit 0, `[]`, zero errors, 4.192s; not 
 | `src/c_api/c_housing/catalog.rs` | `4edb0088aca19484fc513c4dd6dee1b3844245203d1e6f2757d8fbd781c0484f` |
 | `src/c_api/c_housing/catalog/queries.rs` | `cccabbd099b8111aaa35dbde7a86b4cfa3195b82768db5ac56a108244816d4f2` |
 | `tests/housing_catalog_variants.rs` | `99a61a04d24ea19dbe543c9689384ce88ccba776e79cf4d3e16f9a70a9f6d2ad` |
-| `src/lua_api/workarounds/temporary/housing_catalog_state.lua` | `39269d2df10880f761f5482c75a080e7ccd2dca1eb36bb487331bc57c8b42cd2` |
 
 GREEN integration binary SHA-256 `6fa01bfe3c95c9c51a7b05fb9fea2ec13835df9a886d60c9535b220715b36170`. Historical RED binary hash remains in ledger above.

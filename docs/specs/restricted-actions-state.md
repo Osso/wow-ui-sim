@@ -30,10 +30,10 @@ Retail, PTR, WowForever, Mists, Era and Anniversary expose `C_RestrictedActions`
 - `src/lua_api/globals/admin.rs`: combat and supplied-state inputs.
 - `src/c_api/challenge_run/inputs.rs`: challenge-run transitions.
 - `src/lua_api/globals/state_backed_queries.rs`, `src/lua_api/env_events.rs`, `src/lua_api/loader_env.rs`: host lifecycle event inputs.
-- `src/lua_api/workarounds/temporary/restricted_actions_protected.rs`: unchanged permissive protected-function permission placeholder.
 
 ## Tests asserting this spec
 
+- `tests/c_restricted_actions_probes.rs`: the protected-function check on every client but Wrath.
 - `tests/restricted_actions_state.rs`: combat, supplied states, lifecycle inputs and invalid arguments.
 
 ## Known gaps (current cycle)
@@ -50,5 +50,5 @@ Secret-category mappings are outside this contract.
 ## Protected tooltip calls
 
 - [ ] **VERIFIED (Retail and Forever declarations):** `RestrictedActionsDocumentation.lua:11–25` defines `CheckAllowProtectedFunctions(object, silent)`; `silent` defaults to false. The selected `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua:488–518` checks permission before it creates tooltip data through a secure delegate.
-- [ ] **INFERRED:** On Retail and Forever, the check uses the shared protected-frame combat policy. An insecure caller can populate a protected tooltip outside combat. In combat the check rejects that call before it changes tooltip data. A denied non-silent check reports `ADDON_ACTION_BLOCKED`; a silent check only returns false.
+- [ ] **INFERRED:** On every client that has the namespace, the check uses the shared protected-frame combat policy. An insecure caller can populate a protected tooltip outside combat. In combat the check rejects that call before it changes tooltip data. A denied non-silent check reports `ADDON_ACTION_BLOCKED`; a silent check only returns false.
 - [ ] **UNKNOWN:** Native object coverage beyond frames, exact denied-action text and event order. See `tests/workaround_consumer_models.rs` for the original tooltip consumer.

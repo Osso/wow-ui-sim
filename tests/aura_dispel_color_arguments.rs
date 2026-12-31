@@ -52,22 +52,20 @@ fn fixture_env() -> WowLuaEnv {
         r#"
         function PackDispel(...) return {n = select('#', ...), ...} end
         function AssertDispelRGBA(color, expected)
-            assert(color ~= nil and type(color.GetRGBA) == 'function')
-            local values = PackDispel(color:GetRGBA())
+            assert(color ~= nil and type(color) == 'table')
+            local values = PackDispel(color.r, color.g, color.b, color.a)
             assert(values.n == 4)
             for index = 1, 4 do
                 assert(type(values[index]) == 'number')
                 assert(math.abs(values[index] - expected[index]) < 1e-9,
                     'dispel curve RGBA channel mismatch: ' .. index)
             end
-            local r, g, b = color:GetRGB()
-            assert(r == values[1] and g == values[2] and b == values[3])
         end
         function MakeDispelStep()
             local curve = C_CurveUtil.CreateColorCurve()
             curve:SetType(Enum.LuaCurveType.Step)
             for _, x in ipairs({0, 1, 2, 3, 4, 9}) do
-                curve:AddPoint(x, CreateColor(x / 10, (10 - x) / 20, (x + 1) / 20, (x + 2) / 20))
+                curve:AddPoint(x, { r = x / 10, g = (10 - x) / 20, b = (x + 1) / 20, a = (x + 2) / 20 })
             end
             return curve
         end
@@ -188,8 +186,8 @@ fn linear_curve_uses_numeric_dispel_x_for_all_channels() {
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Linear)
-        curve:AddPoint(0, CreateColor(0.1, 0.9, 0.2, 0.3))
-        curve:AddPoint(10, CreateColor(0.9, 0.1, 0.7, 0.8))
+        curve:AddPoint(0, { r = 0.1, g = 0.9, b = 0.2, a = 0.3 })
+        curve:AddPoint(10, { r = 0.9, g = 0.1, b = 0.7, a = 0.8 })
         for _, case in ipairs({{100, 0}, {101, 1}, {102, 2}, {103, 3}, {104, 4}, {109, 9}}) do
             local x = case[2]
             CheckDispel({0.1 + 0.08*x, 0.9 - 0.08*x, 0.2 + 0.05*x, 0.3 + 0.05*x},
@@ -207,8 +205,8 @@ fn supplied_curve_controls_magic_and_nondispellable_rgba() {
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Step)
-        curve:AddPoint(0, CreateColor(0.8, 0.7, 0.6, 0.5))
-        curve:AddPoint(1, CreateColor(0.4, 0.3, 0.2, 0.1))
+        curve:AddPoint(0, { r = 0.8, g = 0.7, b = 0.6, a = 0.5 })
+        curve:AddPoint(1, { r = 0.4, g = 0.3, b = 0.2, a = 0.1 })
         CheckDispel({0.8, 0.7, 0.6, 0.5}, 'player', 100, curve)
         CheckDispel({0.4, 0.3, 0.2, 0.1}, 'player', 101, curve)
         CheckDispel(DispelExpected(1), 'player', 101, DispelCurve)
@@ -297,10 +295,10 @@ fn required_curve_rejects_plain_color_numeric_curve_spoofs_and_arbitrary_userdat
         r#"
         RejectDispel('player', 101)
         RejectDispel('player', 101, nil)
-        local spoof = {Evaluate = function() return CreateColor(0.1, 0.2, 0.3, 0.4) end,
+        local spoof = {Evaluate = function() return { r = 0.1, g = 0.2, b = 0.3, a = 0.4 } end,
             EvaluateUnpacked = function() return 0.1, 0.2, 0.3, 0.4 end,
             GetPointCount = function() return 1 end}
-        for _, curve in ipairs({CreateColor(1, 1, 1, 1), {}, spoof,
+        for _, curve in ipairs({{ r = 1, g = 1, b = 1, a = 1 }, {}, spoof,
             C_CurveUtil.CreateCurve(), newproxy(true), CreateFrame('Frame'), false, 1, 'curve'}) do
             RejectDispel('player', 101, curve)
             RejectDispel('missing-unit', 101, curve)
@@ -386,7 +384,7 @@ fn authenticated_payloads_still_require_actual_types_native_identity_and_valid_r
     )
     .expect("authentication does not coerce wrong payloads or manufacture missing colors");
     // Root each native/plain value before wrapping through the secure host entry.
-    env.exec("DispelInvalidNumericCurve = C_CurveUtil.CreateCurve(); DispelInvalidColor = CreateColor(1, 1, 1, 1)")
+    env.exec("DispelInvalidNumericCurve = C_CurveUtil.CreateCurve(); DispelInvalidColor = { r = 1, g = 1, b = 1, a = 1 }")
         .expect("create concrete wrong-identity inputs");
     {
         let loader = env.loader_env();
@@ -469,7 +467,7 @@ fn secret_curve_result_retains_wrapper_secrecy_and_rooted_gc_identity() {
             assert(debug.getstacktaint() == 'DispelOutputProbe')
             assert(not pcall(secretunwrap, wrapper))
             assert(not pcall(secretunwrap, output))
-            assert(not pcall(function() return output:GetRGBA() end))
+            assert(not pcall(function() return output.r end))
             RejectSecretDispel('player', 101, wrapper)
             CheckDispel(DispelExpected(1), 'player', 101, native)
             assert(issecretvalue(wrapper) and issecretvalue(output))
@@ -553,10 +551,10 @@ fn evaluation_preserves_curves_points_results_records_blocks_and_provider_state(
     };
     env.exec(
         r#"
-        local input = CreateColor(0.7, 0.6, 0.5, 0.4)
+        local input = { r = 0.7, g = 0.6, b = 0.5, a = 0.4 }
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Step)
-        curve:AddPoint(0, CreateColor(0, 0, 0, 0))
+        curve:AddPoint(0, { r = 0, g = 0, b = 0, a = 0 })
         curve:AddPoint(1, input)
         local points = curve:GetPoints()
         local result = CheckDispel({0.7, 0.6, 0.5, 0.4}, 'player', 101, curve)
@@ -626,7 +624,7 @@ fn two_environments_isolate_aura_records_native_curves_blocks_and_provider_selec
         CheckDispel(DispelExpected(4), 'player', 102, DispelCurve)
         RejectDispel('party1', 202, DispelCurve)
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0, CreateColor(0.9, 0.8, 0.7, 0.6))
+        curve:AddPoint(0, { r = 0.9, g = 0.8, b = 0.7, a = 0.6 })
         CheckDispel({0.9, 0.8, 0.7, 0.6}, 'player', 102, curve)
         "#,
     ).expect("second environment has independent records, curve registry and default provider/block state");

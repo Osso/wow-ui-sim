@@ -30,10 +30,6 @@ end
 
 -- ─── Action-bar helpers ────────────────────────────────────────────────────
 
-if rawget(_G, "GetActionBarPage") == nil then
-  function GetActionBarPage() return 1 end
-end
-
 if rawget(_G, "GetDisplayedAllyFrames") == nil then
   function GetDisplayedAllyFrames() return nil end
 end

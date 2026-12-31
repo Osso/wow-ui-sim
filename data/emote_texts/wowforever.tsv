@@ -1,0 +1,259 @@
+# Texts of the emotes of the player
+# Client build 1.60.1.71139, local CASC via wow-cli casc extract-fdid and tools/db2_csv.py
+# EmotesText sha256 dd8b931c5e1db4a530656945d373545f53baa90ce3b3f8d3ec74baf918a0a1a8
+# EmotesTextData sha256 6d9fbd94181ef9ed04c78bf48961176f61ed70089b0903a73dc05c27decc432f
+ABSENT	You look absent-minded.	You look at %s absently.
+AGREE	You agree.	You agree with %s.
+AMAZE	You are amazed!	You are amazed by %s!
+ANGRY	You raise your fist in anger.	You raise your fist in anger at %s.
+APOLOGIZE	You apologize to everyone.  Sorry!	You apologize to %s.  Sorry!
+APPLAUD	You applaud.  Bravo!	You applaud at %s.  Bravo!
+ARM	You stretch your arms out.	You put your arm around %s's shoulder.
+ATTACKMYTARGET	You tell everyone to attack something.	You tell everyone to attack %s.
+AWE	You look around in awe.	You stare at %s in awe.
+BACKPACK	You dig through your backpack.	
+BADFEELING	You have a bad feeling about this...	You have a bad feeling about %s.
+BARK	You bark. Woof woof!	You bark at %s
+BASHFUL	You are bashful.	You are so bashful...too bashful to get %s's attention.
+BECKON	You beckon everyone over to you.	You beckon %s over.
+BEG	You beg everyone around you. How pathetic.	You beg %s.  How pathetic.
+BITE	You look around for someone to bite.	You bite %s.  Ouch!
+BLAME	You blame everyone but yourself.	You blame %s for everything.
+BLANK	You stare blankly at your surroundings.	You stare blankly at %s.
+BLEED	Blood oozes from your wounds.	
+BLINK	You blink your eyes.	You blink at %s.
+BLUSH	You blush.	You blush at %s.
+BOGGLE	You boggle at the situation.	You boggle at %s.
+BONK	You bonk yourself on the noggin.  Doh!	You bonk %s on the noggin.  Doh!
+BOOP	You boop your own nose. Boop!	You boop %s's nose.
+BORED	You are overcome with boredom.  Oh the drudgery!	You are terribly bored with %s.
+BOUNCE	You bounce up and down.	You bounce up and down in front of %s.
+BOW	You bow down graciously.	You bow before %s.
+BRANDISH	You brandish your weapon fiercely.	You brandish your weapon fiercely at %s.
+BRB	You let everyone know you'll be right back.	You let %s know you'll be right back.
+BREATH	You take a deep breath.	You tell %s to take a deep breath.
+BURP	You let out a loud belch.	You burp rudely in %s's face.
+BYE	You wave goodbye to everyone.  Farewell!	You wave goodbye to %s.  Farewell!
+CACKLE	You cackle maniacally at the situation.	You cackle maniacally at %s.
+CALM	You remain calm.	You try to calm %s down.
+CHALLENGE	You put out a challenge to everyone. Bring it on!	You challenge %s to a duel.
+CHARGE	You start to charge.	
+CHARM	You put on the charm.	You think %s is charming.
+CHEER	You cheer!	You cheer at %s.
+CHICKEN	With arms flapping, you strut around.  Cluck, Cluck, Chicken!	With arms flapping, you strut around %s.  Cluck, Cluck, Chicken!
+CHUCKLE	You let out a hearty chuckle.	You chuckle at %s.
+CHUG	You take a mighty quaff of your beverage.	You encourage %s to chug. CHUG! CHUG! CHUG!
+CLAP	You clap excitedly.	You clap excitedly for %s.
+COLD	You let everyone know that you are cold.	You let %s know that you are cold.
+COMFORT	You need to be comforted.	You comfort %s.
+COMMEND	You commend everyone on a job well done.	You commend %s on a job well done.
+CONFUSED	You are hopelessly confused.	You look at %s with a confused look.
+CONGRATULATE	You congratulate everyone around you.	You congratulate %s.
+COUGH	You let out a hacking cough.	You cough at %s.
+COVEREARS	You cover your ears.	You cover %s's ears.
+COWER	You cower in fear.	You cower in fear at the sight of %s.
+CRACK	You crack your knuckles.	You crack your knuckles while staring at %s.
+CRINGE	You cringe in fear.	You cringe away from %s.
+CROSSARMS	You cross your arms.	You cross your arms at %s. Hmph!
+CRY	You cry.	You cry on %s's shoulder.
+CUDDLE	You need to be cuddled.	You cuddle up against %s.
+CURIOUS	You express your curiosity to those around you.	You are curious what %s is up to.
+CURTSEY	You curtsey.	You curtsey before %s.
+DANCE	You burst into dance.	You dance with %s.
+DING	You reached a new level. DING!	You congratulate %s on a new level. DING!
+DISAGREE	You disagree.	You disagree with %s.
+DOUBT	You highly doubt the situation will end in your favor.	You doubt %s.
+DRINK	You raise a drink in the air before chugging it down.  Cheers!	You raise a drink to %s.  Cheers!
+DROOL	A tendril of drool runs down your lip.	You look at %s and begin to drool.
+DUCK	You duck for cover.	You duck behind %s.
+EAT	You begin to eat.	You begin to eat in front of %s.
+EMBARRASS	You flush with embarrassment.	You are embarrassed by %s.
+ENCOURAGE	You encourage everyone around you. You can do it!	You encourage %s. You can do it!
+ENEMY	You warn everyone that an enemy is near.	You warn %s that an enemy is near.
+EYE	You cross your eyes.	You eye %s up and down.
+EYEBROW	You raise your eyebrow inquisitively.	You raise your eyebrow inquisitively at %s.
+FACEPALM	You cover your face with your palm.	You look at %s and cover your face with your palm.
+FAIL	You have failed.	You think %s has failed.
+FAINT	You faint.	You faint at the sight of %s.
+FART	You fart loudly.  Whew...what stinks?	You brush up against %s and fart loudly.
+FIDGET	You fidget.	You fidget impatiently while waiting for %s.
+FLEE	You yell for everyone to flee!	You yell for %s to flee!
+FLEX	You flex your muscles.  Oooooh so strong!	You flex at %s.  Oooooh so strong!
+FLIRT	You flirt.	You flirt with %s.
+FLOP	You flop about helplessly.	You flop about helplessly around %s.
+FOLLOW	You motion for everyone to follow.	You motion for %s to follow.
+FROWN	You frown.	You frown with disappointment at %s.
+GASP	You gasp.	You gasp at %s.
+GAZE	You gaze off into the distance.	You gaze eagerly at %s.
+GIGGLE	You giggle.	You giggle at %s.
+GLARE	You glare angrily.	You glare angrily at %s.
+GLOAT	You gloat over everyone's misfortune.	You gloat over %s's misfortune.
+GLOWER	You glower at averyone around you.	You glower at %s.
+GO	You tell everyone to go.	You tell %s to go.
+GOING	You must be going.	You tell %s that you must be going.
+GOLFCLAP	You clap half heartedly, clearly unimpressed.	You clap for %s, clearly unimpressed.
+GOODLUCK	You wish for some good luck.	You wish %s good luck.
+GREET	You greet everyone warmly.	You greet %s warmly.
+GRIN	You grin wickedly.	You grin wickedly at %s.
+GROAN	You begin to groan.	You look at %s and groan.
+GROVEL	You grovel on the ground, wallowing in subservience.	You grovel before %s like a subservient peon.
+GROWL	You growl menacingly.	You growl menacingly at %s.
+GUFFAW	You let out a boisterous guffaw!	You take one look at %s and let out a guffaw!
+HAIL	You hail those around you.	You hail %s.
+HAPPY	You are filled with happiness!	You are very happy with %s!
+HEADACHE	You are getting a headache.	You are getting a headache from %s's antics.
+HEALME	You call out for healing!	
+HELLO	You greet everyone with a hearty hello!	You greet %s with a hearty hello!
+HELPME	You cry out for help!	
+HICCUP	You hiccup loudly.	
+HIGHFIVE	You put up your hand for a high five.	You give %s a high five!
+HISS	You hiss at everyone around you.	You hiss at %s.
+HOLDHAND	You wish someone would hold your hand.	You hold %s's hand.
+HUG	You need a hug!	You hug %s.
+HUNGRY	You are hungry!	You are hungry.  Maybe %s has some food...
+HURRY	You try to pick up the pace.	You tell %s to hurry up.
+IDEA	You have an idea!	
+INCOMING	You yell incoming enemies!	
+INSULT	You think everyone around you is a son of a motherless ogre.	You think %s is the son of a motherless ogre.
+INTRODUCE	You introduce yourself to everyone.	You introduce yourself to %s.
+JEALOUS	You are jealous of everyone around you.	You are jealous of %s.
+JK	You were just kidding!	You let %s know that you were just kidding!
+JOKE	You tell a joke.	You tell %s a joke.
+KISS	You blow a kiss into the wind.	You blow a kiss to %s.
+KNEEL	You kneel down.	You kneel before %s.
+LAUGH	You laugh.	You laugh at %s.
+LAYDOWN	You lie down.	You lie down before %s.
+LICK	You lick your lips.	You lick %s.
+LISTEN	You are listening!	You listen intently to %s.
+LOOK	You look around.	You look at %s.
+LOST	You are hopelessly lost.	You want %s to know that you are hopelessly lost.
+LOVE	You feel the love.	You love %s.
+LUCK	You wish everyone good luck.	You wish %s the best of luck.
+MAP	You pull out your map.	
+MASSAGE	You need a massage!	You massage %s's shoulders.
+MEOW	You meow.	You meow at %s.
+MERCY	You plead for mercy.	You plead with %s for mercy.
+MOAN	You moan suggestively.	You moan suggestively at %s.
+MOCK	You mock life and all it stands for.	You mock the foolishness of %s.
+MOO	Mooooooooooo.	You moo at %s. Mooooooooooo.
+MOON	You drop your trousers and moon everyone.	You drop your trousers and moon %s.
+MOURN	In quiet contemplation, you mourn the loss of the dead.	In quiet contemplation, you mourn the death of %s.
+MUTTER	You mutter angrily to yourself. Hmmmph!	You mutter angrily at %s. Hmmmph!
+NERVOUS	You look around nervously.	You look at %s nervously.
+NO	You clearly state, NO.	You tell %s NO.  Not going to happen.
+NOD	You nod.	You nod at %s.
+NOSEPICK	With a finger deep in one nostril, you pass the time.	You pick your nose and show it to %s.
+OBJECT	You OBJECT!	You object to %s.
+OFFER	You want to make an offer.	You attempt to make %s an offer they can't refuse.
+OOM	You announce that you have low mana!	
+OOPS	You made a mistake.	You made a mistake.
+OPENFIRE	You give the order to open fire.	
+PANIC	You run around in a frenzied state of panic.	You take one look at %s and panic.
+PAT	You need a pat.	You gently pat %s.
+PEER	You peer around, searchingly.	You peer at %s searchingly.
+PET	You need to be petted.	You pet %s.
+PINCH	You pinch yourself.	You pinch %s.
+PITY	You pity those around you.	You look down upon %s with pity.
+PLEAD	You drop to your knees and plead in desperation.	You plead with %s.
+POINT	You point over yonder.	You point at %s.
+POKE	You poke your belly and giggle.	You poke %s.  Hey!
+PONDER	You ponder the situation.	You ponder %s's actions.
+POUNCE	You pounce out from the shadows.	You pounce on top of %s.
+POUT	You pout at everyone around you.	You pout at %s.
+PRAISE	You praise the Light.	You lavish praise upon %s.
+PRAY	You pray to the Gods.	You say a prayer for %s.
+PROMISE		You make %s a promise.
+PROUD	You are proud of yourself.	You are proud of %s.
+PULSE	You check your own pulse.	You check %s for a pulse. Oh no!
+PUNCH	You punch yourself.	You punch %s's shoulder.
+PURR	You purr like a kitten.	You purr at %s.
+PUZZLE	You are puzzled. What's going on here?	You are puzzled by %s.
+RAISE	You raise your hand in the air.	You look at %s and raise your hand.
+RASP	You make a rude gesture.	You make a rude gesture at %s.
+READY	You let everyone know that you are ready!	You let %s know that you are ready!
+REGRET	You are filled with regret.	You think that %s will regret it.
+REVENGE	You vow you will have your revenge.	You vow revenge on %s.
+ROAR	You roar with bestial vigor.  So fierce!	You roar with bestial vigor at %s.  So fierce!
+ROFL	You roll on the floor laughing.	You roll on the floor laughing at %s.
+ROLLEYES	You roll your eyes.	You roll your eyes at %s.
+RUDE	You make a rude gesture.	You make a rude gesture at %s.
+RUFFLE	You ruffle your hair.	You ruffle %s's hair.
+SAD	You hang your head dejectedly.	
+SALUTE	You stand at attention and salute.	You salute %s with respect.
+SCARED	You are scared!	You are scared of %s.
+SCOFF	You scoff.	You scoff at %s.
+SCOLD	You scold yourself.	You scold %s.
+SCOWL	You scowl.	You scowl at %s.
+SCRATCH	You scratch yourself.  Ah, much better!	You scratch %s.  How catty!
+SEARCH	You search for something.	You search %s for something.
+SERIOUS	You think this is serious business.	You think %s is serious.
+SEXY	You're too sexy for your tunic...so sexy it hurts.	You think %s is a sexy devil.
+SHAKE	You shake your rear.	You shake your rear at %s.
+SHAKEFIST	You shake your fist.	You shake your fist at %s.
+SHIFTY	Your eyes shift back and forth suspiciously.	You give %s a shifty look.
+SHIMMY	You shimmy before the masses.	You shimmy before %s.
+SHIVER	You shiver in your boots. Chilling!	You shiver beside %s. Chilling!
+SHOO	You shoo the measly pests away.	You shoo %s away. Be gone pest!
+SHOUT	You shout.	You shout at %s.
+SHRUG	You shrug.  Who knows?	You shrug at %s.  Who knows?
+SHUDDER	You shudder.	You shudder at the sight of %s.
+SHY	You smile shyly.	You smile shyly at %s.
+SIGH	You let out a long, drawn-out sigh.	You sigh at %s.
+SIGNAL	You give the signal.	You give %s the signal.
+SILENCE	You tell everyone to be quiet. Shhh!	You tell %s to be quiet. Shhh!
+SING	You burst into song.	You serenade %s with a song.
+SIT		
+SLAP	You slap yourself across the face. Ouch!	You slap %s across the face. Ouch!
+SLEEP	You fall asleep.  Zzzzzzz.	
+SMACK	You smack your forehead.	You smack %s upside the head.
+SMILE	You smile.	You smile at %s.
+SMIRK	A sly smirk spreads across your face.	You smirk slyly at %s.
+SNAP	You snap your fingers.	You snap your fingers at %s.
+SNARL	You bare your teeth and snarl.	You bare your teeth and snarl at %s.
+SNEAK	You try to sneak away.	You try to sneak away from %s.
+SNEEZE	You sneeze. Achoo!	You sneeze on %s. Achoo!
+SNICKER	You quietly snicker to yourself.	You snicker at %s.
+SNIFF	You sniff the air around you.	You sniff %s.
+SNORT	You snort.	You snort derisively at %s.
+SNUB	You snub all of the lowly peons around you.	You snub %s.
+SOOTHE	You need to be soothed.	You soothe %s. There, there...things will be ok.
+SPIT	You spit on the ground.	You spit on the ground.
+SQUEAL	You squeal like a pig.	You squeal at %s.
+STAND		
+STARE	You stare off into the distance.	You stare %s down.
+STINK	You smell the air around you. Wow, someone stinks!	You smell %s. Wow, someone stinks!
+STOPATTACK	You tell everyone to stop attacking.	You tell %s to stop attacking.
+SURPRISED	You are so surprised!	You are surprised by %s's actions.
+SURRENDER	You surrender to your opponents.	You surrender before %s.  Such is the agony of defeat...
+SUSPICIOUS	You narrow your eyes in suspicion.	You are suspicious of %s.
+SWEAT	You are sweating.	You sweat at the sight of %s.
+TALK	You talk to yourself since no one else seems interested.	You want to talk things over with %s.
+TALKEX	You talk excitedly with everyone.	You talk excitedly with %s.
+TALKQ	You want to know the meaning of life.	You question %s.
+TAP	You tap your foot.  Hurry up already!	You tap your foot as you wait for %s.
+TAUNT	You taunt everyone around you. Bring it fools!	You make a taunting gesture at %s. Bring it!
+TEASE	You are such a tease.	You tease %s.
+THANK	You thank everyone around you.	You thank %s.
+THINK	You are lost in thought.	You think about %s.
+THIRSTY	You are so thirsty. Can anyone spare a drink?	You let %s know you are thirsty. Spare a drink?
+THREATEN	You threaten everyone with the wrath of doom.	You threaten %s with the wrath of doom.
+TICKLE	You want to be tickled.  Hee hee!	You tickle %s.  Hee hee!
+TIRED	You let everyone know that you are tired.	You let %s know that you are tired.
+TOAST	You raise a drink in the air before chugging it down.  Cheers!	You raise a drink to %s.  Cheers!
+TRAIN		
+TRUCE	You offer a truce.	You offer %s a truce.
+TWIDDLE	You twiddle your thumbs.	
+VETO	You veto the motion on the floor.	You veto %s's motion.
+VICTORY	You bask in the glory of victory.	You bask in the glory of victory with %s.
+VIOLIN	You begin to play the world's smallest violin.	You play the world's smallest violin for %s.
+WAIT	You ask everyone to wait.	You ask %s to wait.
+WARN	You warn everyone.	You warn %s.
+WAVE	You wave.	You wave at %s.
+WELCOME	You welcome everyone.	You welcome %s.
+WHINE	You whine pathetically.	You whine pathetically at %s.
+WHISTLE	You let forth a sharp whistle.	You whistle at %s.
+WHOA	You are blown away.	You are blown away by %s.
+WINK	You wink slyly.	You wink slyly at %s.
+WORK	You begin to work.	You work with %s.
+YAWN	You yawn sleepily.	You yawn sleepily at %s.
+YW	You were happy to help.	You were happy to help %s.

@@ -40,7 +40,7 @@ VERIFIED (406): all callbacks run after all frame listeners. The `*Global` names
 - `src/lua_api/event_callback_lists.rs`: the lists of global and frame callbacks, their changes and dispatch.
 - `src/lua_api/globals/real/event_callbacks.rs`: the global functions, their arguments and restrictions.
 - `src/lua_api/globals/register.rs`: historical profile publication.
-- `src/lua_api/workarounds/temporary/proxy_object_factories.rs`: internal registry bridge to existing weak backing map and `Invoke`; no new native API.
+- `src/c_api/c_function_containers.rs`: internal registry bridge to the weak backing map and `Invoke`; no new native API.
 - `src/lua_api/env_events.rs`: environment event dispatch integration.
 - `src/lua_api/globals/state_backed_queries.rs`: synchronous event dispatch integration.
 

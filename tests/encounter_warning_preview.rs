@@ -7,6 +7,7 @@ fn warning_preview_has_complete_independent_records() {
     let env = WowLuaEnv::new().unwrap();
     for _ in 0..2 {
         env.exec(r#"
+            local function unpackColor(color) return color.r, color.g, color.b, color.a end
             local fields = {
                 text="string", casterGUID="string", casterName="string",
                 targetGUID="string", targetName="string", iconFileID="number",
@@ -35,15 +36,14 @@ fn warning_preview_has_complete_independent_records() {
                 assert(info.shouldShowWarning and not info.shouldPlaySound and not info.shouldShowChatMessage)
                 assert(info.casterGUID == "Sim-Warning-Caster" and info.targetGUID == "Sim-Warning-Target")
                 assert(info.casterName == "Simulator Caster" and info.targetName == "Simulator Target")
-                local cr, cg, cb, ca = info.color:GetRGBA()
+                local cr, cg, cb, ca = unpackColor(info.color)
                 assert(cr == r and cg == g and cb == b and ca == 1)
-                assert(type(info.color.WrapTextInColorCode) == "function")
                 info.text = "modified"; info.duration = -1
                 info.color.r, info.color.g, info.color.b, info.color.a = 0, 0, 0, 0
                 local fresh = C_EncounterWarnings.GetEditModeWarningInfo(severity)
                 assert(fresh ~= info and fresh.color ~= info.color)
                 assert(fresh.text == text and fresh.duration == 5)
-                cr, cg, cb, ca = fresh.color:GetRGBA()
+                cr, cg, cb, ca = unpackColor(fresh.color)
                 assert(cr == r and cg == g and cb == b and ca == 1)
             end
         "#).unwrap();
@@ -73,13 +73,17 @@ fn warning_preview_rejects_invalid_severity_without_state() {
     .unwrap();
 }
 
-#[cfg(all(feature = "profile-retail", not(feature = "encounter-warning-previews")))]
+#[cfg(all(
+    feature = "profile-retail",
+    not(feature = "encounter-warning-previews")
+))]
 #[test]
 fn warning_preview_preserves_earlier_retail_record() {
     let env = WowLuaEnv::new().unwrap();
     for _ in 0..2 {
         env.exec(
             r#"
+            local function unpackColor(color) return color.r, color.g, color.b, color.a end
             local cases = {
                 {0, "Encounter Warning", false, 1, 1},
                 {1, "Encounter Warning", false, 1, 1},
@@ -94,7 +98,7 @@ fn warning_preview_preserves_earlier_retail_record() {
                 assert(info.casterGUID == nil and info.targetGUID == nil and info.targetName == nil)
                 assert(info.tooltipSpellID == nil and info.shouldShowWarning)
                 assert(not info.shouldPlaySound and not info.shouldShowChatMessage)
-                local r, actual_g, actual_b, a = info.color:GetRGBA()
+                local r, actual_g, actual_b, a = unpackColor(info.color)
                 assert(r == 1 and actual_g == g and actual_b == b and a == 1)
             end
         "#,
@@ -108,6 +112,7 @@ fn warning_preview_preserves_earlier_retail_record() {
 fn severity_color_matches_preview_and_is_fresh_per_call() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
+        local function unpackColor(color) return color.r, color.g, color.b, color.a end
         local expected = {
             [Enum.EncounterEventSeverity.Low] = {1, 1, 1},
             [Enum.EncounterEventSeverity.Medium] = {1, 0.75, 0.1},
@@ -116,12 +121,12 @@ fn severity_color_matches_preview_and_is_fresh_per_call() {
         for severity, rgb in pairs(expected) do
             assert(select('#', C_EncounterWarnings.GetColorForSeverity(severity)) == 1)
             local color = C_EncounterWarnings.GetColorForSeverity(severity)
-            local r, g, b, a = color:GetRGBA()
+            local r, g, b, a = unpackColor(color)
             assert(r == rgb[1] and g == rgb[2] and b == rgb[3] and a == 1, "severity " .. severity)
-            local pr, pg, pb, pa = C_EncounterWarnings.GetEditModeWarningInfo(severity).color:GetRGBA()
+            local pr, pg, pb, pa = unpackColor(C_EncounterWarnings.GetEditModeWarningInfo(severity).color)
             assert(r == pr and g == pg and b == pb and a == pa, "preview uses the severity color")
             color.r, color.g, color.b, color.a = 0, 0, 0, 0
-            r, g, b, a = C_EncounterWarnings.GetColorForSeverity(severity):GetRGBA()
+            r, g, b, a = unpackColor(C_EncounterWarnings.GetColorForSeverity(severity))
             assert(r == rgb[1] and g == rgb[2] and b == rgb[3] and a == 1, "fresh color per call")
         end
         for _, severity in ipairs({-1, 3, 0.5, "1"}) do
@@ -134,7 +139,10 @@ fn severity_color_matches_preview_and_is_fresh_per_call() {
 
 // Forever game types (camelot, mainline) do not select the AllowLoadGameType
 // standard Blizzard_EncounterWarnings consumer.
-#[cfg(all(feature = "encounter-warning-previews", not(feature = "client-wowforever")))]
+#[cfg(all(
+    feature = "encounter-warning-previews",
+    not(feature = "client-wowforever")
+))]
 fn load_warning_view() -> WowLuaEnv {
     let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
@@ -151,7 +159,10 @@ fn load_warning_view() -> WowLuaEnv {
     env
 }
 
-#[cfg(all(feature = "encounter-warning-previews", not(feature = "client-wowforever")))]
+#[cfg(all(
+    feature = "encounter-warning-previews",
+    not(feature = "client-wowforever")
+))]
 #[test]
 fn warning_preview_uses_loaded_blizzard_color_mixin() {
     let env = load_warning_view();
@@ -170,7 +181,10 @@ fn warning_preview_uses_loaded_blizzard_color_mixin() {
     .unwrap();
 }
 
-#[cfg(all(feature = "encounter-warning-previews", not(feature = "client-wowforever")))]
+#[cfg(all(
+    feature = "encounter-warning-previews",
+    not(feature = "client-wowforever")
+))]
 fn expire_warning_timer(env: &WowLuaEnv, id: u64) {
     env.state()
         .borrow_mut()
@@ -183,7 +197,10 @@ fn expire_warning_timer(env: &WowLuaEnv, id: u64) {
     env.fire_on_update(0.5).unwrap();
 }
 
-#[cfg(all(feature = "encounter-warning-previews", not(feature = "client-wowforever")))]
+#[cfg(all(
+    feature = "encounter-warning-previews",
+    not(feature = "client-wowforever")
+))]
 #[test]
 fn warning_preview_real_blizzard_frame_expires_cancels_and_reuses() {
     let env = load_warning_view();

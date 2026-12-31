@@ -85,8 +85,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::set_namespace_member(state, metadata, "MaxValue", Val::Num(5.0))?;
     super::set_namespace_member(state, metadata, "NumValues", Val::Num(6.0))?;
     let namespace = super::ensure_namespace(state, "C_RestrictedActions")?;
+    register_protected_check(state, namespace)?;
     if ACTIVE.shares_retail_12_api() {
-        register_protected_check(state, namespace)?;
         // RestrictedActionsDocumentation.lua:45 (Retail, Forever).
         table_set_rust_fn_static(state, namespace, "InCombatLockdown", in_combat_lockdown)?;
     }
@@ -105,7 +105,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_protected_check(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // Retail and Forever RestrictedActionsDocumentation.lua:11–25.
+    // RestrictedActionsDocumentation.lua:11–25 of every client that has the namespace.
     table_set_rust_fn_static(
         state,
         namespace,

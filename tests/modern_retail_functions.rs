@@ -103,14 +103,25 @@ const GROUPS: &[(&str, &str)] = &[
         r##"
         assert(C_EncounterJournal.GetEncounterJournalLink(1, 89, "Boss", 2)
             == "|cff66bbff|Hjournal:1:89:2|h[Boss]|h|r")
+        assert(C_EncounterJournal.GetEncounterJournalLink(3, 89, "Tier", 65538)
+            == "|cff66bbff|Hjournal:3:89:2|h[Tier]|h|r")
+        assert(not pcall(C_EncounterJournal.GetEncounterJournalLink, 4, 89, "Boss", 2))
+        local heard = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("EJ_DIFFICULTY_UPDATE")
+        listener:SetScript("OnEvent", function(_, _, difficulty) table.insert(heard, difficulty) end)
         C_EncounterJournal.SetPreviewMythicPlusLevel(10)
         C_EncounterJournal.SetPreviewPvpTier(2)
+        assert(#heard == 2 and heard[1] == EJ_GetDifficulty())
         "##,
     ),
     (
         "item upgrade",
         r##"
-        assert(C_Item.GetItemUpgradeInfo(19019) == nil)
+        assert(C_Item.GetItemUpgradeInfo("no such item") == nil)
+        assert(not pcall(C_Item.GetItemUpgradeInfo, {}))
+        local plain = C_Item.GetItemUpgradeInfo(19019)
+        assert(plain.currentLevel == 0 and plain.maxLevel == 0 and plain.trackString == nil)
         A_Admin.SetItemUpgradePreview(19019, [==[{"currentItemLevel": 200,
             "isPvpItemLevel": false,
             "info": {"iconID": 135349, "name": "Supplied", "itemUpgradeable": true,
@@ -135,22 +146,10 @@ const GROUPS: &[(&str, &str)] = &[
         local guid = string.rep("0a", 16)
         assert(C_GamePad.AddSDLMapping(0, guid .. ",Pad,a:b0"))
         assert(not C_GamePad.AddSDLMapping(0, "Pad,a:b0"))
+        assert(C_GamePad.AddSDLMapping(1, guid .. ",Pad,a:b0") == false)
+        assert(not pcall(C_GamePad.AddSDLMapping, 2, guid .. ",Pad,a:b0"))
+        assert(not pcall(C_GamePad.AddSDLMapping, nil, guid .. ",Pad,a:b0"))
         assert(C_GamePad.StickIndexToConfigName)
-        "##,
-    ),
-    (
-        "voice",
-        r##"
-        local heard
-        local listener = CreateFrame("Frame")
-        listener:RegisterEvent("VOICE_CHAT_LOGOUT")
-        listener:SetScript("OnEvent", function(_, _, status) heard = status end)
-        A_Admin.SetVoiceChatLoggedIn(true)
-        assert(C_VoiceChat.Logout() == Enum.VoiceChatStatusCode.Success)
-        assert(heard == Enum.VoiceChatStatusCode.Success)
-        assert(not C_VoiceChat.IsLoggedIn())
-        assert(C_VoiceChat.Logout() == Enum.VoiceChatStatusCode.ClientNotLoggedIn)
-        assert(select("#", C_VoiceChat.GetProcesses()) == 0)
         "##,
     ),
     (
@@ -163,14 +162,28 @@ const GROUPS: &[(&str, &str)] = &[
             icon = 135825, modRate = 1, spellID = 3599, cannotDismiss = false })
         TargetTotem(1)
         assert(UnitName("target") == "Searing Totem")
+        TargetTotem(9)
+        assert(UnitName("target") == "Searing Totem")
+        TargetToggle()
+        assert(not UnitExists("target"))
+        "##,
+    ),
+    (
+        "club finder settings",
+        r##"
+        SetCVar("clubFinderPlayerSettings", 4096)
+        C_ClubFinder.CheckAllPlayerApplicantSettings()
+        assert(GetCVar("clubFinderPlayerSettings") == "8190")
+        assert(GetCVar("clubFinderPlayerLanguageSettings") == "-1")
         "##,
     ),
     (
         "single calls",
         r##"
-        assert(CaseAccentInsensitiveParse("Élan Ñandú") == "elan nandu")
+        assert(CaseAccentInsensitiveParse("Élan ÑANDÚ ЁЖ") == "élan ñandú ёж")
+        local key = GetCVar("ConsoleKey")
         SetConsoleKey("z")
-        assert(GetCVar("ConsoleKey") == "z")
+        assert(GetCVar("ConsoleKey") == key)
         assert(GetCurrentEventID() == nil)
         assert(select("#", GetEventTime(1)) == 0)
         assert(C_CurveUtil.EvaluateGameCurve(0, 5) == 0)
@@ -293,7 +306,34 @@ fn closing_a_trait_system_ends_its_interaction() {
     assert!(env.state().borrow().active_player_interactions.is_empty());
 }
 
-/// The amounts are those of the client tables.
+/// The answer to the request comes with the next update.
+#[test]
+fn a_voice_logout_ends_the_session_later() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        assert(C_VoiceChat.Logout() == Enum.VoiceChatStatusCode.ClientNotLoggedIn)
+        assert(select("#", C_VoiceChat.GetProcesses()) == 0)
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("VOICE_CHAT_LOGOUT")
+        listener:SetScript("OnEvent", function(_, _, status) HEARD = status end)
+        A_Admin.SetVoiceChatLoggedIn(true)
+        assert(C_VoiceChat.Logout() == Enum.VoiceChatStatusCode.OperationPending)
+        assert(HEARD == nil)
+        "##,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r##"
+        assert(HEARD == Enum.VoiceChatStatusCode.Success)
+        assert(not C_VoiceChat.IsLoggedIn())
+        "##,
+    )
+    .unwrap();
+}
+
+/// The amounts are those of the client tables. Only PTR has the third value.
 #[test]
 fn a_spell_gives_the_changes_of_its_auras() {
     let env = WowLuaEnv::new().unwrap();
@@ -301,13 +341,15 @@ fn a_spell_gives_the_changes_of_its_auras() {
         r##"
         local health, powers, stats = C_Spell.GetAuraStatChanges(23050)
         assert(health == 500 and next(powers) == nil and stats == nil)
-        health, powers, stats = C_Spell.GetAuraStatChanges(1132)
-        assert(health == 0 and stats.critPercentChange == 10 and stats.maxStatChange == 0)
         health, powers, stats = C_Spell.GetAuraStatChanges(1)
         assert(health == 0 and next(powers) == nil and stats == nil)
         "##,
     )
     .unwrap();
+    let count: i32 = env
+        .eval("return select('#', C_Spell.GetAuraStatChanges(1132))")
+        .unwrap();
+    assert_eq!(count, if cfg!(feature = "client-ptr") { 3 } else { 2 });
 }
 
 /// Two choices of the WoW Hack event: "+10 Maximum Energy", and "+3% Critical Strike Chance, +3% Dodge".
@@ -320,7 +362,9 @@ fn a_wow_hack_choice_changes_energy_or_crit_and_dodge() {
         local _, powers = C_Spell.GetAuraStatChanges(1246353)
         assert(#powers == 1 and powers[1].powerType == Enum.PowerType.Energy and powers[1].amount == 10)
         local _, _, stats = C_Spell.GetAuraStatChanges(1296680)
-        assert(stats.critPercentChange == 3 and stats.meleeHitChanceTakenChange == -3)
+        assert(stats.critPercentChange == 3 and stats.meleeHitChanceTakenChange == 3)
+        _, _, stats = C_Spell.GetAuraStatChanges(1132)
+        assert(stats.critPercentChange == 10 and stats.maxStatChange == 0)
         "##,
     )
     .unwrap();

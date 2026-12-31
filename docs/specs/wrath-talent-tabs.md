@@ -20,7 +20,6 @@ The Wrath talent panel reads scenario-supplied tabs, rows and prerequisites. The
 
 - `src/lua_api/state/support_types.rs`: supplied tab, row and prerequisite records.
 - `src/lua_api/globals/real/legacy_talents.rs`: legacy query producers.
-- `src/lua_api/workarounds/temporary/legacy_talent_skill_defaults.rs`: non-Wrath defaults.
 
 ## Tests asserting this spec
 

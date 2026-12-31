@@ -93,57 +93,6 @@ fn aura_instance_ids_apply_documented_sorting_and_limits() {
     "#).unwrap();
 }
 
-#[cfg(all(
-    feature = "aura-containers",
-    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
-))]
-#[test]
-fn aura_instance_ids_private_queries_follow_existing_private_state() {
-    let env = seeded_env();
-    env.exec(
-        r#"
-        PrivateAuraStore.privateAurasByUnit.player = {
-            { auraInstanceID = 903, spellID = 123 },
-            { auraInstanceID = 901, spellID = 456 },
-        }
-        PrivateAuraStore.privateAurasByUnit.target = {
-            { auraInstanceID = 905, spellID = 789 },
-        }
-        local query = SecurePrivateAuras.GetAllPrivateAuraInstanceIDs
-        local ids = query('player')
-        assert(table.concat(ids, ',') == '903,901')
-        ids[1] = 0
-        assert(query('player')[1] == 903)
-        assert(table.concat(query('target'), ',') == '905')
-        assert(#query('missing-unit') == 0)
-    "#,
-    )
-    .unwrap();
-}
-
-#[cfg(all(
-    feature = "aura-containers",
-    not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
-))]
-#[test]
-fn aura_instance_ids_source_reports_filter_match_separately() {
-    let env = seeded_env();
-    let path = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
-    ))
-    .join("Blizzard_AuraContainer/Blizzard_AuraContainerSources.lua");
-    env.exec(&std::fs::read_to_string(path).unwrap()).unwrap();
-    env.exec(r#"
-        local ids, matched = AuraContainerPublicAuraSource:GetAllAuraInstanceIDs('player', 'HARMFUL')
-        assert(table.concat(ids, ',') == '12' and matched == true)
-        ids, matched = AuraContainerPublicAuraSource:GetAllAuraInstanceIDs('missing-unit', 'HELPFUL')
-        assert(type(ids) == 'table' and #ids == 0 and matched == true)
-        PrivateAuraStore.privateAurasByUnit.player = { { auraInstanceID = 903 } }
-        ids, matched = AuraContainerPrivateAuraSource:GetAllAuraInstanceIDs('player', 'HARMFUL')
-        assert(table.concat(ids, ',') == '903' and matched == false)
-    "#).unwrap();
-}
-
 #[cfg(feature = "aura-containers")]
 #[test]
 fn aura_instance_ids_public_and_secure_queries_follow_admin_aura_lifecycle() {
@@ -151,7 +100,7 @@ fn aura_instance_ids_public_and_secure_queries_follow_admin_aura_lifecycle() {
     crate::common::install_private_aura_api_alias(&env);
     env.state().borrow_mut().player.buffs.clear();
     let expected_ordinary_query = if wow_ui_sim::client_profile::is_active_retail_12_1_5() {
-        "assert(C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs == nil)"
+        "assert(C_UnitAurasPrivate == nil)"
     } else {
         "assert(type(C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs) == 'function')"
     };

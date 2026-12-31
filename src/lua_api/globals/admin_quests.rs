@@ -230,7 +230,8 @@ fn set_quest_reward_choices(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// The flags of a quest record. Mask 8192 makes `QuestFlagsPVP` true for its offer.
+/// The flags of a quest record. Mask 8192 makes `QuestFlagsPVP` true for its offer, and on Wrath
+/// mask 0x80000 makes `QuestGetAutoAccept` true.
 fn set_quest_record_flags(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     let flags = u32::from_stack(state, 2)?;

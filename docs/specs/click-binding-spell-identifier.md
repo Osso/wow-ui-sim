@@ -33,13 +33,12 @@ Cached retail `Blizzard_APIDocumentationGenerated/ClickBindingsDocumentation.lua
 - `src/lua_api/state/sim_state.rs` — required field insertion, owned by integrating session.
 - `src/lua_api/state.rs` — required empty default insertion, owned by integrating session.
 - `src/c_api/mod.rs` and `src/lua_api/env_init/mod.rs` — required module/registration insertions, owned by integrating session.
-- `src/lua_api/workarounds/temporary/click_bindings_defaults.rs` — existing unconditional-true Lua provider, kept as the older profiles' only definition; the Rust registration overrides it under `retail-12-0-5`.
 
 ## Tests asserting this spec
 
 `tests/click_binding_spell_identifier.rs`: nine feature-gated behavioral tests cover default interactions, numeric/name/miss controls, explicit full-link aliases, numeric precedence, live alias/set mutation, environment isolation, input immutability, selected-profile independence, strict invalid representations/endpoints, public tainted calls and authentic GC-rooted host-secret rejection/recovery in both caller contexts. No API replacement or marker secrets.
 
-Existing `tests/blizzard_click_binding_ui_loads.rs`, `tests/click_targeting.rs` and `src/lua_api/workarounds/temporary/click_bindings_defaults.rs` tests provide integration controls. No existing direct test of this getter was found.
+Existing `tests/blizzard_click_binding_ui_loads.rs` and `tests/click_targeting.rs` provide integration controls. No existing direct test of this getter was found.
 
 ## Development proof and independent bounded acceptance — 2026-10-03
 

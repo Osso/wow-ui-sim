@@ -203,7 +203,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/formatting_utility_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/formatting_utility_defaults.rs",
           "summary": "Current temporary fallback ignores NumberAbbrevOptions and returns a floored numeric string; abbreviation thresholds, localization, options, validation, and edge semantics are unmodeled."
         }
       ],
@@ -230,7 +230,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/formatting_utility_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/formatting_utility_defaults.rs",
           "summary": "Current temporary fallback ignores NumberAbbrevOptions and returns a direct string conversion; abbreviation thresholds, localization, options, validation, and edge semantics are unmodeled."
         }
       ],
@@ -1450,7 +1450,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current CatalogShop compatibility state returns placeholder refundable-decor data and does not model refresh/event production."
         }
       ],
@@ -1482,7 +1482,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current CatalogShop compatibility state has no virtual-currency string state or success-event producer; refresh is a no-op."
         }
       ],
@@ -1514,7 +1514,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current CatalogShop compatibility state has no virtual-currency failure state or failure-event producer; refresh is a no-op."
         }
       ],
@@ -1573,7 +1573,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Restricted callback producer: C_CombatLog.ApplyFilterSettings(settings) stores the supplied table and synchronously dispatches COMBAT_LOG_APPLY_FILTER_SETTINGS with exactly that one table argument; every explicit call dispatches once. Filtering schema/matching, consumer effects, and broader lifecycle are not claimed."
         },
         {
@@ -1617,7 +1617,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Synchronous producer: C_CombatLog.ClearEntries() clears the temporary entry state and dispatches COMBAT_LOG_ENTRIES_CLEARED with zero arguments; repeated explicit calls each dispatch once. Retention, filtering, and broader lifecycle are not claimed."
         },
         {
@@ -1656,7 +1656,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Synchronous producer: C_CombatLogSecure.CreateCombatLogMessage(message, colorR, colorG, colorB, order) stores the message and dispatches COMBAT_LOG_MESSAGE with exactly five arguments preserving the string, three numeric colors, and order; repeated explicit calls each dispatch once. Secure/taint, filtering, navigation, and lifecycle are not claimed."
         },
         {
@@ -1695,7 +1695,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Synchronous producer: C_CombatLog.SetMessageLimit(limit) stores the numeric limit and dispatches COMBAT_LOG_MESSAGE_LIMIT_CHANGED with exactly one numeric argument equal to the stored value; repeated explicit calls each dispatch once. Bounds, enforcement, and broader lifecycle are not claimed."
         },
         {
@@ -1734,7 +1734,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Restricted callback producer: C_CombatLog.RefilterEntries() synchronously dispatches COMBAT_LOG_REFILTER_ENTRIES with zero arguments; every explicit call dispatches once. Actual filtering effects, ordering, and broader lifecycle are not claimed."
         },
         {
@@ -4062,7 +4062,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.BulkPurchaseIndividualProductResult.entitlementId; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4089,7 +4089,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.BulkPurchaseIndividualProductResult.externalTransactionId; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4116,7 +4116,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.BulkPurchaseIndividualProductResult.parentProductId; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4143,7 +4143,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.BulkPurchaseIndividualProductResult.recordId; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4170,7 +4170,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.BulkPurchaseIndividualProductResult.status; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4197,7 +4197,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.BulkPurchaseProducts; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4224,7 +4224,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.CatalogShopCategoryInfo.showPersistentRefundButton; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4251,7 +4251,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.CatalogShopProductInfo.consumableQuantity; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4278,7 +4278,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.ConfirmHousingPurchase; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4305,7 +4305,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.GetFirstCategoryByProductID; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4332,7 +4332,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.GetNewProducts; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4359,7 +4359,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.GetProductIDsForCategory; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4386,7 +4386,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.GetRefundableDecors; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4413,7 +4413,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.GetVirtualCurrencyBalance; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4440,7 +4440,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state publishes HasNewProducts as constant false."
         },
         {
@@ -4474,7 +4474,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.OpenCatalogShopInteractionFromHouse; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4501,7 +4501,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.OpenCatalogShopInteractionFromShop; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4528,7 +4528,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.RefreshRefundableDecors; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4555,7 +4555,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.RefreshVirtualCurrencyBalance; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4605,7 +4605,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.RefundableDecorInfo.decorGUID; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4632,7 +4632,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.RefundableDecorInfo.standaloneDecorProductID; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4659,7 +4659,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.RefundableDecorInfo.timeRemainingSeconds; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4686,7 +4686,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary CatalogShop compatibility state is absent, no-op, incomplete, or seeded for C_CatalogShop.StartHousingVCPurchaseConfirmation; authoritative producer/state semantics are unmodeled."
         }
       ],
@@ -4740,7 +4740,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
           "summary": "Current C_ChatInfo compatibility fallback publishes CancelEmote as a no-op with no active-emote state or cancellation transition."
         }
       ],
@@ -4767,7 +4767,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
           "summary": "Current C_ChatInfo compatibility surface has no InChatMessagingLockdown registration or chat-lockdown state model."
         }
       ],
@@ -4794,7 +4794,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
           "summary": "Current C_ChatInfo compatibility fallback ignores target/suppression arguments and returns constant false without emote state or restriction enforcement."
         }
       ],
@@ -4962,7 +4962,7 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/color_defaults.rs",
           "summary": "Focused internal test covers RGB-to-ffRRGGBB conversion and explicit color-code text wrapping."
         }
       ],
@@ -4996,7 +4996,7 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/color_defaults.rs",
           "summary": "Focused internal test asserts the exact RGB-table escape string and empty-text wrapping result."
         }
       ],
@@ -5030,7 +5030,7 @@
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/color_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/color_defaults.rs",
           "summary": "Focused internal test covers explicit color-code text wrapping and RGB-to-ffRRGGBB conversion."
         }
       ],
@@ -5619,7 +5619,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Best-effort behavioral proof is limited to storing the supplied settings table and synchronously dispatching the restricted callback with the same table on each explicit call. Filter schema/matching, restriction enforcement, consumers, and broader lifecycle are not claimed."
         },
         {
@@ -5653,7 +5653,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited."
         },
         {
@@ -5705,7 +5705,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Best-effort behavioral proof is limited to clearing the temporary entry state and synchronously dispatching the zero-argument event on each explicit call. Retention, filtering, and broader lifecycle are not claimed."
         },
         {
@@ -5739,7 +5739,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current temporary combat-log state is shared with C_CombatLogSecure and fixture-backed/permissive: ApplyFilterSettings and RefilterEntries are no-ops, while filter matching, restriction, retention/message-limit bounds, clearing, and entry lifecycle are not modeled authoritatively."
         }
       ],
@@ -5766,7 +5766,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited."
         },
         {
@@ -5818,7 +5818,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Existing temporary Lua state stores the message limit queried by GetMessageLimit; focused proof covers storage/query only. Runtime is unchanged, and the separately credited setter/event proof is not extended."
         },
         {
@@ -5864,7 +5864,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current temporary combat-log state is shared with C_CombatLogSecure and fixture-backed/permissive: ApplyFilterSettings and RefilterEntries are no-ops, while filter matching, restriction, retention/message-limit bounds, clearing, and entry lifecycle are not modeled authoritatively."
         }
       ],
@@ -5891,7 +5891,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Best-effort behavioral proof is limited to synchronously dispatching the restricted zero-argument callback once per explicit call. Actual filtering effects, ordering, and broader lifecycle are not claimed."
         },
         {
@@ -5925,7 +5925,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited."
         },
         {
@@ -5977,7 +5977,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited."
         },
         {
@@ -6029,7 +6029,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Best-effort behavioral proof is limited to storing the numeric limit and synchronously dispatching the one-number event once per explicit call. Bounds, message-limit enforcement, and broader lifecycle are not claimed."
         },
         {
@@ -6064,7 +6064,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
         }
       ],
@@ -6091,7 +6091,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
         }
       ],
@@ -6118,7 +6118,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Best-effort behavioral proof is limited to storing each created message and synchronously dispatching the five-argument event with preserved string/color/order values once per explicit call. Secure/taint enforcement, filtering, navigation, and broader lifecycle are not claimed."
         },
         {
@@ -6152,7 +6152,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
         }
       ],
@@ -6179,7 +6179,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
         }
       ],
@@ -6206,7 +6206,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
         }
       ],
@@ -6233,7 +6233,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
         }
       ],
@@ -6260,7 +6260,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
         }
       ],
@@ -6287,7 +6287,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
         }
       ],
@@ -6314,7 +6314,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Adjacent combat-log workaround only; active-unit selection is modeled separately by the first-class C_CombatText module. No event-routing or native identity proof."
         },
         {
@@ -6365,7 +6365,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Current adjacent combat-log state does not implement C_CombatText.GetCurrentEventInfo or an authoritative combat-text event result contract."
         }
       ],
@@ -6392,7 +6392,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "Adjacent combat-log workaround only; active-unit selection is modeled separately by the first-class C_CombatText module. No event-routing or native identity proof."
         },
         {
@@ -6443,7 +6443,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/inert_global_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/inert_global_defaults.rs",
           "summary": "Current Commentator compatibility surface publishes only inert IsSpectating/SendAddonMessage helpers and has no GetCombatEventInfo or combat-event state."
         }
       ],
@@ -6470,7 +6470,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/cooldown_viewer_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/cooldown_viewer_defaults.rs",
           "summary": "Current temporary CooldownViewer compatibility surface returns nil/empty defaults and does not model C_CooldownViewer.CooldownViewerCooldown.category producer semantics."
         }
       ],
@@ -6497,7 +6497,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/cooldown_viewer_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/cooldown_viewer_defaults.rs",
           "summary": "Current temporary CooldownViewer compatibility surface returns nil/empty defaults and does not model C_CooldownViewer.CooldownViewerCooldown.cooldownID producer semantics."
         }
       ],
@@ -6524,7 +6524,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/cooldown_viewer_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/cooldown_viewer_defaults.rs",
           "summary": "Current temporary CooldownViewer compatibility surface returns nil/empty defaults and does not model C_CooldownViewer.GetValidAlertTypes producer semantics."
         }
       ],
@@ -10696,7 +10696,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Current temporary scheduler state derives visibility from explicit override, suppression, and ongoing/scheduled event lists."
         },
         {
@@ -10757,12 +10757,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Current retail scheduler seed publishes ongoing/scheduled displayInfo tables and stable scheduled event IDs."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Focused retail EventScheduler test asserts seeded ongoing/scheduled displayInfo fields, numeric scheduled event IDs 2001/2002, stable IDs after RequestEvents, and displayInfo preservation after refresh."
         }
       ],
@@ -10791,12 +10791,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Current retail scheduler seed publishes ongoing/scheduled displayInfo tables and stable scheduled event IDs."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Focused retail EventScheduler test asserts seeded ongoing/scheduled displayInfo fields, numeric scheduled event IDs 2001/2002, stable IDs after RequestEvents, and displayInfo preservation after refresh."
         }
       ],
@@ -10825,12 +10825,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Current retail scheduler seed publishes ongoing/scheduled displayInfo tables and stable scheduled event IDs."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Focused retail EventScheduler test asserts seeded ongoing/scheduled displayInfo fields, numeric scheduled event IDs 2001/2002, stable IDs after RequestEvents, and displayInfo preservation after refresh."
         }
       ],
@@ -10859,12 +10859,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Current retail scheduler seed publishes ongoing/scheduled displayInfo tables and stable scheduled event IDs."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Focused retail EventScheduler test asserts seeded ongoing/scheduled displayInfo fields, numeric scheduled event IDs 2001/2002, stable IDs after RequestEvents, and displayInfo preservation after refresh."
         }
       ],
@@ -10893,12 +10893,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Current retail scheduler seed publishes ongoing/scheduled displayInfo tables and stable scheduled event IDs."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Focused retail EventScheduler test asserts seeded ongoing/scheduled displayInfo fields, numeric scheduled event IDs 2001/2002, stable IDs after RequestEvents, and displayInfo preservation after refresh."
         }
       ],
@@ -10927,12 +10927,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Current retail scheduler seed publishes ongoing/scheduled displayInfo tables and stable scheduled event IDs."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Focused retail EventScheduler test asserts seeded ongoing/scheduled displayInfo fields, numeric scheduled event IDs 2001/2002, stable IDs after RequestEvents, and displayInfo preservation after refresh."
         }
       ],
@@ -10961,12 +10961,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Current retail scheduler seed publishes ongoing/scheduled displayInfo tables and stable scheduled event IDs."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/event_scheduler_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/event_scheduler_state.rs",
           "summary": "Focused retail EventScheduler test asserts seeded ongoing/scheduled displayInfo fields, numeric scheduled event IDs 2001/2002, stable IDs after RequestEvents, and displayInfo preservation after refresh."
         }
       ],
@@ -11034,7 +11034,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/game_rules_namespace_fallback.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/game_rules_namespace_fallback.rs",
           "summary": "Temporary namespace fallback exposes missing C_GameRules members as no-op functions returning nil, not the required boolean."
         }
       ],
@@ -11061,7 +11061,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary housing state publishes the getter from seeded selected exterior type ID and name fields."
         },
         {
@@ -11095,7 +11095,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary C_HouseExterior surface omits GetFixtureDebugInfoForGUID and has no GUID-indexed fixture-debug backing model."
         }
       ],
@@ -11122,7 +11122,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary housing state publishes seeded selectedSize 3 with Medium and Large size option records."
         },
         {
@@ -11156,7 +11156,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary housing state publishes selectedExteriorType 1 with Sunspire Cottage and Sunspire Manor option records."
         },
         {
@@ -11190,7 +11190,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary implementation returns nil and has no hovered-fixture debug payload or backing state."
         }
       ],
@@ -11217,7 +11217,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary C_HouseExterior surface omits GetSelectedFixtureDebugInfo and has no selected-fixture debug payload or backing state."
         }
       ],
@@ -11244,7 +11244,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary setter is a no-op and does not update the selectedSize exposed by GetHouseExteriorSizeOptions."
         }
       ],
@@ -11271,7 +11271,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary setter is a no-op and does not update selectedExteriorType or its displayed name."
         }
       ],
@@ -11362,7 +11362,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Former hardcoded-true getter and no-op setter removed; C API housing state now owns the ordinary methods."
         },
         {
@@ -11429,7 +11429,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Former hardcoded-true getter and no-op setter removed; C API housing state now owns the ordinary methods."
         },
         {
@@ -11496,7 +11496,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary method is a no-op with no preview-placement, decor-record, bundle-product, validation, request, or event state."
         }
       ],
@@ -11523,7 +11523,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary method is a no-op and does not remove or update preview-cart decor state."
         }
       ],
@@ -11550,7 +11550,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary catalog state returns cloned seeded bundle 5001 data and tracks wasViewed through HousingMarketActionViewBundle."
         },
         {
@@ -11584,7 +11584,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary catalog surface publishes GetCartSizeLimit as the seeded numeric constant 20."
         },
         {
@@ -11618,7 +11618,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary implementation ignores both arguments and always returns nil without refund-timestamp state."
         }
       ],
@@ -11645,7 +11645,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary implementation hardcodes true instead of deriving from featured catalog state."
         }
       ],
@@ -11672,7 +11672,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary seeded bundle 5001 publishes canPreview = true through GetBundleInfo cloning."
         },
         {
@@ -11706,7 +11706,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current seeded bundle publishes originalPrice = nil and has no original-pricing or discount model."
         }
       ],
@@ -11733,7 +11733,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current catalog entry payloads omit dyeIDs and expose only an unrelated empty dyeSlots table without dye-ID backing state."
         }
       ],
@@ -11760,7 +11760,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Seeded catalog entry payloads 1001 and 1002 publish isUniqueTrophy = false through catalog entry getters."
         },
         {
@@ -11794,7 +11794,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Seeded catalog entry 1001 publishes numeric itemID 1001 through catalog entry getters."
         },
         {
@@ -11851,7 +11851,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish bundleCatalogShopProductID field semantics."
         }
       ],
@@ -11878,7 +11878,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish decorGUID field semantics."
         }
       ],
@@ -11905,7 +11905,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish decorID field semantics."
         }
       ],
@@ -11932,7 +11932,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish icon field semantics."
         }
       ],
@@ -11959,7 +11959,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish id field semantics."
         }
       ],
@@ -11986,7 +11986,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish isBundleChild field semantics."
         }
       ],
@@ -12013,7 +12013,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish isBundleParent field semantics."
         }
       ],
@@ -12040,7 +12040,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish name field semantics."
         }
       ],
@@ -12067,7 +12067,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish price field semantics."
         }
       ],
@@ -12094,7 +12094,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish productID field semantics."
         }
       ],
@@ -12121,7 +12121,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing catalog state has no typed HousingPreviewItemData producer and does not establish salePrice field semantics."
         }
       ],
@@ -12148,7 +12148,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary preview-cart map defaults unknown GUIDs to false and is shared with setter and promotion methods."
         },
         {
@@ -12182,7 +12182,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary implementation returns true and marks the preview GUID visible while ignoring decorID."
         },
         {
@@ -12216,7 +12216,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary method is a no-op with no refund request/list state or HOUSING_REFUND_LIST_UPDATED event lifecycle."
         }
       ],
@@ -12243,7 +12243,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary implementation stores normalized boolean state observable through IsPreviewCartItemShown."
         },
         {
@@ -12277,7 +12277,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current C_HousingCustomizeMode surface omits this method and has no exterior-door hover/hit-test state."
         }
       ],
@@ -12304,7 +12304,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary decor state sets its preview boolean true, consumed by IsPreviewState and GetNumPreviewDecor."
         },
         {
@@ -12338,7 +12338,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary decor state clears its preview boolean, consumed by IsPreviewState and GetNumPreviewDecor."
         },
         {
@@ -12372,7 +12372,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary implementation derives numeric 0/1 from a preview boolean rather than an actual decor collection."
         },
         {
@@ -12406,7 +12406,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary implementation ignores mode and always returns false without mode-availability state."
         }
       ],
@@ -12433,7 +12433,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary implementation returns the preview boolean changed by EnterPreviewState and ExitPreviewState."
         },
         {
@@ -13036,7 +13036,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/major_faction_display_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/major_faction_display_defaults.rs",
           "summary": "Temporary C_MajorFactions.GetRenownRewardsForLevel fallback always returns an empty table, so no rewardType value can be observed."
         }
       ],
@@ -13182,7 +13182,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/major_faction_display_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/major_faction_display_defaults.rs",
           "summary": "Current temporary fallback returns constant false for every faction ID and has no modeled per-faction journey-display policy."
         },
         {
@@ -13214,7 +13214,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/major_faction_display_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/major_faction_display_defaults.rs",
           "summary": "Current temporary fallback returns constant false for every faction ID and has no modeled per-faction journey reward-track policy."
         },
         {
@@ -13444,7 +13444,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "The three tracked-task placeholders were removed; this bootstrap preserves unrelated defaults while first-class C API registration owns ordinary membership. Task records, native validation, events and persistence remain unmodeled."
         },
         {
@@ -13500,7 +13500,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults install only task list/info/add/remove placeholders; they do not publish GetActiveNeighborhood or model active-neighborhood state."
         },
         {
@@ -13532,7 +13532,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults install only task list/info/add/remove placeholders; they do not publish this method or model neighborhood activity-log state."
         },
         {
@@ -13564,7 +13564,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults install only task list/info/add/remove placeholders; they do not publish this method or model initiative-task chat links."
         },
         {
@@ -13596,7 +13596,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current temporary fallback returns nil unconditionally and has no initiative-task records, payload construction, ID validation, or lifecycle state."
         },
         {
@@ -13628,7 +13628,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults install only task list/info/add/remove placeholders; they do not publish this method or model initiative progress, milestones, tasks, contribution, or neighborhood state."
         },
         {
@@ -13660,7 +13660,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults do not publish GetRequiredLevel or model initiative availability or required-level state."
         },
         {
@@ -13692,7 +13692,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "The three tracked-task placeholders were removed; this bootstrap preserves unrelated defaults while first-class C API registration owns ordinary membership. Task records, native validation, events and persistence remain unmodeled."
         },
         {
@@ -13771,7 +13771,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no activity-log model, entry records, or payload producer that could publish amount."
         },
         {
@@ -13803,7 +13803,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no activity-log model, entry records, or payload producer that could publish completionTime."
         },
         {
@@ -13835,7 +13835,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no activity-log model, entry records, or payload producer that could publish playerName."
         },
         {
@@ -13867,7 +13867,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no activity-log model, entry records, or payload producer that could publish taskID."
         },
         {
@@ -13899,7 +13899,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no activity-log model, entry records, or payload producer that could publish taskName."
         },
         {
@@ -13954,7 +13954,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no activity-log info model or payload producer that could publish isLoaded."
         },
         {
@@ -13986,7 +13986,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no activity-log info model or payload producer that could publish neighborhoodGUID."
         },
         {
@@ -14018,7 +14018,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no activity-log info model or payload producer that could publish nextUpdateTime."
         },
         {
@@ -14050,7 +14050,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no activity-log info or entry model and no payload producer that could publish taskActivity."
         },
         {
@@ -14105,7 +14105,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no initiative info or milestone model and no payload producer that could publish milestoneOrderIndex."
         },
         {
@@ -14137,7 +14137,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no initiative info or milestone model and no payload producer that could publish requiredContributionAmount."
         },
         {
@@ -14169,7 +14169,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no milestone reward model and no initiative payload producer that could publish rewards."
         },
         {
@@ -14224,7 +14224,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no milestone reward model and no initiative payload producer that could publish decorID."
         },
         {
@@ -14256,7 +14256,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no milestone reward model and no initiative payload producer that could publish decorQuantity."
         },
         {
@@ -14288,7 +14288,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no milestone reward model and no initiative payload producer that could publish description."
         },
         {
@@ -14320,7 +14320,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no milestone reward model and no initiative payload producer that could publish favor."
         },
         {
@@ -14352,7 +14352,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no milestone reward model and no initiative payload producer that could publish money."
         },
         {
@@ -14384,7 +14384,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no milestone reward model and no initiative payload producer that could publish rewardQuestID."
         },
         {
@@ -14416,7 +14416,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no milestone reward model and no initiative payload producer that could publish title."
         },
         {
@@ -14471,7 +14471,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing ID."
         },
         {
@@ -14503,7 +14503,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing completed."
         },
         {
@@ -14535,7 +14535,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing criteriaList."
         },
         {
@@ -14567,7 +14567,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing description."
         },
         {
@@ -14599,7 +14599,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing inProgress."
         },
         {
@@ -14631,7 +14631,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing progressContributionAmount."
         },
         {
@@ -14663,7 +14663,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing requirementsList."
         },
         {
@@ -14695,7 +14695,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing rewardQuestID."
         },
         {
@@ -14727,7 +14727,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing sortOrder."
         },
         {
@@ -14759,7 +14759,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing supersedes."
         },
         {
@@ -14791,7 +14791,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing taskName."
         },
         {
@@ -14823,7 +14823,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing taskType."
         },
         {
@@ -14855,7 +14855,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing timesCompleted."
         },
         {
@@ -14887,7 +14887,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no InitiativeTaskInfo model or task records and return nil instead of publishing tracked."
         },
         {
@@ -14942,7 +14942,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "The three tracked-task placeholders were removed; this bootstrap preserves unrelated defaults while first-class C API registration owns ordinary membership. Task records, native validation, events and persistence remain unmodeled."
         },
         {
@@ -14998,7 +14998,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current temporary fallback returns constant false without initiative availability state."
         },
         {
@@ -15030,7 +15030,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults do not implement IsPlayerInNeighborhoodGroup or any group-validity state."
         },
         {
@@ -15062,7 +15062,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults do not implement IsViewingActiveNeighborhood or active-view state."
         },
         {
@@ -15117,7 +15117,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish currentCycleID."
         },
         {
@@ -15149,7 +15149,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish currentProgress."
         },
         {
@@ -15181,7 +15181,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish description."
         },
         {
@@ -15213,7 +15213,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish duration."
         },
         {
@@ -15245,7 +15245,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish initiativeID."
         },
         {
@@ -15277,7 +15277,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish isLoaded."
         },
         {
@@ -15309,7 +15309,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish milestones."
         },
         {
@@ -15341,7 +15341,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish neighborhoodGUID."
         },
         {
@@ -15373,7 +15373,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish playerTotalContribution."
         },
         {
@@ -15405,7 +15405,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish progressRequired."
         },
         {
@@ -15437,7 +15437,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish tasks."
         },
         {
@@ -15469,7 +15469,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current neighborhood-initiative defaults contain no NeighborhoodInitiativeInfo model or producer and do not publish title."
         },
         {
@@ -15501,7 +15501,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current defaults do not implement initiative access eligibility or backing state."
         },
         {
@@ -15533,7 +15533,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current defaults do not implement required-level eligibility or player-level state."
         },
         {
@@ -15565,7 +15565,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "The three tracked-task placeholders were removed; this bootstrap preserves unrelated defaults while first-class C API registration owns ordinary membership. Task records, native validation, events and persistence remain unmodeled."
         },
         {
@@ -15621,7 +15621,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current defaults provide no activity-log request state or producer."
         },
         {
@@ -15653,7 +15653,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current defaults provide no initiative-info request state or populated payload producer."
         },
         {
@@ -15685,7 +15685,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current defaults contain no active-neighborhood state or GUID validation."
         },
         {
@@ -15717,7 +15717,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current defaults contain no viewing-neighborhood state or GUID validation."
         },
         {
@@ -15749,7 +15749,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/ping_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/ping_defaults.rs",
           "summary": "Current temporary ping defaults model options and macro-send failure only; no ping-enabled state or IsPingSystemEnabled implementation exists."
         },
         {
@@ -16639,7 +16639,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/restricted_actions_protected.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/restricted_actions_protected.rs",
           "summary": "Current temporary placeholder ignores object and silent inputs and always returns true; no protected-function restriction policy or per-object state is modeled."
         },
         {
@@ -17405,7 +17405,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/secure_transfer_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/secure_transfer_state.rs",
           "summary": "Current temporary surface increments a counter and records lastAction only; it has no transaction cancellation, rollback, callback, or authorization behavior."
         },
         {
@@ -17437,7 +17437,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/secure_transfer_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/secure_transfer_state.rs",
           "summary": "Current temporary surface increments a counter and records lastAction only; it does not validate, debit, grant housing, or complete a secure purchase."
         },
         {
@@ -17469,7 +17469,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/secure_transfer_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/secure_transfer_state.rs",
           "summary": "Current temporary surface increments a counter and records lastAction only; it does not validate a VC product or complete a purchase."
         },
         {
@@ -17501,7 +17501,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/secure_transfer_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/secure_transfer_state.rs",
           "summary": "Current temporary surface returns a manually injected numeric value defaulting to zero, without a purchase quote or price producer."
         },
         {
@@ -17533,7 +17533,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/secure_transfer_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/secure_transfer_state.rs",
           "summary": "Current temporary surface returns a manually injected numeric value defaulting to zero, without VC product selection state."
         },
         {
@@ -17629,12 +17629,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/sound_driver_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/sound_driver_defaults.rs",
           "summary": "Current temporary fallback is a silent no-op that ignores every argument and returns no success value or sound handle."
         },
         {
           "kind": "test",
-          "reference": "src/lua_api/workarounds/temporary/sound_driver_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/sound_driver_defaults.rs",
           "summary": "Focused fallback tests prove callability and installation/preservation only, not documented arguments, results, handles, duplicate suppression, callbacks, or priority."
         }
       ],
@@ -18034,12 +18034,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
           "summary": "Current temporary fallback returns no value and has no base-spell mapping state."
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
           "summary": "Legacy wrappers only forward to the same fallback and do not establish mapping behavior."
         }
       ],
@@ -18066,12 +18066,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
           "summary": "Current temporary fallback returns no value despite the required numeric contract and has no flyout catalog."
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
           "summary": "Legacy wrappers only prove callability and do not establish slot lookup behavior."
         }
       ],
@@ -18098,12 +18098,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
           "summary": "Current temporary fallback returns the input spell ID without override mapping state."
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
           "summary": "Legacy wrappers only forward to the same compatibility default and do not establish override semantics."
         }
       ],
@@ -18130,7 +18130,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
           "summary": "Current spellbook defaults contain no charge-duration producer or slot/bank state."
         },
         {
@@ -18162,7 +18162,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
           "summary": "Current spellbook defaults contain no cooldown-duration producer or slot/bank state."
         },
         {
@@ -18194,7 +18194,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
           "summary": "Current spellbook defaults contain no loss-of-control cooldown producer or slot/bank state."
         },
         {
@@ -24561,7 +24561,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Current src/lua_api/globals/auras.rs and src/lua_api/workarounds/temporary/unit_auras_state.rs provide existing seeded aura lookup/state behavior but do not model or prove these added 12.0.0 contracts."
         }
       ],
@@ -24593,7 +24593,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Current src/lua_api/globals/auras.rs and src/lua_api/workarounds/temporary/unit_auras_state.rs provide existing seeded aura lookup/state behavior but do not model or prove these added 12.0.0 contracts."
         }
       ],
@@ -24625,7 +24625,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Current src/lua_api/globals/auras.rs and src/lua_api/workarounds/temporary/unit_auras_state.rs provide existing seeded aura lookup/state behavior but do not model or prove these added 12.0.0 contracts."
         }
       ],
@@ -24657,7 +24657,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Current src/lua_api/globals/auras.rs and src/lua_api/workarounds/temporary/unit_auras_state.rs provide existing seeded aura lookup/state behavior but do not model or prove these added 12.0.0 contracts."
         }
       ],
@@ -24689,7 +24689,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Current src/lua_api/globals/auras.rs and src/lua_api/workarounds/temporary/unit_auras_state.rs provide existing seeded aura lookup/state behavior but do not model or prove these added 12.0.0 contracts."
         }
       ],
@@ -24721,7 +24721,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Current src/lua_api/globals/auras.rs and src/lua_api/workarounds/temporary/unit_auras_state.rs provide existing seeded aura lookup/state behavior but do not model or prove these added 12.0.0 contracts."
         }
       ],
@@ -24753,7 +24753,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Current src/lua_api/globals/auras.rs and src/lua_api/workarounds/temporary/unit_auras_state.rs provide existing seeded aura lookup/state behavior but do not model or prove these added 12.0.0 contracts."
         }
       ],
@@ -24785,7 +24785,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Adjacent compatibility aura state only; historical public enumeration is modeled in src/c_api/c_unit_auras.rs. No broader aura/private or native parity credit."
         },
         {
@@ -24845,7 +24845,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Current src/lua_api/globals/auras.rs and src/lua_api/workarounds/temporary/unit_auras_state.rs provide existing seeded aura lookup/state behavior but do not model or prove these added 12.0.0 contracts."
         }
       ],
@@ -24872,7 +24872,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -29006,7 +29006,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current tracking namespace returns nil/empty defaults and constructs no criteria-value or requirement payloads."
         },
         {
@@ -29043,7 +29043,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current tracking namespace returns nil/empty defaults and constructs no criteria-value or requirement payloads."
         },
         {
@@ -29103,7 +29103,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current tracking namespace returns nil/empty defaults and constructs no criteria-value or requirement payloads."
         },
         {
@@ -29140,7 +29140,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs",
           "summary": "Current tracking namespace returns nil/empty defaults and constructs no criteria-value or requirement payloads."
         },
         {
@@ -79185,7 +79185,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/client_info_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/client_info_defaults.rs",
           "summary": "Current bootstrap publishes GetExpansionDisplayInfo with glueAmbianceSoundKit, glueMusicSoundKit, and glueCreditsSoundKit explicitly nil; no authoritative populated values or consumer semantics are established."
         }
       ],
@@ -79212,7 +79212,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/client_info_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/client_info_defaults.rs",
           "summary": "Current bootstrap publishes GetExpansionDisplayInfo with glueAmbianceSoundKit, glueMusicSoundKit, and glueCreditsSoundKit explicitly nil; no authoritative populated values or consumer semantics are established."
         }
       ],
@@ -79239,7 +79239,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/client_info_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/client_info_defaults.rs",
           "summary": "Current bootstrap publishes GetExpansionDisplayInfo with glueAmbianceSoundKit, glueMusicSoundKit, and glueCreditsSoundKit explicitly nil; no authoritative populated values or consumer semantics are established."
         }
       ],
@@ -79665,7 +79665,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSE_EXTERIOR_TYPE_UNLOCKED producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79697,7 +79697,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_DECOR_ADD_TO_PREVIEW_LIST producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79729,7 +79729,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_DECOR_FREE_PLACE_STATUS_CHANGED producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79761,7 +79761,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_DECOR_PREVIEW_LIST_REMOVE_FROM_WORLD producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79793,7 +79793,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_DECOR_PREVIEW_LIST_UPDATED producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79825,7 +79825,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_DECOR_PREVIEW_STATE_CHANGED producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79857,7 +79857,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_EXPERT_MODE_PLACEMENT_FLAGS_UPDATED producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79889,7 +79889,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_FIXTURE_UNLOCKED producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79921,7 +79921,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_REFUND_LIST_UPDATED producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79953,7 +79953,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_SET_EXTERIOR_HOUSE_SIZE_RESPONSE producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -79985,7 +79985,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_SET_EXTERIOR_HOUSE_TYPE_RESPONSE producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -80017,7 +80017,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Examined temporary housing state does not provide authoritative HOUSING_SET_FIXTURE_RESPONSE producer, payload, timing, or lifecycle proof."
         }
       ],
@@ -80067,7 +80067,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorSizeOption.isLocked; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80094,7 +80094,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorSizeOption.name; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80121,7 +80121,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorSizeOption.size; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80171,7 +80171,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorSizeOptionsInfo.options; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80198,7 +80198,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorSizeOptionsInfo.selectedSize; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80248,7 +80248,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Temporary fixture publication exposes numeric IDs, but it is not an authoritative retail producer."
         },
         {
@@ -80280,7 +80280,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorTypeOption.isLocked; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80307,7 +80307,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorTypeOption.lockReasonString; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80334,7 +80334,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorTypeOption.name; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80384,7 +80384,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorTypeOptionsInfo.options; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80411,7 +80411,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseExteriorTypeOptionsInfo.selectedExteriorType; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80461,7 +80461,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseLevelInfo.exteriorDecorPlacementBudget; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80488,7 +80488,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseLevelInfo.exteriorFixtureBudget; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80515,7 +80515,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseLevelInfo.interiorDecorPlacementBudget; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80542,7 +80542,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseLevelInfo.level; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80569,7 +80569,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HouseLevelInfo.roomPlacementBudget; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -80596,7 +80596,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current temporary housing data does not provide authoritative focused proof for HousingDecorInstanceInfo.isRefundable; fields are absent, fixed placeholders, or fixture-backed values."
         }
       ],
@@ -83203,7 +83203,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy factory implements userdata-backed FunctionContainer construction, method dispatch, cancellation/invoke behavior, per-instance fields, read-only keys, and timer-handle binding."
         },
         {
@@ -83240,7 +83240,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy factory implements userdata-backed FunctionContainer construction, method dispatch, cancellation/invoke behavior, per-instance fields, read-only keys, and timer-handle binding."
         },
         {
@@ -83277,7 +83277,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy factory implements userdata-backed FunctionContainer construction, method dispatch, cancellation/invoke behavior, per-instance fields, read-only keys, and timer-handle binding."
         },
         {
@@ -83314,7 +83314,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy factory implements userdata-backed FunctionContainer construction, method dispatch, cancellation/invoke behavior, per-instance fields, read-only keys, and timer-handle binding."
         },
         {
@@ -83473,7 +83473,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary AbbreviateConfig proxy stores generic table data and does not establish the exact NumberAbbrevData structure contract."
         },
         {
@@ -83505,7 +83505,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current generic AbbreviateConfig proxy does not model typed NumberAbbrevData.abbreviation publication or number-abbreviation semantics."
         }
       ],
@@ -83532,7 +83532,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current generic AbbreviateConfig proxy does not model typed NumberAbbrevData.abbreviationIsGlobal publication or number-abbreviation semantics."
         }
       ],
@@ -83559,7 +83559,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current generic AbbreviateConfig proxy does not model typed NumberAbbrevData.breakpoint publication or number-abbreviation semantics."
         }
       ],
@@ -83586,7 +83586,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current generic AbbreviateConfig proxy does not model typed NumberAbbrevData.fractionDivisor publication or number-abbreviation semantics."
         }
       ],
@@ -83613,7 +83613,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current generic AbbreviateConfig proxy does not model typed NumberAbbrevData.significandDivisor publication or number-abbreviation semantics."
         }
       ],
@@ -83640,7 +83640,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary AbbreviateConfig proxy stores generic options data and does not establish the exact NumberAbbrevOptions structure contract."
         },
         {
@@ -83672,7 +83672,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current generic AbbreviateConfig proxy does not model typed NumberAbbrevOptions.breakpointData publication or number-abbreviation semantics."
         }
       ],
@@ -83699,7 +83699,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current generic AbbreviateConfig proxy does not model typed NumberAbbrevOptions.config publication or number-abbreviation semantics."
         }
       ],
@@ -83726,7 +83726,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current generic AbbreviateConfig proxy does not model typed NumberAbbrevOptions.locale publication or number-abbreviation semantics."
         }
       ],
@@ -83849,7 +83849,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current implementation does not provide authoritative focused proof for PrivateAuraIconInfo.borderScale; the field is absent, nil-only, or generic/placeholder-backed."
         }
       ],
@@ -84148,7 +84148,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Bounded ordinary global callback lifecycle for plain functions and actual C_FunctionContainers: nil owner and unchanged payload, Rust environment and synchronous Lua dispatch, exact identity removal, boolean registration/zero-return removal and environment isolation. Actual pinned Event.lua wrapping and handle removal, container cancellation/GC survival and unrelated-userdata rejection are covered. Corrected runtime 2ff787d41; tests 55cec0a97; registry 5b04622da, integration 462a1866c, fallback 08eeaa48a. Independent proof: 8/8 each retail 12.0.0/12.0.5/12.0.7, default startup []. Duplicate handling, insertion/global-before-frame order, validation, accepted true, snapshot dispatch and error propagation are SIMULATOR policies, not native parity. Native eligibility/order/duplicates/errors/security/full-LoD and mutation/recursion/error recovery remain unproven; unit callback variants are not credited."
         }
       ],
@@ -84254,7 +84254,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Bounded ordinary global unit callback lifecycle with actual pinned Event.lua wrappers and C_FunctionContainers: first-payload exact unit filtering, nil-owner payload delivery through Rust environment and synchronous Lua dispatch, event/container/unit removal identity, zero-return registration/removal and environment isolation. Runtime 0a0ac416f plus 0835b3c94; tests c1d401ba3. Independent proof: 12/12 each retail 12.0.0/12.0.5/12.0.7 (four unit and eight global regressions), fallback retail 2/2 and Mists 3/3, fmt/check/build/startup exit 0 with []. Exact unit-token matching, duplicates, ordering, validation, snapshot dispatch and error policy are SIMULATOR policies, not native parity. Native aliases/eligibility/order/validation/security/full-LoD and callback mutation/recursion/error recovery remain unproven; frame methods remain separate."
         }
       ],
@@ -86343,7 +86343,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Temporary UnitHealPredictionCalculator proxy stores and returns the local damage-absorb clamp mode."
         },
         {
@@ -86377,7 +86377,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy returns the locally stored totalDamageAbsorbs field plus a false flag; this generic field/default behavior is not authoritative."
         }
       ],
@@ -86404,7 +86404,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Temporary proxy stores a per-calculator heal-absorb clamp mode; source inspection alone does not establish native semantics, validation, calculations, or security."
         },
         {
@@ -86444,7 +86444,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Temporary proxy stores a per-calculator heal-absorb processing mode; source inspection alone does not establish native semantics, validation, calculations, or security."
         },
         {
@@ -86484,7 +86484,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy returns the locally stored totalHealAbsorbs field plus a false flag; this generic field/default behavior is not authoritative."
         }
       ],
@@ -86511,7 +86511,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Temporary proxy stores a per-calculator incoming-heal clamp mode; source inspection alone does not establish native semantics, validation, calculations, or security."
         },
         {
@@ -86551,7 +86551,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Temporary proxy stores a per-calculator incoming-heal overflow percentage; source inspection alone does not establish native semantics, validation, calculations, or security."
         },
         {
@@ -86735,7 +86735,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy resets local modes, overflow, predicted fields, maximum-health mode, and a secret flag; reset scope/order/defaults are not authoritative."
         }
       ],
@@ -86810,7 +86810,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Temporary proxy stores a per-calculator heal-absorb clamp mode; source inspection alone does not establish native semantics, validation, calculations, or security."
         },
         {
@@ -86850,7 +86850,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Temporary proxy stores a per-calculator heal-absorb processing mode; source inspection alone does not establish native semantics, validation, calculations, or security."
         },
         {
@@ -86890,7 +86890,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Temporary proxy stores a per-calculator incoming-heal clamp mode; source inspection alone does not establish native semantics, validation, calculations, or security."
         },
         {
@@ -86930,7 +86930,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Temporary proxy stores a per-calculator incoming-heal overflow percentage; source inspection alone does not establish native semantics, validation, calculations, or security."
         },
         {
@@ -86970,7 +86970,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy copies a selected local predicted-value subset; exact payload fields, missing-field behavior, secret values, and prediction integration are not established."
         },
         {
@@ -87016,7 +87016,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy delegates to its local Reset implementation; exact default values, reset scope, and lifecycle semantics are not established."
         }
       ],
@@ -87187,7 +87187,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current detailed heal-prediction payload publishes a numeric default of 0; focused test asserts the field alongside the existing health/incoming-heal payload."
         },
         {
@@ -87879,7 +87879,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/spell_target_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_target_defaults.rs",
           "summary": "Temporary spell-target fallbacks do not implement this global."
         },
         {
@@ -88028,7 +88028,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Bounded ordinary global callback lifecycle for plain functions and actual C_FunctionContainers: nil owner and unchanged payload, Rust environment and synchronous Lua dispatch, exact identity removal, boolean registration/zero-return removal and environment isolation. Actual pinned Event.lua wrapping and handle removal, container cancellation/GC survival and unrelated-userdata rejection are covered. Corrected runtime 2ff787d41; tests 55cec0a97; registry 5b04622da, integration 462a1866c, fallback 08eeaa48a. Independent proof: 8/8 each retail 12.0.0/12.0.5/12.0.7, default startup []. Duplicate handling, insertion/global-before-frame order, validation, accepted true, snapshot dispatch and error propagation are SIMULATOR policies, not native parity. Native eligibility/order/duplicates/errors/security/full-LoD and mutation/recursion/error recovery remain unproven; unit callback variants are not credited."
         }
       ],
@@ -88129,7 +88129,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Bounded ordinary global unit callback lifecycle with actual pinned Event.lua wrappers and C_FunctionContainers: first-payload exact unit filtering, nil-owner payload delivery through Rust environment and synchronous Lua dispatch, event/container/unit removal identity, zero-return registration/removal and environment isolation. Runtime 0a0ac416f plus 0835b3c94; tests c1d401ba3. Independent proof: 12/12 each retail 12.0.0/12.0.5/12.0.7 (four unit and eight global regressions), fallback retail 2/2 and Mists 3/3, fmt/check/build/startup exit 0 with []. Exact unit-token matching, duplicates, ordering, validation, snapshot dispatch and error policy are SIMULATOR policies, not native parity. Native aliases/eligibility/order/validation/security/full-LoD and callback mutation/recursion/error recovery remain unproven; frame methods remain separate."
         }
       ],
@@ -88312,7 +88312,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/transmog_outfit_slot_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/transmog_outfit_slot_defaults.rs",
           "summary": "Temporary transmog state support does not establish producer-backed event delivery."
         },
         {
@@ -88416,7 +88416,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/transmog_outfit_slot_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/transmog_outfit_slot_defaults.rs",
           "summary": "Temporary transmog state support does not establish producer-backed event delivery."
         },
         {
@@ -91873,7 +91873,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/formatting_utility_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/formatting_utility_defaults.rs",
           "summary": "A duplicate temporary fallback/test covers only basic doubling behavior."
         },
         {
@@ -93263,7 +93263,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "The examined temporary proxy-object factory surface contains no FrameAPITooltip construction or method registration; this scoped inspection does not claim exhaustive source absence, and generated documentation presence is not runtime behavior."
         }
       ],
@@ -94722,7 +94722,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "Current temporary proxy factory implements userdata-backed FunctionContainer construction, method dispatch, cancellation/invoke behavior, per-instance fields, read-only keys, and timer-handle binding."
         },
         {
@@ -95044,7 +95044,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_activities_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_activities_state.rs",
           "summary": "Temporary activity lookup returns arbitrary seeded tables without a criteriaList schema."
         },
         {
@@ -95081,7 +95081,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_activities_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_activities_state.rs",
           "summary": "Temporary activity lookup returns arbitrary seeded tables without a requirementsList schema."
         },
         {
@@ -95654,7 +95654,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "After uses a distinct no-argument invoker rather than the ticker proxy invoker. Existing callback-container representation, captured function and cancellation check remain; timer-engine code is unchanged."
         },
         {
@@ -95696,7 +95696,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "The current temporary proxy factory accepts plain functions or userdata containers, returns the callback container from NewTicker, binds each timer handle, and cancels all handles backed by a container."
         },
         {
@@ -95738,7 +95738,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/proxy_object_factories.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/proxy_object_factories.rs",
           "summary": "The current temporary proxy factory coerces plain functions or userdata containers, binds NewTimer handles to the container, and passes a proxy sharing container state."
         },
         {
@@ -96028,7 +96028,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/unit_auras_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/unit_auras_state.rs",
           "summary": "Current src/lua_api/globals/auras.rs and src/lua_api/workarounds/temporary/unit_auras_state.rs provide existing seeded aura lookup/state behavior but do not model or prove these added 12.0.0 contracts."
         }
       ],
@@ -96055,7 +96055,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -96082,7 +96082,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -96109,7 +96109,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -96136,7 +96136,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -96163,7 +96163,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -96190,7 +96190,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -96217,7 +96217,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -96244,7 +96244,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -96271,7 +96271,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Current temporary private-aura state is permissive and partial: AnchorPrivateAura and SetPrivateRaidBossMessageCallback are absent, and secure enforcement, callback/anchor lifecycle, payloads, and private visibility are not modeled authoritatively."
         }
       ],
@@ -106523,7 +106523,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.lua",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
           "summary": "Current simulator source no longer publishes C_CatalogShop.OpenCatalogShopInteraction; the prior compatibility publication was removed where applicable."
         },
         {
@@ -106620,7 +106620,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Current housing fixture state covers modeled catalog data, not runtime structure publication/removal identity for InvalidPlacementInfo."
         }
       ],
@@ -106652,7 +106652,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Current housing fixture state does not model InvalidPlacementInfo field publication or lifecycle."
         }
       ],
@@ -106684,7 +106684,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Current housing fixture state does not model InvalidPlacementInfo field publication or lifecycle."
         }
       ],
@@ -106716,7 +106716,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Current housing fixture state does not model InvalidPlacementInfo field publication or lifecycle."
         }
       ],
@@ -106748,7 +106748,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Current housing fixture state does not model InvalidPlacementInfo field publication or lifecycle."
         }
       ],
@@ -106780,7 +106780,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Current housing fixture state does not model InvalidPlacementInfo field publication or lifecycle."
         }
       ],
@@ -106865,7 +106865,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Seeded catalog entry tables publish replacement numeric totals without numStored."
         },
         {
@@ -106939,7 +106939,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Current housing fixture state covers modeled catalog data, not runtime structure publication/removal identity for HousingLevelInfo."
         }
       ],
@@ -106971,7 +106971,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Temporary housing state provides no authoritative publication of either housing-level structure field."
         }
       ],
@@ -107003,7 +107003,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Temporary housing state provides no authoritative publication of either housing-level structure field."
         }
       ],
@@ -107035,7 +107035,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Temporary housing state provides no authoritative publication of either housing-level structure field."
         }
       ],
@@ -107067,7 +107067,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Temporary housing state provides no authoritative publication of either housing-level structure field."
         }
       ],
@@ -107099,7 +107099,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/housing_catalog_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.rs",
           "summary": "Temporary housing state provides no authoritative publication of either housing-level structure field."
         }
       ],
@@ -107772,12 +107772,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_activities_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_activities_state.rs",
           "summary": "Current temporary perks-activities state models fixture data and does not establish PerksActivityCriteria structure removal or replacement semantics."
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_program_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_program_defaults.rs",
           "summary": "Current perks defaults provide compatibility values, not runtime structure publication/removal identity for PerksActivityCriteria."
         }
       ],
@@ -107804,7 +107804,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_activities_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_activities_state.rs",
           "summary": "Temporary C_PerksActivities state exposes activity defaults and lookups but does not model or return an observable PerksActivityCriteria structure."
         }
       ],
@@ -107831,7 +107831,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_activities_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_activities_state.rs",
           "summary": "Temporary C_PerksActivities state exposes activity defaults and lookups but does not model or return an observable PerksActivityCriteria structure."
         }
       ],
@@ -107858,12 +107858,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_activities_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_activities_state.rs",
           "summary": "Current temporary perks-activities state models fixture data and does not establish PerksActivityRequirement structure removal or replacement semantics."
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_program_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_program_defaults.rs",
           "summary": "Current perks defaults provide compatibility values, not runtime structure publication/removal identity for PerksActivityRequirement."
         }
       ],
@@ -107890,12 +107890,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_activities_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_activities_state.rs",
           "summary": "Temporary C_PerksActivities state returns seeded activity tables but does not model populated requirement producers."
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_program_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_program_defaults.rs",
           "summary": "Temporary perks defaults do not establish populated requirement-field absence."
         },
         {
@@ -107927,12 +107927,12 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_activities_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_activities_state.rs",
           "summary": "Temporary C_PerksActivities state has no modeled populated requirement producer."
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/perks_program_defaults.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/perks_program_defaults.rs",
           "summary": "Temporary perks defaults do not prove returned requirement fields."
         },
         {
@@ -109624,7 +109624,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "The simulator intentionally retains CombatLogAdvanceEntry as a temporary compatibility workaround: it mutates the shared cursor by a numeric step clamped at zero and unconditionally returns true. This is fixture-only behavior, not an authoritative legacy contract."
         }
       ],
@@ -109867,7 +109867,7 @@
         },
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
           "summary": "The simulator intentionally retains CombatLogSetCurrentEntry as a temporary compatibility workaround: it stores a numeric cursor clamped at zero and returns no value. This is fixture-only behavior, not an authoritative legacy contract."
         }
       ],
@@ -115958,7 +115958,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
           "summary": "Deprecated spell-book wrapper forwards to C_SpellBook.FindBaseSpellByID."
         }
       ],
@@ -115999,7 +115999,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
           "summary": "Deprecated spell-book wrapper forwards to C_SpellBook.FindFlyoutSlotBySpellID."
         }
       ],
@@ -116040,7 +116040,7 @@
         },
         {
           "kind": "runtime",
-          "reference": "src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
           "summary": "Deprecated spell-book wrapper forwards to C_SpellBook.FindSpellOverrideByID."
         }
       ],

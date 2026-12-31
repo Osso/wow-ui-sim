@@ -15,9 +15,7 @@ use crate::lua_api::frame::methods::text_attribute_event::{
     MeasurementInputChange, refresh_after_measurement_input_change,
     refresh_auto_text_height_after_width_change, refresh_auto_text_width_after_zero_width,
 };
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, frame_ref, table_get_static,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state, frame_ref};
 use crate::lua_api::script_helpers::{
     ScriptBinding, get_script as get_rilua_script, get_script_taint, set_script_binding_with_taint,
 };
@@ -333,45 +331,52 @@ pub fn set_height(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The stock layout frames do not see a size change that the client makes. This tells the
+/// nearest one, as its own `SetWidth` hooks do.
 pub(crate) fn mark_nearest_layout_parent_dirty(state: &mut LuaState, id: u64) {
     if is_loading_addon(state) {
         return;
     }
 
-    let Some(helper) = layout_dirty_helper(state) else {
-        return;
-    };
-
     for ancestor_id in self_and_ancestors(state, id).into_iter().skip(1) {
         let Ok(frame) = frame_ref(state, ancestor_id) else {
             continue;
         };
-        if let Ok(Val::Bool(true)) = mark_layout_frame_dirty(state, helper, ancestor_id, frame) {
+        // The client does not call MarkDirty here: this bridge must not make
+        // the caller of Show or SetWidth the source of the layout's OnUpdate.
+        let marked = with_secure_stack(state, |state| {
+            mark_layout_frame_dirty(state, ancestor_id, frame)
+        });
+        if let Ok(true) = marked {
             break;
         }
     }
 }
 
-/// Call the helper and put the OnUpdate scripts back. MarkDirty can replace these scripts and
-/// collect garbage: the Lua stack keeps them until they are back.
-fn mark_layout_frame_dirty(
-    state: &mut LuaState,
-    helper: Val,
-    frame_id: u64,
-    frame: Val,
-) -> LuaResult<Val> {
+/// Call the stock `MarkDirty` of a layout frame and put the OnUpdate scripts back. MarkDirty can
+/// replace these scripts and collect garbage: the Lua stack keeps them until they are back.
+fn mark_layout_frame_dirty(state: &mut LuaState, frame_id: u64, frame: Val) -> LuaResult<bool> {
+    if !call_frame_method(state, frame, "IsLayoutFrame")?.is_truthy() {
+        return Ok(false);
+    }
     let previous_on_updates = on_update_snapshot(state, frame_id);
     let saved_top = state.top;
-    state.push(helper);
     for &(_, script, _) in &previous_on_updates {
         state.push(script);
     }
-    // The client does not call MarkDirty here: this bridge must not make
-    // the caller of Show or SetWidth the source of the layout's OnUpdate.
-    let result = with_secure_stack(state, |state| call_function_state(state, helper, &[frame]));
+    let result = call_frame_method(state, frame, "MarkDirty");
     restore_custom_on_updates(state, previous_on_updates);
     state.top = saved_top;
-    result
+    result.map(|_| true)
+}
+
+/// Nil when the frame does not have the method.
+fn call_frame_method(state: &mut LuaState, frame: Val, name: &str) -> LuaResult<Val> {
+    let key = Val::Str(state.gc.intern_string(name.as_bytes()));
+    match state.gettable(frame, key)? {
+        method @ Val::Function(_) => call_function_state(state, method, &[frame]),
+        _ => Ok(Val::Nil),
+    }
 }
 
 fn self_and_ancestors(state: &LuaState, id: u64) -> Vec<u64> {
@@ -411,15 +416,6 @@ fn restore_custom_on_updates(state: &mut LuaState, previous_on_updates: Vec<OnUp
             );
         }
     }
-}
-
-fn layout_dirty_helper(state: &mut LuaState) -> Option<Val> {
-    let helper = table_get_static(
-        state,
-        Val::Table(state.global),
-        "__wow_mark_layout_frame_dirty",
-    );
-    matches!(helper, Val::Function(_)).then_some(helper)
 }
 
 fn is_loading_addon(state: &mut LuaState) -> bool {

@@ -1,5 +1,5 @@
 //! Host-supplied current match observations.
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, runtime_error, vm::state::LuaState};
 use serde::Deserialize;
@@ -91,8 +91,7 @@ fn get_unit_color(state: &mut LuaState) -> LuaResult<u32> {
         }
         None => return Err(runtime_error("commentator unit color not supplied")),
     };
-    let factory = crate::c_api::global_val(state, "CreateColor");
-    let value = call_function_state(state, factory, &color.map(Val::Num))?;
+    let value = crate::c_api::c_ui_color::new_color(state, color);
     state.push(value);
     Ok(1)
 }

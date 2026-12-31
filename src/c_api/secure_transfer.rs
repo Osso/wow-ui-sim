@@ -1,13 +1,15 @@
-//! Retail, PTR and Forever secure-transfer API model.
+//! Secure-transfer API model of all clients but Wrath.
 //!
 //! PTR 12.1.7 `SecureTransferDocumentation.lua` declares Forever's mail and RMT
 //! members plus `GetVCPurchaseProductID`; Retail 12.1.5 declares `GetMailInfo`.
+//! Mists, Era and Anniversary have six members (API lists of the clients).
 //!
 //! Trade and outgoing-mail getters read the simulator's active trade and mail
 //! compose state. Their mapping from native secure-transfer state is INFERRED
 //! from the selected Blizzard consumer (pending R-request recorded on lt-e53a).
 
 use super::helpers::{global_val, register_namespace_function_with_flags};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, table_set_static,
 };
@@ -25,13 +27,6 @@ pub struct SecureTransferInputs {
     pub vc_purchase_product_id: Option<f64>,
 }
 
-const PROFILE_ENABLED: bool = matches!(
-    crate::client_profile::ACTIVE,
-    crate::client_profile::ClientProfile::Retail
-        | crate::client_profile::ClientProfile::Ptr
-        | crate::client_profile::ClientProfile::WowForever
-);
-
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function(
         "SetSecureTransferTradeOfferWarning",
@@ -40,14 +35,14 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !PROFILE_ENABLED {
-        return Ok(());
-    }
     register_shared_members(state)?;
-    match crate::client_profile::ACTIVE {
-        crate::client_profile::ClientProfile::Retail => register_retail_mail_member(state),
-        crate::client_profile::ClientProfile::Ptr => register_ptr_members(state),
-        _ => register_split_mail_members(state),
+    if ACTIVE.shares_retail_12_api() {
+        register_housing_members(state)?;
+    }
+    match ACTIVE {
+        ClientProfile::Ptr => register_ptr_members(state),
+        ClientProfile::WowForever => register_split_mail_members(state),
+        _ => register_member(state, "GetMailInfo", get_mail_send_info),
     }
 }
 
@@ -60,14 +55,6 @@ fn register_shared_members(state: &mut LuaState) -> LuaResult<()> {
     for (name, function) in [
         ("AcceptTrade", accept_trade as rilua::RustFn),
         ("Cancel", cancel),
-        ("CompleteHousingPurchase", complete_housing_purchase),
-        ("CompleteHousingVCPurchase", complete_housing_vc_purchase),
-        ("GetHousingPurchaseCost", get_housing_purchase_cost),
-        ("GetHousingPurchaseQuantity", get_housing_purchase_quantity),
-        (
-            "GetHousingVCPurchaseProductID",
-            get_housing_vc_purchase_product_id,
-        ),
         ("GetTradePartner", get_trade_partner),
         ("SendMail", send_mail),
         (
@@ -80,8 +67,23 @@ fn register_shared_members(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_retail_mail_member(state: &mut LuaState) -> LuaResult<()> {
-    register_member(state, "GetMailInfo", get_mail_send_info)
+fn register_housing_members(state: &mut LuaState) -> LuaResult<()> {
+    for (name, function) in [
+        (
+            "CompleteHousingPurchase",
+            complete_housing_purchase as rilua::RustFn,
+        ),
+        ("CompleteHousingVCPurchase", complete_housing_vc_purchase),
+        ("GetHousingPurchaseCost", get_housing_purchase_cost),
+        ("GetHousingPurchaseQuantity", get_housing_purchase_quantity),
+        (
+            "GetHousingVCPurchaseProductID",
+            get_housing_vc_purchase_product_id,
+        ),
+    ] {
+        register_member(state, name, function)?;
+    }
+    Ok(())
 }
 
 fn register_split_mail_members(state: &mut LuaState) -> LuaResult<()> {

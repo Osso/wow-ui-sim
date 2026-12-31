@@ -270,6 +270,16 @@ pub(super) fn get_world_pvp_area_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `HonorFrameSpecificList_Update` passes the ID of a battleground. INFERRED: the wait is the start
+/// time of its outdoor zone; a battleground without a zone has none.
+pub(super) fn get_world_pvp_wait_time(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i32::from_stack(state, 1)?;
+    let wait = world_area_of_id(&*borrow_state(state)?, id).map_or(0, |area| area.start_time);
+    state.push(Val::Num(f64::from(wait)));
+    Ok(1)
+}
+
 pub(super) fn get_holiday_bg_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(info) = borrow_state(state)?.world.holiday_bg_info.clone() else {
         return Ok(0);
@@ -370,8 +380,12 @@ fn push_battleground_info(
 #[cfg(not(modern_retail_api))]
 fn world_area_of_battleground(sim: &SimState, row: usize) -> Option<&WorldPvpBattlegroundInfo> {
     let id = sim.pvp_catalog.battlegrounds.get(row)?.battleground_id?;
+    world_area_of_id(sim, id as i32)
+}
+
+fn world_area_of_id(sim: &SimState, id: i32) -> Option<&WorldPvpBattlegroundInfo> {
     let areas = &sim.world.world_pvp_areas;
-    areas.iter().find(|area| area.bg_id == id as i32)
+    areas.iter().find(|area| area.bg_id == id)
 }
 
 /// `SortBGList()` applies the order of the native list: minimum level, then ID, with the

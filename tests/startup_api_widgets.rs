@@ -542,26 +542,19 @@ fn unit_is_human_player_matches_simulated_player_tokens() {
 fn startup_color_and_event_toast_globals_are_seeded() {
     let env = env();
     crate::common::load_color_globals(&env);
-    let expected = expected_toast_override();
-    let (is_absent, is_false, color_type, a): (bool, bool, String, f64) = env
+    let (is_absent, color_type, a): (bool, String, f64) = env
         .eval(
             r#"
             local color = POWERBAR_PREDICTION_COLOR_FURY
             return rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") == nil,
-                   EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false,
                    type(color),
                    color and color.a or 0
             "#,
         )
         .unwrap();
-    let matches = if expected == "absent" {
-        is_absent && !is_false
-    } else {
-        is_false && !is_absent
-    };
     assert!(
-        matches,
-        "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE must be exactly {expected} on this profile"
+        is_absent,
+        "only the Plunderstorm constants set EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE"
     );
     // Only the Retail, PTR and Forever GlobalColor tables have this row.
     let expected_color = if wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api() {
@@ -570,17 +563,6 @@ fn startup_color_and_event_toast_globals_are_seeded() {
         ("nil", 0.0)
     };
     assert_eq!((color_type.as_str(), a), expected_color);
-}
-
-fn expected_toast_override() -> &'static str {
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        "absent"
-    } else {
-        "false"
-    }
 }
 
 #[test]

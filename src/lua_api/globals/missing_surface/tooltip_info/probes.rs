@@ -265,11 +265,9 @@ pub(super) fn c_tooltip_get_item_by_guid(state: &mut LuaState) -> LuaResult<u32>
 
 fn owned_guid_tooltip(state: &mut LuaState, guid: &str) -> Option<Val> {
     use crate::c_api::item_location::ItemSlot;
-    use crate::c_api::item_spell::item_equip::{find_identity_slot, parse_owned_tooltip_guid};
-    let identity = parse_owned_tooltip_guid(guid)?;
     let (slot, id) = {
         let sim = borrow_state(state).ok()?;
-        let slot = find_identity_slot(&sim, identity)?;
+        let slot = crate::c_api::item_spell::item_guid::resolve_guid(&sim, guid)?;
         (slot, slot.item_id(&sim)?)
     };
     Some(match slot {

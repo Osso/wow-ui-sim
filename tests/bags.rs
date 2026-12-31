@@ -166,6 +166,28 @@ fn test_container_frames_array_contains_only_real_container_frames() {
 }
 
 #[cfg(not(feature = "client-wrath"))]
+const SEARCH_FILTER: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 6948, 1)
+    assert(C_Container.IsContainerFiltered(0) == false)
+    C_Container.SetItemSearch("hearth")
+    assert(C_Container.IsContainerFiltered(0) == false)
+    C_Container.SetItemSearch("water")
+    assert(C_Container.IsContainerFiltered(0) == true)
+    A_Admin.AddBagItem(0, 2, 159, 1)
+    assert(C_Container.IsContainerFiltered(0) == false)
+    C_Container.SetItemSearch("")
+    assert(C_Container.IsContainerFiltered(0) == false)
+"#;
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_container_is_filtered_when_the_search_matches_none_of_its_items() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(SEARCH_FILTER).unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_bag_ui_c_container_helpers_have_safe_default_shapes() {
     let env = setup_env();
@@ -189,13 +211,12 @@ fn seed_bag_container_helper_inputs(env: &WowLuaEnv) {
 }
 
 fn assert_bag_container_helper_default_shapes(env: &WowLuaEnv) {
-    let (not_filtered, quest_info_ok, cannot_upgrade, trade_money_zero): (bool, bool, bool, bool) =
-        env.eval(
+    let (quest_info_ok, cannot_upgrade, trade_money_zero): (bool, bool, bool) = env
+        .eval(
             r#"
             local questInfo = C_Container.GetContainerItemQuestInfo(0, 1)
             local itemLocation = ItemLocation:CreateFromBagAndSlot(0, 1)
-            return C_Container.IsContainerFiltered(0) == false,
-                   type(questInfo) == "table"
+            return type(questInfo) == "table"
                        and questInfo.isQuestItem == false
                        and questInfo.isActive == false,
                    C_ItemUpgrade.CanUpgradeItem(itemLocation) == false,
@@ -204,7 +225,6 @@ fn assert_bag_container_helper_default_shapes(env: &WowLuaEnv) {
         )
         .unwrap();
 
-    assert!(not_filtered, "bag search defaults should start unfiltered");
     assert!(
         quest_info_ok,
         "bag quest-info helper should return a safe default table shape",
@@ -251,11 +271,9 @@ fn assert_bag_frame_visible(env: &WowLuaEnv) {
     );
 }
 
-/// Assert the backpack has the expected number of populated item slots.
-fn assert_backpack_item_count(env: &WowLuaEnv, expected: i32) {
-    let populated_slots: i32 = env
-        .eval(
-            r#"
+fn backpack_item_count(env: &WowLuaEnv) -> i32 {
+    env.eval(
+        r#"
             local count = 0
             for slot = 1, 16 do
                 local info = C_Container.GetContainerItemInfo(0, slot)
@@ -265,12 +283,8 @@ fn assert_backpack_item_count(env: &WowLuaEnv, expected: i32) {
             end
             return count
         "#,
-        )
-        .unwrap();
-    assert_eq!(
-        populated_slots, expected,
-        "Backpack populated slot count mismatch"
-    );
+    )
+    .unwrap()
 }
 
 // The Mainline ContainerFrame branch owns the token tracker; Classic selects
@@ -327,14 +341,13 @@ fn test_bags_open_with_items() {
     install_test_error_handler(&env);
     clear_recorded_lua_errors(&env);
 
-    // Backpack starts with 4 default items (Hearthstone, Water, Bread, Skinning Knife)
-    // Add one more via admin API
+    let default_items = backpack_item_count(&env);
     env.exec("A_Admin.AddBagItem(0, 5, 6948, 1)").unwrap();
 
     open_all_bags(&env);
     assert_no_bag_open_errors(&env, "ToggleAllBags backpack open");
     assert_bag_frame_visible(&env);
-    assert_backpack_item_count(&env, 5);
+    assert_eq!(backpack_item_count(&env), default_items + 1);
 
     // Verify default Hearthstone in slot 1
     let item_link: String = env

@@ -810,3 +810,18 @@ fn original_mount_favorite_star_tracks_two_values(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+/// The native lists of these clients have both names, though they have no journal window.
+#[cfg(vanilla_client_api)]
+#[test]
+fn the_journal_calls_without_a_mount_or_a_pet_do_nothing() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(C_PetJournal.PetCanBeReleased("BattlePet-0-000000000000") == false)
+        assert(select('#', C_MountJournal.Pickup(0)) == 0)
+        assert(GetCursorInfo() == nil)
+        "#,
+    )
+    .unwrap();
+}

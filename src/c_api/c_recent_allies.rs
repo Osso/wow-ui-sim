@@ -85,8 +85,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetRecentAllies", get_recent_allies)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "IsSystemEnabled", is_system_enabled)?;
-    }
-    if crate::client_profile::ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "IsSystemSupported", is_system_supported)?;
     }
     if crate::client_profile::ACTIVE.shares_retail_12_api() {

@@ -133,7 +133,8 @@ fn initiative_tracker_env() -> WowLuaEnv {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn initiative_headers(env: &WowLuaEnv) -> (bool, bool) {
-    env.eval(r#"
+    env.eval(
+        r#"
         local tracker = assert(InitiativeTasksObjectiveTracker)
         local copper, silver = false, false
         for _, block in ipairs({tracker.ContentsFrame:GetChildren()}) do
@@ -144,14 +145,17 @@ fn initiative_headers(env: &WowLuaEnv) -> (bool, bool) {
             end
         end
         return copper, silver
-    "#).unwrap()
+    "#,
+    )
+    .unwrap()
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_initiative_tracker_displays_supplied_tasks() {
     let env = initiative_tracker_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.IsAddOnLoaded("Blizzard_ObjectiveTracker"))
         C_NeighborhoodInitiative.SetActiveNeighborhood("Neighborhood-A")
         C_NeighborhoodInitiative.SetViewingNeighborhood("Neighborhood-A")
@@ -160,14 +164,36 @@ fn original_initiative_tracker_displays_supplied_tasks() {
         A_Admin.SetNeighborhoodInitiativeTask("Neighborhood-A", 901, "Copper tasks", false)
         A_Admin.SetNeighborhoodInitiativeTask("Neighborhood-A", 902, "Silver tasks", false)
         A_Admin.AdvanceTime(0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_eq!(initiative_headers(&env), (true, true));
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetNeighborhoodInitiativeTask("Neighborhood-A", 901, "Copper tasks", true)
         A_Admin.AdvanceTime(0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_eq!(initiative_headers(&env), (false, true));
-    assert!(env.exec("A_Admin.SetNeighborhoodInitiativeTask('', 0, '', false)").is_err());
+    assert!(
+        env.exec("A_Admin.SetNeighborhoodInitiativeTask('', 0, '', false)")
+            .is_err()
+    );
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn classic_clients_have_no_active_neighborhood_initiative() {
+    env()
+        .exec(
+            r#"
+            assert(C_NeighborhoodInitiative.IsInitiativeEnabled() == false)
+            assert(C_NeighborhoodInitiative.GetAvailableHouseXP() == 0)
+            assert(C_NeighborhoodInitiative.GetActiveNeighborhood() == "")
+            "#,
+        )
+        .expect("the native members of the Classic clients should answer");
 }
 
 post_wrath_ui_fixture! {

@@ -21,7 +21,6 @@
 //!   members={}, or nothing if no data.
 //! - `IsMythicPlusActive()` — returns the `season_active` bool.
 //! - `IsWeeklyRewardAvailable()` — returns the `is_weekly_reward_available` bool.
-//! - `GetLastWeeklyChest()` — returns the supplied cached challenge map ID and level.
 //! - `RequestCurrentAffixes()` / `RequestMapInfo()` / `RequestRewards()` — queue inferred response events.
 //! - `C_ChallengeMode.GetMapTable()` — season-filtered tracked rows for display-season
 //!   profiles; other profiles retain seeded legacy challenge-map rows.
@@ -292,8 +291,8 @@ fn register_mythic_plus_status_handlers(state: &mut LuaState, ns: GcRef<Table>) 
 }
 
 fn register_mythic_plus_request_handlers(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        table_set_rust_fn_static(state, ns, "GetLastWeeklyChest", get_last_weekly_chest)?;
+    // The native lists of every client but Wrath have the three names.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         table_set_rust_fn_static(state, ns, "RequestCurrentAffixes", request_current_affixes)?;
         table_set_rust_fn_static(state, ns, "RequestMapInfo", request_map_info)?;
         table_set_rust_fn_static(state, ns, "RequestRewards", request_rewards)?;
@@ -464,17 +463,6 @@ fn noop(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// INFERRED pending R88cc: the cache publishes its challenge map ID and level.
-fn get_last_weekly_chest(state: &mut LuaState) -> LuaResult<u32> {
-    let chest = borrow_state(state)?.mythic_plus.last_weekly_chest;
-    let Some(chest) = chest else {
-        return Ok(0);
-    };
-    state.push(Val::Num(f64::from(chest.challenge_map_id)));
-    state.push(Val::Num(f64::from(chest.level)));
-    Ok(2)
-}
-
 // INFERRED R88ev (native evidence pending): no throttle; reply arrives later.
 fn request_current_affixes(state: &mut LuaState) -> LuaResult<u32> {
     if !player_is_connected(state)? {
@@ -531,6 +519,10 @@ fn admit_map_info_request(state: &mut LuaState) -> LuaResult<bool> {
 
 // INFERRED R88ev (native evidence pending): no server send; retain the async event.
 fn request_rewards(state: &mut LuaState) -> LuaResult<u32> {
+    // The Classic clients do not have the event WEEKLY_REWARDS_UPDATE.
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Ok(0);
+    }
     defer_mythic_plus_event(
         state,
         dispatch_rewards_update,

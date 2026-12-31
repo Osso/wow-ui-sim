@@ -1368,7 +1368,7 @@
       "evidence": [
         {
           "kind": "source",
-          "reference": "src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
           "summary": "Deterministic private-aura mechanics exist; inaccessible and secret payload fidelity is unknown."
         }
       ],

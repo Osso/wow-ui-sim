@@ -62,7 +62,7 @@ fn texture_gradient_preserves_its_endpoints_and_reports_full_scalar_alpha() {
         local t = CreateFrame('Frame'):CreateTexture('GradientAlphaProbe')
         t:SetAlpha(0.4)
         assert(math.abs(t:GetAlpha() - 0.4) < 0.001, 'scalar alpha prerequisite')
-        t:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 0.2), CreateColor(0, 1, 0, 0.8))
+        t:SetGradient('HORIZONTAL', { r = 1, g = 0, b = 0, a = 0.2 }, { r = 0, g = 1, b = 0, a = 0.8 })
         t:SetAlpha(0)
         assert(t:GetAlpha() == 1, 'SetAlpha must not leave gradient mode')
         "#,
@@ -84,7 +84,7 @@ fn a_gradient_replaces_the_vertex_color() {
             r#"
             local t = CreateFrame('Frame'):CreateTexture()
             t:SetVertexColor(0.2, 0.4, 0.6, 0.8)
-            t:SetGradient('VERTICAL', CreateColor(1, 0, 0, 1), CreateColor(0, 1, 0, 1))
+            t:SetGradient('VERTICAL', { r = 1, g = 0, b = 0, a = 1 }, { r = 0, g = 1, b = 0, a = 1 })
             local r, g, b, a = t:GetVertexColor()
             assert(r == 1 and g == 1 and b == 1 and a == 1)
             "#,
@@ -100,7 +100,7 @@ fn texture_vertex_color_leaves_gradient_mode() {
         .exec(
             r#"
             local t = CreateFrame('Frame'):CreateTexture()
-            local a, b = CreateColor(1, 0, 0, 0.2), CreateColor(0, 1, 0, 0.8)
+            local a, b = { r = 1, g = 0, b = 0, a = 0.2 }, { r = 0, g = 1, b = 0, a = 0.8 }
             t:SetGradient('HORIZONTAL', a, b)
             t:SetVertexColor(1, 0, 0, 0.5)
             assert(t:GetAlpha() == 0.501960813999176, 'explicit vertex alpha leaves gradient mode')
@@ -122,8 +122,8 @@ fn texture_gradient_rejects_values_outside_finite_float32() {
         .exec(
             r#"
             local t = CreateFrame('Frame'):CreateTexture()
-            local a = CreateColor(1, 0, 0, 0.2)
-            local b = CreateColor(0, 1, 0, 0.8)
+            local a = { r = 1, g = 0, b = 0, a = 0.2 }
+            local b = { r = 0, g = 1, b = 0, a = 0.8 }
             t:SetAlpha(0.5)
             for _, invalid in ipairs({0/0, math.huge, -math.huge, 1e100, -1e100}) do
                 b.a = invalid

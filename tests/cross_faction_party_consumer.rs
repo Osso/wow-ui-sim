@@ -93,8 +93,7 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
                 r#"
                 A_Admin.SetPlayerLevel(89)
                 PVEFrame_ShowFrame('GroupFinderFrame', 'RaidFinderFrame')
-                RaidFinderFrame_UpdateAvailability()
-                assert(RaidFinderFrame.NoRaidsCover:IsShown())
+                assert(GetBestRFChoice() == nil, 'no wing is open below the level cap')
                 A_Admin.SetPlayerLevel(90)
                 RaidFinderFrame_UpdateAvailability()
                 assert(not RaidFinderFrame.NoRaidsCover:IsShown(),

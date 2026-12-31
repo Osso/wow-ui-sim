@@ -15,7 +15,6 @@ pub(super) fn load_runtime_addon(state: &mut LuaState, addon_name: &str) -> Resu
         state,
     );
     let previous_errors = loader_env.state().borrow().lua_error_records.len();
-    crate::lua_api::workarounds::apply_for_runtime_addon_preload(&loader_env, addon_name);
 
     let result = load_runtime_addon_under_long_limit(state, &loader_env, addon_name);
     let mut sim = loader_env.state().borrow_mut();

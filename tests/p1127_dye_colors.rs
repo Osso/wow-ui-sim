@@ -84,26 +84,20 @@ fn p1127_dye_colors_read_catalog_inventory_and_fresh_color_snapshots() {
         assert(C_DyeColor.IsDyeColorOwned(51) and not C_DyeColor.IsDyeColorOwned(52))
         local category = C_DyeColor.GetDyeColorCategoryInfo(17)
         assert(category.ID == 17 and category.name == 'Warm')
-        local original = CreateColor
-        CreateColor = function(...) collectgarbage('collect'); return original(...) end
         local color = C_DyeColor.GetDyeColorInfo(51)
         assert(color.ID == 51 and color.dyeColorCategoryID == 17 and color.name == 'Dye 51')
         assert(color.sortOrder == 1 and color.itemID == 600001 and color.numOwned == 5)
-        local r, g, b = color.swatchColorStart:GetRGB()
+        local r, g, b = color.swatchColorStart.r, color.swatchColorStart.g, color.swatchColorStart.b
         assert(r == 0.2 and g == 0.4 and b == 0.6)
-        r, g, b = color.swatchColorEnd:GetRGB()
+        r, g, b = color.swatchColorEnd.r, color.swatchColorEnd.g, color.swatchColorEnd.b
         assert(r == 0.8 and g == 0.6 and b == 0.4)
         color.swatchColorStart.r = 0
         category.name = 'Mutation'
         assert(C_DyeColor.GetDyeColorCategoryInfo(17).name == 'Warm')
-        assert(C_DyeColor.GetDyeColorInfo(51).swatchColorStart:GetRGB() == 0.2)
+        assert(C_DyeColor.GetDyeColorInfo(51).swatchColorStart.r == 0.2)
         assert(C_DyeColor.GetDyeColorInfo(56).itemID == nil)
         assert(C_DyeColor.GetDyeColorInfo(56).numOwned == 0)
         assert(not pcall(C_DyeColor.GetAllDyeColors, 1))
-        CreateColor = function() error('color callback failure') end
-        local ok, message = pcall(C_DyeColor.GetDyeColorInfo, 51)
-        assert(not ok and string.find(message, 'color callback failure', 1, true))
-        CreateColor = original
     "#,
     )
     .unwrap();

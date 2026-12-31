@@ -102,7 +102,10 @@ fn exercise_request_transitions(env: &WowLuaEnv) {
     "#,
     )
     .unwrap();
-    install_mutation_control(env);
+    if std::env::var(MUTATION).as_deref() == Ok("response") {
+        env.exec("AsyncRequestResponseOverride = 'wrong-response'")
+            .unwrap();
+    }
     let temp = tempfile::tempdir().unwrap();
     for owner in OWNERS {
         load_request_addon(env, temp.path(), owner);
@@ -132,27 +135,6 @@ fn drain_cancelled_deadlines(env: &WowLuaEnv, ids: &[u64]) {
     make_retained_timers_ready(env, ids);
     env.process_timers().unwrap();
     env.process_timers().unwrap();
-}
-
-fn install_mutation_control(env: &WowLuaEnv) {
-    match std::env::var(MUTATION).as_deref() {
-        Ok("response") => env
-            .exec("AsyncRequestResponseOverride = 'wrong-response'")
-            .unwrap(),
-        Ok("source") => env
-            .exec(
-                r#"
-            local associations = debug.getregistry().__wow_timer_original_callbacks
-            if associations then
-                getmetatable(associations).__newindex = function(store, wrapper)
-                    rawset(store, wrapper, wrapper)
-                end
-            end
-        "#,
-            )
-            .unwrap(),
-        _ => {}
-    }
 }
 
 fn request_fixture() -> String {

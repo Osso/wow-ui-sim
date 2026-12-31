@@ -168,6 +168,11 @@ fn wrath_resid_b_skill_original_detail() {
         &env,
         "SetSelectedSkill(1); SkillDetailFrame_SetStatusBar(GetSelectedSkill(), 100); assert(GetSelectedSkill() == 1); assert(SkillDetailStatusBarSkillRank:GetText() == '45/75'); assert(SkillDetailStatusBar:GetValue() == 42); assert(SkillDetailStatusBar:IsShown())",
     );
+    // SkillFrame.xml:352 and :855: the window drops the ranks that the player did not accept.
+    run(
+        &env,
+        "CancelSkillUps(); SkillDetailFrame_SetStatusBar(GetSelectedSkill(), 100); assert(SkillDetailStatusBarSkillRank:GetText() == '42/75')",
+    );
 }
 
 #[test]

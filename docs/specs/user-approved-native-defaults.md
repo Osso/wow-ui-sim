@@ -7,7 +7,7 @@ These are simulator scenario defaults, approved by the user on 2026-10-28. They 
 | Item | Value | Profiles | Consumer | Missing system |
 |---|---|---|---|---|
 | C_PlayerInfo.GetContentDifficultyQuestForPlayer | WM89 fixed Retail/PTR bands use emulated stored quest and player levels | Retail, PTR | Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua:1751 (Retail), :1835 (PTR) | ContentTuning and effective-level inputs |
-| C_AccountServices.GetPreferredDatacenterLocalities | Two empty tables; user-approved, not native evidence | PTR | Blizzard_Communities/GuildPreferredPlaySettings.lua:154; Blizzard_Settings_PreferredPlaySettings.lua:75 | Account datacenter preferences |
+| C_AccountServices.GetPreferredDatacenterLocalities | Two empty tables without supplied rows. Now modeled host state (`A_Admin`); user-approved, not native evidence | PTR | Blizzard_Communities/GuildPreferredPlaySettings.lua:154; Blizzard_Settings_PreferredPlaySettings.lua:75 | Account datacenter preferences |
 | FORCE_DECLINE_CHARACTER | Register; do not emit | PTR | Blizzard_DeclensionFrame/Mainline/DeclensionFrameGlue.lua:12 | Declension flow |
 | C_Login.GetState | Preserve modeled connection fields; waitingForRealmList, superDistrictChoicePending, keepingCharacterListOnRealmJoin, waitingForRuleSets false; hasSelectedExperiencePreset true | PTR | Blizzard_GlueParent/Mainline/GlueParent.lua:222–254 | Login policy |
 | IsNameReservationOnly | false | PTR | Blizzard_GlueXML/Mainline/CharacterSelect.lua:1019 | Name-reservation realm policy |
@@ -22,9 +22,8 @@ These are simulator scenario defaults, approved by the user on 2026-10-28. They 
 | Item | Default | Profiles | Original consumer | Approved |
 |---|---|---|---|---|
 | `ModelSceneActorBase:SetModelByUnitCreatureDisplayID` | `false`; permanent 3D no-op | PTR | PaperDollFrame.lua:2995 (pet model) | 2026-10-28 |
-| `C_GameRules.IsAccountKeyBindingsEnabled` | `false` | PTR | QuickKeybindFrameMixin.OnLoad | 2026-10-28 |
-| `C_AccountServices.GetPreferredLocales` | Two empty tables | PTR | CommunitiesGuildPreferredPlaySettingsFrameMixin.InitializeLocaleDropdown | 2026-10-28 |
-| `C_VoiceChat.GetActiveVoiceProviderID` | `Enum.VoiceProviderID.Legacy` | PTR | VoiceTranscriptionFrame_UpdateVisibility | 2026-10-28 |
+| `C_AccountServices.GetPreferredLocales` | Two empty tables without supplied rows. Now modeled host state (`A_Admin`) | PTR | CommunitiesGuildPreferredPlaySettingsFrameMixin.InitializeLocaleDropdown | 2026-10-28 |
+| `C_VoiceChat.GetActiveVoiceProviderID` | `Enum.VoiceProviderID.Legacy` until a provider is selected. Now modeled host state | PTR | VoiceTranscriptionFrame_UpdateVisibility | 2026-10-28 |
 | `C_Bank.ShouldUsePlayerBagsInBank` | `false` | PTR | BankPanelMixin.OnEvent and OnLoad | 2026-10-28 |
 | `C_ExternalEventURL` | No supplied promotion: `HasURL`, `IsNew` false; `LaunchURL` records nothing; `CanShow` false (PTR only). Now modeled host state; see [external event URL](external-event-url.md) | Retail, PTR, Mists, Era, Anniversary | GameMenuFrameMixin.ExternalEventClickCallback; PTR minimap | 2026-10-28 |
 | `C_QuestLog.GetZoneStoryInfo` | No values for unknown map | PTR | QuestLogQuests_Update | 2026-10-28 |

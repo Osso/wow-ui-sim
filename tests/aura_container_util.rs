@@ -88,8 +88,8 @@ fn aura_tooltip_options_copy_documented_nested_fields_and_colors() {
         local input = {
             backdropInfo = { bgFile = 134400, edgeFile = 'Interface\\Buttons\\WHITE8X8',
                 edgeSize = 12, tile = false, tileEdge = true, tileSize = 8, insets = { left = 3 } },
-            borderColor = CreateColor(0.1, 0.2, 0.3, 0.4),
-            centerColor = CreateColor(0.5, 0.6, 0.7, 0.8),
+            borderColor = { r = 0.1, g = 0.2, b = 0.3, a = 0.4 },
+            centerColor = { r = 0.5, g = 0.6, b = 0.7, a = 0.8 },
             anchorOffsets = { top = 5 }, ignored = 'not in the structure',
         }
         local output = api.ProcessAuraTooltipBackdropOptions(input)
@@ -101,7 +101,7 @@ fn aura_tooltip_options_copy_documented_nested_fields_and_colors() {
         assert(output.anchorOffsets.top == 5 and output.anchorOffsets.left == 0)
         assert(output.ignored == nil and input.backdropInfo.insets.right == nil)
         assert(output.borderColor ~= input.borderColor)
-        local r,g,b,a = output.borderColor:GetRGBA()
+        local r,g,b,a = output.borderColor.r,output.borderColor.g,output.borderColor.b,output.borderColor.a
         assert(r == 0.1 and g == 0.2 and b == 0.3 and a == 0.4)
         output.backdropInfo.insets.left = 99
         assert(input.backdropInfo.insets.left == 3)

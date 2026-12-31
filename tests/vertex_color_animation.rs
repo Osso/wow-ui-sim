@@ -45,8 +45,8 @@ fn assert_vertex_bytes(env: &WowLuaEnv, object: &str, bytes: [u8; 4]) {
 fn configure(env: &WowLuaEnv) {
     env.exec(
         r#"
-        animation:SetStartColor(CreateColor(1, 0.2, 0, 0.25))
-        animation:SetEndColor(CreateColor(0, 0.6, 1, 0.75))
+        animation:SetStartColor({ r = 1, g = 0.2, b = 0, a = 0.25 })
+        animation:SetEndColor({ r = 0, g = 0.6, b = 1, a = 0.75 })
         animation:SetDuration(2)
         "#,
     )
@@ -59,8 +59,8 @@ const SCOPED_ENDPOINT_LUA: &str = r#"
         assert(type(animation[method]) == 'function', 'VertexColor missing ' .. method)
         assert(rawget(animation, method) == nil, method .. ' is on the object')
     end
-    local start = CreateColor(0.1, 0.2, 0.3, 0.4)
-    local finish = CreateColor(0.9, 0.8, 0.7, 0.6)
+    local start = { r = 0.1, g = 0.2, b = 0.3, a = 0.4 }
+    local finish = { r = 0.9, g = 0.8, b = 0.7, a = 0.6 }
     animation:SetStartColor(start)
     animation:SetEndColor(finish)
     start.r = 1
@@ -103,7 +103,7 @@ fn a_mixin_overrides_an_endpoint_method_of_one_animation() {
                 native(self, color)
             end,
         })
-        local color = CreateColor(1, 0, 0, 1)
+        local color = { r = 1, g = 0, b = 0, a = 1 }
         animation:SetStartColor(color)
         assert(animation.seen == color)
         rgba(animation:GetStartColor(), 1, 0, 0, 1)
@@ -118,8 +118,8 @@ fn vertex_color_animation_endpoints_are_independent_color_objects() {
     let env = setup();
     env.exec(
         r#"
-        local start = CreateColor(1, 0.2, 0, 0.25)
-        local finish = CreateColor(0, 0.6, 1, 0.75)
+        local start = { r = 1, g = 0.2, b = 0, a = 0.25 }
+        local finish = { r = 0, g = 0.6, b = 1, a = 0.75 }
         assert(select('#', animation:SetStartColor(start)) == 0)
         assert(select('#', animation:SetEndColor(finish)) == 0)
         assert(select('#', animation:GetStartColor()) == 1)
@@ -224,8 +224,8 @@ fn vertex_color_animation_does_not_restore_on_stop_or_hide() {
 }
 
 const BOUNCE_SETUP_LUA: &str = r#"
-    animation:SetStartColor(CreateColor(1, 0, 0))
-    animation:SetEndColor(CreateColor(0, 0, 1))
+    animation:SetStartColor({ r = 1, g = 0, b = 0, a = 1 })
+    animation:SetEndColor({ r = 0, g = 0, b = 1, a = 1 })
     animation:SetDuration(2)
     group:SetLooping("BOUNCE")
     group:Play()
@@ -360,8 +360,8 @@ const XML_FIXTURE_XML: &str = r#"<Ui>
     </Ui>"#;
 
 const XML_RUNTIME_LUA: &str = r#"
-    animation:SetStartColor(CreateColor(1, 0, 0))
-    animation:SetEndColor(CreateColor(0, 0, 1))
+    animation:SetStartColor({ r = 1, g = 0, b = 0, a = 1 })
+    animation:SetEndColor({ r = 0, g = 0, b = 1, a = 1 })
     animation:SetDuration(2)
     group:SetLooping('BOUNCE')
     local xml = VertexColorFixture.Icon.Colors.Color
@@ -443,7 +443,7 @@ fn an_xml_mixin_overrides_an_endpoint_method_of_one_animation() {
         local colors = VertexColorMixinFixture.Colors
         local color, plain = colors.Color, colors.Plain
         assert(color.SetStartColor == ColorStartMixin.SetStartColor and color.startCalls == nil)
-        color:SetStartColor(CreateColor(0, 1, 0))
+        color:SetStartColor({ r = 0, g = 1, b = 0, a = 1 })
         assert(color.startCalls == 1, "the override did not run")
         rgba(color:GetStartColor(), 1, 0, 0, 1)
         rgba(color:GetEndColor(), 0, 0, 1, 1)

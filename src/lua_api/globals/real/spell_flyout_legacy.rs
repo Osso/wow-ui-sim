@@ -134,12 +134,7 @@ fn read_call_pet_spell_id(state: &mut LuaState) -> LuaResult<u32> {
 fn get_call_pet_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_call_pet_spell_id(state)?;
     let Some((index, pet_name)) = read_call_pet_observation(state, spell_id)? else {
-        // Outside Retail the arity of a miss is unknown.
-        if cfg!(not(feature = "retail-12-1-5")) {
-            state.push(Val::Nil);
-            state.push(Val::Nil);
-            return Ok(2);
-        }
+        // VERIFIED on Retail and Mists (clean-room answer 642); INFERRED on the other clients.
         return Ok(0);
     };
     state.push(Val::Num(index as f64));

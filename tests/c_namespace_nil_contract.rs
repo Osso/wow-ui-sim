@@ -6,7 +6,7 @@ fn unknown_c_members_remain_nil_without_mutating_namespace() {
     env.exec(
         r#"
         local namespaces = {
-            "C_Container", "C_GameRules", "C_GuildInfo", "C_SecureTransfer",
+            "C_Container", "C_GameRules", "C_GuildInfo",
             "C_CatalogShop", "C_Housing", "C_HousingBasicMode", "C_HousingExpertMode",
             "C_HousingLayout", "C_HousingDecor", "C_HousingCustomizeMode",
             "C_HousingNeighborhood", "C_HouseExterior", "C_HousingCatalog",
@@ -33,18 +33,4 @@ fn unknown_c_members_remain_nil_without_mutating_namespace() {
         "#,
     )
     .expect("unknown C members must remain nil; explicit registrations must survive");
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn secure_transfer_shim_cancel_increments_count() {
-    let env = WowLuaEnv::new().expect("Lua environment");
-    env.exec(
-        r#"
-        local before = C_SecureTransfer._state.cancelCount
-        C_SecureTransfer.Cancel()
-        assert(C_SecureTransfer._state.cancelCount == before + 1)
-        "#,
-    )
-    .expect("the legacy secure transfer shim must record cancellation");
 }

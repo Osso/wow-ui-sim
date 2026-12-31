@@ -26,7 +26,6 @@ All boxes remain unchecked: authoring only, no behavioral runs authorized.
 - `src/c_api/c_housing/exterior/runtime.rs`: original-argument authentication and real callback registration.
 - `src/c_api/c_housing/exterior/core.rs`: validated direct-owner selection/reparent transitions.
 - `src/c_api/c_housing/exterior/mutation.rs`: existing shared eligibility/attachment operations, exposed only within runtime modules.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua`: obsolete SelectCoreFixtureOption no-op removed, never retained as an alternate provider.
 
 ## Tests asserting this spec
 

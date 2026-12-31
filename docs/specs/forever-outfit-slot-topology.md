@@ -15,12 +15,11 @@ Forever's original wardrobe uses the same inventory-slot mapping and linked shou
 ## Implementation inventory
 
 - `src/c_api/c_transmog_outfit_info/slots.rs` — shared projection and linked topology.
-- `src/lua_api/workarounds/temporary/transmog_outfit_slot_defaults.rs` — inverse-profile compatibility only.
 
 ## Tests asserting this spec
 
 - `tests/forever_shipped_scenario.rs::original_custom_set_card_matches_primary_and_secondary_shoulders`
-- `src/lua_api/workarounds/temporary/transmog_outfit_slot_defaults.rs::tests::outfit_slot_from_inventory_slot_preserves_valid_nonnegative_values`
+- `tests/transmog_outfit_info.rs`
 
 ## Known gaps (current cycle)
 

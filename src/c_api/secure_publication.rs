@@ -2,7 +2,7 @@
 
 use super::secure_publication_data::{
     CONTEXT_BOTH, CONTEXT_GAME, CONTEXT_GLUE, INFERRED_ROW_COUNT, SOURCE_ROW_COUNT, SOURCE_SHA256,
-    VERIFIED_MEMBERS, VERIFIED_STRING_LIBRARY_COPY_ALIASES,
+    VERIFIED_MEMBERS,
 };
 use super::{
     global_val, register_namespace_function_with_flags, register_namespace_value_with_flags,
@@ -13,40 +13,10 @@ use crate::lua_api::globals::security::{
     set_secure_env_key_state,
 };
 use crate::lua_api::methods::{create_table, registry_get, registry_set, table_get, table_set};
-use crate::lua_bridge::table_set_rust_fn;
 use crate::screen::ScreenKind;
 use rilua::vm::closure::{Closure, LuaClosure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-
-pub(crate) fn prepare_verified_string_library_copy(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
-        return Ok(());
-    }
-
-    let string = global_val(state, "string");
-    let Val::Table(string_table) = string else {
-        return Ok(());
-    };
-    for &(member, global_name) in VERIFIED_STRING_LIBRARY_COPY_ALIASES {
-        let function = global_val(state, global_name);
-        if !matches!(function, Val::Function(_)) {
-            continue;
-        }
-        let handler: rilua::vm::closure::RustFn = match member {
-            "concat" => crate::lua_api::globals::missing_surface::strconcat,
-            "split" => crate::lua_api::globals::utility_system_spell::strsplit,
-            "join" => crate::lua_api::globals::utility_system_spell::strjoin,
-            _ => {
-                return Err(runtime_error(format!(
-                    "unsupported R88y string library alias member: {member}"
-                )));
-            }
-        };
-        table_set_rust_fn(state, string_table, member, handler)?;
-    }
-    Ok(())
-}
 
 // The R88y flags are Retail measurements. PTR publishes ordinary functions only.
 const PTR_FLAG: u8 = 1;
@@ -142,13 +112,10 @@ pub(crate) fn publish_verified_secure_namespace_members(
     Ok(unmodeled)
 }
 
-/// Each member of this namespace has flag 2 (VERIFIED), so ordinary code gets no table. The secure
-/// table takes the state of the simulator.
+/// Each member of this namespace has flag 2 (VERIFIED), so ordinary code gets no table.
 fn remove_public_private_auras(state: &mut LuaState) -> LuaResult<()> {
-    let (ordinary, secure) = namespace_tables(state, "C_UnitAurasPrivate")?;
+    let (ordinary, _) = namespace_tables(state, "C_UnitAurasPrivate")?;
     if matches!(ordinary, Val::Table(_)) {
-        let simulator_state = table_get(state, ordinary, "_state");
-        table_set(state, secure, "_state", simulator_state);
         set_global_val(state, "C_UnitAurasPrivate", Val::Nil);
     }
     Ok(())
@@ -807,9 +774,9 @@ mod tests {
                 local secureColor = rawget(__secureenv, "C_UIColor")
                 local store = rawget(_G, "C_StoreSecure")
                 local secureStore = rawget(__secureenv, "C_StoreSecure")
-                -- These Lua fallback producers do not receive native C-closure identity checks.
-                -- Apply those checks when ping_defaults.rs and character_services_defaults.rs
-                -- are replaced by native C producers.
+                -- This Lua fallback producer does not receive native C-closure identity checks.
+                -- Apply those checks when a native C producer replaces
+                -- character_services_defaults.rs.
                 local function hasPublishedFunction(ordinary, secure, member)
                     if type(ordinary) ~= "table" or type(secure) ~= "table" then
                         return false
@@ -841,8 +808,7 @@ mod tests {
                         and type(rawget(securePrivateAuras, "GetPrivateAuraAnchors")) == "function",
                     privateAuras == nil,
                     type(securePrivateAuras) == "table"
-                        and type(rawget(securePrivateAuras, "AnchorPrivateAura")) == "function"
-                        and type(rawget(securePrivateAuras, "_state")) == "table",
+                        and type(rawget(securePrivateAuras, "AnchorPrivateAura")) == "function",
                     (type(catalog) ~= "table"
                         or rawget(catalog, "GetAvailableTransmogRaceInfos") == nil)
                         and (type(secureCatalog) ~= "table"

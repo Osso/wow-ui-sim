@@ -53,8 +53,33 @@ fn wrath_unmasked_original_empty_refilter_clears_and_completes() {
         "#,
     )
     .expect("empty original refilter never formats a cursor as an event");
-    env.exec(SUPPLIED_HISTORY_LUA)
-        .expect("original filter buttons replay the supplied history");
+    env.exec(SUPPLIED_HISTORY_LUA).expect("supply the history");
+    for (button, name, hits) in [
+        (2, "QUICKBUTTON_NAME_EVERYTHING", "41,52,63"),
+        (1, "QUICKBUTTON_NAME_SELF", "41,52"),
+        (3, "QUICKBUTTON_NAME_ME", "52"),
+    ] {
+        assert_eq!(hits_after_click(&env, button, name), hits, "{name}");
+    }
+    env.exec(HISTORY_CURSOR_LUA)
+        .expect("the cursor walks from the newest record to the oldest");
+}
+
+/// The refilter shows one record per frame (`COMBATLOG_LIMIT_PER_FRAME`, `Blizzard_CombatLog.lua:29`).
+fn hits_after_click(env: &wow_ui_sim::lua_api::WowLuaEnv, button: u32, name: &str) -> String {
+    env.exec(&format!(
+        "local button = CombatLogQuickButtonFrameButton{button}
+        assert(button:GetText() == {name}, button:GetText())
+        button:Click()"
+    ))
+    .expect("click the filter button");
+    for _ in 0..3 {
+        env.fire_on_update(0.016).expect("one frame");
+    }
+    env.eval(
+        "assert(not CombatLogUpdateFrame.refiltering, 'refilter is complete'); return ShownHits()",
+    )
+    .expect("read the shown hits")
 }
 
 /// Records in the 3.3.5 layout of `CombatLog_OnEvent`: my hit, a hit on me, a hit between others.
@@ -70,27 +95,19 @@ const SUPPLIED_HISTORY_LUA: &str = r#"
     A_Admin.SetCombatLogEntries({
         swing(1, true, false, 41), swing(2, false, true, 52), swing(3, false, false, 63),
     })
-    local function shown()
+    function ShownHits()
         local hits = {}
         for index = 1, ChatFrame2:GetNumMessages() do
             local text = ChatFrame2:GetMessageInfo(index)
+            text = text:gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '')
             hits[index] = text:match('for %D*(%d+)') or text
         end
         table.sort(hits)
         return table.concat(hits, ',')
     end
-    local function click(index, name)
-        local button = _G['CombatLogQuickButtonFrameButton' .. index]
-        assert(button:GetText() == name, button:GetText())
-        button:Click()
-    end
-    click(2, QUICKBUTTON_NAME_EVERYTHING)
-    assert(shown() == '41,52,63', shown())
-    click(1, QUICKBUTTON_NAME_SELF)
-    assert(shown() == '41,52', shown())
-    assert(CombatLogGetNumEntries() == 2, 'count of my records')
-    click(3, QUICKBUTTON_NAME_ME)
-    assert(shown() == '52', shown())
+"#;
+
+const HISTORY_CURSOR_LUA: &str = r#"
     CombatLogResetFilter()
     CombatLogSetCurrentEntry(0)
     assert(CombatLogGetCurrentEntry() == 3, 'newest first')

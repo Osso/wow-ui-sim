@@ -14,6 +14,7 @@ fn prepare_tooltip_layout(env: &WowLuaEnv) {
 /// A tooltip without an owner does not show, and its content goes.
 fn env_with_owned_tooltip() -> WowLuaEnv {
     let env = crate::common::env_with_tooltip_data();
+    env.publish_tooltip_getters_for_tests();
     env.exec("GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')")
         .unwrap();
     env
@@ -78,9 +79,25 @@ fn the_slot_row_shows_the_armor_or_weapon_type_on_the_right() {
             "#,
         )
         .unwrap();
-    assert_eq!(rows, "Two-Hand|Mace;Legs|Mail;none;Finger|nil");
+    // Retail and PTR made plate of the old mail for warriors (`Item.SubclassID` 4 of item 2852).
+    let armor = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        "Plate"
+    } else {
+        "Mail"
+    };
+    assert_eq!(rows, format!("Two-Hand|Mace;Legs|{armor};none;Finger|nil"));
     env.exec("GameTooltip:SetItemByID(17193)").unwrap();
-    let right: Option<String> = env.eval("return GameTooltipTextRight3:GetText()").unwrap();
+    let right: Option<String> = env
+        .eval(
+            r#"
+            for row = 1, GameTooltip:NumLines() do
+                if _G["GameTooltipTextLeft" .. row]:GetText() == "Two-Hand" then
+                    return _G["GameTooltipTextRight" .. row]:GetText()
+                end
+            end
+            "#,
+        )
+        .unwrap();
     assert_eq!(right.as_deref(), Some("Mace"));
 }
 
@@ -129,7 +146,7 @@ fn the_slot_row_of_a_cloak_a_mount_and_an_off_hand_weapon() {
             end
             local blade = slot_row(first_item(function(_, _, _, slot) return slot == "INVTYPE_WEAPONOFFHAND" end))
             assert(blade.leftText == INVTYPE_WEAPONOFFHAND and blade.rightText, "off hand")
-            local is_red = blade.leftColor.g < 0.5
+            local is_red = (blade.leftColor or NORMAL_FONT_COLOR).g < 0.5
             assert(is_red == HAS_DUAL_WIELD_ANSWER, "off hand color")
             "#,
         )

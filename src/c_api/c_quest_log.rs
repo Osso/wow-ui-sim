@@ -21,13 +21,13 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub mod actions;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod callings;
 pub(crate) mod campaign_headers;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
 pub mod portrait;
-#[cfg(any(ptr_forever_api, feature = "client-wrath", classic_client_api))]
+#[cfg(not(feature = "client-retail"))]
 pub(crate) mod quest_timer;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod share;
@@ -174,7 +174,6 @@ fn is_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_calling_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "retail-12-1-5")]
     let builder = callings::register_admin(builder)?;
     offer_classification::register_admin(builder)?
         .set_function("SetQuestCalling", set_quest_calling)?
@@ -185,7 +184,6 @@ pub(crate) fn register_calling_admin(builder: TableBuilder) -> LuaResult<TableBu
 fn register_calling_availability(state: &mut LuaState) -> LuaResult<()> {
     // Retail and Forever CovenantCallingsDocumentation.lua:11; R88h116.
     let namespace = ensure_namespace(state, "C_CovenantCallings")?;
-    #[cfg(feature = "retail-12-1-5")]
     callings::register(state, namespace)?;
     table_set_rust_fn_static(
         state,

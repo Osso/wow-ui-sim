@@ -39,20 +39,6 @@ fn trace_event_phase(event: &str, phase: &str, started: Instant) {
     );
 }
 
-fn should_skip_startup_actionbar_dispatch(state: &SimState, widget_id: u64, event: &str) -> bool {
-    if event != "PLAYER_ENTERING_WORLD" {
-        return false;
-    }
-
-    matches!(
-        state
-            .widgets
-            .get(widget_id)
-            .and_then(|frame| frame.name.as_deref()),
-        Some("ActionBarButtonEventsFrame" | "ActionBarController")
-    )
-}
-
 fn should_skip_mists_addon_player_login(
     state: &SimState,
     addon_idx: Option<u16>,
@@ -594,9 +580,6 @@ impl WowLuaEnv {
 
     fn admit_frame_event(&self, widget_id: u64, event: &str) -> Option<Option<u16>> {
         let state = self.state.borrow();
-        if should_skip_startup_actionbar_dispatch(&state, widget_id, event) {
-            return None;
-        }
         let addon_idx = self.handler_owner_addon(widget_id);
         (!should_skip_mists_addon_player_login(&state, addon_idx, event)).then_some(addon_idx)
     }

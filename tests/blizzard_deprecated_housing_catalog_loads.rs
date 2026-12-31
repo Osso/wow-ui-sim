@@ -216,6 +216,7 @@ fn blizzard_deprecated_housing_catalog_wraps_category_info_with_legacy_field(env
 
 prefork_full_ui_case! {
 fn blizzard_deprecated_housing_catalog_publishes_get_featured_decor_alias(env: &WowLuaEnv) {
+    crate::common::housing_market::supply_chair_and_lamp(env);
 
     let installed: bool = env
         .eval("return type(C_HousingCatalog.GetFeaturedDecor) == 'function'")

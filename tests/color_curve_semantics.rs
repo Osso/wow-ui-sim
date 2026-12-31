@@ -16,8 +16,8 @@ fn color_curve_output_is_byte_normalized_and_linear_clamps() {
         assert(r == 0 and g == 0 and b == 0 and a == 0)
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Linear)
-        curve:AddPoint(0, CreateColor(0, 0, 0, 0))
-        curve:AddPoint(3, CreateColor(1, 1, 1, 1))
+        curve:AddPoint(0, {{ r = 0, g = 0, b = 0, a = 0 }})
+        curve:AddPoint(3, {{ r = 1, g = 1, b = 1, a = 1 }})
         r, g, b, a = curve:EvaluateUnpacked(1)
         assert(near(r, 85 / 255) and near(g, 85 / 255) and near(b, 85 / 255)
             and near(a, 85 / 255))
@@ -34,8 +34,8 @@ fn color_curve_output_is_byte_normalized_and_linear_clamps() {
 const STEP_COSINE_CUBIC: &str = r#"
         local step = C_CurveUtil.CreateColorCurve()
         step:SetType(Enum.LuaCurveType.Step)
-        step:AddPoint(0, CreateColor(0, 0, 0, 0))
-        step:AddPoint(10, CreateColor(1, 0, 0, 1))
+        step:AddPoint(0, { r = 0, g = 0, b = 0, a = 0 })
+        step:AddPoint(10, { r = 1, g = 0, b = 0, a = 1 })
         local r = step:EvaluateUnpacked(-1)
         assert(r == 0)
         r = step:EvaluateUnpacked(5)
@@ -45,9 +45,9 @@ const STEP_COSINE_CUBIC: &str = r#"
         r = step:EvaluateUnpacked(20)
         assert(r == 1)
         local function add_three(curve)
-            curve:AddPoint(0, CreateColor(0, 0, 0, 0))
-            curve:AddPoint(1, CreateColor(0.2, 0.4, 0.6, 0.8))
-            curve:AddPoint(2, CreateColor(1, 1, 1, 1))
+            curve:AddPoint(0, { r = 0, g = 0, b = 0, a = 0 })
+            curve:AddPoint(1, { r = 0.2, g = 0.4, b = 0.6, a = 0.8 })
+            curve:AddPoint(2, { r = 1, g = 1, b = 1, a = 1 })
         end
         local cosine = C_CurveUtil.CreateColorCurve()
         cosine:SetType(Enum.LuaCurveType.Cosine)
@@ -62,12 +62,12 @@ const STEP_COSINE_CUBIC: &str = r#"
         end
         local cosine2 = C_CurveUtil.CreateColorCurve()
         cosine2:SetType(Enum.LuaCurveType.Cosine)
-        cosine2:AddPoint(0, CreateColor(0, 0, 0, 0))
-        cosine2:AddPoint(2, CreateColor(1, 1, 1, 1))
+        cosine2:AddPoint(0, { r = 0, g = 0, b = 0, a = 0 })
+        cosine2:AddPoint(2, { r = 1, g = 1, b = 1, a = 1 })
         local cubic2 = C_CurveUtil.CreateColorCurve()
         cubic2:SetType(Enum.LuaCurveType.Cubic)
-        cubic2:AddPoint(0, CreateColor(0, 0, 0, 0))
-        cubic2:AddPoint(2, CreateColor(1, 1, 1, 1))
+        cubic2:AddPoint(0, { r = 0, g = 0, b = 0, a = 0 })
+        cubic2:AddPoint(2, { r = 1, g = 1, b = 1, a = 1 })
         assert(cosine2:EvaluateUnpacked(0.75) == cubic2:EvaluateUnpacked(0.75))
         "#;
 
@@ -84,10 +84,10 @@ fn color_curve_catmull_rom_clamps_inner_interval_and_wraps_byte_overflow() {
         r#"
         local cubic = C_CurveUtil.CreateColorCurve()
         cubic:SetType(Enum.LuaCurveType.Cubic)
-        cubic:AddPoint(0, CreateColor(0, 0, 0, 0))
-        cubic:AddPoint(1, CreateColor(1, 1, 1, 1))
-        cubic:AddPoint(2, CreateColor(1, 1, 1, 1))
-        cubic:AddPoint(3, CreateColor(0, 0, 0, 0))
+        cubic:AddPoint(0, { r = 0, g = 0, b = 0, a = 0 })
+        cubic:AddPoint(1, { r = 1, g = 1, b = 1, a = 1 })
+        cubic:AddPoint(2, { r = 1, g = 1, b = 1, a = 1 })
+        cubic:AddPoint(3, { r = 0, g = 0, b = 0, a = 0 })
         local r = cubic:EvaluateUnpacked(0)
         assert(r == 1, "below inner interval must clamp to second point")
         r = cubic:EvaluateUnpacked(-5)
@@ -109,8 +109,8 @@ const COLOR_COSINE_ASYMMETRIC: &str = r#"
         end
         local cosine = C_CurveUtil.CreateColorCurve()
         cosine:SetType(Enum.LuaCurveType.Cosine)
-        cosine:AddPoint(0, CreateColor(0.1, 0.2, 0.3, 0.4))
-        cosine:AddPoint(2, CreateColor(0.9, 0.6, 0.7, 0.8))
+        cosine:AddPoint(0, { r = 0.1, g = 0.2, b = 0.3, a = 0.4 })
+        cosine:AddPoint(2, { r = 0.9, g = 0.6, b = 0.7, a = 0.8 })
         local start = cosine:Evaluate(0)
         assert(near(start.r, 0.1) and near(start.g, 0.2) and near(start.b, 0.3)
             and near(start.a, 0.4))
@@ -134,8 +134,8 @@ fn color_curve_cosine_has_independent_asymmetric_endpoints_and_interior() {
 const COLOR_POINT_RECORDS: &str = r#"
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetPoints({
-            {x=0.25, y=CreateColor(1, 0, 0, 1)},
-            {x=0.75, y=CreateColor(0, 1, 0, 1)},
+            {x=0.25, y={ r = 1, g = 0, b = 0, a = 1 }},
+            {x=0.75, y={ r = 0, g = 1, b = 0, a = 1 }},
         })
         local point = curve:GetPoint(1)
         assert(point.x == 0.25 and point.y.r == 1 and point.y.g == 0)
@@ -147,7 +147,7 @@ const COLOR_POINT_RECORDS: &str = r#"
         assert(copy:GetPoint(2).GetXY == nil)
         local many = {}
         for index = 1, 257 do
-            many[index] = {x=index, y=CreateColor(index / 257, 0, 0, 1)}
+            many[index] = {x=index, y={ r = index / 257, g = 0, b = 0, a = 1 }}
         end
         curve:SetPoints(many)
         assert(curve:GetPointCount() == 257)

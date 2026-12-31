@@ -9,7 +9,6 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref,
     get_or_create_frame_fields, table_set,
 };
-use crate::lua_api::script_helpers::collect_lua_error;
 use crate::lua_api::tooltip::{TooltipLine, build_cursor_anchor, inferred};
 use crate::lua_bridge::stack_val;
 use crate::widget::clamp_geometry::uses_retail_clamp_producers;
@@ -133,38 +132,17 @@ struct TooltipOwnerArgs {
 fn tooltip_owner_args(state: &mut LuaState) -> TooltipOwnerArgs {
     TooltipOwnerArgs {
         owner_id: frame_id_from_stack(state, 2).ok(),
-        anchor_kind: tooltip_anchor_kind_arg(state),
+        anchor_kind: tooltip_anchor_kind_arg(state, 3),
         x_offset: opt_f32(state, 4).unwrap_or(0.0),
         y_offset: opt_f32(state, 5).unwrap_or(0.0),
     }
 }
 
-fn tooltip_anchor_kind_arg(state: &mut LuaState) -> String {
-    normalized_tooltip_anchor_kind(state, 3, uses_native_owner_arguments())
-}
-
-fn normalized_tooltip_anchor_kind(
-    state: &mut LuaState,
-    stack_index: i32,
-    defaults_to_left: bool,
-) -> String {
-    let default = if defaults_to_left {
-        "ANCHOR_LEFT"
-    } else {
-        "ANCHOR_NONE"
-    };
-    let anchor_kind = opt_string(state, stack_index).unwrap_or_else(|| default.to_string());
-    if is_valid_tooltip_anchor(&anchor_kind) {
-        return anchor_kind;
-    }
-
-    if !defaults_to_left {
-        let _ = collect_lua_error(
-            state,
-            &format!("invalid anchor type: {anchor_kind}; defaulting to ANCHOR_LEFT"),
-        );
-    }
-    "ANCHOR_LEFT".to_string()
+/// An omitted or unknown name selects `ANCHOR_LEFT` without an error.
+fn tooltip_anchor_kind_arg(state: &mut LuaState, stack_index: i32) -> String {
+    opt_string(state, stack_index)
+        .filter(|name| is_valid_tooltip_anchor(name))
+        .unwrap_or_else(|| "ANCHOR_LEFT".to_string())
 }
 
 fn apply_tooltip_owner(
@@ -349,28 +327,18 @@ fn push_owner_tooltip_anchor(
 fn owner_tooltip_anchor_points(
     anchor_kind: &str,
 ) -> Option<(crate::widget::AnchorPoint, crate::widget::AnchorPoint)> {
-    use crate::widget::AnchorPoint::{
-        Bottom, BottomLeft, BottomRight, Left, Right, Top, TopLeft, TopRight,
-    };
+    use crate::widget::AnchorPoint::{Bottom, BottomLeft, BottomRight, Top, TopLeft, TopRight};
 
-    if native_owner_behavior() {
-        match anchor_kind {
-            "ANCHOR_RIGHT" => return Some((BottomLeft, TopRight)),
-            "ANCHOR_LEFT" => return Some((BottomRight, TopLeft)),
-            "ANCHOR_BOTTOMRIGHT" => return Some((TopLeft, BottomRight)),
-            "ANCHOR_BOTTOMLEFT" => return Some((TopRight, BottomLeft)),
-            _ => {}
-        }
-    }
+    // VERIFIED on Retail, Forever and Mists (clean room answer 652), INFERRED on the others.
     match anchor_kind {
-        "ANCHOR_RIGHT" => Some((Left, Right)),
-        "ANCHOR_LEFT" => Some((Right, Left)),
+        "ANCHOR_RIGHT" => Some((BottomLeft, TopRight)),
+        "ANCHOR_LEFT" => Some((BottomRight, TopLeft)),
         "ANCHOR_TOP" => Some((Bottom, Top)),
         "ANCHOR_BOTTOM" => Some((Top, Bottom)),
         "ANCHOR_TOPRIGHT" => Some((BottomRight, TopRight)),
         "ANCHOR_TOPLEFT" => Some((BottomLeft, TopLeft)),
-        "ANCHOR_BOTTOMRIGHT" => Some((TopRight, BottomRight)),
-        "ANCHOR_BOTTOMLEFT" => Some((TopLeft, BottomLeft)),
+        "ANCHOR_BOTTOMRIGHT" => Some((TopLeft, BottomRight)),
+        "ANCHOR_BOTTOMLEFT" => Some((TopRight, BottomLeft)),
         _ => None,
     }
 }
@@ -424,7 +392,7 @@ pub(super) fn get_anchor_type(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn set_anchor_type(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
-    let anchor_kind = tooltip_anchor_kind_from_stack(state);
+    let anchor_kind = tooltip_anchor_kind_arg(state, 2);
     let x_offset = opt_f32(state, 3).unwrap_or(0.0);
     let y_offset = opt_f32(state, 4).unwrap_or(0.0);
     let owner_id = current_tooltip_owner_id(state, tooltip_id)?;
@@ -438,10 +406,6 @@ pub(super) fn set_anchor_type(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     record_tooltip_anchor_field(state, tooltip_id, &anchor_kind);
     Ok(0)
-}
-
-fn tooltip_anchor_kind_from_stack(state: &mut LuaState) -> String {
-    normalized_tooltip_anchor_kind(state, 2, native_owner_behavior())
 }
 
 fn current_tooltip_owner_id(state: &mut LuaState, tooltip_id: u64) -> LuaResult<Option<u64>> {

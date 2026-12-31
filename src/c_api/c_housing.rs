@@ -83,6 +83,8 @@ pub mod placed_decor;
 mod preview;
 #[cfg(modern_retail_api)]
 pub(crate) mod room_customization;
+#[cfg(classic_client_api)]
+mod without_houses;
 
 use crate::c_api::helpers::ensure_namespace;
 #[cfg(feature = "housing-blueprints")]
@@ -200,6 +202,8 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
         level_rewards::register(state)?;
         dye_preview::register(state)?;
     }
+    #[cfg(classic_client_api)]
+    without_houses::register(state)?;
     #[cfg(not(feature = "client-wrath"))]
     {
         current_house::register(state)?;

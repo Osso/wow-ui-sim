@@ -10,23 +10,6 @@ const SECOND_LINK: &str = "|Hmawpower:202|h[Second Fixture]|h";
 
 fn fixture_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Maw power environment");
-    #[cfg(not(feature = "retail-12-0-7"))]
-    env.exec(
-        r#"
-        function CheckMawAtlas(identifier, atlas)
-            local function checkAtlas(...)
-                assert(select('#', ...) == 1, 'INFERRED one nullable atlas')
-                local value = ...
-                assert(value == atlas and not issecretvalue(value), 'exact public atlas')
-                if atlas ~= nil then assert(type(value) == 'string') end
-            end
-            checkAtlas(C_Spell.GetMawPowerBorderAtlasBySpellID(identifier))
-        end
-        MawQueryNames = {'GetMawPowerBorderAtlasBySpellID', 'GetMawPowerLinkBySpellID'}
-        "#,
-    )
-    .expect("preserve older native atlas behavior");
-    #[cfg(feature = "retail-12-0-7")]
     env.exec(
         r#"
         function CheckMawAtlas()

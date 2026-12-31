@@ -49,6 +49,8 @@ fn the_mists_stagger_bar_shows_the_supplied_damage() {
             env.exec(
                 r#"
         local maximum = UnitHealthMax('player')
+        -- The stock bar takes its range at PLAYER_ENTERING_WORLD of a Brewmaster only.
+        MonkStaggerBar:UpdateMaxValues()
         for percent, color in pairs({ [10] = 1, [45] = 2, [80] = 3 }) do
             A_Admin.SetPlayerStagger(maximum * percent / 100)
             MonkStaggerBar:UpdateValue()

@@ -22,9 +22,9 @@ struct Changes {
     stats: [f64; 3],
 }
 
-/// INFERRED: the third value is nil for a spell without a stat, crit or hit aura.
+/// VERIFIED (answer 647, K): PTR has a third value, nil without a stat, crit or hit change.
 pub(super) fn aura_stat_changes(state: &mut LuaState) -> LuaResult<u32> {
-    let spell = f64::from_stack(state, 1)? as u32;
+    let spell = i32::from_stack(state, 1)? as u32;
     let none = Changes::default();
     let changes = CHANGES.get(&spell).unwrap_or(&none);
     let powers = create_table(state);
@@ -34,9 +34,12 @@ pub(super) fn aura_stat_changes(state: &mut LuaState) -> LuaResult<u32> {
         table_set(state, entry, "amount", Val::Num(amount));
         set_table_array(state, powers, index, entry);
     }
-    let stats = stat_changes(state, changes.stats);
     state.push(Val::Num(changes.health));
     state.push(powers);
+    if !cfg!(feature = "client-ptr") {
+        return Ok(2);
+    }
+    let stats = stat_changes(state, changes.stats);
     state.push(stats);
     Ok(3)
 }

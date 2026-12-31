@@ -1,9 +1,8 @@
 //! Color and sound overrides of supplied encounter records, stored per trigger.
 use super::ensure_namespace;
-use crate::c_api::{c_encounter_events, helpers::global_val};
+use crate::c_api::c_encounter_events;
 use crate::lua_api::methods::{
-    call_function_state, create_table, registry_table_or_create, table_get, table_set,
-    val_to_string,
+    create_table, registry_table_or_create, table_get, table_set, val_to_string,
 };
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -56,7 +55,7 @@ fn get_event_color(state: &mut LuaState) -> LuaResult<u32> {
     };
     let color = match color {
         Val::Nil => Val::Nil,
-        color => create_color_mixin(state, color)?,
+        color => create_color_mixin(state, color),
     };
     state.push(color);
     Ok(1)
@@ -79,10 +78,9 @@ fn set_event_color(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The documented `colorRGBA` return with `ColorMixin`: a new object for each read.
-fn create_color_mixin(state: &mut LuaState, color: Val) -> LuaResult<Val> {
+fn create_color_mixin(state: &mut LuaState, color: Val) -> Val {
     let components = ["r", "g", "b", "a"].map(|key| table_get(state, color, key));
-    let factory = global_val(state, "CreateColor");
-    call_function_state(state, factory, &components)
+    crate::c_api::c_ui_color::new_color_from_values(state, components)
 }
 
 fn get_event_sound(state: &mut LuaState) -> LuaResult<u32> {

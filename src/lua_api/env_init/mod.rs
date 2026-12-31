@@ -63,8 +63,6 @@ pub(super) fn init_lua_state(
     remove_non_native_base_names(lua)?;
     initialize_bootstrap_registry_and_secure_base(lua, &state)?;
     initialize_secure_environment_core(lua)?;
-    let skip_chat_frame_placeholder =
-        crate::client_profile::ACTIVE.has_classic_glue() && bootstrap_screen.is_glue();
     // register_globals calls gc_stop at its entry; finalize_bootstrap_gc
     // below restores the collector once bootstrap is complete. Between
     // those two points the mark phase is paused.
@@ -73,7 +71,7 @@ pub(super) fn init_lua_state(
     trace_debug_getter_values(lua, "after_globals_register");
     register_runtime_surface_bootstrap(lua)?;
     register_permanent_bootstrap(lua)?;
-    register_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
+    register_temporary_bootstrap(lua)?;
     register_runtime_api_functions(lua)?;
     register_profile_bootstrap_with_progress_globals(lua)?;
     // All before the secureenv snapshot, which copies `Enum`.
@@ -114,8 +112,8 @@ fn initialize_bootstrap_registry_and_secure_base(
         super::globals::utility_system_spell::register_secure_environment_base_globals(lua)?;
         // The secure environment snapshots `_G`, so install the native table first.
         super::globals::real::bit_library::register_all(lua)?;
-        crate::c_api::prepare_verified_string_library_copy(lua.state_mut())?;
     }
+    super::globals::utility_system_spell::register_string_aliases(lua.state_mut())?;
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         super::globals::real::math_extensions::register_fast_random_alias(lua)?;
     }
@@ -157,16 +155,12 @@ fn register_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn register_temporary_bootstrap(
-    lua: &mut rilua::Lua,
-    skip_chat_frame_placeholder: bool,
-) -> crate::Result<()> {
+fn register_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     trace_debug_getter_values(lua, "before_temporary_bootstrap");
     crate::c_api::luaobject::register_runtime(lua)?;
     crate::c_api::c_combat_log::filter_records::register_filters(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_function_containers::register(lua.state_mut())?;
-    crate::lua_api::workarounds::apply_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
+    crate::lua_api::workarounds::apply_temporary_bootstrap(lua)?;
     trace_debug_getter_values(lua, "after_temporary_bootstrap");
     Ok(())
 }
@@ -189,7 +183,7 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::battle_net_account::register(lua)?;
     crate::c_api::c_tts_settings::register(lua)?;
     crate::c_api::c_click_bindings::register(lua)?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(modern_retail_api)]
     crate::c_api::c_click_bindings_spell::register(lua.state_mut())?;
     crate::c_api::c_curve_util::register(lua)?;
     crate::c_api::seconds_formatter::register(lua)?;
@@ -198,7 +192,6 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_frame_manager::register(lua.state_mut())?;
     #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_sound::vocal_errors::register(lua.state_mut())?;
@@ -216,11 +209,6 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::sound_drivers::register_all(lua)?;
     super::globals::real::console_presentation::register(lua)?;
     super::globals::real::heal_prediction::register(lua)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wrath",
-        feature = "client-wowforever"
-    ))]
     super::globals::real::taxi_map::register(lua)?;
     super::globals::real::tabard_vendor::register(lua)?;
     super::globals::real::region::register(lua)?;

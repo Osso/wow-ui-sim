@@ -9,6 +9,8 @@ const THUNDERFURY: u32 = 19019;
 )))]
 const ALCHEMIST_STONE: u32 = 13503;
 const HEALTHSTONE: u32 = 5509;
+/// An item with an effect and a level on all clients.
+const MANNA_BISCUIT: u32 = 13724;
 const LIONHEART_HELM: u32 = 12640;
 /// Blue Murloc Egg; on Forever it has no account flag, but Zergling Leash has.
 #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
@@ -44,8 +46,9 @@ pub(super) fn rows_of(env: &WowLuaEnv, tooltip: &str) -> Vec<String> {
             r#"
             local rows = {{}}
             for _, line in ipairs({tooltip}.lines) do
-                local red, green = line.leftColor.r, line.leftColor.g
-                local is_red = red > 0.9 and green < 0.2
+                -- A line of the older clients without a color has the normal color.
+                local color = line.leftColor
+                local is_red = color and color.r > 0.9 and color.g < 0.2
                 rows[#rows + 1] = (is_red and "!" or "") .. line.leftText
             end
             return table.concat(rows, "\n")
@@ -254,7 +257,7 @@ fn the_description_is_quoted_behind_the_unique_row() {
 
 #[test]
 fn the_effects_stand_before_the_requirements_only_on_the_modern_clients() {
-    let rows = item_rows(&tooltip_env(1, 90), HEALTHSTONE);
+    let rows = item_rows(&tooltip_env(1, 90), MANNA_BISCUIT);
     let place = |start: &str| rows.iter().position(|row| row.starts_with(start));
     let (effect, level) = (place("Use: ").unwrap(), place("Requires Level").unwrap());
     let effects_first = cfg!(any(

@@ -58,26 +58,27 @@ Functions without a stock caller (clean-room answer 512; what it does not say is
 
 ### Functions that no stock file calls
 
-Of Retail, PTR and Forever. The signatures are VERIFIED (API documentation); each behavior here is INFERRED.
+Of Retail, PTR and Forever. The signatures are VERIFIED (API documentation). The behavior is VERIFIED (clean-room answer 647) unless a row says INFERRED.
 
-- [ ] `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend` take the nearest unit in the cone (60 degrees without an angle) and change nothing without one; `TargetDirectionFinished()` does nothing. Retail and PTR only: Forever has no unit positions here.
-- [ ] `TargetToggle()` goes from a friend to the last enemy, else to the last friend. `TargetTotem(slot)` targets the live totem of the slot.
+- [ ] `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend`: `facing` is a clockwise world direction, the full cone is at least and by default 22.5 degrees, the range 51 yards. A unit in the cone comes before one outside; outside, the least `distance * (1 - cos)^2` wins. The first choice stays until `TargetDirectionFinished()`. INFERRED: the least world distance wins in the cone, and only units before the player count. Retail and PTR only: Forever has no unit positions here.
+- [ ] `TargetToggle()` clears the target, then the soft interaction unit becomes the target. `TargetTotem(slot)` targets the live totem of the slot; another slot does nothing. Calls of add-ons are blocked, also of `TargetDirection*`, `OutageDetected` and `C_GamePad.AddSDLMapping`.
 - [ ] `C_AuctionHouse.SearchForItemKeys(itemKeys, sorts)` is a browse search that shows only these items at these item levels.
-- [ ] `C_AddOns.ResetDisabledAddOns()` gives the disabled add-ons their saved state again.
+- [ ] `C_AddOns.ResetDisabledAddOns()` gives every add-on its saved state again, also an enabled one.
 - [ ] `C_ArtifactUI.GetRespecArtifactInfo()` and `GetRespecArtifactArtInfo()` give the viewed artifact while the respec window is open, else nothing. The forge camera calls do nothing (no 3D scene).
 - [ ] `C_ConsoleScriptCollection.GetScriptData(id)` gives the supplied script, or nil.
 - [ ] `C_CurveUtil.EvaluateGameCurve(id, x)` uses the curve tables of the item levels; 0 for an unknown curve.
-- [ ] `C_EncounterJournal.GetEncounterJournalLink(type, id, text, difficulty)` gives a `journal` link.
-- [ ] `C_Item.GetItemUpgradeInfo(item)` gives the supplied upgrade record of the item, or nil.
+- [ ] `C_EncounterJournal.GetEncounterJournalLink(type, id, text, difficulty)` gives a `journal` link for the types 0 to 3, with the low 16 bits of the difficulty. `SetPreviewMythicPlusLevel` and `SetPreviewPvpTier` always send `EJ_DIFFICULTY_UPDATE`.
+- [ ] `C_Item.GetItemUpgradeInfo(item)` gives a table for each known item, with the track only from a supplied record (INFERRED: else levels of 0); nil for an unknown item, an error for another type.
 - [ ] `C_Texture.GetAtlasID(atlas)` gives the `UiTextureAtlas` ID of the element; 0 for an unknown name.
 - [ ] `C_TransmogCollection.IsCategoryValidForItem(category, item)` is true only for the category of an appearance of the item.
-- [ ] `C_GamePad.AddSDLMapping(platform, mapping)` is true for a line with a 32-digit GUID and a name.
-- [ ] `C_VoiceChat.Logout()` ends the session with `VOICE_CHAT_LOGOUT(Success)`, or gives `ClientNotLoggedIn`. `GetProcesses()` gives nothing.
-- [ ] `C_Traits.CloseTraitSystemInteraction()` ends the trait system interaction.
-- [ ] `CaseAccentInsensitiveParse(text)` gives the text in lower case without Latin accents. `SetConsoleKey(key)` sets the CVar `ConsoleKey`.
-- [ ] `C_Spell.GetAuraStatChanges(spellID)` gives the fixed aura amounts of the `SpellEffect` table: health, a list of `{powerType, amount}`, and the largest change of a stat or the attack power, the crit percent and the melee hit chance taken (nil without such an aura). The scenario character block of PTR shows them.
-- [ ] `C_ReportSystem.CanReportPlayerForLanguage` answers as `CanReportPlayer`.
-- [ ] Without the service or the state behind them, these calls only read their arguments: `ReportBug`, `ReportSuggestion`, `OutageDetected`, `OpeningCinematic`, `Stuck`, `C_ReportSystem.ReportStuckInCombat`, `C_Club.SetCommunityID`, `C_Item.EndRefund`, `C_Traits.TalentTestUnlearnSpells`, the four cache calls of `C_ClubFinder`, `C_ChallengeMode.GetGuildLeaders`, `C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID`, `C_PvP.GetGlobalPvpScalingInfoForSpecID`, `GetEventTime`. `GetCurrentEventID` gives nil, `C_CatalogShop.BulkPurchaseProducts` false and `GetAvailableTransmogRaceInfos` an empty table.
+- [ ] `C_GamePad.AddSDLMapping(platform, mapping)`: false on platform 1, an error above 1. INFERRED: on platform 0 true for a line with a 32-digit GUID and a name.
+- [ ] `C_VoiceChat.Logout()` gives `OperationPending`, and `VOICE_CHAT_LOGOUT(Success)` comes later (INFERRED: with the next update); without a session `ClientNotLoggedIn`. `GetProcesses()` gives nothing.
+- [ ] `C_Traits.CloseTraitSystemInteraction()` ends the trait system interaction and always sends `TRAIT_SYSTEM_NPC_CLOSED`.
+- [ ] `CaseAccentInsensitiveParse(text)` gives the text in lower case and keeps the accents (the rule of the English locale). `SetConsoleKey(key)` does not write the CVar.
+- [ ] `C_ClubFinder.CheckAllPlayerApplicantSettings()` sets flags 1 to 11 in `clubFinderPlayerSettings` and `clubFinderPlayerLanguageSettings` to -1.
+- [ ] `C_Spell.GetAuraStatChanges(spellID)` gives the fixed aura amounts of the `SpellEffect` table: health (type 34) and a list of `{powerType, amount}` (type 35). PTR also counts type 418 as power, and has a third value, nil without a change: the largest stat change plus the attack power, the crit percent and the melee hit chance taken. The scenario character block of PTR shows them.
+- [ ] INFERRED: `C_ReportSystem.CanReportPlayerForLanguage` answers as `CanReportPlayer`.
+- [ ] Without the service or the state behind them, these calls only read their arguments: `ReportBug`, `ReportSuggestion`, `OutageDetected`, `OpeningCinematic`, `Stuck`, `C_ReportSystem.ReportStuckInCombat`, `C_Club.SetCommunityID`, `C_Item.EndRefund`, `C_Traits.TalentTestUnlearnSpells`, the three cache calls of `C_ClubFinder`, `C_ChallengeMode.GetGuildLeaders`, `C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID`, `C_PvP.GetGlobalPvpScalingInfoForSpecID`, `GetEventTime`. `GetCurrentEventID` gives nil, `C_CatalogShop.BulkPurchaseProducts` false and `GetAvailableTransmogRaceInfos` an empty table.
 - [ ] No stock file calls these globals, which the clients still have (VERIFIED: wowless lists). INFERRED from the Classic and Wrath clients: `CanJoinBattlefieldAsGroup()` is false without a battlemaster, `GetNumBattlefieldVehicles()` counts the vehicles on the map of the player, `GetBattlefieldMapIconScale()` is 1, and `GetMaxRewardCurrencies()` is 4.
 - [ ] Clean-room answer 651a, for a player without a ticket and without survey data (`src/lua_api/workarounds/permanent/absent_help_service.rs`). VERIFIED: the survey and lag calls check their arguments; `GMSurveyQuestion` and `GMSurveyAnswer` give nil, `GMSurveyNumAnswers` 0; `GMSurveyAnswerSubmit` takes the questions 1 to 15; `GMRequestPlayerInfo(playerName)` records "Access Denied". INFERRED: it raises that error; `DeleteGMTicket`, `GetGMTicket` and `GMResponseResolve` do nothing. The four `GMEuropa…Enabled` functions, `GMItemRestorationButtonEnabled`, `GMQuickTicketSystemEnabled` and `GMQuickTicketSystemThrottled` are false: the simulator has no help service, so no feature flag is on. UNKNOWN: the flags of a live session.
 - [ ] Clean-room answer 651c, 19 old guild globals (`src/lua_api/globals/real/guild_old_queries.rs`); usage texts are INFERRED. From the modeled guild: `GuildControlGetRank` gives the selected rank or 0, `GetGuildNewsSort` whether the last `GuildNewsSort` asked for another order than 0, `SetGuildMemberRank(index, rank)` changes the rank of a roster row under the rule of `C_GuildInfo.SetGuildRankOrder`, and `GetPromotionRank(index)` and `GetDemotionRank(index)` give the next rank that this rule permits, or nil. INFERRED: these ranks are one-based; `GuildMasterAbsent` is true while `CanReplaceGuildMaster` is; `IsInAuthenticatedRank` reads rank flag 18 ("Requires Authenticator") of the own rank. `GetGuildMemberRecipes(name, skillID)` records a request for a member with a GUID. The simulator has no guild trade skill list, no achievement points of members and no bonus deposit: these counts are 0, `GetGuildTradeSkillInfo` gives no value, and the header, filter and sort calls only check their arguments. UNKNOWN: the protection of `SetGuildMemberRank` and the events of the refresh callbacks.
@@ -86,7 +87,10 @@ Of Retail, PTR and Forever. The signatures are VERIFIED (API documentation); eac
 ## Known gaps
 
 - `C_Spell.GetAuraStatChanges` leaves out amounts that depend on a level.
-- `C_EncounterJournal.SetPreviewMythicPlusLevel` and `SetPreviewPvpTier` change nothing: the journal loot has no item levels for them.
+- `C_EncounterJournal.SetPreviewMythicPlusLevel` and `SetPreviewPvpTier` change no item level: the journal loot has none.
+- `TargetToggle` has no soft enemy and no soft friend. The hardware event gate of `TargetDirection*` is not modeled.
+- Curve types 1 to 4 and 6 are not in the exported curves.
+- The rules of `C_ReportSystem.CanReportPlayerForLanguage` about the faction and the language, and the artifact identity of the respec calls, are not modeled.
 - The byte counts of a measured call are the net change of the collector's total, not two independent counters.
 - The simulator draws no icon for a virtual item.
 

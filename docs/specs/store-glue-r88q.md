@@ -43,9 +43,9 @@ Generated C_StoreGlue/C_StoreSecure namespace declarations were not found in the
 
 ## Fallback inventory
 
-On modeled profiles, five guessed functions formerly installed by `src/lua_api/workarounds/temporary/store_glue_state.rs` are replaced: `GetDisconnectOnLogout`, `GetVASProductReady`, `GetVASPurchaseStateInfo`, `RequestCharacterQueueTime`, `UpdateVASPurchaseStates`. The guessed `_state`/`__wow_store_glue_state` fixture is not the real model. `ClearVASProductReady` and the two secure setters are independently modeled from R88q, not claimed as five additional functions in that temporary file. Unchanged profiles retain their old compatibility behavior. Existing product/group/completion-detail compatibility surfaces outside this task remain explicitly bounded; this does not retire the entire Store subsystem.
+Every client but Wrath uses the model. The guessed `C_StoreGlue` functions with their `_state` table and the Lua definitions of `GetVASErrors`, `SetDisconnectOnLogout` and `SetVASProductReady` are gone. **INFERRED (Mists, Era, Anniversary):** their stock `Classic/CharacterSelect.lua:577,585,770,1003,1071` makes the same calls and reads the purchase result in the same order (product, state, errors), and their `C_StoreSecure` lists have the three setters and readers. Wrath 3.3.5a has no store.
 
-The duplicate `SetDisconnectOnLogout` and `SetVASProductReady` definitions and `GetVASErrors` fallback in `runtime_surface_bootstrap.lua` stay active only outside modeled profiles. **UNKNOWN — Mists 5.5.4.70268:** this lane does not apply Retail native behavior to Mists; keep its existing bootstrap compatibility behavior unchanged. Other unmodeled profiles also retain their existing compatibility behavior. Unrelated product/completion-detail compatibility stays unchanged.
+The product catalog and the character-service purchase of the classic clients still come from `runtime_surface_bootstrap.lua`.
 
 ## Verification
 
@@ -80,7 +80,7 @@ The entry restriction's cause is UNKNOWN. Per #1310, `vas_errors_entry_rejected`
 
 The selected original consumer is `VASErrorData_GetCombinedMessage`, `Shared/VASErrorLookup.lua:365-380`, approved by #1310. Native facts are Retail-only; publication on the already-modeled PTR/Forever profiles retains the separately labeled inferred applicability boundary. The three reader selectors passed after their baseline RED runs; existing R88q selectors also passed. Error-event publication, callback copy gates, state-change arity, and GUID parsing were delivered in separate subsequent commits, documented below.
 
-Retail, PTR and Forever use the modeled C API reader, which snapshots the shared `StoreGlueState.purchase_errors` source. Its scoped bootstrap fallbacks remain for unmodeled profiles. **UNKNOWN — Mists:** do not infer native list behavior from the Retail evidence; preserve the current Mists bootstrap path.
+Every client but Wrath uses the modeled C API reader, which snapshots the shared `StoreGlueState.purchase_errors` source.
 
 ## R88w.w4 native shared-list copy gate
 

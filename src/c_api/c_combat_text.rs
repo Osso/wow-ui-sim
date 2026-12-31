@@ -10,21 +10,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_CombatText")?;
     table_set_rust_fn_static(state, namespace, "GetActiveUnit", get_active_unit)?;
     table_set_rust_fn_static(state, namespace, "SetActiveUnit", set_active_unit)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        // Retail CombatTextDocumentation.lua:21-29.
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetCurrentEventInfo",
-            get_current_event_info,
-        )?;
-    }
-    Ok(())
+    // Retail CombatTextDocumentation.lua:21-29.
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetCurrentEventInfo",
+        get_current_event_info,
+    )
 }
 
 /// Wrath `Blizzard_CombatText.lua` selects the unit through the legacy global.

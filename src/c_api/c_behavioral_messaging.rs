@@ -1,6 +1,6 @@
 //! Supplied behavioral notifications and their consumer receipts.
 //!
-//! The Retail and Forever BehavioralMessagingDocumentation.lua declarations
+//! The BehavioralMessagingDocumentation.lua declarations, the same on every client but Wrath,
 //! define the event payload and receipt arguments. Scenario behavior is
 //! INFERRED (R88fm (native evidence pending)).
 

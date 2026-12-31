@@ -35,7 +35,7 @@ impl CatalogShopProducts {
         .collect();
         Self {
             categories,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             observations: observations::CatalogObservations::with_shipped_balance(),
             ..Default::default()
         }
@@ -43,7 +43,7 @@ impl CatalogShopProducts {
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Mists {
+    if ACTIVE != ClientProfile::Wrath {
         table_set_rust_fn_static(
             state,
             namespace,

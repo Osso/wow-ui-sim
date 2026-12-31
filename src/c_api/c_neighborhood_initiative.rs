@@ -17,19 +17,13 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Pinned Mists/Era/Anniversary NeighborhoodInitiativeDocumentation.lua:93-107
-    // declare GetTrackedInitiativeTasks and IsInitiativeEnabled; the pinned 3.3.5
-    // Wrath source references no C_NeighborhoodInitiative.
+    // The native lists of every client but Wrath have the 19 members below; only
+    // Retail, PTR and Forever have GetInitiativeTaskRewardScaling.
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_NeighborhoodInitiative")?;
-    // Forever 1.60.1 pins the same NeighborhoodInitiativeDocumentation.lua as
-    // Retail (byte-identical; publication members at lines 20-193).
-    let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
-    if cfg!(feature = "retail-12-0-0") || forever {
-        publication::register(state, namespace)?;
-    }
+    publication::register(state, namespace)?;
     for (name, callback) in [
         (
             "GetTrackedInitiativeTasks",
@@ -40,7 +34,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, namespace, name, callback)?;
     }
-    if cfg!(feature = "retail-12-1-0") || forever {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             namespace,

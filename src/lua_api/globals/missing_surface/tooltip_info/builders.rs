@@ -15,7 +15,7 @@ use super::socket_lines::append_socket_lines;
 use crate::c_api::c_paper_doll_info::temporary_enchant;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
-use crate::c_api::item_spell::helpers::{item_class_name, item_subclass_name};
+use crate::c_api::item_spell::helpers::item_class_name;
 use crate::c_api::item_spell::item_bound::{is_bound, is_bound_at};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
@@ -94,21 +94,7 @@ impl RetailSellPriceRequest {
 mod builder_contract_tests;
 
 pub(super) fn color_table(state: &mut LuaState, r: f64, g: f64, b: f64, a: f64) -> Val {
-    let key = state.gc.intern_string(b"CreateColor");
-    let create_color = state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    match call_function_state(
-        state,
-        create_color,
-        &[Val::Num(r), Val::Num(g), Val::Num(b), Val::Num(a)],
-    ) {
-        Ok(color) => color,
-        Err(_) => create_table(state),
-    }
+    crate::c_api::c_ui_color::new_color(state, [r, g, b, a])
 }
 
 pub(super) fn push_tooltip_line(
@@ -120,7 +106,7 @@ pub(super) fn push_tooltip_line(
     left_color: Option<(f64, f64, f64)>,
     wrap: bool,
 ) -> Val {
-    // CreateColor executes Lua and may collect; Rust-held Vals are not GC roots.
+    // Rust-held Vals are not GC roots.
     let saved_top = state.top;
     state.push(lines);
     let line = create_table(state);
@@ -786,14 +772,14 @@ fn equip_slot_color(state: &mut LuaState, item_id: u32, inventory_type: u8) -> (
     }
 }
 
-/// The name of an item subclass that `ItemSubClass.DisplayFlags` 0x1 does not hide. A cloak and two items have no name.
+/// The display name of an item subclass that `ItemSubClass.DisplayFlags` 0x1 does not hide. A cloak and two items have no name.
 fn shown_item_type(item_id: u32, kind: items::ItemKind) -> Option<&'static str> {
     const CLOAK: u8 = 16;
     if kind.inventory_type == CLOAK || matches!(item_id, 122_270 | 122_284) {
         return None;
     }
-    let shown = shown_subclasses(ACTIVE, kind.class).contains(&kind.subclass);
-    shown.then(|| item_subclass_name(i32::from(kind.class), i32::from(kind.subclass)))
+    let mut shown = shown_subclasses(ACTIVE, kind.class).iter();
+    shown.find_map(|&(subclass, name)| (subclass == kind.subclass).then_some(name))
 }
 
 pub(super) fn global_string_or_fallback(

@@ -17,12 +17,12 @@ mod table_util;
 pub(crate) use spell_api::guid_unit_token;
 pub(crate) use spell_api::{own_cast_is_secret, unit_health_values, usable_power_type};
 
-use crate::lua_api::methods::call_function_state_multi;
+use crate::lua_api::methods::{call_function_state, call_function_state_multi};
 use crate::lua_api::script_helpers::{
     call_error_handler_state, call_reporting_before_unwind, protected_call_state, registry_value,
     report_script_error, root_dispatch_values, set_registry_value, take_error_value,
 };
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{stack_val, table_set_rust_fn};
 use rilua::LuaApiMut;
 use rilua::vm::state::{LuaState, MAXCCALLS};
 use rilua::{LuaResult, Val, runtime_error};
@@ -304,6 +304,44 @@ pub fn strsplittable(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(table);
     Ok(1)
+}
+
+/// `string.split`, `string.join` and `string.concat`: own closures over the handlers of
+/// `strsplit`, `strjoin` and `strconcat`, so the delimiter comes first: `(","):split("a,b")`.
+/// VERIFIED for Retail (R88y.y2); the native lists of the other clients have the names.
+/// `string.concat` is UNKNOWN for Wrath.
+pub(crate) fn register_string_aliases(state: &mut LuaState) -> LuaResult<()> {
+    let Val::Table(string) = crate::c_api::global_val(state, "string") else {
+        return Err(runtime_error("string library is unavailable"));
+    };
+    table_set_rust_fn(state, string, "split", strsplit)?;
+    table_set_rust_fn(state, string, "join", strjoin)?;
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn(state, string, "concat", super::missing_surface::strconcat)?;
+    Ok(())
+}
+
+/// `mapvalues(func, ...)`: the first result of `func` for each value.
+fn mapvalues(state: &mut LuaState) -> LuaResult<u32> {
+    let count = state.top.saturating_sub(state.base);
+    let func = stack_val(state, 1);
+    if !matches!(func, Val::Function(_)) {
+        let got = if count == 0 {
+            "no value"
+        } else {
+            func.type_name()
+        };
+        return Err(runtime_error(format!(
+            "bad argument #1 to '?' (function expected, got {got})"
+        )));
+    }
+    let values = state.stack[state.base..state.top].to_vec();
+    // The mapped values stay on the stack, where the garbage collector sees them.
+    for &value in values.iter().skip(1) {
+        let mapped = call_function_state(state, func, &[value])?;
+        state.push(mapped);
+    }
+    Ok(count.saturating_sub(1) as u32)
 }
 
 fn split_on_delimiter_set(input: &[u8], delim: &[u8], limit: Option<usize>) -> Vec<Vec<u8>> {
@@ -846,6 +884,7 @@ fn register_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "setglobal", setglobal)?;
     LuaApiMut::register_function(lua, "nop", nop)?;
     LuaApiMut::register_function(lua, "strsplittable", strsplittable)?;
+    LuaApiMut::register_function(lua, "mapvalues", mapvalues)?;
     if !crate::client_profile::is_active_retail_12_1_5() {
         LuaApiMut::register_function(lua, "strsplit", strsplit)?;
         LuaApiMut::register_function(lua, "strjoin", strjoin)?;

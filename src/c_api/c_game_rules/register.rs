@@ -1,6 +1,8 @@
 //! C_GameRules namespace publication in globals bootstrap order.
 
-use super::{is_hardcore_active, is_self_found_allowed, queries::*};
+use super::{
+    is_account_key_bindings_enabled, is_hardcore_active, is_self_found_allowed, queries::*,
+};
 use crate::c_api::{game_mode, game_mode_display};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::create_table;
@@ -57,6 +59,14 @@ fn register_profile_queries(state: &mut LuaState, table: GcRef<Table>) -> LuaRes
     if ACTIVE == ClientProfile::WowForever || ACTIVE.has_classic_glue() {
         table_set_rust_fn_static(state, table, "IsHardcoreActive", is_hardcore_active)?;
         table_set_rust_fn_static(state, table, "IsSelfFoundAllowed", is_self_found_allowed)?;
+    }
+    if ACTIVE.uses_retail_model() {
+        table_set_rust_fn_static(
+            state,
+            table,
+            "IsAccountKeyBindingsEnabled",
+            is_account_key_bindings_enabled,
+        )?;
     }
     Ok(())
 }

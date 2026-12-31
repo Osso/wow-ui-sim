@@ -1,6 +1,6 @@
 # Neighborhood tracked tasks
 
-`C_NeighborhoodInitiative` exposes per-environment tracked-ID membership through `src/c_api/c_neighborhood_initiative.rs`, enabled at retail 12.0.0 and for Forever. Forever's generated `NeighborhoodInitiativeDocumentation.lua` declares all three reused methods and the non-nil numeric `trackedIDs` array. See the [audit inventory](../wiki/investigations/patch-api-blocker-inventory.md) for remaining initiative obligations.
+`C_NeighborhoodInitiative` exposes per-environment tracked-ID membership through `src/c_api/c_neighborhood_initiative.rs`, on every client but Wrath. The native lists of Mists, Era and Anniversary have all members except `GetInitiativeTaskRewardScaling`; no neighborhood exists there, so `IsInitiativeEnabled()` is false (INFERRED). Forever's generated `NeighborhoodInitiativeDocumentation.lua` declares all three reused methods and the non-nil numeric `trackedIDs` array. See the [audit inventory](../wiki/investigations/patch-api-blocker-inventory.md) for remaining initiative obligations.
 
 ## What it must do
 
@@ -18,7 +18,6 @@
 - `src/c_api/c_neighborhood_initiative.rs`: membership handlers using the existing namespace table.
 - `src/c_api/registration.rs`: registration call; the membership module owns the single profile-capability decision.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment integer-ID set and initialization.
-- `src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs`: retains unrelated defaults, no tracking-method definitions.
 
 ## Tests asserting this spec
 

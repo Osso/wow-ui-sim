@@ -15,7 +15,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_housing/location.rs` — stores current name and registers its public getter and host setter.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua` — legacy-only default, not published for Retail or Forever.
+- `src/c_api/c_housing/without_houses.rs` — the empty answer on Mists, Era and Anniversary.
 
 ## Tests asserting this spec
 

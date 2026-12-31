@@ -1,6 +1,6 @@
 # Quest Session controls
 
-Retail and Forever project the host's Quest Session control snapshot through `C_QuestSession`. See [Quest Session controls](../wiki/systems/quest-session-controls.md) for the producer and evidence.
+All clients but Wrath project the host's Quest Session control snapshot through `C_QuestSession`. See [Quest Session controls](../wiki/systems/quest-session-controls.md) for the producer and evidence.
 
 ## What it must do
 
@@ -11,6 +11,7 @@ Retail and Forever project the host's Quest Session control snapshot through `C_
 - [x] **INFERRED:** `RequestSessionStop` records pending `Stop` only for an enabled owner with no pending command. It preserves the joined session until the host supplies a lifecycle response (Retail QuestSessionDocumentation.lua:105).
 - [ ] **INFERRED:** The available command selects `Start`, then `Stop`, then `SessionActiveNoCommand` for a joined session, otherwise `None`. The pending query reads the separate pending command. The host replays events separately; the snapshot alone does not invent a native event sequence.
 - [x] The original Retail quest log hides absent controls, shows an execute button for Start, displays waiting help for a pending Start, and shows active status without the execute button for an active member.
+- [ ] **INFERRED:** `GetSuperTrackedQuest` reads the quest that `SetQuestIsSuperTracked` sets; `C_SuperTrack` reads the same one.
 
 ## How it works
 
@@ -19,12 +20,12 @@ Retail and Forever project the host's Quest Session control snapshot through `C_
 ## Implementation inventory
 
 - `src/c_api/c_quest_session.rs` — state and query projection.
-- `src/lua_api/workarounds/temporary/startup_namespace_defaults.rs` — invitation details and unsimulated profiles retain their existing behavior.
 
 ## Tests asserting this spec
 
 - `tests/retail_namespace_consumers.rs::original_quest_session_panel_switches_commands`
 - `tests/retail_visible_ui_17.rs::original_quest_session_stop`
+- `tests/startup_namespace_models.rs`
 
 ## Known gaps (current cycle)
 

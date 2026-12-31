@@ -106,6 +106,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ns,
         "SetQuestIsSuperTracked",
         super::c_super_track::set_quest_is_super_tracked,
+    )?;
+    // INFERRED: the setter above and this query use the one super-tracked quest.
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetSuperTrackedQuest",
+        super::c_super_track::quest_id,
     )
 }
 

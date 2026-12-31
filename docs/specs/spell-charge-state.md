@@ -28,7 +28,6 @@ Casts, time and the client tables change the charges: see [spell recovery](spell
 - `src/c_api/c_spell_book.rs`: existing slot/bank resolver and charge duration registration.
 - `src/lua_api/globals/action_bar_api.rs`: actual action assignment and shared charge queries.
 - `src/lua_api/globals/lua_duration_object.rs`: validated rate-aware duration snapshot constructor.
-- `src/lua_api/workarounds/temporary/spell_static_defaults.rs`: obsolete charge fallback removed; unrelated defaults retained.
 
 ## Tests asserting this spec
 

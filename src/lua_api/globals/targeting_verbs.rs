@@ -550,18 +550,31 @@ fn select_spatial_target(
     .select(&mut sim.nearest_target_list)
 }
 
-/// `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend`. INFERRED: the cone of
-/// `TargetNearestEnemy` (60 degrees) without an angle, and no change without a unit there.
+/// `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend` (answer 647, A). The first
+/// choice stays until `TargetDirectionFinished`. INFERRED: no change without a unit there.
 #[cfg(feature = "retail-12-1-5")]
 fn select_direction(state: &mut LuaState, category: NearestCategory) -> LuaResult<u32> {
-    let facing = f64::from_stack(state, 1)? as f32;
-    let cone = Option::<f64>::from_stack(state, 2)?
-        .map_or(std::f32::consts::FRAC_PI_3, |angle| angle as f32);
-    let candidate = borrow_state(state)?
-        .nearest_target_world
-        .as_ref()
-        .and_then(|world| sim_input::nearest_in_direction(world, category, facing, cone))
-        .cloned();
+    let direction = f64::from_stack(state, 1)? as f32;
+    let cone = Option::<f64>::from_stack(state, 2)?.map(|angle| angle as f32);
+    let candidate = {
+        let sim = &mut *borrow_state_mut(state)?;
+        if sim.holds_target_direction {
+            return Ok(0);
+        }
+        let query = sim_input::DirectionQuery {
+            category,
+            direction,
+            cone,
+            facing: sim.player.facing.map(|facing| facing as f32),
+        };
+        let candidate = sim
+            .nearest_target_world
+            .as_ref()
+            .and_then(|world| sim_input::nearest_in_direction(world, &query))
+            .cloned();
+        sim.holds_target_direction = candidate.is_some();
+        candidate
+    };
     select_candidate(state, candidate)
 }
 
@@ -576,25 +589,25 @@ fn register_direction(
     table_set_rust_fn_static(state, globals, "TargetDirectionFriend", |state| {
         select_direction(state, NearestCategory::Friend)
     })?;
-    // INFERRED: the target is set at once, so the end of the key press has nothing to do.
-    table_set_rust_fn_static(state, globals, "TargetDirectionFinished", |_| Ok(0))
+    table_set_rust_fn_static(state, globals, "TargetDirectionFinished", |state| {
+        borrow_state_mut(state)?.holds_target_direction = false;
+        Ok(0)
+    })
 }
 
-/// `TargetToggle()`. INFERRED: from a friend to the last enemy, else to the last friend.
+/// `TargetToggle()` (answer 647, A): a target is cleared first, then the soft target becomes the target. The
+/// simulator has no soft enemy and no soft friend, only the soft interaction unit.
 #[cfg(modern_retail_api)]
 fn target_toggle(state: &mut LuaState) -> LuaResult<u32> {
-    let on_friend = borrow_state(state)?
-        .current_target
-        .as_ref()
-        .is_some_and(|unit| !unit.is_enemy);
-    if on_friend {
-        target_last_enemy(state)
-    } else {
-        target_last_friend(state)
+    if borrow_state(state)?.current_target.is_some() {
+        clear_target(state)?;
     }
+    let candidate = unit_record(&*borrow_state(state)?, "softinteract").map(Cow::into_owned);
+    select_candidate(state, candidate)?;
+    Ok(0)
 }
 
-/// `TargetTotem(slot)`; an empty slot changes nothing (INFERRED).
+/// `TargetTotem(slot)`; an empty or unknown slot changes nothing (answer 647, A).
 #[cfg(modern_retail_api)]
 fn target_totem(state: &mut LuaState) -> LuaResult<u32> {
     let Some((slot, totem)) = super::real::totems::active_totem_argument(state)? else {

@@ -15,8 +15,9 @@ Only IsEngravingEnabled has a cached generated signature (non-nil bool).
 GetChoices is a consumer-inferred array query: Classic caches omit its generated
 documentation. This policy is not a client default.
 
-`workarounds/temporary/classic_startup_defaults.rs` owns the empty product
-query. Its former engraving block was relocated from `src/era/compat_bootstrap.lua`
+`workarounds/permanent/product_choice.rs` owns the empty product queries of Mists,
+Era and Anniversary: the offers belong to a game account that the simulator does not
+have. The former engraving block was relocated from `src/era/compat_bootstrap.lua`
 on 2026-10-17, then removed by the [supplied availability implementation](era-engraving-availability.md).
 The [shared contract and input supply](../wiki/investigations/mists-engraving-inputs.md#shared-availability-and-input-supply)
 now govern engraving; no false default remains. Strict namespace policy remains
@@ -24,8 +25,7 @@ in the runtime bootstrap. The following receipts describe the historical default
 passes all five unchanged namespace tests, including original rune-control hiding
 and strict/factory preservation, plus the original empty-history startup test.
 No fresh Anniversary or whole-profile acceptance is inferred. Retire each default when its named system is modeled under c_api. C_PlayerChoice is
-not C_ProductChoice. Mists's pre-existing empty product default is not a
-backing model. This extension changes no Mists/Forever/Wrath/ Retail/PTR surface.
+not C_ProductChoice. This extension changes no Mists/Forever/Wrath/ Retail/PTR surface.
 
 `tests/classic_startup_namespaces.rs` loads complete hash-pinned cached consumers
 using `blizzard_ui_addons_dir()`. Five tests cover the four original-handler cases

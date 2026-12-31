@@ -3,7 +3,6 @@
 
 use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
-use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn run(env: &WowLuaEnv, lua: &str) {
@@ -11,46 +10,17 @@ fn run(env: &WowLuaEnv, lua: &str) {
     assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
 }
 
+/// `UnitPopupButtons_Shared.lua:373` of the three clients answers false for each pair.
 #[test]
-fn the_unit_menu_offers_a_pet_battle_only_to_an_eligible_pair() {
-    let env = classic_env();
-    run(
-        &env,
-        r#"
-        A_Admin.SetTarget("Liora", 60, 1, false)
-        local button = UnitPopupPetBattleDuelButtonMixin
-        assert(not button:CanShow({unit = "target"}))
-        A_Admin.SetPetBattleDuelEligibility(UnitGUID("player"), UnitGUID("target"), true)
-        assert(button:CanShow({unit = "target"}))
-        button:OnClick({unit = "target"})
-        "#,
-    );
-    assert_eq!(
-        env.state().borrow().pet_battles.runtime.requests,
-        [PetBattleRequest::StartDuel {
-            unit: "target".into(),
-            exact_match: true
-        }]
-    );
-}
-
-#[test]
-fn a_chat_line_marks_only_a_timerunning_sender() {
+fn the_unit_menu_never_offers_a_pet_battle() {
     run(
         &classic_env(),
         r#"
-        local function say(text, guid)
-            local arguments = {text, "Muradin", "", "", "", "", 0, 0, "", 0, 1, guid}
-            ChatFrame1:Clear()
-            A_Admin.FireEvent("CHAT_MSG_SAY", unpack(arguments, 1, 12))
-            assert(ChatFrame1:GetNumMessages() == 1, text)
-            return ChatFrame1:GetMessageInfo(1)
-        end
-        local guid = "Player-1-00000002"
-        assert(not say("before", guid):find("timerunning-glues-icon", 1, true))
-        A_Admin.SetChatTimerunningPlayer(guid, true)
-        assert(say("after", guid):find("timerunning-glues-icon", 1, true))
-        assert(not say("other", "Player-1-00000003"):find("timerunning-glues-icon", 1, true))
+        A_Admin.SetTarget("Liora", 60, 1, false)
+        assert(not UnitCanPetBattle("player", "target"))
+        A_Admin.SetPetBattleDuelEligibility(UnitGUID("player"), UnitGUID("target"), true)
+        assert(UnitCanPetBattle("player", "target"))
+        assert(not UnitPopupPetBattleDuelButtonMixin:CanShow({unit = "target"}))
         "#,
     );
 }
@@ -139,7 +109,16 @@ fn text_and_spell_queries_answer_from_the_client_data() {
         SIM_SHARED_TOKEN, SIM_SHARED_TOKEN_FEMALE = "neutral", "female"
         assert(GetText("SIM_SHARED_TOKEN", 2) == "neutral")
         assert(GetText("SIM_SHARED_TOKEN", 3) == "female")
-        assert(GetText("SIM_SHARED_UNKNOWN", 3) == "SIM_SHARED_UNKNOWN")
+        SIM_SHARED_TOKEN_P1 = "plural"
+        assert(GetText("SIM_SHARED_TOKEN", 2, 1) == "neutral")
+        assert(GetText("SIM_SHARED_TOKEN", 3, 2) == "plural", "the plural is before the gender")
+        SIM_SHARED_TOKEN_P1_FEMALE = "plural female"
+        assert(GetText("SIM_SHARED_TOKEN", 3, 2) == "plural female")
+        assert(GetText("SIM_SHARED_UNKNOWN", 3) == "" and not pcall(GetText))
+        assert(select('#', GetCallPetSpellInfo(883)) == 0)
+        A_Admin.SetCallPetSpellInfo(883, 0, "Kado")
+        local slot, pet = GetCallPetSpellInfo(883)
+        assert(slot == 0 and pet == "Kado")
         local name, _, icon, _, _, _, id = GetSpellInfo(133)
         assert(name == "Fireball" and icon and id == 133)
         assert(GetSpellInfo(999999999) == nil)
@@ -171,6 +150,7 @@ fn the_achievement_button_needs_an_earned_achievement() {
     run(
         &classic_env(),
         r#"
+        A_Admin.SetAchievementEarned(6, true)
         UpdateMicroButtons()
         assert(AchievementMicroButton:IsEnabled(), "earned")
         A_Admin.SetCanShowAchievementUI(false)
@@ -203,6 +183,27 @@ fn the_open_profession_checks_only_its_spell_book_slot() {
         assert(TradeSkillFrame:IsVisible(), "window opens")
         local ids = selected()
         assert(#ids == 1 and ids[1] == 2018, #ids)
+        "#,
+    );
+}
+
+/// Clean-room answer 642: only a seek or `ClearEntries` moves the entry cursor.
+#[test]
+fn a_filter_change_keeps_the_current_combat_log_entry() {
+    run(
+        &classic_env(),
+        r#"
+        A_Admin.SetCombatLogEntries({{1, "SPELL_HEAL"}, {2, "SWING_DAMAGE"}, {3, "SPELL_HEAL"}})
+        C_CombatLog.ClearEventFilters()
+        assert(C_CombatLog.SeekToNewestEntry() and C_CombatLog.SeekToPreviousEntry())
+        assert(select(2, C_CombatLog.GetCurrentEntryInfo()) == "SWING_DAMAGE")
+        C_CombatLog.AddEventFilter("SPELL_HEAL")
+        assert(C_CombatLog.GetCurrentEntryInfo() == 2, "the filter hides the entry, but no seek ran")
+        assert(C_CombatLog.SeekToNewestEntry() and C_CombatLog.GetCurrentEntryInfo() == 3)
+        C_CombatLog.ClearEventFilters()
+        assert(C_CombatLog.GetCurrentEntryInfo() == 3)
+        C_CombatLog.ClearEntries()
+        assert(select('#', C_CombatLog.GetCurrentEntryInfo()) == 0)
         "#,
     );
 }

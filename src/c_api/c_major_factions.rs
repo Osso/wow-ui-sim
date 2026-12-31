@@ -29,8 +29,8 @@ use crate::c_api::helpers::ensure_namespace;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{
-    borrow_state, call_function_state, create_string, create_table, create_table_with_fields,
-    table_set_num, table_set_static,
+    borrow_state, create_string, create_table, create_table_with_fields, table_set_num,
+    table_set_static,
 };
 use crate::lua_api::state::RenownLevelInfo;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -453,8 +453,7 @@ fn create_faction_font_color(state: &mut LuaState, data: &MajorFactionData) -> L
         return Ok(Val::Nil);
     };
     let rgba = crate::c_api::c_ui_color::channels_from_packed_color(row.argb);
-    let factory = crate::c_api::global_val(state, "CreateColor");
-    let color = call_function_state(state, factory, &rgba.map(Val::Num))?;
+    let color = super::c_ui_color::new_color(state, rgba);
     let top = state.top;
     state.push(color);
     let tag = create_string(state, &row.base_tag);

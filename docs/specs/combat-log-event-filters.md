@@ -23,7 +23,6 @@ Stage Retail/PTR/Forever/Mists AddEventFilter and sibling ClearEventFilters in `
 - `src/c_api/c_combat_log.rs`: the object-group predicate that matching uses.
 - `src/lua_api/env_init/mod.rs`: register before secure environment capture and legacy alias creation.
 - `src/lua_api/workarounds/temporary/combat_log_state.rs`: legacy no-op Add and enablement-resetting Clear of Era, Anniversary and Wrath only.
-- `src/lua_api/workarounds/temporary/startup_service_capability_defaults.rs`: remove replaced secure-clear no-op.
 
 ## Tests asserting this spec
 

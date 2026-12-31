@@ -14,15 +14,6 @@ pub(super) fn patch_character_select_selected_name(env: &crate::lua_api::WowLuaE
     temporary::character_select_selected_name::patch(env);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(super) fn patch_tooltip_nineslice_surface(env: &crate::lua_api::WowLuaEnv) {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
-        return;
-    }
-
-    temporary::tooltip_nineslice_surface::patch(env);
-}
-
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(super) fn patch_paging_controls_page_text(env: &crate::lua_api::WowLuaEnv) {
     temporary::paging_controls_page_text::patch(env);
@@ -33,7 +24,7 @@ pub(super) fn patch_talent_edge_frame_level_sync(env: &crate::lua_api::WowLuaEnv
     temporary::talent_edge_frame_level_sync::patch(env);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(modern_retail_api))]
 pub(super) fn patch_legacy_store_escape(env: &crate::lua_api::WowLuaEnv) {
     temporary::legacy_store_ui::patch_escape(env);
 }
@@ -95,10 +86,4 @@ pub(crate) fn patch_shared_xml_anim_mixins(
     env: &crate::lua_api::LoaderEnv<'_>,
 ) -> Result<(), crate::Error> {
     temporary::shared_xml_anim_mixins::patch(env)
-}
-
-pub(crate) fn patch_glueparent_uiparent_attributes(
-    env: &crate::lua_api::LoaderEnv<'_>,
-) -> Result<(), crate::Error> {
-    temporary::glueparent_uiparent_attributes::patch(env)
 }

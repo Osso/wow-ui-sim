@@ -2,7 +2,7 @@
 //! CovenantSanctumDocumentation.lua:65–171. Server eligibility is supplied.
 use super::renown_levels::LEVELS;
 use super::{borrow_state, borrow_state_mut, project, register_methods, set_table_array};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{create_string, create_table, table_get, table_set, val_to_string};
 use crate::lua_bridge::{TableBuilder, stack_val};
@@ -36,36 +36,11 @@ struct Reward {
     text: Vec<(&'static str, String)>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(super) struct CovenantRenown {
     active_id: u32,
     progress: BTreeMap<u32, Progress>,
     rewards: BTreeMap<(u32, u32), Vec<Reward>>,
-}
-
-impl Default for CovenantRenown {
-    fn default() -> Self {
-        let mut rewards = BTreeMap::new();
-        if ACTIVE == ClientProfile::WowForever {
-            // Preserve the pre-existing simulator fixture, not native evidence.
-            rewards.insert(
-                (1, 5),
-                vec![Reward {
-                    numbers: vec![("uiOrder", 1), ("icon", 4089529)],
-                    text: vec![
-                        ("name", "Path of Ascension".into()),
-                        ("description", "Unlocks a new covenant activity.".into()),
-                        ("toastDescription", "Path of Ascension unlocked".into()),
-                    ],
-                }],
-            );
-        }
-        Self {
-            active_id: 0,
-            progress: BTreeMap::new(),
-            rewards,
-        }
-    }
 }
 
 fn supported() -> bool {

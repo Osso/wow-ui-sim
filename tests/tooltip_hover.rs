@@ -1771,7 +1771,7 @@ fn test_tooltip_data_handler_set_upgrade_item_uses_upgrade_getter() {
                 and nameLine
                 and nameLine.leftText == "Hearthstone"
                 and bindingLine
-                and bindingLine.leftText == ITEM_BIND_ON_PICKUP
+                and bindingLine.leftText == ITEM_SOULBOUND
             "#,
         )
         .unwrap();

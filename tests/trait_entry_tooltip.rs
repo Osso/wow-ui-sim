@@ -12,7 +12,8 @@ const LINES_LUA: &str = r#"
         local lines = {}
         for index, line in ipairs(data.lines) do
             local color = 'none'
-            if line.leftColor then color = ('%.2f %.2f %.2f'):format(line.leftColor:GetRGB()) end
+            local left = line.leftColor
+            if left then color = ('%.2f %.2f %.2f'):format(left.r, left.g, left.b) end
             lines[index] = table.concat({
                 line.type, tostring(line.leftText), tostring(line.rightText), tostring(line.wrapText), color
             }, '|')
@@ -56,7 +57,8 @@ fn has_only_the_text(env: &WowLuaEnv, entry_id: u32, text: &str) {
         local line = lines[1]
         assert(line.type == 0 and line.wrapText == true and line.leftText == {text:?}, line.leftText)
         assert((line.rightText or '') == '')
-        assert(('%.2f %.2f %.2f'):format(line.leftColor:GetRGB()) == '1.00 0.82 0.00')
+        local color = line.leftColor
+        assert(('%.2f %.2f %.2f'):format(color.r, color.g, color.b) == '1.00 0.82 0.00')
         "#
     ))
     .unwrap();

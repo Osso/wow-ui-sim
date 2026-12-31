@@ -1,0 +1,55 @@
+{
+  "build": "5.5.4.71089",
+  "product": "wow_classic",
+  "build_key": "1565bb08be2b1a8c181f7d471b3653fb",
+  "source": "local CASC via wow-cli casc extract-fdid; CSV by tools/db2_csv.py",
+  "definitions": "wowdev/WoWDBDefs f7071517cd5f0d04e0abe90cdd377ad08e9cf2e3",
+  "files": {
+    "BattlePetAbility.csv": {
+      "file_data_id": 841610,
+      "db2_sha256": "3d52250260c8b115078d4b130dc25925efe70e81c09b8961547a45725155e9c4",
+      "sha256": "050b9b048578fb92a2e641f7572ef5c477398a1532b1830d6f2e11d9278db9de",
+      "encrypted_rows_left_out": 3
+    },
+    "BattlePetAbilityEffect.csv": {
+      "file_data_id": 801575,
+      "db2_sha256": "f8451f060dcce1dd297ac1c9be5e0abb05d88ba1346c166c2f283aca6810df45",
+      "sha256": "6249e4ebca9a89d66fb3669af9f11817fda814818090f019a854dca9675a194f",
+      "encrypted_rows_left_out": 5
+    },
+    "BattlePetAbilityState.csv": {
+      "file_data_id": 801576,
+      "db2_sha256": "893ca3273ee9776e42234d6b2809811795da958a3d40a240e75c6b833298f7ae",
+      "sha256": "b5a653f97a27f51a783e063660734f5f0d99bd4eaa8fa7299c2d96550469b088",
+      "encrypted_rows_left_out": 1
+    },
+    "BattlePetAbilityTurn.csv": {
+      "file_data_id": 801577,
+      "db2_sha256": "a427fa21fbdfff60e6eaa136e7215312b65a7e8e36c56197884e78ab255d21ea",
+      "sha256": "a5f57b990b60f301b37e0cbf62fbe9d4e402e6567cf9dc2c1d194f8fd591cd01",
+      "encrypted_rows_left_out": 3
+    },
+    "BattlePetEffectProperties.csv": {
+      "file_data_id": 801580,
+      "db2_sha256": "2072c188eda9cbe0ca7253c464aec55c63a4463815d018b4d574f85f31041550",
+      "sha256": "221844170cf9905cfc381d3f16b4f62f9a543bb78515a317bf99d965660312e8",
+      "encrypted_rows_left_out": 0
+    },
+    "BattlePetState.csv": {
+      "file_data_id": 801583,
+      "db2_sha256": "84981fe46001946c9d639b2dbb062fc068e0a872eec7a5411efd82136b5884d2",
+      "sha256": "42965d6c30bc04e9fbc0cbfe3f74a7b4109ddc1b11918b81f2cfc8acd0d8f0b2",
+      "encrypted_rows_left_out": 0
+    },
+    "BattlePetSpeciesXAbility.csv": {
+      "file_data_id": 801582,
+      "db2_sha256": "cf2ec9469e9cc8b7b6dec6c9db12ede5ffa106e6277013915ac82e9c75a8c560",
+      "sha256": "d762af55fae010e5a738efd4e8681de9ace85bd7ae3ae71c3350546860fa4b64",
+      "encrypted_rows_left_out": 30
+    }
+  },
+  "generators": [
+    "tools/gen_pet_ability_effects.py data/db2/mists-5.5.4.71089",
+    "tools/gen_pet_ability_catalog.py data/db2/mists-5.5.4.71089"
+  ]
+}

@@ -94,7 +94,6 @@ Display formatting/maximum and secret-output behavior remain Retail125-scoped. O
 - `src/c_api/c_spell_counts.rs`: profile-specific cast/display producers. Retail 12.1.5 uses the Spell catalog gate, shared context predicate, first-eight signed16 reagent limits, inventory traversal and verified reagent-before-charge display mode. `src/c_api/spell_reagent_inventory.rs` owns metadata/containment inputs, storage selection and empty-default property candidates; native property identity/decoding, detailed eligibility, active records and full policy secrecy remain unmodeled.
 - `src/c_api/c_spell.rs`: Retail 12.1.5 spell-identifier conversion; registration for `IsRangedAutoAttackSpell` and `GetVisibilityInfo`; shared ranged-ID comparison, metadata-mask writer, equal-ID removal, and visibility output publication.
 - `src/lua_api/globals/admin.rs`: `A_Admin.LearnSpell`/`UnlearnSpell`; `src/lua_api/state/class_kit.rs` has the ranged-ID writer inputs.
-- `src/lua_api/workarounds/temporary/spell_metadata_defaults.rs` and `spell_static_defaults.rs`: the replaced Retail defaults are no longer published.
 - `src/c_api/c_action_bar_counts.rs`: shared count formatter and replacement/maximum parsers.
 - `tests/spell_native_verified.rs`: optional Retail 12.1.5 API and original-consumer tests, including explicitly labeled INFERRED host mappings.
 - `tests/spell_count_outputs.rs`: legacy explicit-input controls remain scoped to older profiles; Retail 12.1.5 fixtures use supplied reagent and bag state.

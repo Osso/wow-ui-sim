@@ -24,7 +24,7 @@ Audited startup roots beyond [A](classic-startup-a.md). [Shared shipped strings]
 
 - R5: `src/loader/mod.rs` — selected-profile implicit startup roots.
 - R15: `src/loader/addon.rs` — Mists/Era/Anniversary CombatLogBase remains public-only.
-- R7/R8/R9: `src/lua_api/workarounds/temporary/classic_startup_defaults.rs` — R7 fresh empty choices, R8 numeric zero loot, R9 nil tracking texture.
+- R7/R8/R9: `src/lua_api/workarounds/permanent/product_choice.rs` — R7 fresh empty choices.
 - R11: `src/lua_api/globals/real/legacy_guild_roster.rs` — existing guild-vector selection, zero/invalid/stale→none policy.
 
 - R18: `src/c_api/vanilla_reputation.rs` — `C_Reputation` over `SimState.factions`. INFERRED: `GetGuildFactionData` is nil outside a guild; [Mists differs](mists-reputation-fixture.md).

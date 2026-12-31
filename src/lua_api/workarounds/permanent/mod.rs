@@ -10,6 +10,8 @@ mod absent_help_service;
 mod commentator_camera;
 mod flash_client_icon;
 mod host_platform;
+#[cfg(classic_client_api)]
+pub(crate) mod product_choice;
 mod world_camera;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {

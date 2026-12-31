@@ -5,6 +5,8 @@
 use crate::c_api::helpers::ensure_namespace;
 use crate::event::{Event, EventArg};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+#[cfg(feature = "client-ptr")]
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
@@ -42,7 +44,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "OpenCatalogShopInteractionFromRewards",
         open_from_rewards,
     )?;
-    Ok(())
+    table_set_rust_fn_static(state, namespace, "CloseCatalogShopInteraction", close)
 }
 
 fn open_from_house(state: &mut LuaState) -> LuaResult<u32> {
@@ -55,7 +57,16 @@ fn open_from_shop(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "client-ptr")]
 fn open_from_rewards(state: &mut LuaState) -> LuaResult<u32> {
-    open(state, Source::Rewards)
+    let is_enabled =
+        crate::c_api::ptr_i4_game_rules::rewards_shop_mirror(&borrow_state(state)?.cvars)?;
+    if is_enabled {
+        return open(state, Source::Rewards);
+    }
+    // VERIFIED (answer 646): without the rewards shop the call closes the interaction.
+    forget_interaction(state)?;
+    let no_session = create_string(state, "");
+    state.push(no_session);
+    Ok(1)
 }
 
 fn open(state: &mut LuaState, source: Source) -> LuaResult<u32> {
@@ -66,6 +77,22 @@ fn open(state: &mut LuaState, source: Source) -> LuaResult<u32> {
     let session = create_string(state, &session);
     state.push(session);
     Ok(1)
+}
+
+fn close(state: &mut LuaState) -> LuaResult<u32> {
+    forget_interaction(state)?;
+    Ok(0)
+}
+
+#[cfg(feature = "client-ptr")]
+fn forget_interaction(state: &LuaState) -> LuaResult<()> {
+    borrow_state_mut(state)?.catalog_shop_interaction = Default::default();
+    Ok(())
+}
+
+#[cfg(not(feature = "client-ptr"))]
+fn forget_interaction(_: &LuaState) -> LuaResult<()> {
+    Ok(())
 }
 
 /// Random lowercase hexadecimal digits in the groups 8-4-4-4-12.

@@ -6,7 +6,7 @@ The ServerSnapshot addon captures settings that the game keeps on its server. Th
 
 - [ ] Each captured action kind is on its slot: `spell`, `companion`, `macro`, `item` (also toys), `summonmount` (also the random favorite), `summonpet`, `equipmentset`, `flyout` and `outfit`.
 - [ ] The capture has the data that the action ID does not give: the toy, mount, pet or flyout of the slot, all account and character macros, and all equipment sets. An object that the simulator does not have is added with this data.
-- [ ] A macro that shows a spell or an item gives the ID of that target. The slot text (the macro name) then selects the macro. INFERRED limit: of two macros with the same name the first one is taken.
+- [ ] A macro that shows a spell or an item gives the ID of that target. The slot text (the macro name) then selects the macro. The capture reads the text from `C_ActionBar`, because the global `GetActionText` of the client needs `loadDeprecationFallbacks`. INFERRED limit: of two macros with the same name the first one is taken.
 - [ ] A slot stays empty when neither the capture nor the simulator knows its object. The log names these slots.
 - [ ] A capture without `macros` or `equipmentSets` keeps those of the simulator. A capture without `actionBars.slots` keeps the slots.
 

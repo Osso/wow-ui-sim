@@ -2,8 +2,7 @@
 //! `C_ArtifactUI` methods.
 
 use crate::lua_api::methods::{
-    call_function_state, create_string, create_table, create_table_with_fields, table_set,
-    table_set_num,
+    create_string, create_table, create_table_with_fields, table_set, table_set_num,
 };
 use crate::lua_api::sim_substates::{
     ArtifactAppearanceInfo, ArtifactArtInfo, ArtifactPowerInfo, ColorRgb, RelicSlotInfo,
@@ -107,7 +106,6 @@ pub(super) fn build_artifact_art_info_table(state: &mut LuaState, art: &Artifact
     let title_name_val = create_string(state, &art.title_name);
     table_set(state, table, "textureKit", texture_kit_val);
     table_set(state, table, "titleName", title_name_val);
-    // Attach each callback result before the next CreateColor can collect it.
     for (key, color) in [
         ("titleColor", &art.title_color),
         ("barConnectedColor", &art.bar_connected_color),
@@ -167,35 +165,8 @@ pub(super) fn build_power_info_table(state: &mut LuaState, power: &ArtifactPower
 }
 
 fn create_color_mixin(state: &mut LuaState, color: &ColorRgb) -> Val {
-    let create_color_key = state.gc.intern_string(b"CreateColor");
-    let create_color = state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(create_color_key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    let args = [
-        Val::Num(color.r as f64),
-        Val::Num(color.g as f64),
-        Val::Num(color.b as f64),
-        Val::Num(1.0),
-    ];
-    match call_function_state(state, create_color, &args) {
-        Ok(v) => v,
-        Err(_) => fallback_color_table(state, color),
-    }
-}
-
-fn fallback_color_table(state: &mut LuaState, color: &ColorRgb) -> Val {
-    create_table_with_fields(
-        state,
-        &[
-            ("r", Val::Num(color.r as f64)),
-            ("g", Val::Num(color.g as f64)),
-            ("b", Val::Num(color.b as f64)),
-            ("a", Val::Num(1.0)),
-        ],
-    )
+    let [r, g, b] = [color.r, color.g, color.b].map(f64::from);
+    crate::c_api::c_ui_color::new_color(state, [r, g, b, 1.0])
 }
 
 fn create_vector2_mixin(state: &mut LuaState, x: f32, y: f32) -> Val {

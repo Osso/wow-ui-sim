@@ -25,6 +25,7 @@ All registration, allocator, input-validation, error, secure-caller and context-
 
 - [ ] Call actual `unwrap_secret` on every declared top-level argument before validating any argument; authenticate every declared sound field before validating any field. Secure callers accept correctly typed real secret payloads; addon callers reject inaccessible secrets without declassification.
 - [ ] Rooted actual secret table/number survive GC and denial; malformed earlier public values must not mask denial of a later secret argument/field. Preserve allocator/state and permit subsequent public recovery.
+- [ ] Publish legacy Add and Remove also on Mists, Era and Anniversary (VERIFIED: their stock documentation and native lists have both). There the stock `Blizzard_PrivateAurasUI.lua` plays the sounds of an added aura; the simulator does not play them a second time.
 - [ ] Publish legacy Add from retail-12-0-5; modern Add from retail-12-1-0 solely to preserve complete cached deprecated-file delegation. Modern triggers 0/1/2 share the same registration model and context guard. Removal remains unrestricted with its accepted conservative secret-ID rejection unchanged.
 
 ## How it works
