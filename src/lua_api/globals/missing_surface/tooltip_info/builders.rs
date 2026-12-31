@@ -1281,30 +1281,31 @@ fn populate_item_tooltip_lines(
     let values = item_value_lines(state, item_id, item);
     push_value_lines(state, tooltip, values, &mut next_index);
     push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
-    let enchantments = append_enchantments(state, tooltip, source);
-    report_line_error(state, enchantments);
+    append_enchantments(state, tooltip, source);
     append_socket_lines(state, tooltip, item_id, &source.sockets(item));
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
-    append_description_line(state, tooltip, item_id);
-    let open_hint = append_open_hint(state, tooltip, item_id);
-    report_line_error(state, open_hint);
+    append_closing_lines(state, tooltip, item_id);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;
 }
 
 /// The permanent and the temporary enchantment.
-fn append_enchantments(
-    state: &mut LuaState,
-    tooltip: Val,
-    source: ItemSource<'_>,
-) -> LuaResult<()> {
-    append_enchantment_lines(state, tooltip, source.enchantment())?;
+fn append_enchantments(state: &mut LuaState, tooltip: Val, source: ItemSource<'_>) {
+    let permanent = append_enchantment_lines(state, tooltip, source.enchantment());
+    report_line_error(state, permanent);
     let owned = source.owned();
-    match owned.and_then(|owned| owned.temporary_enchant.as_ref()) {
-        Some(enchant) => append_temporary_enchant_line(state, tooltip, enchant),
-        None => Ok(()),
+    if let Some(enchant) = owned.and_then(|owned| owned.temporary_enchant.as_ref()) {
+        let temporary = append_temporary_enchant_line(state, tooltip, enchant);
+        report_line_error(state, temporary);
     }
+}
+
+/// The description, and how the item opens.
+fn append_closing_lines(state: &mut LuaState, tooltip: Val, item_id: u32) {
+    append_description_line(state, tooltip, item_id);
+    let open_hint = append_open_hint(state, tooltip, item_id);
+    report_line_error(state, open_hint);
 }
 
 /// An error in one group of rows does not take the other rows away.
