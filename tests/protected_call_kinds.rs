@@ -114,7 +114,11 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
     ("return SetRaidSubgroup(1, 2)", "SetRaidSubgroup"),
     ("return SwapRaidSubgroup(1, 2)", "SwapRaidSubgroup"),
     ("return SetUIVisibility(false)", "SetUIVisibility"),
+    // The global is a stock Lua function (`CvarUtil.lua`) that calls the member; Wrath has only the global.
+    #[cfg(feature = "client-wrath")]
     ("return SetCVar('daltonize', '1')", "SetCVar"),
+    #[cfg(not(feature = "client-wrath"))]
+    ("return C_CVar.SetCVar('daltonize', '1')", "SetCVar"),
     (
         "return PlainFrame:SetPropagateKeyboardInput(true)",
         "SetPropagateKeyboardInput",
@@ -126,7 +130,7 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
     #[cfg(not(feature = "client-wrath"))]
     ("return CancelSpellByName('Nothing')", "CancelSpellByName"),
     #[cfg(modern_retail_api)]
-    ("return C_Map.OpenWorldMap({})", "OpenWorldMap"),
+    ("return C_Map.OpenWorldMap()", "OpenWorldMap"),
     #[cfg(not(feature = "client-wrath"))]
     (
         "return SetMouselookOverrideBinding('F9', 'JUMP')",
@@ -209,6 +213,8 @@ fn a_blocked_call_changes_nothing() {
 fn the_check_comes_before_or_after_the_arguments() {
     let env = env_in_combat(true);
     assert_blocked(&env, "return DeleteMacro({})", "DeleteMacro");
+    #[cfg(modern_retail_api)]
+    assert_blocked(&env, "return C_Map.OpenWorldMap({})", "OpenWorldMap");
     assert_blocked(
         &env,
         "return PlainFrame.SetPropagateKeyboardInput({}, 1)",
