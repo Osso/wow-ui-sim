@@ -287,8 +287,8 @@ prefork_full_ui_case! {
 fn target_direction_takes_the_nearest_enemy_inside_the_cone(env: &WowLuaEnv) {
     supply_target_world(env, [[2.0, 0.0, 0.0], [0.0, 9.0, 0.0], [0.0, 5.0, 0.0]]);
     let target = |call: &str| -> String {
-        env.eval(&format!("ClearTarget() {call} return UnitName('target') or '<none>'"))
-            .unwrap()
+        env.exec(&format!("ClearTarget(); {call}")).unwrap();
+        env.eval("return UnitName('target') or '<none>'").unwrap()
     };
     assert_eq!(target("TargetDirectionEnemy(math.pi / 2)"), "Enemy Three");
     assert_eq!(target("TargetDirectionEnemy(math.pi)"), "<none>");
