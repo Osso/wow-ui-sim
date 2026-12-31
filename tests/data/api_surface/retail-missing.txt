@@ -42,7 +42,6 @@ C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workar
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
 C_HousingDecor.GetHoveredDecorDebugInfo # not-yet: temporary Lua workaround
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
-C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_Item.EndRefund # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet

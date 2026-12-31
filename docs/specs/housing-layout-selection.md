@@ -11,6 +11,10 @@ Retail and WoW Forever expose room-layout observations and expert precision cont
 - [x] Match a candidate connection by owning room GUID, door component ID and candidate room ID. INFERRED: a missing relation rejects the candidate.
 - [x] Report the nullable active expert submode and the supplied restriction for each mode. `Translate=0` is a live submode, not nil. INFERRED: unsupplied restriction defaults to the declared `None` value.
 - [x] Selecting or deselecting the ordinary floorplan, stopping the drag, cancelling layout selection, or changing to an unrestricted expert submode updates subsequent queries. INFERRED transition policy and event publication follow the public event declarations.
+- [ ] VERIFIED (clean-room answer 578): `RemoveRoom(roomGUID)` and `RotateRoom(roomGUID, isLeft)` need the open layout and a known room, and only send a request. A room with fewer than two connections does not turn.
+- [ ] INFERRED: the service accepts each request, but keeps the base room. The reply takes the room out, ends its selection and gives `HOUSING_LAYOUT_ROOM_REMOVED`; a rotation turns the room by a quarter and gives `HOUSING_LAYOUT_ROOM_MOVED`. A refusal (`A_Admin.SetHousingServiceResult`) gives no event. UNKNOWN: the native reply events and their order.
+- [ ] VERIFIED (clean-room answer 578): `StartDrag` needs the open layout; `StopDrag` does not. Both change only the drag of the view, at once and without an event. INFERRED: this drag is separate from a dragged room. UNKNOWN: the native target test of `StartDrag`.
+- [ ] `IsBaseRoom(roomGUID)` is true for the supplied room whose `recordId` is the base room. INFERRED: false for an unknown room.
 
 ## How it works
 
@@ -19,14 +23,17 @@ Retail and WoW Forever expose room-layout observations and expert precision cont
 ## Implementation inventory
 
 - `src/c_api/c_housing/layout.rs`: state, projections, public transition methods and scenario input registration.
+- `src/c_api/c_housing/layout_rooms.rs`: rooms of the layout, their requests and replies, the drag of the view.
 - `src/lua_api/state/support_types.rs`: store snapshots on HousingState.
 
 ## Tests asserting this spec
 
 - `src/c_api/c_housing/layout_tests.rs`: distinct selection, drag, budget, connection and precision inputs, with public state transitions.
+- `tests/housing_service_and_editor_input.rs`: removal, rotation and the drag of the view.
 
 ## Known gaps (current cycle)
 
+- [ ] A removed room does not lower the supplied placement budget.
 - [ ] Native cache acquisition, placement geometry, automatic restriction evaluation, native invalid-input handling and event ordering are not established.
 
 ## Out of scope

@@ -6,6 +6,7 @@
 use super::catalog::HousingCatalogEntryVariantID;
 use super::current_house::encode_house_info;
 use super::dye_preview::{self, SavedDyes};
+use super::layout_rooms::{self, RoomChange};
 use super::neighborhood_invites;
 use super::neighborhood_roster::{self, RosterChange};
 use super::plot_purchase::{self, PlotDeal};
@@ -94,6 +95,7 @@ pub(super) enum Reply {
     PreviewPromoted(HousingCatalogEntryVariantID),
     Plot(PlotDeal),
     Roster(RosterChange),
+    Room(RoomChange),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -379,7 +381,8 @@ pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
             Reply::PreviewPromoted(variant) => preview::publish_promotion(state, &variant)?,
             Reply::Plot(deal) => plot_purchase::complete(state, deal, accepted)?,
             Reply::Roster(change) if accepted => neighborhood_roster::complete(state, change)?,
-            Reply::Roster(_) => {}
+            Reply::Room(change) if accepted => layout_rooms::complete(state, change)?,
+            Reply::Roster(_) | Reply::Room(_) => {}
             Reply::DyesSaved(saved) => dye_preview::complete_save(state, &saved)?,
         }
     }

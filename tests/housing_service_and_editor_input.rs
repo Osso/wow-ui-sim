@@ -727,3 +727,126 @@ fn roster_actions_need_the_open_board_but_always_read_their_arguments() {
         "assert(#Events == 0, 'a refused request changes no row')",
     );
 }
+
+fn layout_env() -> WowLuaEnv {
+    let env = housing_env();
+    run(
+        &env,
+        r#"
+        Listen("HOUSING_LAYOUT_ROOM_REMOVED", "HOUSING_LAYOUT_ROOM_MOVED",
+            "HOUSING_LAYOUT_ROOM_SELECTION_CHANGED", "HOUSING_LAYOUT_DRAG_TARGET_CHANGED")
+        A_Admin.SetHousingLayout([[{"room":"Room-2","rooms":[
+            {"roomGuid":"Room-1","recordId":11,"connectionCount":4},
+            {"roomGuid":"Room-2","recordId":12,"connectionCount":2},
+            {"roomGuid":"Room-3","recordId":13,"connectionCount":1}]}]])
+    "#,
+    );
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.housing.base_room = Some(11);
+        sim.housing.base_room_floors = [(11, 0), (12, 0), (13, 1)].into();
+    }
+    set_mode(&env, LAYOUT_MODE);
+    env
+}
+
+fn layout_requests(env: &WowLuaEnv) -> Vec<LayoutRequest> {
+    std::mem::take(
+        &mut env
+            .state()
+            .borrow_mut()
+            .housing
+            .editing_input
+            .layout_requests,
+    )
+}
+
+#[test]
+fn a_room_leaves_the_layout_with_the_reply() {
+    let env = layout_env();
+    run(
+        &env,
+        r#"
+        assert(C_HousingLayout.IsBaseRoom("Room-1") and not C_HousingLayout.IsBaseRoom("Room-2"))
+        assert(not C_HousingLayout.IsBaseRoom("Room-9"))
+        C_HousingLayout.RemoveRoom("Room-2")
+        C_HousingLayout.RemoveRoom("Room-1")
+        C_HousingLayout.RemoveRoom("Room-9")
+        assert(#Events == 0 and C_HousingLayout.HasSelectedRoom())
+        assert(C_HousingLayout.GetNumActiveRooms() == 3)
+    "#,
+    );
+    let sent = ["Room-2", "Room-1"].map(|room| LayoutRequest::RemoveRoom(room.into()));
+    assert_eq!(layout_requests(&env), sent);
+    env.process_timers().expect("deliver the replies");
+    run(
+        &env,
+        r#"
+        assert(#Events == 2, "the base room stays")
+        assert(Events[1][1] == "HOUSING_LAYOUT_ROOM_SELECTION_CHANGED" and Events[1][2] == false)
+        assert(Events[2][1] == "HOUSING_LAYOUT_ROOM_REMOVED" and #Events[2] == 1)
+        assert(not C_HousingLayout.HasSelectedRoom())
+        assert(C_HousingLayout.GetNumActiveRooms() == 2)
+        assert(C_HousingLayout.IsBaseRoom("Room-1"))
+    "#,
+    );
+}
+
+#[test]
+fn a_room_turns_only_with_two_connections() {
+    let env = layout_env();
+    run(
+        &env,
+        r#"
+        C_HousingLayout.RotateRoom("Room-2", true)
+        C_HousingLayout.RotateRoom("Room-3", true)
+        assert(#Events == 0)
+    "#,
+    );
+    let request = LayoutRequest::RotateRoom {
+        room_guid: Some("Room-2".into()),
+        left: true,
+    };
+    assert_eq!(layout_requests(&env), [request]);
+    env.process_timers().expect("deliver the reply");
+    run(
+        &env,
+        r#"assert(#Events == 1 and Events[1][1] == "HOUSING_LAYOUT_ROOM_MOVED")"#,
+    );
+    let turns: Vec<u8> = env
+        .state()
+        .borrow()
+        .housing
+        .layout
+        .rooms
+        .iter()
+        .map(|room| room.quarter_turns)
+        .collect();
+    assert_eq!(turns, [0, 3, 0]);
+}
+
+#[test]
+fn the_view_drag_is_local_and_starts_only_in_the_layout() {
+    let env = layout_env();
+    let dragged = || env.state().borrow().housing.editing_input.view_dragged;
+    run(&env, "C_HousingLayout.StartDrag()");
+    assert!(dragged());
+    run(
+        &env,
+        "assert(not C_HousingLayout.IsDraggingRoom() and #Events == 0)",
+    );
+    set_mode(&env, BASIC_MODE);
+    run(&env, "C_HousingLayout.StopDrag()");
+    assert!(!dragged(), "the stop needs no layout");
+    run(
+        &env,
+        r#"
+        C_HousingLayout.StartDrag()
+        C_HousingLayout.RemoveRoom("Room-2")
+        C_HousingLayout.RotateRoom("Room-2", false)
+        assert(#Events == 0)
+    "#,
+    );
+    assert!(!dragged());
+    assert_eq!(layout_requests(&env), []);
+}

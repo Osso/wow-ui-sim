@@ -51,7 +51,6 @@ C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workar
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet: wowless 71427 only
 C_HousingDecor.GetHoveredDecorDebugInfo # not-yet: temporary Lua workaround; wowless 71427 only
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet: wowless 71427 only
-C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_Item.EndRefund # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter

@@ -13,19 +13,21 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct LayoutState {
-    room: Option<String>,
-    door: Option<DoorSelection>,
+    pub(super) room: Option<String>,
+    pub(super) door: Option<DoorSelection>,
     floorplan: Option<i32>,
     accessible_drag: Option<bool>,
     budget: Option<RoomBudget>,
-    connections: BTreeSet<(String, i32, i32)>,
+    pub(super) connections: BTreeSet<(String, i32, i32)>,
+    #[cfg(modern_retail_api)]
+    pub rooms: Vec<super::layout_rooms::LayoutRoom>,
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct DoorSelection {
+pub(super) struct DoorSelection {
     component_id: i32,
-    room_guid: String,
+    pub(super) room_guid: String,
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -292,12 +294,17 @@ fn cancel_layout(state: &mut LuaState) -> LuaResult<u32> {
 
 /// End the selection of a room, a door and a floorplan.
 pub(super) fn clear_selections(state: &mut LuaState) -> LuaResult<()> {
-    deselect_room_or_door(state)?;
+    clear_room_selection(state)?;
     deselect_floorplan(state)?;
     Ok(())
 }
 
 fn deselect_room_or_door(state: &mut LuaState) -> LuaResult<u32> {
+    clear_room_selection(state)?;
+    Ok(0)
+}
+
+pub(super) fn clear_room_selection(state: &mut LuaState) -> LuaResult<()> {
     let (room, door) = {
         let mut sim = borrow_state_mut(state)?;
         let layout = &mut sim.housing.layout;
@@ -312,8 +319,7 @@ fn deselect_room_or_door(state: &mut LuaState) -> LuaResult<u32> {
         state,
         door.is_some(),
         "HOUSING_LAYOUT_DOOR_SELECTION_CHANGED",
-    )?;
-    Ok(0)
+    )
 }
 
 fn selection_end_event(

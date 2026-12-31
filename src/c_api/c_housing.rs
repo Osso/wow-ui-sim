@@ -32,6 +32,8 @@ pub mod exterior;
 pub mod inspect_mode;
 #[cfg(feature = "housing-room-queries")]
 pub(crate) mod layout;
+#[cfg(modern_retail_api)]
+pub mod layout_rooms;
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 mod layout_tests;
 #[cfg(modern_retail_api)]
@@ -185,6 +187,7 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
         neighborhood_roster::register(state)?;
         plot_purchase::register(state)?;
         editing_input::register(state)?;
+        layout_rooms::register(state)?;
         level_rewards::register(state)?;
         dye_preview::register(state)?;
     }

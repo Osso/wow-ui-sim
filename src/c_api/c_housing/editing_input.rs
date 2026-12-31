@@ -48,6 +48,7 @@ pub enum LayoutRequest {
         room_guid: Option<String>,
         left: bool,
     },
+    RemoveRoom(String),
 }
 
 #[derive(Clone, Debug)]
@@ -66,6 +67,8 @@ pub struct EditingInput {
     pub camera_directions: u32,
     /// UNKNOWN: the first distance; the simulator starts at the farthest one.
     pub camera_distance: f64,
+    /// The player drags the view of the layout, not a room.
+    pub view_dragged: bool,
     pub layout_requests: Vec<LayoutRequest>,
 }
 
@@ -80,6 +83,7 @@ impl Default for EditingInput {
             held_increments: 0,
             camera_directions: 0,
             camera_distance: FARTHEST_ZOOM,
+            view_dragged: false,
             layout_requests: Vec::new(),
         }
     }
@@ -187,7 +191,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn editor_mode_is(sim: &SimState, mode: i32) -> bool {
+pub(super) fn editor_mode_is(sim: &SimState, mode: i32) -> bool {
     sim.housing.active_house_editor_mode == mode
 }
 
