@@ -134,10 +134,12 @@ fn an_override_sends_its_events_once_when_it_starts_and_when_it_ends() {
         end
         frame:SetScript("OnEvent", function(_, event, base, replacement)
             local now = C_Spell.GetOverrideSpell(19750)
-            table.insert(SEEN, strjoin(" ", event, tostringall(base, replacement, now)))
+            local values = { event, tostring(base), tostring(replacement), tostring(now) }
+            table.insert(SEEN, table.concat(values, " "))
         end)
         function expect(...)
-            assert(table.concat(SEEN, "\n") == strjoin("\n", ...), table.concat(SEEN, "\n"))
+            local seen = table.concat(SEEN, "\n")
+            assert(seen == table.concat({ ... }, "\n"), seen)
             SEEN = {}
         end
         A_Admin.SetSpellOverride(19750, 133)
@@ -178,6 +180,9 @@ fn the_stock_button_and_the_stock_book_follow_the_talent() {
     env.exec(SENTINEL).unwrap();
     env.exec(
         r#"
+        -- `SetActionSlot` sends no event on this client.
+        C_ActionBar.ForceUpdateAction(1)
+        C_ActionBar.ForceUpdateAction(2)
         PlayerSpellsUtil.ToggleSpellBookFrame()
         local book = PlayerSpellsFrame.SpellBookFrame
         assert(book:GoToSpell(BASE, true), "no row")
