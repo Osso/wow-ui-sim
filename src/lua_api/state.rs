@@ -313,13 +313,10 @@ macro_rules! build_empty_sim_state {
             talking_head: Default::default(),
             adventure_map: AdventureMapState::default(),
             encounter_journal: EncounterJournalState::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             completed_encounters: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             raid_difficulty_redirects: Vec::new(),
             #[cfg(feature = "client-wowforever")]
             forever_difficulty_info: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_raid_info_replies: VecDeque::new(),
             #[cfg(not(feature = "client-wrath"))]
             pending_owned_house_replies: VecDeque::new(),

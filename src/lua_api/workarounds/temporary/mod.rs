@@ -71,8 +71,6 @@ pub(crate) mod map_canvas_scroll_container_legacy;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod map_exploration_pin;
 #[cfg(not(modern_retail_api))]
-pub(crate) mod merchant_raid_defaults;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod mount_journal_dynamic_flight_popup;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod paging_controls_page_text;

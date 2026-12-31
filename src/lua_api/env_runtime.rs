@@ -20,7 +20,6 @@ use std::time::{Duration, Instant};
 const RECENT_FRAME_WINDOW_SIZE: usize = 60;
 
 struct TimerReplySnapshot {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     raid_info_replies: usize,
     #[cfg(not(feature = "client-wrath"))]
     owned_house_replies: VecDeque<Vec<crate::c_api::c_housing::current_house::HouseInfo>>,
@@ -394,7 +393,6 @@ impl WowLuaEnv {
     }
 
     fn take_timer_reply_snapshot(&self) -> TimerReplySnapshot {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         let raid_info_replies =
             std::mem::take(&mut self.state.borrow_mut().pending_raid_info_replies).len();
         #[cfg(not(feature = "client-wrath"))]
@@ -406,7 +404,6 @@ impl WowLuaEnv {
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         let pending_completions = self.state.borrow().pending_combat_audio_utterance_ids.len();
         TimerReplySnapshot {
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             raid_info_replies,
             #[cfg(not(feature = "client-wrath"))]
             owned_house_replies,
@@ -422,28 +419,14 @@ impl WowLuaEnv {
         timer_fired: usize,
         replies: TimerReplySnapshot,
     ) -> Result<usize> {
+        self.fire_raid_info_replies(replies.raid_info_replies)?;
         #[cfg(feature = "client-wrath")]
-        {
-            let _ = replies;
-            Ok(timer_fired)
-        }
+        let housing_replies = 0;
         #[cfg(not(feature = "client-wrath"))]
-        self.dispatch_profile_timer_replies(timer_fired, replies)
-    }
-
-    #[cfg(not(feature = "client-wrath"))]
-    fn dispatch_profile_timer_replies(
-        &self,
-        timer_fired: usize,
-        replies: TimerReplySnapshot,
-    ) -> Result<usize> {
         let housing_replies = self.fire_owned_house_replies(replies.owned_house_replies)?
             + self.fire_house_finder_replies(replies.house_finder_replies)?;
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        let completions = {
-            self.fire_raid_info_replies(replies.raid_info_replies)?;
-            self.dispatch_combat_audio_completions(replies.pending_completions)?
-        };
+        let completions = self.dispatch_combat_audio_completions(replies.pending_completions)?;
         #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         let completions = 0;
         Ok(timer_fired + housing_replies + completions)
@@ -486,7 +469,6 @@ impl WowLuaEnv {
         Ok(fired)
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn fire_raid_info_replies(&self, count: usize) -> Result<()> {
         let mut first_error = None;
         for _ in 0..count {

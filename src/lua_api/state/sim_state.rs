@@ -220,10 +220,8 @@ pub struct SimState {
     pub adventure_map: AdventureMapState,
     pub encounter_journal: EncounterJournalState,
     /// VERIFIED (Forever 1.60.1.70707) / INFERRED (Retail 12.1.5.70688) R88fb: host-supplied raid-lock rows.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) completed_encounters: Vec<crate::c_api::c_raid_locks::RaidLockRow>,
     /// Supplied A_Admin.SetRaidDifficultyRedirects rows (R88fb lockout sharing).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) raid_difficulty_redirects: Vec<crate::c_api::c_raid_locks::DifficultyRedirect>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_difficulty_info: HashMap<
@@ -231,7 +229,6 @@ pub struct SimState {
         crate::lua_api::globals::real::forever_difficulty_info::DifficultyInfoObservation,
     >,
     /// Preserve each asynchronous RequestRaidInfo reply until a later timer tick.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) pending_raid_info_replies: VecDeque<()>,
     /// Preserve every asynchronous GetPlayerOwnedHouses response until a timer tick.
     #[cfg(not(feature = "client-wrath"))]

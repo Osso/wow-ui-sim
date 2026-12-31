@@ -29,7 +29,6 @@ pub mod c_guild_info;
 pub mod c_heirloom;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_lore_text;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;
 pub(crate) mod c_reforge;
