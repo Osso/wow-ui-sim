@@ -528,6 +528,8 @@ const RECIPE_COUNT: i32 = if cfg!(any(feature = "client-retail", feature = "clie
     29 + 4
 } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
     22 + 4
+} else if cfg!(feature = "client-wrath") {
+    20 + 3
 } else {
     20 + 5
 };

@@ -24,9 +24,21 @@ local function count_item(item_id)
 end
 "#;
 
+/// `AbandonProfession(skillLine)`. The skill window of Wrath gives `AbandonSkill` a row of its list
+/// (`wrath/FrameXML/StaticPopup.lua:2179`).
 #[cfg(trade_skill_ui_api)]
 const ABANDON_LUA: &str = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
     "AbandonProfession = C_SkillInfo.AbandonSkill"
+} else if cfg!(feature = "client-wrath") {
+    r#"
+    function AbandonProfession(skillLine)
+        local wanted = C_TradeSkillUI.GetProfessionInfoBySkillLineID(skillLine).professionName
+        for row = 1, GetNumSkillLines() do
+            if GetSkillLineInfo(row) == wanted then return AbandonSkill(row) end
+        end
+        error("no row for " .. wanted)
+    end
+    "#
 } else {
     "AbandonProfession = AbandonSkill"
 };
