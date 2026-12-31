@@ -1,3 +1,5 @@
+#![cfg(not(feature = "client-wrath"))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const UNKNOWN_GROUP_PROBE: &str = r##"

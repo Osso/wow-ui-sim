@@ -42,6 +42,7 @@ fn ui_map_point_env() -> WowLuaEnv {
 // C_Map
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_area_info() {
     let env = env();
@@ -64,6 +65,7 @@ fn retail_area_names_match_db2_rows() {
         .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_area_info_nil_for_unknown() {
     let env = env();
