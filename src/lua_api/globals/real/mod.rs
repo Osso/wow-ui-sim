@@ -482,6 +482,8 @@ pub(crate) mod wrath_startup_queries;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_trade;
 #[cfg(feature = "client-wrath")]
+mod wrath_trade_skill_filters;
+#[cfg(feature = "client-wrath")]
 pub mod wrath_voice;
 pub mod xp_honor_rest;
 

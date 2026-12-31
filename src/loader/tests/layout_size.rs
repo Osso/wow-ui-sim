@@ -292,37 +292,6 @@ fn test_show_does_not_replace_layout_frame_onupdate() {
 }
 
 #[test]
-fn test_layout_dirty_helper_preserves_custom_onupdate() {
-    let (t, _) = load_test_lua(
-        "test-layout-dirty-helper-keeps-custom-onupdate",
-        r#"
-        local frame = CreateFrame("Frame", "DirtyHelperLayoutFrame", UIParent)
-        local customUpdate = function() end
-        local layoutUpdate = function() end
-
-        function frame:IsLayoutFrame()
-            return true
-        end
-
-        function frame:MarkDirty()
-            self:SetScript("OnUpdate", self.OnUpdate)
-        end
-
-        frame.OnUpdate = layoutUpdate
-        frame:SetScript("OnUpdate", customUpdate)
-        __wow_mark_layout_frame_dirty(frame)
-
-        _G.DirtyHelperKeptCustomUpdate = frame:GetScript("OnUpdate") == customUpdate
-    "#,
-    );
-
-    t.assert_lua_true(
-        "return DirtyHelperKeptCustomUpdate",
-        "simulator layout dirty helper should preserve an already installed custom OnUpdate script",
-    );
-}
-
-#[test]
 fn test_layout_dirty_preserves_custom_parent_onupdate_through_recursive_markdirty() {
     let (t, _) = load_test_lua(
         "test-layout-dirty-keeps-recursive-parent-onupdate",

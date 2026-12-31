@@ -1,7 +1,6 @@
 //! Temporary Lua workarounds with explicit retirement paths.
 
 pub(crate) mod build_identity_defaults;
-pub(crate) mod classic_startup_defaults;
 pub(crate) mod lfg_encounters;
 pub(crate) mod pet_spec_catalog_default;
 #[cfg(not(modern_retail_api))]
@@ -55,7 +54,6 @@ pub(crate) mod glue_character_select_defaults;
 pub(crate) mod item_quality_color_data_methods;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod kiosk_namespace_defaults;
-pub(crate) mod layout_dirty_bridge;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod legacy_store_ui;
 pub(crate) mod lfg_lock_list;
@@ -88,7 +86,5 @@ pub(crate) mod transmog_sets_defaults;
 pub(crate) mod vignette_pin_template;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_arena_roster;
-#[cfg(feature = "client-wrath")]
-pub(crate) mod wrath_trade_skill_filters;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod zone_story_default;

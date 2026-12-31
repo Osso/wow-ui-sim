@@ -16,12 +16,9 @@ pub(crate) use temporary::secure_legacy_unit_globals::{
 };
 
 #[cfg(feature = "client-wrath")]
-pub(crate) use temporary::wrath_attack_action;
+pub(crate) use temporary::{wrath_arena_roster, wrath_attack_action};
 pub(crate) use temporary::wrath_minimap_ping_coordinates;
-#[cfg(feature = "client-wrath")]
-pub(crate) use temporary::{wrath_arena_roster, wrath_trade_skill_filters};
 
-pub(crate) use temporary::classic_startup_defaults::register_all as register_classic_startup_defaults;
 #[cfg(not(modern_retail_api))]
 pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_modifier_defaults;
 #[cfg(feature = "client-wrath")]
@@ -155,7 +152,6 @@ fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::layout_dirty_bridge::apply_bootstrap(lua)?;
     crate::c_api::c_event_scheduler::apply_bootstrap(lua)?;
     temporary::ptr_bank_default::apply_bootstrap(lua)?;
     crate::c_api::private_aura_callbacks::apply_bootstrap(lua)?;

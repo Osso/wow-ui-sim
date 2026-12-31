@@ -219,6 +219,8 @@ fn classic_b_r7_original_product_choice_empty_alerts() {
         assert(type(first) == 'table' and type(second) == 'table' and first ~= second)
         first[1] = 'caller-owned'
         assert(#second == 0 and #C_ProductChoice.GetChoices() == 0)
+        assert(#C_ProductChoice.GetProducts(123) == 0 and C_ProductChoice.GetNumSuppressed() == 0)
+        assert(C_ProductChoice.MakeSelection(123, 1) == false)
         ProductChoiceFrame_OnLoad(f)
         assert(f.selectedPageNum == 1 and f.TitleText:GetText() == RECRUIT_A_FRIEND_REWARDS)
         for _, event in ipairs({'PLAYER_LOGIN', 'PRODUCT_CHOICE_UPDATE'}) do

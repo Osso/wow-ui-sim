@@ -592,13 +592,8 @@ fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::exception_report::register_all(lua)?;
     #[cfg(modern_retail_api)]
     crate::c_api::legacy_talent_tiers::register(lua)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-    ) {
-        crate::lua_api::workarounds::register_classic_startup_defaults(lua)?;
-    }
+    #[cfg(classic_client_api)]
+    crate::lua_api::workarounds::permanent::product_choice::register(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     crate::lua_api::workarounds::register_unit_modifier_defaults(lua)?;
     super::real::xp_honor_rest::register_all(lua)?;
