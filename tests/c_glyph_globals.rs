@@ -43,7 +43,7 @@ fn glyph_globals_live_under_real_globals_boundary() {
     );
 }
 
-/// Mists has its own glyph model: `tests/mists_windows.rs`.
+/// Mists has its glyph sockets: `mists_windows.rs` tests the glyph that waits for one.
 #[cfg(not(feature = "client-mists"))]
 #[test]
 fn has_pending_glyph_cast_tracks_cursor_state() {
