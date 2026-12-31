@@ -1,0 +1,1907 @@
+ID,MinLevel,MaxLevel,MapName
+1,10,30,Wailing Caverns
+2,16,30,Scholomance
+4,10,30,Ragefire Chasm
+6,10,30,Deadmines
+8,10,30,Shadowfang Keep
+10,10,30,Blackfathom Deeps
+12,10,30,Stormwind Stockade
+14,10,30,Gnomeregan
+16,10,30,Razorfen Kraul
+20,16,30,Razorfen Downs
+22,16,30,Uldaman
+24,16,30,Zul'Farrak
+26,10,30,Maraudon
+28,21,30,Sunken Temple
+30,21,30,Blackrock Depths
+32,21,30,Lower Blackrock Spire
+34,16,30,Dire Maul
+36,16,30,Dire Maul
+38,16,30,Dire Maul
+40,16,30,Stratholme
+46,30,30,Onyxia's Lair
+48,30,30,Molten Core
+50,30,30,Blackwing Lair
+58,1,30,
+60,5,30,
+62,10,30,
+64,1,30,
+66,5,30,
+68,10,30,
+70,10,30,
+72,15,30,
+74,15,30,
+76,7,30,
+78,15,30,
+80,15,30,
+82,15,30,
+84,10,30,
+86,7,30,
+88,10,30,
+90,15,30,
+92,15,30,
+94,1,30,
+96,5,30,
+98,7,30,
+100,1,30,
+102,1,30,
+104,5,30,
+106,10,30,
+108,15,30,
+110,10,30,
+112,15,30,
+114,15,30,
+116,15,30,
+118,15,30,
+120,15,30,
+122,1,30,
+124,5,30,
+126,7,30,
+128,15,30,
+130,5,30,
+132,15,30,
+136,10,30,Hellfire Citadel: Ramparts
+137,10,30,Hellfire Citadel: The Blood Furnace
+138,21,30,Hellfire Citadel: The Shattered Halls
+140,10,30,Coilfang: The Slave Pens
+146,10,30,Coilfang: The Underbog
+147,21,30,Coilfang: The Steamvault
+148,16,30,Auchindoun: Mana-Tombs
+149,16,30,Auchindoun: Auchenai Crypts
+150,16,30,Auchindoun: Sethekk Halls
+151,21,30,Auchindoun: Shadow Labyrinth
+152,10,30,
+153,10,30,
+154,15,30,
+155,15,30,
+156,25,30,
+157,20,30,
+158,25,30,
+159,30,30,Naxxramas
+160,30,30,Ruins of Ahn'Qiraj
+161,30,30,Ahn'Qiraj Temple
+163,10,30,Scarlet Halls
+164,10,30,Scarlet Monastery
+166,1,30,
+167,1,30,
+168,1,30,
+169,1,30,
+170,16,30,The Escape from Durnholde
+171,26,30,Opening of the Dark Portal
+172,21,30,Tempest Keep: The Mechanar
+173,21,30,Tempest Keep: The Botanica
+174,26,30,Tempest Keep: The Arcatraz
+175,30,30,Karazhan
+176,30,30,Magtheridon's Lair
+177,30,30,Gruul's Lair
+178,30,30,Auchindoun: Auchenai Crypts
+179,30,30,Auchindoun: Mana-Tombs
+180,30,30,Auchindoun: Sethekk Halls
+181,30,30,Auchindoun: Shadow Labyrinth
+182,30,30,Opening of the Dark Portal
+183,30,30,The Escape from Durnholde
+184,30,30,Coilfang: The Slave Pens
+185,30,30,Coilfang: The Steamvault
+186,30,30,Coilfang: The Underbog
+187,30,30,Hellfire Citadel: The Blood Furnace
+188,30,30,Hellfire Citadel: Ramparts
+189,30,30,Hellfire Citadel: The Shattered Halls
+190,30,30,Tempest Keep: The Arcatraz
+191,30,30,Tempest Keep: The Botanica
+192,30,30,Tempest Keep: The Mechanar
+193,30,30,Tempest Keep
+194,30,30,Coilfang: Serpentshrine Cavern
+195,30,30,The Battle for Mount Hyjal
+196,30,30,Black Temple
+198,26,30,Magisters' Terrace
+199,30,30,The Sunwell
+200,25,30,Outland
+201,30,30,Magisters' Terrace
+202,10,30,Utgarde Keep
+203,21,30,Utgarde Pinnacle
+204,16,30,Azjol-Nerub
+205,30,30,Utgarde Pinnacle
+206,21,30,The Oculus
+207,21,30,Halls of Lightning
+208,21,30,Halls of Stone
+209,26,30,The Culling of Stratholme
+210,30,30,The Culling of Stratholme
+211,30,30,The Oculus
+212,30,30,Halls of Lightning
+213,30,30,Halls of Stone
+214,16,30,Drak'Tharon Keep
+215,30,30,Drak'Tharon Keep
+216,21,30,Gundrak
+217,30,30,Gundrak
+218,16,30,Ahn'kahet: The Old Kingdom
+219,30,30,Ahn'kahet: The Old Kingdom
+220,16,30,Violet Hold
+221,30,30,Violet Hold
+223,30,30,The Eye of Eternity
+224,30,30,The Obsidian Sanctum
+225,10,30,The Nexus
+226,30,30,The Nexus
+227,30,30,Naxxramas
+228,10,30,Northrend
+229,10,30,Northrend
+230,15,30,Northrend
+231,15,30,Northrend
+232,25,30,Northrend
+233,20,30,Northrend
+234,20,30,Northrend
+235,25,30,Northrend
+236,25,30,Northrend
+237,30,30,The Eye of Eternity
+238,30,30,The Obsidian Sanctum
+239,30,30,Vault of Archavon
+240,30,30,Vault of Archavon
+241,30,30,Azjol-Nerub
+242,30,30,Utgarde Keep
+243,30,30,Ulduar
+244,30,30,Ulduar
+245,26,30,Trial of the Champion
+246,30,30,Trial of the Crusader
+247,30,30,Trial of the Crusader
+248,30,30,Trial of the Crusader
+249,30,30,Trial of the Champion
+250,30,30,Trial of the Crusader
+251,26,30,The Forge of Souls
+252,30,30,The Forge of Souls
+253,26,30,Pit of Saron
+254,30,30,Pit of Saron
+255,26,30,Halls of Reflection
+256,30,30,Halls of Reflection
+257,30,30,Onyxia's Lair
+258,1,30,
+259,10,30,
+260,30,30,
+261,10,30,
+262,30,30,
+272,10,30,Maraudon
+273,10,30,Maraudon
+274,21,30,Stratholme
+276,21,30,Blackrock Depths
+279,30,30,Icecrown Citadel
+280,30,30,Icecrown Citadel
+285,10,0,Scarlet Monastery
+286,1,0,Coilfang: The Slave Pens
+287,10,0,Blackrock Depths
+288,1,0,Shadowfang Keep
+293,30,30,The Ruby Sanctum
+294,30,30,The Ruby Sanctum
+296,30,35,Blackrock Depths
+297,30,35,Maraudon
+298,30,35,Zul'Farrak
+299,30,35,Ahn'Qiraj Terrace
+300,30,35,
+301,35,35,
+302,31,35,Throne of the Tides
+303,31,35,Blackrock Caverns
+304,31,35,Grim Batol
+305,31,35,Halls of Origination
+306,30,35,Zul'Farrak
+307,31,35,The Stonecore
+308,30,35,Blackrock Depths
+309,30,35,Maraudon
+310,30,35,Ahn'Qiraj Terrace
+311,31,35,The Vortex Pinnacle
+312,31,35,Lost City of the Tol'vir
+313,35,35,Blackwing Descent
+314,35,35,Blackwing Descent
+315,35,35,The Bastion of Twilight
+316,35,35,The Bastion of Twilight
+317,35,35,Throne of the Four Winds
+318,35,35,Throne of the Four Winds
+319,35,35,The Vortex Pinnacle
+320,35,35,The Stonecore
+321,35,35,Halls of Origination
+322,35,35,Grim Batol
+323,35,35,Blackrock Caverns
+324,35,35,Throne of the Tides
+325,35,35,Lost City of the Tol'vir
+326,35,35,Deadmines
+327,35,35,Shadowfang Keep
+328,35,35,Baradin Hold
+329,35,35,Baradin Hold
+330,36,40,Upper Blackrock Spire
+334,35,35,Zul'Gurub
+340,35,35,Zul'Aman
+358,10,0,Classic Warsong Gulch
+361,35,35,Firelands
+362,35,35,Firelands
+416,255,255,Dragon Soul
+417,255,255,Dragon Soul
+434,35,35,
+435,35,35,End Time
+437,35,35,Well of Eternity
+439,35,35,Hour of Twilight
+447,35,35,Dragon Soul
+448,35,35,Dragon Soul
+462,35,35,
+463,10,35,
+464,10,35,Temple of the Jade Serpent
+465,16,35,Stormstout Brewery
+466,21,35,Shado-Pan Monastery
+467,21,35,Mogu'shan Palace
+468,35,35,Temple of the Jade Serpent
+469,35,35,Stormstout Brewery
+470,35,35,Shado-Pan Monastery
+471,35,35,Gate of the Setting Sun
+472,35,35,Scholomance
+473,35,35,Scarlet Halls
+474,35,35,Scarlet Monastery
+492,50,255,Greenstone Village
+493,50,255,
+499,50,255,Unga Ingoo
+504,50,255,Crypt of Forgotten Kings
+511,50,255,Arena of Annihilation
+517,50,255,A Brewing Storm
+519,35,35,Mogu'shan Palace
+526,255,255,Terrace of Endless Spring
+527,255,255,Mogu'shan Vaults
+528,255,255,Mogu'shan Vaults
+529,255,255,Heart of Fear
+530,255,255,Heart of Fear
+531,35,35,Mogu'shan Vaults
+532,35,35,Mogu'shan Vaults
+533,35,35,Heart of Fear
+534,35,35,Heart of Fear
+535,35,35,Terrace of Endless Spring
+536,35,35,Terrace of Endless Spring
+537,50,255,Assault on Zan'vess
+539,50,255,Brewmoon Festival
+542,50,255,Theramore's Fall (H)
+543,50,255,Theramore's Fall (A)
+554,35,35,Siege of Niuzao Temple
+566,50,255,Theramore's Fall (A)
+567,50,255,Theramore's Fall (H)
+586,50,255,Dagger in the Dark
+790,50,255,Greenstone Village
+588,50,255,Naval Battle Scenario
+589,50,255,A Little Patience
+590,50,255,Lion's Landing
+593,50,255,Assault on Zan'vess
+594,35,35,Pursuing the Black Harvest
+595,50,255,Domination Point
+602,32,35,Mogu Island Progression Events
+603,32,35,Mogu Island Progression Events
+604,32,35,Mogu Island Progression Events
+606,32,35,Mogu Island Progression Events
+607,32,35,Mogu Island Progression Events
+608,32,35,Mogu Island Progression Events
+610,255,255,Throne of Thunder
+611,255,255,Throne of Thunder
+612,255,255,Throne of Thunder
+613,255,255,Throne of Thunder
+615,32,35,Mogu Island Progression Events
+616,50,255,Dagger in the Dark
+617,32,35,Mogu Island Progression Events
+618,32,35,Mogu Island Progression Events
+619,50,255,A Little Patience
+620,32,35,Mogu Island Loot Room
+621,32,35,Mogu Island Progression Events
+624,50,255,Heart of the Old God Scenario
+625,50,255,The Secrets of Ragefire
+630,26,35,Siege of Niuzao Temple
+631,26,35,Gate of the Setting Sun
+633,35,35,Throne of Thunder
+634,35,35,Throne of Thunder
+637,50,255,Blood in the Snow
+639,50,255,A Brewing Storm
+640,60,90,Proving Grounds
+641,50,255,
+646,50,255,Blood in the Snow
+647,50,255,Heart of the Old God Scenario
+648,50,255,Crypt of Forgotten Kings
+649,50,255,The Secrets of Ragefire
+652,50,255,Naval Battle Scenario
+654,50,255,Naval Battle Scenario
+655,50,255,Naval Battle Scenario
+658,60,90,Proving Grounds
+701,1,0,Celestial Tournament
+714,35,35,Siege of Orgrimmar
+715,35,35,Siege of Orgrimmar
+791,50,255,Unga Ingoo
+716,255,255,Siege of Orgrimmar
+717,255,255,Siege of Orgrimmar
+724,255,255,Siege of Orgrimmar
+725,255,255,Siege of Orgrimmar
+744,10,0,
+745,10,35,Halfhill Scenario
+749,50,255,Halfhill Scenario
+750,10,40,The Purge Of Grommar - Scenario
+755,10,40,The Purge Of Grommar - Scenario
+765,15,40,Iron Docks
+766,35,35,Siege of Orgrimmar
+767,35,35,Pandaria
+768,35,35,Pandaria
+770,10,40,Bonetown Scenario
+775,10,40,Frostfire Finale Scenario
+778,20,40,The Battle for Shattrath
+779,31,40,Skyreach
+780,40,40,Skyreach
+783,10,40,Shadowmoon Burial Grounds
+784,40,40,Shadowmoon Burial Grounds
+787,10,40,Bloodmaul Slag Mines
+788,10,40,
+789,40,40,
+792,50,255,Crypt of Forgotten Kings
+793,50,255,Arena of Annihilation
+794,50,255,A Brewing Storm
+795,50,255,Assault on Zan'vess
+796,50,255,Brewmoon Festival
+797,50,255,Theramore's Fall (A)
+798,50,255,Theramore's Fall (H)
+799,50,255,Dagger in the Dark
+800,50,255,Naval Battle Scenario
+801,50,255,A Little Patience
+802,50,255,Lion's Landing
+803,50,255,Assault on Zan'vess
+804,50,255,Domination Point
+805,50,255,Dagger in the Dark
+806,50,255,A Little Patience
+807,50,255,Heart of the Old God Scenario
+808,50,255,The Secrets of Ragefire
+809,50,255,Blood in the Snow
+810,50,255,A Brewing Storm
+811,50,255,Blood in the Snow
+812,50,255,Heart of the Old God Scenario
+813,50,255,Crypt of Forgotten Kings
+814,50,255,The Secrets of Ragefire
+815,50,255,Naval Battle Scenario
+816,50,255,Naval Battle Scenario
+817,50,255,Naval Battle Scenario
+818,10,40,Defense of Karabor
+819,10,40,Defense of Karabor
+820,21,40,Auchindoun
+821,16,40,Iron Docks
+822,36,40,Grimrail Depot
+823,255,255,Blackrock Foundry
+824,36,40,The Everbloom
+828,10,40,Upper Blackrock Spire
+830,35,35,Mogu'shan Vaults
+831,35,35,Mogu'shan Vaults
+832,35,35,Heart of Fear
+833,35,35,Heart of Fear
+834,35,35,Terrace of Endless Spring
+835,35,35,Throne of Thunder
+836,35,35,Throne of Thunder
+837,35,35,Throne of Thunder
+838,35,35,Throne of Thunder
+839,35,35,Siege of Orgrimmar
+840,35,35,Siege of Orgrimmar
+841,35,35,Siege of Orgrimmar
+842,35,35,Siege of Orgrimmar
+843,35,35,Dragon Soul
+844,35,35,Dragon Soul
+845,40,40,Auchindoun
+846,255,255,Blackrock Foundry
+847,255,255,Blackrock Foundry
+848,255,255,Blackrock Foundry
+849,255,255,Highmaul
+850,255,255,Highmaul
+851,255,255,Highmaul
+855,35,40,Grommashar Scenario
+856,35,40,Grommashar Scenario
+857,40,40,Iron Docks
+858,40,40,Grimrail Depot
+859,40,40,Bloodmaul Slag Mines
+860,40,40,Upper Blackrock Spire
+866,40,40,The Everbloom
+870,40,40,Auchindoun Quest
+878,15,40,Gorgrond Finale
+888,10,40,The Coliseum
+895,40,40,Highmaul
+896,40,40,Highmaul
+897,40,40,Highmaul
+898,40,40,Blackrock Foundry
+899,40,40,Blackrock Foundry
+900,40,40,Blackrock Foundry
+906,10,45,Broken Shore
+907,10,40,Edge of Reality
+908,10,0,Broken Shore Scenario
+932,10,45,Azsuna Scenario
+969,10,45,The Maw of Nashal
+982,255,255,Hellfire Citadel
+983,255,255,Hellfire Citadel
+984,255,255,Hellfire Citadel
+985,255,255,Hellfire Citadel
+986,255,255,Hellfire Citadel
+987,40,40,Hellfire Citadel
+988,40,40,Hellfire Citadel
+989,40,40,Hellfire Citadel
+990,10,45,The Temple of Elune
+995,10,0,
+998,10,45,The Maw of Nashal
+1003,40,40,The Everbloom
+1004,40,40,Upper Blackrock Spire
+1005,40,40,Bloodmaul Slag Mines
+1006,40,40,Grimrail Depot
+1007,40,40,Iron Docks
+1008,40,40,Auchindoun
+1009,40,40,Shadowmoon Burial Grounds
+1010,90,90,Skyreach
+1011,10,0,Tempest Keep: The Arcatraz
+1012,10,0,Opening of the Dark Portal
+1013,10,0,Auchindoun: Mana-Tombs
+1014,10,0,Hellfire Citadel: The Shattered Halls
+1015,10,0,Coilfang: The Slave Pens
+1016,10,0,Ahn'kahet: The Old Kingdom
+1017,10,0,Gundrak
+1018,10,0,Halls of Lightning
+1019,10,0,The Nexus
+1020,10,0,Utgarde Pinnacle
+1021,10,45,Felsoul Hold
+1022,10,45,Icecrown Citadel
+1027,1,0,Broken Shore Scenario
+1028,10,45,Shield's Rest
+1030,10,45,Niskara
+1043,10,45,Vault of the Wardens
+1044,45,45,Vault of the Wardens
+1045,10,45,
+1046,45,45,
+1059,10,45,Niskara
+1060,10,45,Peak of Serenity
+1065,10,45,Deepholm
+1090,1,0,7.0 Boost Experience - Alliance
+1094,10,45,Defense of the Fel Hammer Scenario
+1127,40,0,Ashran
+1132,10,45,Karazhan Catacombs
+1143,10,45,Icecrown Citadel
+1145,10,45,Skywall
+1146,10,0,
+1147,10,0,The Vortex Pinnacle
+1148,10,0,The Stonecore
+1149,10,0,Grim Batol
+1150,10,0,Throne of the Tides
+1151,10,0,Lost City of the Tol'vir
+1152,10,0,End Time
+1153,10,0,Pit of Saron
+1154,10,0,Magisters' Terrace
+1162,10,45,Niskara
+1163,10,255,Broken Shore Scenario
+1164,10,45,Gloaming Reef
+1350,45,45,The Emerald Nightmare
+1165,10,45,Felsoul Hold
+1166,10,45,Broken Shore
+1167,10,45,Azsuna
+1168,10,45,Terrace of Endless Spring
+1170,10,45,Ursocs Lair
+1171,10,45,Icecrown Citadel
+1172,10,45,The Violet Hold
+1173,10,45,Karazhan Catacombs
+1174,10,45,Eye of Azshara
+1175,45,45,Eye of Azshara
+1176,10,45,Broken Shore
+1178,10,45,Tideskorn Harbor
+1183,10,45,Dreadscar Rift
+1184,10,45,Dreadscar Rift
+1185,10,45,Karazhan Catacombs
+1186,10,45,Karazhan Catacombs
+1187,10,45,The Violet Hold
+1189,46,46,The Arcway
+1190,45,45,The Arcway
+1191,10,45,Maw of Souls
+1192,45,45,Maw of Souls
+1193,10,45,Halls of Valor
+1194,45,45,Halls of Valor
+1195,10,45,The Maelstrom
+1200,10,45,Karazhan Catacombs
+1201,10,45,Darkheart Thicket
+1202,45,45,Darkheart Thicket
+1203,10,45,Karazhan Catacombs
+1204,10,45,Black Rook Hold
+1205,45,45,Black Rook Hold
+1206,10,45,Neltharion's Lair
+1207,45,45,Neltharion's Lair
+1208,10,45,Assault on Violet Hold
+1209,45,45,Assault on Violet Hold
+1214,45,45,The Maelstrom
+1215,30,30,Icecrown Citadel
+1221,10,45,Deepholm
+1222,10,45,Temple of the White Tiger
+1227,10,45,Nordrassil
+1228,10,45,Nexus Vault
+1229,10,45,Throne of the Tides (Artifact Scenario)
+1234,10,45,Shield's Rest
+1240,10,45,Artifact - Acquisition - Subtlety
+1241,10,45,Nexus Vault
+1242,10,45,Shield's Rest
+1243,10,45,Niskara
+1248,10,45,Ulduar
+1249,10,45,Tirisfal Glades
+1250,10,45,Felsoul Hold
+1251,10,45,Ulduar
+1252,10,45,Temple of Storms
+1279,10,45,The Ruins of Falanaar
+1280,10,45,Faronaar
+1281,10,45,Artifact - Stormwind
+1286,10,45,Black Temple - Legion
+1287,255,255,The Emerald Nightmare
+1288,255,255,The Emerald Nightmare
+1289,255,255,The Emerald Nightmare
+1290,255,255,The Nighthold
+1291,255,255,The Nighthold
+1292,255,255,The Nighthold
+1293,255,255,The Nighthold
+1294,10,45,Black Temple - Legion
+1295,10,45,Death Knight Campaign - Undercity
+1296,10,45,Mage Campaign - The Oculus
+1297,10,45,The Violet Hold
+1298,10,45,Trial of the Serpent
+1299,10,45,Battle of Exodar
+1304,10,45,Niskara
+1306,45,45,The Collapse - Suramar Scenario
+1307,10,45,Tideskorn Harbor
+1308,10,45,Tirisfal Glades
+1309,10,45,Shield's Rest
+1310,10,45,Niskara
+1311,10,45,Ulduar
+1312,10,45,Tol Barad
+1317,10,45,Death Knight Campaign - Light's Hope Chapel
+1318,45,45,Court of Stars
+1319,46,46,Court of Stars
+1320,10,45,Death Knight Campaign - Light's Hope Chapel
+1321,45,45,The Arcway - Suramar Scenario
+1326,10,45,Netherlight Temple
+1345,10,45,Netherlight Temple
+1346,45,45,Black Temple - Legion
+1347,10,45,Karazhan
+1348,45,45,The Emerald Nightmare
+1349,45,45,The Emerald Nightmare
+1351,45,45,The Nighthold
+1352,45,45,The Nighthold
+1353,45,45,The Nighthold
+1354,10,45,Black Rook Hold [Scenario]
+1359,40,40,Blackrock Foundry
+1360,40,40,Blackrock Foundry
+1361,40,40,Blackrock Foundry
+1362,40,40,Blackrock Foundry
+1363,40,40,Highmaul
+1364,40,40,Highmaul
+1365,40,40,Highmaul
+1366,40,40,Hellfire Citadel
+1367,40,40,Hellfire Citadel
+1368,40,40,Hellfire Citadel
+1369,40,40,Hellfire Citadel
+1370,40,40,Hellfire Citadel
+1371,10,45,Netherlight Temple
+1372,10,45,Great Dark Beyond
+1381,10,45,Tirisfal Glades
+1382,10,45,Tirisfal Glades
+1383,10,45,Tideskorn Harbor
+1384,10,45,Tideskorn Harbor
+1404,45,45,Suramar
+1405,45,45,Suramar
+1406,0,0,The Eye of Eternity - Scenario
+1411,255,255,Trial of Valor
+1416,0,0,Artifact - Gnomeregan
+1417,0,0,Faronaar
+1422,10,45,Defense of the Fel Hammer Scenario
+1423,45,45,The Eye of Eternity - Mage Class Mount (Shorter Version)
+1428,0,0,Shado-Pan Showdown
+1429,10,45,Huln's War
+1430,1,0,Wailing Caverns
+1431,10,45,Stormstout Brewery - Monk Scenario
+1436,45,45,Battleship: Ruin
+1437,45,45,Trial of Valor
+1438,45,45,Trial of Valor
+1439,45,45,Trial of Valor
+1440,0,0,Artifact - Acquisition - Tank
+1445,0,0,Artifact - Highmountain - Dual Boss
+1446,0,0,Halls of Valor - Scenario
+1447,45,45,The Maelstrom
+1452,0,0,Dread Scar Rift - Warlock Scenario Platform
+1453,10,0,
+1458,45,45,Stratholme - Paladin Class Mount
+1459,45,45,Legion Ship - Horizontal - Valsharah
+1464,10,0,Gate of the Setting Sun
+1465,10,0,Siege of Niuzao Temple
+1466,10,0,Stormstout Brewery
+1467,10,0,Mogu'shan Palace
+1468,10,0,Shado-Pan Monastery
+1469,10,0,Temple of the Jade Serpent
+1470,45,45,The Assault on Broken Shore
+1471,0,0,Black Rook Hold - Artifact Challenge
+1472,45,45,Legion Ship - Vertical - Stormheim
+1473,45,45,Halls Of Valor - Warrior Class Mount
+1474,45,45,Return to Karazhan
+1475,45,45,Return to Karazhan
+1480,45,45,Legion Ship - Horizontal - Azsuna
+1481,1,0,Coldridge Valley
+1482,1,0,Deadmines
+1483,45,45,Halls of Valor
+1488,45,45,Cathedral of Eternal Night
+1489,45,45,Dread Scar Rift - Warlock Mount Scenario
+1490,45,45,Legion Ship - Vertical - HighMountain
+1491,1,0,Gnomeregan
+1492,45,45,Shrine of Aviana Defense - Scenario
+1493,45,45,Felwing Ledge - Demon Hunter Class Mount
+1494,255,255,Tomb of Sargeras
+1495,255,255,Tomb of Sargeras
+1496,255,255,Tomb of Sargeras
+1497,255,255,Tomb of Sargeras
+1498,45,45,Azeroth's Warning Scenario
+1499,45,45,Throne of the Four Winds - Shaman Class Mount
+1500,45,45,Pocket Dimension Akazamzaraks Hat Scenario
+1501,45,45,Druid Mount Finale - Scenario
+1502,45,45,The Ruby Sanctum
+1507,45,45,The Lost Glacier
+1508,0,0,
+1515,1,0,Trial of Style
+1520,45,45,Tempest Keep: The Arcatraz
+1525,45,45,Tomb of Sargeras
+1526,45,45,Tomb of Sargeras
+1527,45,45,Tomb of Sargeras
+1533,10,0,Black Temple
+1534,45,0,The Deaths of Chromie
+1535,45,45,Seat of the Triumvirate
+1583,10,60,Endless Halls
+1588,50,50,
+1610,255,255,"Antorus, the Burning Throne"
+1611,255,255,"Antorus, the Burning Throne"
+1612,255,255,"Antorus, the Burning Throne"
+1613,255,255,"Antorus, the Burning Throne"
+1614,10,60,
+1615,50,50,Warfronts Arathi - Horde
+1616,40,0,Telogrus Rift Scenario
+1617,45,45,Invasion Points
+1618,45,45,Invasion Points
+1619,45,45,Invasion Points
+1620,45,45,Invasion Points
+1621,45,45,Invasion Points
+1622,45,45,Invasion Points
+1628,45,45,Invasion Points
+1629,45,45,Invasion Points
+1630,45,45,Invasion Points
+1631,45,45,Invasion Points
+1632,45,45,Invasion Points
+1633,45,45,Invasion Points
+1634,40,0,Suramar
+1635,45,45,Invasion Points
+1640,45,45,"Antorus, the Burning Throne"
+1641,45,45,"Antorus, the Burning Throne"
+1642,45,45,"Antorus, the Burning Throne"
+1643,40,0,Forge of Aeons
+1648,40,0,The Sunwell
+1661,0,0,
+1668,10,60,Atal'Dazar
+1669,50,50,Atal'Dazar
+1670,10,60,
+1671,50,50,
+1672,10,60,Freehold
+1677,10,0,Ulduar
+1686,45,45,A Dark Place
+1687,10,60,Un'gol Ruins (Islands 1)
+1688,20,60,
+1694,10,60,Temple of Sethraliss
+1695,90,90,Temple of Sethraliss
+1700,50,50,Siege of Boralus
+1702,10,0,Stormwind Escape from Stockades
+1703,10,60,Zandalar Continent Finale
+1704,50,50,Freehold
+1705,10,60,Waycrest Manor
+1706,50,50,Waycrest Manor
+1707,10,60,The MOTHERLODE!!
+1708,50,50,The MOTHERLODE!!
+1710,50,50,Shrine of the Storm
+1711,10,60,The Underrot
+1712,50,50,The Underrot
+1713,10,60,Tol Dagor
+1714,50,50,Tol Dagor
+1723,10,60,The Rotting Mire (Islands 9)
+1724,10,60,Verdant Wilds (Islands 8)
+1725,10,60,Skittering Hollow (Islands 5)
+1726,10,60,
+1731,50,50,Uldir
+1732,50,50,Uldir
+1733,50,50,Uldir
+1734,10,60,The Dread Chain (Islands 4)
+1735,10,60,Whispering Reef (Islands 10)
+1736,50,50,
+1737,50,50,
+1738,50,50,Un'gol Ruins (Islands 1)
+1739,50,50,Un'gol Ruins (Islands 1)
+1740,50,50,Whispering Reef (Islands 10)
+1741,50,50,The Dread Chain (Islands 4)
+1742,50,50,Skittering Hollow (Islands 5)
+1743,50,50,Verdant Wilds (Islands 8)
+1744,50,50,The Rotting Mire (Islands 9)
+1745,50,50,The Rotting Mire (Islands 9)
+1887,50,50,Uldir
+1746,50,50,Verdant Wilds (Islands 8)
+1747,50,50,Skittering Hollow (Islands 5)
+1748,50,50,The Dread Chain (Islands 4)
+1749,50,50,Whispering Reef (Islands 10)
+1750,10,60,Molten Cay (Islands 6)
+1751,50,50,Molten Cay (Islands 6)
+1752,50,50,Molten Cay (Islands 6)
+1753,20,60,"Thros, The Blighted Lands"
+1758,10,0,Lordaeron
+1759,10,0,Lordaeron
+1760,50,50,Warfronts Arathi - Alliance
+1761,50,50,Un'gol Ruins (Islands 1)
+1762,50,50,
+1763,50,50,Verdant Wilds (Islands 8)
+1764,50,50,The Rotting Mire (Islands 9)
+1765,50,50,Molten Cay (Islands 6)
+1766,50,50,The Dread Chain (Islands 4)
+1767,50,50,Skittering Hollow (Islands 5)
+1768,35,0,Uncharted Island
+1769,40,0,Blackrock Depths - Dark Iron Scenario
+1771,40,0,Gorgrond - Mag'har Scenario
+1774,10,60,Shrine of the Storm
+1785,90,90,Kings' Rest
+1888,50,50,Uldir
+1889,50,50,Uldir
+1890,40,0,Siege of Orgrimmar - Mag'har Orc Unlock Scenario
+1891,50,50,
+1892,40,0,Blackrock Depths - Dark Iron Scenario
+1893,40,0,Firelands - Dark Iron Dwarf
+1901,50,50,Warfronts Darkshore - Alliance
+1902,50,50,Warfronts Darkshore - Horde
+1905,50,0,Ulduar
+1906,50,0,The Sunwell
+1907,10,60,8.1 Darkshore Scenario
+1908,50,50,Whispering Reef (Islands 10)
+1909,50,50,Zandalari Treasury
+1910,50,50,Icecrown Citadel (8.1)
+1911,50,50,Tol Dagor Scenario
+1912,45,45,The Emerald Nightmare
+1913,45,45,"Antorus, the Burning Throne"
+1914,45,45,"Antorus, the Burning Throne"
+1915,45,45,"Antorus, the Burning Throne"
+1916,45,45,"Antorus, the Burning Throne"
+1917,45,45,Tomb of Sargeras
+1918,45,45,Tomb of Sargeras
+1919,45,45,Tomb of Sargeras
+1920,45,45,Tomb of Sargeras
+1921,45,45,Trial of Valor
+1922,45,45,The Nighthold
+1923,45,45,The Nighthold
+1924,45,45,The Nighthold
+1925,45,45,The Nighthold
+1926,45,45,The Emerald Nightmare
+1927,45,45,The Emerald Nightmare
+1928,10,60,Havenswood (Islands 2)
+1929,50,50,Havenswood (Islands 2)
+1930,50,50,Havenswood (Islands 2)
+1931,50,50,Havenswood (Islands 2)
+1932,10,60,Jorundall (Islands 7)
+1933,50,50,Jorundall (Islands 7)
+1934,50,50,Jorundall (Islands 7)
+1935,50,50,Jorundall (Islands 7)
+1940,50,0,Gnomeregan Scenario
+1941,10,0,Halls of Stone Scenario
+1942,50,50,Battle of Dazar'alor
+1943,50,50,Battle of Dazar'alor
+1944,50,50,Battle of Dazar'alor
+1945,50,50,Battle of Dazar'alor
+1946,50,50,Battle of Dazar'alor
+1947,50,50,Battle of Dazar'alor
+1948,50,50,Battle of Dazar'alor
+1949,50,50,Battle of Dazar'alor
+1950,50,50,Battle of Dazar'alor
+1951,50,50,Crucible of Storms
+1952,50,50,Crucible of Storms
+1953,50,50,Crucible of Storms
+1954,50,50,Crucible of Storms
+1955,50,60,Maw Prototype - Torment Chambers
+1956,50,60,Maw Prototype - Torment Chambers
+1958,50,60,Maw Prototype - Torment Chambers
+1959,50,0,Tauren Heritage Scenario
+1960,50,50,Uldir Scenario
+1961,50,50,The Prison of Ink
+1962,1,0,The Dreamgrove (Hearthstone Tavern)
+1963,50,60,"Torghast, Tower of the Damned"
+1964,1,0,Stratholme Pet Dungeon
+1965,10,45,Ulduar
+1966,0,0,Arathi Basin Comp Stomp
+1971,10,0,
+1972,10,0,The Everbloom
+1973,10,0,Bloodmaul Slag Mines
+1974,10,0,Iron Docks
+1975,10,0,Auchindoun
+1976,10,0,Shadowmoon Burial Grounds
+1977,10,0,Skyreach
+1982,50,50,Warfronts Arathi - Horde
+1983,10,60,Snowblossom Village (Islands 3)
+1984,50,50,Crestfall (Islands 11)
+1985,50,50,Crestfall (Islands 11)
+1986,50,50,Crestfall (Islands 11)
+1987,10,60,Crestfall (Islands 11)
+1988,50,50,Snowblossom Village (Islands 3)
+1989,50,50,Snowblossom Village (Islands 3)
+1990,50,50,Snowblossom Village (Islands 3)
+1991,50,50,Emerald Dream - HoA Scenario
+1992,50,50,Eastern Kingdoms - Vermillion Redoubt - HoA Scenario
+1993,50,80,Horrific Vision of Stormwind
+1994,50,0,Gilneas - Worgen Heritage Scenario
+1995,50,80,Horrific Vision of Orgrimmar
+1997,50,50,Siege of Orgrimmar - Coup Scenario
+1998,50,50,Siege of Orgrimmar - Coup Scenario
+1999,50,50,"Scarlet Halls, Dark Ranger"
+2000,50,50,The Maelstrom - Heart of Azeroth
+2001,50,50,The Eye of Eternity - HoA Scenario
+2002,50,50,Siege of Orgrimmar - Coup Scenario
+2003,50,50,Neltharion's Lair - HoA Scenario
+2004,30,0,Caverns of Time - Anniversary
+2005,50,50,Halls of Origination
+2006,50,50,Operation: Mechagon
+2007,50,50,Warfronts Arathi - Alliance
+2008,50,50,Karazhan Catacombs - HoA Scenario
+2009,50,50,The Eternal Palace
+2010,50,50,The Eternal Palace
+2011,50,50,The Eternal Palace
+2012,50,50,Mogu'shan Scenario
+2013,50,50,Temple of the Jade Serpent - HoA Scenario
+2014,50,50,The Eternal Palace
+2015,50,50,The Eternal Palace
+2016,50,50,The Eternal Palace
+2017,30,0,Caverns of Time - Anniversary
+2018,30,0,Caverns of Time - Anniversary
+2019,50,50,Halls of Origination
+2020,50,50,Halls of Origination
+2021,50,50,Blackwing Descent Scenario
+2022,50,0,Crapopolis - Scenario
+2023,50,50,Halls of Origination
+2024,1,0,
+2025,1,0,Havenswood (Islands 2)
+2026,10,0,Firelands
+2027,50,50,Operation: Mechagon
+2028,50,50,Operation: Mechagon
+2029,50,50,Vale of Eternal Twilight
+2030,10,60,Revendreth Scenario
+2031,50,50,Warfronts Darkshore - Horde
+2032,50,50,Warfronts Darkshore - Alliance
+2033,50,50,"Ny'alotha, the Waking City"
+2034,50,50,"Ny'alotha, the Waking City"
+2035,50,50,"Ny'alotha, the Waking City"
+2036,50,50,"Ny'alotha, the Waking City"
+2037,50,50,"Ny'alotha, the Waking City"
+2038,50,50,"Ny'alotha, the Waking City"
+2039,50,50,"Ny'alotha, the Waking City"
+2040,1,0,Blackrock Depths - Pet Dungeon
+2041,1,0,Jorundall (Islands 7)
+2042,50,80,Vision of the Twisting Sands
+2043,7,60,Darkmaul Citadel
+2044,50,50,Chamber of Heart - Scenario
+2045,10,58,Vision of Ysera Scenario
+2046,60,60,Redridge - 9xp Bastion
+2047,10,55,Maldraxxus Covenant Finale Scenario
+2049,10,58,Ardenweald Zone Scenario
+2050,60,60,Bastion Night Warrior Finale - Ardenweald Covenant Scenario
+2054,1,0,
+2055,1,0,Havenswood (Islands 2)
+2056,1,0,Jorundall (Islands 7)
+2057,1,0,Crestfall (Islands 11)
+2058,1,0,Verdant Wilds (Islands 8)
+2059,50,60,Ardenweald Covenant Chapter 2 Scenario
+2061,60,60,Bastion Scenario
+2062,60,60,Plaguefall
+2063,60,60,Sinfall Scenario
+2064,10,60,Castle Nathria Scenario
+2065,60,60,Maldraxxus Covenant Finale Scenario
+2067,50,60,9.0 - Ardenweald - Garden - Queen's Conservatory
+2068,60,60,9.0 Ardenweald Covenant Finale Drust Scenario
+2069,50,60,Plaguefall
+2070,50,60,The Necrotic Wake
+2071,60,60,The Necrotic Wake
+2072,50,60,Mists of Tirna Scithe
+2073,60,60,Mists of Tirna Scithe
+2074,50,60,Halls of Atonement
+2075,60,60,Halls of Atonement
+2076,50,60,Spires of Ascension
+2077,60,60,Spires of Ascension
+2078,50,60,Theater of Pain
+2079,60,60,Theater of Pain
+2080,50,60,De Other Side
+2081,60,60,De Other Side
+2082,50,60,Sanguine Depths
+2083,60,60,Sanguine Depths
+2084,60,60,9.0 Bastion Arena - Path of Ascension
+2085,60,60,Maldraxxus Covenant Finale Scenario
+2086,50,60,
+2087,60,60,
+2088,60,60,Sinfall Scenario
+2089,60,60,9.0 Bastion Arena - Path of Ascension
+2090,60,60,Castle Nathria
+2091,60,60,Castle Nathria
+2092,60,60,Castle Nathria
+2093,60,60,Castle Nathria
+2094,60,60,Castle Nathria
+2095,60,60,Castle Nathria
+2096,60,60,Castle Nathria
+2097,60,60,9.0 Bastion Arena - Path of Ascension
+2098,50,60,"Torghast, Tower of the Damned"
+2099,50,60,"Torghast, Tower of the Damned"
+2100,50,60,"Torghast, Tower of the Damned"
+2101,50,60,"Torghast, Tower of the Damned"
+2102,50,60,"Torghast, Tower of the Damned"
+2103,50,60,"Torghast, Tower of the Damned"
+2104,50,60,"Torghast, Tower of the Damned"
+2105,50,60,"Torghast, Tower of the Damned"
+2106,50,60,"Torghast, Tower of the Damned"
+2107,50,50,Atal'Dazar
+2108,60,60,De Other Side
+2109,60,60,Halls of Atonement
+2110,60,60,Mists of Tirna Scithe
+2111,60,60,Plaguefall
+2112,60,60,Sanguine Depths
+2113,60,60,Spires of Ascension
+2114,60,60,The Necrotic Wake
+2115,60,60,Theater of Pain
+2116,60,60,Sanguine Depths
+2117,60,60,Sanguine Depths
+2118,60,60,De Other Side
+2119,60,60,Halls of Atonement
+2120,60,60,Mists of Tirna Scithe
+2121,60,60,Plaguefall
+2122,60,60,Spires of Ascension
+2123,60,60,The Necrotic Wake
+2124,60,60,Theater of Pain
+2125,50,60,"Torghast, Tower of the Damned"
+2126,50,60,"Torghast, Tower of the Damned"
+2127,50,60,"Torghast, Tower of the Damned"
+2128,50,60,"Torghast, Tower of the Damned"
+2129,50,60,"Torghast, Tower of the Damned"
+2130,50,60,"Torghast, Tower of the Damned"
+2131,50,60,"Torghast, Tower of the Damned"
+2132,50,60,"Torghast, Tower of the Damned"
+2133,50,60,"Torghast, Tower of the Damned"
+2134,50,60,"Torghast, Tower of the Damned"
+2135,50,60,"Torghast, Tower of the Damned"
+2136,50,60,"Torghast, Tower of the Damned"
+2137,50,60,"Torghast, Tower of the Damned"
+2138,50,60,"Torghast, Tower of the Damned"
+2139,50,60,"Torghast, Tower of the Damned"
+2140,50,60,"Torghast, Tower of the Damned"
+2141,50,60,"Torghast, Tower of the Damned"
+2142,50,60,"Torghast, Tower of the Damned"
+2143,50,60,"Torghast, Tower of the Damned"
+2144,50,60,"Torghast, Tower of the Damned"
+2145,50,60,"Torghast, Tower of the Damned"
+2146,50,60,"Torghast, Tower of the Damned"
+2147,50,60,"Torghast, Tower of the Damned"
+2148,50,60,"Torghast, Tower of the Damned"
+2149,50,60,"Torghast, Tower of the Damned"
+2150,50,60,"Torghast, Tower of the Damned"
+2151,50,60,"Torghast, Tower of the Damned"
+2152,50,60,"Torghast, Tower of the Damned"
+2153,50,60,"Torghast, Tower of the Damned"
+2154,50,60,"Torghast, Tower of the Damned"
+2155,50,60,"Torghast, Tower of the Damned"
+2156,50,60,"Torghast, Tower of the Damned"
+2157,50,60,"Torghast, Tower of the Damned"
+2158,50,60,"Torghast, Tower of the Damned"
+2159,50,60,"Torghast, Tower of the Damned"
+2160,50,60,"Torghast, Tower of the Damned"
+2161,50,60,"Torghast, Tower of the Damned"
+2162,50,60,"Torghast, Tower of the Damned"
+2163,50,60,"Torghast, Tower of the Damned"
+2164,50,60,"Torghast, Tower of the Damned"
+2165,50,60,"Torghast, Tower of the Damned"
+2166,50,60,"Torghast, Tower of the Damned"
+2167,50,60,"Torghast, Tower of the Damned"
+2168,50,60,"Torghast, Tower of the Damned"
+2169,50,60,"Torghast, Tower of the Damned"
+2170,50,60,"Torghast, Tower of the Damned"
+2171,50,60,"Torghast, Tower of the Damned"
+2172,50,60,"Torghast, Tower of the Damned"
+2173,50,60,"Torghast, Tower of the Damned"
+2174,50,60,"Torghast, Tower of the Damned"
+2175,50,60,"Torghast, Tower of the Damned"
+2176,50,60,"Torghast, Tower of the Damned"
+2177,10,60,Atal'Dazar
+2178,10,60,Freehold
+2180,50,60,"Torghast, Tower of the Damned"
+2181,50,60,"Torghast, Tower of the Damned"
+2182,50,60,"Torghast, Tower of the Damned"
+2183,50,60,"Torghast, Tower of the Damned"
+2184,50,60,"Torghast, Tower of the Damned"
+2185,50,60,"Torghast, Tower of the Damned"
+2186,50,60,"Torghast, Tower of the Damned"
+2187,50,60,"Torghast, Tower of the Damned"
+2188,50,60,"Torghast, Tower of the Damned"
+2190,60,60,9.1 Battle of Ardenweald
+2193,60,0,Stratholme - Paladin Class Mount
+2194,60,0,9.1 Andorhal - Kyrian Chapter Scenario
+2195,50,60,"Torghast, Tower of the Damned"
+2196,60,60,Torghast
+2197,50,60,"Torghast, Tower of the Damned"
+2198,50,60,"Torghast, Tower of the Damned"
+2199,50,60,"Torghast, Tower of the Damned"
+2200,50,60,"Torghast, Tower of the Damned"
+2201,50,60,"Torghast, Tower of the Damned"
+2202,50,60,"Torghast, Tower of the Damned"
+2203,50,60,"Torghast, Tower of the Damned"
+2204,50,60,"Torghast, Tower of the Damned"
+2205,50,60,"Torghast, Tower of the Damned"
+2206,50,60,"Torghast, Tower of the Damned"
+2207,50,60,"Torghast, Tower of the Damned"
+2208,50,60,"Torghast, Tower of the Damned"
+2209,50,60,"Torghast, Tower of the Damned"
+2210,50,60,"Torghast, Tower of the Damned"
+2211,50,60,"Torghast, Tower of the Damned"
+2212,50,60,"Torghast, Tower of the Damned"
+2213,50,60,"Torghast, Tower of the Damned"
+2214,50,60,"Torghast, Tower of the Damned"
+2215,50,60,"Torghast, Tower of the Damned"
+2216,50,60,"Torghast, Tower of the Damned"
+2217,50,60,"Torghast, Tower of the Damned"
+2218,50,60,"Torghast, Tower of the Damned"
+2219,50,60,"Torghast, Tower of the Damned"
+2220,50,60,"Torghast, Tower of the Damned"
+2221,60,60,Sanctum of Domination
+2222,60,60,Sanctum of Domination
+2223,60,60,Sanctum of Domination
+2224,60,60,Sanctum of Domination
+2225,60,60,"Tazavesh, the Veiled Market"
+2226,60,60,Sanctum of Domination
+2227,60,60,Sanctum of Domination
+2228,60,60,Sanctum of Domination
+2229,50,60,"Torghast, Tower of the Damned"
+2230,50,60,"Torghast, Tower of the Damned"
+2231,50,60,"Torghast, Tower of the Damned"
+2232,50,60,"Torghast, Tower of the Damned"
+2233,50,60,"Torghast, Tower of the Damned"
+2234,50,60,"Torghast, Tower of the Damned"
+2235,50,60,"Torghast, Tower of the Damned"
+2350,10,70,
+2236,50,60,"Torghast, Tower of the Damned"
+2237,50,60,"Torghast, Tower of the Damned"
+2238,10,60,Crestfall (Islands 11)
+2239,10,60,Molten Cay (Islands 6)
+2240,10,60,
+2241,10,60,Verdant Wilds (Islands 8)
+2242,10,60,Whispering Reef (Islands 10)
+2243,10,60,Jorundall (Islands 7)
+2244,10,60,Un'gol Ruins (Islands 1)
+2245,10,60,Snowblossom Village (Islands 3)
+2246,10,60,Havenswood (Islands 2)
+2247,10,60,Skittering Hollow (Islands 5)
+2248,10,60,The Dread Chain (Islands 4)
+2249,10,60,The Rotting Mire (Islands 9)
+2250,50,50,
+2251,50,50,
+2252,50,50,The Rotting Mire (Islands 9)
+2253,50,50,Skittering Hollow (Islands 5)
+2254,50,50,Snowblossom Village (Islands 3)
+2255,50,50,Havenswood (Islands 2)
+2256,50,50,Crestfall (Islands 11)
+2257,50,50,Verdant Wilds (Islands 8)
+2258,50,50,Molten Cay (Islands 6)
+2259,50,50,Un'gol Ruins (Islands 1)
+2260,50,50,Whispering Reef (Islands 10)
+2261,50,50,The Dread Chain (Islands 4)
+2262,50,50,Jorundall (Islands 7)
+2263,50,50,Whispering Reef (Islands 10)
+2264,50,50,Jorundall (Islands 7)
+2265,50,50,Crestfall (Islands 11)
+2266,50,50,Un'gol Ruins (Islands 1)
+2267,50,50,Snowblossom Village (Islands 3)
+2268,50,50,Havenswood (Islands 2)
+2269,50,50,Molten Cay (Islands 6)
+2270,50,50,Skittering Hollow (Islands 5)
+2271,50,50,The Dread Chain (Islands 4)
+2272,50,50,The Rotting Mire (Islands 9)
+2273,50,50,Verdant Wilds (Islands 8)
+2274,10,0,
+2275,10,0,Black Rook Hold
+2276,10,0,Eye of Azshara
+2277,10,0,Darkheart Thicket
+2278,10,0,Vault of the Wardens
+2279,10,0,Neltharion's Lair
+2280,10,0,Court of Stars
+2281,60,60,Path of the Primus
+2282,50,60,"Torghast, Tower of the Damned"
+2283,50,60,"Torghast, Tower of the Damned"
+2284,50,60,"Torghast, Tower of the Damned"
+2285,50,60,"Torghast, Tower of the Damned"
+2286,50,60,"Torghast, Tower of the Damned"
+2287,50,60,"Torghast, Tower of the Damned"
+2288,60,60,Sepulcher of the First Ones
+2289,60,60,Sepulcher of the First Ones
+2290,60,60,Sepulcher of the First Ones
+2291,60,60,Sepulcher of the First Ones
+2292,60,60,Sepulcher of the First Ones
+2293,60,60,Sepulcher of the First Ones
+2294,60,60,Sepulcher of the First Ones
+2295,50,60,"Torghast, Tower of the Damned"
+2296,50,60,"Torghast, Tower of the Damned"
+2297,50,60,"Torghast, Tower of the Damned"
+2298,50,60,"Torghast, Tower of the Damned"
+2299,50,60,"Torghast, Tower of the Damned"
+2300,50,60,"Torghast, Tower of the Damned"
+2301,50,60,"Torghast, Tower of the Damned"
+2302,50,60,"Torghast, Tower of the Damned"
+2303,50,60,"Torghast, Tower of the Damned"
+2304,50,60,"Torghast, Tower of the Damned"
+2305,50,60,"Torghast, Tower of the Damned"
+2306,50,60,"Torghast, Tower of the Damned"
+2307,50,60,"Torghast, Tower of the Damned"
+2308,50,60,"Torghast, Tower of the Damned"
+2309,50,60,"Torghast, Tower of the Damned"
+2310,50,60,"Torghast, Tower of the Damned"
+2311,50,60,"Torghast, Tower of the Damned"
+2312,50,60,"Torghast, Tower of the Damned"
+2313,50,60,"Torghast, Tower of the Damned"
+2314,50,60,"Torghast, Tower of the Damned"
+2315,50,60,"Torghast, Tower of the Damned"
+2316,50,60,"Torghast, Tower of the Damned"
+2317,50,60,"Torghast, Tower of the Damned"
+2318,50,60,"Torghast, Tower of the Damned"
+2319,10,0,Grimrail Depot
+2320,10,0,Scholomance
+2321,10,0,Blackrock Caverns
+2322,10,0,The Forge of Souls
+2323,10,0,Utgarde Keep
+2324,10,0,Azjol-Nerub
+2325,10,0,Tempest Keep: The Botanica
+2326,10,0,Hellfire Citadel: The Blood Furnace
+2327,10,0,Coilfang: The Underbog
+2328,50,60,"Torghast, Tower of the Damned"
+2329,60,60,"Tazavesh, the Veiled Market"
+2330,60,60,"Tazavesh, the Veiled Market"
+2331,10,70,10.0 Dragon Isles -  Black Dragon Citadel - Narrative Version
+2332,35,70,The Azure Vault
+2333,70,70,The Azure Vault
+2334,70,70,The Azure Vault
+2335,70,70,The Azure Vault
+2337,60,60,Castle Nathria
+2338,60,60,Castle Nathria
+2339,60,60,Castle Nathria
+2340,60,60,Castle Nathria
+2341,60,60,Sanctum of Domination
+2342,60,60,Sanctum of Domination
+2343,60,60,Sanctum of Domination
+2344,60,60,Sanctum of Domination
+2345,60,60,Sepulcher of the First Ones
+2346,60,60,Sepulcher of the First Ones
+2347,60,60,Sepulcher of the First Ones
+2348,60,60,Sepulcher of the First Ones
+2349,10,70,Emerald Dreamway
+2351,70,70,
+2352,60,60,Uldaman: Legacy of Tyr
+2353,70,70,Uldaman: Legacy of Tyr
+2354,70,70,Uldaman: Legacy of Tyr
+2355,70,70,Uldaman: Legacy of Tyr
+2356,15,70,Neltharus
+2357,70,70,Neltharus
+2358,70,70,Neltharus
+2359,70,70,Neltharus
+2360,90,90,Ruby Life Pools
+2361,10,70,Ruby Life Pools
+2362,30,70,Brackenhide Hollow
+2363,70,70,Brackenhide Hollow
+2364,40,70,Halls of Infusion
+2365,70,70,Halls of Infusion
+2366,45,70,Algeth'ar Academy
+2367,70,70,Algeth'ar Academy
+2368,20,70,The Nokhud Offensive
+2369,70,70,The Nokhud Offensive
+2370,71,315,Vault of the Incarnates
+2371,71,315,Vault of the Incarnates
+2372,71,315,Vault of the Incarnates
+2375,90,90,Ruby Life Pools
+2376,0,0,Ruby Life Pools
+2377,70,70,The Nokhud Offensive
+2378,70,70,The Nokhud Offensive
+2379,70,70,Brackenhide Hollow
+2380,70,70,Brackenhide Hollow
+2381,70,70,Halls of Infusion
+2382,70,70,Halls of Infusion
+2383,70,70,Algeth'ar Academy
+2384,70,70,Algeth'ar Academy
+2385,25,70,Uldaman: Legacy of Tyr
+2386,10,70,Tyr's Fall Scenario
+2387,50,0,Alterac Valley
+2388,70,70,Vault of the Incarnates
+2389,70,70,Vault of the Incarnates
+2390,70,70,Vault of the Incarnates
+2391,10,70,The Azure Vault
+2392,10,80,10.1 Zaralek Caverns - Chapter 1 Scenario
+2395,10,80,10.1 Zaralek Caverns - Chapter 6 Scenario
+2397,10,70,Deathwing's Final Moment
+2398,60,60,
+2399,71,315,"Aberrus, the Shadowed Crucible"
+2400,71,315,"Aberrus, the Shadowed Crucible"
+2401,71,315,"Aberrus, the Shadowed Crucible"
+2402,71,315,"Aberrus, the Shadowed Crucible"
+2403,70,70,"Aberrus, the Shadowed Crucible"
+2404,70,70,"Aberrus, the Shadowed Crucible"
+2405,70,70,"Aberrus, the Shadowed Crucible"
+2408,70,70,10.1.5 Time Rifts - Murloc (Azmerloth)
+2409,70,70,10.1.5 Time Rifts - Scourge (Azmourne)
+2411,60,60,Castle Nathria
+2412,60,60,Castle Nathria
+2413,60,60,Castle Nathria
+2414,60,60,Castle Nathria
+2415,60,60,Sanctum of Domination
+2416,60,60,Sanctum of Domination
+2417,60,60,Sanctum of Domination
+2418,60,60,Sanctum of Domination
+2419,60,60,Sepulcher of the First Ones
+2420,60,60,Sepulcher of the First Ones
+2421,60,60,Sepulcher of the First Ones
+2422,60,60,Sepulcher of the First Ones
+2423,10,80,10.2.0 - Halls of Valor - Misfit Dragons
+2425,70,70,10.1.5 Time Rifts - Titan (Ulderoth)
+2426,70,70,10.1.5 Time Rifts - Demon (Azewrath)
+2427,70,70,10.1.5 Time Rifts - Black Empire (Azq'roth)
+2428,70,70,10.1.5 Time Rifts - HvA (The Warlands)
+2429,70,70,10.1.5 Time Rifts - Robot (A.Z.E.R.O.T.H.)
+2430,70,70,Dawn of the Infinite
+2431,70,70,Dawn of the Infinite
+2432,70,70,Dawn of the Infinite
+2433,70,70,10.2 Scenario
+2434,10,70,10.2. Nighthold
+2436,10,70,Ruby Life Pools
+2437,70,80,Fungal Folly
+2438,70,70,10.1.5 Time Rifts - Black Empire (Azq'roth)
+2439,30,70,Brackenhide Hollow
+2440,15,70,Neltharus
+2442,20,70,The Nokhud Offensive
+2443,70,80,Kriegval's Rest
+2444,40,70,Halls of Infusion
+2464,45,70,Algeth'ar Academy
+2465,25,70,Uldaman: Legacy of Tyr
+2466,71,315,"Amirdrassil, the Dream's Hope"
+2467,71,315,"Amirdrassil, the Dream's Hope"
+2468,70,70,"Amirdrassil, the Dream's Hope"
+2469,71,315,"Amirdrassil, the Dream's Hope"
+2484,0,0,
+2498,35,70,The Azure Vault
+2499,70,80,Hall of Awakening
+2500,70,80,The Waterworks
+2501,70,80,"New Candle, New Hope"
+2502,70,70,"Amirdrassil, the Dream's Hope"
+2503,70,70,"Amirdrassil, the Dream's Hope"
+2504,70,70,"Amirdrassil, the Dream's Hope"
+2507,70,80,The Dread Pit
+2508,70,80,Nightfall Sanctum
+2509,70,80,Mycomancer Cavern
+2510,70,80,The Sinkhole
+2511,70,80,Skittering Breach
+2512,70,80,Zekvir's Lair
+2513,70,80,Tak-Rethan Abyss
+2514,70,80,The Spiral Weave
+2516,70,80,
+2517,80,80,
+2518,80,80,Darkflame Cleft
+2519,80,80,Darkflame Cleft
+2520,80,80,Darkflame Cleft
+2521,0,0,Darkflame Cleft
+2522,70,80,Earthcrawl Mines
+2523,80,80,The Dawnbreaker
+2524,80,80,The Dawnbreaker
+2525,80,80,The Dawnbreaker
+2528,10,1,Temple of the Jade Serpent
+2529,70,70,Dawn of the Infinite
+2530,70,70,Dawn of the Infinite
+2531,78,80,11.0 - Campaign Finale Scenario
+2532,80,80,Awakening The Machine
+2533,70,80,The Underkeep
+2534,0,0,11.0 - Priory Scenario
+2537,10,70,
+2538,10,70,
+2539,10,70,
+2540,10,70,Temple of the Jade Serpent
+2541,10,70,Temple of the Jade Serpent
+2542,20,70,Stormstout Brewery
+2543,20,70,Stormstout Brewery
+2544,25,70,Shado-Pan Monastery
+2545,25,70,Shado-Pan Monastery
+2546,30,70,Siege of Niuzao Temple
+2547,30,70,Siege of Niuzao Temple
+2548,40,70,Gate of the Setting Sun
+2549,40,70,Gate of the Setting Sun
+2550,40,70,Mogu'shan Palace
+2551,40,70,Mogu'shan Palace
+2552,10,70,Scarlet Halls
+2553,10,70,Scarlet Halls
+2554,10,70,Scarlet Monastery
+2555,10,70,Scarlet Monastery
+2556,10,70,Scholomance
+2557,10,70,Scholomance
+2558,10,70,
+2559,10,70,
+2560,10,70,Greenstone Village
+2561,20,70,Unga Ingoo
+2562,10,70,A Brewing Storm
+2563,10,70,A Brewing Storm
+2564,25,70,Arena of Annihilation
+2565,25,70,Brewmoon Festival
+2566,25,70,Crypt of Forgotten Kings
+2567,25,70,Crypt of Forgotten Kings
+2568,30,70,Assault on Zan'vess
+2569,20,70,Dagger in the Dark
+2570,20,70,Dagger in the Dark
+2572,20,70,A Little Patience
+2573,20,70,A Little Patience
+2574,20,70,Domination Point
+2575,40,70,Naval Battle Scenario
+2576,40,70,Naval Battle Scenario
+2577,40,70,Naval Battle Scenario
+2578,40,70,Naval Battle Scenario
+2579,10,35,Theramore's Fall (A)
+2580,10,35,Theramore's Fall (H)
+2581,40,70,Blood in the Snow
+2582,40,70,Blood in the Snow
+2583,40,70,Heart of the Old God Scenario
+2584,40,70,Heart of the Old God Scenario
+2585,40,70,The Secrets of Ragefire
+2586,40,70,The Secrets of Ragefire
+2587,60,70,Siege of Orgrimmar
+2588,60,70,Siege of Orgrimmar
+2589,60,70,Siege of Orgrimmar
+2590,60,70,Siege of Orgrimmar
+2591,50,70,Throne of Thunder
+2592,50,70,Throne of Thunder
+2593,50,70,Throne of Thunder
+2594,50,70,Throne of Thunder
+2595,35,70,Heart of Fear
+2596,35,70,Heart of Fear
+2597,25,70,Mogu'shan Vaults
+2598,25,70,Mogu'shan Vaults
+2599,40,70,Terrace of Endless Spring
+2600,30,70,Assault on Zan'vess
+2604,77,80,"Ara-Kara, City of Echoes"
+2605,80,80,"Ara-Kara, City of Echoes"
+2606,80,80,"Ara-Kara, City of Echoes"
+2607,0,0,"Ara-Kara, City of Echoes"
+2608,20,70,Lion's Landing
+2609,50,70,Mogu Island Progression Events
+2610,50,70,Mogu Island Progression Events
+2611,50,70,Mogu Island Progression Events
+2613,50,70,Mogu Island Progression Events
+2614,50,70,Mogu Island Progression Events
+2615,50,70,Mogu Island Progression Events
+2616,50,70,Mogu Island Progression Events
+2617,50,70,Mogu Island Progression Events
+2618,50,70,Mogu Island Progression Events
+2619,10,70,Proving Grounds
+2620,50,70,Mogu Island Loot Room
+2623,20,70,Halfhill Scenario
+2624,20,70,Halfhill Scenario
+2634,10,0,
+2635,10,0,Dire Maul
+2636,10,0,Deadmines
+2637,71,80,The Rookery
+2639,10,0,Stratholme
+2640,10,0,Zul'Farrak
+2641,10,0,Stratholme
+2642,80,80,City of Threads
+2643,80,80,City of Threads
+2645,80,80,Nerub-ar Palace
+2646,10,0,Dire Maul
+2647,80,80,City of Threads
+2648,0,0,City of Threads
+2649,80,80,Nerub-ar Palace
+2650,80,80,Nerub-ar Palace
+2651,80,80,Nerub-ar Palace
+2652,80,80,City of Threads
+2653,71,80,The Rookery
+2654,77,80,"Ara-Kara, City of Echoes"
+2655,80,80,Darkflame Cleft
+2656,80,80,The Dawnbreaker
+2657,71,0,The Rookery
+2658,80,80,The Rookery
+2659,70,80,The Sinkhole
+2660,70,80,Tak-Rethan Abyss
+2661,10,70,A Brewing Storm
+2662,40,70,Naval Battle Scenario
+2663,40,70,Naval Battle Scenario
+2664,40,70,Blood in the Snow
+2743,90,90,Windrunner Spire
+2665,40,70,Heart of the Old God Scenario
+2666,40,70,The Secrets of Ragefire
+2667,25,70,Crypt of Forgotten Kings
+2668,10,70,Greenstone Village
+2669,20,70,Unga Ingoo
+2670,10,70,A Brewing Storm
+2671,25,70,Arena of Annihilation
+2672,25,70,Brewmoon Festival
+2673,25,70,Crypt of Forgotten Kings
+2674,30,70,Assault on Zan'vess
+2675,20,70,Dagger in the Dark
+2676,20,70,Dagger in the Dark
+2677,20,70,A Little Patience
+2678,20,70,A Little Patience
+2679,20,70,Domination Point
+2680,40,70,Naval Battle Scenario
+2681,40,70,Naval Battle Scenario
+2682,10,35,Theramore's Fall (A)
+2683,10,35,Theramore's Fall (H)
+2684,40,70,Blood in the Snow
+2685,40,70,Heart of the Old God Scenario
+2686,40,70,The Secrets of Ragefire
+2687,30,70,Assault on Zan'vess
+2688,20,70,Lion's Landing
+2689,80,80,Cinderbrew Meadery
+2690,80,80,Cinderbrew Meadery
+2691,80,80,Cinderbrew Meadery
+2692,0,0,Cinderbrew Meadery
+2693,73,80,The Stonevault
+2694,80,80,The Stonevault
+2695,75,80,Priory of the Sacred Flame
+2696,80,80,Priory of the Sacred Flame
+2697,80,80,Priory of the Sacred Flame
+2698,0,0,Priory of the Sacred Flame
+2699,75,80,Priory of the Sacred Flame
+2700,80,80,Cinderbrew Meadery
+2701,73,80,The Stonevault
+2703,70,70,Vault of the Incarnates
+2704,70,70,"Aberrus, the Shadowed Crucible"
+2705,70,70,Vault of the Incarnates
+2706,70,70,Vault of the Incarnates
+2707,70,70,"Aberrus, the Shadowed Crucible"
+2708,70,70,"Aberrus, the Shadowed Crucible"
+2709,70,70,"Aberrus, the Shadowed Crucible"
+2744,0,0,Windrunner Spire
+2710,70,70,"Amirdrassil, the Dream's Hope"
+2711,71,315,"Amirdrassil, the Dream's Hope"
+2712,70,70,"Amirdrassil, the Dream's Hope"
+2713,70,70,"Amirdrassil, the Dream's Hope"
+2714,10,0,Kalimdor
+2715,75,0,Nerub-ar Palace
+2717,80,80,The Rookery
+2718,0,0,The Rookery
+2719,0,0,The Dawnbreaker
+2720,80,80,The Stonevault
+2721,0,0,The Stonevault
+2722,80,80,City of Threads
+2723,80,80,
+2724,80,80,The Stonevault
+2725,80,80,The Dawnbreaker
+2726,80,80,"Ara-Kara, City of Echoes"
+2727,80,80,Mists of Tirna Scithe
+2728,80,80,The Necrotic Wake
+2729,80,80,Siege of Boralus
+2730,80,80,Grim Batol
+2731,1,0,Karazhan Catacombs
+2736,70,80,Archival Assault
+2739,80,90,Windrunner Spire
+2740,90,90,Windrunner Spire
+2745,80,90,Windrunner Spire
+2746,80,90,
+2747,90,90,
+2748,90,90,
+2749,70,80,Excavation Site 9
+2750,30,0,Blackrock Depths
+2751,30,0,Blackrock Depths
+2752,30,0,Blackrock Depths
+2753,80,80,Blackrock Depths
+2754,80,80,Blackrock Depths
+2757,70,80,Sidestreet Sluice
+2758,80,0,Horrific Vision of Stormwind
+2759,80,0,Horrific Vision of Orgrimmar
+2772,70,80,Demolition Dome
+2773,70,80,Earthcrawl Mines
+2779,80,80,Liberation of Undermine
+2780,80,80,Liberation of Undermine
+2781,80,80,Liberation of Undermine
+2782,80,80,Liberation of Undermine
+2783,80,80,Liberation of Undermine
+2788,70,80,
+2791,80,80,Operation: Floodgate
+2793,80,80,Operation: Floodgate
+2794,0,0,Operation: Floodgate
+2798,75,0,Liberation of Undermine
+2799,80,80,Manaforge Omega
+2800,80,80,Manaforge Omega
+2801,80,80,Manaforge Omega
+2802,80,80,Operation: Floodgate
+2803,80,80,Dastardly Dome
+2804,10,0,Lordaeron Garrison
+2805,80,80,Manaforge Omega
+2807,80,80,
+2808,80,80,The Rookery
+2809,80,80,Darkflame Cleft
+2810,80,80,Priory of the Sacred Flame
+2811,80,80,Cinderbrew Meadery
+2812,80,80,Operation: Floodgate
+2813,80,80,Operation: Mechagon
+2814,80,80,The MOTHERLODE!!
+2815,80,80,Theater of Pain
+2817,10,0,
+2818,10,45,Assault on Violet Hold
+2819,10,0,Eye of Azshara
+2820,20,0,
+2821,0,0,"Antorus, the Burning Throne"
+2822,0,0,"Antorus, the Burning Throne"
+2823,0,0,"Antorus, the Burning Throne"
+2824,0,0,"Antorus, the Burning Throne"
+2825,0,0,"Antorus, the Burning Throne"
+2826,0,0,The Emerald Nightmare
+2827,0,0,The Nighthold
+2828,0,0,Tomb of Sargeras
+2829,0,0,Trial of Valor
+2830,0,0,"Antorus, the Burning Throne"
+2831,20,0,The Emerald Nightmare
+2832,30,0,The Nighthold
+2833,35,0,Tomb of Sargeras
+2834,25,0,Trial of Valor
+2835,35,0,Tomb of Sargeras
+2836,35,0,Tomb of Sargeras
+2837,35,0,Tomb of Sargeras
+2838,35,0,Tomb of Sargeras
+2839,0,0,"Antorus, the Burning Throne"
+2840,0,0,The Emerald Nightmare
+2841,0,0,The Nighthold
+2842,0,0,Tomb of Sargeras
+2843,0,0,Trial of Valor
+2844,20,0,The Emerald Nightmare
+2845,20,0,The Emerald Nightmare
+2846,20,0,The Emerald Nightmare
+2847,30,0,The Nighthold
+2848,30,0,The Nighthold
+2849,30,0,The Nighthold
+2850,30,0,The Nighthold
+2851,25,0,Trial of Valor
+2852,30,0,Assault on Violet Hold
+2853,20,0,Black Rook Hold
+2854,45,0,Cathedral of Eternal Night
+2856,35,0,Court of Stars
+2857,25,0,Darkheart Thicket
+2858,20,0,Eye of Azshara
+2859,20,0,Halls of Valor
+2860,40,0,Return to Karazhan
+2861,25,0,Maw of Souls
+2862,20,0,Neltharion's Lair
+2863,0,0,Seat of the Triumvirate
+2864,35,0,The Arcway
+2866,40,0,Return to Karazhan
+2867,25,0,Vault of the Wardens
+2868,10,0,Black Rook Hold
+2869,20,0,Darkheart Thicket
+2870,10,0,Halls of Valor
+2871,20,0,Maw of Souls
+2872,10,0,Neltharion's Lair
+2873,20,0,Vault of the Wardens
+2874,10,0,
+2875,10,0,Freehold
+2876,10,0,Atal'Dazar
+2877,10,0,Shrine of the Storm
+2878,10,0,Waycrest Manor
+2879,10,0,Temple of Sethraliss
+2880,10,0,Kings' Rest
+2892,80,80,Liberation of Undermine
+2893,80,80,Liberation of Undermine
+2987,80,80,Eco-Dome Al'dani
+2988,80,80,Eco-Dome Al'dani
+2989,80,80,Eco-Dome Al'dani
+2990,0,0,Eco-Dome Al'dani
+2991,80,80,Eco-Dome Al'dani
+2992,26,30,The Culling of Stratholme
+2993,80,80,
+2994,80,80,The Dawnbreaker
+2995,80,80,"Tazavesh, the Veiled Market"
+2996,80,80,"Tazavesh, the Veiled Market"
+2997,80,80,Halls of Atonement
+2998,80,80,Operation: Floodgate
+2999,80,80,Priory of the Sacred Flame
+3000,80,80,"Ara-Kara, City of Echoes"
+3001,80,80,Eco-Dome Al'dani
+3013,10,0,Vault of the Incarnates
+3014,70,80,Voidrazor Sanctuary
+3018,80,90,Parhelion Plaza
+3019,80,90,Collegiate Calamity
+3020,80,90,The Grudge Pit
+3021,80,90,Shadowguard Point
+3022,10,45,Tirisfal Glades
+3024,35,0,"Amirdrassil, the Dream's Hope"
+3025,80,90,Atal'Aman
+3026,80,90,Twilight Crypts
+3044,45,45,Legion Ship - Vertical - HighMountain
+3045,45,45,Legion Ship - Horizontal - Azsuna
+3046,45,45,Legion Ship - Vertical - Stormheim
+3047,45,45,Legion Ship - Horizontal - Valsharah
+3048,75,0,Manaforge Omega
+3050,10,45,Broken Shore Scenario
+3051,80,90,Den of Nalorakk
+3052,90,90,Den of Nalorakk
+3053,90,90,Den of Nalorakk
+3054,0,0,Den of Nalorakk
+3055,80,90,Den of Nalorakk
+3056,80,90,Nexus-Point Xenas
+3057,90,90,Nexus-Point Xenas
+3058,90,90,Nexus-Point Xenas
+3059,80,90,Nexus-Point Xenas
+3060,0,0,Nexus-Point Xenas
+3061,10,0,"Aberrus, the Shadowed Crucible"
+3066,26,30,Halls of Reflection
+3067,80,90,Magisters' Terrace
+3068,80,90,Sunkiller Sanctum
+3069,80,90,The Shadow Enclave
+3070,80,90,The Gulf of Memory
+3071,80,90,Torment's Rise
+3072,80,80,Manaforge Omega
+3073,80,80,Manaforge Omega
+3074,80,80,Manaforge Omega
+3075,80,90,The Blinding Vale
+3076,10,0,
+3077,10,0,The Necrotic Wake
+3078,10,0,Spires of Ascension
+3079,10,0,Plaguefall
+3080,10,0,Halls of Atonement
+3081,10,0,De Other Side
+3082,10,0,Sanguine Depths
+3083,80,90,The Darkway
+3084,10,0,
+3085,80,90,Magisters' Terrace
+3086,90,90,Magisters' Terrace
+3087,90,90,Magisters' Terrace
+3088,0,0,Magisters' Terrace
+3089,80,90,Murder Row
+3090,80,90,Murder Row
+3091,90,90,Murder Row
+3092,90,90,Murder Row
+3094,90,90,The Voidspire
+3095,90,90,March on Quel'Danas
+3096,0,0,Murder Row
+3097,80,90,Maisara Caverns
+3098,0,0,Maisara Caverns
+3099,90,90,Maisara Caverns
+3100,90,90,Maisara Caverns
+3101,80,90,Maisara Caverns
+3102,80,90,The Blinding Vale
+3103,0,0,The Blinding Vale
+3104,90,90,The Blinding Vale
+3105,90,90,The Blinding Vale
+3106,80,90,Voidscar Arena
+3107,0,0,Voidscar Arena
+3108,90,90,Voidscar Arena
+3109,90,90,Voidscar Arena
+3110,80,90,Voidscar Arena
+3111,90,90,Pit of Saron
+3112,90,90,Pit of Saron
+3113,0,0,Pit of Saron
+3114,0,0,Skyreach
+3115,90,90,Skyreach
+3116,90,90,Seat of the Triumvirate
+3117,90,90,Seat of the Triumvirate
+3118,0,0,Seat of the Triumvirate
+3119,90,90,Algeth'ar Academy
+3120,90,90,Windrunner Spire
+3121,90,90,Maisara Caverns
+3122,90,90,Nexus-Point Xenas
+3123,90,90,Magisters' Terrace
+3125,90,0,The Voidspire
+3126,90,90,The Dreamrift
+3130,35,35,Hour of Twilight
+3131,10,0,De Other Side
+3132,10,0,Siege of Orgrimmar
+3137,90,0,March on Quel'Danas
+3139,80,90,Broken Throne
+3143,10,0,
+3144,10,0,Algeth'ar Academy
+3145,10,0,Halls of Infusion
+3146,10,0,Neltharus
+3147,10,0,Ruby Life Pools
+3148,10,0,The Azure Vault
+3149,10,0,Brackenhide Hollow
+3150,90,90,Broken Throne
+3151,10,0,12.0.5 - Prop Hunt - Silvermoon
+3154,10,0,12.0.5 - Prop Hunt - Silvermoon
+3155,90,90,March on Quel'Danas
+3156,90,90,The Voidspire
+3157,10,0,Silvermoon's Falconwing Square
+3159,90,90,The Voidspire
+3160,90,90,The Voidspire
+3161,90,90,The Voidspire
+3162,90,90,The Voidspire
+3163,90,90,March on Quel'Danas
+3164,90,90,March on Quel'Danas
+3165,90,90,The Dreamrift
+3166,90,90,The Dreamrift
+3167,90,90,The Dreamrift
+3168,10,0,Silvermoon's Falconwing Square
+3169,10,0,Silvermoon's Falconwing Square
+3170,90,90,Daggerspine Point
+3175,90,90,Arathi Basin
+3176,90,90,The Battle for Gilneas
+3177,90,90,Silvershard Mines
+3178,90,90,
+3180,10,0,Silvermoon's Falconwing Square
+3181,10,0,Silvermoon's Falconwing Square
+3189,0,0,Val
+3190,80,90,Altar of Fangs
+3191,80,90,Altar of Fangs
+3192,90,90,Altar of Fangs
+3193,90,90,Altar of Fangs
+3194,0,0,Altar of Fangs
+3195,30,79,
+3196,30,79,Arathi Basin
+3197,30,79,The Battle for Gilneas
+3198,30,79,Silvershard Mines
+3204,80,80,
+3205,81,89,
+3206,81,89,The Battle for Gilneas
+3207,80,80,The Battle for Gilneas
+3208,81,89,Silvershard Mines
+3209,80,80,Silvershard Mines
+3210,80,80,Arathi Basin
+3211,81,89,Arathi Basin
+3212,90,90,Broken Throne
+3213,90,90,Broken Throne
+3214,90,90,Sporefall
+3215,90,90,Sporefall
+3222,90,90,Silvermoon City
+3223,90,90,Temple of Sethraliss
+3224,90,90,Temple of Sethraliss
+3225,0,0,Temple of Sethraliss
+3226,90,90,
+3227,90,90,Ruby Life Pools
+3228,90,90,Kings' Rest
+3229,90,90,Kings' Rest
+3230,0,0,Kings' Rest
+3231,90,90,Altar of Fangs
+3232,90,90,The Blinding Vale
+3233,90,90,Murder Row
+3234,90,90,Voidscar Arena
+3235,90,90,Den of Nalorakk
+3237,80,90,Gnarldor Isle
+3238,80,90,The Ring of Glory
+3240,80,90,Venomfall Deeps
+3241,25,0,Cursed Keepsake
+3242,80,90,The Labyrinth of Kindo'jan
+3243,10,0,Silvermoon's Falconwing Square
+3245,90,90,The Tidebound Grotto
+3250,90,90,Nagrand Arena
+3259,90,90,Hook Point
+3260,90,90,Ruins of Lordaeron
+3261,90,90,Tol'Viron Arena
+3262,90,90,The Unbinding of Kith'ix
+3265,90,90,Sporefall
+3266,90,90,Sporefall
+3277,90,90,The Tidebound Grotto
+3278,90,90,
+3311,90,90,The Venomous Abyss
+3312,90,90,The Venomous Abyss
+3313,90,90,The Venomous Abyss
+3316,90,90,The Venomous Abyss
+3317,90,90,The Venomous Abyss
+3318,90,90,The Venomous Abyss
+3319,90,90,The Venomous Abyss
+3320,90,0,The Venomous Abyss
+3321,25,0,Cursed Keepsake
+3322,25,0,Cursed Keepsake
+3323,25,0,Cursed Keepsake
+3324,25,0,Cursed Keepsake
+3325,25,0,Cursed Keepsake
+3344,81,89,
+3345,81,89,Tol'Viron Arena
+3346,81,89,Ruins of Lordaeron
+3347,81,89,Nagrand Arena
+3348,81,89,Hook Point
+3349,30,79,
+3350,30,79,Hook Point
+3351,30,79,Nagrand Arena
+3352,30,79,Ruins of Lordaeron
+3353,30,79,Tol'Viron Arena
+3354,80,80,
+3355,80,80,Tol'Viron Arena
+3356,80,80,Ruins of Lordaeron
+3357,80,80,Nagrand Arena
+3358,80,80,Hook Point
+3360,90,90,The Tidebound Grotto
+3361,90,90,The Tidebound Grotto
+3373,90,90,The Unbinding of Kith'ix
+3392,90,0,The Unbinding of Kith'ix
+3396,90,90,The Unbinding of Kith'ix
+3397,90,90,The Unbinding of Kith'ix
+2816,90,90,12.0 - Silvermoon City - Campaign Finale Scenario
+2921,10,45,Broken Shore
+3027,10,45,The Temple of Elune
+2944,10,45,Icecrown Citadel
+2907,10,45,Shield's Rest
+2945,10,45,Niskara
+3011,10,45,Peak of Serenity
+2914,10,45,Deepholm
+2928,10,45,Icecrown Citadel
+2924,10,45,Skywall
+2931,10,45,Niskara
+2941,10,45,Felsoul Hold
+2940,10,45,Broken Shore
+2917,10,45,Azsuna
+2925,10,45,Terrace of Endless Spring
+2936,10,45,Ursocs Lair
+2943,10,45,Icecrown Citadel
+2906,10,45,The Violet Hold
+2942,10,45,Karazhan Catacombs
+2901,10,45,Broken Shore
+2930,10,45,Tideskorn Harbor
+2902,10,45,Dreadscar Rift
+2903,10,45,Dreadscar Rift
+2911,10,45,Karazhan Catacombs
+2939,10,45,Karazhan Catacombs
+2905,10,45,The Violet Hold
+2904,10,45,The Maelstrom
+2910,10,45,Karazhan Catacombs
+2938,10,45,Karazhan Catacombs
+2975,45,45,The Maelstrom
+2958,30,30,Icecrown Citadel
+2913,10,45,Deepholm
+2915,10,45,Temple of the White Tiger
+2935,10,45,Nordrassil
+2920,10,45,Nexus Vault
+2912,10,45,Throne of the Tides (Artifact Scenario)
+2934,10,45,Shield's Rest
+2916,10,45,Artifact - Acquisition - Subtlety
+2929,10,45,Nexus Vault
+2922,10,45,Shield's Rest
+2919,10,45,Niskara
+2959,10,45,Ulduar
+2923,10,45,Tirisfal Glades
+2909,10,45,Felsoul Hold
+2933,10,45,Ulduar
+2932,10,45,Temple of Storms
+2937,10,45,The Ruins of Falanaar
+2927,10,45,Faronaar
+2918,10,45,Artifact - Stormwind
+2961,10,45,Black Temple - Legion
+2962,10,45,Black Temple - Legion
+3031,10,45,Death Knight Campaign - Undercity
+2954,10,45,Mage Campaign - The Oculus
+2926,10,45,Trial of the Serpent
+3065,10,45,Battle of Exodar
+1305,10,45,Niskara
+2963,10,45,Niskara
+2964,10,45,Niskara
+2953,45,45,The Collapse - Suramar Scenario
+2951,10,45,Tirisfal Glades
+2949,10,45,Shield's Rest
+2947,10,45,Niskara
+2957,10,45,Ulduar
+2908,10,45,Tol Barad
+3032,10,45,Death Knight Campaign - Light's Hope Chapel
+2965,45,45,The Arcway - Suramar Scenario
+2955,10,45,Netherlight Temple
+2956,10,45,Netherlight Temple
+2946,45,45,Black Temple - Legion
+2960,10,45,Karazhan
+2950,10,45,Netherlight Temple
+3023,10,45,Tirisfal Glades
+2952,10,45,Tideskorn Harbor
+2948,10,45,Tideskorn Harbor
+2966,45,45,Suramar
+3030,45,45,Suramar
+2979,10,45,Defense of the Fel Hammer Scenario
+2973,45,45,The Eye of Eternity - Mage Class Mount (Shorter Version)
+2980,10,45,Stormstout Brewery - Monk Scenario
+2974,45,45,Stratholme - Paladin Class Mount
+2967,45,45,The Assault on Broken Shore
+2978,45,45,Halls Of Valor - Warrior Class Mount
+2972,45,45,Halls of Valor
+2977,45,45,Dread Scar Rift - Warlock Mount Scenario
+3029,45,45,Shrine of Aviana Defense - Scenario
+2971,45,45,Felwing Ledge - Demon Hunter Class Mount
+2981,45,45,Azeroth's Warning Scenario
+2976,45,45,Throne of the Four Winds - Shaman Class Mount
+2968,45,45,Pocket Dimension Akazamzaraks Hat Scenario
+3028,45,45,Druid Mount Finale - Scenario
+2969,45,45,The Ruby Sanctum
+2970,45,45,The Lost Glacier
+2983,45,45,Tempest Keep: The Arcatraz
+2982,45,0,The Deaths of Chromie

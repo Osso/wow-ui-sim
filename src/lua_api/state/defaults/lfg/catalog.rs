@@ -2,7 +2,7 @@
 //! See docs/specs/lfg-activity-catalog.md.
 
 use super::*;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::{ACTIVE, ClientProfile, capped_character_level};
 
 pub(super) struct Catalog {
     pub(super) activities: &'static [ActivityRow],
@@ -10,7 +10,6 @@ pub(super) struct Catalog {
     pub(super) categories: &'static [(i32, &'static str, &'static str, i32, u32)],
     /// ID, name, order.
     pub(super) groups: &'static [(u32, &'static str, i32)],
-    /// Empty for Retail, PTR and Wrath, which have authored rows.
     pub(super) dungeons: &'static [DungeonRow],
 }
 
@@ -79,6 +78,16 @@ pub(super) struct DungeonRow {
     /// ID of the header row in the dungeon list, or 0.
     pub(super) header: i32,
     pub(super) description: &'static str,
+    pub(super) map_name: &'static str,
+    /// File ID of the background, or 0.
+    pub(super) background: i32,
+    /// Display season of a season queue and its dungeons, or 0.
+    pub(super) season: i32,
+    pub(super) follower: bool,
+    pub(super) holiday: bool,
+    pub(super) timewalking: bool,
+    pub(super) remix: bool,
+    pub(super) closed: bool,
 }
 
 impl DungeonRow {
@@ -96,6 +105,14 @@ impl DungeonRow {
         difficulty: 0,
         header: 0,
         description: "",
+        map_name: "",
+        background: 0,
+        season: 0,
+        follower: false,
+        holiday: false,
+        timewalking: false,
+        remix: false,
+        closed: false,
     };
 }
 
@@ -131,7 +148,17 @@ impl Catalog {
     }
 
     pub(super) fn dungeon_infos(&self) -> Vec<LfdDungeonInfo> {
-        self.dungeons.iter().map(dungeon_info).collect()
+        let changes = match ACTIVE {
+            ClientProfile::Ptr => retail::PTR_DUNGEONS,
+            _ => &[],
+        };
+        let changed: std::collections::HashSet<_> = changes.iter().map(|row| row.id).collect();
+        self.dungeons
+            .iter()
+            .filter(|row| !changed.contains(&row.id))
+            .chain(changes)
+            .map(dungeon_info)
+            .collect()
     }
 
     pub(super) fn activity_infos(&self) -> Vec<LfgActivityInfo> {
@@ -141,35 +168,60 @@ impl Catalog {
 
 /// `LfgType` of a random queue.
 const RANDOM: i32 = 6;
+/// The stock UI gives a queue without a picture the heroic background for each difficulty above 0.
+/// INFERRED: a normal queue brings the other one.
+const NORMAL_QUEUE_BACKGROUND: &str = "Interface/LFGFRAME/UI-LFG-BACKGROUND-QUESTPAPER";
 
-/// The tables give no texture.
-/// INFERRED: a row without a recommended level recommends its maximum level.
+/// INFERRED: a row without a recommended level recommends its maximum level, and the
+/// map name of a row without one is its own name.
 fn dungeon_info(row: &DungeonRow) -> LfdDungeonInfo {
-    let recommended = |index: usize| match row.recommended[index] {
-        0 => row.max_level,
-        level => level,
+    let recommended = |index: usize| {
+        capped_character_level(match row.recommended[index] {
+            0 => row.max_level,
+            level => level,
+        })
     };
-    let mut info = LfdDungeonInfo::from(LfdDungeonSeed {
+    let is_random = row.type_id == RANDOM;
+    let texture_filename = if is_random && row.background == 0 && row.difficulty == 1 {
+        NORMAL_QUEUE_BACKGROUND
+    } else {
+        ""
+    };
+    let map_name = if row.map_name.is_empty() {
+        row.name
+    } else {
+        row.map_name
+    };
+    LfdDungeonInfo {
         dungeon_id: row.id,
-        name: row.name,
+        name: row.name.into(),
         type_id: row.type_id,
         subtype_id: row.subtype,
-        min_level: row.min_level,
-        max_level: row.max_level,
+        min_level: capped_character_level(row.min_level),
+        max_level: capped_character_level(row.max_level),
         rec_level: recommended(0),
-        max_players: row.max_players,
+        min_rec_level: recommended(1),
+        max_rec_level: recommended(2),
         expansion_level: row.expansion,
-        texture_filename: "",
-        description: row.description,
-        is_random: row.type_id == RANDOM,
-        is_follower_dungeon: false,
-    });
-    info.min_rec_level = capped_character_level(recommended(1));
-    info.max_rec_level = capped_character_level(recommended(2));
-    info.group_id = row.header;
-    info.difficulty = row.difficulty;
-    info.min_gear = row.min_gear;
-    info
+        group_id: row.header,
+        texture_filename: texture_filename.into(),
+        background_file_id: row.background,
+        difficulty: row.difficulty,
+        max_players: row.max_players,
+        description: row.description.into(),
+        is_holiday: row.holiday,
+        is_timewalker: row.timewalking,
+        season: row.season,
+        remix: row.remix,
+        is_closed: row.closed,
+        min_players: 1,
+        map_name: map_name.into(),
+        min_gear: row.min_gear,
+        is_scaling_dungeon: false,
+        is_random,
+        is_follower_dungeon: row.follower,
+        training_ground_kind: None,
+    }
 }
 
 /// Bits of `GroupFinderCategory.Flags`. INFERRED from the rows that have them.

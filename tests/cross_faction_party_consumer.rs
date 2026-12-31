@@ -165,7 +165,7 @@ fn assert_money_reward_text(env: &wow_ui_sim::lua_api::WowLuaEnv, expected: i32)
     env.exec(&format!(
         r#"
         PVEFrame_ShowFrame('GroupFinderFrame', 'LFDParentFrame')
-        LFDQueueFrame_SetType(2748)
+        LFDQueueFrame_SetType(GetRandomDungeonBestChoice())
         local body = LFDQueueFrameRandomScrollFrameChildFrame
         LFDQueueFrameRandom_UpdateFrame()
         local name = body.MoneyReward.Name

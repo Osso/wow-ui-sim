@@ -295,6 +295,39 @@ pub struct LfgLockState {
 }
 
 impl LfdDungeonInfo {
+    /// `LfgType` of the client table.
+    const INSTANCE_TYPE: i32 = 1;
+    const RAID_TYPE: i32 = 2;
+
+    /// `LFG_SUBTYPEID_*` of the stock UI.
+    const DUNGEON: i32 = 1;
+    const HEROIC: i32 = 2;
+    const RAID: i32 = 3;
+
+    pub fn admits_level(&self, level: i32) -> bool {
+        (self.min_level..=self.max_level).contains(&level)
+    }
+
+    /// A dungeon queue that the player joins without a choice of the dungeon.
+    pub fn is_random_dungeon(&self) -> bool {
+        self.is_random && matches!(self.subtype_id, Self::DUNGEON | Self::HEROIC)
+    }
+
+    /// A row below a header of the dungeon list, or the header.
+    pub fn is_listed_dungeon(&self) -> bool {
+        self.group_id < 0 && self.type_id != Self::RAID_TYPE
+    }
+
+    /// A row of the Raid Browser of Wrath, or its header.
+    pub fn is_listed_raid(&self) -> bool {
+        self.group_id < 0 && self.type_id == Self::RAID_TYPE
+    }
+
+    /// A wing of the Raid Finder.
+    pub fn is_raid_wing(&self) -> bool {
+        self.type_id == Self::INSTANCE_TYPE && self.subtype_id == Self::RAID
+    }
+
     /// By the group size, or by the `TypeID` of the client table where no size is known.
     /// Nothing for a zone or a battleground.
     pub fn is_raid(&self) -> Option<bool> {
@@ -309,7 +342,7 @@ impl LfdDungeonInfo {
 
 /// A dungeon entry for the LFD (Looking for Dungeon) panel.
 /// Drives `GetLFGDungeonInfo`, `GetLFDChoiceOrder`, etc.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct LfdDungeonInfo {
     /// Negative ids are header rows; positive ids are dungeons.
     pub dungeon_id: i32,
@@ -325,10 +358,19 @@ pub struct LfdDungeonInfo {
     pub expansion_level: i32,
     pub group_id: i32,
     pub texture_filename: String,
+    /// File ID of the background, or 0.
+    pub background_file_id: i32,
     pub difficulty: i32,
     pub max_players: i32,
     pub description: String,
     pub is_holiday: bool,
+    pub is_timewalker: bool,
+    /// Display season of a season queue and its dungeons, or 0.
+    pub season: i32,
+    /// Only for a Remix character.
+    pub remix: bool,
+    /// Its event does not run, or the player joins it outside the finder.
+    pub is_closed: bool,
     /// Exact group-size requirement for special queues. Values <= 1 represent
     /// normal Dungeon Finder entries that can fill missing roles.
     pub min_players: i32,

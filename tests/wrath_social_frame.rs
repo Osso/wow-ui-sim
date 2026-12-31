@@ -194,9 +194,9 @@ fn the_dungeon_finder_lists_and_queues_northrend_dungeons() {
         .exec(
             r#"
         local info = GetLFDChoiceInfo()
-        assert(info[202][1] == "Utgarde Keep" and info[202][9] == -300 and info[202][8] == 2)
+        assert(info[202][1] == "Utgarde Keep" and info[202][9] == -4 and info[202][8] == 2)
         assert(next(GetLFDChoiceLockedState()) == nil)
-        assert(select(8, GetLFGDungeonInfo(999)) == 2, "random queue of this expansion")
+        assert(select(8, GetLFGDungeonInfo(262)) == 2, "random queue of this expansion")
         ClearAllLFGDungeons()
         SetLFGDungeon(202)
         JoinLFG()

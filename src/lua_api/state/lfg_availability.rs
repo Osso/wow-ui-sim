@@ -1,11 +1,14 @@
-//! Which activities of the group finder the player can choose.
+//! Which activities and queues of the group finder the player can choose.
 //! See docs/specs/lfg-activity-catalog.md.
 
 use super::SimState;
 use crate::client_profile::ACTIVE;
-use crate::lua_api::state_types::{LfgActivityInfo, lfg_list_filter};
+use crate::lua_api::state_types::{LfdDungeonInfo, LfgActivityInfo, lfg_list_filter};
 use sim_data::mythic_plus_season_maps::MAPS;
-use std::collections::HashSet;
+use std::{cmp::Reverse, collections::HashSet};
+
+/// `Difficulty` ID of a heroic dungeon.
+const HEROIC_DIFFICULTY: i32 = 2;
 
 impl SimState {
     /// The activities open to the player that have every bit of `filters`.
@@ -32,6 +35,49 @@ impl SimState {
         self.player.level >= activity.required_level
             && (in_remix || !activity.remix)
             && keystone_open
+    }
+
+    /// Whether the finder offers a dungeon, a raid wing or a random queue to the player.
+    ///
+    /// INFERRED: from the level, the event, the season and the mode of the row.
+    pub(crate) fn opens_finder_dungeon(&self, dungeon: &LfdDungeonInfo) -> bool {
+        dungeon.admits_level(self.player.level) && self.runs_finder_dungeon(dungeon)
+    }
+
+    /// Whether the event, the season and the mode of the row are active, for any level.
+    pub(crate) fn runs_finder_dungeon(&self, dungeon: &LfdDungeonInfo) -> bool {
+        !dungeon.is_closed
+            && (self.active_timerunning_season_id != 0 || !dungeon.remix)
+            && self.opens_in_season(dungeon)
+    }
+
+    /// The random queues of the Dungeon Finder; the Scenario Finder has its own list.
+    pub(crate) fn random_dungeons(&self) -> impl Iterator<Item = &LfdDungeonInfo> {
+        self.lfd_dungeons
+            .iter()
+            .filter(|row| row.is_random_dungeon())
+    }
+
+    /// INFERRED: the most advanced queue that is open to the player; of equal ones the first.
+    pub(crate) fn best_random_dungeon(&self) -> Option<&LfdDungeonInfo> {
+        self.random_dungeons()
+            .filter(|row| self.opens_finder_dungeon(row))
+            .min_by_key(|row| Reverse((row.expansion_level, row.min_level, row.difficulty)))
+    }
+
+    /// INFERRED: the heroic queue of a season replaces the plain one of the same expansion.
+    fn opens_in_season(&self, dungeon: &LfdDungeonInfo) -> bool {
+        let display_season = self.mythic_plus.display_season_id;
+        if dungeon.season != 0 {
+            return dungeon.season == display_season;
+        }
+        display_season == 0
+            || dungeon.difficulty != HEROIC_DIFFICULTY
+            || !self.lfd_dungeons.iter().any(|queue| {
+                queue.is_random
+                    && queue.season == display_season
+                    && queue.expansion_level == dungeon.expansion_level
+            })
     }
 }
 

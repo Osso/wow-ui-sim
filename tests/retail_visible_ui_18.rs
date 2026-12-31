@@ -447,7 +447,7 @@ fn original_visible_22_community(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn original_visible_22_lfg(env: &WowLuaEnv) {
-    for (slot, leaving) in [(1203, false), (1204, true)] {
+    for (slot, leaving) in [(2604, false), (2693, true)] {
         replay(env, &format!("local slot={slot}; local leaving={leaving}; local clockReady={leaving}\n{}{}", include_str!("fixtures/retail_visible_ui_22/common.lua"), include_str!("fixtures/retail_visible_ui_22/lfg.lua")));
         assert_eq!(env.state().borrow().party_lfg_observations.teleport_request, Some(leaving));
     }
@@ -627,8 +627,8 @@ fn supply_lfg_rewards(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
     sim.lfg_tooltip_rewards_ready = true;
     sim.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
-        dungeon_id: 1203,
-        dungeon_type_id: 2,
+        dungeon_id: 2604,
+        dungeon_type_id: 1,
         rewards: vec![item(6948), item(159)],
         shortage_rewards: [
             vec![item(6948)],
@@ -664,7 +664,7 @@ fn original_ready_popup_draws_shortage_reward_icons(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn original_role_popup_explains_disabled_roles(env: &WowLuaEnv) {
-    env.exec("A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD,1203,1,5,false)").unwrap();
+    env.exec("A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD,2604,1,5,false)").unwrap();
     env.exec("A_Admin.SetLfgInviteRoleRestrictions(1,'[2]'); A_Admin.SetLfgInviteRoleRestrictions(2,'[6]')").unwrap();
     replay(env, include_str!("fixtures/api_gaps_75/role_restrictions.lua"));
     env.exec("assert(GetLFGInviteRoleRestrictions(257)[1] == 2)").unwrap();
@@ -690,7 +690,7 @@ fn original_queue_status_displays_battleground_role_check_names(env: &WowLuaEnv)
 prefork_full_ui_case! {
 fn original_queue_status_names_suspended_players(env: &WowLuaEnv) {
     let route = include_str!("fixtures/api_gaps_75/suspended.lua");
-    env.exec("SetLFGDungeon(LE_LFG_CATEGORY_LFD, 1203)").unwrap();
+    env.exec("SetLFGDungeon(LE_LFG_CATEGORY_LFD, 2604)").unwrap();
     for name in ["Maren", "Tessa"] {
         env.exec(&format!("A_Admin.SetLfgSuspendedPlayers(LE_LFG_CATEGORY_LFD, '[\"{name}\"]')")).unwrap();
         replay(env, &format!("(function(...) {route} end)('{name}')"));
@@ -708,11 +708,10 @@ prefork_full_ui_case! {
 fn original_backfill_cover_names_active_dungeon(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::c_lfg_info::BackfillDungeonRow;
     for (id, row, expected) in [
-        (1203, BackfillDungeonRow { stored_subtype: 3, map_instance_type: Some(2), difficulty_flags: Some(1) }, 4),
-        (1205, BackfillDungeonRow { stored_subtype: 1, map_instance_type: None, difficulty_flags: Some(1) }, 2),
+        (2604, BackfillDungeonRow { stored_subtype: 3, map_instance_type: Some(2), difficulty_flags: Some(1) }, 4),
+        (2693, BackfillDungeonRow { stored_subtype: 1, map_instance_type: None, difficulty_flags: Some(1) }, 2),
     ] {
         let mut sim = env.state().borrow_mut();
-        sim.lfd_dungeons.iter_mut().find(|row| row.dungeon_id == id).unwrap().type_id = 1;
         sim.lfg_backfill_dungeon_rows.insert(id, row);
         drop(sim);
         replay(env, &format!("(function(...) {BACKFILL} end)({id}, false, {expected})"));
@@ -722,7 +721,7 @@ fn original_backfill_cover_names_active_dungeon(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn original_backfill_popup_records_selected_dungeon(env: &WowLuaEnv) {
-    for id in [1203, 1205] {
+    for id in [2604, 2693] {
         replay(env, &format!("(function(...) {BACKFILL} end)({id}, true)"));
         assert_eq!(env.state().borrow().party_lfg_observations.backfill_request, Some((id, 1)));
     }

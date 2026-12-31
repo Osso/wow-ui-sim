@@ -1,0 +1,14 @@
+ID,Name_lang,Description_lang,TypeID,Subtype,Faction,IconTextureFileID,RewardsBgTextureFileID,PopupBgTextureFileID,ExpansionLevel,MapID,DifficultyID,MinGear,Group_ID,Order_index,Required_player_condition_ID,Random_ID,ScenarioID,FinalEncounterID,Count_tank,Count_healer,Count_damage,Min_count_tank,Min_count_healer,Min_count_damage,Max_premade_count_tank,Max_premade_count_healer,Max_premade_count_damage,Bonus_reputation_amount,MentorItemLevel,MentorCharLevel,MaxPremadeGroupSize,ContentTuningID,Flags_0,Flags_1
+2891,Castle Nathria,,1,3,-1,3759926,3759940,3759940,8,2865,150,0,165,0,0,0,0,0,0,0,5,0,0,1,0,0,1,0,0,0,0,5262,67144706,0
+2899,Tales of the Storyteller,,1,3,-1,5912514,5912526,5912526,0,2910,234,0,38,0,0,0,0,0,0,0,3,0,0,1,0,0,1,0,0,0,3,5262,1208144963,8196
+3062,Tales of the Storyteller,,1,3,-1,5912514,5912526,5912526,0,2910,238,0,38,0,0,0,0,0,0,0,3,0,0,1,0,0,1,0,0,0,3,4911,1208144963,8196
+3063,Tales of the Storyteller,,1,3,-1,5912514,5912526,5912526,0,2910,239,0,38,0,0,0,0,0,0,0,3,0,0,1,0,0,1,0,0,0,3,4912,1208144963,8196
+3064,Tales of the Storyteller,,1,3,-1,5912514,5912526,5912526,0,2910,240,0,38,0,0,0,0,0,0,0,3,0,0,1,0,0,1,0,0,0,3,4913,134403139,8196
+3132,Siege of Orgrimmar,,2,2,-1,904241,0,904246,4,1136,241,0,45,0,146828,0,0,0,1,1,3,0,0,0,0,0,0,0,0,0,0,5927,32769,20481
+3216,Uldaman,,1,1,-1,136363,0,340697,0,70,236,0,1,0,153437,258,0,473,1,1,3,1,1,3,1,1,3,0,0,0,0,217,32769,20485
+3217,12.1.7 Lorewalking - Jaina Hyjal Scenario,Defeat the Legion before they take Hyjal.,1,3,-1,136349,615223,615222,0,3061,12,0,38,10,0,0,3350,0,0,0,1,0,0,1,0,0,1,0,0,0,0,6000,75795458,0
+3218,12.1.7 Lorewalking - Jaina Dazar'alor Scenario,Defend the retreating Alliance fleet from the Horde,1,3,-1,136349,615223,615222,0,3060,12,0,38,10,0,0,3351,0,0,0,1,0,0,1,0,0,1,0,0,0,0,6000,75795458,0
+3219,12.1.7 Lorewalking - Jaina Theramore Scenario,Defend Theramore!,1,3,-1,136349,615223,615222,0,3059,12,0,38,10,0,0,3352,0,0,0,1,0,0,1,0,0,1,0,0,0,0,6000,75795458,0
+3220,Halls of Stone,,1,1,-1,237599,0,340670,0,599,236,0,4,0,153568,261,0,607,1,1,3,1,1,3,1,1,3,0,0,0,0,241,32769,20481
+3221,Ulduar,,2,2,-1,304468,0,340698,2,603,241,0,8,0,0,0,0,0,1,1,3,0,0,0,0,0,0,0,0,0,0,1020,32769,20481
+3236,"Antorus, the Burning Throne",,2,2,-1,1718524,0,1718218,6,1712,241,0,54,0,153958,0,0,2031,1,1,3,0,0,0,0,0,0,0,0,0,0,476,32769,20481

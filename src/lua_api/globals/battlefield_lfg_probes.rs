@@ -42,7 +42,7 @@
 //! - `GetLFGDungeonRewardCapInfo(id)`  → 11 nils. No currency cap data.
 //! - `DungeonAppearsInRandomLFD(id)`   → LFD category for seeded dungeon ids.
 //! - `IsLFGDungeonJoinable(dungeonID)` → `(isAvailableForAll, isAvailableForPlayer,
-//!   hideIfNotJoinable, totalGroupSizeRequired)` from `lfd_dungeons` + `player.level`.
+//!   hideIfNotJoinable, totalGroupSizeRequired)` from `lfd_dungeons`.
 
 mod queue;
 #[cfg(group_finder_api)]
@@ -50,7 +50,7 @@ mod reward_links;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_num};
-use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, RatedQueue};
+use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, RatedQueue, SimState};
 use crate::lua_api::state_types::LfdDungeonInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -67,12 +67,12 @@ fn stack_bool(state: &LuaState, index: i32) -> bool {
     matches!(stack_val(state, index), Val::Bool(true))
 }
 
-fn is_default_lfd_enabled(d: &LfdDungeonInfo, player_level: i32) -> bool {
+fn is_default_lfd_enabled(sim: &SimState, d: &LfdDungeonInfo) -> bool {
     d.dungeon_id > 0
         && !d.is_random
         && !d.is_follower_dungeon
         && in_dungeon_list(d)
-        && admits_level(d, player_level)
+        && sim.opens_finder_dungeon(d)
 }
 
 /// The highest slot ID given out, independent of active queues.
@@ -257,9 +257,24 @@ fn get_world_pvp_queue_status(state: &mut LuaState) -> LuaResult<u32> {
     Ok(7)
 }
 
+/// The file ID or the path; nothing without a picture, so that the stock UI brings its own.
+/// LFDFrame.lua:528 and :826 of Wrath append the value to a path, so Wrath needs a string.
+fn dungeon_background(state: &mut LuaState, d: &LfdDungeonInfo) -> Val {
+    if ACTIVE == ClientProfile::Wrath {
+        return create_string(state, &d.texture_filename);
+    }
+    if d.background_file_id != 0 {
+        return Val::Num(f64::from(d.background_file_id));
+    }
+    if d.texture_filename.is_empty() {
+        return Val::Nil;
+    }
+    create_string(state, &d.texture_filename)
+}
+
 fn push_dungeon_info(state: &mut LuaState, d: &LfdDungeonInfo) {
     let name = create_string(state, &d.name);
-    let texture = create_string(state, &d.texture_filename);
+    let texture = dungeon_background(state, d);
     let description = create_string(state, &d.description);
     let map_name = create_string(state, &d.map_name);
     state.push(name); // 1: name
@@ -283,7 +298,7 @@ fn push_dungeon_info(state: &mut LuaState, d: &LfdDungeonInfo) {
     } else {
         state.push(Val::Nil); // 17: minPlayers
     }
-    state.push(Val::Bool(false)); // 18: isTimewalker
+    state.push(Val::Bool(d.is_timewalker)); // 18: isTimewalker
     state.push(map_name); // 19: mapName
     state.push(Val::Num(d.min_gear as f64)); // 20: minGear
     state.push(Val::Bool(d.is_scaling_dungeon)); // 21: isScalingDungeon
@@ -559,32 +574,20 @@ fn get_lfd_choice_order(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `LFG_SUBTYPEID_SCENARIO` and `LFG_SUBTYPEID_FLEXRAID`.
+/// `LFG_SUBTYPEID_SCENARIO`.
 const SCENARIO_SUBTYPE: i32 = 4;
-const FLEX_RAID_SUBTYPE: i32 = 5;
 
-/// The random queues of the Dungeon Finder; the Scenario Finder has its own list.
-fn random_dungeons(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = &LfdDungeonInfo> {
-    sim.lfd_dungeons
-        .iter()
-        .filter(|d| d.is_random && d.subtype_id != SCENARIO_SUBTYPE)
-}
-
-/// Mists has the whole client table: raids, scenarios and dungeons of all levels.
-const HAS_ALL_FINDER_ROWS: bool = matches!(ACTIVE, ClientProfile::Mists);
+/// These clients have the tables of the finder; the clients of the Vanilla world have only names.
+const HAS_ALL_FINDER_ROWS: bool = !ACTIVE.has_vanilla_world();
 
 /// With all rows, a header or a dungeon below a header.
 fn in_dungeon_list(dungeon: &LfdDungeonInfo) -> bool {
-    !HAS_ALL_FINDER_ROWS || dungeon.group_id < 0
-}
-
-fn admits_level(dungeon: &LfdDungeonInfo, level: i32) -> bool {
-    (dungeon.min_level..=dungeon.max_level).contains(&level)
+    !HAS_ALL_FINDER_ROWS || dungeon.is_listed_dungeon()
 }
 
 /// `GetNumRandomDungeons()` → count of the random dungeon queues.
 fn get_num_random_dungeons(state: &mut LuaState) -> LuaResult<u32> {
-    let count = random_dungeons(&*borrow_state(state)?).count();
+    let count = borrow_state(state)?.random_dungeons().count();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -592,7 +595,8 @@ fn get_num_random_dungeons(state: &mut LuaState) -> LuaResult<u32> {
 /// `GetLFGRandomDungeonInfo(index)` → `(id, name)` for 1-based random subset index.
 fn get_lfg_random_dungeon_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(1) as usize;
-    let found = random_dungeons(&*borrow_state(state)?)
+    let found = borrow_state(state)?
+        .random_dungeons()
         .nth(index.saturating_sub(1))
         .map(|d| (d.dungeon_id, d.name.clone()));
     let Some((id, name)) = found else {
@@ -605,12 +609,8 @@ fn get_lfg_random_dungeon_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-fn raid_finder_dungeons(
-    sim: &crate::lua_api::state::SimState,
-) -> impl Iterator<Item = &LfdDungeonInfo> {
-    sim.lfd_dungeons
-        .iter()
-        .filter(|d| d.max_players > 5 && d.subtype_id != FLEX_RAID_SUBTYPE)
+fn raid_finder_dungeons(sim: &SimState) -> impl Iterator<Item = &LfdDungeonInfo> {
+    sim.lfd_dungeons.iter().filter(|d| d.is_raid_wing())
 }
 
 /// `GetNumRFDungeons()` → count of raid-finder entries.
@@ -645,20 +645,11 @@ fn get_rf_dungeon_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(23)
 }
 
-/// `GetRandomDungeonBestChoice()` → eligible Retail choice, legacy first row elsewhere.
+/// `GetRandomDungeonBestChoice()` → a queue that is open to the player, or nil.
 fn get_random_dungeon_best_choice(state: &mut LuaState) -> LuaResult<u32> {
     let found = {
         let sim = borrow_state(state)?;
-        let mut random = random_dungeons(&sim);
-        if cfg!(feature = "retail-12-1-5") || HAS_ALL_FINDER_ROWS {
-            // INFERRED: prefer the most advanced eligible queue in the supplied catalog.
-            random
-                .filter(|d| admits_level(d, sim.player.level))
-                .max_by_key(|d| (d.expansion_level, d.min_level, d.difficulty))
-                .map(|d| d.dungeon_id)
-        } else {
-            random.next().map(|d| d.dungeon_id)
-        }
+        sim.best_random_dungeon().map(|d| d.dungeon_id)
     };
     state.push(found.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
@@ -738,23 +729,6 @@ fn get_dungeon_for_random_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(group_finder_api)]
-pub(crate) fn set_lfd_dungeon_header(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
-    let header = i32::from_stack(state, 2)?;
-    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    if header >= 0 || !sim.lfd_dungeons.iter().any(|row| row.dungeon_id == header) {
-        return Err(rilua::runtime_error("unknown LFD header"));
-    }
-    let row = sim
-        .lfd_dungeons
-        .iter_mut()
-        .find(|row| row.dungeon_id == id && id > 0)
-        .ok_or_else(|| rilua::runtime_error("unknown LFD dungeon"))?;
-    row.group_id = header;
-    Ok(0)
-}
-
-#[cfg(group_finder_api)]
 pub(crate) fn set_lfd_random_members(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let mut members = Vec::new();
@@ -796,7 +770,6 @@ fn register_lfd_header_members(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn get_lfd_choice_enabled_state(state: &mut LuaState) -> LuaResult<u32> {
     let entries = {
         let sim = borrow_state(state)?;
-        let player_level = sim.player.level;
         sim.lfd_dungeons
             .iter()
             .filter_map(|d| {
@@ -804,7 +777,7 @@ fn get_lfd_choice_enabled_state(state: &mut LuaState) -> LuaResult<u32> {
                     .lfd_enabled_dungeons
                     .get(&d.dungeon_id)
                     .copied()
-                    .unwrap_or_else(|| is_default_lfd_enabled(d, player_level));
+                    .unwrap_or_else(|| is_default_lfd_enabled(&sim, d));
                 enabled.then_some(d.dungeon_id)
             })
             .collect::<Vec<_>>()
@@ -833,12 +806,12 @@ pub(crate) fn get_lfg_lock_list(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetBestRFChoice()` → first seeded raid-finder dungeon id, or nil.
+/// `GetBestRFChoice()` → first raid wing that is open to the player, or nil (INFERRED).
 /// Called from `RaidFinderFrame_OnEvent` when `LFG_LOCK_INFO_RECEIVED` fires.
 fn get_best_rf_choice(state: &mut LuaState) -> LuaResult<u32> {
     let found = borrow_state(state).map(|sim| {
         raid_finder_dungeons(&sim)
-            .next()
+            .find(|dungeon| sim.opens_finder_dungeon(dungeon))
             .map(|dungeon| dungeon.dungeon_id)
     })?;
     match found {
@@ -858,16 +831,16 @@ fn get_random_scenario_best_choice(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Keep catalog order and the supplied specific/random distinction. Other
 /// profiles retain their existing empty scenario surface.
-fn scenario_dungeons(
-    sim: &crate::lua_api::state::SimState,
-    random: bool,
-) -> impl Iterator<Item = &LfdDungeonInfo> {
+fn scenario_dungeons(sim: &SimState, random: bool) -> impl Iterator<Item = &LfdDungeonInfo> {
     let modeled_profile = matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
     );
     sim.lfd_dungeons.iter().filter(move |dungeon| {
-        modeled_profile && dungeon.subtype_id == SCENARIO_SUBTYPE && dungeon.is_random == random
+        modeled_profile
+            && sim.runs_finder_dungeon(dungeon)
+            && dungeon.subtype_id == SCENARIO_SUBTYPE
+            && dungeon.is_random == random
     })
 }
 
@@ -995,7 +968,7 @@ type RewardDisplay = (&'static str, u32, i32, &'static str);
 
 #[cfg(group_finder_api)]
 fn reward_display(
-    sim: &crate::lua_api::SimState,
+    sim: &SimState,
     reward: &crate::lua_api::state::LfgTooltipReward,
 ) -> Option<RewardDisplay> {
     if reward.is_currency {
@@ -1034,10 +1007,11 @@ fn dungeon_appears_in_random_lfd(state: &mut LuaState) -> LuaResult<u32> {
     let appears = {
         let sim = borrow_state(state)?;
         let rows = &sim.lfd_dungeons;
-        rows.iter().any(|d| d.is_random)
+        rows.iter().any(LfdDungeonInfo::is_random_dungeon)
             && rows
                 .iter()
-                .any(|d| d.dungeon_id == dungeon_id && dungeon_id > 0)
+                .find(|d| d.dungeon_id == dungeon_id)
+                .is_some_and(|d| dungeon_id > 0 && (in_dungeon_list(d) || d.is_random_dungeon()))
     };
     if appears {
         state.push(Val::Num(1.0)); // LE_LFG_CATEGORY_LFD
@@ -1069,7 +1043,7 @@ fn get_lfd_role_lock_info(state: &mut LuaState) -> LuaResult<u32> {
 /// `IsLFGDungeonJoinable(dungeonID)` →
 /// `(isAvailableForAll, isAvailableForPlayer, hideIfNotJoinable, totalGroupSizeRequired)`.
 ///
-/// Computed from `lfd_dungeons` + `player.level`. Unknown ids return
+/// Computed by `SimState::opens_finder_dungeon`. Unknown ids return
 /// `(false, false, true, 0)` so callers that gate on `hideIfNotJoinable`
 /// drop them. Headers (negative ids) participate the same way as dungeons —
 /// `GetLFDChoiceOrder` includes them and the UI iterates the same level check.
@@ -1086,12 +1060,11 @@ fn is_lfg_dungeon_joinable(state: &mut LuaState) -> LuaResult<u32> {
     };
     let (available_for_all, available_for_player, total_group_size) = {
         let sim = borrow_state(state)?;
-        let player_level = sim.player.level;
         match sim.lfd_dungeons.iter().find(|d| d.dungeon_id == dungeon_id) {
             Some(d) => {
-                let in_range = admits_level(d, player_level);
-                // INFERRED: a queue of another level is hidden, not disabled.
-                (in_range || !HAS_ALL_FINDER_ROWS, in_range, d.max_players)
+                let open = sim.opens_finder_dungeon(d);
+                // INFERRED: a queue that is not open is hidden, not disabled.
+                (open || !HAS_ALL_FINDER_ROWS, open, d.max_players)
             }
             None => (false, false, 0),
         }

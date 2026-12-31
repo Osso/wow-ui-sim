@@ -36,13 +36,13 @@ fn original_dungeon_finder_shows_dungeon_specific_shortage_icons(env: &WowLuaEnv
         local tank = LFDQueueFrameRoleButtonTank.incentiveIcon
         local healer = LFDQueueFrameRoleButtonHealer.incentiveIcon
         local dps = LFDQueueFrameRoleButtonDPS.incentiveIcon
-        LFDQueueFrame_SetType(2748)
+        LFDQueueFrame_SetType(3226)
         assert(not tank:IsShown() and not healer:IsShown() and not dps:IsShown(), 'no unsupplied incentives')
-        assert(select('#', GetLFGRoleShortageRewards(2748, LFG_ROLE_SHORTAGE_RARE)) == 8)
+        assert(select('#', GetLFGRoleShortageRewards(3226, LFG_ROLE_SHORTAGE_RARE)) == 8)
         assert(select('#', GetLFGRoleShortageRewards(0, LFG_ROLE_SHORTAGE_RARE)) == 0)
-        A_Admin.SetLfgRoleShortage(2748, LFG_ROLE_SHORTAGE_RARE, true, true, false, false, 0, 250000, 0)
+        A_Admin.SetLfgRoleShortage(3226, LFG_ROLE_SHORTAGE_RARE, true, true, false, false, 0, 250000, 0)
         A_Admin.SetLfgRoleShortage(2516, LFG_ROLE_SHORTAGE_PLENTIFUL, true, false, true, false, 0, 100000, 0)
-        LFDQueueFrame_SetType(2748)
+        LFDQueueFrame_SetType(3226)
         assert(tank:IsVisible() and not healer:IsShown() and not dps:IsShown(), 'Midnight heroic tank incentive')
         LFDQueueFrame_SetType(2516)
         assert(not tank:IsShown() and healer:IsVisible() and not dps:IsShown(), 'War Within healer incentive')
