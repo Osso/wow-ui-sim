@@ -905,6 +905,8 @@ mod aura_lines;
 
 #[path = "tooltip_item_spell/item_detail_lines.rs"]
 mod item_detail_lines;
+#[path = "tooltip_item_spell/item_set_lines.rs"]
+mod item_set_lines;
 
 #[path = "tooltip_item_spell/item_level_line.rs"]
 mod item_level_line;

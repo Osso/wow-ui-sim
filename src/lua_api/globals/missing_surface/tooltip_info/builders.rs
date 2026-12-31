@@ -9,6 +9,7 @@ use super::item_effect_lines::{
     push_item_effect_lines, push_remaining_cooldown_line, push_spell_tooltips_of_effects,
 };
 use super::item_level_line::append_item_level_line;
+use super::item_set_lines::append_item_set_lines;
 use super::socket_lines::append_socket_lines;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
@@ -1332,11 +1333,13 @@ fn append_effects_and_requirements(
     let charges_left = owned.map(|owned| owned.charges_left);
     let added_spells =
         push_item_effect_lines(state, lines, item_id, item, charges_left, &mut next_index);
+    let set = append_item_set_lines(state, tooltip, item_id);
+    report_line_error(state, set);
     if effects_first {
         let requirements = append_requirement_lines(state, tooltip, item_id, item, owned);
         report_line_error(state, requirements);
-        next_index = super::spell::tooltip_line_count(state, lines) + 1;
     }
+    next_index = super::spell::tooltip_line_count(state, lines) + 1;
     if let Some(left) = owned.and_then(|owned| owned.cooldown_left_ms) {
         push_remaining_cooldown_line(state, lines, left, &mut next_index);
     }

@@ -20,7 +20,7 @@ const HAS_DURABILITY_COLUMN: bool = cfg!(any(
     feature = "client-wrath"
 ));
 
-fn tooltip_env(class: i32, level: i32) -> WowLuaEnv {
+pub(super) fn tooltip_env(class: i32, level: i32) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.publish_tooltip_getters_for_tests();
     let mut sim = env.state().borrow_mut();
@@ -48,11 +48,11 @@ fn rows_of(env: &WowLuaEnv, tooltip: &str) -> Vec<String> {
     text.lines().map(str::to_string).collect()
 }
 
-fn item_rows(env: &WowLuaEnv, item: u32) -> Vec<String> {
+pub(super) fn item_rows(env: &WowLuaEnv, item: u32) -> Vec<String> {
     rows_of(env, &format!("C_TooltipInfo.GetItemByID({item})"))
 }
 
-fn has(rows: &[String], row: &str) -> bool {
+pub(super) fn has(rows: &[String], row: &str) -> bool {
     rows.iter().any(|shown| shown == row)
 }
 
