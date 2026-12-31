@@ -11,10 +11,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 mod categories;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 mod interaction;
 mod layout;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod observations;
 pub use categories::CatalogShopCategoryInfo;
 pub use layout::{CatalogShopBundleChildInfo, CatalogShopSectionInfo};
@@ -29,7 +29,7 @@ pub struct CatalogShopProducts {
     pub sections: HashMap<(i32, i32), CatalogShopSectionInfo>,
     /// INFERRED host "new" labels in display order, independent of ownership.
     pub new_product_ids: Vec<i32>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     observations: observations::CatalogObservations,
 }
 
@@ -143,15 +143,13 @@ pub struct DecorQuantity {
 
 pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_CatalogShop")?;
-    #[cfg(feature = "rest-policy-flags")]
-    table_set_rust_fn_static(state, namespace, "GetNewProducts", new_products)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+    #[cfg(not(feature = "client-wrath"))]
+    {
+        table_set_rust_fn_static(state, namespace, "GetNewProducts", new_products)?;
         table_set_rust_fn_static(state, namespace, "HasNewProducts", has_new_products)?;
+        observations::register(state, namespace)?;
+        interaction::register(state)?;
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    observations::register(state, namespace)?;
-    #[cfg(modern_retail_api)]
-    interaction::register(state)?;
     categories::register(state, namespace)?;
     layout::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetProductInfo", product_info)?;
@@ -163,7 +161,7 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
     )
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register_notice_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -171,7 +169,7 @@ pub(crate) fn register_notice_admin(
         .set_function("SetCatalogShopNewProducts", set_new_products)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn set_new_products(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::crafting_input::{integer, read_array};
     let values = read_array(state, Val::from_stack(state, 1)?)?;
@@ -185,7 +183,7 @@ fn set_new_products(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "rest-policy-flags")]
+#[cfg(not(feature = "client-wrath"))]
 fn new_products(state: &mut LuaState) -> LuaResult<u32> {
     let ids = borrow_state(state)?
         .catalog_shop_products
@@ -199,6 +197,7 @@ fn new_products(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn has_new_products(state: &mut LuaState) -> LuaResult<u32> {
     // VERIFIED R88h161 (Retail 70688, Forever 70707): same count as GetNewProducts.
     // INFERRED: identical relation in Retail 70783.

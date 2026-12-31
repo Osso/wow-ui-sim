@@ -15,10 +15,20 @@ pub(crate) fn register_c_catalog_shop_surface(state: &mut LuaState) -> LuaResult
         "GetVCProductInfos",
         c_catalog_shop_get_vc_product_infos,
     )?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
-        table_set_rust_fn_static(state, table_ref, "IsShop2Enabled", is_shop2_enabled)?;
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => {
+            table_set_rust_fn_static(state, table_ref, "IsShop2Enabled", is_shop2_enabled)
+        }
+        ClientProfile::Wrath => Ok(()),
+        _ => table_set_rust_fn_static(state, table_ref, "IsShop2Enabled", shop2_is_closed),
     }
-    Ok(())
+}
+
+/// INFERRED: only Retail and PTR have a supplied `shop2Enabled` value; the shop of the other
+/// clients is closed.
+fn shop2_is_closed(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(rilua::Val::Bool(false));
+    Ok(1)
 }
 
 fn is_shop2_enabled(state: &mut LuaState) -> LuaResult<u32> {

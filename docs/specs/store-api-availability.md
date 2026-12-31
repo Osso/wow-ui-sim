@@ -33,7 +33,7 @@
 
 - `tests/game_menu.rs`: API defaults/shape, profile-specific inferred button visibility, bpay event behavior, hidden CVar non-exposure, and Shop 2 versus legacy Store consumers.
 - `tests/ptr_rewards_shop.rs`: shared PTR `bpayStoreEnable` input behavior.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.rs`: Shop 2 query default on covered profiles.
+- `tests/catalog_shop.rs`: `a_classic_shop_has_no_products` (closed Shop 2 on Mists, Era and Anniversary).
 
 ## Known gaps (current cycle)
 
