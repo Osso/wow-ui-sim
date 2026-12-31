@@ -105,3 +105,25 @@ fn the_area_label_of_kalimdor_shows_the_levels_of_the_barrens() {
 fn a_map_without_a_help_text_position_reads_zero() {
     run("assert(C_Map.GetMapArtHelpTextPosition(C_Map.GetBestMapForUnit('player')) == 0)");
 }
+
+/// `UiMapGroupMember`: Fargodeep Mine has two floors, and Elwynn Forest has none.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_floor_menu_of_fargodeep_mine_opens_the_lower_mines() {
+    run(r#"
+        ToggleWorldMap()
+        WorldMapFrame:SetMapID(37)
+        local menu = WorldMapFrame.WorldMapLevelDropDown
+        assert(not menu:IsShown(), 'Elwynn Forest has no floors')
+        WorldMapFrame:SetMapID(38)
+        assert(menu:IsShown(), 'floor menu')
+        local names, lower = {}, nil
+        for _, entry in menu:GetMenuDescription():EnumerateElementDescriptions() do
+            names[#names + 1] = entry:GetData().name
+            lower = entry
+        end
+        assert(table.concat(names, ',') == 'Fargodeep Mine,Lower Mines', table.concat(names, ','))
+        lower:Pick(MenuInputContext.MouseButton, 'LeftButton')
+        assert(WorldMapFrame:GetMapID() == 39, 'the second row opens the lower floor')
+    "#);
+}

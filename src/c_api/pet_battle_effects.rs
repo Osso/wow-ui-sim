@@ -1,4 +1,4 @@
-//! Pinned 70783 inputs for the original SharedPetBattleTemplates.lua parser.
+//! Pinned client-table inputs for the original SharedPetBattleTemplates.lua parser.
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -19,14 +19,24 @@ struct Catalog {
     state_modifications: HashMap<u32, HashMap<u32, i32>>,
 }
 
-#[cfg(not(feature = "client-ptr"))]
+#[cfg(feature = "client-retail")]
 const EFFECTS_JSON: &str =
     include_str!("../../data/db2/retail-12.1.5.70783/pet-ability-effects.json");
 #[cfg(feature = "client-ptr")]
 const EFFECTS_JSON: &str = include_str!("../../data/db2/ptr-12.1.7.70493/pet-ability-effects.json");
+#[cfg(feature = "client-mists")]
+const EFFECTS_JSON: &str =
+    include_str!("../../data/db2/mists-5.5.4.71089/pet-ability-effects.json");
+/// VERIFIED: the pet ability tables of Forever (1.60.1.71139) and Era (1.15.9.70576) have no rows.
+#[cfg(any(
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+const EFFECTS_JSON: &str = r#"{"effect_names":[],"effects":{},"turn_counts":{},"proc_indices":{},"state_ids":{},"state_modifications":{}}"#;
 
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
-    serde_json::from_str(EFFECTS_JSON).expect("pinned Retail pet battle effects must be valid")
+    serde_json::from_str(EFFECTS_JSON).expect("pinned pet battle effects must be valid")
 });
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {

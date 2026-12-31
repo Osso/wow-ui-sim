@@ -9,6 +9,7 @@ use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+mod emote_texts;
 mod emotes;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {

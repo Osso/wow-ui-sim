@@ -4,7 +4,6 @@
   "build_key": "1565bb08be2b1a8c181f7d471b3653fb",
   "source": "local CASC via wow-cli casc extract-fdid; CSV by tools/db2_csv.py",
   "definitions": "wowdev/WoWDBDefs f7071517cd5f0d04e0abe90cdd377ad08e9cf2e3",
-  "consumer": "tools/gen_pet_ability_effects.py data/db2/mists-5.5.4.71089",
   "files": {
     "BattlePetAbility.csv": {
       "file_data_id": 841610,
@@ -41,6 +40,16 @@
       "db2_sha256": "84981fe46001946c9d639b2dbb062fc068e0a872eec7a5411efd82136b5884d2",
       "sha256": "42965d6c30bc04e9fbc0cbfe3f74a7b4109ddc1b11918b81f2cfc8acd0d8f0b2",
       "encrypted_rows_left_out": 0
+    },
+    "BattlePetSpeciesXAbility.csv": {
+      "file_data_id": 801582,
+      "db2_sha256": "cf2ec9469e9cc8b7b6dec6c9db12ede5ffa106e6277013915ac82e9c75a8c560",
+      "sha256": "d762af55fae010e5a738efd4e8681de9ace85bd7ae3ae71c3350546860fa4b64",
+      "encrypted_rows_left_out": 30
     }
-  }
+  },
+  "generators": [
+    "tools/gen_pet_ability_effects.py data/db2/mists-5.5.4.71089",
+    "tools/gen_pet_ability_catalog.py data/db2/mists-5.5.4.71089"
+  ]
 }

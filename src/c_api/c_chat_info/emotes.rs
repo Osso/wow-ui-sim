@@ -53,7 +53,7 @@ pub(super) fn do_emote(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn show_text_emote(state: &mut LuaState, token: &str, target_name: &str) -> LuaResult<()> {
-    match emote_text(token, target_name.trim()) {
+    match super::emote_texts::own_text(token, target_name.trim()) {
         Some(text) => dispatch_text_emote(state, &text),
         None => Ok(()),
     }
@@ -73,19 +73,6 @@ fn record_emote_request(state: &mut LuaState, request: EmoteRequest) -> LuaResul
         sim.emote_requests.push(request);
     }
     Ok(())
-}
-
-// INFERRED local English text; token names are in Mainline/ChatEmoteConstants.lua.
-fn emote_text(token: &str, target: &str) -> Option<String> {
-    match (token.to_ascii_uppercase().as_str(), target) {
-        ("WAVE", "") => Some("You wave.".into()),
-        ("CHEER", "") => Some("You cheer!".into()),
-        ("DANCE", "") => Some("You dance.".into()),
-        ("LAUGH", "") => Some("You laugh.".into()),
-        ("WAVE", _) => Some(format!("You wave at {target}.")),
-        ("CHEER", _) => Some(format!("You cheer at {target}!")),
-        _ => None,
-    }
 }
 
 fn dispatch_text_emote(state: &mut LuaState, text: &str) -> LuaResult<()> {

@@ -125,3 +125,20 @@ fn mists_pet_journal_and_battle_pet_ui_render_and_interact() {
         "Mists pet journal/battle pet probe emitted Lua errors: {errors:#?}"
     );
 }
+
+/// Accuracy and damage of Scratch in 5.5.4 are not the numbers of Retail (100 and 20).
+#[test]
+fn the_ability_text_has_the_numbers_of_mists() {
+    let env = load_full_game_ui();
+    env.exec(
+        r#"
+        local _, name, _, _, text = C_PetBattles.GetAbilityInfoByID(119)
+        assert(name == 'Scratch' and text:find('StandardDamage', 1, true))
+        assert(C_PetBattles.GetAbilityEffectInfo(119, 1, 1, 'accuracy') == 95)
+        assert(C_PetBattles.GetAbilityEffectInfo(119, 1, 1, 'points') == 22)
+        local info = SharedPetBattleAbilityTooltip_GetInfoTable()
+        assert(SharedPetAbilityTooltip_ParseText(info, '[points(1,1,119)]') == '22')
+        "#,
+    )
+    .unwrap();
+}
