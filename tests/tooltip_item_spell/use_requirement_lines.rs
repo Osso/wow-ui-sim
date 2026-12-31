@@ -10,6 +10,10 @@ const ORC: usize = 1;
 const TAUREN: usize = 5;
 
 const BLACK_STALLION_BRIDLE: u32 = 2411;
+const LUNAR_LANTERN: u32 = 74610;
+const DULL_HEATER_SHIELD: u32 = 1201;
+const MISHANDLED_POTION: u32 = 241656;
+const ROUGH_DYNAMITE: u32 = 4358;
 const WINTERHOOF_TOTEM: u32 = 5411;
 const FINE_LEATHER_BOOTS: u32 = 2406;
 const GNOMISH_ALARM_O_BOT: u32 = 18654;
@@ -87,6 +91,26 @@ fn an_item_of_one_side_names_the_side() {
     assert_red(&item_rows(&env, BLACK_STALLION_BRIDLE), &row);
 }
 
+/// An item for all races with the Alliance flag.
+#[test]
+fn a_side_flag_shows_only_to_the_other_side() {
+    let has_flag_row = cfg!(modern_retail_api);
+    let item = if has_flag_row {
+        LUNAR_LANTERN
+    } else if cfg!(any(feature = "client-mists", feature = "client-wrath")) {
+        DULL_HEATER_SHIELD
+    } else {
+        MISHANDLED_POTION
+    };
+    let env = tooltip_env(1, 90);
+    let row = text(&env, "ITEM_REQ_ALLIANCE", "");
+    set_race(&env, HUMAN);
+    assert!(!item_rows(&env, item).iter().any(|r| r.ends_with(&row)));
+    set_race(&env, ORC);
+    let is_red = has(&item_rows(&env, item), &format!("!{row}"));
+    assert_eq!(is_red, has_flag_row);
+}
+
 #[test]
 fn an_item_of_some_races_names_the_races() {
     let env = tooltip_env(1, 90);
@@ -131,14 +155,22 @@ fn a_recipe_needs_the_rank_of_its_skill() {
 }
 
 #[test]
-fn the_ability_stands_before_the_skill() {
+fn the_first_rank_of_a_skill_is_in_the_row() {
+    let env = tooltip_env(1, 90);
+    forget_skills(&env);
+    let row = text(&env, "ITEM_MIN_SKILL", "'Engineering', 1");
+    assert_red(&item_rows(&env, ROUGH_DYNAMITE), &row);
+}
+
+#[test]
+fn the_ability_stands_behind_the_skill() {
     let env = tooltip_env(1, 90);
     forget_skills(&env);
     let rows = item_rows(&env, GNOMISH_ALARM_O_BOT);
     let ability = text(&env, "ITEM_REQ_SKILL", "'Gnomish Engineer'");
     let place = rows.iter().position(|row| *row == format!("!{ability}"));
     let place = place.unwrap_or_else(|| panic!("{rows:?}"));
-    assert!(rows[place + 1].contains("Engineering (265)"), "{rows:?}");
+    assert!(rows[place - 1].contains("Engineering (265)"), "{rows:?}");
 }
 
 #[test]
@@ -244,6 +276,11 @@ fn a_worn_weapon_shows_its_temporary_enchantment_with_the_time() {
     let values = "'Brilliant Wizard Oil', 10";
     let row = text(&env, "ITEM_ENCHANT_TIME_LEFT_MIN", values);
     assert_met(&rows_of(&env, worn), &row);
+
+    env.state().borrow_mut().weapon_enchants[0][0].charges = 5;
+    let rows = rows_of(&env, worn);
+    let row = format!("{row} (5 ");
+    assert!(rows.iter().any(|shown| shown.starts_with(&row)), "{rows:?}");
 }
 
 #[test]

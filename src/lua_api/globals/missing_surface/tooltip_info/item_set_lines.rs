@@ -4,7 +4,7 @@ use super::append_line;
 use super::builders::{
     client_color_or_fallback, format_text, push_tooltip_line, tooltip_detail_color,
 };
-use super::item_detail_lines::{condition_color, required_text};
+use super::item_detail_lines::{append_requirement, required_text};
 use super::spell::tooltip_line_count;
 use super::use_requirement_lines::{has_skill, skill_text};
 use crate::c_api::spell_base::active_spec_id;
@@ -123,8 +123,7 @@ fn append_title(state: &mut LuaState, tooltip: Val, set: &ShownSet, worn: usize)
     append_line(state, tooltip, LINE_TYPE_NONE, &title, Some(gold));
     if let Some((skill, is_met)) = &set.skill {
         let text = skill_text(state, skill, ["ITEM_REQ_SKILL", "ITEM_MIN_SKILL"])?;
-        let color = condition_color(state, *is_met);
-        append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
+        append_requirement(state, tooltip, &text, *is_met);
     }
     Ok(())
 }

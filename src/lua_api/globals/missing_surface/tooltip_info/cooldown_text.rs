@@ -78,8 +78,8 @@ pub(super) fn time_left_text(state: &mut LuaState, name: &str, seconds: f64) -> 
     format_global_numeric(state, &format!("{name}{unit}"), f64::from(count))
 }
 
-/// The temporary enchantment `name` with the time that is left. INFERRED: the unit follows the rule of
-/// `time_left_text`.
+/// The temporary enchantment `name` with the time that is left. VERIFIED (clean room answer 627): the
+/// unit follows the rule of `time_left_text`.
 pub(super) fn enchant_time_text(
     state: &mut LuaState,
     name: &str,

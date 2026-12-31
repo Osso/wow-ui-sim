@@ -30,8 +30,11 @@ tables!("era");
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum AllowedRaces {
-    Alliance,
-    Horde,
+    Side {
+        faction: &'static str,
+        /// A flag gives the side: only a player of the other side sees the row.
+        by_flag: bool,
+    },
     /// Races by their `ChrRaces.PlayableRaceBit`.
     Mask(u64),
 }
@@ -130,10 +133,13 @@ pub(crate) fn races() -> impl Iterator<Item = Race> {
 }
 
 fn allowed_races(column: &str) -> Option<AllowedRaces> {
+    let side = |faction, by_flag| Some(AllowedRaces::Side { faction, by_flag });
     match column {
         "" => None,
-        "A" => Some(AllowedRaces::Alliance),
-        "H" => Some(AllowedRaces::Horde),
+        "A" => side("Alliance", false),
+        "H" => side("Horde", false),
+        "!A" => side("Alliance", true),
+        "!H" => side("Horde", true),
         mask => {
             let mask = u64::from_str_radix(mask, 16).expect("the generator writes a mask");
             Some(AllowedRaces::Mask(mask))

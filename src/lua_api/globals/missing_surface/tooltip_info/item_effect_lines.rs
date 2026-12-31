@@ -172,7 +172,7 @@ fn drops_use_label(item: &ItemInfo, effect: &ShownEffect) -> bool {
         && (item.item_class, item.item_subclass) == MOUNT_EQUIPMENT
 }
 
-fn charges_text(state: &mut LuaState, charges: u32) -> String {
+pub(super) fn charges_text(state: &mut LuaState, charges: u32) -> String {
     if charges == 0 {
         return global_string_or_fallback(state, b"ITEM_SPELL_CHARGES_NONE", "No charges");
     }

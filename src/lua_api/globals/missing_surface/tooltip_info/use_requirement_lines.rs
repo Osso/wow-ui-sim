@@ -23,8 +23,10 @@ pub(super) fn append_races_line(
 ) -> LuaResult<()> {
     let is_met = allows_player(&borrow_state(state)?, allowed);
     let text = match allowed {
-        AllowedRaces::Alliance => required_text(state, "ITEM_REQ_ALLIANCE")?,
-        AllowedRaces::Horde => required_text(state, "ITEM_REQ_HORDE")?,
+        AllowedRaces::Side { by_flag: true, .. } if is_met => return Ok(()),
+        AllowedRaces::Side { faction, .. } => {
+            required_text(state, &format!("ITEM_REQ_{}", faction.to_uppercase()))?
+        }
         AllowedRaces::Mask(mask) => {
             named_text(state, "ITEM_RACES_ALLOWED", &race_names(*mask), None)?
         }
@@ -33,7 +35,8 @@ pub(super) fn append_races_line(
     Ok(())
 }
 
-/// Each name once: some races have a bit for each side.
+/// Each name once: some races have a bit for each side. INFERRED: the client lists each record that
+/// passes, and which of two records with one name passes is UNKNOWN (clean room answer 627).
 fn race_names(mask: u64) -> String {
     let mut names: Vec<_> = Vec::new();
     for race in races().filter(|race| mask & (1 << race.bit) != 0) {
@@ -47,8 +50,7 @@ fn race_names(mask: u64) -> String {
 fn allows_player(sim: &SimState, allowed: &AllowedRaces) -> bool {
     let faction = sim.player.faction();
     let mask = match allowed {
-        AllowedRaces::Alliance => return faction == "Alliance",
-        AllowedRaces::Horde => return faction == "Horde",
+        AllowedRaces::Side { faction: side, .. } => return *side == faction,
         AllowedRaces::Mask(mask) => mask,
     };
     let name = crate::lua_api::game_data::RACE_DATA
@@ -95,14 +97,13 @@ pub(super) fn append_skill_line(
     Ok(())
 }
 
-/// The first global string has only the name of the skill, the second one also the rank. INFERRED:
-/// rank 1 is no rank.
+/// The first global string has only the name of the skill, for rank 0; the second one also the rank.
 pub(super) fn skill_text(
     state: &mut LuaState,
     skill: &SkillRequirement,
     [name_only, with_rank]: [&str; 2],
 ) -> LuaResult<String> {
-    if skill.rank > 1 {
+    if skill.rank != 0 {
         named_text(state, with_rank, skill.name, Some(skill.rank))
     } else {
         named_text(state, name_only, skill.name, None)
@@ -116,13 +117,13 @@ fn named_text(state: &mut LuaState, key: &str, name: &str, rank: Option<u32>) ->
     format_text(state, &format, &values)
 }
 
+/// A skill that the player does not have is not met, also for rank 0 (VERIFIED, clean room answer 627).
 pub(super) fn has_skill(sim: &SimState, skill: &SkillRequirement) -> bool {
-    let needed = skill.rank.max(1);
     if skill.is_riding {
-        return has_riding_skill(sim, needed);
+        return has_riding_skill(sim, skill.rank.max(1));
     }
     let rank = listed_rank(sim, skill).or_else(|| profession_rank(sim, skill.line));
-    rank.is_some_and(|rank| i64::from(rank) >= i64::from(needed))
+    rank.is_some_and(|rank| i64::from(rank) >= i64::from(skill.rank))
 }
 
 /// The rank in the skill list of the character.

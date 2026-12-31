@@ -3,6 +3,7 @@
 use super::builders::client_color_or_fallback;
 use super::cooldown_text::enchant_time_text;
 use super::item_detail_lines::condition_color;
+use super::item_effect_lines::charges_text;
 use super::use_requirement_lines::{has_skill, skill_text};
 use super::{append_line, format_global_numeric, global_text};
 use crate::c_api::weapon_enchants::WeaponEnchant;
@@ -35,22 +36,40 @@ pub(super) fn append_enchantment_lines(
         Some(format) => format.replacen("%s", &text, 1),
         None => text,
     };
+    let color = green(state);
+    let line_type = LINE_TYPE_ITEM_ENCHANTMENT_PERMANENT;
+    append_with_missing(
+        state,
+        tooltip,
+        enchantment,
+        (line_type, text.as_str(), color),
+    )
+}
+
+/// The row of an enchantment, red when the player lacks something for it, and a red row for each
+/// thing that is missing.
+fn append_with_missing(
+    state: &mut LuaState,
+    tooltip: Val,
+    enchantment: u32,
+    (line_type, text, met_color): (f64, &str, (f64, f64, f64)),
+) -> LuaResult<()> {
+    let level = player_level(state)?;
     let missing = missing_requirements(state, enchantment, level)?;
     let color = if missing.is_empty() {
-        green(state)
+        met_color
     } else {
         condition_color(state, false)
     };
-    let line_type = LINE_TYPE_ITEM_ENCHANTMENT_PERMANENT;
-    append_line(state, tooltip, line_type, &text, Some(color));
+    append_line(state, tooltip, line_type, text, Some(color));
     for text in missing {
         append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
     }
     Ok(())
 }
 
-/// The texts of the skill and of the level that the player does not have. INFERRED: a met
-/// requirement has no row.
+/// The texts of the skill and of the level that the player does not have. VERIFIED (clean
+/// room answer 627): a met requirement has no row.
 fn missing_requirements(
     state: &mut LuaState,
     enchantment: u32,
@@ -77,8 +96,8 @@ fn missing_requirements(
     Ok(missing)
 }
 
-/// For example an oil or a poison on a weapon. VERIFIED on Retail (clean room answer 592): only an
-/// enchantment with a time has the text with the time.
+/// For example an oil or a poison on a weapon. VERIFIED (clean room answer 627): the time and the
+/// charges are in the row of the name, which is white. INFERRED: the charges stand in brackets.
 pub(super) fn append_temporary_enchant_line(
     state: &mut LuaState,
     tooltip: Val,
@@ -91,9 +110,13 @@ pub(super) fn append_temporary_enchant_line(
     if enchant.time_left > 0.0 {
         text = enchant_time_text(state, &text, enchant.time_left / MILLISECONDS)?;
     }
-    let color = green(state);
-    append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
-    Ok(())
+    if enchant.charges > 0 {
+        let charges = charges_text(state, enchant.charges);
+        text = format!("{text} ({charges})");
+    }
+    let color = condition_color(state, true);
+    let row = (LINE_TYPE_NONE, text.as_str(), color);
+    append_with_missing(state, tooltip, enchant.enchant_id, row)
 }
 
 fn player_level(state: &mut LuaState) -> LuaResult<u32> {

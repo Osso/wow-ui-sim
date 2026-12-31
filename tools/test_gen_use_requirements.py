@@ -53,8 +53,8 @@ class FixtureTables:
         return {row["ID"]: row for row in self.rows(table)}
 
 
-def item_rows(*items):
-    return read_client(FixtureTables(items))["items"]
+def item_rows(*items, reads_flags=True):
+    return read_client(FixtureTables(items), reads_flags)["items"]
 
 
 def race_column(*args, **values):
@@ -76,8 +76,9 @@ class UseRequirementsTest(unittest.TestCase):
         self.assertEqual(race_column((0b001, 1 << 8)), ["10000000001"])
 
     def test_the_flag_of_a_side_counts_without_a_mask(self):
-        self.assertEqual(race_column(Flags_1=0x1), ["H"])
-        self.assertEqual(race_column(Flags_1=0x2), ["A"])
+        self.assertEqual(race_column(Flags_1=0x1), ["!H"])
+        self.assertEqual(race_column(Flags_1=0x2), ["!A"])
+        self.assertEqual(item_rows(item(7, Flags_1=0x1), reads_flags=False), [])
         self.assertEqual(race_column((0b010, 0), Flags_1=0x1), ["2"])
 
     def test_the_wrath_table_has_one_mask_column(self):
@@ -95,7 +96,8 @@ class UseRequirementsTest(unittest.TestCase):
                     item(9, RequiredSkill=762, RequiredSkillRank=75, RequiredAbility=33391),
                     item(8, RequiredAbility=825, MinFactionID=59, MinReputation=4),
                 ]
-            )
+            ),
+            reads_flags=True,
         )
         self.assertEqual(files["items"], [(8, "", [0, 0, 825, 59, 4]), (9, "", [762, 75, 33391, 0, 0])])
         self.assertEqual(files["skills"], [(164, "", "Blacksmithing"), (762, "r", "Riding")])
@@ -103,7 +105,7 @@ class UseRequirementsTest(unittest.TestCase):
         self.assertEqual(files["factions"], [(59, "", "Thorium Brotherhood")])
 
     def test_sets_and_enchantments_have_their_values(self):
-        files = read_client(FixtureTables())
+        files = read_client(FixtureTables(), reads_flags=True)
         self.assertEqual(files["sets"], [(421, "", [164, 300])])
         self.assertEqual(files["enchantments"], [(1, "", [0, 0, 50])])
 

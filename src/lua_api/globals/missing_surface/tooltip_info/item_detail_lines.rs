@@ -160,11 +160,11 @@ pub(super) fn append_requirement_lines(
     }
     append_classes_line(state, tooltip, details.class_mask)?;
     append_level_line(state, tooltip, u32::from(item.required_level))?;
-    if let Some(ability) = &needed.ability {
-        append_ability_line(state, tooltip, ability)?;
-    }
     if let Some(skill) = &needed.skill {
         append_skill_line(state, tooltip, skill)?;
+    }
+    if let Some(ability) = &needed.ability {
+        append_ability_line(state, tooltip, ability)?;
     }
     if let Some(standing) = &needed.standing {
         append_standing_line(state, tooltip, standing)?;
