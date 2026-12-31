@@ -12,6 +12,8 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(not(feature = "client-wrath"))]
+mod assignments;
 #[cfg(modern_retail_api)]
 mod display_inputs;
 pub mod display_model;
@@ -73,6 +75,8 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
     display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
+    #[cfg(not(feature = "client-wrath"))]
+    assignments::register(state, table_ref)?;
     if ACTIVE != ClientProfile::Wrath {
         register_name_and_token_queries(state, table_ref)?;
     }
