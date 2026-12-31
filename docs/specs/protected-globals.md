@@ -1,10 +1,20 @@
 # Protected global calls
 
-The simulator applies a best-guess protection policy to registered globals and C namespace functions. The policy is implemented in `src/lua_api/globals/real/protected_globals.rs`.
+Some functions refuse add-on code. One table, `RULES` in `src/lua_api/globals/real/protected_globals.rs`, gives for each function the kind of the refusal and its place before or after the arguments.
 
-## Best-guess basis
+## Basis
 
-Native evidence establishes the diagnostic events and that a refused call returns without raising. It does not establish the protected function set. The membership list uses the Warcraft Wiki `World_of_Warcraft_API` API tags captured on 2026-10-31. Protection membership and combat policy remain best guesses, not native-verified facts. For Logout and Quit, native return behavior is UNKNOWN; the common policy takes precedence over the older session-specific error expectation, so refusal emits the event and returns normally.
+Clean-room answer 554 read Retail, PTR, Forever and Mists. What it shows is VERIFIED here. Era, Anniversary and Wrath behave like Mists (INFERRED). The other members come from the Warcraft Wiki `World_of_Warcraft_API` tags of 2026-10-31: their membership and kind are best guesses. The mark `HasRestrictions` of the API documentation is a hint only, and no reason to refuse.
+
+| Kind | Refused | Event |
+|---|---|---|
+| always | each call of add-on code | `ADDON_ACTION_FORBIDDEN` |
+| combat lockdown | in combat | `ADDON_ACTION_BLOCKED` |
+| input scope | in the world, when no script or binding of a key or a mouse button runs | `ADDON_ACTION_BLOCKED` |
+| policy | by state of the server or the account; the simulator has no such state and never refuses | none |
+
+A refused call has no effect, no returns and no Lua error. A refusal in a handler of the report sends no second report. Blizzard code is never refused, also when an event of an add-on call starts it.
+ For Logout and Quit, native return behavior is UNKNOWN; the common policy takes precedence over the older session-specific error expectation, so refusal emits the event and returns normally.
 
 ## What it must do
 
@@ -17,6 +27,14 @@ Native evidence establishes the diagnostic events and that a refused call return
 - [x] Classic (clean room request 105, VERIFIED on Mists, INFERRED on Wrath, Era and Anniversary): a tainted `C_Macro.RunMacroText` call emits `ADDON_ACTION_FORBIDDEN` in and out of combat, before the argument checks, and returns nothing. The Wrath global `RunMacroText` does the same (INFERRED).
 - [x] Classic, same evidence: a tainted `RunMacro` call for a macro that does not exist returns without an event. For a macro that exists it emits `ADDON_ACTION_FORBIDDEN`.
 - [x] Wrath: the global `UseItemByName` has the policy of `C_Item.UseItemByName` (INFERRED).
+- [x] In combat, `SetPropagateKeyboardInput` refuses add-on code on every frame, before the check of the receiver and the argument.
+- [x] In combat, add-on code cannot use the binding and override-binding setters, `ClearOverrideBindings`, `LoadBindings`, `SaveBindings`, `CreateMacro`, `EditMacro`, `DeleteMacro`, `C_NamePlate.SetNamePlateSize`, `SetRaidSubgroup`, `SwapRaidSubgroup`, `CancelUnitBuff`, `C_EquipmentSet.UseEquipmentSet` and `C_PetJournal.SummonPetByGUID`. `C_PartyInfo.ConvertToParty` refuses on Retail, PTR and Forever, and not on Mists.
+- [x] In combat, `PickupInventoryItem` refuses the slots 0 to 18 only, and `UseContainerItem` refuses only a use that equips the item.
+- [x] In combat, `SetUIVisibility(false)` is refused and `SetUIVisibility(true)` is not.
+- [x] In combat, `CheckInteractDistance`, and on Retail `C_Item.IsItemInRange`, refuse a unit that exists and is friendly. That the relation is "friendly" is INFERRED.
+- [x] In combat, `SetCVar` and `SetCVarBitfield` refuse only the CVars with the combat flag: no value, no write, no `CVAR_UPDATE`, and no Lua error. Flagged: `daltonize`, `colorblindWeaknessFactor`, `colorblindSimulator`, `loadDeprecationFallbacks`, and on Retail, PTR and Forever `latestSplashScreen`.
+- [x] In the world, `C_UI.Reload` and `ReloadUI` of add-on code run in `PreClick`, `OnClick`, `PostClick` and click bindings of a real input. `Button:Click()` is not refused and gives no input scope. A timer or an `OnUpdate` after the click has none.
+- [x] On Forever, a `SetCVar` of `InputDeviceInterfaceStyle` asks for its reload with the same check.
 - [ ] Apply the same policy to the other registered names in the community list, without publishing missing functions.
 
 ## How it works
@@ -25,7 +43,9 @@ Native evidence establishes the diagnostic events and that a refused call return
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/protected_globals.rs`: policy names and call protection.
+- `src/lua_api/globals/real/protected_globals.rs`: the rules, and the checks before and after the arguments.
+- `src/c_api/cvar_combat_policy.rs`: the CVars.
+- `src/lua_api/env_events.rs`, `src/lua_api/key_dispatch.rs`: the input scope.
 - `src/lua_api/env_init/mod.rs`: installs the policy during environment initialization.
 - `src/lua_api/globals/real/mod.rs`: registers the module.
 
@@ -33,16 +53,19 @@ Native evidence establishes the diagnostic events and that a refused call return
 
 - `tests/spell_macro_verbs.rs`: the macro calls on Classic.
 - `tests/wrath_macro_commands.rs`: `UseItemByName` on Wrath.
+- `tests/protected_call_kinds.rs`: each kind and order, on every client.
+- `tests/patch_10_2_5_secure_cvars.rs`, `tests/patch_5_4_8_combat_restrictions.rs`: the CVar writes on Retail.
 - `tests/protected_globals.rs`: loader-tainted addon, original Blizzard popup consumer, secure calls and combat binding behavior on Retail and PTR.
 
 ## Known gaps (current cycle)
 
 - [ ] A refused call from a running macro emits `ADDON_ACTION_FORBIDDEN`, not `MACRO_ACTION_FORBIDDEN` (VERIFIED on Mists for the macro source). The taint model has no macro source.
 - [ ] Retail, PTR and Forever do not refuse a tainted `C_Macro.RunMacroText`; request 105 did not read those clients.
+- [ ] UNKNOWN, kept as before: combat lockdown of `SetMouselookOverrideBinding`, `C_PetJournal.SummonRandomPet`, `CancelSpellByName`, `LearnTalents`, `RemoveTalent`, `UnlearnSpecialization`, `C_Map.OpenWorldMap`, `C_PartyInfo.ConvertToRaid` and `C_PartyInfo.ConfirmConvertToRaid`.
+- [ ] UNKNOWN: the relation in `C_Item.IsItemInRange` on PTR, Forever and the classic clients, which refuse every unit.
+- [ ] UNKNOWN: the combat flag of the CVars from the notes of the patches 5.4.8 and 10.2.5. Retail and PTR refuse them.
+- [ ] UNKNOWN: which scripts other than the click scripts give the input scope. The other mouse and key scripts and typed slash commands give it here.
+- [ ] UNKNOWN: the state that lets the client refuse `SendChatMessage` and `DoCountdown`. They always run.
 - [ ] Exact native protection membership and event payload text remain unknown.
 - [ ] Protection lists can differ between client builds and profiles; the community list is not native proof for each build.
 - [ ] Test the remaining registered names and profile-specific exposure.
-
-## Out of scope
-
-- Hardware-event restrictions: the simulator has no hardware-event model for this policy.

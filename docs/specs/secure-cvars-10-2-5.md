@@ -6,7 +6,7 @@ Accepted draft grounding: [local 10.2.5 publication source](../../data/patch-api
 
 ## What it must do
 
-- [x] Both SetCVar and C_CVar.SetCVar reject genuinely tainted combat writes through the existing Lua error path, preserve previous global/namespace/case-normalized reads, and emit no CVAR_UPDATE.
+- [x] Both SetCVar and C_CVar.SetCVar refuse genuinely tainted combat writes with `ADDON_ACTION_BLOCKED`, no value and no Lua error ([kinds](protected-globals.md)), preserve previous global/namespace/case-normalized reads, and emit no CVAR_UPDATE.
 - [x] Secure combat and tainted out-of-combat writes remain accepted, return true, update reads, and emit exactly one existing notification after storage changes.
 - [x] Canonical/uppercase spellings share policy and stored value, preserving existing caller-spelling event payloads.
 - [ ] Add seven names without removing the historical protected list; preserve nameplateShowEnemies combat-denial regression and existing 5.4.8 coverage. Four historical denial controls pass; whole-list and 5.4.8 runtime coverage remain unproved.
@@ -28,7 +28,7 @@ Accepted draft grounding: [local 10.2.5 publication source](../../data/patch-api
 
 Current bounded proof: **4/4 PASS**, zero selected failures, fixture failures, skips or timeouts. [Integrated current proof](../wiki/investigations/integrated-source-and-factory-proof-2026-10-09.md#five-producer-and-receiver-source-checkpoint--2026-10-12) owns aggregate gates and retention status.
 
-[tests/patch_10_2_5_secure_cvars.rs](../../tests/patch_10_2_5_secure_cvars.rs): three matrices of 7 names × 2 public setters × 2 spellings (28 each), plus 4 historical nameplate denial cases = 88 intended cases. At `76cf33ef3`, three tests passed and one failed: 60 matrix cases completed, one failed and 27 were unreached. Later test correction classifies the modeled permission error and uses named contexts; its current four-test proof passes all 88 cases. Each gets a bare environment and concrete secure out-of-combat old value 0 before listener installation, then attempts 1. Genuine stamped closure execution/stack taint is asserted independently of pcall outcome so taint setup failure cannot masquerade as denial. Accepted events must observe committed storage.
+[tests/patch_10_2_5_secure_cvars.rs](../../tests/patch_10_2_5_secure_cvars.rs): three matrices of 7 names × 2 public setters × 2 spellings (28 each), plus 4 historical nameplate denial cases = 88 intended cases. At `76cf33ef3`, three tests passed and one failed: 60 matrix cases completed, one failed and 27 were unreached. Later test correction uses named contexts; its current four-test proof passes all 88 cases. Each gets a bare environment and concrete secure out-of-combat old value 0 before listener installation, then attempts 1. Genuine stamped closure execution/stack taint is asserted independently of pcall outcome so taint setup failure cannot masquerade as denial. Accepted events must observe committed storage.
 
 The executable-parent deps guard stays before environment creation. No HOME/XDG mutation, real configuration writes or standalone execution permitted. Temporary-file cleanup is not claimed; store path is not publicly exposed. No matrix name is skipped as unreadable; seeding does not prove native defaults/value domains.
 
