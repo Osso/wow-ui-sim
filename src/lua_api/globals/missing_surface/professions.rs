@@ -104,10 +104,32 @@ fn register_profile_trainer_globals(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn abandon_skill(state: &mut LuaState) -> LuaResult<u32> {
-    let skill_line_id = i32::from_stack(state, 1)?;
-    abandon_profession_impl(state, skill_line_id);
-    fire_named_event_state(state, "SKILL_LINES_CHANGED", &[]);
+    let argument = i32::from_stack(state, 1)?;
+    if let Some(skill_line_id) = abandoned_line(state, argument)? {
+        abandon_profession_impl(state, skill_line_id);
+        publish_profession_change(state);
+    }
     Ok(0)
+}
+
+/// The skill window passes a row of its list (`wrath/FrameXML/StaticPopup.lua:2179`,
+/// `Classic/GameDialogDefs.lua:1335`).
+#[cfg(any(feature = "client-wrath", vanilla_client_api))]
+fn abandoned_line(state: &LuaState, row: i32) -> LuaResult<Option<i32>> {
+    use crate::lua_api::globals::real::legacy_skills::profession_at;
+    Ok(profession_at(&*borrow_state(state)?, row))
+}
+
+/// The professions page passes the skill line.
+#[cfg(not(any(feature = "client-wrath", vanilla_client_api)))]
+fn abandoned_line(_state: &LuaState, skill_line_id: i32) -> LuaResult<Option<i32>> {
+    Ok(Some(skill_line_id))
+}
+
+/// The skill list changed, and with it the spells of the profession in the spell book (INFERRED).
+pub(crate) fn publish_profession_change(state: &mut LuaState) {
+    fire_named_event_state(state, "SKILL_LINES_CHANGED", &[]);
+    fire_named_event_state(state, "SPELLS_CHANGED", &[]);
 }
 
 pub(crate) fn abandon_profession_impl(state: &mut LuaState, skill_line_id: i32) {

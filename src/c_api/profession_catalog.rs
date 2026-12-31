@@ -55,9 +55,15 @@ pub struct Recipe {
     pub from_trainer: bool,
 }
 
+/// Name and description of the skill line.
+pub struct Profession {
+    pub name: &'static str,
+    pub description: &'static str,
+}
+
 #[derive(Default)]
 pub struct Catalog {
-    professions: HashMap<u32, &'static str>,
+    professions: HashMap<u32, Profession>,
     items: HashMap<u32, Item>,
     recipes: Vec<Recipe>,
 }
@@ -67,8 +73,12 @@ fn catalog() -> &'static Catalog {
     CATALOG.get_or_init(|| parse(TABLE))
 }
 
+pub fn profession(skill_line: u32) -> Option<&'static Profession> {
+    catalog().professions.get(&skill_line)
+}
+
 pub fn profession_name(skill_line: u32) -> Option<&'static str> {
-    catalog().professions.get(&skill_line).copied()
+    profession(skill_line).map(|profession| profession.name)
 }
 
 pub fn item(item_id: u32) -> Option<&'static Item> {
@@ -93,7 +103,11 @@ fn parse(table: &'static str) -> Catalog {
         match fields.next() {
             Some("P") => {
                 let skill_line = number(text(&mut fields));
-                catalog.professions.insert(skill_line, text(&mut fields));
+                let profession = Profession {
+                    name: text(&mut fields),
+                    description: text(&mut fields),
+                };
+                catalog.professions.insert(skill_line, profession);
             }
             Some("I") => {
                 let item = parse_item(&mut fields);

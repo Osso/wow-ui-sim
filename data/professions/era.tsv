@@ -17,9 +17,9 @@
 # SpellRadius sha256 ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695
 # SpellReagents sha256 1ea5744cfe62800c6d7b2f8818d510bd24574530fee8b798cd862f643584bc99
 # SpellTotems sha256 7cabbdd8f542aef8b41172356a52257f57b016fd9bc8b93a53577ee1fefca7fa
-P	164	Blacksmithing
-P	333	Enchanting
-P	186	Mining
+P	164	Blacksmithing	Higher smithing skill allows you to learn higher level smithing plans.  Blacksmithing plans can be found on trainers around the world as well as from quests and monsters.
+P	333	Enchanting	Higher enchanting skill allows you to learn more powerful formulae.  Formulae can be found on trainers around the world as well as from quests and monsters.
+P	186	Mining	Higher mining skill allows you to harvest more difficult minerals nodes around the world.  If you cannot harvest a specific mineral, then increase your skill by mining easier to mine minerals in lower level areas.
 I	774	Malachite	134106	2	7	0	Trade Goods	0	15	20	0	7	0
 I	818	Tigerseye	134118	2	15	0	Trade Goods	0	100	20	0	7	0
 I	858	Lesser Healing Potion	134830	1	13	0	Consumable	3	25	5	0	0	0

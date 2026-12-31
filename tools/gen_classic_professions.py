@@ -191,7 +191,10 @@ def generate(client, cache):
     known = profession_abilities(tables, recipes.known)
     trainable = profession_abilities(tables, recipes.trainable)
     item_ids = used_items(recipes, known + trainable) | SCENARIO_ITEMS
-    body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in SKILL_RANKS]
+    body = [
+        f"P\t{line}\t{skills[line]['DisplayName_lang']}\t{skills[line]['Description_lang']}"
+        for line in SKILL_RANKS
+    ]
     body += item_rows(tables, item_ids)
     # The other clients with categories show Enchanting without a list of its recipes.
     listed = {BLACKSMITHING, ENCHANTING} if client == "mists" else {BLACKSMITHING}

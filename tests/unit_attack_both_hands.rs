@@ -261,19 +261,21 @@ mod classic {
             env.exec(
                 r#"
                 local cap = UnitLevel('player') * 5
-                assert(GetNumSkillLines() == 4)
-                local header, isHeader = GetSkillLineInfo(1)
+                assert(GetSkillLineInfo(1) == 'Professions')
+                CollapseSkillHeader(1)
+                assert(GetNumSkillLines() == 5)
+                local header, isHeader = GetSkillLineInfo(2)
                 assert(header == 'Weapon Skills' and isHeader)
                 for row, expected in ipairs({'Defense', 'Two-Handed Maces', 'Unarmed'}) do
-                    local name, _, _, rank, temporary, modifier, maxRank = GetSkillLineInfo(row + 1)
+                    local name, _, _, rank, temporary, modifier, maxRank = GetSkillLineInfo(row + 2)
                     assert(name == expected, tostring(name))
                     assert(rank == cap and maxRank == cap and temporary == 0 and modifier == 0, name)
-                    assert(select(13, GetSkillLineInfo(row + 1)):find('^Higher'), name)
+                    assert(select(13, GetSkillLineInfo(row + 2)):find('^Higher'), name)
                 end
                 ToggleCharacter('SkillFrame')
                 assert(SkillFrame:IsVisible())
-                assert(SkillRankFrame2SkillName:GetText() == 'Defense')
-                assert(SkillRankFrame2SkillRank:GetText() == cap .. '/' .. cap)
+                assert(SkillRankFrame3SkillName:GetText() == 'Defense')
+                assert(SkillRankFrame3SkillRank:GetText() == cap .. '/' .. cap)
                 "#,
             )
             .unwrap();

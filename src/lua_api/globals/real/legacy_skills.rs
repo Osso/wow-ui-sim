@@ -1,5 +1,6 @@
 //! Shared legacy skill records and projection, extracted from the Wrath model.
 //! Empty/no-selection inputs are simulator policy, not native invalid-index parity.
+use crate::lua_api::globals::profession_data::skill_lines::line_rank;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
@@ -22,17 +23,35 @@ pub struct Skill {
     pub min_level: i32,
     pub cost_type: i32,
     pub description: String,
+    /// Skill line of a profession: the row shows the rank of the character and goes with it.
+    pub profession: Option<i32>,
 }
 
-/// Positions of the skills that no collapsed header hides.
+fn is_unlearned(sim: &SimState, skill: &Skill) -> bool {
+    let unlearned = &sim.crafting.unlearned_profession_ids;
+    skill
+        .profession
+        .is_some_and(|line| unlearned.contains(&line))
+}
+
+/// A header goes with the last skill under it.
+fn has_unlearned_group(sim: &SimState, header: usize) -> bool {
+    let below = sim.wrath_legacy.skills[header + 1..].iter();
+    let mut group = below.take_while(|skill| !skill.is_header).peekable();
+    group.peek().is_some() && group.all(|skill| is_unlearned(sim, skill))
+}
+
+/// Positions of the learned skills that no collapsed header hides.
 fn visible_skills(sim: &SimState) -> Vec<usize> {
     let mut expanded = true;
     let mut visible = Vec::new();
     for (position, skill) in sim.wrath_legacy.skills.iter().enumerate() {
         if skill.is_header {
             expanded = skill.is_expanded;
-        }
-        if skill.is_header || expanded {
+            if !has_unlearned_group(sim, position) {
+                visible.push(position);
+            }
+        } else if expanded && !is_unlearned(sim, skill) {
             visible.push(position);
         }
     }
@@ -42,6 +61,21 @@ fn visible_skills(sim: &SimState) -> Vec<usize> {
 fn visible_skill(sim: &SimState, index: i32) -> Option<usize> {
     let row = usize::try_from(index).ok()?.checked_sub(1)?;
     visible_skills(sim).get(row).copied()
+}
+
+fn skill_at(sim: &SimState, index: i32) -> Option<Skill> {
+    let mut skill = sim.wrath_legacy.skills[visible_skill(sim, index)?].clone();
+    if let Some(line) = skill.profession {
+        let rank = line_rank(&sim.crafting, line);
+        (skill.rank, skill.max_rank) = (rank.current, rank.maximum);
+    }
+    Some(skill)
+}
+
+/// Skill line of the profession at a row of the list.
+#[cfg(any(feature = "client-wrath", vanilla_client_api))]
+pub(crate) fn profession_at(sim: &SimState, index: i32) -> Option<i32> {
+    skill_at(sim, index)?.profession
 }
 
 fn get_num_skill_lines(state: &mut LuaState) -> LuaResult<u32> {
@@ -90,10 +124,7 @@ fn set_expanded(state: &mut LuaState, expanded: bool) -> LuaResult<u32> {
 }
 fn get_skill_line_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    let skill = {
-        let sim = borrow_state(state)?;
-        visible_skill(&sim, index).map(|position| sim.wrath_legacy.skills[position].clone())
-    };
+    let skill = skill_at(&*borrow_state(state)?, index);
     // Consumer arithmetic precedes absent-name check. Remaining no-selection
     // slots are simulator policy, not a measured native invalid-index tuple.
     push_skill(state, &skill.unwrap_or_default());

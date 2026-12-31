@@ -1,7 +1,9 @@
 //! SkillInfoDocumentation.lua:10–107,113–134, the same file on Forever 70707 and PTR 70668.
 //! INFERRED (R88h88): one-based indices enumerate the current visible rows;
 //! the stock profession rows come from the existing learned-profession model.
-use crate::lua_api::globals::missing_surface::professions::abandon_profession_impl;
+use crate::lua_api::globals::missing_surface::professions::{
+    abandon_profession_impl, publish_profession_change,
+};
 use crate::lua_api::globals::profession_data::skill_lines::line_rank;
 use crate::lua_api::globals::profession_data::{PROFESSIONS, ProfessionInfo};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -345,7 +347,7 @@ fn abandon(state: &mut LuaState) -> LuaResult<u32> {
         .any(|row| row.id == id && row.abandonable);
     if can_abandon {
         abandon_profession_impl(state, id);
-        dispatch_event_now(state, "SKILL_LINES_CHANGED", &[])?;
+        publish_profession_change(state);
     }
     Ok(0)
 }

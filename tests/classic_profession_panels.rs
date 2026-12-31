@@ -598,3 +598,35 @@ fn smelting_opens_the_mining_window_and_smelts() {
     );
     assert_no_lua_errors(&env);
 }
+
+/// The unlearn button of the skill window passes a row of the list.
+#[test]
+fn the_skill_window_unlearns_the_selected_profession() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.state().borrow_mut().lua_errors.clear();
+    run(
+        &env,
+        r#"
+        ToggleCharacter("SkillFrame")
+        assert(GetSkillLineInfo(1) == "Professions" and GetSkillLineInfo(2) == "Blacksmithing")
+        local name, _, _, rank, _, _, maxRank, isAbandonable = GetSkillLineInfo(3)
+        assert(name == "Mining" and rank == 90 and maxRank == 150 and isAbandonable)
+        local events = {}
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("SKILL_LINES_CHANGED")
+        watcher:RegisterEvent("SPELLS_CHANGED")
+        watcher:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+        SkillRankFrame3:Click()
+        SkillDetailStatusBarUnlearnButton:Click()
+        assert(StaticPopup1:IsVisible(), "the dialog asks")
+        StaticPopup1Button1:Click()
+        assert(table.concat(events, ",") == "SKILL_LINES_CHANGED,SPELLS_CHANGED")
+        assert(GetSkillLineInfo(2) == "Blacksmithing", "the other profession stays")
+        assert(GetSkillLineInfo(3) == "Weapon Skills", GetSkillLineInfo(3))
+        assert(not IsSpellKnown(2656), "Smelting is gone")
+        AbandonSkill(2)
+        assert(GetSkillLineInfo(1) == "Weapon Skills", "the header goes with the last one")
+        "#,
+    );
+    assert_no_lua_errors(&env);
+}
