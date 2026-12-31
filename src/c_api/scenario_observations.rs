@@ -41,6 +41,7 @@ mod pet_displays;
 mod player_features;
 mod pvp_progress;
 mod quest_observation;
+mod renown_levels;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod sanctum_catalog;
 mod service_catalog;

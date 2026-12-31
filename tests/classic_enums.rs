@@ -192,3 +192,22 @@ fn the_quest_watch_constants_are_those_of_the_classic_clients() {
     };
     assert_eq!(constants, expected);
 }
+
+/// Clean room answer 414.
+#[cfg(feature = "client-mists")]
+#[test]
+fn mists_numbers_the_world_quest_qualities_and_mission_states_from_one() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    env.exec(
+        r#"
+        assert(LE_WORLD_QUEST_QUALITY_COMMON == 1 and LE_WORLD_QUEST_QUALITY_RARE == 2)
+        assert(LE_WORLD_QUEST_QUALITY_EPIC == 3 and NUM_LE_WORLD_QUEST_QUALITYS == 3)
+        assert(LE_FOLLOWER_MISSION_COMPLETE_STATE_ALIVE == 1)
+        assert(LE_FOLLOWER_MISSION_COMPLETE_STATE_DEAD == 2)
+        assert(LE_FOLLOWER_MISSION_COMPLETE_STATE_SAVED == 3)
+        assert(LE_FOLLOWER_MISSION_COMPLETE_STATE_OUT_OF_DURABILITY == 4)
+        assert(NUM_LE_FOLLOWER_MISSION_COMPLETE_STATES == 4)
+    "#,
+    )
+    .expect("the values of the Mists client");
+}
