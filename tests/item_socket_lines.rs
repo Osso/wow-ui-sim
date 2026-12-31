@@ -49,6 +49,8 @@ const GEM_FIELD: u32 = if cfg!(feature = "client-wrath") {
 
 /// The amounts of Retail and PTR are smaller.
 const RETAIL_NUMBERS: bool = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+/// The data builder gives a gray line this type.
+const DISABLED_LINE: u32 = if RETAIL_NUMBERS { 42 } else { 0 };
 const GEM_STRENGTH: u32 = if RETAIL_NUMBERS { 1 } else { 6 };
 
 fn run(script: &str) {
@@ -141,8 +143,8 @@ fn a_gem_in_the_link_fills_its_socket() {
     ));
 }
 
-/// INFERRED: the bonus is green when each socket has a gem of its color, else gray. A red gem is not for the yellow
-/// socket of Mists and Wrath; the prismatic sockets of Retail and PTR take each color.
+/// Clean room answer 550, 1 to 3 (INFERRED on Wrath). A red gem is not for the yellow socket of Mists and Wrath; the
+/// prismatic sockets of Retail and PTR take each color.
 #[test]
 fn the_socket_bonus_needs_a_matching_gem_in_each_socket() {
     let (yellow, blue) = if cfg!(feature = "client-wrath") {
@@ -165,11 +167,12 @@ fn the_socket_bonus_needs_a_matching_gem_in_each_socket() {
                 end
             end
             assert(found, "no bonus line")
-            local color = is_active and GREEN_FONT_COLOR or DISABLED_FONT_COLOR
-            local red, green, blue = color:GetRGB()
-            assert(math.abs(found.leftColor.r - red) < 0.01, gems .. found.leftColor.r)
-            assert(math.abs(found.leftColor.g - green) < 0.01, gems .. found.leftColor.g)
-            assert(math.abs(found.leftColor.b - blue) < 0.01, gems .. found.leftColor.b)
+            local shade = is_active and {{0, 1, 0}} or {{0.5, 0.5, 0.5}}
+            assert(math.abs(found.leftColor.r - shade[1]) < 0.01, gems .. found.leftColor.r)
+            assert(math.abs(found.leftColor.g - shade[2]) < 0.01, gems .. found.leftColor.g)
+            assert(math.abs(found.leftColor.b - shade[3]) < 0.01, gems .. found.leftColor.b)
+            check(found.wrapText or false, false)
+            check(found.type or 0, {DISABLED_LINE} > 0 and not is_active and {DISABLED_LINE} or 0)
         end
         check_bonus(":", false)
         check_bonus("{yellow}:", false)
@@ -177,4 +180,65 @@ fn the_socket_bonus_needs_a_matching_gem_in_each_socket() {
         check_bonus("{GEM_FIELD}:{blue}", {RETAIL_NUMBERS})
         "#
     ));
+}
+
+/// Answer 550, 4: the level of the player, not above the highest level of the enchantment, selects the amount.
+#[cfg(feature = "client-mists")]
+#[test]
+fn a_gem_amount_follows_the_level_of_the_player() {
+    run(r#"
+        for level, amount in pairs({ [85] = 40, [90] = 160 }) do
+            A_Admin.SetPlayerLevel(level)
+            local lines = sockets(C_TooltipInfo.GetHyperlink("item:21846::76694:::::::::::::"))
+            check(lines[1].leftText, "|cffffffff+" .. amount .. " Intellect|r")
+        end
+        "#);
+}
+
+/// Answer 550, 5 (INFERRED on Wrath): the condition of a meta gem has a row of its own. It counts the worn gems.
+#[cfg(any(feature = "client-mists", feature = "client-wrath"))]
+#[test]
+fn a_meta_gem_shows_its_condition() {
+    use wow_ui_sim::lua_api::state::EquippedItem;
+    let (meta, worn, text, condition) = if cfg!(feature = "client-wrath") {
+        (
+            3621,
+            2698,
+            "+21 Critical Strike Rating and 3% Increased Critical Damage",
+            "Requires at least 2 Blue |4gem:gems;",
+        )
+    } else {
+        (
+            41285,
+            23095,
+            "+42 Critical Strike and 3% Increased Critical Effect",
+            "Requires at least 3 Red |4gem:gems;",
+        )
+    };
+    let env = WowLuaEnv::new().expect("create env");
+    env.publish_tooltip_getters_for_tests();
+    env.exec(PROBE).expect("probe");
+    env.state().borrow_mut().player.equipped_items.clear();
+    let check = |color: &str| {
+        let script = format!(
+            r#"
+            local lines = sockets(C_TooltipInfo.GetHyperlink("item:24545::{meta}:::::::::::::"))
+            check(lines[1].leftText, "|c{color}{text}|r\n  |c{color}{condition}|r")
+            "#
+        );
+        env.exec(&script).expect(color);
+    };
+    check("ff808080");
+    let helm = EquippedItem {
+        hyperlink: Some(format!(
+            "|Hitem:24545::{worn}:{worn}:{worn}:::::::::::|h[Helm]|h"
+        )),
+        ..EquippedItem::new(24545)
+    };
+    env.state()
+        .borrow_mut()
+        .player
+        .equipped_items
+        .insert(1, helm);
+    check("ffffffff");
 }

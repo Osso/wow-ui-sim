@@ -3,11 +3,14 @@
 
 Usage: gen_socket_texts.py CACHE_DIR [CLIENT...]
 
-Each client has three files, sorted by ID, with the columns of `item_effect_texts.rs`:
+Each client has four files, sorted by ID, with the columns of `item_effect_texts.rs`:
 
-- `CLIENT-texts.tsv`: enchantment, an empty column, text;
+- `CLIENT-texts.tsv`: enchantment, scale, text. `{1}` to `{3}` in the text are the amounts. The scale has the curve of
+  `item_effect_texts/CLIENT-curves.tsv`, the lowest and the highest level, and the three factors of the curve;
 - `CLIENT-gems.tsv`: gem item, `GemProperties.Type` (a mask of socket colors), enchantment;
-- `CLIENT-bonuses.tsv`: item, an empty column, enchantment of the socket bonus.
+- `CLIENT-bonuses.tsv`: item, an empty column, enchantment of the socket bonus;
+- `CLIENT-conditions.tsv`: enchantment, an empty column, clauses with `;` between them. `2 least 3` is "at least 3 red
+  gems", `4 more 3` is "more blue gems than yellow gems". The colors are 1 meta, 2 red, 3 yellow, 4 blue.
 
 PTR has the texts of Retail; the program checks this. Era, Anniversary and Forever have no gem. An enchantment whose
 amount depends on the player is left out, and `provenance.json` has its ID.
@@ -17,14 +20,18 @@ import argparse
 import json
 import re
 
+from gen_item_effect_texts import OUTPUT as EFFECT_TEXTS
 from gen_item_effect_texts import ROOT, EffectText, NamedDurations, write_rows
 from gen_item_use import effect_build
-from spell_enchants import amounts
+from spell_enchants import LOW_LEVEL
 
 OUTPUT = ROOT / "data/socket_texts"
 CLIENTS = ("retail", "mists", "wrath")
 SAME_TEXTS = {"retail": "ptr"}
 AMOUNT = re.compile(r"\$k([123])")
+# VERIFIED (answer 550, 4): the highest level of an enchantment without one of its own.
+LAST_LEVEL = {"retail": 123, "ptr": 123, "mists": 100}
+AT_LEAST, MORE_THAN = "5", "3"
 
 
 def gem_rows(tables):
@@ -43,27 +50,69 @@ def bonus_rows(tables):
             yield int(row["ID"]), "", row["Socket_match_enchantment_ID"]
 
 
+def scale(levels, row):
+    """The columns of a scaling enchantment (answer 550, 4), or "" for stored amounts."""
+    scaling = int(row["ScalingClass"])
+    if not scaling:
+        return ""
+    lowest = 1 if int(row["Flags"]) & LOW_LEVEL else 25
+    highest = int(row["MaxLevel"]) or LAST_LEVEL[levels.client]
+    factors = [row[f"EffectScalingPoints_{place}"] for place in range(3)]
+    return " ".join([levels.scale_curve(scaling, False), str(lowest), str(highest), *factors])
+
+
 def enchant_text(text, row):
-    """The name of the enchantment with its amounts, or None if an amount depends on the player."""
-    name = row["Name_lang"]
-    if AMOUNT.search(name):
-        values = amounts(text.level_amounts, row)
-        name = AMOUNT.sub(lambda match: str(values[int(match[1]) - 1]), name)
+    """`(scale, text)` of the enchantment, or None if an amount depends on the spells of the player."""
+    name = AMOUNT.sub(r"{\1}", row["Name_lang"])
+    columns = scale(text.level_amounts, row) if name != row["Name_lang"] else ""
+    if not columns:
+        # VERIFIED (answer 550, 4): the client shows at least 1.
+        name = re.sub(r"{(\d)}", lambda m: str(max(1, int(row[f"EffectPointsMin_{int(m[1]) - 1}"]))), name)
     shown = text.resolve(0, name) if "$" in name else name
-    return None if "$" in shown else shown
+    return None if "$" in shown else (columns, shown)
+
+
+def clauses(row):
+    """The clauses of a `SpellItemEnchantmentCondition` in stored order."""
+    for place in range(5):
+        color, other = row[f"Lt_operandType_{place}"], row[f"Rt_operandType_{place}"]
+        kind = (row[f"Operator_{place}"], other != "0")
+        if color == "0":
+            continue
+        if kind == (AT_LEAST, False):
+            yield f"{color} least {row[f'Rt_operand_{place}']}"
+        elif kind == (MORE_THAN, True):
+            yield f"{color} more {other}"
+        else:
+            raise ValueError(f"condition {row['ID']}: no text for {kind}")
+
+
+def condition_rows(tables, enchantments):
+    conditions = {key: int(row["Condition_ID"]) for key, row in enchantments.items() if int(row["Condition_ID"])}
+    rows = tables.by_id("SpellItemEnchantmentCondition") if conditions else {}
+    return [(key, "", ";".join(clauses(rows[condition]))) for key, condition in conditions.items()]
+
+
+def check_curves(client, texts):
+    known = set(re.findall(r"^(\S+)\t", (EFFECT_TEXTS / f"{client}-curves.tsv").read_text(), re.M))
+    if missing := {columns.split(" ")[0] for _, columns, _ in texts if columns} - known:
+        raise ValueError(f"{client}: no curve {sorted(missing)}")
 
 
 def read_client(client, cache):
-    """The rows of the three files, the enchantments without a text, and the tables."""
+    """The rows of the four files, the enchantments without a text, and the tables."""
     tables = NamedDurations(client, cache, effect_build(client))
     text = EffectText(tables)
     gems, bonuses = sorted(gem_rows(tables)), sorted(bonus_rows(tables))
     rows = tables.by_id("SpellItemEnchantment")
     wanted = {int(enchantment) for _, _, enchantment in gems + bonuses} & rows.keys()
-    texts = {key: enchant_text(text, rows[key]) for key in sorted(wanted)}
-    left_out = [key for key, shown in texts.items() if shown is None]
-    shown = [(key, "", value) for key, value in texts.items() if value]
-    return {"texts": shown, "gems": gems, "bonuses": bonuses}, left_out, tables
+    enchantments = {key: rows[key] for key in sorted(wanted)}
+    texts = {key: enchant_text(text, row) for key, row in enchantments.items()}
+    left_out = [key for key, found in texts.items() if found is None]
+    shown = [(key, *found) for key, found in texts.items() if found and found[1]]
+    check_curves(client, shown)
+    conditions = condition_rows(tables, enchantments)
+    return {"texts": shown, "gems": gems, "bonuses": bonuses, "conditions": conditions}, left_out, tables
 
 
 def write_client(client, cache):

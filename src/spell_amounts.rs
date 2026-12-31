@@ -457,7 +457,7 @@ fn spread(average: f32, half: f32) -> (f32, f32) {
 }
 
 /// The value of a curve; none for a level without a row.
-fn curve_value(name: &str, level: u32) -> Option<f32> {
+pub(crate) fn curve_value(name: &str, level: u32) -> Option<f32> {
     let values =
         find_line(CURVES, |key| Some(key.cmp(name))).unwrap_or_else(|| panic!("no curve {name}"));
     values.split(' ').nth(level as usize)?.parse().ok()

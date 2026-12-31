@@ -402,6 +402,9 @@ class SpellAmounts:
         rows += effect_text(self.effect_rows)
         (output / f"{self.client}-amounts.tsv").write_text(rows)
         used = set(re.findall(r"(?:curve|multiplier)=(\S+)", rows))
+        if self.client == "mists":
+            # `data/socket_texts` reads the curves of the gems too.
+            used |= {self.mists_curve(scaling) for scaling in (-3, -4, -5)}
         names = [name for name in sorted(self.curves) if name in used or name.split(".")[0] in used]
         curves = "".join(f"{name}\t{curve_text(self.curves[name])}\n" for name in names)
         (output / f"{self.client}-curves.tsv").write_text(curves)

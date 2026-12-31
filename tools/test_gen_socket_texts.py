@@ -3,7 +3,7 @@
 import unittest
 from types import SimpleNamespace
 
-from gen_socket_texts import bonus_rows, enchant_text, gem_rows
+from gen_socket_texts import bonus_rows, clauses, enchant_text, gem_rows
 
 
 def item(item_id, gem=0, bonus=0, socket=0):
@@ -17,9 +17,20 @@ def tables(*items):
     return SimpleNamespace(rows=lambda _: items, by_id=lambda _: gems)
 
 
-def enchantment(name):
-    row = {"Name_lang": name, "ScalingClass": "0"}
-    return row | {f"EffectPointsMin_{place}": str(place + 5) for place in range(3)}
+def enchantment(name, scaling=0, highest=0, flags=0):
+    row = {"Name_lang": name, "ScalingClass": scaling, "MaxLevel": highest, "Flags": flags}
+    row |= {f"EffectPointsMin_{place}": place * 5 for place in range(3)}
+    row |= {f"EffectScalingPoints_{place}": place + 0.5 for place in range(3)}
+    return {key: str(value) for key, value in row.items()}
+
+
+def condition(*found):
+    row = {"ID": "1"}
+    for place in range(5):
+        color, code, other, count = found[place] if place < len(found) else (0, 0, 0, 0)
+        row |= {f"Lt_operandType_{place}": str(color), f"Operator_{place}": str(code)}
+        row |= {f"Rt_operandType_{place}": str(other), f"Rt_operand_{place}": str(count)}
+    return row
 
 
 class SocketTexts(unittest.TestCase):
@@ -31,11 +42,24 @@ class SocketTexts(unittest.TestCase):
         rows = bonus_rows(tables(item(1, bonus=90, socket=2), item(2, bonus=90), item(3, socket=2)))
         self.assertEqual(list(rows), [(1, "", "90")])
 
-    def test_the_text_has_the_amounts_of_the_enchantment(self):
+    def test_a_stored_amount_is_at_least_1(self):
         text = SimpleNamespace(level_amounts=None, resolve=lambda _, name: name.replace("$9s1", "3"))
-        self.assertEqual(enchant_text(text, enchantment("+$k1 Haste and $9s1%")), "+5 Haste and 3%")
-        self.assertEqual(enchant_text(text, enchantment("+4 Agility")), "+4 Agility")
+        self.assertEqual(enchant_text(text, enchantment("+$k2 Haste and $9s1%")), ("", "+5 Haste and 3%"))
+        self.assertEqual(enchant_text(text, enchantment("+$k1 Agility")), ("", "+1 Agility"))
         self.assertIsNone(enchant_text(text, enchantment("+$8s1 All Stats")))
+
+    def test_a_scaling_amount_has_its_curve_and_its_levels(self):
+        for client, last in (("retail", 123), ("mists", 100)):
+            text = SimpleNamespace(level_amounts=SimpleNamespace(client=client, scale_curve=lambda *_: "Gem2"))
+            found = enchant_text(text, enchantment("+$k1 Agility", scaling=-4))
+            self.assertEqual(found, (f"Gem2 25 {last} 0.5 1.5 2.5", "+{1} Agility"))
+            found = enchant_text(text, enchantment("+$k1 Agility", scaling=-4, highest=80, flags=32))
+            self.assertEqual(found, ("Gem2 1 80 0.5 1.5 2.5", "+{1} Agility"))
+
+    def test_the_clauses_keep_their_order(self):
+        self.assertEqual(list(clauses(condition((4, 5, 0, 2), (4, 3, 3, 0)))), ["4 least 2", "4 more 3"])
+        with self.assertRaises(ValueError):
+            list(clauses(condition((4, 2, 3, 0))))
 
 
 if __name__ == "__main__":
