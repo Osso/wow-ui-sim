@@ -12,6 +12,7 @@ fn macro_record(name: &str, icon: u32, body: &str) -> MacroInfo {
         name: name.into(),
         icon: icon.to_string(),
         body: body.into(),
+        ..MacroInfo::default()
     }
 }
 

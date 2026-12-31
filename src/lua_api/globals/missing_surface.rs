@@ -1,7 +1,7 @@
 //! Restored rilua API surface for item, spell, tooltip, and small legacy globals.
 
 mod account_store;
-mod achievement_info;
+pub(crate) mod achievement_info;
 mod anima_diversion;
 mod auction_house;
 mod character_select;

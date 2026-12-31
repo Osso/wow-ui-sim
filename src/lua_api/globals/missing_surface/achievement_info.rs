@@ -12,6 +12,8 @@
 
 mod categories;
 mod category_points;
+#[cfg(modern_retail_api)]
+pub(crate) mod latest_lists;
 mod registration;
 
 use super::{ensure_namespace, set_table_array};
@@ -511,13 +513,18 @@ fn retail_statistic_quantity(sim: &crate::lua_api::state::SimState, id: i32) -> 
     )
 }
 
-fn get_num_completed_achievements(state: &mut LuaState) -> LuaResult<u32> {
-    let is_guild_view = bool::from_stack(state, 1).unwrap_or(false);
+fn achievement_ids_for_view(sim: &SimState, is_guild_view: bool) -> Vec<i32> {
     let categories = categories_for_view(is_guild_view);
     let mut ids: Vec<_> = (categories.iter())
         .flat_map(|category| category.achievement_ids.iter().copied())
         .collect();
-    hide_other_faction(&*borrow_state(state)?, &mut ids);
+    hide_other_faction(sim, &mut ids);
+    ids
+}
+
+fn get_num_completed_achievements(state: &mut LuaState) -> LuaResult<u32> {
+    let is_guild_view = bool::from_stack(state, 1).unwrap_or(false);
+    let ids = achievement_ids_for_view(&*borrow_state(state)?, is_guild_view);
     let total = ids.len();
     let completed = count_completed_achievements(state, &ids)?;
     state.push(Val::Num(total as f64));
@@ -745,6 +752,15 @@ fn get_guild_achievement_member_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_achievement_search_string(state: &mut LuaState) -> LuaResult<u32> {
     let query = String::from_stack(state, 1).unwrap_or_default();
+    search_achievements(state, query)?;
+    if cfg!(feature = "client-wowforever") {
+        publish_search_result(state)?;
+    }
+    state.push(Val::Bool(true));
+    Ok(1)
+}
+
+fn search_achievements(state: &LuaState, query: String) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let filtered_ids = match_achievements_by_query(&sim.achievements, &query);
     let count = filtered_ids.len() as i32;
@@ -752,16 +768,15 @@ fn set_achievement_search_string(state: &mut LuaState) -> LuaResult<u32> {
     sim.achievement_search.progress = count;
     sim.achievement_search.size = count;
     sim.achievement_search.filtered_ids = filtered_ids;
-    drop(sim);
-    if cfg!(feature = "client-wowforever") {
-        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-            state,
-            "ACHIEVEMENT_SEARCH_UPDATED",
-            &[],
-        )?;
-    }
-    state.push(Val::Bool(true));
-    Ok(1)
+    Ok(())
+}
+
+fn publish_search_result(state: &mut LuaState) -> LuaResult<()> {
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "ACHIEVEMENT_SEARCH_UPDATED",
+        &[],
+    )
 }
 
 fn match_achievements_by_query(

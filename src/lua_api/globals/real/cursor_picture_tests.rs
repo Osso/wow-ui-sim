@@ -169,7 +169,7 @@ fn an_item_and_a_macro_show_their_icons() {
     env.state().borrow_mut().macros = vec![crate::lua_api::state::MacroInfo {
         name: "Home".into(),
         icon: "134414".into(),
-        body: String::new(),
+        ..Default::default()
     }];
     hold(&env, CursorInfo::Macro { macro_index: 1 });
     assert_eq!(picture(&env).paths.remove(0), item);

@@ -113,6 +113,7 @@ fn wrath_macros() -> Vec<MacroInfo> {
         name: name.into(),
         icon: format!("Interface\\Icons\\{icon}"),
         body: body.into(),
+        ..MacroInfo::default()
     };
     let mut macros = vec![
         entry("Raid Beacon", "INV_Misc_QuestionMark", "/rw Stack on star"),

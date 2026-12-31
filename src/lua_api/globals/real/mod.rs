@@ -43,6 +43,8 @@ pub(crate) mod build_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod camera_fov_defaults;
 pub(crate) mod channel_invites;
+#[cfg(modern_retail_api)]
+pub(crate) mod chat_old_commands;
 pub(crate) mod chat_type_index;
 pub(crate) mod classic_character_select;
 pub(crate) mod classic_cinematic;

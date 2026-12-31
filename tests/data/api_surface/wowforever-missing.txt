@@ -3,7 +3,6 @@
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 # or <name> # documented by Blizzard, not in the client (<answer>)
 AutoChooseCurrentGraphicsSetting # not-yet: wowless 71427 only
-BNTokenFindName # not-yet: wowless 71427 only
 C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
@@ -32,32 +31,17 @@ C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua worka
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-ChannelSetAllSilent # not-yet: wowless 71427 only
-ChannelSetPartyMemberSilent # not-yet: wowless 71427 only
-ClearAchievementSearchString # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
 GetCurrentScaledResolution # not-yet: wowless 71427 only
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetLatestCompletedComparisonAchievements # not-yet: wowless 71427 only
-GetLatestUpdatedComparisonStats # not-yet: wowless 71427 only
-GetLatestUpdatedStats # not-yet: wowless 71427 only
-GetMacroItem # not-yet: wowless 71427 only
-GetModifiedClickAction # not-yet: wowless 71427 only
 GetMonitorAspectRatio # not-yet: wowless 71427 only
-GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
-GetNumModifiedClickActions # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
-GetRunningMacro # not-yet: wowless 71427 only
-GetRunningMacroButton # not-yet: wowless 71427 only
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
 GetVideoCaps # not-yet: wowless 71427 only
-IsBNLogin # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
-SetMacroItem # not-yet: wowless 71427 only
-SetMacroSpell # not-yet: wowless 71427 only
 SetSelectedScreenResolutionIndex # not-yet: wowless 71427 only
 SetupFullscreenScale # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only

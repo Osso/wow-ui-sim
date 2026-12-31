@@ -18,6 +18,8 @@ Retail, PTR and WowForever publish the documented slot limits in `Constants.Macr
 - [x] Back `C_Macro.GetMacroName` and `GetSelectedMacroIcon` on Mists, Era and Anniversary. Their documentation does not declare `C_Macro.GetNumMacros`.
 - [x] `C_Macro.GetNumIcons` on Mists, Era and Anniversary returns the row count of `ManifestInterfaceActionIcon` only, without item icons, loose files or the question mark of `IconDataProvider.lua`. The source is **VERIFIED** on Mists (answer 160), **INFERRED** on Era and Anniversary.
 - [x] `GetMacroSpell(macro)` on Mists, Era and Anniversary returns the ID of the spell of the [resolved macro result](macro-action-showtooltip.md#resolved-result-and-tooltip); nil if the result is no spell. **INFERRED**: the single return value of the modern engine, and that Era and Anniversary have the global as Mists does.
+- [ ] `SetMacroSpell(macro, spell [, unit])` and `SetMacroItem(macro, item [, unit])` give a macro a spell or an item. The action button, `GetMacroSpell` and `GetMacroItem` (name and link) use it when the text of the macro names none (INFERRED), until the text changes (INFERRED). The result is true for a positive ID, else false and the macro has none; an unknown macro gives no value. Each action slot with the macro sends `ACTIONBAR_SLOT_CHANGED`; there is no `UPDATE_MACROS`. **VERIFIED** on Retail, PTR and Forever (answer 651j), **INFERRED** on the Classic clients.
+- [ ] `GetRunningMacro()` gives the index of the macro that runs and `GetRunningMacroButton()` its mouse button, else nil.
 - [x] Let `CreateMacro` fill 30 character slots (18 on Wrath) and raise an error for the next one.
 
 ## Icon tables

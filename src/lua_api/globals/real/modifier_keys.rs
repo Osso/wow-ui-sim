@@ -11,6 +11,8 @@
 //! `SetMetaKeyDown` toggles them for tests that want to exercise
 //! modifier-aware UI paths (e.g. `IsModifiedClick("CHATLINK")`).
 
+#[cfg(modern_retail_api)]
+use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::sim_substates::ModifierKeys;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -233,6 +235,31 @@ fn set_modified_click(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(modern_retail_api)]
+fn modified_click_action_count(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.modified_clicks.len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+/// The action names in alphabetical order. INFERRED: the client keeps an order of its own.
+#[cfg(modern_retail_api)]
+fn modified_click_action(state: &mut LuaState) -> LuaResult<u32> {
+    let index = usage_integer(state, "Usage: GetModifiedClickAction(index)")?;
+    let name = {
+        let sim = borrow_state(state)?;
+        let mut names: Vec<_> = sim.modified_clicks.keys().collect();
+        names.sort_unstable();
+        let position = usize::try_from(index).ok().and_then(|i| i.checked_sub(1));
+        position.and_then(|i| names.get(i).map(|name| name.to_string()))
+    };
+    let value = name.map_or(Val::Nil, |name| {
+        crate::lua_api::methods::create_string(state, &name)
+    });
+    state.push(value);
+    Ok(1)
+}
+
 fn modified_click_binding(state: &mut LuaState, action: &str) -> LuaResult<Option<String>> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     return Ok(borrow_state(state)?.modified_clicks.get(action).cloned());
@@ -357,6 +384,12 @@ fn register_modern_modifiers(lua: &mut rilua::Lua) -> LuaResult<()> {
         {
             LuaApiMut::register_function(lua, "GetModifiedClick", get_modified_click)?;
             LuaApiMut::register_function(lua, "SetModifiedClick", set_modified_click)?;
+        }
+        #[cfg(modern_retail_api)]
+        {
+            let count = modified_click_action_count;
+            LuaApiMut::register_function(lua, "GetNumModifiedClickActions", count)?;
+            LuaApiMut::register_function(lua, "GetModifiedClickAction", modified_click_action)?;
         }
         // Retail/Forever InputDocumentation declare byte-identical meta-side blocks.
         LuaApiMut::register_function(lua, "IsLeftMetaKeyDown", is_left_meta_key_down)?;

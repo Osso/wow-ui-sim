@@ -9,6 +9,40 @@ use wow_ui_sim::lua_api::state::GossipQuestRow;
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
     (
+        "macros, achievements and chat",
+        r##"
+        local id = CreateMacro("Lane651j", 134400, "")
+        assert(GetMacroItem(id) == nil and SetMacroSpell("no such macro", 133) == nil)
+        assert(not pcall(SetMacroSpell, id) and not pcall(SetMacroItem, id))
+        assert(SetMacroSpell(id, 133) == true and GetMacroSpell(id) == 133)
+        assert(SetMacroItem("Lane651j", 6948) == true and GetMacroSpell(id) == nil)
+        local name, link = GetMacroItem(id)
+        assert(name == C_Item.GetItemNameByID(6948) and link:find("item:6948", 1, true))
+        assert(SetMacroItem(id, 0) == false and select("#", GetMacroItem(id)) == 0)
+        assert(GetRunningMacro() == nil and GetRunningMacroButton() == nil)
+        EditMacro(id, nil, nil, "/run Lane651j = { GetRunningMacro(), GetRunningMacroButton() }")
+        RunMacro(id, "RightButton")
+        assert(Lane651j[1] == id and Lane651j[2] == "RightButton" and GetRunningMacro() == nil)
+        local count = GetNumModifiedClickActions()
+        assert(count > 0 and GetModifiedClick(GetModifiedClickAction(count)) ~= nil)
+        assert(GetModifiedClickAction(0) == nil and GetModifiedClickAction(count + 1) == nil)
+        assert(not pcall(GetModifiedClickAction))
+        assert(IsBNLogin() == true and select("#", BNTokenFindName("Thrall")) == 0)
+        local before, after = BNTokenFindName("to |Kq1|k: hello")
+        assert(before == "to " and after == ": hello" and not pcall(BNTokenFindName))
+        assert(select("#", ChannelSetAllSilent(1, "Thrall", true)) == 0)
+        assert(not pcall(ChannelSetAllSilent) and not pcall(ChannelSetPartyMemberSilent))
+        SetAchievementSearchString("level")
+        assert(select("#", ClearAchievementSearchString()) == 0)
+        ClearAchievementComparisonUnit()
+        local total, completed = GetNumComparisonCompletedAchievements()
+        assert(total == 0 and completed == 0)
+        assert(select("#", GetLatestCompletedComparisonAchievements()) == 0)
+        assert(select("#", GetLatestUpdatedComparisonStats()) == 0)
+        assert(select("#", GetLatestUpdatedStats()) <= 5)
+        "##,
+    ),
+    (
         "pets, vehicles and movement",
         r##"
         assert(C_Debug.DashboardIsEnabled() == false and C_PetJournal.IsJournalReadOnly() == false)

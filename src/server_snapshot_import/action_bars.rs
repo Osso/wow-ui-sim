@@ -49,6 +49,7 @@ fn import_macros(sim: &mut SimState, rows: &Value) {
             name: text(&row["name"]).unwrap_or_default(),
             icon: text(&row["icon"]).unwrap_or_default(),
             body: text(&row["body"]).unwrap_or_default(),
+            ..MacroInfo::default()
         };
     }
 }

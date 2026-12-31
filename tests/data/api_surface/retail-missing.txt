@@ -2,7 +2,6 @@
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 AutoChooseCurrentGraphicsSetting # not-yet
-BNTokenFindName # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
 C_Debug.FrameXMLDebug # not-yet
@@ -16,32 +15,17 @@ C_PvP.GetArenaOpponentSpec # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-ChannelSetAllSilent # not-yet
-ChannelSetPartyMemberSilent # not-yet
-ClearAchievementSearchString # not-yet
 EJ_GetInstanceForMap # not-yet
 GetCurrentScaledResolution # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetLatestCompletedComparisonAchievements # not-yet
-GetLatestUpdatedComparisonStats # not-yet
-GetLatestUpdatedStats # not-yet
-GetMacroItem # not-yet
-GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
-GetNumComparisonCompletedAchievements # not-yet
-GetNumModifiedClickActions # not-yet
 GetPendingInviteConfirmations # not-yet
 GetPetFoodTypes # not-yet
-GetRunningMacro # not-yet
-GetRunningMacroButton # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround
 GetVideoCaps # not-yet
-IsBNLogin # not-yet
 IsPlayerNeutral # not-yet
 OpenTrainer # not-yet
-SetMacroItem # not-yet
-SetMacroSpell # not-yet
 SetSelectedScreenResolutionIndex # not-yet
 SetupFullscreenScale # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround

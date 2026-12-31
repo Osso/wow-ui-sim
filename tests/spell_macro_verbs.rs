@@ -192,6 +192,7 @@ fn run_macro_runs_the_body_by_index_name_and_action_slot() {
             name: "Self".into(),
             icon: "i".into(),
             body: "#showtooltip\n/target player".into(),
+            ..MacroInfo::default()
         });
         st.action_macros.insert(5, 2);
     }
@@ -229,6 +230,7 @@ mod active_macro {
                 name: (*name).into(),
                 icon: "i".into(),
                 body: (*body).into(),
+                ..MacroInfo::default()
             });
         }
         env.exec(
@@ -393,6 +395,7 @@ fn edit_macro_updates_existing_slot_fields() {
         name: "Old".into(),
         icon: "old-icon".into(),
         body: "/old".into(),
+        ..MacroInfo::default()
     });
     env.exec(r#"EditMacro(1, "New", "new-icon", "/new")"#)
         .unwrap();
@@ -424,6 +427,7 @@ fn edit_macro_by_name_updates_matching_slot() {
         name: "Fireball".into(),
         icon: "i".into(),
         body: "/cast Fireball".into(),
+        ..MacroInfo::default()
     });
     env.exec(r#"EditMacro("Fireball", nil, nil, "/cast Pyroblast")"#)
         .unwrap();
@@ -474,6 +478,7 @@ fn classic_macro_calls_refuse_a_tainted_caller() {
         name: "Alpha".into(),
         icon: "i".into(),
         body: "/target player".into(),
+        ..MacroInfo::default()
     });
     env.exec(
         r#"

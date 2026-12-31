@@ -1069,15 +1069,15 @@ fn dispatch_placed_macro(
     slot: u32,
     mouse_button: Option<String>,
 ) -> LuaResult<bool> {
-    let body = {
+    let (body, macro_id) = {
         let sim = borrow_state(state)?;
-        crate::c_api::action_macros::macro_at_action_slot(&sim, slot)
-            .map(|entry| entry.body.clone())
+        let entry = crate::c_api::action_macros::macro_at_action_slot(&sim, slot);
+        let Some(entry) = entry else {
+            return Ok(false);
+        };
+        (entry.body.clone(), sim.action_macros.get(&slot).copied())
     };
-    let Some(body) = body else {
-        return Ok(false);
-    };
-    super::spell_macro_verbs::execute_macro_text(state, &body, mouse_button)?;
+    super::spell_macro_verbs::execute_macro_text(state, &body, macro_id, mouse_button)?;
     Ok(true)
 }
 

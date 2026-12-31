@@ -1195,6 +1195,22 @@ pub struct MacroInfo {
     pub name: String,
     pub icon: String,
     pub body: String,
+    /// What `SetMacroSpell` or `SetMacroItem` gave the macro.
+    #[serde(default)]
+    pub assigned: Option<MacroAssignment>,
+}
+
+/// The spell or item that an addon gave a macro, and the unit that it names.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct MacroAssignment {
+    pub action: MacroAssignedAction,
+    pub unit: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub enum MacroAssignedAction {
+    Spell(u32),
+    Item(u32),
 }
 
 /// The four icon sources of the macro window. `spells` and `items` start as the
