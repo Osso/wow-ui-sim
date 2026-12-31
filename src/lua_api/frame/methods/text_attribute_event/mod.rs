@@ -277,6 +277,8 @@ fn register_text_measurement(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         "GetUnboundedStringWidth",
         text::get_unbounded_string_width,
     )?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_text_letters(state, table)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
@@ -285,6 +287,24 @@ fn register_text_measurement(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         text::get_unbounded_string_width_for_text,
     )?;
     Ok(())
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn register_text_letters(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
+    use text::letters;
+    table_set_rust_fn_static(state, table, "OnColorsUpdated", letters::on_colors_updated)?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "FindCharacterIndexAtCoordinate",
+        letters::find_character_index_at_coordinate,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "CalculateScreenAreaFromCharacterSpan",
+        letters::calculate_screen_area_from_character_span,
+    )
 }
 
 fn register_text_alignment(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {

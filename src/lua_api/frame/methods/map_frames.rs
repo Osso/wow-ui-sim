@@ -21,6 +21,8 @@ pub fn register_all(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     register_methods(state, mt, MAP_FRAME_METHODS)?;
     #[cfg(not(feature = "client-wrath"))]
     register_methods(state, mt, FOG_TEXTURE_METHODS)?;
+    #[cfg(ptr_forever_api)]
+    register_methods(state, mt, HOVER_METHODS)?;
     Ok(())
 }
 
@@ -311,6 +313,30 @@ fn set_fog_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
         },
         |frame, asset| frame.fog_of_war_mask_atlas = asset,
     )
+}
+
+/// No blip is drawn on the minimap, so no cursor or point can hover one.
+#[cfg(ptr_forever_api)]
+const HOVER_METHODS: &[MethodBinding] = &[
+    method!("SetUsingSoftCursor", set_using_soft_cursor),
+    method!("UpdateMouseoverAtPoint", update_mouseover_at_point),
+];
+
+#[cfg(ptr_forever_api)]
+fn set_using_soft_cursor(state: &mut LuaState) -> LuaResult<u32> {
+    frame_id_from_stack(state, 1)?;
+    Ok(0)
+}
+
+#[cfg(ptr_forever_api)]
+fn update_mouseover_at_point(state: &mut LuaState) -> LuaResult<u32> {
+    frame_id_from_stack(state, 1)?;
+    if stack_num(state, 2).is_none() || stack_num(state, 3).is_none() {
+        return Err(rilua::runtime_error(
+            "Usage: self:UpdateMouseoverAtPoint(x, y)",
+        ));
+    }
+    Ok(0)
 }
 
 fn set_fog_of_war_atlas<F, G>(

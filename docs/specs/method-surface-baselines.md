@@ -41,6 +41,10 @@ No model loads and nothing is drawn (a permanent gap). A value that Lua sets mus
 - [ ] A `Browser` loads no page, so its history, cookie, ticket and link methods do nothing. `StartMovieByName` returns false and 4, as `StartMovie` without a video file.
 - [ ] INFERRED: `SetSmoothProgress` sets the value of `GetSmoothProgress` until the next step of the animation.
 
+- [ ] `FontString:FindCharacterIndexAtCoordinate(x, y)` returns the one-based byte of the letter under the point in the text with its escapes, and whether the point is on that row. A point outside gives the nearest row, and there the first letter or the place after the last one. Without text it returns nothing. INFERRED from the text selection of the stock `ScrollingMessageFrame`.
+- [ ] `FontString:CalculateScreenAreaFromCharacterSpan(left, right)` returns one `{left, bottom, width, height}` for each row, from the bottom left corner of the FontString, without the letter `right`; nil for an empty span. An inline icon has no width in both methods.
+- [ ] No blip is drawn on the `Minimap`, so `SetUsingSoftCursor` and `UpdateMouseoverAtPoint` (PTR, Forever) hover nothing.
+
 ### ModelFFX and MapScene
 
 wowless does not list these two native types. The source of each label is clean room answer 273.

@@ -1,6 +1,8 @@
 //! Text-related RustFn methods: SetText, GetText, font, color, justification, wrapping.
 
 mod formatting;
+#[cfg(not(feature = "client-wrath"))]
+pub(super) mod letters;
 mod metrics;
 mod raw_size;
 mod simple_html;

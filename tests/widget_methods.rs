@@ -809,8 +809,51 @@ fn off_screen_fog_and_animation_values_read_back() {
         local browser = CreateFrame("Browser", nil, UIParent)
         for _, name in ipairs({"NavigateBack", "NavigateForward", "NavigateReload", "NavigateStop",
             "DeleteCookies", "CopyExternalLink"}) do
-            assert(select("#", browser[name](browser)) == 0, name)
+            assert(#{browser[name](browser)} == 0, name)
         end
+        "#,
+    )
+    .unwrap();
+}
+
+/// The calls of the text selection in the stock `ScrollingMessageFrame.lua`.
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn a_font_string_finds_its_letters_by_place() {
+    use wow_ui_sim::render::font::WowFontSystem;
+    let env = WowLuaEnv::new().unwrap();
+    let fonts = WowFontSystem::new_without_casc();
+    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(fonts)));
+    env.exec(
+        r#"
+        local line = UIParent:CreateFontString(nil, "ARTWORK")
+        line:SetPoint("BOTTOMLEFT", 100, 200)
+        line:SetFont("Fonts\\FRIZQT__.TTF", 14, "")
+        assert(line:FindCharacterIndexAtCoordinate(100, 200) == nil, "no text, no letter")
+        line:SetText("ab|cffff0000cd|r")
+        local bottom, middle = line:GetBottom(), select(2, line:GetCenter())
+
+        local first, inside = line:FindCharacterIndexAtCoordinate(101, middle)
+        assert(first == 1 and inside == true, "the first letter")
+        first, inside = line:FindCharacterIndexAtCoordinate(50, middle)
+        assert(first == 1 and inside == false, "left of the text")
+        local last, past = line:FindCharacterIndexAtCoordinate(900, middle)
+        assert(last == #"ab|cffff0000cd" + 1 and past == false, "right of the text")
+
+        -- The third letter starts after the two letters before it, and its index after "ab".
+        local before = line:CalculateScreenAreaFromCharacterSpan(1, 3)
+        assert(#before == 1 and before[1].left == 0 and before[1].width > 0)
+        local third = line:FindCharacterIndexAtCoordinate(100 + before[1].width + 1, middle)
+        assert(third == 3, tostring(third))
+        local all = line:CalculateScreenAreaFromCharacterSpan(1, #line:GetText() + 1)[1]
+        assert(all.width > before[1].width and all.height > 0)
+        assert(all.bottom >= -1 and all.bottom + all.height <= line:GetTop() - bottom + 1)
+        assert(line:CalculateScreenAreaFromCharacterSpan(2, 2) == nil, "an empty span")
+
+        line:SetText("ab\ncd")
+        assert(#line:CalculateScreenAreaFromCharacterSpan(1, 6) == 2, "one area for each row")
+        local second = line:FindCharacterIndexAtCoordinate(101, line:GetBottom() + 2)
+        assert(second == 4, tostring(second))
         "#,
     )
     .unwrap();

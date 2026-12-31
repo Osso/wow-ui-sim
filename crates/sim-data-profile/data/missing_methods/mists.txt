@@ -27,13 +27,10 @@ Font:IsPreventingSecretValues
 Font:SetAlpha
 Font:SetForbidden
 Font:SetToDefaults
-FontString:CalculateScreenAreaFromCharacterSpan
 FontString:ClearScripts
-FontString:FindCharacterIndexAtCoordinate
 FontString:GetScaleAnimationMode
 FontString:GetSmoothScaling
 FontString:GetUnboundedStringWidthForText
-FontString:OnColorsUpdated
 FontString:SetScaleAnimationMode
 FontString:SetSmoothScaling
 FontString:SetVertexColorFromBoolean

@@ -1,5 +1,0 @@
-FontString:CalculateScreenAreaFromCharacterSpan
-FontString:FindCharacterIndexAtCoordinate
-FontString:OnColorsUpdated
-Minimap:SetUsingSoftCursor
-Minimap:UpdateMouseoverAtPoint
