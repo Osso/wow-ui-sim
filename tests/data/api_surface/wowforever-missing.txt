@@ -168,7 +168,6 @@ CreateNewRaidProfile # not-yet: wowless 71427 only
 DeclineName # not-yet
 DeleteGMTicket # not-yet: wowless 71427 only
 DeleteRaidProfile # not-yet: wowless 71427 only
-DoMasterLootRoll # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
 EJ_GetMapEncounter # not-yet: wowless 71427 only
 ExpandGuildTradeSkillHeader # not-yet: wowless 71427 only
@@ -297,7 +296,6 @@ IsWargame # not-yet: wowless 71427 only
 LearnPvpTalents # not-yet: wowless 71427 only
 LearnTalent # not-yet: wowless 71427 only
 LearnTalents # not-yet: wowless 71427 only
-LootMoneyNotify # not-yet: wowless 71427 only
 MouselookStart # not-yet: wowless 71427 only
 MouselookStop # not-yet: wowless 71427 only
 MuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
@@ -305,7 +303,6 @@ OpenTrainer # not-yet: wowless 71427 only
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet: wowless 71427 only
-PlayAutoAcceptQuestSound # not-yet: wowless 71427 only
 ProcessExceptionClient # not-yet: wowless 71427 only
 QuestGetAutoLaunched # not-yet: wowless 71427 only
 QuestIsDaily # not-yet: wowless 71427 only
@@ -352,7 +349,6 @@ SetTurnEnabled # not-yet: wowless 71427 only
 SetupFullscreenScale # not-yet: wowless 71427 only
 SortGuildTradeSkill # not-yet: wowless 71427 only
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround; wowless 71427 only
-SpellTargetItem # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
 Stuck # not-yet
 SummonRandomCritter # not-yet: wowless 71427 only

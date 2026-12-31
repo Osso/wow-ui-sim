@@ -233,3 +233,44 @@ fn a_spell_names_the_specializations_that_have_it() {
     ))
     .unwrap();
 }
+
+#[test]
+fn looted_money_is_a_chat_line() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        lines = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("CHAT_MSG_MONEY")
+        frame:SetScript("OnEvent", function(_, _, text) lines[#lines + 1] = text end)
+        assert(select("#", LootMoneyNotify("10203.9", true)) == 0)
+        LootMoneyNotify(5, false)
+        local coins = C_CurrencyInfo.GetCoinText(10203)
+        assert(lines[1] == YOU_LOOT_MONEY:format(coins), lines[1])
+        assert(lines[2] == LOOT_MONEY_SPLIT:format(C_CurrencyInfo.GetCoinText(5)), lines[2])
+        LootMoneyNotify(0, true)
+        local ok, message = pcall(LootMoneyNotify, "money")
+        assert(not ok and message:find("Usage: LootMoneyNotify(money, soleLooter)", 1, true))
+        ok, message = pcall(DoMasterLootRoll)
+        assert(not ok and message:find("Usage: DoMasterLootRoll(slot)", 1, true))
+        assert(select("#", DoMasterLootRoll(1)) == 0)
+        assert(select("#", SpellTargetItem()) == 0, "no spell waits for a target")
+        "##,
+    )
+    .unwrap();
+    let lines: usize = env.eval("return #lines").unwrap();
+    let zero_lines = usize::from(!cfg!(feature = "client-wowforever"));
+    assert_eq!(lines, 2 + zero_lines, "Forever has no line for zero");
+}
+
+#[test]
+fn an_accepted_quest_plays_its_sound_once() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetAutoAcceptQuestSound(618) PlayAutoAcceptQuestSound()")
+        .unwrap();
+    let last_kit = || env.state().borrow().last_sound_kit_requested;
+    assert_eq!(last_kit(), Some(618));
+    env.exec("PlaySound(850) PlayAutoAcceptQuestSound()")
+        .unwrap();
+    assert_eq!(last_kit(), Some(850));
+}

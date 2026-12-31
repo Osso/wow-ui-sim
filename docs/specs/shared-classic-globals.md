@@ -17,6 +17,14 @@ Retail, PTR and Forever still have many globals of the older clients. Those that
 - [ ] `ConfirmLootSlot(slot)` takes the slot; an empty slot does nothing.
 - [ ] `IsMasterLooter()` reads the loot method. The modern clients do not distribute a slot as the master looter (`GroupLootFrame.lua:158`: the feature is disabled), so `GetMasterLootCandidate` gives nil and `GiveMasterLoot` does nothing.
 
+- [ ] `LootMoneyNotify(amount, isSolo)` sends `CHAT_MSG_MONEY` with `YOU_LOOT_MONEY` or `LOOT_MONEY_SPLIT` (VERIFIED: clean-room 541). Forever sends nothing for zero. The line of a trial character at its money limit is not modeled.
+- [ ] `DoMasterLootRoll(slot)` checks its argument. No slot of the modern clients is a master loot slot, so no request follows.
+
+### Quest sound and item target (clean-room 541)
+
+- [ ] `PlayAutoAcceptQuestSound()` plays the sound of the accepted quest once. The host supplies it with `A_Admin.SetAutoAcceptQuestSound(soundKitID)`.
+- [ ] `SpellTargetItem(item)` does nothing when no spell waits for a target, also with a wrong argument. A spell that waits for an item is not modeled.
+
 ### Guild list
 
 - [ ] `GetGuildRosterSelection`, `SetGuildRosterSelection`, `SetGuildRosterShowOffline`, `SortGuildRoster` and `GetGuildRosterLastOnline` as in [classic guild commands](classic-guild-commands.md).

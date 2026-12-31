@@ -1645,6 +1645,9 @@ pub struct SimState {
     pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
     #[cfg(modern_retail_api)]
     pub(crate) obliterum: crate::c_api::c_obliterum::ObliterumState,
+    /// The sound of the last accepted quest, until the interface plays it.
+    #[cfg(modern_retail_api)]
+    pub(crate) auto_accept_quest_sound: Option<u32>,
     pub chromie_campaigns: Vec<crate::c_api::c_chromie_time::ChromieCampaign>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub contribution_collectors: crate::c_api::c_contribution_collector::ContributionCollectorState,

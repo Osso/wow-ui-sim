@@ -160,7 +160,6 @@ CreateNewRaidProfile # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
-DoMasterLootRoll # not-yet
 EJ_GetInstanceForMap # not-yet
 EJ_GetMapEncounter # not-yet
 ExpandGuildTradeSkillHeader # not-yet
@@ -291,7 +290,6 @@ IsWargame # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-LootMoneyNotify # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
@@ -299,7 +297,6 @@ OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet
-PlayAutoAcceptQuestSound # not-yet
 ProcessExceptionClient # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
@@ -346,7 +343,6 @@ SetTurnEnabled # not-yet
 SetupFullscreenScale # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
-SpellTargetItem # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
 SummonRandomCritter # not-yet

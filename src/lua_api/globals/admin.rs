@@ -433,6 +433,8 @@ fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBu
 fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(modern_retail_api)]
     let builder = crate::c_api::c_obliterum::register_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = super::real::loot_and_quest_notices::register_admin(builder)?;
     let builder = if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail

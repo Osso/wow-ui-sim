@@ -1323,6 +1323,8 @@ macro_rules! build_empty_sim_state {
             map_highlight_pulses: HashMap::new(),
             #[cfg(modern_retail_api)]
             obliterum: Default::default(),
+            #[cfg(modern_retail_api)]
+            auto_accept_quest_sound: None,
             runeforge_availability: Default::default(),
             soulbind_view: Default::default(),
             chromie_campaigns: Vec::new(),

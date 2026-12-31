@@ -363,6 +363,7 @@ pub const LOOT_STRINGS: &[StringDef] = &[
     ("CURRENCY_GAINED", "You receive currency: %s."),
     ("CURRENCY_GAINED_MULTIPLE", "You receive currency: %s x%d."),
     ("YOU_LOOT_MONEY", "You loot %s"),
+    ("LOOT_MONEY_SPLIT", "Your share of the loot is %s."),
 ];
 
 // ============================================================================

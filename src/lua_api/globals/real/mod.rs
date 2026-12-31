@@ -250,6 +250,8 @@ pub(crate) mod lfg_completion;
 pub mod lfg_ready_check;
 pub mod lfg_role_check;
 pub mod locale_info;
+#[cfg(modern_retail_api)]
+pub(crate) mod loot_and_quest_notices;
 pub mod loot_method;
 pub mod loot_specialization;
 pub(crate) mod lua_time;

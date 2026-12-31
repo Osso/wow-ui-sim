@@ -207,7 +207,12 @@ fn specialization_class_id_selects_class_without_mutating_player() {
         check(8, 62, 'Arcane')
         assert(C_SpecializationInfo.GetSpecializationInfo(1) == 65)
         assert(C_SpecializationInfo.GetSpecializationInfo(1, false, false, nil, nil, nil, nil) == 65)
-        assert(C_SpecializationInfo.GetSpecializationInfo(99) == 70)
+        for _, index in ipairs({ 0, 99 }) do
+            assert(select('#', C_SpecializationInfo.GetSpecializationInfo(index)) == 10)
+            local id, name, _, _, _, stat, points, _, preview, unlocked = C_SpecializationInfo.GetSpecializationInfo(index)
+            assert(id == 0 and name == nil and stat == nil)
+            assert(points == 0 and preview == 0 and unlocked == true)
+        end
         assert(C_SpecializationInfo.GetSpecialization() == 3)
         "#,
     )

@@ -1043,8 +1043,17 @@ fn c_spec_get_specialization_info(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(n) => n as i32,
         _ => 1,
     };
+    // VERIFIED on Retail (clean-room 541, 10), INFERRED on PTR and Forever: an index without a
+    // specialization gives the empty tuple.
+    #[cfg(modern_retail_api)]
+    let spec = requested_spec(state, requested_index);
+    #[cfg(not(modern_retail_api))]
     let spec = requested_or_active_spec(state, requested_index);
     let Some(spec) = spec else {
+        if cfg!(modern_retail_api) {
+            push_specialization_defaults(state);
+            return Ok(10);
+        }
         return Ok(0);
     };
     push_specialization_info(state, spec);
@@ -1318,6 +1327,14 @@ fn requested_or_active_spec(
             let active_spec_index = active_spec_index.max(1);
             specializations::specs_for_class(class_id).nth((active_spec_index - 1) as usize)
         })
+}
+
+/// The specialization of the index; no other one takes its place.
+#[cfg(modern_retail_api)]
+fn requested_spec(state: &LuaState, index: i32) -> Option<&'static specializations::SpecInfo> {
+    let row = usize::try_from(index).ok()?.checked_sub(1)?;
+    let class_id = borrow_state(state).ok()?.player.class_index as u32;
+    specializations::specs_for_class(class_id).nth(row)
 }
 
 fn player_spec_by_index(
