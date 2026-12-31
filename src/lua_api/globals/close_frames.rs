@@ -148,6 +148,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     LuaApiMut::register_function(lua, "CloseLoot", close_loot)?;
     LuaApiMut::register_function(lua, "CloseGuildRegistrar", close_guild_registrar)?;
+    // `GuildRegistrarFrame.xml` of the classic clients. VERIFIED (captures): Mists, Era and
+    // Anniversary have the name, Retail and Forever do not.
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(lua, "ClosePetitionRegistrar", close_guild_registrar)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
     LuaApiMut::register_function(
         lua,
