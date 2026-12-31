@@ -40,12 +40,11 @@ fn the_player_frame_shows_the_vehicle() {
     env.state().borrow_mut().player.has_vehicle_ui = true;
     env.exec(
         r#"
-        local handler = PlayerFrame:GetScript('OnEvent')
-        handler(PlayerFrame, 'UNIT_ENTERED_VEHICLE', 'player')
+        A_Admin.FireEvent('UNIT_ENTERED_VEHICLE', 'player')
         assert(PlayerFrame.state == 'vehicle' and PlayerFrameVehicleTexture:IsShown())
         assert(not PlayerFrameTexture:IsShown() and ComboFrame.unit == 'vehicle')
         VehicleExit()
-        handler(PlayerFrame, 'UNIT_EXITED_VEHICLE', 'player')
+        A_Admin.FireEvent('UNIT_EXITED_VEHICLE', 'player')
         assert(PlayerFrame.state == 'player' and PlayerFrameTexture:IsShown())
         "#,
     )

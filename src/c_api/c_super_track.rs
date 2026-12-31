@@ -87,17 +87,18 @@ const USER_WAYPOINT_SET_FUNCTION: &str = "C_SuperTrack.SetSuperTrackedUserWaypoi
 const USER_WAYPOINT_SET_USAGE: &str =
     "Usage: C_SuperTrack.SetSuperTrackedUserWaypoint(superTracked)";
 
+/// `WorldQuestDataProvider.lua` of Mists, Era and Anniversary, which have no `C_SuperTrack`.
+#[cfg(classic_client_api)]
+pub(super) fn register_classic_globals(state: &mut LuaState) -> LuaResult<()> {
+    let global = state.global;
+    table_set_rust_fn_static(state, global, "GetSuperTrackedQuestID", quest_id)?;
+    table_set_rust_fn_static(state, global, "SetSuperTrackedQuestID", set_quest)
+}
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_SuperTrack")?;
     for &(name, function) in METHODS {
         table_set_rust_fn_static(state, namespace, name, function)?;
-    }
-    #[cfg(classic_client_api)]
-    {
-        // WorldQuestDataProvider.lua of the classic clients.
-        let global = state.global;
-        table_set_rust_fn_static(state, global, "GetSuperTrackedQuestID", quest_id)?;
-        table_set_rust_fn_static(state, global, "SetSuperTrackedQuestID", set_quest)?;
     }
     if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, namespace, "SetSuperTrackedMapPin", set_map_pin)?;

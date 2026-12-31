@@ -221,10 +221,11 @@ fn supply_enemy_players(env: &WowLuaEnv) {
     env.exec(ENEMY_POOL).unwrap();
     let state = env.state();
     let mut sim = state.borrow_mut();
+    // The group has the low numbers, and a target is found by its GUID.
     for (unit, guid) in sim.enemy_pool[1..].iter_mut().zip([
-        "Player-0000-00000001",
-        "Player-0000-00000002",
-        "Player-0000-00000003",
+        "Player-0000-00000A01",
+        "Player-0000-00000A02",
+        "Player-0000-00000A03",
     ]) {
         unit.is_player = true;
         unit.guid = guid.into();

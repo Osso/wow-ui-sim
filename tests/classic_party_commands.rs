@@ -157,7 +157,7 @@ fn the_world_map_shows_the_members_of_a_small_party() {
 fn the_arena_team_commands_find_no_team() {
     run(r#"
         for _, command in ipairs({ 'TEAM_INVITE', 'TEAM_QUIT', 'TEAM_UNINVITE', 'TEAM_CAPTAIN', 'TEAM_DISBAND' }) do
-            SecureCmdList[command]('2 Ada')
+            C_Macro.RunMacroText(_G['SLASH_' .. command .. '1'] .. ' 2 Ada')
         end
         assert(not GetCurrentArenaSeasonUsesTeams())
         assert(not StaticPopup_Visible('CONFIRM_TEAM_DISBAND'))

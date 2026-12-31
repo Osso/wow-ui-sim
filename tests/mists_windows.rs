@@ -124,6 +124,7 @@ fn the_challenges_tab_opens_at_the_maximum_level() {
     run(
         &env,
         r#"
+        A_Admin.SetChallengeModeMapInfo(2, {name = 'Temple', id = 2, timeLimit = 1800, texture = 123, backgroundTexture = 456, mapID = 960})
         A_Admin.SetPlayerLevel(89)
         PVEFrame_ToggleFrame('GroupFinderFrame')
         assert(not PVEFrameTab3:IsShown(), 'below the maximum level')
@@ -132,13 +133,13 @@ fn the_challenges_tab_opens_at_the_maximum_level() {
         PVEFrame_ToggleFrame('GroupFinderFrame')
         PVEFrameTab3:Click()
         assert(ChallengesFrame:IsVisible())
-        ChallengesFrameDungeonButton9:Click()
+        ChallengesFrameDungeonButton1:Click()
         "#,
     );
     run(
         &env,
         r#"
-        assert(ChallengesFrame.details.MapName:GetText() == ChallengesFrameDungeonButton9.text:GetText())
+        assert(ChallengesFrame.details.MapName:GetText() == ChallengesFrameDungeonButton1.text:GetText())
         assert(ChallengesFrame.details.RecordTime:GetText() == CHALLENGES_NO_TIME)
         "#,
     );
@@ -152,7 +153,7 @@ fn the_banner_of_a_new_level_lists_the_new_spells() {
     run(
         &env,
         r#"
-        A_Admin.FireEvent('PLAYER_LEVEL_UP', 72, 0, 0, 0, 0, 0, 0, 0, 0)
+        A_Admin.FireEvent('PLAYER_LEVEL_UP', 72, 0, 0, 0, 0, 0, 0, 0, 0, 0)
         assert(LevelUpDisplay:IsShown())
         local spells = {}
         for _, unlock in ipairs(LevelUpDisplay.unlockList) do
@@ -205,12 +206,13 @@ fn a_pandaren_joins_a_faction_once() {
 #[test]
 fn the_eclipse_bar_of_a_balance_druid_follows_the_energy() {
     const DRUID: i32 = 11;
+    const BALANCE: i32 = 1;
     let env = mists_env();
     env.state().borrow_mut().player.class_index = DRUID;
+    env.state().borrow_mut().player.active_spec_index = BALANCE;
     run(
         &env,
         r#"
-        C_SpecializationInfo.SetSpecialization(1)
         EclipseBarFrame:UpdateShown()
         assert(EclipseBarFrame:IsShown())
         assert(UnitPowerMax('player', Enum.PowerType.Balance) == 100)
@@ -418,6 +420,7 @@ fn the_bonus_page_queues_for_wintergrasp() {
         &env,
         r#"
         A_Admin.SetPlayerLevel(90)
+        A_Admin.SetPartySize(0)
         TogglePVPFrame()
         HonorQueueFrame_SetType('bonus')
         local empty = {GetWorldPVPQueueStatus(1)}
@@ -449,7 +452,8 @@ fn an_offered_world_battlefield_is_joined_through_its_popup() {
     ] {
         let env = mists_env();
         let script = format!(
-            "A_Admin.OfferWorldPVPQueue(1116, {is_auto})
+            "A_Admin.SetPartySize(0)
+            A_Admin.OfferWorldPVPQueue(1116, {is_auto})
             local _, dialog = StaticPopup_Visible('{popup}')
             local text = WORLD_PVP_INVITED_WARMUP:format('Tol Barad')
             assert(dialog:GetTextFontString():GetText() == text)

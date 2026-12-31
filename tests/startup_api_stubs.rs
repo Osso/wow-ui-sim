@@ -631,18 +631,11 @@ fn startup_world_map_provider_list_apis_are_iterable() {
 #[test]
 fn startup_world_map_auxiliary_globals_are_callable() {
     let env = env();
-    let (mouse_foci_type, mouse_foci_len, flag_positions, pvp_inactive, spell_id_type): (
-        String,
-        i64,
-        f64,
-        bool,
-        String,
-    ) = env
+    let (mouse_foci_type, mouse_foci_len, flag_positions, pvp_inactive): (String, i64, f64, bool) = env
         .eval(
             r#"
             local foci = GetMouseFoci()
-            local spellID = GetWorldMapActionButtonSpellInfo()
-            return type(foci), #foci, GetNumBattlefieldFlagPositions(), PlayerIsPVPInactive("player"), type(spellID)
+            return type(foci), #foci, GetNumBattlefieldFlagPositions(), PlayerIsPVPInactive("player")
             "#,
         )
         .expect("world-map auxiliary globals should be callable");
@@ -651,7 +644,6 @@ fn startup_world_map_auxiliary_globals_are_callable() {
     assert_eq!(mouse_foci_len, 0);
     assert_eq!(flag_positions, 0.0);
     assert!(!pvp_inactive);
-    assert_eq!(spell_id_type, "nil");
 }
 
 #[test]

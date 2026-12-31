@@ -35,8 +35,16 @@ fn guild_env() -> WowLuaEnv {
     env
 }
 
+/// Mists only: the loop counts to `MAX_GUILDBANK_TABS`, which is 8, but `FriendsFrame.xml` has 6 tab
+/// buttons. `classic_guild_bank_permissions` proves the same stock error.
+const STOCK_TAB_LOOP_ERROR: &str = "FriendsFrame.lua:2637: attempt to index local 'tab'";
+
 fn assert_no_lua_errors(env: &WowLuaEnv) {
-    assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
+    let mut errors = recorded_lua_errors(env);
+    if cfg!(feature = "client-mists") {
+        errors.retain(|error| !error.contains(STOCK_TAB_LOOP_ERROR));
+    }
+    assert_eq!(errors, Vec::<String>::new());
 }
 
 #[test]
@@ -205,7 +213,8 @@ fn the_invitation_window_accepts_and_declines() {
             })
             if GuildInviteFrame then
                 assert(GuildInviteFrameGuildName:GetText() == name)
-                (accept and GuildInviteFrameJoinButton or GuildInviteFrameDeclineButton):Click()
+                local button = accept and GuildInviteFrameJoinButton or GuildInviteFrameDeclineButton
+                button:Click()
                 assert(not GuildInviteFrame:IsShown())
             else
                 local _, dialog = StaticPopup_Visible('GUILD_INVITE')
@@ -349,6 +358,8 @@ fn open_guild_list(env: &WowLuaEnv) {
             {"name":"Birch","guid":"Player-1-000000B1","rankIndex":3,"online":false,"offlineHours":50},
             {"name":"Aspen","guid":"Player-1-000000A1","rankIndex":2,"online":false,"offlineHours":3}
         ] ]], UnitName('player'), UnitGUID('player')))
+        -- Mists shows the guild tab only with this option.
+        SetCVar('useClassicGuildUI', '1')
         FriendsFrame.selectedTab = FRIEND_TAB_GUILD or 3
         ShowUIPanel(FriendsFrame)
         FriendsFrame_Update()
@@ -387,9 +398,9 @@ fn the_column_headers_of_the_guild_list_sort_the_members() {
     env.exec(
         r#"
         local hours = GuildFrameGuildStatusButton2Online:GetText()
-        assert(hours == format(GetText('LASTONLINE_HOURS', nil, 3), 3), hours)
+        assert(hours == '3 hours', hours)
         local days = GuildFrameGuildStatusButton3Online:GetText()
-        assert(days == format(GetText('LASTONLINE_DAYS', nil, 2), 2), days)
+        assert(days == '2 days', days)
         assert(select('#', GetGuildRosterLastOnline(1)) == 0, 'the player is online')
         "#,
     )

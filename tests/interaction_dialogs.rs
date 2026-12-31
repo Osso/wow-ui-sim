@@ -80,7 +80,6 @@ assert(closed == 1 and GetPetitionInfo() == nil and GetNumPetitionNames() == 0)
 "#;
 
 #[test]
-#[cfg(feature = "client-retail")]
 fn petition_frame_shows_supplied_charter_and_closes_session() {
     run_cases(DIALOG_ROOTS, PETITION_CASES, "PetitionFrame");
 }
