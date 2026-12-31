@@ -43,8 +43,6 @@ C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_GamePad.AddSDLMapping # not-yet
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet: wowless 71427 only
-C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet: wowless 71427 only
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet: wowless 71427 only
 C_Item.EndRefund # not-yet

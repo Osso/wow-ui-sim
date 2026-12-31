@@ -34,8 +34,6 @@ C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
-C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
 C_Item.EndRefund # not-yet

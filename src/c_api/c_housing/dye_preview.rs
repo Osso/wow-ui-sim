@@ -3,6 +3,7 @@
 //! Evidence: clean-room answers 508 B11 and 573, and HousingCustomizeModeUIDocumentation.lua.
 
 use super::editor::MODE_CUSTOMIZE;
+use super::recently_used::remember;
 use super::service_requests::{Reply, request_reply};
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::SimState;
@@ -117,11 +118,16 @@ fn commit_dyes(state: &mut LuaState) -> LuaResult<u32> {
         })
     };
     let dyes = request.as_ref().map_or(&[][..], |request| &request.dyes);
-    let any_color = dyes.iter().any(|dye| dye.color_id != NO_DYE);
+    let colors = dyes.iter().map(|dye| dye.color_id);
+    let colors: Vec<u32> = colors.filter(|&color| color != NO_DYE).collect();
     if let Some(request) = request.filter(|request| !request.dyes.is_empty()) {
         request_reply(state, Reply::DyesSaved(request))?;
     }
-    state.push(Val::Bool(any_color));
+    for &color in &colors {
+        let observations = &mut borrow_state_mut(state)?.housing.editor_observations;
+        remember(&mut observations.recent_dyes, color);
+    }
+    state.push(Val::Bool(!colors.is_empty()));
     Ok(1)
 }
 

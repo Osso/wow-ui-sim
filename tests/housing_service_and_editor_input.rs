@@ -332,6 +332,7 @@ fn a_saved_dye_stays_on_the_decor() {
         assert(mode.CommitDyesForSelectedDecor() == true, "the present color counts")
         mode.ApplyDyeToSelectedDecor(7, nil)
         assert(mode.CommitDyesForSelectedDecor() == false, "a removal alone does not count")
+        assert(table.concat(mode.GetRecentlyUsedDyes(), ",") == "3")
     "#,
     );
     env.process_timers().expect("deliver the reply");
@@ -954,4 +955,28 @@ fn a_room_change_needs_the_customize_mode_and_a_target() {
     run(&env, "C_HousingCustomizeMode.ClearTargetRoomComponent()");
     run(&env, change);
     assert_eq!(requests(&env), []);
+}
+
+/// Clean-room answer 574.
+#[test]
+fn the_recent_choices_are_four_with_the_newest_last() {
+    let env = customize_env();
+    run(
+        &env,
+        r#"
+        local mode = C_HousingCustomizeMode
+        local function read(name) return table.concat(mode["GetRecentlyUsed" .. name](), ",") end
+        assert(read("Dyes") == "" and read("ThemeSets") == "" and read("Wallpapers") == "")
+        for _, theme in ipairs({ 1, 2, 3, 4, 2, 5 }) do mode.ApplyThemeToRoom(theme) end
+        assert(read("ThemeSets") == "3,4,2,5", read("ThemeSets"))
+        assert(read("Wallpapers") == "")
+
+        A_Admin.SetHousingRoomWallpapers(Enum.HousingRoomComponentType.Wall,
+            '[{"roomComponentTextureRecID":8,"name":"Oak"}]')
+        mode.ApplyWallpaperToAllWalls(6)
+        mode.ApplyWallpaperToSelectedRoomComponent(8)
+        mode.ApplyThemeToSelectedRoomComponent(2)
+        assert(read("Wallpapers") == "6,8" and read("ThemeSets") == "3,4,5,2")
+    "#,
+    );
 }

@@ -62,6 +62,8 @@ mod presence;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod presentation;
 #[cfg(modern_retail_api)]
+mod recently_used;
+#[cfg(modern_retail_api)]
 mod room_requests;
 #[cfg(modern_retail_api)]
 pub mod service_requests;
@@ -216,6 +218,7 @@ fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
         room_customization::register(state)?;
         editor_observations::register(state)?;
         debug_info::register(state)?;
+        recently_used::register(state)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     placed_decor::register(state)?;

@@ -5,6 +5,7 @@
 
 use super::editing_input::editor_mode_is;
 use super::editor::MODE_CUSTOMIZE;
+use super::recently_used::remember;
 use super::room_customization::{RoomComponent, RoomCustomizationState};
 use super::service_requests::{HousingRequest, Reply, SUCCESS, request_reply, send};
 use crate::c_api::helpers::ensure_namespace;
@@ -68,6 +69,13 @@ fn apply_theme_to_room(state: &mut LuaState) -> LuaResult<u32> {
             theme,
         },
     )?;
+    remember(
+        &mut borrow_state_mut(state)?
+            .housing
+            .room_customization
+            .recent_themes,
+        theme,
+    );
     let request = RoomRequest {
         room_guid,
         component_id,
@@ -88,6 +96,13 @@ fn apply_wallpaper_to_walls(state: &mut LuaState) -> LuaResult<u32> {
             texture,
         },
     )?;
+    remember(
+        &mut borrow_state_mut(state)?
+            .housing
+            .room_customization
+            .recent_wallpapers,
+        texture,
+    );
     let request = RoomRequest {
         room_guid,
         component_id,

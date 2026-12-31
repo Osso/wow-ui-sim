@@ -628,8 +628,6 @@ C_HousingLayout = __wow_merge_namespace(C_HousingLayout, {
 C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   CancelActiveEditing = __wow_noop,
   CommitDecorMovement = __wow_noop,
-  GetPreviewDyesOnSelectedDecor = function() return {} end,
-  GetRecentlyUsedDyes = function() return {} end,
   RemoveSelectedDecor = __wow_noop,
 })
 if legacy then
@@ -679,8 +677,6 @@ if legacy then
 end
 C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   CancelActiveEditing = __wow_noop,
-  GetRecentlyUsedThemeSets = function() return { 1 } end,
-  GetRecentlyUsedWallpapers = function() return { 1 } end,
   GetSelectedDecorInfo = legacy and function()
     return __wow_housing_decor_instance_info(__wow_housing_customize_mode_selected_decor)
   end or nil,
