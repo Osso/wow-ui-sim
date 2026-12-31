@@ -3,7 +3,7 @@
 
 Usage: gen_shown_item_types.py CACHE_DIR
 
-A subclass is shown when it has a `DisplayName_lang` and bit 0x1 of `ItemSubClass.DisplayFlags` is clear (clean room
+The name of a subclass is its `DisplayName_lang`, not its `VerboseName_lang`. A subclass is shown when it has one and bit 0x1 of `ItemSubClass.DisplayFlags` is clear (clean room
 answer 544, 2). An off-hand weapon with bit 0x80000 of `ItemSparse.Flags_2` is not red without Dual Wield (answer 553, A).
 A mount of Retail and PTR shows a category: the first spell of the item with trigger 6 leads to `Mount.MountTypeID`, and
 bits 0x3 of its `MountType` select it (answer 553, B). INFERRED: the column `Type` of the export is `MountType.Flags`.
@@ -13,6 +13,7 @@ item effects. Anniversary has the rows of Era.
 """
 
 import argparse
+import json
 
 from classic_db2 import Tables
 from gen_item_effect_texts import ROW
@@ -38,9 +39,9 @@ FLYING, AQUATIC = 1, 2
 
 
 def shown_subclasses(rows, item_class):
-    """The subclass IDs of the class with a shown name, sorted."""
+    """The subclass IDs of the class with their shown names, sorted."""
     return sorted(
-        int(row["SubClassID"])
+        (int(row["SubClassID"]), row["DisplayName_lang"])
         for row in rows
         if int(row["ClassID"]) == item_class and row["DisplayName_lang"] and not int(row["DisplayFlags"]) & HIDDEN
     )
@@ -54,7 +55,8 @@ def match_arms(shown):
             clients.setdefault(tuple(subclasses), []).append(CLIENTS[client])
         clients.pop((), None)
         for subclasses, names in clients.items():
-            yield f"        ({' | '.join(names)}, {item_class}) => &{list(subclasses)},\n"
+            rows = ", ".join(f"({subclass}, {json.dumps(name)})" for subclass, name in subclasses)
+            yield f"        ({' | '.join(names)}, {item_class}) => &[{rows}],\n"
 
 
 def free_off_hand_weapons(rows):
@@ -134,8 +136,8 @@ def main():
     OUTPUT.write_text(
         "\n".join(header)
         + "\nuse crate::client_profile::ClientProfile::{self, *};\n\n"
-        + "/// The subclasses of an item class with a name in the slot row of a tooltip.\n#[rustfmt::skip]\n"
-        + "pub(crate) fn shown_subclasses(client: ClientProfile, class: u8) -> &'static [u8] {\n"
+        + "/// The subclasses of an item class with their names in the slot row of a tooltip.\n#[rustfmt::skip]\n"
+        + "pub(crate) fn shown_subclasses(client: ClientProfile, class: u8) -> &'static [(u8, &'static str)] {\n"
         + "    match (client, class) {\n"
         + "".join(match_arms(shown))
         + "        _ => &[],\n    }\n}\n"

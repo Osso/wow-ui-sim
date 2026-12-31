@@ -271,11 +271,9 @@ fn assert_bag_frame_visible(env: &WowLuaEnv) {
     );
 }
 
-/// Assert the backpack has the expected number of populated item slots.
-fn assert_backpack_item_count(env: &WowLuaEnv, expected: i32) {
-    let populated_slots: i32 = env
-        .eval(
-            r#"
+fn backpack_item_count(env: &WowLuaEnv) -> i32 {
+    env.eval(
+        r#"
             local count = 0
             for slot = 1, 16 do
                 local info = C_Container.GetContainerItemInfo(0, slot)
@@ -285,12 +283,8 @@ fn assert_backpack_item_count(env: &WowLuaEnv, expected: i32) {
             end
             return count
         "#,
-        )
-        .unwrap();
-    assert_eq!(
-        populated_slots, expected,
-        "Backpack populated slot count mismatch"
-    );
+    )
+    .unwrap()
 }
 
 // The Mainline ContainerFrame branch owns the token tracker; Classic selects
@@ -347,14 +341,13 @@ fn test_bags_open_with_items() {
     install_test_error_handler(&env);
     clear_recorded_lua_errors(&env);
 
-    // Backpack starts with 4 default items (Hearthstone, Water, Bread, Skinning Knife)
-    // Add one more via admin API
+    let default_items = backpack_item_count(&env);
     env.exec("A_Admin.AddBagItem(0, 5, 6948, 1)").unwrap();
 
     open_all_bags(&env);
     assert_no_bag_open_errors(&env, "ToggleAllBags backpack open");
     assert_bag_frame_visible(&env);
-    assert_backpack_item_count(&env, 5);
+    assert_eq!(backpack_item_count(&env), default_items + 1);
 
     // Verify default Hearthstone in slot 1
     let item_link: String = env

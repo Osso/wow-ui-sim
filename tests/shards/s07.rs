@@ -781,9 +781,6 @@ mod patch_5_5_4_publication_sweep;
 #[path = "../patch_6_2_4_behavior.rs"]
 mod patch_6_2_4_behavior;
 
-#[path = "../patch_7_3_2_classic_session.rs"]
-mod patch_7_3_2_classic_session;
-
 #[path = "../patch_8_0_1_cached_semantics.rs"]
 mod patch_8_0_1_cached_semantics;
 

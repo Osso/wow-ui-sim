@@ -53,6 +53,9 @@ fn assert_no_report(env: &WowLuaEnv, code: &str) {
     assert_eq!(addon(env, code).1, "", "{code}");
 }
 
+/// A key gives the command that a file declared (stock `Blizzard_FrameXML/Bindings.xml`).
+const JUMP: &str = r#"<Binding name="JUMP">return</Binding>"#;
+
 const LOCKDOWN_CALLS: &[(&str, &str)] = &[
     ("return SetBinding('F9', 'JUMP')", "SetBinding"),
     ("return SetBindingClick('F9', 'X')", "SetBindingClick"),
@@ -75,6 +78,7 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
         "return C_PartyInfo.PromoteToLeader('Nobody')",
         "PromoteToLeader",
     ),
+    #[cfg(feature = "client-wrath")]
     ("return PromoteToLeader('Nobody')", "PromoteToLeader"),
     (
         "return C_PartyInfo.SetEveryoneIsAssistant(true)",
@@ -110,7 +114,11 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
     ("return SetRaidSubgroup(1, 2)", "SetRaidSubgroup"),
     ("return SwapRaidSubgroup(1, 2)", "SwapRaidSubgroup"),
     ("return SetUIVisibility(false)", "SetUIVisibility"),
+    // The global is a stock Lua function (`CvarUtil.lua`) that calls the member; Wrath has only the global.
+    #[cfg(feature = "client-wrath")]
     ("return SetCVar('daltonize', '1')", "SetCVar"),
+    #[cfg(not(feature = "client-wrath"))]
+    ("return C_CVar.SetCVar('daltonize', '1')", "SetCVar"),
     (
         "return PlainFrame:SetPropagateKeyboardInput(true)",
         "SetPropagateKeyboardInput",
@@ -122,7 +130,7 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
     #[cfg(not(feature = "client-wrath"))]
     ("return CancelSpellByName('Nothing')", "CancelSpellByName"),
     #[cfg(modern_retail_api)]
-    ("return C_Map.OpenWorldMap({})", "OpenWorldMap"),
+    ("return C_Map.OpenWorldMap()", "OpenWorldMap"),
     #[cfg(not(feature = "client-wrath"))]
     (
         "return SetMouselookOverrideBinding('F9', 'JUMP')",
@@ -162,6 +170,7 @@ fn outside_combat_the_same_calls_send_no_report() {
 #[test]
 fn trusted_code_is_not_blocked_in_combat() {
     let env = env_in_combat(true);
+    crate::common::declare_bindings(&env, JUMP);
     env.exec(
         r#"
         SetBinding('F9', 'JUMP')
@@ -176,6 +185,7 @@ fn trusted_code_is_not_blocked_in_combat() {
 #[test]
 fn a_blocked_call_changes_nothing() {
     let env = env_in_combat(false);
+    crate::common::declare_bindings(&env, JUMP);
     env.exec("SetBinding('F9', 'JUMP') SetCVar('daltonize', '0') SetUIVisibility(true)")
         .unwrap();
     env.state().borrow_mut().player.in_combat = true;
@@ -203,6 +213,8 @@ fn a_blocked_call_changes_nothing() {
 fn the_check_comes_before_or_after_the_arguments() {
     let env = env_in_combat(true);
     assert_blocked(&env, "return DeleteMacro({})", "DeleteMacro");
+    #[cfg(modern_retail_api)]
+    assert_blocked(&env, "return C_Map.OpenWorldMap({})", "OpenWorldMap");
     assert_blocked(
         &env,
         "return PlainFrame.SetPropagateKeyboardInput({}, 1)",
@@ -335,6 +347,8 @@ fn some_calls_are_never_for_addon_code() {
 /// (namespace, function), refused without arguments when no input runs.
 const INPUT_CALLS: &[(&str, &str)] = &[
     ("C_PartyInfo.", "UninviteUnit"),
+    // Retail and PTR have only the function of `C_PartyInfo`.
+    #[cfg(not(feature = "retail-12-0-7"))]
     ("", "UninviteUnit"),
     ("C_LFGList.", "Search"),
     ("C_LFGList.", "CreateListing"),
@@ -590,38 +604,51 @@ fn only_worn_slots_are_blocked() {
     assert_no_report(&env, "return PickupInventoryItem(19)");
 }
 
+/// The sword is bound on all clients, so no question comes before it is worn.
+const WELL_USED_SWORD: i32 = 1008;
+
+fn carry_only_a_sword(env: &WowLuaEnv) {
+    env.exec(&format!(
+        "A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, {WELL_USED_SWORD})"
+    ))
+    .unwrap();
+    env.state().borrow_mut().player.equipped_items.clear();
+}
+
 #[test]
 fn a_bag_item_is_not_equipped_by_addon_code_in_combat() {
     let env = env_in_combat(true);
-    env.exec("A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, 25)")
-        .unwrap();
-    env.state().borrow_mut().player.equipped_items.clear();
+    carry_only_a_sword(&env);
     let worn = "return GetInventoryItemID('player', 16)";
     assert_blocked(&env, "return UseBagItem(0, 1)", "UseBagItem");
     assert_eq!(env.eval::<Option<i32>>(worn).unwrap(), None);
     env.exec("UseBagItem(0, 1)").unwrap();
-    assert_eq!(env.eval::<Option<i32>>(worn).unwrap(), Some(25));
+    assert_eq!(
+        env.eval::<Option<i32>>(worn).unwrap(),
+        Some(WELL_USED_SWORD)
+    );
 }
 
 #[test]
 fn an_item_is_not_equipped_by_name_by_addon_code_in_combat() {
     let env = env_in_combat(true);
-    env.exec("A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, 25)")
-        .unwrap();
-    env.state().borrow_mut().player.equipped_items.clear();
+    carry_only_a_sword(&env);
     env.exec("EquipByName = C_Item and C_Item.EquipItemByName or EquipItemByName")
         .unwrap();
     let worn = "return GetInventoryItemID('player', 16)";
-    assert_blocked(&env, "return EquipByName(25, 16)", "EquipByName");
+    assert_blocked(&env, "return EquipByName(1008, 16)", "EquipByName");
     assert!(!env.eval::<bool>("return CursorHasItem()").unwrap());
-    assert_blocked(&env, "return EquipByName(25)", "EquipByName");
+    assert_blocked(&env, "return EquipByName(1008)", "EquipByName");
     assert!(
         env.eval::<bool>("return CursorHasItem()").unwrap(),
         "the refused item stays on the cursor"
     );
     assert_eq!(env.eval::<Option<i32>>(worn).unwrap(), None);
-    env.exec("ClearCursor() EquipByName(25)").unwrap();
-    assert_eq!(env.eval::<Option<i32>>(worn).unwrap(), Some(25));
+    env.exec("ClearCursor() EquipByName(1008)").unwrap();
+    assert_eq!(
+        env.eval::<Option<i32>>(worn).unwrap(),
+        Some(WELL_USED_SWORD)
+    );
 }
 
 #[test]

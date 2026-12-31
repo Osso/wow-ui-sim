@@ -70,8 +70,9 @@ fn test_c_tooltip_info_get_item_by_id_exposes_colored_name_and_binding_line() {
             end
 
             local hR, hG, hB = HIGHLIGHT_FONT_COLOR:GetRGB()
+            local nR, nG, nB = NORMAL_FONT_COLOR:GetRGB()
             local levelR, levelG, levelB = itemLevelLine.leftColor:GetRGB()
-            if math.abs(levelR - hR) > 0.01 or math.abs(levelG - hG) > 0.01 or math.abs(levelB - hB) > 0.01 then
+            if math.abs(levelR - nR) > 0.01 or math.abs(levelG - nG) > 0.01 or math.abs(levelB - nB) > 0.01 then
                 return false
             end
 

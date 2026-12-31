@@ -63,6 +63,11 @@ fn xml_ignore_arrows_false_clears_the_flag_of_the_template() {
 #[test]
 fn stock_xml_attributes_reach_the_who_box_the_chat_box_and_the_error_frame() {
     let env = crate::common::panel_fixtures::setup_env();
+    if !cfg!(feature = "client-wrath") {
+        use crate::common::blizzard_addon_harness as harness;
+        let ui = harness::blizzard_ui_dir();
+        harness::load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_FriendsFrame"], &[]);
+    }
     env.exec(
         r#"
         assert(WhoFrameEditBox:GetHistoryLines() == 32, 'who box: ' .. WhoFrameEditBox:GetHistoryLines())

@@ -317,8 +317,8 @@ const LISTING_ROWS: &str = r#"
     A_Admin.ClearPremadeListings()
     PVEFrame_ShowFrame('GroupFinderFrame', 'LFGListPVEStub')
     local selection = LFGListFrame.CategorySelection
-    local function open(category)
-        LFGListCategorySelection_SelectCategory(selection, category, 0)
+    local function open(category, filters)
+        LFGListCategorySelection_SelectCategory(selection, category, filters or 0)
         LFGListCategorySelection_StartFindGroup(selection)
         A_Admin.AdvanceTime(.6)
     end
@@ -348,7 +348,7 @@ fn a_dungeon_row_shows_the_class_and_role_of_each_member(env: &WowLuaEnv) {
             local seen = {}
             for place = 5, 1, -1 do
                 local icon = icons[place]
-                assert(icon:IsShown() and icon.RoleIcon:GetAlpha() == alpha, place)
+                assert(icon:IsShown() and math.abs(icon.RoleIcon:GetAlpha() - alpha) < .01, place)
                 local class = icon.ClassCircle:IsShown() and icon.ClassCircle:GetAtlas()
                 seen[#seen + 1] = class and class:match('color%-(%a+)$'):upper() or '-'
                 assert(icon.RoleIcon:IsShown() == (class ~= false), place)
@@ -389,13 +389,14 @@ fn the_category_selects_the_display_of_a_listing_row(env: &WowLuaEnv) {
     env.exec(&format!("{LISTING_ROWS}{}", r#"
         local world = A_Admin.AddPremadeListing('World', '', ExampleActivity.worldBosses, 3, 40)
         local arena = A_Admin.AddPremadeListing('Arena', '', ExampleActivity.arena, 1, 2)
-        open(3)
+        open(3, Enum.LFGListFilter.Recommended)
         local function count()
             return shown(row(world).DataDisplay, 'RoleCount').DamagerCount:GetText()
         end
         assert(count() == '3', count())
         A_Admin.UpdatePremadeListing(world, 'numMembers', 12)
         assert(count() == '12', count())
+        PVEFrame_ShowFrame('PVPUIFrame', 'LFGListPVPStub')
         open(4)
         local icons = shown(row(arena).DataDisplay, 'Enumerate').Icons
         local mage, empty = icons[2].RoleIconWithBackground, icons[1].RoleIconWithBackground

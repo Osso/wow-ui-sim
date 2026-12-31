@@ -16,6 +16,7 @@ fn smelting_env(ore: i32) -> WowLuaEnv {
     env.state().borrow_mut().bag_items.clear();
     env.exec(&format!(
         r#"
+        A_Admin.SetManualClock(100)
         A_Admin.AddBagItem(0, 1, {COPPER_ORE}, {ore})
         CastSpellByID(2656)
         assert(GetTradeSkillLine() == "Mining", GetTradeSkillLine())

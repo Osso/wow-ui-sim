@@ -2,6 +2,7 @@
 
 use super::item_detail_lines::{has, item_rows, rows_of, tooltip_env};
 use super::*;
+use wow_ui_sim::c_api::reputation_model::ReputationFaction;
 use wow_ui_sim::c_api::weapon_enchants::{TEMPORARY_ENCHANT_TYPE, WeaponEnchant};
 use wow_ui_sim::lua_api::globals::profession_data::skill_lines::LineRank;
 
@@ -15,7 +16,7 @@ const DULL_HEATER_SHIELD: u32 = 1201;
 const MISHANDLED_POTION: u32 = 241656;
 const ROUGH_DYNAMITE: u32 = 4358;
 const WINTERHOOF_TOTEM: u32 = 5411;
-const FINE_LEATHER_BOOTS: u32 = 2406;
+const RUNED_COPPER_PLANS: u32 = 2881;
 const GNOMISH_ALARM_O_BOT: u32 = 18654;
 const MANNA_BISCUIT: u32 = 13724;
 const ARGENT_DAWN: u32 = 529;
@@ -24,8 +25,11 @@ const SACK_OF_COINS: u32 = 5335;
 const BRONZE_LOCKBOX: u32 = 4632;
 const WIZARD_OIL: u32 = 2628;
 
-const LEATHERWORKING: i32 = 165;
-const CLASSIC_LEATHERWORKING: i32 = 2532;
+const BLACKSMITHING: i32 = 164;
+/// The line of the plans on Retail and PTR.
+const CLASSIC_BLACKSMITHING: i32 = 2477;
+/// The line that gives the rank on Forever.
+const FOREVER_BLACKSMITHING: i32 = 2938;
 const TAILORING: i32 = 197;
 const ENGINEERING: i32 = 202;
 const ENCHANTING: i32 = 333;
@@ -57,7 +61,7 @@ fn set_race(env: &WowLuaEnv, race: usize) {
 /// Takes all skills of the character.
 fn forget_skills(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
-    let professions = [LEATHERWORKING, TAILORING, ENGINEERING, ENCHANTING];
+    let professions = [BLACKSMITHING, TAILORING, ENGINEERING, ENCHANTING];
     sim.crafting.unlearned_profession_ids.extend(professions);
     #[cfg(ptr_forever_api)]
     sim.skill_info.lines.clear();
@@ -69,12 +73,12 @@ fn forget_skills(env: &WowLuaEnv) {
     sim.wrath_legacy.skills.clear();
 }
 
-/// Leatherworking, and its first expansion on Retail and PTR.
-fn learn_leatherworking(env: &WowLuaEnv, current: i32) {
+/// Blacksmithing with its first line on the modern clients.
+fn learn_blacksmithing(env: &WowLuaEnv, current: i32) {
     let mut sim = env.state().borrow_mut();
     let crafting = &mut sim.crafting;
-    crafting.unlearned_profession_ids.remove(&LEATHERWORKING);
-    for line in [LEATHERWORKING, CLASSIC_LEATHERWORKING] {
+    crafting.unlearned_profession_ids.remove(&BLACKSMITHING);
+    for line in [BLACKSMITHING, CLASSIC_BLACKSMITHING, FOREVER_BLACKSMITHING] {
         let maximum = 300;
         let rank = LineRank { current, maximum };
         crafting.skill_ranks.insert(line, rank);
@@ -139,26 +143,31 @@ fn a_mount_needs_the_riding_skill() {
 fn a_recipe_needs_the_rank_of_its_skill() {
     let env = tooltip_env(1, 90);
     let (name, rank) = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        ("Classic Leatherworking", 90)
+        ("Classic Blacksmithing", 80)
     } else if cfg!(feature = "client-wowforever") {
-        ("Leatherworking", 65)
+        ("Blacksmithing", 55)
     } else {
-        ("Leatherworking", 90)
+        ("Blacksmithing", 80)
     };
     let row = text(&env, "ITEM_MIN_SKILL", &format!("'{name}', {rank}"));
     forget_skills(&env);
-    assert_red(&item_rows(&env, FINE_LEATHER_BOOTS), &row);
-    learn_leatherworking(&env, rank - 1);
-    assert_red(&item_rows(&env, FINE_LEATHER_BOOTS), &row);
-    learn_leatherworking(&env, rank);
-    assert_met(&item_rows(&env, FINE_LEATHER_BOOTS), &row);
+    assert_red(&item_rows(&env, RUNED_COPPER_PLANS), &row);
+    learn_blacksmithing(&env, rank - 1);
+    assert_red(&item_rows(&env, RUNED_COPPER_PLANS), &row);
+    learn_blacksmithing(&env, rank);
+    assert_met(&item_rows(&env, RUNED_COPPER_PLANS), &row);
 }
 
 #[test]
 fn the_first_rank_of_a_skill_is_in_the_row() {
     let env = tooltip_env(1, 90);
     forget_skills(&env);
-    let row = text(&env, "ITEM_MIN_SKILL", "'Engineering', 1");
+    let skill = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        "'Classic Engineering', 1"
+    } else {
+        "'Engineering', 1"
+    };
+    let row = text(&env, "ITEM_MIN_SKILL", skill);
     assert_red(&item_rows(&env, ROUGH_DYNAMITE), &row);
 }
 
@@ -187,13 +196,14 @@ fn an_item_needs_the_standing_with_its_faction() {
     assert_met(&item_rows(&env, MANNA_BISCUIT), &row);
 }
 
-/// Gives the first faction of the character the ID of the Argent Dawn.
+/// The faction list of the client has only the Argent Dawn.
 fn set_standing(env: &WowLuaEnv, standing: i32) {
     let mut sim = env.state().borrow_mut();
-    if let Some(faction) = sim.reputation.factions.first_mut() {
-        faction.faction_id = ARGENT_DAWN as i32;
-        faction.reaction = standing;
-    }
+    sim.reputation.factions = vec![ReputationFaction {
+        faction_id: ARGENT_DAWN as i32,
+        reaction: standing,
+        ..Default::default()
+    }];
     if let Some(faction) = sim.factions.first_mut() {
         faction.faction_id = ARGENT_DAWN;
         faction.standing = standing;
