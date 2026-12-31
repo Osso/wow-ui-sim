@@ -1428,11 +1428,7 @@ fn register_spell_target_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "SpellCanTargetUnit", cursor::spell_can_target_unit)?;
     }
     if has_mainline_combat_commands() {
-        LuaApiMut::register_function(
-            lua,
-            "SpellCanTargetQuest",
-            crate::lua_api::globals::real::quest_spell_target::can_target_quest,
-        )?;
+        super::real::quest_spell_target::register(lua)?;
     }
     Ok(())
 }

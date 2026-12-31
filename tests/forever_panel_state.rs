@@ -65,6 +65,13 @@ fn the_monument_keeps_the_saved_trophy() {
         C_Trophy.MonumentChangeAppearanceToTrophyID(7)
         C_Trophy.MonumentSaveSelection(7)
         assert(C_Trophy.MonumentGetSelectedTrophyID() == 7)
+        local hidden
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
+        frame:SetScript("OnEvent", function(_, _, kind) hidden = hidden or kind end)
+        assert(C_PlayerInteractionManager.IsInteractingWithNpcOfType(Enum.PlayerInteractionType.Trophy))
+        C_Trophy.MonumentCloseMonumentUI()
+        assert(hidden == Enum.PlayerInteractionType.Trophy)
         "#,
     )
     .unwrap();
@@ -84,7 +91,9 @@ fn the_obliterum_forge_takes_only_an_eligible_item() {
         A_Admin.AddBagItem(0, 5, 6948, 1)
         C_Container.PickupContainerItem(0, 5)
         assert(drop() == false and CursorHasItem() and pending() == nil and count == 0)
+        assert(C_TradeSkillUI.CanObliterateCursorItem() == false)
         A_Admin.SetObliterateItemEligible(6948, true)
+        assert(C_TradeSkillUI.CanObliterateCursorItem() == true and pending() == nil and count == 0)
         assert(drop() == true and not CursorHasItem() and pending() == 6948 and count == 1)
         assert(locked(), "the pending item is locked")
         assert(drop() == true and pending() == nil and count == 2, "an empty cursor resets the item")

@@ -24,6 +24,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("JoinRatedSoloShuffle", join_solo_shuffle),
         ("RequeueSkirmish", requeue_skirmish),
         ("BattlefieldMgrQueueInviteResponse", native_stub),
+        ("BattlefieldMgrQueueRequest", native_stub),
         ("BattlefieldMgrEntryInviteResponse", native_stub),
         ("BattlefieldMgrExitRequest", native_stub),
     ];

@@ -23,7 +23,7 @@ use sim_input::TargetInfo;
 pub(crate) const HAS_CURSOR: bool = !matches!(ACTIVE, ClientProfile::Wrath);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum TargetCheck {
+pub(crate) enum TargetCheck {
     /// The spell can have the unit, or it needs none.
     Fits,
     NeedsCursor,
@@ -57,7 +57,7 @@ pub(super) fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck
 }
 
 /// The error of a cast without a fitting unit. The two codes are VERIFIED, the texts INFERRED.
-pub(super) fn report_target_error(state: &mut LuaState, check: TargetCheck) -> LuaResult<()> {
+pub(crate) fn report_target_error(state: &mut LuaState, check: TargetCheck) -> LuaResult<()> {
     if !HAS_CURSOR {
         return Ok(());
     }
@@ -99,12 +99,23 @@ pub(super) fn keeps_same_spell(sim: &SimState, request: &CastRequest) -> bool {
 
 /// Keep the cast until the player gives it a unit. The caller cancels the one that waits.
 pub(super) fn start(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
+    wait_for_target(state, request, false)
+}
+
+/// The spell waits for a quest of the world map, not for a unit.
+pub(crate) fn start_on_quest(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    cancel(state)?;
+    wait_for_target(state, &CastRequest::of_spell(spell_id), true)
+}
+
+fn wait_for_target(state: &mut LuaState, request: &CastRequest, on_quest: bool) -> LuaResult<()> {
     let waiting = CastRequest {
         recipient: None,
         ..request.clone()
     };
     let cast_id = reserve_cast_id(state)?;
-    *borrow_state_mut(state)?.pending_target_spell = PendingTargetSpell::of_cast(cast_id, waiting);
+    *borrow_state_mut(state)?.pending_target_spell =
+        PendingTargetSpell::of_cast(cast_id, waiting, on_quest);
     cursor_presentation::show_targeting(state)?;
     fire_current_cast_changed(state, false)
 }
@@ -156,10 +167,15 @@ fn give_unit(state: &mut LuaState, spell_id: u32, unit: TargetInfo) -> LuaResult
     if refusal::is_out_of_range(&*borrow_state(state)?, spell_id, &unit) {
         return fail_out_of_range(state);
     }
+    cast_waiting(state, Some(unit))
+}
+
+/// The waiting cast has its target now. A quest is no unit, so its cast has no recipient.
+pub(crate) fn cast_waiting(state: &mut LuaState, recipient: Option<TargetInfo>) -> LuaResult<()> {
     let Some((cast_id, mut request)) = take_waiting(state)? else {
         return Ok(());
     };
-    request.recipient = Some(unit);
+    request.recipient = recipient;
     cursor_presentation::hide_targeting(state)?;
     // VERIFIED on Mists (B7): the cursor, the send, then the change. INFERRED: the start of the cast is the answer
     // of the server, so it comes after both.

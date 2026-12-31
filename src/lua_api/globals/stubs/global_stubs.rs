@@ -48,7 +48,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     // already, so no extra work is needed here.
     "QuestPOIUpdateIcons",
     "GetUnitPowerBarInfo",
-    "GetWorldMapActionButtonSpellInfo",
     "ResetCameraPosition",
     "SetInsertItemsLeftToRight",
     "SetLootThreshold",

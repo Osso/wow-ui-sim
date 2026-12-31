@@ -48,6 +48,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         &[
             ("GetPendingObliterateItemID", pending_id),
             ("GetPendingObliterateItemLink", pending_link),
+            ("CanObliterateCursorItem", can_obliterate_cursor_item),
             ("ClearPendingObliterateItem", clear_pending),
             ("CloseObliterumForge", close_forge),
             ("GetObliterateSpellID", obliterate_spell),
@@ -174,6 +175,15 @@ fn drop_from_cursor(state: &mut LuaState) -> LuaResult<u32> {
         cursor_model::clear_and_announce(state)?;
     }
     state.push(Val::Bool(accepted));
+    Ok(1)
+}
+
+fn can_obliterate_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    if !borrow_state(state)?.player.present {
+        return Ok(0);
+    }
+    let eligible = eligible_cursor_item(&mut *borrow_state_mut(state)?).is_some();
+    state.push(Val::Bool(eligible));
     Ok(1)
 }
 

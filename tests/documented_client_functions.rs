@@ -161,7 +161,8 @@ fn each_rated_queue_shows_its_name_and_size() {
         JoinArena()
         local status, name, teamSize, registered = GetBattlefieldStatus(1)
         assert(status == "queued" and name == ARENA_BATTLES_2V2 and teamSize == 2 and registered)
-        assert(select("#", BattlefieldMgrExitRequest(7)) == 0 and GetBattlefieldStatus(1) == "queued")
+        assert(select("#", BattlefieldMgrExitRequest(7)) == 0)
+        assert(select("#", BattlefieldMgrQueueRequest(1)) == 0 and GetBattlefieldStatus(1) == "queued")
     "##,
     );
 }

@@ -79,6 +79,7 @@ const PROTECTED: &[&str] = &[
     "CastSpellByName",
     "ClearFocus",
     "ClearTarget",
+    "ClickWorldMapActionButton",
     "CopyToClipboard",
     "DeleteGMTicket",
     "DestroyTotem",
@@ -146,6 +147,7 @@ const PROTECTED: &[&str] = &[
     "TogglePetAutocast",
     "UseAction",
     "UseInventoryItem",
+    "UseWorldMapActionButtonSpellOnQuest",
     // INFERRED from `C_Item.UseItemByName`. Only Wrath registers this global; the
     // other clients alias the member, which is in this list.
     #[cfg(feature = "client-wrath")]

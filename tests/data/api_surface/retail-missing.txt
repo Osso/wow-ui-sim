@@ -7,7 +7,6 @@ ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
 BNTokenFindName # not-yet
-BattlefieldMgrQueueRequest # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
@@ -114,7 +113,6 @@ C_Spell.GetAuraStatChanges # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
 C_Texture.GetAtlasID # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
-C_TradeSkillUI.CanObliterateCursorItem # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
@@ -123,7 +121,6 @@ C_TradeSkillUI.StopRecipeRepeat # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_Trophy.MonumentCloseMonumentUI # not-yet
 C_UnitAurasPrivate.AddPrivateAuraUpdateCallback # not-yet
 C_UnitAurasPrivate.AnchorPrivateAura # not-yet
 C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs # not-yet
@@ -153,7 +150,6 @@ ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
-ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CreateNewRaidProfile # not-yet
@@ -161,7 +157,6 @@ DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
 EJ_GetInstanceForMap # not-yet
-EJ_GetMapEncounter # not-yet
 ExpandGuildTradeSkillHeader # not-yet
 GMEuropaBugsEnabled # not-yet
 GMEuropaComplaintsEnabled # not-yet
@@ -280,7 +275,6 @@ IsInScenarioGroup # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
-IsQuestIDValidSpellTarget # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet
 IsUsingVehicleControls # not-yet
@@ -363,7 +357,6 @@ TurnOrActionStop # not-yet
 UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
-UseWorldMapActionButtonSpellOnQuest # not-yet
 VehicleAimGetNormPower # not-yet
 VehicleAimRequestAngle # not-yet
 VehicleAimSetNormPower # not-yet

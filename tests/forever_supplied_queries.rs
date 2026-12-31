@@ -125,6 +125,30 @@ fn encounter_completion_reads_supplied_map_records() {
 }
 
 #[test]
+fn a_map_encounter_has_its_place_and_its_journal_row() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local encounter = select(3, EJ_GetEncounterInfoByIndex(1, 63))
+        local journal = { EJ_GetEncounterInfo(encounter) }
+        A_Admin.SetEncounterJournalMapEncounters(291, {
+            {encounterID=encounter,mapX=0.25,mapY=0.5,completed=false},
+        })
+        assert(select("#", EJ_GetMapEncounter(291, 1)) == 0, "another map answers only the journal")
+        assert(select("#", EJ_GetMapEncounter(291, 2, true)) == 0)
+        assert(select("#", EJ_GetMapEncounter(291, 1, true)) == 11)
+        local x, y, instance, name, _, id = EJ_GetMapEncounter(291, 1, true)
+        assert(x == 0.25 and y == 0.5 and instance == journal[6])
+        assert(name == journal[1] and id == encounter)
+        local ok, message = pcall(EJ_GetMapEncounter, 291)
+        assert(not ok)
+        assert(message:find("Usage: EJ_GetMapEncounter(mapID, index, fromJournal", 1, true))
+        "##,
+    )
+    .unwrap();
+}
+
+#[test]
 fn cursor_money_query_tracks_pickup_and_drop() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(

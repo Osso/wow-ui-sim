@@ -11,7 +11,7 @@ The original PvP panel submits arena and battleground requests to the battlefiel
 - [ ] VERIFIED: `JoinArena` sends only for the selections 2, 3 and 5. INFERRED: the selection is the group size.
 - [ ] VERIFIED: `RequeueSkirmish` does not ask for an earlier skirmish.
 - [ ] INFERRED: a rated queue has the name of its stock button, and `GetBattlefieldStatus` gives its team size and the rated flag.
-- [ ] VERIFIED: `BattlefieldMgrQueueInviteResponse`, `BattlefieldMgrEntryInviteResponse` and `BattlefieldMgrExitRequest` are empty in the client itself.
+- [ ] VERIFIED: `BattlefieldMgrQueueRequest`, `BattlefieldMgrQueueInviteResponse`, `BattlefieldMgrEntryInviteResponse` and `BattlefieldMgrExitRequest` are empty in the client itself.
 - [ ] INFERRED: retain existing single-queue slot behavior for IDs in range; requests outside that range use slot 1.
 
 ## Implementation inventory

@@ -36,20 +36,26 @@ fn item_context_uses_supplied_pending_target_spell_metadata() {
 #[test]
 fn item_context_uses_supplied_item_condition_target_spell() {
     let env = load_stock_ui();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetPendingTargetSpell(1719, false, false, false, true)
         assert(ItemButtonUtil.GetItemContext() == ItemButtonUtil.ItemContextEnum.CheckItemCondition)
         A_Admin.SetPendingTargetSpell(20154, false, false, false, false)
         assert(ItemButtonUtil.GetItemContext() ~= ItemButtonUtil.ItemContextEnum.CheckItemCondition)
-    "#).expect("original item context distinguishes the supplied condition flag");
+    "#,
+    )
+    .expect("original item context distinguishes the supplied condition flag");
 }
 
 #[test]
 fn original_world_map_action_button_tracks_quest_spell_transitions() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_UIPanels_Game"], &[], |env, loaded| {
+        &["Blizzard_UIPanels_Game"],
+        &[],
+        |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_UIPanels_Game"));
-            env.exec(r#"
+            env.exec(
+                r#"
                 local button = CreateFromMixins(WorldMapActionButtonMixin)
                 local seen = {}
                 button:SetOnCastChangedCallback(function(value) seen[#seen + 1] = value end)
@@ -65,8 +71,45 @@ fn original_world_map_action_button_tracks_quest_spell_transitions() {
                 A_Admin.SetPendingTargetSpell(1719, false, false, false, false, true)
                 SpellStopTargeting()
                 assert(#seen == 5 and seen[4] == true and seen[5] == false)
-            "#).expect("original cast-change callback must observe the pending quest target transitions");
-        });
+            "#,
+            )
+            .expect(
+                "original cast-change callback must observe the pending quest target transitions",
+            );
+        },
+    );
+}
+
+#[test]
+fn the_world_map_spell_waits_for_a_quest() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        assert(select("#", GetWorldMapActionButtonSpellInfo()) == 0)
+        assert(ClickWorldMapActionButton() == false)
+        local quest
+        for index = 1, C_QuestLog.GetNumQuestLogEntries() do
+            local info = C_QuestLog.GetInfo(index)
+            quest = quest or (not info.isHeader and info.questID)
+        end
+        A_Admin.SetWorldMapActionSpell(1719, 55)
+        assert(strjoin(" ", GetWorldMapActionButtonSpellInfo()) == "1719 55")
+        assert(IsQuestIDValidSpellTarget(quest) == false, "no spell waits")
+        local sent
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UNIT_SPELLCAST_SENT")
+        frame:SetScript("OnEvent", function(_, _, _, _, _, spellID) sent = spellID end)
+        assert(ClickWorldMapActionButton() == true and SpellCanTargetQuest())
+        assert(IsQuestIDValidSpellTarget(quest) == true)
+        assert(IsQuestIDValidSpellTarget(-1) == false)
+        assert(UseWorldMapActionButtonSpellOnQuest(999999999) == false and SpellCanTargetQuest())
+        assert(UseWorldMapActionButtonSpellOnQuest(quest) == true)
+        assert(sent == 1719 and not SpellCanTargetQuest())
+        local ok, message = pcall(IsQuestIDValidSpellTarget)
+        assert(not ok and message:find("Usage: IsQuestValidSpellTarget(questID)", 1, true))
+        "##,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]

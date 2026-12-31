@@ -1,7 +1,6 @@
 [
   "wt-global-api-C_NamePlate.GetNamePlateSizes-92",
   "wt-global-api-C_NamePlate.SetNamePlateSizes-95",
-  "wt-global-api-C_TradeSkillUI.CanObliterateCursorItem-36",
   "wt-global-api-C_TradeSkillUI.GetRecipeItemLevelFilter-62",
   "wt-global-api-C_TradeSkillUI.GetSubCategories-51",
   "wt-global-api-C_TradeSkillUI.IsRecipeRepeating-61",

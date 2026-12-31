@@ -1514,6 +1514,8 @@ pub struct SimState {
     pub wrath_trainer_filters: [bool; 3],
     /// INFERRED R88cn: pending target-spell metadata supplied by the simulator host.
     pub(crate) pending_target_spell: Box<crate::c_api::target_spell::PendingTargetSpell>,
+    pub(crate) world_map_spell:
+        Option<crate::lua_api::globals::real::quest_spell_target::WorldMapSpell>,
     /// Host inputs for Forever 70532; other profiles do not publish these probes.
     pub forever_startup: Box<crate::c_api::forever_startup::StartupInputs>,
     #[cfg(feature = "client-wowforever")]

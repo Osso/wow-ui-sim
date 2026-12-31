@@ -24,11 +24,14 @@
 //! in `SimState.encounter_journal` rather than Lua globals.
 
 use super::ensure_namespace;
+use crate::c_api::c_map::best_map_for_player;
+use crate::c_api::number_argument::truncated_integer;
 use crate::encounter_journal_data as data;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::stdlib_arguments::coerce_number;
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -67,6 +70,7 @@ const EJ_GLOBAL_FUNCTIONS: &[(&str, RustFn)] = &[
     ("EJ_GetInstanceByIndex", ej_get_instance_by_index),
     ("EJ_GetEncounterInfo", ej_get_encounter_info),
     ("EJ_GetEncounterInfoByIndex", ej_get_encounter_info_by_index),
+    ("EJ_GetMapEncounter", ej_get_map_encounter),
     ("EJ_GetCreatureInfo", ej_get_creature_info),
     ("EJ_SelectInstance", ej_select_instance),
     ("EJ_SelectEncounter", ej_select_encounter),
@@ -403,6 +407,45 @@ fn ej_get_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     push_encounter_tuple(state, row);
     Ok(8)
+}
+
+/// VERIFIED (answer 543): the position, the instance and the values of `EJ_GetEncounterInfo`, or no
+/// value; the usage text has no closing parenthesis. INFERRED: without `fromJournal` only the map of
+/// the player answers.
+fn ej_get_map_encounter(state: &mut LuaState) -> LuaResult<u32> {
+    let map_id = map_encounter_argument(state, 1)?;
+    let index = map_encounter_argument(state, 2)?;
+    let from_journal = !matches!(stack_val(state, 3), Val::Nil | Val::Bool(false));
+    if !from_journal && best_map_for_player(state)? != f64::from(map_id) {
+        return Ok(0);
+    }
+    let place = {
+        let sim = borrow_state(state)?;
+        let rows = u32::try_from(map_id)
+            .ok()
+            .and_then(|map_id| sim.encounter_journal.map_encounters.get(&map_id));
+        usize::try_from(i64::from(index) - 1)
+            .ok()
+            .and_then(|index| rows?.get(index).copied())
+    };
+    let Some((place, row)) =
+        place.and_then(|place| Some((place, data::encounter_by_id(place.encounter_id)?)))
+    else {
+        return Ok(0);
+    };
+    state.push(Val::Num(place.map_x));
+    state.push(Val::Num(place.map_y));
+    state.push(Val::Num(f64::from(row.instance_id)));
+    push_encounter_tuple(state, row);
+    Ok(11)
+}
+
+fn map_encounter_argument(state: &mut LuaState, position: usize) -> LuaResult<i32> {
+    let value = stack_val(state, position);
+    let number = coerce_number(state, value).ok_or_else(|| {
+        rilua::runtime_error("Usage: EJ_GetMapEncounter(mapID, index, fromJournal")
+    })?;
+    truncated_integer(number)
 }
 
 fn ej_get_encounter_info_by_index(state: &mut LuaState) -> LuaResult<u32> {
