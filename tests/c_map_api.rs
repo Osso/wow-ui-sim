@@ -1180,8 +1180,9 @@ fn test_get_current_calendar_time() {
     assert!(is_table);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn test_get_calendar_time_from_microsecond_epoch_is_bounded() {
+fn test_get_calendar_time_from_microsecond_epoch() {
     let env = env();
     let (year, month, day, hour, minute): (i32, i32, i32, i32, i32) = env
         .eval(
@@ -1192,18 +1193,7 @@ fn test_get_calendar_time_from_microsecond_epoch_is_bounded() {
         )
         .unwrap();
 
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        assert_eq!((year, month, day, hour, minute), (2023, 11, 14, 22, 19));
-    } else {
-        assert_eq!(year, 2026);
-        assert_eq!(month, 4);
-        assert!((14..=43).contains(&day));
-        assert!((0..24).contains(&hour));
-        assert!((0..60).contains(&minute));
-    }
+    assert_eq!((year, month, day, hour, minute), (2023, 11, 14, 22, 19));
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1230,7 +1220,7 @@ fn original_club_finder_application_expiration_uses_supplied_server_time() {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn supplied_epoch_offset_and_civil_arithmetic_cross_months_and_years() {
     env()
@@ -1256,7 +1246,7 @@ fn supplied_epoch_offset_and_civil_arithmetic_cross_months_and_years() {
         .expect("calendar arithmetic uses supplied offset and Gregorian boundaries");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn invalid_clock_observations_preserve_both_supplied_values() {
     env()
@@ -1357,6 +1347,7 @@ fn test_get_club_calendar_events_filters_supplied_records() {
     assert_eq!(result, "1:March 3/1:March 4");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_server_time_local() {
     let env = env();
@@ -1366,24 +1357,24 @@ fn test_get_server_time_local() {
     assert_eq!(time, 0);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_seconds_until_daily_reset() {
     let env = env();
     let secs: i32 = env
         .eval("return C_DateAndTime.GetSecondsUntilDailyReset()")
         .unwrap();
-    assert_eq!(secs, 86400);
+    assert_eq!(secs, 68400, "12:00 to the next 07:00");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_seconds_until_weekly_reset() {
     let env = env();
     let secs: i32 = env
         .eval("return C_DateAndTime.GetSecondsUntilWeeklyReset()")
         .unwrap();
-    assert_eq!(secs, 604800);
+    assert_eq!(secs, 586800, "Tuesday 12:00 to the next Tuesday 07:00");
 }
 
 // ============================================================================

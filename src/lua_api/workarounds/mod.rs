@@ -99,12 +99,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_catalog_shop_product_card_defaults",
         apply: patch_catalog_shop_product_card_defaults,
     },
-    // Retail and Forever Minimap bind the original invite-count handlers.
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    WorkaroundStep {
-        label: "patch_game_time_defaults",
-        apply: patch_game_time_defaults,
-    },
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     WorkaroundStep {
         label: "patch_tooltip_nineslice_surface",
@@ -358,7 +352,7 @@ fn apply_core_foundation_addon_defaults(lua: &mut rilua::Lua) -> crate::Result<(
     temporary::auto_complete_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::behavioral_messaging_defaults::apply_bootstrap(lua)?;
-    temporary::calendar_defaults::apply_bootstrap(lua)
+    Ok(())
 }
 
 fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -391,16 +385,15 @@ fn apply_core_foundation_state_defaults(lua: &mut rilua::Lua) -> crate::Result<(
 
 fn apply_core_dispatcher_and_format_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    apply_dispatcher_and_date_defaults(lua)?;
+    apply_dispatcher_defaults(lua)?;
     apply_format_and_game_defaults(lua)?;
     apply_inventory_and_spell_defaults(lua)
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn apply_dispatcher_and_date_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::dispatcher_callback_defaults::apply_bootstrap(lua)?;
-    temporary::dispatcher_surface::apply_bootstrap(lua)?;
-    temporary::date_and_time_defaults::apply_bootstrap(lua)
+    temporary::dispatcher_surface::apply_bootstrap(lua)
 }
 
 fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -409,10 +402,7 @@ fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     temporary::formatting_utility_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    {
-        temporary::game_time_calendar_invites::apply_bootstrap(lua)?;
-        temporary::gamepad_cursor_control_defaults::apply_bootstrap(lua)?;
-    }
+    temporary::gamepad_cursor_control_defaults::apply_bootstrap(lua)?;
     temporary::game_rules_namespace_fallback::apply_bootstrap(lua)?;
     #[cfg(not(any(
         feature = "client-wrath",

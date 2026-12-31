@@ -1,4 +1,5 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+// Wrath: `wrath_unmasked_calendar.rs`.
+#![cfg(not(feature = "client-wrath"))]
 
 use std::collections::HashMap;
 use wow_ui_sim::c_api::c_calendar::day_event_record::CalendarDayEventRecord;

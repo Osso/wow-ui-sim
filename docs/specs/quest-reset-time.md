@@ -15,10 +15,9 @@ each build; exactly one number; 0 only at/after the deadline.
       including `A_Admin.SetWeeklyResetSchedule` changes (VERIFIED source
       identity, keepmodels85q3q4 answer:5: same helpers/state in each
       build; handlers differ only in Lua plumbing).
-- [x] Publication: Retail and Forever register the Rust global from
-      `src/lua_api/globals/real/game_clock.rs`. Other profiles keep the
-      temporary Lua fallback in `game_time_calendar_invites.rs`, which
-      delegates to the same modeled reset when present.
+- [x] Publication: every client registers the global from
+      `src/lua_api/globals/real/game_clock.rs`. The daily quest tooltips of
+      Mists, Era, Anniversary and Wrath (`QuestLogFrame.xml`) read it.
 
 ## Evidence labels
 
@@ -39,12 +38,11 @@ each build; exactly one number; 0 only at/after the deadline.
 - `src/c_api/c_date_and_time.rs` — `seconds_until_daily_reset_from_state`
   (shared computation).
 - `src/lua_api/globals/real/game_clock.rs` — `get_quest_reset_time`,
-  registered on Retail/Forever.
-- `src/lua_api/workarounds/temporary/game_time_calendar_invites.rs` —
-  Lua fallback retained only outside Retail/Forever.
+  registered on every client.
 
 ## Tests asserting this spec
 
 `tests/keep_models_85.rs`: `get_quest_reset_time_matches_modeled_daily_reset`
-— Rust producer, tracks the daily model, follows the admin schedule
+— tracks the daily model, follows the admin schedule
 (68400 s at the default noon/07:00, 43200 s at reset hour 0).
+`tests/wrath_unmasked_calendar.rs`: `the_quest_reset_time_follows_the_supplied_schedule`.

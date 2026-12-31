@@ -37,7 +37,6 @@ pub(crate) mod auto_complete_defaults;
 pub(crate) mod battle_net_account_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod behavioral_messaging_defaults;
-pub(crate) mod calendar_defaults;
 pub(crate) mod callback_registry_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod camera_tutorial_defaults;
@@ -73,8 +72,6 @@ pub(crate) mod contribution_collector_defaults;
 pub(crate) mod cooldown_viewer_defaults;
 pub(crate) mod cpp_mixin_stubs;
 pub(crate) mod damage_meter_scrollbox;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod date_and_time_defaults;
 pub(crate) mod debug_environment_defaults;
 pub(crate) mod details_saved_variables;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -99,7 +96,6 @@ pub(crate) mod event_scheduler_state;
 pub(crate) mod fog_of_war_pin;
 pub(crate) mod formatting_utility_defaults;
 pub(crate) mod game_rules_namespace_fallback;
-pub(crate) mod game_time_calendar_invites;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod gamepad_cursor_control_defaults;
 pub(crate) mod garrison_mission_lists;

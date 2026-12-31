@@ -1,11 +1,11 @@
 # Wrath legacy calendar projections
 
-Wrath simulator projections over existing temporary sources, not native-client evidence.
+Wrath globals over the calendar model, not native-client evidence.
 
 ## What it must do
 
-- [x] Publish CalendarGetDate before original GameTime.lua captures it; return weekday, month, monthDay, year from the existing C_DateAndTime producer.
-- [x] Publish CalendarGetNumPendingInvites from C_Calendar, without independent defaults or UI-field seeding.
+- [x] Publish CalendarGetDate before original GameTime.lua captures it; return weekday, month, monthDay, year from the supplied calendar date.
+- [x] Publish CalendarGetNumPendingInvites from the supplied day rows. A change of the count fires `CALENDAR_UPDATE_PENDING_INVITES`, and the original clock button lights.
 - [x] Original GameTime.xml OnLoad displays the existing default day; original PLAYER_ENTERING_WORLD clears empty invitations and glow state.
 
 ## How it works
@@ -15,7 +15,7 @@ Wrath simulator projections over existing temporary sources, not native-client e
 
 ## Implementation inventory
 
-`src/lua_api/workarounds/temporary/date_and_time_defaults.rs`: Wrath projections over existing temporary defaults.
+`src/lua_api/globals/real/wrath_calendar.rs`: the `Calendar*` globals.
 
 ## Tests asserting this spec
 
@@ -24,7 +24,7 @@ Wrath simulator projections over existing temporary sources, not native-client e
 ## Known gaps (current cycle)
 
 - [x] Original-consumer RED reaches GameTime.lua:247 and independently :157. Both tests pass in the d11a25154 sealed Wrath43 gate; both startup records disappear in the 22/30 → 18/24 delta. This remains a failing whole startup.
-- [ ] Clock and invitation state are unmodeled: fixed 2026-04-14, zero pending invitations inherited from existing producers. Changed-date/populated-invite behavior is not covered; retire these adapters alongside the defaults when server calendar state is modeled.
+- [ ] The real server clock is unknown: the host supplies the date.
 
 ## Out of scope
 

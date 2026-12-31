@@ -258,7 +258,7 @@ impl WowLuaEnv {
         Ok(())
     }
 
-    /// Replace supplied Calendar day rows and notify Retail/Forever on count changes.
+    /// Replace supplied Calendar day rows and notify the client when the invite count changes.
     pub fn replace_calendar_day_events(
         &self,
         events: HashMap<
@@ -275,8 +275,7 @@ impl WowLuaEnv {
             state.calendar_day_events = events;
             previous_count != next_count
         };
-        let supports_invite_updates = crate::client_profile::ACTIVE.shares_retail_12_api();
-        if pending_count_changed && supports_invite_updates {
+        if pending_count_changed {
             self.fire_event("CALENDAR_UPDATE_PENDING_INVITES")?;
         }
         Ok(())

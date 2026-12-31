@@ -744,7 +744,7 @@ fn campaign_covenant_placeholder_defaults_are_not_c_api_temporary_shims() {
 // The 3.3.5 client has no C_DateAndTime; its calendar uses CalendarGetDate.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn date_and_time_defaults_compose_with_modeled_calendar_comparison() {
+fn date_arithmetic_agrees_with_the_calendar_comparison() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("initialize date/time providers");
     env.exec(
         r#"
@@ -758,7 +758,7 @@ fn date_and_time_defaults_compose_with_modeled_calendar_comparison() {
         assert(current.monthDay == 14 and current.hour == 12 and current.minute == 0)
         "#,
     )
-    .expect("temporary calendar providers must compose with the supplied-time model");
+    .expect("date arithmetic must agree with the calendar comparison");
 }
 
 #[test]

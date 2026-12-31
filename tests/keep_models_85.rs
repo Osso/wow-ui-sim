@@ -131,26 +131,21 @@ fn get_item_num_added_sockets_rejects_secret_from_tainted_execution() {
 
 /// Agrees with the modeled daily reset and follows the admin schedule:
 /// default now 12:00 with reset hour 7 gives 19 h; hour 0 gives 12 h.
-/// The producer must be the Rust global, not the Lua fallback used on
-/// PTR and other non-Retail/Forever profiles (embedded Lua reports
-/// source `=(string)`). Gated to Retail/Forever where the Rust
-/// producer registers.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+/// 3.3.5 has the global but no `C_DateAndTime`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_quest_reset_time_matches_modeled_daily_reset() {
     let env = env();
-    let (before, daily, after, rust_producer): (i32, i32, i32, bool) = env
+    let (before, daily, after): (i32, i32, i32) = env
         .eval(
             r#"
             local before = GetQuestResetTime()
             local daily = C_DateAndTime.GetSecondsUntilDailyReset()
-            local rustProducer = debug.getinfo(GetQuestResetTime, "S").source ~= "=(string)"
             A_Admin.SetWeeklyResetSchedule(1, 0)
-            return before, daily, GetQuestResetTime(), rustProducer
+            return before, daily, GetQuestResetTime()
             "#,
         )
         .unwrap();
-    assert!(rust_producer, "GetQuestResetTime must be the Rust producer");
     assert_eq!(before, daily, "quest reset tracks the daily reset model");
     assert_eq!(before, 68400, "12:00 to next 07:00 is 19 hours");
     assert_eq!(after, 43200, "reset hour 0 leaves 12 hours from noon");

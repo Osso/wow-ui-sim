@@ -24,11 +24,6 @@ pub(super) fn patch_chat_voice_button_surface(env: &crate::lua_api::WowLuaEnv) {
     temporary::chat_voice_button_surface::patch(env);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(super) fn patch_game_time_defaults(env: &crate::lua_api::WowLuaEnv) {
-    temporary::game_time_calendar_invites::patch(env);
-}
-
 pub(super) fn patch_lfg_lock_list(env: &crate::lua_api::WowLuaEnv) {
     temporary::lfg_lock_list::patch(env);
 }

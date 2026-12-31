@@ -1,3 +1,6 @@
+// 3.3.5 has `CalendarDefaultGuildFilter`.
+#![cfg(not(feature = "client-wrath"))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {

@@ -1,7 +1,11 @@
 //! Predicted behavioral RED only; no native-date policy claim.
 #![cfg(feature = "client-wrath")]
+#[path = "calendar_day_events/fixtures.rs"]
+mod supplied_calendar_fixture;
 #[path = "wrath_unmasked_support/mod.rs"]
 mod support;
+
+use std::collections::HashMap;
 use support::{env, load, run};
 
 #[test]
@@ -66,12 +70,58 @@ fn wrath_unmasked_original_gametime_default_calendar_projection() {
         assert(GameTimeFrame.timeOfDay == 12 * 60)
         -- :155-173: dispatch the original registered handler, not a substitute.
         FireEvent('PLAYER_ENTERING_WORLD')
-        assert(CalendarGetNumPendingInvites() == C_Calendar.GetNumPendingInvites())
+        assert(CalendarGetNumPendingInvites() == 0)
         assert(GameTimeFrame.pendingCalendarInvites == 0)
         assert(GameTimeFrame.flashInvite == false)
         assert(not GameTimeCalendarInvitesTexture:IsShown())
         assert(not GameTimeCalendarInvitesGlow:IsShown())
         assert(GameTimeFrame:GetText() == '5')
     "#,
+    );
+}
+
+/// `FrameXML/GameTime.lua:155-163` shows the invite glow for the count of the supplied rows.
+#[test]
+fn a_supplied_calendar_invite_lights_the_original_clock_button() {
+    let env = env();
+    load(&env, &["GlobalStrings.lua", "GameTime.lua"]);
+    run(
+        &env,
+        r#"
+        GameTimeFrame = CreateFrame('Button', 'CalendarInviteFixture', UIParent)
+        GameTimeFrame.pendingCalendarInvites = 0
+        GameTimeFrame:RegisterEvent('CALENDAR_UPDATE_PENDING_INVITES')
+        GameTimeFrame:SetScript('OnEvent', GameTimeFrame_OnEvent)
+        GameTimeCalendarInvitesTexture = GameTimeFrame:CreateTexture()
+        GameTimeCalendarInvitesGlow = GameTimeFrame:CreateTexture()
+        GameTimeCalendarInvitesTexture:Hide()
+        GameTimeCalendarInvitesGlow:Hide()
+        "#,
+    );
+    let mut invite = supplied_calendar_fixture::record();
+    invite.invite_status = 0;
+    env.replace_calendar_day_events(HashMap::from([((0, 15), vec![invite])]))
+        .unwrap();
+    run(
+        &env,
+        r#"
+        assert(CalendarGetNumPendingInvites() == 1)
+        assert(GameTimeFrame.pendingCalendarInvites == 1 and GameTimeFrame.flashInvite)
+        assert(GameTimeCalendarInvitesTexture:IsShown() and GameTimeCalendarInvitesGlow:IsShown())
+        "#,
+    );
+}
+
+/// `FrameXML/QuestLogFrame.xml:877` shows this time in the tooltip of the daily quest count.
+#[test]
+fn the_quest_reset_time_follows_the_supplied_schedule() {
+    let env = env();
+    run(
+        &env,
+        r#"
+        assert(GetQuestResetTime() == 68400, 'noon to the next 07:00')
+        A_Admin.SetWeeklyResetSchedule(3, 0)
+        assert(GetQuestResetTime() == 43200, 'noon to midnight')
+        "#,
     );
 }
