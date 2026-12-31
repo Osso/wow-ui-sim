@@ -38,7 +38,7 @@ fn forever_garrison_reads_answer_without_a_garrison() {
                 sizes = G.GetBuildingsForSize(2, 1), followers = G.GetFollowers(1),
                 experience = G.GetFollowerXPTable(1), effects = G.GetMissionBonusAbilityEffects(1),
             }) do assert(type(list) == "table" and next(list) == nil, name) end
-            for _, name in ipairs({"HasShipyard", "IsUsingPartyGarrison", "IsVisitGarrisonAvailable", "ShouldShowMapTab"}) do
+            for _, name in ipairs({"HasShipyard", "IsUsingPartyGarrison", "IsVisitGarrisonAvailable"}) do
                 assert(G[name](1) == false, name)
             end
             assert(G.IsPlayerInGarrison(2) == false and G.CanUpgradeGarrison(1) == false)

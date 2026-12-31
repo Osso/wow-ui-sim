@@ -35,6 +35,8 @@ fn friends_of_a_friend_follow_the_supplied_rows() {
 #[test]
 fn a_friend_request_by_name_is_recorded_once() {
     let env = WowLuaEnv::new().unwrap();
+    // Only an account with a BattleTag can ask by BattleTag.
+    env.state().borrow_mut().player_bnet_info.battle_tag = Some("Player#1000".to_string());
     env.exec("BNSendFriendInvite('Aster#1234', 'Hello') BNSendFriendInvite('Aster#1234')")
         .unwrap();
     let sim = env.state().borrow();

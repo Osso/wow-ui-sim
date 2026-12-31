@@ -289,7 +289,8 @@ fn forever_group_finder_queries_are_empty_at_rest() {
             assert(not IsAllowedToUserTeleport() and not IsLFGComplete())
             assert(select('#', GetPartyLFGBackfillInfo()) == 0)
             assert(select('#', GetLFGDungeonRewardInfo(1, 1)) == 0)
-            assert(#lfg.GetApplicants() == 0 and lfg.GetNumPendingApplicantMembers() == 0)
+            -- Without a listing the client has no applicant list.
+            assert(select('#', lfg.GetApplicants()) == 0 and lfg.GetNumPendingApplicantMembers() == 0)
             assert(not lfg.IsCurrentlyApplying())
             assert(lfg.GetRoleCheckInfo() == false)
             assert(lfg.IsCensoredActiveEntryUnresolved() == false)
@@ -310,8 +311,8 @@ fn forever_applicant_and_role_check_inputs_reach_the_queries() {
         .exec(
             r#"
             local lfg = C_LFGList
-            A_Admin.SetLfgApplicants([[[{"applicantID":41,"applicationStatus":"applied","members":[
-                {"name":"Aster","class":"PALADIN","localizedClass":"Paladin","level":60,"itemLevel":60,"tank":true,"assignedRole":"TANK"}]}]]])
+            A_Admin.SetLfgApplicants([=[[{"applicantID":41,"displayOrderID":1,"applicationStatus":"applied","members":[
+                {"name":"Aster","class":"PALADIN","localizedClass":"Paladin","level":60,"itemLevel":60,"tank":true,"assignedRole":"TANK"}]}]]=])
             assert(lfg.GetApplicants()[1] == 41)
             assert(lfg.GetApplicantMemberInfo(41, 1) == 'Aster')
             lfg.InviteApplicant(41)
