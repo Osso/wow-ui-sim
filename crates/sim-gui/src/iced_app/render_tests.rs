@@ -298,6 +298,10 @@ mod tests {
 
     /// The stock UI of Wrath, Era and Anniversary puts no talent on the cursor.
     #[cfg(any(modern_retail_api, feature = "client-mists"))]
+    fn is_cursor_file(path: &str) -> bool {
+        path.to_ascii_lowercase().starts_with(r"interface\cursor\")
+    }
+
     #[test]
     fn cursor_talent_icon_renders_in_overlay() {
         // Camelot 70707: Holy Power (134816) and Sanctified Light (134817).
@@ -319,13 +323,9 @@ mod tests {
                     pvp: false,
                 });
             let overlay = app.build_cursor_overlay();
-            assert_eq!(
-                overlay.texture_requests.len(),
-                2,
-                "talent icon plus pointer"
-            );
-            assert_ne!(overlay.texture_requests[0].path, r"Interface\Cursor\Point");
-            assert_eq!(overlay.texture_requests[1].path, r"Interface\Cursor\Point");
+            assert_eq!(overlay.texture_requests.len(), 2, "talent icon and mask");
+            assert!(!is_cursor_file(&overlay.texture_requests[0].path));
+            assert!(is_cursor_file(&overlay.texture_requests[1].path));
             icons.push(overlay.texture_requests[0].path.clone());
         }
         if cfg!(feature = "client-wowforever") {
@@ -344,7 +344,7 @@ mod tests {
                 Some(wow_ui_sim::lua_api::state::CursorInfo::Spell { spell_id: 19750 });
         }
         let overlay = app.build_cursor_overlay();
-        assert_eq!(overlay.texture_requests.len(), 2, "spell icon plus pointer");
+        assert_eq!(overlay.texture_requests.len(), 2, "spell icon and mask");
     }
 
     #[test]
@@ -359,7 +359,7 @@ mod tests {
             .texture_requests
             .last()
             .expect("screenshot pointer");
-        assert_eq!(cursor_request.path, r"Interface\Cursor\Point");
+        assert!(is_cursor_file(&cursor_request.path));
         let overlay_vertices = overlay.vertices.len();
         let screenshot_positions: Vec<_> = screenshot.vertices
             [screenshot.vertices.len() - overlay_vertices..]

@@ -11,7 +11,7 @@ use crate::render::shader::primitive::{
 };
 use crate::render::texture::UI_SCALE;
 use crate::render::{GpuBcTextureData, GpuTextureData, QuadBatch};
-use wow_ui_sim::lua_api::cursor_layers;
+use wow_ui_sim::lua_api::cursor_picture;
 use wow_ui_sim::widget::{Frame, FrameStrata};
 
 use super::super::app::App;
@@ -114,13 +114,15 @@ impl App {
         let Some(pos) = self.cursor_overlay_position() else {
             return overlay;
         };
-        for layer in cursor_layers(&self.env.borrow().state().borrow()) {
+        // One pixel of the scene is one pixel of the picture.
+        let Some(picture) = cursor_picture(&self.env.borrow().state().borrow(), 1.0) else {
+            return overlay;
+        };
+        let size = picture.size as f32;
+        for path in &picture.paths {
             overlay.push_textured_path(
-                Rectangle::new(
-                    Point::new(pos.x + layer.left, pos.y + layer.top),
-                    Size::new(layer.size, layer.size),
-                ),
-                &layer.path,
+                Rectangle::new(pos, Size::new(size, size)),
+                path,
                 [1.0, 1.0, 1.0, 1.0],
                 wow_ui_sim::render::BlendMode::Alpha,
             );

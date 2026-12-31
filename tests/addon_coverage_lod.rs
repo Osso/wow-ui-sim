@@ -78,7 +78,7 @@ fn commentator_consumer_updates_shared_mouse_availability() {
                 let state = env.state().borrow();
                 assert_eq!(state.mouse_disabled, Some(disabled));
                 assert_eq!(state.mouse_available, Some(!disabled));
-                assert_eq!(state.forever_startup.cursor_visible, !disabled);
+                assert_eq!(state.forever_startup.cursor_hidden, disabled);
             }
             env.state().borrow_mut().mouse_force_available = true;
             env.exec("CommentatorMixin:SetCommentatorMode(true)")
@@ -86,7 +86,7 @@ fn commentator_consumer_updates_shared_mouse_availability() {
             let state = env.state().borrow();
             assert_eq!(state.mouse_disabled, Some(true));
             assert_eq!(state.mouse_available, Some(true));
-            assert!(state.forever_startup.cursor_visible);
+            assert!(!state.forever_startup.cursor_hidden);
             drop(state);
             {
                 let mut state = env.state().borrow_mut();
@@ -100,10 +100,10 @@ fn commentator_consumer_updates_shared_mouse_availability() {
             env.exec("CommentatorMixin:SetCommentatorMode(false)")
                 .expect("cancelled inhibition should execute");
             assert_eq!(env.state().borrow().mouse_available, Some(true));
-            env.state().borrow_mut().forever_startup.cursor_visible = false;
+            env.state().borrow_mut().forever_startup.cursor_hidden = true;
             env.exec("CommentatorMixin:SetCommentatorMode(false)")
                 .expect("unchanged availability should execute");
-            assert!(!env.state().borrow().forever_startup.cursor_visible);
+            assert!(env.state().borrow().forever_startup.cursor_hidden);
             let contract: (bool, bool, i32) = env
                 .eval("return pcall(C_Commentator.SetMouseDisabled), pcall(C_Commentator.SetMouseDisabled, nil), select('#', C_Commentator.SetMouseDisabled(0))")
                 .expect("argument and return contract should be queryable");

@@ -2,21 +2,14 @@ use super::*;
 use crate::iced_app::CanvasMessage;
 use crate::iced_app::render::test_support::build_test_app_with_addons;
 use iced::widget::shader::Program;
-use iced::{Event, Point, Size, window};
+#[cfg(all(modern_retail_api, not(target_os = "macos")))]
+use iced::{Event, window};
+use iced::{Point, Rectangle, Size};
 use wow_ui_sim::lua_api::state::CursorInfo;
 use wow_ui_sim::texture::TextureManager;
 
 const RED: [u8; 4] = [255, 0, 0, 255];
 const BLUE: [u8; 4] = [0, 0, 255, 255];
-
-fn layer(left: f32, size: f32) -> CursorLayer {
-    CursorLayer {
-        path: String::new(),
-        left,
-        top: left,
-        size,
-    }
-}
 
 fn texture(size: u32, color: [u8; 4]) -> GpuTextureData {
     GpuTextureData {
@@ -33,42 +26,29 @@ fn pixel(picture: &Picture, x: usize, y: usize) -> &[u8] {
 }
 
 #[test]
-fn held_content_and_pointer_make_one_picture_with_the_hot_spot_of_the_pointer() {
-    let (held, pointer) = (layer(-16.0, 32.0), layer(0.0, 32.0));
-    let layers = [(&held, texture(64, RED)), (&pointer, texture(32, BLUE))];
-
-    let picture = compose(&layers, 1.0).unwrap();
-    assert_eq!((picture.width, picture.height), (48, 48));
-    assert_eq!(picture.hot_spot, (16, 16));
-    assert_eq!(pixel(&picture, 0, 0), RED);
-    assert_eq!(pixel(&picture, 15, 31), RED);
-    assert_eq!(pixel(&picture, 16, 16), BLUE, "the pointer is on top");
-    assert_eq!(pixel(&picture, 40, 40), BLUE);
-    assert_eq!(pixel(&picture, 40, 4), [0; 4]);
-
-    let double = compose(&layers, 2.0).unwrap();
-    assert_eq!((double.width, double.height), (96, 96));
-    assert_eq!(double.hot_spot, (32, 32));
-}
-
-#[test]
-fn a_clear_part_of_the_pointer_shows_the_held_content() {
-    let (held, pointer) = (layer(0.0, 8.0), layer(0.0, 8.0));
+fn a_mask_pixel_replaces_the_icon_below_it() {
     let half_blue = [0, 0, 255, 51];
-    let picture = compose(
-        &[(&held, texture(8, RED)), (&pointer, texture(8, half_blue))],
-        1.0,
-    )
-    .unwrap();
-    assert_eq!(pixel(&picture, 3, 3), [204, 0, 51, 255]);
+    let mut mask = [0; 4].repeat(4);
+    mask[..4].copy_from_slice(&BLUE);
+    mask[4..8].copy_from_slice(&half_blue);
+    let mask = GpuTextureData {
+        rgba: mask.into(),
+        ..texture(2, BLUE)
+    };
 
-    let alone = compose(&[(&pointer, texture(8, half_blue))], 1.0).unwrap();
-    assert_eq!(pixel(&alone, 3, 3), half_blue, "straight alpha");
+    let picture = compose(&[texture(2, RED), mask], 2);
+    assert_eq!((picture.width, picture.height), (2, 2));
+    assert_eq!(picture.hot_spot, (0, 0));
+    assert_eq!(pixel(&picture, 0, 0), BLUE);
+    assert_eq!(pixel(&picture, 1, 0), half_blue, "not mixed with the icon");
+    assert_eq!(pixel(&picture, 0, 1), RED);
 }
 
 #[test]
-fn no_layer_gives_no_picture() {
-    assert_eq!(compose(&[], 1.0), None);
+fn a_picture_gets_the_wanted_size() {
+    let picture = compose(&[texture(64, RED)], 32);
+    assert_eq!((picture.width, picture.height), (32, 32));
+    assert_eq!(pixel(&picture, 31, 31), RED);
 }
 
 fn write_picture(addons: &std::path::Path, name: &str) {
@@ -77,7 +57,7 @@ fn write_picture(addons: &std::path::Path, name: &str) {
         .unwrap();
 }
 
-fn shown_look(app: &App) -> Look {
+fn shown_look(app: &App) -> Option<CursorPicture> {
     let shown = app.system_pointer.shown.borrow();
     shown.as_ref().expect("the pointer was shown").look.clone()
 }
@@ -106,7 +86,7 @@ fn a_move_keeps_the_picture_and_a_new_cursor_changes_it() {
     let _ = app.update(crate::iced_app::Message::CanvasEvent(
         CanvasMessage::MouseMove(Point::new(300.0, 50.0)),
     ));
-    assert_eq!(app.pointer_look(bounds), first, "a move does not change it");
+    assert_eq!(app.pointer_look(), first, "a move does not change it");
     // A new picture would need the file.
     let textures = app.texture_manager.replace(TextureManager::new());
     assert_eq!(ask(&app, 300.0), mouse::Interaction::Hidden);
@@ -124,25 +104,33 @@ fn a_missing_picture_keeps_the_pointer_of_the_system() {
     let app = build_test_app_with_addons(None);
     let code = r"SetCursor('Interface\\AddOns\\no-such-pointer')";
     app.env.borrow().exec(code).unwrap();
-    let bounds = Rectangle::new(Point::ORIGIN, Size::new(800.0, 600.0));
-    assert_eq!(app.game_pointer(bounds), mouse::Interaction::default());
+    assert_eq!(app.game_pointer(), mouse::Interaction::default());
 }
 
+#[cfg(all(modern_retail_api, not(target_os = "macos")))]
 #[test]
-fn the_picture_has_the_scale_of_the_window_and_of_the_canvas() {
-    let mut app = build_test_app_with_addons(None);
+fn a_window_with_a_larger_scale_gets_a_larger_picture() {
+    let app = build_test_app_with_addons(None);
     let bounds = Rectangle::new(Point::ORIGIN, Size::new(800.0, 600.0));
-    assert_eq!(app.pointer_look(bounds).scale, 1.0);
+    assert_eq!(app.pointer_look().unwrap().size, 32);
 
-    let window = if cfg!(target_os = "macos") { 1.0 } else { 1.5 };
     let event = Event::Window(window::Event::Rescaled(1.5));
     let cursor = mouse::Cursor::Unavailable;
     assert!(Program::update(&&app, &mut (), &event, bounds, cursor).is_none());
-    assert_eq!(app.pointer_look(bounds).scale, window);
+    assert_eq!(app.pointer_look().unwrap().size, 48);
+}
 
-    app.fixed_display_size = Some(Size::new(1600.0, 1200.0));
-    app.screen_size.set(Size::new(1600.0, 1200.0));
-    assert_eq!(app.pointer_look(bounds).scale, window * 0.5);
+#[test]
+fn a_hidden_pointer_takes_no_picture() {
+    let app = build_test_app_with_addons(None);
+    app.env
+        .borrow()
+        .state()
+        .borrow_mut()
+        .forever_startup
+        .cursor_hidden = true;
+    assert_eq!(app.game_pointer(), mouse::Interaction::Hidden);
+    assert_eq!(shown_look(&app), None);
 }
 
 #[test]

@@ -154,7 +154,7 @@ fn forever_original_external_event_consumer_projects_url_state() {
 fn forever_original_gamepad_reticle_projects_cursor_visibility() {
     let env = startup();
     for visible in [true, false] {
-        env.state().borrow_mut().forever_startup.cursor_visible = visible;
+        env.state().borrow_mut().forever_startup.cursor_hidden = !visible;
         env.exec("GamepadReticle:OnUpdate()").unwrap();
         assert_eq!(
             env.eval::<bool>("return GamepadReticle.Icons:IsShown()")

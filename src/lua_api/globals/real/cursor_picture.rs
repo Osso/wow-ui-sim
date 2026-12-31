@@ -1,126 +1,167 @@
-//! What the pointer looks like: the only source of its files, sizes and places.
+//! What the pointer looks like: the only source of its names, files and sizes (clean-room answer 626).
 //!
 //! The window gives the picture to the system pointer; a screenshot draws it into the scene.
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
-use crate::lua_api::globals::real::cursor_presentation::ERROR_OFFSET;
+use crate::lua_api::globals::real::cursor_presentation::{CUSTOM, ERROR_OFFSET};
 use crate::lua_api::globals::real::macro_getters::resolved_macro_icon;
 use crate::lua_api::state::CursorInfo;
 
-/// One picture of the pointer. The place is relative to the point that the pointer shows, in
-/// pixels of the game display.
+/// The picture of the pointer. Its top left corner is the point that it shows.
 #[derive(Debug, Clone, PartialEq)]
-pub struct CursorLayer {
-    /// A texture path; it has an `@crop:` part for a member of an atlas.
-    pub path: String,
-    pub left: f32,
-    pub top: f32,
-    pub size: f32,
+pub struct CursorPicture {
+    /// Texture paths, the lowest first; a member of an atlas has an `@crop:` part. A pixel of a
+    /// higher picture replaces the one below it unless it is clear.
+    pub paths: Vec<String>,
+    /// Pixels of each side.
+    pub size: u32,
 }
 
-/// UNKNOWN: the native sizes, the point that each picture shows, and the place of the held
-/// content. Question 626 asks for them.
-const POINTER_SIZE: f32 = 32.0;
-const HOT_SPOT: (f32, f32) = (0.0, 0.0);
-const HELD_SIZE: f32 = 32.0;
-const HELD_CENTER: (f32, f32) = (0.0, 0.0);
+/// `cursorSizePreferred` selects one of these.
+const SIZES: [u32; 5] = [32, 48, 64, 96, 128];
+/// The mask of held content has only the sizes 32 and 64.
+const LARGE_MASK: usize = 2;
 
-enum Source {
-    /// `Interface\Cursor\<name>`, on all clients.
-    File(&'static str),
-    /// `cursor_<name>_<size>`, for the pictures that have no file of their own.
-    Atlas(&'static str),
-}
-
-use Source::{Atlas, File};
-
-/// The pictures in the order of `Cursormode`, from `PointCursor` = 1. INFERRED from the names.
-const PICTURES: [Source; 47] = [
-    File("Point"),
-    File("Cast"),
-    File("Buy"),
-    File("Attack"),
-    File("Interact"),
-    File("Speak"),
-    File("Inspect"),
-    File("Pickup"),
-    File("Taxi"),
-    File("Trainer"),
-    File("Mine"),
-    File("Skin"),
-    File("GatherHerbs"),
-    File("PickLock"),
-    File("Mail"),
-    File("LootAll"),
-    File("Repair"),
-    File("RepairNPC"),
-    File("Item"),
-    File("SkinHorde"),
-    File("SkinAlliance"),
-    File("Innkeeper"),
-    Atlas("campaignquest"),
-    Atlas("campaignquestturnin"),
-    File("Quest"),
-    File("QuestRepeatable"),
-    File("QuestTurnIn"),
-    Atlas("legendaryquest"),
-    Atlas("legendaryquestturnin"),
-    Atlas("important"),
-    Atlas("importantturnin"),
-    Atlas("wrapper"),
-    Atlas("wrapperturnin"),
-    Atlas("recurring"),
-    Atlas("recurringturnin"),
-    File("vehichleCursor"),
-    File("MapPinCursor"),
-    Atlas("ping"),
-    Atlas("enchant"),
-    File("StableMaster"),
-    Atlas("palette"),
-    Atlas("broom"),
-    Atlas("holdinghand"),
-    Atlas("grabbinghand"),
-    File("UI-Cursor-Move"),
-    File("UI-Cursor-Size"),
-    // GamepadInteractCursor, only on PTR and Forever.
-    File("Interact"),
+/// The file and the `SetCursor` name of each `Cursormode`, from `PointCursor` = 1. The files are
+/// VERIFIED; which name selects which file is INFERRED. The names of the modes with None are
+/// UNKNOWN.
+#[rustfmt::skip]
+const MODES: [(&str, Option<&str>); 47] = [
+    ("Point", Some("POINT")),
+    ("Cast", Some("CAST")),
+    ("Buy", Some("BUY")),
+    ("Attack", Some("ATTACK")),
+    ("Interact", Some("INTERACT")),
+    ("Speak", Some("SPEAK")),
+    ("Inspect", Some("INSPECT")),
+    ("Pickup", Some("PICKUP")),
+    ("Taxi", Some("TAXI")),
+    ("Trainer", Some("TRAINER")),
+    ("Mine", Some("MINE")),
+    ("Skin", Some("SKIN")),
+    ("GatherHerbs", None),
+    ("PickLock", None),
+    ("Mail", Some("MAIL")),
+    ("LootAll", Some("LOOT_ALL")),
+    ("Repair", Some("REPAIR")),
+    ("RepairNPC", Some("REPAIRNPC")),
+    ("Item", Some("ITEM")),
+    ("SkinHorde", Some("SKIN_HORDE")),
+    ("SkinAlliance", Some("SKIN_ALLIANCE")),
+    ("Innkeeper", Some("INNKEEPER")),
+    ("CampaignQuest", Some("CAMPAIGN_QUEST")),
+    ("CampaignQuestTurnIn", Some("CAMPAIGN_QUEST_TURNIN")),
+    ("Quest", Some("QUEST")),
+    ("QuestRepeatable", Some("QUEST_REPEATABLE")),
+    ("QuestTurnIn", Some("QUEST_TURNIN")),
+    ("LegendaryQuest", Some("QUEST_LEGENDARY")),
+    ("LegendaryQuestTurnIn", Some("QUEST_LEGENDARY_TURNIN")),
+    ("Important", Some("QUEST_IMPORTANT")),
+    ("ImportantTurnIn", Some("QUEST_IMPORTANT_TURNIN")),
+    ("Wrapper", None),
+    ("Wrapperturnin", None),
+    ("Recurring", Some("QUEST_RECURRING")),
+    ("Recurringturnin", Some("QUEST_RECURRING_TURNIN")),
+    ("vehichleCursor", Some("VEHICLE")),
+    ("MapPinCursor", Some("MAP_PIN")),
+    ("Ping", Some("PING")),
+    ("Enchant", Some("ENCHANT")),
+    ("Stablemaster", Some("STABLEMASTER")),
+    ("Palette", Some("PALETTE")),
+    ("Broom", Some("BROOM")),
+    ("holdingHand", Some("HOLDING_HAND")),
+    ("GrabbingHand", Some("GRABBING_HAND")),
+    ("UI-Cursor-Move", Some("UI_MOVE")),
+    ("UI-Cursor-Size", Some("UI_RESIZE")),
+    ("GamepadInteract", Some("GAMEPAD_INTERACT")),
 ];
+/// The modes from `UI-Cursor-Move` have no error picture.
+const ERROR_MODES: u8 = 44;
+/// Only PTR and Forever have the last mode.
+const MODE_COUNT: u8 = 46 + matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) as u8;
 
-/// The pictures of the pointer, the lowest first. None means that no pointer shows.
-pub fn cursor_layers(sim: &SimState) -> Vec<CursorLayer> {
+/// The display selector of a `SetCursor` name.
+pub(super) fn selector_by_name(name: &str) -> Option<u8> {
+    let name = name.to_ascii_uppercase();
+    let name = name.strip_suffix("_CURSOR")?;
+    let (name, offset, count) = match name.strip_suffix("_ERROR") {
+        Some(name) => (name, ERROR_OFFSET, ERROR_MODES),
+        None => (name, 0, MODE_COUNT),
+    };
+    (1..=count)
+        .find(|mode| MODES[usize::from(*mode) - 1].1 == Some(name))
+        .map(|mode| mode + offset)
+}
+
+/// None means that no pointer shows. `display_scale` is the number of physical pixels for one
+/// logical pixel of the window.
+pub fn cursor_picture(sim: &SimState, display_scale: f32) -> Option<CursorPicture> {
+    if sim.forever_startup.cursor_hidden {
+        return None;
+    }
+    let index = size_index(sim, display_scale);
     let held = sim
         .cursor_item
         .as_ref()
         .and_then(|cursor| held_icon(sim, cursor))
-        .and_then(icon_path)
-        .map(|path| CursorLayer {
-            path,
-            left: HELD_CENTER.0 - HELD_SIZE / 2.0,
-            top: HELD_CENTER.1 - HELD_SIZE / 2.0,
-            size: HELD_SIZE,
+        .and_then(icon_path);
+    if let Some(icon) = held {
+        // VERIFIED for items on Retail, INFERRED for other content: the mask replaces the pointer.
+        let (mask, size) = named_picture("Item", if index == 0 { 0 } else { LARGE_MASK });
+        return Some(CursorPicture {
+            paths: vec![icon, mask],
+            size,
         });
+    }
     let storage = &sim.cursor_storage;
-    let pointer = storage
-        .presentation_custom
-        .clone()
-        .or_else(|| pointer_path(storage.presentation_display))
-        .map(|path| CursorLayer {
-            path,
-            left: -HOT_SPOT.0,
-            top: -HOT_SPOT.1,
-            size: POINTER_SIZE,
-        });
-    held.into_iter().chain(pointer).collect()
+    let (path, size) = match &storage.presentation_custom {
+        Some(path) => (path.clone(), SIZES[0]),
+        None => named_picture(&picture_name(storage.presentation_display)?, index),
+    };
+    Some(CursorPicture {
+        paths: vec![path],
+        size,
+    })
 }
 
-fn pointer_path(selector: u8) -> Option<String> {
-    let (unable, mode) = match selector.checked_sub(ERROR_OFFSET) {
-        Some(mode) if mode > 0 => ("Unable", mode),
-        _ => ("", selector),
+/// A preference outside the table is automatic, INFERRED.
+fn size_index(sim: &SimState, display_scale: f32) -> usize {
+    let preferred = sim
+        .cvars
+        .get("cursorSizePreferred")
+        .and_then(|value| value.parse::<usize>().ok())
+        .filter(|index| *index < SIZES.len());
+    // VERIFIED on Mists; INFERRED on Era, Anniversary and Wrath.
+    let limits: &[f32] = if ACTIVE.shares_retail_12_api() {
+        &[1.3, 2.0, 3.0, 4.0]
+    } else {
+        &[1.3]
     };
-    match PICTURES.get(usize::from(mode.checked_sub(1)?))? {
-        File(name) => Some(format!(r"Interface\Cursor\{unable}{name}")),
-        Atlas(name) => atlas_path(&format!("cursor_{unable}{name}_{POINTER_SIZE}")),
+    preferred.unwrap_or_else(|| {
+        limits
+            .iter()
+            .filter(|limit| display_scale > **limit)
+            .count()
+    })
+}
+
+fn picture_name(selector: u8) -> Option<String> {
+    if (1..=MODE_COUNT).contains(&selector) {
+        return Some(MODES[usize::from(selector) - 1].0.to_owned());
     }
+    let mode = selector
+        .checked_sub(ERROR_OFFSET)
+        .filter(|mode| (1..=ERROR_MODES).contains(mode))?;
+    Some(format!("Unable{}", MODES[usize::from(mode) - 1].0))
+}
+
+/// The atlas member with the largest size up to the wanted one, else the file.
+fn named_picture(name: &str, index: usize) -> (String, u32) {
+    SIZES[..=index]
+        .iter()
+        .rev()
+        .find_map(|size| Some((atlas_path(&format!("cursor_{name}_{size}"))?, *size)))
+        .unwrap_or_else(|| (format!(r"Interface\Cursor\{name}"), SIZES[0]))
 }
 
 fn atlas_path(name: &str) -> Option<String> {

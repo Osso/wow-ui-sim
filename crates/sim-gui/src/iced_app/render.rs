@@ -84,7 +84,7 @@ impl shader::Program<Message> for &App {
         cursor: mouse::Cursor,
     ) -> mouse::Interaction {
         if cursor.position_in(bounds).is_some() {
-            self.game_pointer(bounds)
+            self.game_pointer()
         } else {
             mouse::Interaction::default()
         }

@@ -95,7 +95,7 @@ pub use frame::methods::button_anchor_hierarchy::refresh_button_font;
 pub use frame::methods::forbidden_aspects::input_propagation_forced;
 pub use frame::methods::widgets::set_slider_value_from_drag;
 pub use globals::global_frames::hide_runtime_hidden_frames;
-pub use globals::real::cursor_picture::{CursorLayer, cursor_layers};
+pub use globals::real::cursor_picture::{CursorPicture, cursor_picture};
 pub use globals::real::screenshot::ScreenshotRequest;
 pub use layout::{
     LayoutRect, anchor_position, compute_frame_rect, frame_position_from_anchor, get_parent_depth,

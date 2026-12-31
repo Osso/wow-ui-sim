@@ -199,7 +199,7 @@ fn get_mouse_button_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn set_cursor_visibility(state: &mut LuaState, visible: bool) -> LuaResult<()> {
-    borrow_state_mut(state)?.forever_startup.cursor_visible = visible;
+    borrow_state_mut(state)?.forever_startup.cursor_hidden = !visible;
     Ok(())
 }
 
