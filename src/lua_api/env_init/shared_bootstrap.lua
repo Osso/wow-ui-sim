@@ -673,6 +673,8 @@ if FrameUtil == nil then
 end
 
 if EventUtil == nil then
+  -- One callback leaves no taint for the next one, as `secureexecuterange` of the original.
+  local deliver = securecallfunction
   local eventUtilState = {
     allEventsWatchers = {},
     onceWatchers = {},
@@ -700,7 +702,7 @@ if EventUtil == nil then
           for i = 1, #callbacks do
             local callback = callbacks[i]
             if type(callback) == "function" then
-              callback()
+              deliver(callback)
             end
           end
         end
@@ -719,7 +721,7 @@ if EventUtil == nil then
               watcher.handle.registered = false
               table.remove(eventUtilState.onceWatchers, index)
               if type(watcher.callback) == "function" then
-                watcher.callback(...)
+                deliver(watcher.callback, ...)
               end
             end
           end
@@ -737,7 +739,7 @@ if EventUtil == nil then
           if haveAllEvents then
             table.remove(eventUtilState.allEventsWatchers, index)
             if type(watcher.callback) == "function" then
-              watcher.callback()
+              deliver(watcher.callback)
             end
           end
         end

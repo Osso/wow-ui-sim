@@ -88,6 +88,7 @@ mod readers;
 ))]
 pub(crate) mod line_callback {
     use crate::lua_api::methods::{call_function_state, create_string, registry_get, registry_set};
+    use crate::lua_api::taint::keep_frame_taint;
     use crate::lua_bridge::stack_val;
     use rilua::vm::state::LuaState;
     use rilua::{LuaResult, Val, runtime_error};
