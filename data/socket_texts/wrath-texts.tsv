@@ -1,0 +1,762 @@
+75		+2 Agility
+76		+3 Agility
+81		+3 Intellect
+90		+4 Agility
+94		+4 Intellect
+100		+6 Spirit
+104		+6 Stamina
+106		+4 Strength
+112		+3 Defense Rating
+113		+4 Defense Rating
+428		+7 Spell Power
+430		+9 Spell Power
+440		+9 Spell Power
+1583		+4 Attack Power
+1584		+6 Attack Power
+1585		+8 Attack Power
+1587		+12 Attack Power
+1589		+16 Attack Power
+1597		+32 Attack Power
+1886		+9 Stamina
+2314		+9 Spell Power
+2367		+2 mana every 5 sec.
+2369		+3 mana every 5 sec.
+2370		+3 mana every 5 sec.
+2371		+4 mana every 5 sec.
+2392		+12 mana every 5 sec.
+2686		+8 Strength
+2687		+8 Agility
+2688		+8 Stamina
+2690		+7 Spell Power
+2691		+6 Strength
+2692		+7 Spell Power
+2693		+6 Agility
+2694		+6 Intellect
+2695		+6 Critical Strike Rating
+2696		+6 Defense Rating
+2697		+6 Hit Rating
+2698		+9 Stamina
+2699		+6 Spirit
+2700		+8 Spell Penetration
+2701		+3 Mana every 5 seconds
+2703		+4 Agility per different colored gem
+2704		+12 Strength if 4 blue gems equipped
+2705		+4 Spell Power and +3 Intellect
+2706		+3 Defense Rating and +4 Stamina
+2707		+3 Intellect and +2 Mana every 5 Sec
+2708		+4 Spell Power and +4 Stamina
+2709		+4 Spell Power and +2 Mana every 5 seconds
+2710		+3 Agility and +4 Stamina
+2711		+3 Strength and +4 Stamina
+2725		+8 Strength
+2726		+8 Agility
+2727		+9 Spell Power
+2728		+9 Spell Power
+2729		+16 Attack Power
+2730		+8 Dodge Rating
+2731		+12 Stamina
+2732		+8 Spirit
+2733		+4 Mana every 5 seconds
+2734		+8 Intellect
+2735		+8 Critical Strike Rating
+2736		+8 Critical Strike Rating
+2737		+8 Defense Rating
+2738		+4 Strength and +6 Stamina
+2739		+4 Agility and +6 Stamina
+2740		+5 Spell Power and +6 Stamina
+2741		+5 Spell Power and +2 Mana every 5 seconds
+2742		+5 Spell Power and +4 Intellect
+2743		+4 Defense Rating and +6 Stamina
+2744		+4 Intellect and +2 Mana every 5 seconds
+2752		+3 Critical Strike Rating and +3 Strength
+2753		+4 Critical Strike Rating and +4 Strength
+2754		+8 Parry Rating
+2755		+3 Hit Rating and +3 Agility
+2756		+4 Hit Rating and +4 Agility
+2757		+3 Critical Strike Rating and +4 Stamina
+2758		+4 Critical Strike Rating and +6 Stamina
+2759		+8 Resilience Rating
+2760		+3 Critical Strike Rating and +4 Spell Power
+2761		+4 Critical Strike Rating and +5 Spell Power
+2762		+3 Critical Strike Rating and +4 Spell Penetration
+2763		+4 Critical Strike Rating and +5 Spell Penetration
+2764		+8 Hit Rating
+2765		+10 Spell Penetration
+2766		+8 Intellect
+2767		+8 Hit Rating
+2770		+7 Spell Power
+2771		+8 Critical Strike Rating
+2787		+8 Critical Strike Rating
+2827		+14 Critical Strike Rating and 1% Spell Reflect
+2828		Chance to Increase Spell Cast Speed
+2829		+24 Attack Power and Minor Run Speed Increase
+2830		+12 Critical Strike Rating and Reduces Snare/Root Duration by 10%
+2831		+18 Stamina and Stun Duration Reduced by 15%
+2832		+14 Spell Power and 2% Reduced Threat
+2833		+12 Defense Rating and Chance to Restore Health on hit
+2834		+3 Melee Damage and Chance to Stun Target
+2835		+12 Intellect and Chance to restore mana on spellcast
+2842		+8 Spirit
+2843		+8 Critical Strike Rating
+2844		+8 Hit Rating
+2854		3 mana per 5 sec
+2856		+4 Resilience Rating
+2857		+2 Critical Strike Rating
+2859		+3 Resilience Rating
+2860		+3 Hit Rating
+2861		+3 Defense Rating
+2862		+3 Resilience Rating
+2863		+3 Intellect
+2864		+4 Critical Strike Rating
+2865		+2 mana per 5 sec.
+2866		+3 Spirit
+2867		+2 Resilience Rating
+2868		+6 Stamina
+2869		+4 Intellect
+2870		+3 Parry Rating
+2871		+4 Dodge Rating
+2872		+5 Spell Power
+2873		+4 Hit Rating
+2874		+4 Critical Strike Rating
+2875		+3 Critical Strike Rating
+2876		+3 Dodge Rating
+2877		+4 Agility
+2878		+4 Resilience Rating
+2879		+3 Strength
+2880		+3 Hit Rating
+2881		+1 Mana per 5 sec.
+2882		+6 Stamina
+2883		+4 Stamina
+2884		+2 Critical Strike Rating
+2885		+2 Critical Strike Rating
+2886		+2 Hit Rating
+2887		+3 Critical Strike Rating
+2888		+12 Block Value
+2889		+5 Spell Power
+2890		+4 Spirit
+2891		+10 Resilience Rating
+2892		+4 Strength
+2893		+3 Agility
+2894		+7 Strength
+2895		+4 Stamina
+2896		+8 Spell Power
+2898		+3 Stamina and +4 Critical Strike Rating
+2899		+3 Stamina and +4 Critical Strike Rating
+2900		+4 Spell Power
+2902		+2 Critical Strike Rating
+2907		+2 Parry Rating
+2908		+4 Hit Rating
+2909		+2 Hit Rating
+2911		+10 Strength
+2912		+12 Spell Power
+2913		+10 Critical Strike Rating
+2914		+10 Critical Strike Rating
+2915		+5 Strength, +5 Crit Rating
+2916		+5 Critical Strike Rating and +6 Spell Power
+2917		gem test enchantment
+2921		+3 Stamina and +4 Critical Strike Rating
+2922		+7 Strength
+2923		+3 Stamina and +4 Critical Strike Rating
+2924		+8 Spell Power
+2925		+3 Stamina
+2926		+2 Dodge Rating
+2927		+4 Strength
+2932		+4 Defense Rating
+2934		+10 Critical Strike Rating
+2936		+8 Attack Power
+2941		+2 Hit Rating
+2942		+6 Critical Strike Rating
+2943		+14 Attack Power
+2944		+14 Attack Power
+2945		+20 Attack Power
+2946		+10 Attack Power, +5 Critical Strike Rating
+2947		+3 Resist All
+2948		+4 Resist All
+2949		+20 Attack Power
+2950		+10 Critical Strike Rating
+2951		+4 Critical Strike Rating
+2952		+4 Critical Strike Rating
+2953		+2 Spell Power
+2956		+4 Strength
+2957		+4 Agility
+2958		+5 Spell Power
+2959		+5 Spell Power
+2960		+8 Attack Power
+2961		+6 Stamina
+2962		+4 Spirit
+2963		+2 Mana every 5 seconds
+2964		+4 Intellect
+2965		+4 Critical Strike Rating
+2966		+4 Hit Rating
+2967		+4 Critical Strike Rating
+2968		+4 Defense Rating
+2969		+20 Attack Power and Minor Run Speed Increase
+2970		+12 Spell Power and Minor Run Speed Increase
+2971		+12 Attack Power
+2972		+4 Block Rating
+2973		+6 Attack Power
+2974		+4 Spell Power
+2975		+10 Block Value
+2976		+2 Defense Rating
+3015		+2 Strength
+3016		+2 Intellect
+3017		+3 Block Rating
+3045		+5 Strength and +6 Stamina 
+3046		+6 Spell Power and +4 Intellect
+3047		+6 Stamina and +5 Critical Strike Rating
+3048		+5 Agility and +6 Stamina
+3049		+5 Critical Strike Rating and +2 mana per 5 sec.
+3050		+6 Spell Power and +4 Intellect 
+3051		+6 Spell Power and +6 Stamina
+3052		+10 Attack Power and +4 Hit Rating
+3053		+5 Defense Rating and +4 Dodge Rating
+3054		+6 Spell Power and +6 Stamina
+3055		+5 Agility and +4 Hit Rating
+3056		+5 Parry Rating and +4 Defense Rating
+3057		+5 Strength and +4 Hit Rating
+3058		+5 Critical Strike Rating and +2 mana per 5 sec
+3060		+5 Dodge Rating and +6 Stamina
+3061		+5 Hit Rating and +6 Spell Power
+3062		+6 Critical Strike Rating and +5 Dodge Rating
+3063		+5 Parry Rating and +6 Stamina
+3064		+5 Spirit and +5 Spell Power
+3065		+8 Strength
+3066		+6 Spell Power and +5 Spell Penetration
+3067		+10 Attack Power and +6 Stamina
+3068		+5 Dodge Rating and +4 Hit Rating
+3069		+6 Spell Power and +4 Resilience Rating
+3070		+8 Attack Power and +5 Critical Strike Rating
+3071		+5 Intellect and +6 Stamina
+3072		+5 Strength and +4 Critical Strike Rating
+3073		+4 Agility and +5 Defense Rating
+3074		+4 Intellect and +5 Spirit
+3075		+5 Strength and +4 Defense Rating
+3076		+4 Critical Strike Rating and +6 Spell Power
+3077		+5 Intellect and 2 mana per 5 sec.
+3078		+6 Stamina and +5 Defense Rating
+3079		+8 Attack Power and +5 Resilience Rating
+3080		+6 Stamina and +5 Resilience Rating
+3081		+6 Spell Power and +4 Critical Strike Rating
+3082		+5 Defense Rating and 2 mana per 5 sec.
+3083		+6 Spell Power and +4 Spirit
+3084		+5 Dodge Rating and +4 Resilience Rating
+3085		+6 Stamina and +5 Critical Strike Rating
+3086		+6 Spell Power and 2 mana per 5 sec.
+3087		+5 Strength and +4 Resilience Rating
+3088		+5 Hit Rating and +6 Stamina
+3089		+5 Hit Rating and 2 mana per 5 sec.
+3090		+5 Parry Rating and +4 Resilience Rating
+3091		+5 Critical Strike Rating and +5 Spell Penetration
+3092		+3 Critical Strike Rating
+3094		+4 Expertise Rating
+3097		+2 Spirit
+3098		+2 Spell Power
+3099		+6 Spell Power and +6 Stamina
+3100		+6 Spell Power and +6 Stamina
+3101		+10 Attack Power and +6 Stamina
+3103		+8 Strength
+3104		+6 Hit Rating
+3105		+8 Hit Rating
+3106		+6 Attack Power and +4 Stamina
+3107		+8 Attack Power and +6 Stamina
+3108		+6 Attack Power & +1 Mana per 5 Seconds
+3109		+8 Attack Power and +2 Mana every 5 seconds
+3110		+3 Hit Rating and +4 Spell Power
+3111		+4 Hit Rating and +5 Spell Power
+3112		+4 Critical Strike Rating and +8 Attack Power
+3113		+3 Critical Strike Rating and +6 Attack Power
+3114		+4 Attack Power
+3115		+10 Strength
+3116		+10 Agility
+3117		+12 Spell Power
+3118		+12 Spell Power
+3119		+20 Attack Power
+3120		+10 Dodge Rating
+3121		+10 Parry Rating
+3122		+15 Stamina
+3123		+10 Spirit
+3124		+5 Mana every 5 seconds
+3125		+13 Spell Penetration
+3126		+10 Intellect
+3127		+10 Critical Strike Rating
+3128		+10 Hit Rating
+3129		+10 Critical Strike Rating
+3130		+10 Defense Rating
+3131		+10 Resilience Rating
+3132		+10 Hit Rating
+3133		+5 Strength and +7 Stamina
+3134		+5 Agility and +7 Stamina
+3135		+10 Attack Power and +7 Stamina
+3136		+10 Attack Power and +3 Mana every 5 Seconds
+3137		+6 Spell Power and +7 Stamina
+3138		+6 Spell Power and +3 Mana every 5 seconds
+3139		+5 Critical Strike Rating and +5 Strength
+3140		+5 Critical Strike Rating and +6 Spell Power
+3141		+6 Spell Power and +5 Intellect
+3142		+5 Hit Rating and +5 Agility
+3143		+5 Hit Rating and +6 Spell Power
+3144		+5 Critical Strike Rating and +10 Attack Power
+3145		+5 Defense Rating and +7 Stamina
+3146		+5 Critical Strike Rating and +6 Spell Penetration
+3147		+5 Intellect and +3 Mana every 5 seconds
+3148		+5 Critical Strike Rating and +7 Stamina
+3149		+2 Agility
+3151		+2 Spell Power
+3152		+2 Critical Strike Rating
+3153		+2 Spell Power
+3154		+12 Agility and 3% Increased Critical Damage
+3155		Chance to Increase Melee/Ranged Attack Speed 
+3156		+8 Attack Power and +6 Stamina
+3157		+4 Intellect and +6 Stamina
+3158		+5 Spell Power and +4 Spirit
+3159		+8 Attack Power and +4 Critical Strike Rating
+3160		+5 Spell Power and +4 Intellect
+3161		+4 Stamina and +4 Critical Strike Rating
+3162		+24 Attack Power and 5% Stun Resistance
+3163		+14 Spell Power and 5% Stun Resistance
+3164		+3 Stamina
+3197		+20 Attack Power
+3198		+5 Spell Power
+3201		+4 Spell Power and +3 Spirit
+3202		+5 Spell Power and +4 Spirit
+3204		+3 Critical Strike Rating
+3205		+3 Critical Strike Rating
+3206		+8 Agility
+3208		+24 Attack Power
+3209		+12 Agility
+3210		+14 Spell Power
+3211		+14 Spell Power
+3212		+18 Stamina
+3214		+12 Spirit
+3215		+12 Resilience Rating
+3216		+12 Intellect
+3217		+12 Critical Strike Rating
+3218		+12 Hit Rating
+3219		+12 Hit Rating
+3220		+12 Critical Strike Rating
+3221		+12 Defense Rating
+3224		+6 Agility
+3226		+4 Resilience Rating and +6 Stamina
+3242		+5 Resist All
+3254		+4 All Stats
+3261		+12 Critical Strike Rating and 3% Increased Critical Damage
+3262		+15 Stamina
+3263		+4 Critical Strike Rating
+3264		+150 Armor, -10% Speed
+3267		+4 Haste Rating
+3268		+15 Stamina
+3270		+8 Haste Rating
+3271		+4 Haste Rating and +5 Spell Power
+3272		+4 Haste Rating and +6 Stamina
+3274		+12 Defense Rating and +5% Shield Block Value
+3275		+14 Spell Power and +2% Intellect
+3280		+4 Dodge Rating and +6 Stamina
+3281		+20 Attack Power
+3282		+12 Spell Power
+3283		+12 Spell Power
+3284		+5 Resilience Rating and +7 Stamina
+3285		+5 Haste Rating and +7 Stamina
+3286		+5 Haste Rating and +6 Spell Power
+3287		+10 Haste Rating
+3292		+68 Attack Power
+3293		+51 Stamina
+3301		+6 Critical Strike Rating
+3302		+8 Defense Rating
+3303		+8 Haste Rating
+3304		+8 Dodge Rating
+3305		+12 Stamina
+3306		2 mana per 5 sec.
+3307		+9 Stamina
+3308		+4 Haste Rating
+3309		+6 Haste Rating
+3310		+6 Intellect
+3311		+6 Spirit
+3312		+8 Strength
+3313		+8 Agility
+3314		+8 Critical Strike Rating
+3316		+6 Critical Strike Rating
+3317		+21 Stamina
+3318		+6 Spell Power and +5 Spirit
+3321		+150 Armor
+3333		QA Test Blank Purple Gem Enchant
+3334		Northrend Flight
+3335		+20 Attack Power
+3336		+10 Critical Strike Rating
+3337		+10 Attack Power and +5 Critical Strike Rating
+3338		+6 Spell Power and +5 Critical Strike Rating
+3339		+12 Spell Power
+3340		+10 Critical Strike Rating
+3351		+6 Hit Rating
+3352		+8 Spirit
+3353		+8 Intellect
+3354		+12 Stamina
+3355		+6 Agility
+3356		+12 Attack Power
+3357		+6 Strength
+3358		+6 Dodge Rating
+3359		+4 Parry Rating
+3360		+8 Parry Rating
+3361		+6 Block Rating
+3362		+6 Expertise Rating
+3363		+27 Block Value
+3371		+12 Strength
+3374		+12 Agility
+3375		+24 Attack Power
+3376		+12 Dodge Rating
+3377		+12 Parry Rating
+3378		+12 Armor Penetration Rating
+3379		+12 Expertise Rating
+3380		+14 Spell Power
+3381		+12 Intellect
+3382		+12 Critical Strike Rating
+3383		+12 Hit Rating
+3384		+12 Defense Rating
+3385		+12 Resilience Rating
+3386		+12 Haste Rating
+3387		+18 Stamina
+3388		+12 Spirit
+3389		+6 Mana every 5 seconds
+3390		+15 Spell Penetration
+3391		+6 Armor Penetration Rating and +9 Stamina
+3392		+6 Strength and +9 Stamina
+3393		+6 Agility and +9 Stamina
+3394		+7 Spell Power and +9 Stamina
+3395		+12 Attack Power and +9 Stamina
+3396		+6 Dodge Rating and +9 Stamina
+3397		+6 Parry Rating and +9 Stamina
+3398		+6 Expertise Rating and +9 Stamina
+3399		+7 Spell Power and +6 Spirit
+3400		+6 Agility and +3 Mana every 5 seconds
+3401		+7 Spell Power and +3 Mana every 5 seconds
+3402		+12 Attack Power and +3 Mana every 5 seconds
+3403		+7 Spell Power and +8 Spell Penetration
+3404		+7 Spell Power and +6 Intellect
+3405		+6 Strength and +6 Critical Strike Rating
+3406		+6 Agility and +6 Hit Rating
+3407		+6 Strength and +6 Defense Rating
+3408		+6 Strength and +6 Resilience Rating
+3409		+6 Strength and +6 Haste Rating
+3410		+6 Agility and +6 Critical Strike Rating
+3411		+6 Strength and +6 Hit Rating
+3412		+6 Agility and +6 Resilience Rating
+3413		+6 Agility and +6 Haste Rating
+3414		+7 Spell Power and +6 Critical Strike Rating
+3415		+7 Spell Power and +6 Hit Rating
+3416		+7 Spell Power and +6 Resilience Rating
+3417		+7 Spell Power and +6 Haste Rating
+3418		+6 Dodge Rating and +6 Defense Rating
+3419		+6 Parry Rating and +6 Defense Rating
+3420		+6 Expertise Rating and +6 Hit Rating
+3421		+6 Expertise Rating and +6 Defense Rating
+3422		+12 Attack Power and +6 Critical Strike Rating
+3423		+12 Attack Power and +6 Hit Rating
+3424		+12 Attack Power and +6 Resilience Rating
+3426		+12 Attack Power and +6 Haste Rating
+3427		+6 Intellect and +9 Stamina
+3428		+6 Critical Strike Rating and +9 Stamina
+3429		+6 Hit Rating and +9 Stamina
+3430		+6 Defense Rating and +9 Stamina 
+3431		+6 Resilience Rating and +9 Stamina
+3432		+6 Haste Rating and +9 Stamina
+3433		+6 Intellect and +6 Spirit
+3434		+6 Critical Strike Rating and +6 Spirit
+3435		+6 Hit Rating and +6 Spirit
+3436		+6 Resilience Rating and +6 Spirit
+3437		+6 Haste Rating and +6 Spirit
+3438		+6 Intellect and +3 Mana every 5 seconds
+3439		+6 Critical Strike Rating and +3 Mana every 5 seconds
+3440		+6 Hit Rating and +3 Mana every 5 seconds
+3441		+6 Resilience Rating and +3 Mana every 5 seconds
+3442		+6 Haste Rating and +3 Mana every 5 seconds
+3443		+6 Critical Strike Rating and +8 Spell Penetration
+3444		+6 Hit Rating and +8 Spell Penetration
+3445		+6 Haste Rating and +8 Spell Penetration
+3446		+16 Strength
+3447		+16 Agility
+3448		+19 Spell Power
+3449		+32 Attack Power
+3450		+16 Dodge Rating
+3451		+16 Parry Rating
+3452		+16 Armor Penetration Rating
+3453		+16 Expertise Rating
+3454		+24 Stamina
+3455		+16 Spirit
+3456		+8 Mana every 5 seconds
+3457		+20 Spell Penetration
+3458		+16 Intellect
+3459		+16 Critical Strike Rating
+3460		+16 Hit Rating
+3461		+16 Defense Rating
+3462		+16 Resilience Rating
+3463		+16 Haste Rating
+3464		+8 Strength and +12 Stamina
+3465		+8 Agility and +12 Stamina
+3466		+9 Spell Power and +12 Stamina
+3467		+16 Attack Power and +12 Stamina
+3468		+8 Dodge Rating and +12 Stamina
+3469		+8 Parry Rating and +12 Stamina
+3470		+8 Armor Penetration Rating and +12 Stamina
+3471		+8 Expertise Rating and +12 Stamina
+3472		+9 Spell Power and +8 Spirit
+3473		+9 Spell Power and +4 Mana every 5 seconds
+3474		+8 Agility and +4 Mana every 5 seconds
+3475		+16 Attack Power and +4 Mana every 5 seconds
+3476		+9 Spell Power and +10 Spell Penetration
+3477		+8 Strength and +8 Critical Strike Rating
+3478		+8 Strength and +8 Hit Rating
+3479		+8 Strength and +8 Defense Rating
+3480		+8 Strength and +8 Resilience Rating
+3481		+8 Strength and +8 Haste Rating
+3482		+8 Agility and +8 Critical Strike Rating
+3483		+8 Agility and +8 Hit Rating
+3484		+8 Agility and +8 Resilience Rating
+3485		+8 Agility and +8 Haste Rating
+3486		+9 Spell Power and +8 Intellect
+3487		+9 Spell Power and +8 Critical Strike Rating
+3488		+9 Spell Power and +8 Hit Rating
+3489		+9 Spell Power and +8 Resilience Rating
+3490		+9 Spell Power and +8 Haste Rating
+3491		+16 Attack Power and +8 Critical Strike Rating
+3492		+16 Attack Power and +8 Hit Rating
+3493		+16 Attack Power and +8 Resilience Rating
+3494		+16 Attack Power and +8 Haste Rating
+3495		+8 Dodge Rating and +8 Defense Rating
+3496		+8 Parry Rating and +8 Defense Rating
+3497		+8 Expertise Rating and +8 Hit Rating
+3498		+8 Expertise Rating and +8 Defense Rating
+3499		+8 Intellect and +12 Stamina
+3500		+8 Critical Strike Rating and +12 Stamina
+3501		+8 Hit Rating and +12 Stamina
+3502		+8 Defense Rating and +12 Stamina
+3503		+8 Resilience Rating and +12 Stamina
+3504		+8 Haste Rating and +12 Stamina
+3505		+8 Intellect and +8 Spirit
+3506		+8 Critical Strike Rating and +8 Spirit
+3507		+8 Hit Rating and +8 Spirit
+3508		+8 Resilience Rating and +8 Spirit
+3509		+8 Haste Rating and +8 Spirit
+3510		+8 Intellect and +4 Mana every 5 seconds
+3511		+8 Critical Strike Rating and +4 Mana every 5 seconds
+3512		+8 Hit Rating and +4 Mana every 5 seconds
+3513		+8 Resilience Rating and +4 Mana every 5 seconds
+3514		+8 Haste Rating and +4 Mana every 5 seconds
+3515		+8 Critical Strike Rating and +10 Spell Penetration
+3516		+8 Hit Rating and +10 Spell Penetration
+3517		+8 Haste Rating and +10 Spell Penetration
+3518		+20 Strength
+3519		+20 Agility
+3520		+23 Spell Power
+3521		+40 Attack Power
+3522		+20 Dodge Rating
+3523		+20 Parry Rating
+3524		+20 Expertise Rating
+3525		+20 Armor Penetration Rating
+3526		+20 Intellect
+3527		+20 Critical Strike Rating
+3528		+20 Hit Rating
+3529		+20 Defense Rating
+3530		+20 Resilience Rating
+3531		+20 Haste Rating
+3532		+30 Stamina
+3533		+20 Spirit
+3534		+10 Mana every 5 seconds
+3535		+25 Spell Penetration
+3536		+10 Strength and +15 Stamina
+3537		+10 Agility and +15 Stamina
+3538		+12 Spell Power and +15 Stamina
+3539		+20 Attack Power and +15 Stamina
+3540		+10 Dodge Rating and +15 Stamina
+3541		+10 Parry Rating and +15 Stamina
+3542		+10 Expertise Rating and +15 Stamina
+3543		+10 Armor Penetration Rating and +15 Stamina
+3544		+10 Agility and +5 Mana every 5 seconds
+3545		+12 Spell Power and +10 Spirit
+3546		+12 Spell Power and +5 Mana every 5 seconds
+3547		+20 Attack Power and +5 Mana every 5 seconds
+3548		+12 Spell Power and +13 Spell Penetration
+3549		+10 Strength and +10 Critical Strike Rating
+3550		+10 Strength and +10 Hit Rating
+3551		+10 Strength and +10 Defense Rating
+3552		+10 Strength and +10 Resilience Rating
+3553		+10 Strength and +10 Haste Rating
+3554		+10 Agility and +10 Critical Strike Rating
+3555		+10 Agility and +10 Hit Rating
+3556		+10 Agility and +10 Resilience Rating
+3557		+10 Agility and +10 Haste Rating
+3558		+12 Spell Power and +10 Intellect
+3559		+12 Spell Power and +10 Critical Strike Rating
+3560		+12 Spell Power and +10 Hit Rating
+3561		+12 Spell Power and +10 Resilience Rating
+3563		+12 Spell Power and +10 Haste Rating
+3564		+20 Attack Power and +10 Critical Strike Rating
+3565		+20 Attack Power and +10 Hit Rating
+3566		+20 Attack Power and +10 Resilience Rating
+3567		+20 Attack Power and +10 Haste Rating
+3568		+10 Dodge Rating and +10 Defense Rating
+3569		+10 Parry Rating and +10 Defense Rating
+3570		+10 Expertise Rating and +10 Hit Rating
+3571		+10 Expertise Rating and +10 Defense Rating
+3572		+10 Intellect and +15 Stamina
+3573		+10 Critical Strike Rating and +15 Stamina
+3574		+10 Hit Rating and +15 Stamina
+3575		+10 Defense Rating and +15 Stamina
+3576		+10 Resilience Rating and +15 Stamina
+3577		+10 Haste Rating and +15 Stamina
+3578		+10 Intellect and +10 Spirit
+3579		+10 Critical Strike Rating and +10 Spirit
+3580		+10 Hit Rating and +10 Spirit
+3581		+10 Resilience Rating and +10 Spirit
+3582		+10 Haste Rating and +10 Spirit
+3583		+10 Intellect and +5 Mana every 5 seconds
+3584		+10 Critical Strike Rating and +5 Mana every 5 seconds
+3585		+10 Hit Rating and +5 Mana every 5 seconds
+3586		+10 Resilience Rating and +5 Mana every 5 seconds
+3587		+10 Haste Rating and +5 Mana every 5 seconds
+3588		+10 Critical Strike Rating and +13 Spell Penetration
+3589		+10 Hit Rating and +13 Spell Penetration
+3590		+10 Haste Rating and +13 Spell Penetration
+3591		Test +4 Intellect and +2 Mana every 5 seconds
+3596		+5 Spell Power
+3600		+6 Resilience Rating
+3602		+7 Spell Power
+3621		+21 Critical Strike Rating and 3% Increased Critical Damage
+3622		+25 Critical Strike Rating and 1% Spell Reflect
+3623		+25 Spell Power and +2% Intellect
+3624		+21 Critical Strike Rating and Reduces Snare/Root Duration by 10%
+3625		+42 Attack Power and Minor Run Speed Increase
+3626		+25 Spell Power and 2% Reduced Threat
+3627		+21 Intellect and Chance to restore mana on spellcast
+3628		+21 Agility and 3% Increased Critical Damage
+3631		+21 Defense Rating and +5% Shield Block Value
+3632		+25 Spell Power and Minor Run Speed Increase
+3633		+11 Mana every 5 seconds and 3% Increased Critical Healing Effect
+3634		+32 Stamina and Reduce Spell Damage Taken by 2%
+3635		+25 Spell Power and Silence Duration Reduced by 10%
+3636		+21 Critical Strike Rating and Fear Duration Reduced by 10%
+3637		+32 Stamina and 2% Increased Armor Value from Items
+3638		+42 Attack Power and Stun Duration Reduced by 10%
+3639		+25 Spell Power and Stun Duration Reduced by 10%
+3640		+42 Attack Power and Sometimes Heal on Your Crits
+3641		+21 Critical Strike Rating and +2% Mana
+3642		+32 Stamina and Stun Duration Reduced by 10%
+3643		Chance to Increase Melee/Ranged Attack Speed 
+3644		+14 Agility
+3646		+14 Dodge Rating
+3647		+14 Expertise Rating
+3648		+14 Parry Rating
+3649		+14 Strength
+3650		+16 Spell Power
+3651		+28 Attack Power
+3652		+14 Armor Penetration Rating
+3653		+14 Spirit
+3654		+7 Mana every 5 seconds
+3655		+21 Stamina
+3656		+18 Spell Penetration
+3657		+14 Critical Strike Rating
+3658		+14 Defense Rating
+3659		+14 Haste Rating
+3660		+14 Hit Rating
+3661		+14 Intellect
+3662		+14 Resilience Rating
+3663		+14 Attack Power and +4 Mana every 5 seconds
+3664		+14 Attack Power and +11 Stamina
+3665		+7 Armor Penetration Rating and +11 Stamina
+3666		+7 Agility and +4 Mana every 5 seconds
+3667		+7 Agility and +11 Stamina
+3668		+7 Dodge Rating and +11 Stamina
+3669		+7 Expertise Rating and +11 Stamina
+3670		+7 Parry Rating and +11 Stamina
+3671		+7 Strength and +11 Stamina
+3672		+8 Spell Power and +4 Mana every 5 seconds
+3673		+8 Spell Power and +7 Spirit
+3674		+8 Spell Power and +9 Spell Penetration
+3675		+8 Spell Power and +11 Stamina
+3677		+7 Agility and +7 Haste Rating
+3678		+14 Attack Power and +7 Haste Rating
+3679		+14 Attack Power and +7 Hit Rating
+3680		+14 Attack Power and +7 Resilience Rating
+3681		+7 Strength and +7 Critical Strike Rating
+3682		+7 Strength and +7 Hit Rating
+3683		+7 Strength and +7 Defense Rating
+3684		+7 Strength and +7 Resilience Rating
+3685		+7 Strength and +7 Haste Rating
+3686		+7 Agility and +7 Critical Strike Rating
+3687		+7 Agility and +7 Hit Rating
+3688		+7 Agility and +7 Resilience Rating
+3689		+8 Spell Power and +7 Intellect
+3690		+8 Spell Power and +7 Critical Strike Rating
+3691		+8 Spell Power and +7 Hit Rating
+3692		+8 Spell Power and +7 Resilience Rating
+3693		+8 Spell Power and +7 Haste Rating
+3694		+7 Dodge Rating and +7 Defense Rating
+3695		+7 Parry Rating and +7 Defense Rating
+3696		+7 Expertise Rating and +7 Hit Rating
+3697		+7 Expertise Rating and +7 Defense Rating
+3698		+7 Critical Strike Rating and +7 Spirit
+3699		+7 Critical Strike Rating and +11 Stamina
+3700		+7 Defense Rating and +11 Stamina 
+3701		+7 Haste Rating and +7 Spirit
+3702		+7 Haste Rating and +11 Stamina
+3703		+7 Hit Rating and +7 Spirit
+3704		+7 Hit Rating and +11 Stamina
+3705		+7 Intellect and +7 Spirit
+3706		+7 Intellect and +11 Stamina
+3707		+7 Resilience Rating and +7 Spirit
+3708		+7 Resilience Rating and +11 Stamina
+3709		+7 Critical Strike Rating and +9 Spell Penetration
+3710		+7 Critical Strike Rating and +4 Mana every 5 seconds
+3711		+7 Intellect and +4 Mana every 5 seconds
+3712		+7 Hit Rating and +4 Mana every 5 seconds
+3713		+7 Resilience Rating and +4 Mana every 5 seconds
+3714		+7 Haste Rating and +4 Mana every 5 seconds
+3715		+7 Hit Rating and +9 Spell Penetration
+3716		+7 Haste Rating and +9 Spell Penetration
+3732		+34 Strength
+3733		+34 Agility
+3734		+39 Spell Power
+3735		+34 Spirit
+3736		+17 Mana every 5 seconds
+3737		+34 Intellect
+3738		+34 Critical Strike Rating
+3739		+34 Haste Rating
+3740		+34 Dodge Rating
+3741		+34 Parry Rating
+3742		+34 Hit Rating
+3743		+34 Defense Rating
+3744		+34 Resilience Rating
+3745		+34 Armor Penetration Rating
+3746		+34 Expertise Rating
+3747		+43 Spell Penetration
+3749		+4 to All Stats
+3750		+6 to All Stats
+3751		+6 Defense Rating
+3752		+5 Spell Power
+3753		+9 Spell Power
+3764		+12 Attack Power
+3765		+4 Armor Penetration Rating
+3766		+12 Stamina
+3767		+14 Attack Power and +7 Critical Strike Rating
+3778		+8 Expertise Rating
+3792		+20 Resilience Rating
+3798		+34 Attack Power and Minor Run Speed Increase
+3799		+20 Spell Power and Minor Run Speed Increase
+3800		+17 Critical Strike Rating and Fear Duration Reduced by 10%
+3801		+17 Critical Strike Rating and Reduces Snare/Root Duration by 10%
+3802		+20 Spell Power and Silence Duration Reduced by 10%
+3803		+34 Attack Power and Stun Duration Reduced by 10%
+3804		+26 Stamina and Stun Duration Reduced by 10%
+3805		+20 Spell Power and Stun Duration Reduced by 10%
+3821		+8 Resilience Rating
+3857		+6 Defense Rating
+3861		+20 Strength
+3862		+20 Agility
+3863		+30 Stamina
+3864		+20 Spirit
+3865		+20 Intellect
+3866		+23 Spell Power
+3867		+20 Hit Rating
+3871		+6 Parry Rating
+3877		+16 Attack Power
+3879		+10 All Stats
+3880		+6 Armor Penetration Rating
+3882		+8 Armor Penetration Rating

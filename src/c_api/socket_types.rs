@@ -45,6 +45,19 @@ pub(crate) fn socket_type_name(kind: u8) -> &'static str {
         .unwrap_or("Unknown")
 }
 
+/// Whether a gem with the color mask `GemProperties.Type` matches the socket. INFERRED from the masks of the gem
+/// tables: one bit for each type, without Prismatic, which takes red, yellow and blue.
+pub(crate) fn matches_gem(name: &str, colors: u32) -> bool {
+    const PRISMATIC: usize = 6;
+    let mask = match NAMES.iter().position(|known| *known == name) {
+        Some(PRISMATIC) => 0b1110,
+        Some(place) if place > PRISMATIC => 1 << (place - 1),
+        Some(place) => 1 << place,
+        None => 0,
+    };
+    colors & mask != 0
+}
+
 /// The type in the `socketType` field of an empty socket, which selects the picture of the stock UI.
 pub(crate) fn picture_type(name: &str) -> &str {
     match name {

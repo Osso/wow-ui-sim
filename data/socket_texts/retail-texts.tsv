@@ -1,0 +1,1857 @@
+2690		+1 Intellect
+2691		+1 Strength
+2692		+1 Intellect
+2693		+1 Agility
+2694		+1 Intellect
+2695		+1 Critical Strike
+2696		+1 Dodge
+2697		+1 Critical Strike
+2698		+1 Stamina
+2699		+1 Versatility
+2700		+1 Versatility
+2701		+1 Versatility
+2705		+1 Haste and +1 Intellect
+2706		+1 Dodge and +1 Stamina
+2707		+1 Intellect and +1 Versatility
+2708		+1 Intellect and +1 Stamina
+2709		+1 Intellect and +1 Versatility
+2710		+1 Agility and +1 Stamina
+2711		+1 Strength and +1 Stamina
+2725		+2 Strength
+2726		+2 Agility
+2727		+2 Intellect
+2728		+2 Intellect
+2729		+2 Agility
+2730		+2 Dodge
+2731		+2 Stamina
+2732		+2 Versatility
+2733		+2 Versatility
+2734		+2 Intellect
+2735		+2 Critical Strike
+2736		+2 Critical Strike
+2737		+2 Dodge
+2738		+1 Strength and +1 Stamina
+2739		+1 Agility and +1 Stamina
+2740		+1 Intellect and +1 Stamina
+2741		+1 Intellect and +1 Versatility
+2742		+1 Intellect and +1 Haste
+2743		+1 Dodge and +1 Stamina
+2744		+1 Intellect and +1 Versatility
+2752		+1 Critical Strike and +1 Strength
+2753		+1 Critical Strike and +1 Strength
+2754		+2 Parry
+2755		+1 Critical Strike and +1 Agility
+2756		+1 Agility and +1 Critical Strike
+2757		+1 Critical Strike and +1 Stamina
+2758		+1 Critical Strike and +1 Stamina
+2759		+2 Armor
+2760		+1 Critical Strike and +1 Intellect
+2761		+1 Intellect and +1 Critical Strike
+2762		+1 Critical Strike and +1 Versatility
+2763		+1 Critical Strike and +1 Versatility
+2764		+2 Critical Strike
+2765		+2 Versatility
+2782		+1 Agility
+2827		+2 Critical Strike and 1% Spell Reflect
+2828		Chance to Increase Spell Cast Speed
+2829		+2 Critical Strike and Minor Run Speed Increase
+2830		+2 Critical Strike and Reduces Snare/Root Duration by 10%
+2831		+2 Stamina and Stun Duration Reduced by 10%
+2832		+2 Intellect and 2% Reduced Threat
+2833		+2 Dodge and Chance to Restore Health on Hit
+2834		+3 Melee Damage and Chance to Stun Target
+2835		+2 Intellect and Chance to restore mana on spellcast
+2854		3 mana per 5 sec
+2871		+4 Dodge
+2891		+3 Armor
+2896		+2 Intellect
+2898		+3 Stamina and +4 Critical Strike
+2899		+3 Stamina and +4 Critical Strike
+2912		+3 Intellect
+2913		+3 Critical Strike
+2914		+10 Critical Strike
+2916		+2 Critical Strike and +2 Intellect
+2921		+3 Stamina and +4 Critical Strike
+2923		+3 Stamina and +4 Critical Strike
+2924		+2 Intellect
+2942		+1 Critical Strike
+2943		+2 Agility
+2944		+2 Agility
+2945		+3 Agility
+2946		+2 Agility and +2 Critical Strike
+2953		+1 Spell Power
+2956		+1 Strength
+2957		+1 Agility
+2958		+1 Intellect
+2959		+1 Intellect
+2960		+1 Agility
+2961		+1 Stamina
+2962		+1 Versatility
+2963		+1 Versatility
+2964		+1 Intellect
+2965		+1 Critical Strike
+2966		+1 Critical Strike
+2967		+1 Critical Strike
+2968		+1 Dodge
+2969		+2 Critical Strike and Minor Run Speed Increase
+2970		+2 Intellect and Minor Run Speed Increase
+2971		+1 Agility
+3015		+2 Strength
+3016		+2 Intellect
+3045		+2 Strength and +2 Stamina
+3046		+2 Intellect and +2 Haste
+3047		+2 Critical Strike and +2 Stamina
+3048		+2 Agility and +2 Stamina
+3049		+1 Critical Strike and +1 Versatility
+3050		+2 Intellect and +2 Haste
+3051		+2 Intellect and +2 Stamina
+3052		+2 Agility and +2 Critical Strike
+3053		+2 Parry and +2 Dodge
+3054		+0 Intellect and +0 Stamina
+3055		+2 Agility and +2 Critical Strike
+3056		+2 Parry and +2 Dodge
+3057		+2 Strength and +2 Critical Strike
+3058		+2 Critical Strike and +2 Versatility
+3060		+2 Dodge and +2 Stamina
+3061		+2 Intellect and +2 Critical Strike
+3062		+2 Critical Strike and +2 Stamina
+3063		+2 Parry and +2 Stamina
+3064		+2 Versatility and +2 Intellect
+3065		+2 Strength
+3066		+2 Intellect and +2 Versatility
+3067		+1 Agility and +1 Stamina
+3068		+2 Dodge and +2 Critical Strike
+3069		+1 Intellect and +1 Armor
+3070		+2 Agility and +2 Critical Strike
+3071		+2 Intellect and +2 Stamina
+3072		+2 Strength and +2 Critical Strike
+3073		+2 Agility and +2 Dodge
+3074		+1 Intellect and +1 Versatility
+3075		+2 Strength and +2 Dodge
+3076		+2 Intellect and +2 Critical Strike
+3077		+2 Intellect and +2 Versatility
+3078		+2 Stamina and +2 Dodge
+3079		+2 Agility and +2 Armor
+3080		+2 Stamina and +2 Armor
+3081		+2 Intellect and +2 Critical Strike
+3082		+2 Dodge and +2 Stamina
+3083		+2 Intellect and +2 Versatility
+3084		+2 Armor and +2 Stamina
+3085		+2 Stamina and +2 Critical Strike
+3086		+1 Intellect and +1 Versatility
+3087		+2 Strength and +2 Armor
+3088		+1 Critical Strike and +1 Dodge
+3089		+1 Critical Strike and +1 Haste
+3090		+2 Parry and +2 Armor
+3091		+2 Critical Strike and +2 Versatility
+3092		+1 Critical Strike
+3094		+1 Haste
+3097		+1 Versatility
+3098		+1 Spell Power
+3099		+5 Intellect and +6 Stamina
+3100		+5 Intellect and +6 Stamina
+3101		+5 Strength and +6 Stamina
+3103		+2 Strength
+3104		+1 Critical Strike
+3105		+2 Critical Strike
+3106		+1 Agility and +1 Stamina
+3107		+1 Agility and +1 Stamina
+3108		+1 Agility and +1 Stamina
+3109		+1 Agility and +1 Critical Strike
+3110		+1 Intellect and +1 Critical Strike
+3111		+1 Intellect and +1 Critical Strike
+3112		+1 Agility and +1 Critical Strike
+3113		+1 Critical Strike and +1 Agility
+3114		+1 Attack Power
+3115		+3 Strength
+3116		+3 Agility
+3117		+3 Intellect
+3118		+3 Intellect
+3119		+3 Agility
+3120		+3 Dodge
+3121		+3 Parry
+3122		+3 Stamina
+3123		+3 Versatility
+3124		+3 Versatility
+3125		+3 Versatility
+3126		+3 Intellect
+3127		+3 Critical Strike
+3128		+3 Critical Strike
+3129		+3 Critical Strike
+3130		+3 Dodge
+3131		+3 Armor
+3132		+3 Critical Strike
+3133		+2 Strength and +2 Stamina
+3134		+2 Agility and +2 Stamina
+3135		+2 Agility and +2 Stamina
+3136		+2 Agility and +2 Critical Strike
+3137		+2 Intellect and +2 Stamina
+3138		+2 Intellect and +2 Versatility
+3139		+2 Critical Strike and +2 Strength
+3140		+2 Intellect and +2 Critical Strike
+3141		+2 Intellect and +2 Haste
+3142		+2 Agility and +2 Critical Strike
+3143		+2 Intellect and +2 Critical Strike
+3144		+2 Agility and +2 Critical Strike
+3145		+2 Dodge and +2 Stamina
+3146		+2 Critical Strike and +2 Versatility
+3147		+2 Intellect and +2 Versatility
+3148		+2 Critical Strike and +2 Stamina
+3149		+1 Agility
+3151		+1 Spell Power
+3152		+1 Critical Strike
+3153		+0 Spell Power
+3154		+2 Agility and 3% Increased Critical Effect
+3155		Chance to Increase Melee/Ranged Attack Speed
+3156		+1 Agility and +1 Stamina
+3157		+1 Intellect and +1 Stamina
+3158		+1 Intellect and +1 Versatility
+3159		+1 Agility and +1 Critical Strike
+3160		+1 Intellect and +1 Haste
+3161		+1 Stamina and +1 Critical Strike
+3162		+12 Critical Strike and 5% Stun Resistance
+3163		+3 Intellect and 5% Stun Resistance
+3164		+1 Stamina
+3198		+1 Spell Power
+3201		+1 Intellect and +1 Versatility
+3202		+1 Intellect and +1 Versatility
+3204		+1 Critical Strike
+3205		+1 Critical Strike
+3208		+3 Agility
+3209		+3 Agility
+3210		+3 Intellect
+3211		+3 Intellect
+3212		+3 Stamina
+3214		+3 Versatility
+3215		+3 Armor
+3216		+3 Intellect
+3217		+3 Critical Strike
+3218		+3 Critical Strike
+3219		+3 Critical Strike
+3220		+3 Critical Strike
+3221		+3 Dodge
+3224		+1 Agility
+3226		+1 Armor and +1 Stamina
+3261		+2 Critical Strike and 3% Increased Critical Effect
+3262		+2 Stamina
+3263		+1 Critical Strike
+3267		+1 Haste
+3268		+2 Stamina
+3270		+2 Haste
+3271		+1 Intellect and +1 Haste
+3272		+1 Haste and +1 Stamina
+3274		+2 Dodge and +1% Shield Block Value
+3275		+2 Intellect and +2% Maximum Mana
+3280		+1 Dodge and +1 Stamina
+3281		+3 Agility
+3282		+3 Intellect
+3283		+3 Intellect
+3284		+2 Armor and +2 Stamina
+3285		+2 Haste and +2 Stamina
+3286		+2 Intellect and +2 Haste
+3287		+3 Haste
+3292		+2 Agility
+3293		+2 Stamina
+3301		+1 Critical Strike
+3302		+1 Dodge
+3303		+8 Haste
+3304		+1 Dodge
+3305		+2 Stamina
+3306		2 mana per 5 sec.
+3307		+1 Stamina
+3308		+1 Haste
+3309		+1 Haste
+3310		+1 Intellect
+3311		+1 Versatility
+3312		+1 Strength
+3313		+1 Agility
+3314		+1 Critical Strike
+3316		+1 Critical Strike
+3318		+2 Intellect and +2 Versatility
+3335		+10 Agility
+3336		+10 Critical Strike
+3337		+5 Agility and +5 Critical Strike
+3338		+5 Intellect and +5 Critical Strike
+3339		+3 Intellect
+3340		+10 Critical Strike
+3351		+1 Critical Strike
+3352		+1 Versatility
+3353		+1 Intellect
+3354		+2 Stamina
+3355		+1 Agility
+3356		+1 Attack Power
+3357		+1 Strength
+3358		+1 Dodge
+3359		+1 Parry
+3360		+1 Parry
+3362		+1 Haste
+3371		+1 Strength
+3374		+1 Agility
+3375		+1 Agility
+3376		+1 Dodge
+3377		+1 Parry
+3378		+1 Critical Strike
+3379		+1 Haste
+3380		+1 Intellect
+3381		+1 Intellect
+3382		+1 Critical Strike
+3383		+1 Critical Strike
+3384		+1 Dodge
+3385		+1 Armor
+3386		+1 Haste
+3387		+1 Stamina
+3388		+1 Versatility
+3389		+1 Versatility
+3390		+1 Versatility
+3391		+1 Critical Strike and +1 Stamina
+3392		+1 Strength and +1 Stamina
+3393		+1 Agility and +1 Stamina
+3394		+1 Intellect and +1 Stamina
+3395		+1 Agility and +1 Stamina
+3396		+1 Dodge and +1 Stamina
+3397		+1 Parry and +1 Stamina
+3398		+1 Haste and +1 Stamina
+3399		+1 Intellect and +1 Versatility
+3400		+1 Agility and +1 Critical Strike
+3401		+1 Intellect and +1 Versatility
+3402		+1 Agility and +1 Critical Strike
+3403		+1 Intellect and +1 Versatility
+3404		+1 Intellect and +1 Haste
+3405		+1 Strength and +1 Critical Strike
+3406		+1 Agility and +1 Critical Strike
+3407		+1 Strength and +1 Dodge
+3408		+1 Strength and +1 Armor
+3409		+1 Strength and +1 Haste
+3410		+1 Agility and +1 Critical Strike
+3411		+1 Strength and +1 Critical Strike
+3412		+1 Agility and +1 Armor
+3413		+1 Agility and +1 Haste
+3414		+1 Intellect and +1 Critical Strike
+3415		+1 Intellect and +1 Critical Strike
+3416		+1 Intellect and +1 Armor
+3417		+1 Intellect and +1 Haste
+3418		+1 Dodge and +1 Parry
+3419		+1 Parry and +1 Dodge
+3420		+1 Haste and +1 Critical Strike
+3421		+1 Haste and +1 Dodge
+3422		+1 Agility and +1 Critical Strike
+3423		+1 Agility and +1 Critical Strike
+3424		+1 Agility and +1 Armor
+3426		+1 Agility and +1 Haste
+3427		+1 Intellect and +1 Stamina
+3428		+1 Critical Strike and +1 Stamina
+3429		+1 Critical Strike and +1 Dodge
+3430		+1 Dodge and +1 Stamina
+3431		+1 Armor and +1 Stamina
+3432		+1 Haste and +1 Stamina
+3433		+1 Intellect and +1 Versatility
+3434		+1 Critical Strike and +1 Versatility
+3435		+1 Critical Strike and +1 Haste
+3436		+1 Armor and +1 Versatility
+3438		+1 Intellect and +1 Versatility
+3439		+1 Critical Strike and +1 Versatility
+3440		+1 Critical Strike and +1 Haste
+3441		+1 Armor and +1 Versatility
+3442		+1 Haste and +1 Versatility
+3443		+1 Critical Strike and +1 Versatility
+3444		+1 Critical Strike and +1 Versatility
+3445		+1 Haste and +1 Versatility
+3446		+2 Strength
+3447		+2 Agility
+3449		+2 Agility
+3450		+2 Dodge
+3451		+2 Parry
+3452		+2 Critical Strike
+3453		+2 Haste
+3454		+2 Stamina
+3455		+2 Versatility
+3456		+2 Versatility
+3457		+2 Versatility
+3459		+2 Critical Strike
+3460		+2 Critical Strike
+3461		+2 Dodge
+3462		+2 Armor
+3463		+2 Haste
+3464		+1 Strength and +1 Stamina
+3465		+1 Agility and +1 Stamina
+3466		+1 Intellect and +1 Stamina
+3467		+1 Agility and +1 Stamina
+3468		+1 Dodge and +1 Stamina
+3469		+1 Parry and +1 Stamina
+3470		+1 Critical Strike and +1 Stamina
+3471		+1 Haste and +1 Stamina
+3472		+1 Intellect and +1 Versatility
+3473		+1 Intellect and +1 Versatility
+3474		+1 Agility and +1 Critical Strike
+3475		+1 Agility and +1 Critical Strike
+3476		+1 Intellect and +1 Versatility
+3477		+1 Strength and +1 Critical Strike
+3478		+1 Strength and +1 Critical Strike
+3479		+1 Strength and +1 Dodge
+3480		+1 Strength and +1 Armor
+3481		+1 Strength and +1 Haste
+3482		+1 Agility and +1 Critical Strike
+3483		+1 Agility and +1 Critical Strike
+3484		+1 Agility and +1 Armor
+3485		+1 Agility and +1 Haste
+3486		+1 Intellect and +1 Haste
+3487		+1 Intellect and +1 Critical Strike
+3488		+1 Intellect and +1 Critical Strike
+3489		+1 Intellect and +1 Armor
+3490		+1 Intellect and +1 Haste
+3491		+1 Agility and +1 Critical Strike
+3492		+1 Agility and +1 Critical Strike
+3493		+1 Agility and +1 Armor
+3494		+1 Agility and +1 Haste
+3495		+1 Dodge and +1 Parry
+3496		+1 Parry and +1 Dodge
+3497		+1 Haste and +1 Critical Strike
+3498		+1 Haste and +1 Dodge
+3499		+1 Intellect and +1 Stamina
+3500		+1 Critical Strike and +1 Stamina
+3501		+1 Critical Strike and +1 Dodge
+3502		+1 Dodge and +1 Stamina
+3503		+1 Armor and +1 Stamina
+3504		+1 Haste and +1 Stamina
+3505		+1 Intellect and +1 Versatility
+3506		+1 Critical Strike and +1 Versatility
+3507		+1 Critical Strike and +1 Haste
+3508		+1 Armor and +1 Versatility
+3509		+1 Haste and +1 Versatility
+3510		+2 Intellect and +2 Versatility
+3511		+1 Critical Strike and +1 Versatility
+3512		+1 Critical Strike and +1 Haste
+3513		+1 Versatility and +1 Armor
+3514		+1 Haste and +1 Versatility
+3515		+1 Critical Strike and +1 Versatility
+3516		+1 Critical Strike and +1 Versatility
+3517		+1 Haste and +1 Versatility
+3518		+3 Strength
+3519		+3 Agility
+3520		+3 Intellect
+3521		+3 Agility
+3522		+3 Dodge
+3523		+3 Parry
+3524		+3 Haste
+3525		+3 Critical Strike
+3526		+3 Intellect
+3527		+3 Critical Strike
+3528		+3 Critical Strike
+3529		+3 Dodge
+3530		+3 Armor
+3531		+3 Haste
+3532		+2 Stamina
+3533		+3 Versatility
+3534		+3 Versatility
+3535		+3 Versatility
+3536		+2 Strength and +2 Stamina
+3537		+2 Agility and +2 Stamina
+3538		+2 Intellect and +2 Stamina
+3539		+2 Agility and +2 Stamina
+3540		+2 Dodge and +2 Stamina
+3541		+2 Parry and +2 Stamina
+3542		+2 Haste and +2 Stamina
+3543		+2 Critical Strike and +2 Stamina
+3544		+2 Agility and +2 Critical Strike
+3545		+2 Intellect and +2 Versatility
+3546		+2 Intellect and +2 Versatility
+3547		+2 Agility and +2 Critical Strike
+3548		+2 Intellect and +2 Versatility
+3549		+2 Strength and +2 Critical Strike
+3550		+2 Strength and +2 Critical Strike
+3551		+2 Strength and +2 Dodge
+3552		+2 Strength and +2 Armor
+3553		+2 Strength and +2 Haste
+3554		+2 Agility and +2 Critical Strike
+3555		+2 Agility and +2 Critical Strike
+3556		+2 Agility and +2 Armor
+3557		+2 Agility and +2 Haste
+3558		+2 Intellect and +2 Versatility
+3559		+2 Intellect and +2 Critical Strike
+3560		+2 Intellect and +2 Critical Strike
+3561		+2 Intellect and +2 Armor
+3563		+2 Intellect and +2 Haste
+3564		+2 Agility and +2 Critical Strike
+3565		+2 Agility and +2 Critical Strike
+3566		+2 Agility and +2 Armor
+3567		+2 Agility and +2 Haste
+3568		+2 Dodge and +2 Parry
+3569		+2 Parry and +2 Dodge
+3570		+2 Haste and +2 Critical Strike
+3571		+2 Haste and +2 Dodge
+3572		+2 Intellect and +2 Stamina
+3573		+2 Critical Strike and +2 Stamina
+3574		+2 Critical Strike and +2 Dodge
+3575		+2 Dodge and +2 Stamina
+3576		+2 Armor and +2 Stamina
+3577		+2 Haste and +2 Stamina
+3578		+2 Intellect and +2 Versatility
+3579		+2 Critical Strike and +2 Versatility
+3580		+2 Critical Strike and +2 Haste
+3581		+2 Armor and +2 Versatility
+3582		+2 Haste and +2 Versatility
+3583		+2 Intellect and +2 Versatility
+3584		+2 Critical Strike and +2 Versatility
+3585		+2 Critical Strike and +2 Haste
+3586		+2 Armor and +2 Versatility
+3587		+2 Haste and +2 Versatility
+3588		+2 Critical Strike and +2 Versatility
+3589		+2 Critical Strike and +2 Versatility
+3590		+2 Haste and +2 Versatility
+3596		+1 Spell Power
+3600		+1 Armor
+3602		+1 Spell Power
+3621		+2 Critical Strike and 3% Increased Critical Effect
+3622		+2 Critical Strike and 1% Spell Reflect
+3623		+2 Intellect and +2% Maximum Mana
+3624		+2 Critical Strike and Reduces Snare/Root Duration by 10%
+3625		+2 Critical Strike and Minor Run Speed Increase
+3626		+2 Intellect and 2% Reduced Threat
+3627		+2 Intellect and Chance to restore mana on spellcast
+3628		+2 Agility and 3% Increased Critical Effect
+3631		+2 Dodge and +1% Shield Block Value
+3632		+2 Intellect and Minor Run Speed Increase
+3633		+2 Versatility and 3% Increased Critical Effect
+3634		+2 Stamina and Reduce Spell Damage Taken by 2%
+3635		+2 Intellect and Silence Duration Reduced by 10%
+3636		+2 Critical Strike and Fear Duration Reduced by 10%
+3637		+2 Stamina and 2% Increased Armor Value from Items
+3638		+2 Critical Strike and Stun Duration Reduced by 10%
+3639		+2 Intellect and Stun Duration Reduced by 10%
+3640		+2 Haste and Sometimes Heal on Your Crits
+3641		+2 Critical Strike and +2% Mana
+3642		+2 Stamina and Stun Duration Reduced by 10%
+3643		Chance to Increase Melee/Ranged Attack Speed
+3644		+1 Agility
+3646		+1 Dodge
+3647		+1 Haste
+3648		+1 Parry
+3649		+1 Strength
+3650		+1 Intellect
+3651		+1 Agility
+3652		+1 Critical Strike
+3653		+1 Versatility
+3654		+1 Versatility
+3655		+1 Stamina
+3656		+1 Versatility
+3657		+1 Critical Strike
+3658		+1 Dodge
+3659		+1 Haste
+3660		+1 Critical Strike
+3661		+1 Intellect
+3662		+1 Armor
+3663		+1 Agility and +1 Critical Strike
+3664		+1 Agility and +1 Stamina
+3665		+1 Critical Strike and +1 Stamina
+3666		+1 Agility and +1 Critical Strike
+3667		+1 Agility and +1 Stamina
+3668		+1 Dodge and +1 Stamina
+3669		+1 Haste and +1 Stamina
+3670		+1 Parry and +1 Stamina
+3671		+1 Strength and +1 Stamina
+3672		+1 Intellect and +1 Versatility
+3673		+1 Intellect and +1 Versatility
+3674		+1 Intellect and +1 Versatility
+3675		+1 Intellect and +1 Stamina
+3677		+1 Agility and +1 Haste
+3678		+1 Agility and +1 Haste
+3679		+1 Agility and +1 Critical Strike
+3680		+1 Agility and +1 Armor
+3681		+1 Strength and +1 Critical Strike
+3682		+1 Strength and +1 Critical Strike
+3683		+1 Strength and +1 Dodge
+3684		+1 Strength and +1 Armor
+3685		+1 Strength and +1 Haste
+3686		+1 Agility and +1 Critical Strike
+3687		+1 Agility and +1 Critical Strike
+3688		+1 Agility and +1 Armor
+3689		+1 Intellect and +1 Versatility
+3690		+1 Intellect and +1 Critical Strike
+3691		+1 Intellect and +1 Critical Strike
+3692		+1 Intellect and +1 Armor
+3693		+1 Intellect and +1 Haste
+3694		+1 Dodge and +1 Parry
+3695		+1 Parry and +1 Dodge
+3696		+1 Haste and +1 Critical Strike
+3697		+1 Haste and +1 Dodge
+3698		+1 Critical Strike and +1 Versatility
+3699		+1 Critical Strike and +1 Stamina
+3700		+1 Dodge and +1 Stamina
+3701		+1 Haste and +1 Versatility
+3702		+1 Haste and +1 Stamina
+3703		+1 Critical Strike and +1 Haste
+3704		+1 Critical Strike and +1 Dodge
+3705		+1 Intellect and +1 Versatility
+3706		+1 Intellect and +1 Stamina
+3707		+1 Armor and +1 Versatility
+3708		+1 Armor and +1 Stamina
+3709		+1 Critical Strike and +1 Versatility
+3710		+1 Critical Strike and +1 Versatility
+3711		+1 Intellect and +1 Versatility
+3712		+1 Critical Strike and +1 Haste
+3713		+1 Armor and +1 Versatility
+3714		+1 Haste and +1 Versatility
+3715		+1 Critical Strike and +1 Versatility
+3716		+1 Haste and +1 Versatility
+3732		+3 Strength
+3733		+3 Agility
+3734		+3 Intellect
+3735		+3 Versatility
+3736		+3 Versatility
+3737		+3 Intellect
+3738		+3 Critical Strike
+3739		+3 Haste
+3740		+3 Dodge
+3741		+3 Parry
+3742		+3 Critical Strike
+3743		+3 Dodge
+3744		+3 Armor
+3745		+3 Critical Strike
+3746		+3 Haste
+3747		+3 Versatility
+3751		+2 Dodge
+3752		+1 Spell Power
+3753		+1 Spell Power
+3764		+1 Attack Power
+3765		+1 Critical Strike
+3766		+2 Stamina
+3767		+1 Agility and +1 Critical Strike
+3778		+1 Haste
+3792		+3 Armor
+3798		+2 Critical Strike and Minor Run Speed Increase
+3799		+2 Intellect and Minor Run Speed Increase
+3800		+2 Critical Strike and Fear Duration Reduced by 10%
+3801		+2 Critical Strike and Reduces Snare/Root Duration by 10%
+3802		+2 Intellect and Silence Duration Reduced by 10%
+3803		+2 Critical Strike and Reduces Snare/Root Duration by 10%
+3804		+3 Stamina and Stun Duration Reduced by 10%
+3805		+2 Intellect and Stun Duration Reduced by 10%
+3821		+1 Armor
+3857		+1 Dodge
+3861		+3 Strength
+3862		+3 Agility
+3863		+3 Stamina
+3864		+3 Versatility
+3865		+3 Intellect
+3866		+3 Intellect
+3867		+3 Critical Strike
+3871		+1 Parry
+3877		+1 Attack Power
+3880		+1 Critical Strike
+3882		+1 Critical Strike
+3885		+1 Mastery and +1 Versatility
+3886		+1 Mastery and +1 Critical Strike
+3887		+1 Mastery and +1 Versatility
+3888		+1 Mastery and +1 Critical Strike
+3889		+2 Strength
+3890		+2 Agility
+3891		+2 Parry
+3892		+2 Intellect
+3893		+2 Haste
+3894		+2 Stamina
+3895		+2 Versatility
+3896		+2 Versatility
+3897		+2 Critical Strike
+3898		+2 Dodge
+3899		+2 Armor
+3900		+2 Haste
+3901		+2 Mastery
+3902		+1 Strength and +1 Stamina
+3903		+1 Parry and +1 Stamina
+3904		+1 Agility and +1 Stamina
+3905		+1 Intellect and +1 Stamina
+3906		+1 Haste and +1 Stamina
+3907		+1 Intellect and +1 Versatility
+3908		+1 Strength and +1 Critical Strike
+3909		+1 Agility and +1 Critical Strike
+3910		+1 Parry and +1 Critical Strike
+3911		+1 Intellect and +1 Critical Strike
+3912		+1 Haste and +1 Critical Strike
+3913		+1 Agility and +1 Dodge
+3914		+1 Haste and +1 Dodge
+3915		+1 Strength and +1 Critical Strike
+3916		+1 Agility and +1 Critical Strike
+3917		+1 Intellect and +1 Critical Strike
+3918		+1 Strength and +1 Haste
+3919		+1 Agility and +1 Haste
+3920		+1 Intellect and +1 Haste
+3921		+1 Strength and +1 Mastery
+3922		+1 Agility and +1 Mastery
+3923		+1 Parry and +1 Mastery
+3924		+1 Intellect and +1 Mastery
+3925		+1 Haste and +1 Mastery
+3926		+1 Dodge and +1 Stamina
+3927		+1 Dodge and +1 Critical Strike
+3928		+1 Critical Strike and +1 Stamina
+3929		+2 Critical Strike
+3930		+1 Armor and +1 Stamina
+3931		+1 Haste and +1 Stamina
+3932		+1 Haste and +1 Critical Strike
+3933		+1 Mastery and +1 Stamina
+3936		+2 Critical Strike
+3937		+1 Strength and +1 Critical Strike
+3938		+1 Intellect and +1 Versatility
+3939		+1 Haste and +1 Stamina
+3940		+1 Intellect and +1 Stamina
+3941		+1 Parry and +1 Stamina
+3942		+1 Agility and +1 Stamina
+3943		+1 Strength and +1 Stamina
+3944		+2 Mastery
+3945		+2 Haste
+3946		+2 Armor
+3947		+2 Critical Strike
+3948		+2 Dodge
+3949		+2 Critical Strike
+3950		+2 Versatility
+3951		+2 Versatility
+3952		+2 Stamina
+3953		+2 Haste
+3954		+2 Intellect
+3955		+2 Parry
+3956		+2 Agility
+3957		+2 Strength
+3958		+1 Mastery and +1 Stamina
+3959		+1 Haste and +1 Critical Strike
+3960		+1 Haste and +1 Stamina
+3961		+1 Armor and +1 Stamina
+3962		+2 Critical Strike
+3963		+1 Critical Strike and +1 Stamina
+3964		+1 Dodge and +1 Critical Strike
+3965		+1 Dodge and +1 Stamina
+3966		+1 Haste and +1 Mastery
+3967		+1 Intellect and +1 Mastery
+3968		+1 Parry and +1 Mastery
+3969		+1 Agility and +1 Mastery
+3970		+1 Strength and +1 Mastery
+3971		+1 Intellect and +1 Haste
+3972		+1 Agility and +1 Haste
+3973		+1 Strength and +1 Haste
+3974		+1 Intellect and +1 Critical Strike
+3975		+1 Agility and +1 Critical Strike
+3976		+1 Strength and +1 Critical Strike
+3977		+1 Haste and +1 Dodge
+3978		+1 Agility and +1 Dodge
+3979		+1 Haste and +1 Critical Strike
+3980		+1 Intellect and +1 Critical Strike
+3981		+1 Parry and +1 Critical Strike
+3982		+1 Agility and +1 Critical Strike
+3983		+1 Haste and +1 Critical Strike
+3984		+1 Parry and +1 Stamina
+3985		+1 Strength and +1 Critical Strike
+3986		+1 Intellect and +1 Critical Strike
+3987		+1 Agility and +1 Critical Strike
+3988		+1 Haste and +1 Stamina
+3989		+1 Parry and +1 Critical Strike
+3990		+1 Intellect and +1 Versatility
+3991		+1 Agility and +1 Stamina
+3992		+1 Strength and +1 Stamina
+3993		+1 Intellect and +1 Stamina
+3994		+2 Strength
+3995		+2 Intellect
+3996		+2 Agility
+3997		+2 Parry
+3998		+2 Haste
+3999		+2 Mastery
+4000		+2 Armor
+4001		+2 Haste
+4002		+2 Critical Strike
+4003		+2 Dodge
+4004		+2 Critical Strike
+4005		+2 Stamina
+4006		+2 Versatility
+4007		+2 Versatility
+4008		+1 Agility and +1 Mastery
+4009		+1 Intellect and +1 Mastery
+4010		+1 Intellect and +1 Haste
+4011		+1 Agility and +1 Critical Strike
+4012		+1 Agility and +1 Haste
+4013		+1 Strength and +1 Haste
+4014		+1 Parry and +1 Mastery
+4015		+1 Strength and +1 Critical Strike
+4016		+1 Haste and +1 Mastery
+4017		+1 Agility and +1 Dodge
+4018		+1 Intellect and +1 Critical Strike
+4019		+1 Strength and +1 Mastery
+4020		+1 Haste and +1 Dodge
+4021		+1 Haste and +1 Stamina
+4022		+1 Critical Strike and +1 Stamina
+4023		+1 Haste and +1 Critical Strike
+4024		+1 Dodge and +1 Critical Strike
+4025		+2 Critical Strike
+4026		+1 Mastery and +1 Stamina
+4027		+1 Dodge and +1 Stamina
+4028		+1 Mastery and +1 Critical Strike
+4029		+1 Armor and +1 Stamina
+4030		+1 Mastery and +1 Versatility
+4031		+2 Strength
+4032		+2 Intellect
+4033		+2 Agility
+4034		+2 Parry
+4035		+2 Mastery
+4036		+2 Armor
+4037		+2 Haste
+4038		+2 Haste
+4039		+2 Critical Strike
+4040		+2 Critical Strike
+4041		+2 Stamina
+4042		+2 Versatility
+4043		+2 Versatility
+4044		+2 Dodge
+4045		+2 Mastery and Minor Run Speed Increase
+4046		+2 Critical Strike and 3% Increased Critical Effect
+4047		+2 Intellect and 2% Reduced Threat
+4048		+2 Stamina and +1% Shield Block Value
+4049		+2 Stamina and 2% Increased Armor Value from Items
+4050		+2 Stamina and Reduce Spell Damage Taken by 2%
+4051		+2 Intellect and +2% Maximum Mana
+4052		+2 Versatility and 3% Increased Critical Effect
+4053		+2 Critical Strike and 1% Spell Reflect
+4054		+2 Stamina and Stun Duration Reduced by 10%
+4055		+2 Critical Strike and Reduces Snare/Root Duration by 10%
+4056		+2 Critical Strike and Fear Duration Reduced by 10%
+4057		+2 Intellect and Silence Duration Reduced by 10%
+4123		+1 Mastery
+4125		+2 Versatility
+4128		+2 Haste
+4129		+1 Versatility
+4130		+1 Critical Strike
+4131		+1 Critical Strike
+4132		+2 Critical Strike
+4133		+1 Agility
+4134		+2 Stamina
+4135		+1 Strength
+4136		+1 Strength
+4137		+1 Mastery
+4138		+2 Mastery
+4139		+1 Parry
+4140		+1 Haste
+4141		+1 Critical Strike
+4142		+1 Versatility
+4143		+1 Intellect
+4144		+1 Intellect
+4145		+2 Agility
+4146		+1 Haste
+4147		+1 Parry
+4148		+2 Parry
+4149		+1 Intellect
+4150		+2 Intellect
+4151		+1 Critical Strike
+4152		+1 Critical Strike
+4153		+2 Critical Strike
+4154		+1 Stamina
+4155		+1 Dodge
+4156		+1 Dodge
+4157		+2 Dodge
+4158		+2 Strength
+4159		+3 Stamina
+4160		+1 Critical Strike
+4163		+1 Haste
+4164		+1 Haste
+4165		+2 Haste
+4166		+13 Dodge
+4167		+13 Critical Strike
+4168		+13 Haste
+4169		+13 Mastery
+4170		+13 Haste
+4171		+13 Parry
+4172		+13 Critical Strike
+4173		+13 Versatility
+4184		+1 Armor
+4185		+1 Armor
+4186		+2 Armor
+4211		+1 Haste
+4212		+2 Strength
+4213		+2 Strength
+4236		+1 Intellect and +1 Armor
+4237		+1 Agility and +1 Armor
+4238		+1 Strength and +1 Armor
+4239		+3 Armor
+4244		+1 Armor and +1 Versatility
+4251		+2 Agility and 3% Increased Critical Effect
+4252		+2 Strength and 3% Increased Critical Effect
+4253		+2 Intellect and 3% Increased Critical Effect
+4262		+2 Stamina
+4265		+3 Intellect
+4266		+3 Agility
+4273		+3 Critical Strike
+4274		+3 Versatility
+4275		+3 Versatility
+4276		+3 Stamina
+4277		+2 Versatility and +2 Critical Strike
+4278		+3 Critical Strike
+4279		+2 Haste and +2 Critical Strike
+4280		+2 Critical Strike and +2 Mastery
+4281		+2 Versatility and +2 Mastery
+4282		+2 Versatility and +2 Mastery
+4283		+2 Critical Strike and +2 Armor
+4284		+2 Versatility and +2 Armor
+4285		+2 Versatility and +2 Armor
+4286		+2 Critical Strike and +2 Versatility
+4287		+2 Haste and +2 Versatility
+4288		+2 Haste and +2 Versatility
+4289		+2 Critical Strike and +2 Stamina
+4290		+2 Dodge and +2 Stamina
+4291		+2 Haste and +2 Stamina
+4292		+2 Critical Strike and +2 Dodge
+4293		+2 Mastery and +2 Stamina
+4294		+2 Armor and +2 Stamina
+4295		+2 Agility and +2 Critical Strike
+4296		+2 Haste and +2 Critical Strike
+4297		+2 Intellect and +2 Critical Strike
+4298		+2 Strength and +2 Critical Strike
+4299		+2 Agility and +2 Dodge
+4300		+2 Haste and +2 Dodge
+4301		+2 Parry and +2 Dodge
+4302		+2 Strength and +2 Dodge
+4303		+2 Agility and +2 Haste
+4304		+3 Haste
+4305		+2 Intellect and +2 Haste
+4306		+2 Strength and +2 Haste
+4307		+2 Agility and +2 Mastery
+4308		+2 Haste and +2 Mastery
+4309		+2 Intellect and +2 Mastery
+4310		+2 Parry and +2 Mastery
+4311		+2 Strength and +2 Mastery
+4312		+2 Agility and +2 Armor
+4313		+2 Haste and +2 Armor
+4314		+2 Intellect and +2 Armor
+4315		+2 Parry and +2 Armor
+4316		+2 Strength and +2 Armor
+4317		+2 Agility and +2 Critical Strike
+4318		+2 Haste and +2 Critical Strike
+4319		+2 Intellect and +2 Critical Strike
+4320		+2 Parry and +2 Critical Strike
+4321		+2 Strength and +2 Critical Strike
+4322		+2 Intellect and +2 Versatility
+4323		+2 Intellect and +2 Versatility
+4324		+2 Agility and +2 Stamina
+4325		+2 Haste and +2 Stamina
+4326		+2 Intellect and +2 Stamina
+4327		+2 Parry and +2 Stamina
+4328		+2 Strength and +2 Stamina
+4329		+3 Agility
+4330		+3 Haste
+4331		+3 Intellect
+4332		+3 Parry
+4333		+3 Strength
+4334		+3 Critical Strike
+4335		+3 Dodge
+4336		+3 Haste
+4337		+3 Mastery
+4338		+3 Armor
+4453		+2 Critical Strike
+4454		+2 Versatility
+4455		+2 Versatility
+4456		+2 Stamina
+4457		+1 Versatility and +1 Critical Strike
+4458		+2 Critical Strike
+4459		+1 Haste and +1 Critical Strike
+4460		+1 Critical Strike and +1 Mastery
+4461		+1 Versatility and +1 Mastery
+4462		+1 Versatility and +1 Mastery
+4463		+1 Critical Strike and +1 Armor
+4464		+1 Versatility and +1 Armor
+4465		+1 Versatility and +1 Armor
+4466		+1 Critical Strike and +1 Versatility
+4467		+1 Haste and +1 Versatility
+4468		+1 Haste and +1 Versatility
+4469		+1 Critical Strike and +1 Stamina
+4470		+1 Dodge and +1 Stamina
+4471		+1 Haste and +1 Stamina
+4472		+1 Critical Strike and +1 Stamina
+4473		+1 Mastery and +1 Stamina
+4474		+1 Armor and +1 Stamina
+4475		+1 Agility and +1 Critical Strike
+4476		+1 Haste and +1 Critical Strike
+4477		+1 Intellect and +1 Critical Strike
+4478		+1 Strength and +1 Critical Strike
+4479		+1 Agility and +1 Dodge
+4480		+1 Haste and +1 Dodge
+4481		+1 Parry and +1 Dodge
+4482		+1 Strength and +1 Dodge
+4483		+1 Agility and +1 Haste
+4484		+1 Haste
+4485		+1 Intellect and +1 Haste
+4486		+1 Strength and +1 Haste
+4487		+1 Agility and +1 Mastery
+4488		+1 Haste and +1 Mastery
+4489		+1 Intellect and +1 Mastery
+4490		+1 Parry and +1 Mastery
+4491		+1 Strength and +1 Mastery
+4492		+1 Agility and +1 Armor
+4493		+1 Haste and +1 Armor
+4494		+1 Intellect and +1 Armor
+4495		+1 Parry and +1 Armor
+4496		+1 Strength and +1 Armor
+4497		+1 Agility and +1 Critical Strike
+4498		+1 Haste and +1 Critical Strike
+4499		+1 Intellect and +1 Critical Strike
+4500		+1 Parry and +1 Critical Strike
+4501		+1 Strength and +1 Critical Strike
+4502		+1 Intellect and +1 Versatility
+4503		+1 Intellect and +1 Versatility
+4504		+1 Agility and +1 Stamina
+4505		+1 Haste and +1 Stamina
+4506		+1 Intellect and +1 Stamina
+4507		+1 Parry and +1 Stamina
+4508		+1 Strength and +1 Stamina
+4509		+2 Agility
+4511		+2 Haste
+4512		+2 Intellect
+4513		+2 Parry
+4514		+2 Strength
+4515		+2 Critical Strike
+4516		+2 Dodge
+4517		+2 Haste
+4518		+2 Mastery
+4519		+2 Armor
+4520		+2 Critical Strike
+4521		+2 Versatility
+4522		+2 Versatility
+4523		+2 Stamina
+4524		+1 Versatility and +1 Critical Strike
+4525		+2 Critical Strike
+4526		+1 Haste and +1 Critical Strike
+4527		+1 Critical Strike and +1 Mastery
+4528		+1 Versatility and +1 Mastery
+4529		+1 Versatility and +1 Mastery
+4530		+1 Critical Strike and +1 Armor
+4531		+1 Versatility and +1 Armor
+4532		+1 Versatility and +1 Armor
+4533		+1 Critical Strike and +1 Versatility
+4535		+1 Haste and +1 Versatility
+4536		+1 Haste and +1 Versatility
+4537		+1 Critical Strike and +1 Stamina
+4538		+1 Dodge and +1 Stamina
+4539		+1 Haste and +1 Stamina
+4540		+1 Critical Strike and +1 Stamina
+4541		+1 Mastery and +1 Stamina
+4542		+1 Armor and +1 Stamina
+4543		+1 Agility and +1 Critical Strike
+4544		+1 Haste and +1 Critical Strike
+4545		+1 Intellect and +1 Critical Strike
+4546		+1 Strength and +1 Critical Strike
+4547		+1 Agility and +1 Dodge
+4548		+1 Haste and +1 Dodge
+4549		+1 Parry and +1 Dodge
+4550		+1 Strength and +1 Dodge
+4551		+1 Agility and +1 Haste
+4552		+2 Haste
+4553		+1 Intellect and +1 Haste
+4554		+1 Strength and +1 Haste
+4555		+1 Agility and +1 Mastery
+4556		+1 Haste and +1 Mastery
+4557		+1 Intellect and +1 Mastery
+4558		+1 Parry and +1 Mastery
+4559		+1 Strength and +1 Mastery
+4560		+1 Agility and +1 Armor
+4561		+1 Haste and +1 Armor
+4562		+1 Intellect and +1 Armor
+4563		+1 Parry and +1 Armor
+4564		+1 Strength and +1 Armor
+4565		+1 Agility and +1 Critical Strike
+4566		+1 Haste and +1 Critical Strike
+4567		+1 Intellect and +1 Critical Strike
+4568		+1 Parry and +1 Critical Strike
+4569		+1 Strength and +1 Critical Strike
+4570		+1 Intellect and +1 Versatility
+4571		+1 Intellect and +1 Versatility
+4572		+1 Agility and +1 Stamina
+4573		+1 Haste and +1 Stamina
+4574		+1 Intellect and +1 Stamina
+4575		+1 Parry and +1 Stamina
+4576		+1 Strength and +1 Stamina
+4577		+2 Agility
+4578		+2 Haste
+4579		+2 Intellect
+4580		+2 Parry
+4581		+2 Strength
+4582		+2 Critical Strike
+4583		+2 Dodge
+4584		+2 Haste
+4585		+2 Mastery
+4586		+1 Armor
+4587		+2 Critical Strike
+4588		+2 Versatility
+4589		+2 Versatility
+4590		+2 Stamina
+4591		+1 Versatility and +1 Critical Strike
+4592		+2 Critical Strike
+4593		+1 Haste and +1 Critical Strike
+4594		+1 Critical Strike and +1 Mastery
+4595		+1 Versatility and +1 Mastery
+4596		+1 Versatility and +1 Mastery
+4597		+1 Critical Strike and +1 Armor
+4598		+1 Versatility and +1 Armor
+4599		+1 Versatility and +1 Armor
+4600		+1 Critical Strike and +1 Versatility
+4601		+1 Haste and +1 Versatility
+4602		+1 Haste and +1 Versatility
+4603		+1 Critical Strike and +1 Stamina
+4604		+1 Dodge and +1 Stamina
+4605		+1 Haste and +1 Stamina
+4606		+1 Critical Strike and +1 Stamina
+4607		+1 Mastery and +1 Stamina
+4608		+1 Armor and +1 Stamina
+4609		+1 Agility and +1 Critical Strike
+4610		+1 Haste and +1 Critical Strike
+4611		+1 Intellect and +1 Critical Strike
+4612		+1 Strength and +1 Critical Strike
+4613		+1 Agility and +1 Dodge
+4614		+1 Haste and +1 Dodge
+4615		+1 Parry and +1 Dodge
+4616		+1 Strength and +1 Dodge
+4617		+1 Agility and +1 Haste
+4618		+2 Haste
+4619		+1 Intellect and +1 Haste
+4620		+1 Strength and +1 Haste
+4621		+1 Agility and +1 Mastery
+4622		+1 Haste and +1 Mastery
+4623		+1 Intellect and +1 Mastery
+4624		+1 Parry and +1 Mastery
+4625		+1 Strength and +1 Mastery
+4626		+1 Agility and +1 Armor
+4627		+1 Haste and +1 Armor
+4628		+1 Intellect and +1 Armor
+4629		+1 Parry and +1 Armor
+4630		+1 Strength and +1 Armor
+4631		+1 Agility and +1 Critical Strike
+4632		+1 Haste and +1 Critical Strike
+4633		+1 Intellect and +1 Critical Strike
+4634		+1 Parry and +1 Critical Strike
+4635		+1 Strength and +1 Critical Strike
+4636		+1 Intellect and +1 Versatility
+4637		+1 Intellect and +1 Versatility
+4638		+1 Agility and +1 Stamina
+4640		+1 Intellect and +1 Stamina
+4641		+1 Parry and +1 Stamina
+4642		+1 Strength and +1 Stamina
+4643		+2 Agility
+4644		+2 Intellect
+4645		+2 Parry
+4646		+2 Strength
+4647		+2 Critical Strike
+4648		+1 Dodge
+4649		+2 Haste
+4650		+2 Mastery
+4651		+2 Armor
+4652		+1 Haste and +1 Stamina
+4653		+2 Haste
+4655		+2 Intellect and +2% Maximum Mana
+4656		+2 Agility and 3% Increased Critical Effect
+4657		+2 Strength and 3% Increased Critical Effect
+4658		+2 Intellect and 3% Increased Critical Effect
+4659		+2 Mastery and Minor Run Speed Increase
+4660		+2 Versatility and 3% Increased Critical Effect
+4661		+2 Critical Strike and 1% Spell Reflect
+4662		+2 Stamina and Stun Duration Reduced by 10%
+4664		+2 Critical Strike and Reduces Snare/Root Duration by 10%
+4665		+2 Critical Strike and Fear Duration Reduced by 10%
+4666		+2 Intellect and Silence Duration Reduced by 10%
+4667		+2 Stamina and 2% Increased Armor Value from Items
+4668		+2 Dodge and +1% Shield Block Value
+4669		+2 Stamina and Reduce Spell Damage Taken by 2%
+4672		+2 Critical Strike and +2 Armor
+4673		+2 Versatility and +2 Mastery
+4674		+2 Agility and +2 Armor
+4675		+2 Intellect and +2 Versatility
+4676		+3 Armor
+4677		+2 Critical Strike and +2 Versatility
+4678		+2 Strength and +2 Armor
+4679		+2 Haste and +2 Versatility
+4680		+2 Parry and +2 Armor
+4681		+2 Armor and +2 Stamina
+4682		+3 Versatility
+4683		+2 Haste and +2 Armor
+4684		+2 Versatility and +2 Armor
+4685		+2 Primary Stat and +2 Armor
+4686		+2 Intellect and +2 Armor
+4810		+2 Strength
+4811		+2 Intellect
+4812		+2 Agility
+4813		+2 Parry
+4814		+2 Mastery
+4815		+2 Haste
+4816		+2 Haste
+4817		+2 Critical Strike
+4818		+2 Critical Strike
+4819		+2 Dodge
+4820		+2 Stamina
+4821		+2 Versatility
+4827		+1 Agility
+4828		+2 Agility
+4829		+3 Agility
+4830		+1 Strength
+4831		+1 Intellect
+4832		+1 Stamina
+4833		+1 Critical Strike
+4834		+1 Mastery
+4835		+1 Critical Strike
+4836		+1 Haste
+4837		+1 Haste
+4838		+1 Critical Strike
+4839		+1 Critical Strike
+4840		+1 Critical Strike
+4842		+1 Versatility
+4843		+2 Critical Strike
+4844		+2 Critical Strike
+4845		+2 Haste
+4846		+2 Haste
+4847		+2 Critical Strike
+4848		+2 Intellect
+4849		+2 Mastery
+4850		+2 Critical Strike
+4851		+2 Versatility
+4852		+2 Critical Strike
+4853		+2 Strength
+4854		+3 Stamina
+4855		+3 Critical Strike
+4856		+3 Critical Strike
+4858		+3 Haste
+4860		+3 Intellect
+4861		+3 Mastery
+4862		+3 Critical Strike
+4863		+3 Versatility
+4865		+3 Versatility
+4866		+3 Critical Strike
+4867		+4 Stamina
+4868		+3 Strength
+4899		+9 Parry
+4900		+9 Mastery
+4901		+9 Haste
+4902		+9 Haste
+4903		+9 Critical Strike
+4904		+9 Critical Strike
+4905		+9 Versatility
+4906		+9 Dodge
+4921		+2 Haste and +2 Critical Strike
+4922		+2 Parry and +2 Stamina
+4923		+2 Strength and +2 Critical Strike
+4924		+2 Agility and +2 Critical Strike
+4925		+2 Haste and +2 Stamina
+4926		+2 Intellect and +2 Versatility
+4927		+2 Parry and +2 Critical Strike
+4928		+2 Agility and +2 Stamina
+4929		+2 Strength and +2 Stamina
+4930		+2 Intellect and +2 Stamina
+4931		+2 Intellect and +2 Critical Strike
+4932		+2 Critical Strike and +2 Armor
+4933		+2Versatility and +2 Mastery
+4934		+2 Haste and +2 Versatility
+4936		+2 Haste and +2 Stamina
+4937		+2 Critical Strike and +2 Stamina
+4938		+2 Haste and +2 Critical Strike
+4939		+2 Versatility and +2 Critical Strike
+4940		+2 Critical Strike and +2 Stamina
+4941		+2 Critical Strike
+4942		+2 Mastery and +2 Stamina
+4943		+2 Critical Strike and +2 Versatility
+4944		+2 Dodge and +2 Stamina
+4945		+2 Critical Strike and +2 Mastery
+4946		+2 Haste and +2 Versatility
+4947		+2 Armor and +2 Stamina
+4948		+2 Versatility and +2 Armor
+4949		+2 Versatility and +2 Armor
+4950		+2 Versatility and +2 Mastery
+4951		+2 Agility and +2 Mastery
+4952		+2 Intellect and +2 Mastery
+4953		+2 Strength and +2 Dodge
+4954		+2 Haste and +2 Critical Strike
+4955		+2 Agility and +2 Critical Strike
+4956		+2 Agility and +2 Haste
+4957		+2 Strength and +2 Haste
+4958		+2 Parry and +2 Mastery
+4959		+2 Strength and +2 Critical Strike
+4960		+2 Haste and +2 Mastery
+4961		+2 Agility and +2 Armor
+4962		+2 Agility and +2 Dodge
+4963		+2 Intellect and +2 Critical Strike
+4964		+2 Intellect and +2 Haste
+4965		+2 Haste and +2 Dodge
+4966		+2 Strength and +2 Armor
+4967		+2 Strength and +2 Mastery
+4968		+2 Parry and +2 Armor
+4969		+2 Parry and +2 Dodge
+4970		+2 Haste and +2 Armor
+4971		+3Haste
+4972		+2 Intellect and +2 Armor
+4973		+2 Intellect and +2 Versatility
+4984		+1 Strength and +1 Versatility
+4985		+1 Strength and +1 Versatility
+4986		+1 Strength and +1 Versatility
+4987		+2 Strength and +2 Versatility
+4988		+1 Agility and +1 Versatility
+4989		+1 Agility and +1 Versatility
+4990		+1 Agility and +1 Versatility
+4991		+2 Agility and +2 Versatility
+4996		+8 Agility
+4997		+8 Strength
+4998		+8 Intellect
+5016		+1 Strength and +1 Armor
+5017		+1 Agility and +1 Armor
+5018		+1 Intellect and +1 Armor
+5019		+1 Strength and +1 Versatility
+5020		+1 Agility and +1 Versatility
+5021		+1 Intellect and +1 Versatility
+5024		+1 Critical Strike and +1 Dodge
+5025		+1 Critical Strike and +1 Dodge
+5026		+1 Critical Strike and +1 Dodge
+5027		+2 Critical Strike and +2 Dodge
+5030		+2 Stamina and chance on being hit to gain 20% reduction to damage taken
+5031		+2 Intellect and chance on beneficial spell to make your spells cost no mana for 4 sec.
+5032		+2 Crit, and chance on melee or ranged hit to gain Capacitance
+5033		+2 Crit, and chance on spell damage to gain 30% spell haste
+5034		+2 Versatility and +2 Armor
+5155		+1 Agility
+5156		+1 Agility
+5157		+1 Intellect
+5158		+1 Agility
+5159		+1 Intellect
+5160		+1 Versatility
+5161		+2 Stamina
+5162		+1 Strength
+5163		+1 Dodge
+5164		+1 Dodge
+5165		+1 Spell Power
+5166		+1 Spell Power
+5167		+1 Spell Power
+5168		+1 Attack Power
+5169		+1 Attack Power
+5170		+1 Attack Power
+5171		+1 Attack Power
+5173		+1 Attack Power
+5175		+1 Stamina
+5176		+1 Spell Power
+5177		+2 Intellect
+5179		+1 Critical Strike
+5180		+1 Spell Power
+5181		+1 Critical Strike
+5182		+0 Agility
+5185		+1 Critical Strike
+5186		+1 Versatility
+5187		+1 Critical Strike
+5188		+8 Critical Strike
+5189		+1 Armor
+5190		+1 Critical Strike
+5191		+1 Armor
+5192		+1 Critical Strike
+5193		+1 Dodge
+5194		+1 Armor
+5195		+1 Intellect
+5196		+1 Critical Strike
+5197		+1 Critical Strike
+5198		+1 Versatility
+5199		+1 Versatility
+5200		+1 Versatility
+5201		+1 Armor
+5202		+2 Stamina
+5203		+1 Stamina
+5204		+1 Intellect
+5205		+1 Intellect
+5206		+1 Parry
+5207		+1 Dodge
+5208		+1 Dodge
+5209		+1 Spell Power
+5210		+1 Spell Power
+5211		+1 Critical Strike
+5212		+1 Critical Strike
+5213		+1 Critical Strike
+5214		+1 Critical Strike
+5215		+1 Critical Strike
+5216		+1 Dodge
+5217		+1 Agility
+5218		+1 Agility
+5219		+1 Armor
+5220		+1 Armor
+5221		+1 Strength
+5222		+1 Critical Strike
+5224		+2 Versatility
+5225		+2 Stamina
+5226		+1 Stamina
+5227		+1 Stamina
+5228		+1 Critical Strike
+5229		+1 Critical Strike
+5230		+1 Critical Strike
+5231		+1 Spell Power
+5232		+1 Spell Power
+5233		+1 Versatility
+5234		+1 Versatility
+5235		+1 Strength
+5236		+1 Strength
+5238		+1 Agility
+5239		+1 Stamina
+5240		+1 Spell Power
+5241		+1 Critical Strike
+5242		+1 Parry
+5243		+1 Critical Strike
+5244		+1 Stamina
+5245		+1 Dodge
+5246		+1 Strength
+5247		+1 Strength
+5248		+1 Attack Power
+5249		+1 Attack Power
+5251		+1 Attack Power
+5252		+0 Dodge
+5254		+1 Haste
+5256		+1 Attack Power
+5264		+0 Critical Strike
+5265		+1 Critical Strike
+5266		+1 Haste
+5267		+2 Haste
+5339		+2 Critical Strike
+5340		+2 Haste
+5342		+2 Mastery
+5343		+2 Haste
+5344		+2 Versatility
+5345		+2 Stamina
+5346		+2 Critical Strike
+5347		+2 Haste
+5348		+2 Mastery
+5349		+2 Haste
+5350		+2 Versatility
+5351		+2 Stamina
+5413		+3 Critical Strike
+5414		+3 Haste
+5415		+3 Mastery
+5416		+3 Haste
+5417		+3 Versatility
+5418		+3 Stamina
+5419		+2 Critical Strike
+5420		+2 Haste
+5421		+2 Mastery
+5457		Val-Sharah Artifact Gem Holy
+5459		+3 Critical Strike
+5460		+3 Haste
+5461		+3 Mastery
+5462		+3 Versatility
+5463		+4 Critical Strike
+5464		+4 Haste
+5465		+4 Mastery
+5466		+4 Versatility
+5467		+4 Strength
+5468		+4 Agility
+5469		+4 Intellect
+5511		Package 1 - Water 1
+5512		Package 1 - Water 2
+5524		Package 2 - Water 1
+5535		Package 2 - Water 2
+5546		Package 3 - Water 1
+5557		Package 3 - Water 2
+5574		Package 1 - Water 1
+5584		Package 1 - Water 2
+5673		Package 2 - Water 1
+5674		Package 2 - Water 2
+5703		Package 1 - Water 1
+5713		Package 1 - Water 2
+5739		Package 2 - Water 1
+5750		Package 2 - Water 2
+5799		PVP Level Up - Fel
+5804		PVP Level Up - Life
+5807		PVP Level Up - Wind
+5808		+1 Haste and +1 Mastery
+5810		Archaeology - Arcane
+5811		Archaeology - Frost
+5812		Archaeology - Fire
+5813		Archaeology - Iron
+5814		Archaeology - Life
+5815		Archaeology - Shadow
+5822		Blacksmithing - Blood
+5823		Blacksmithing - Iron
+5824		Blacksmithing - Holy
+5825		Blacksmithing - Fire
+5826		Engineering - Fel
+5827		Engineering - Wind
+5828		Enchanting - Shadow
+5830		Enchanting - Arcane
+5831		Inscription - Frost
+5832		Inscription - Life
+5847		Relic Enhancement
+5848		Relic Enhancement
+5849		Relic Enhancement
+5850		Relic Enhancement
+5851		Relic Enhancement
+5852		Relic Enhancement
+5853		Relic Enhancement
+5854		Relic Enhancement
+5855		Relic Enhancement
+5892		Relic Enhancement
+5893		Relic Enhancement
+5901		Relic Enhancement
+5902		Relic Enhancement
+5903		Relic Enhancement
+5904		Relic Enhancement
+5905		Relic Enhancement
+5906		Relic Enhancement
+5907		Relic Enhancement
+5908		Relic Enhancement
+5909		Relic Enhancement
+5913		Relic Enhancement
+5925		+5 Critical Strike
+5926		+5 Haste
+5927		+5 Mastery
+5928		+5 Versatility
+5954		+5% Swim Speed
+6072		+3 Critical Strike
+6073		+4 Critical Strike
+6075		+3 Haste
+6076		+4 Haste
+6078		+3 Mastery
+6079		+2 Mastery
+6081		+3 Versatility
+6082		+4 Versatility
+6084		+4 Strength
+6085		+4 Agility
+6086		+4 Intellect
+6092		+12 Speed
+6105		Equip: Gain Neural Silencer, making you immune to some annoyances.
+6107		Equip: You may hack some creatures and constructs in Mechagon.
+6113		Equip: Increases Spare Parts found in Mechagon.
+6115		Equip: Your swim speed increases by 10% every 1 sec while in water, up to 100%.
+6116		Equip: Increases your lung capacity by 1000%.
+6117		+5 Versatility
+6118		+5 Haste
+6119		+5 Mastery
+6120		+5 Critical Strike
+6121		+5 Strength
+6122		+5 Agility
+6123		+5 Intellect
+6124		Equip: In case of emergency, prevents falling damage.
+6125		Equip: Track nearby Mechanical creatures, showing their location on the minimap.
+6126		Equip: Reduces the potency of forced movement effects.
+6139		Use: Mind control target Mechanical creature.
+6145		Equip: Your spells have a chance to redistribute your stats based on your equipped Logic Board.
+6147		+8 Speed
+6154		+11 Versatility, +4 Random additional stat
+6155		+11 Mastery, +4 Random additional stat
+6156		+11 Haste, +4 Random additional stat
+6157		+11 Critical Strike, +4 Random additional stat
+6160		Soulbind Enhancement
+6231		+4 Versatility
+6232		+4 Critical Strike
+6233		+4 Mastery
+6234		+4 Haste
+6235		+3 Versatility
+6236		+3 Critical Strike
+6237		+3 Mastery
+6238		+3 Haste
+6240		Restores 133 health every 10 sec for each Shadowlands gem you have socketed.
+6392		+1 Critical Strike and +1 Haste
+6393		+1 Critical Strike and +1 Haste
+6394		+2 Critical Strike and +2 Haste
+6395		+3 Critical Strike and +2 Haste
+6396		+4 Critical Strike and +2 Haste
+6397		+5 Critical Strike and +2 Haste
+6398		+4 Primary Stat and +3 Haste
+6399		+4 Primary Stat and +4 Haste
+6400		+5 Primary Stat and +4 Haste
+6401		+1 Versatility and +1 Mastery
+6402		+1 Versatility and +1 Mastery
+6403		+2 Versatility and +2 Mastery
+6404		+1 Haste and +1 Versatility
+6405		+1 Haste and +1 Versatility
+6406		+2 Haste and +2 Versatility
+6407		+1 Mastery and +1 Critical Strike
+6408		+1 Mastery and +1 Critical Strike
+6409		+2 Mastery and +2 Critical Strike
+6410		+4 Stamina
+6411		+5 Stamina
+6412		+6 Stamina
+6413		+3 Critical Strike and +2 Mastery
+6414		+4 Critical Strike and +2 Mastery
+6415		+5 Critical Strike and +2 Mastery
+6416		+3 Critical Strike and +2 Versatility
+6417		+4 Critical Strike and +2 Versatility
+6418		+5 Critical Strike and +2 Versatility
+6419		+4 Critical Strike
+6420		+5 Critical Strike
+6421		+6 Critical Strike
+6422		+3 Versatility and +2 Haste
+6423		+4 Versatility and +2 Haste
+6424		+5 Versatility and +2 Haste
+6425		+3 Versatility and +2 Mastery
+6426		+4 Versatility and +2 Mastery
+6427		+5 Versatility and +2 Mastery
+6428		+3 Versatility and +2 Critical Strike
+6429		+4 Versatility and +2 Critical Strike
+6430		+5 Versatility and +2 Critical Strike
+6431		+4 Versatility
+6432		+5 Versatility
+6433		+6 Versatility
+6434		+3 Haste and +2 Versatility
+6435		+4 Haste and +2 Versatility
+6436		+5 Haste and +2 Versatility
+6437		+3 Haste and +2 Mastery
+6438		+4 Haste and +2 Mastery
+6439		+5 Haste and +2 Mastery
+6440		+3 Haste and +2 Critical Strike
+6441		+4 Haste and +2 Critical Strike
+6442		+5 Haste and +2 Critical Strike
+6443		+4 Haste
+6444		+5 Haste
+6445		+6 Haste
+6446		+3 Mastery and +2 Versatility
+6447		+4 Mastery and +2 Versatility
+6448		+5 Mastery and +2 Versatility
+6449		+3 Mastery and +2 Haste
+6450		+4 Mastery and +2 Haste
+6451		+5 Mastery and +2 Haste
+6452		+3 Mastery and +2 Critical Strike
+6453		+4 Mastery and +2 Critical Strike
+6454		+5 Mastery and +2 Critical Strike
+6455		+4 Mastery
+6456		+5 Mastery
+6457		+6 Mastery
+6458		+6 Stamina and +2 Critical Strike
+6459		+7 Stamina and +2 Critical Strike
+6460		+8 Stamina and +2 Critical Strike
+6461		+6 Stamina and +2 Haste
+6462		+7 Stamina and +2 Haste
+6463		+8 Stamina and +2 Haste
+6464		+6 Stamina and +2 Mastery
+6465		+7 Stamina and +2 Mastery
+6466		+8 Stamina and +2 Mastery
+6467		+6 Stamina and +2 Versatility
+6468		+7 Stamina and +2 Versatility
+6469		+8 Stamina and +2 Versatility
+6470		+4 Primary Stat and +3 Critical Strike
+6471		+4 Primary Stat and +4 Critical Strike
+6472		+5 Primary Stat and +4 Critical Strike
+6473		+4 Primary Stat and +3 Mastery
+6474		+4 Primary Stat and +4 Mastery
+6475		+5 Primary Stat and +4 Mastery
+6476		+4 Primary Stat and +3 Versatility
+6477		+4 Primary Stat and +4 Versatility
+6478		+5 Primary Stat and +4 Versatility
+6519		This device always malfunctions.
+6722		|C0040C040Wind Sculpted Stone
+6755		|C0040C040Storm Infused Stone
+6756		|C0040C040Echoing Thunder Stone
+6757		|C00FF5100Flame-Licked Stone
+6758		|C00FF5100Raging Magma Stone
+6759		|C00FF5100Searing Smokey Stone
+6760		|C00FF5100Entropic Fel Stone
+6761		|C00FFAB00Indomitable Earth Stone
+6762		|C00FFAB00Shining Obsidian Stone
+6764		|C00FFAB00Gleaming Iron Stone
+6765		|C0000D1FFDeluging Water Stone
+6766		|C0000D1FFFreezing Ice Stone
+6767		|C0000D1FFCold Frost Stone
+6768		|C0000D1FFExuding Steam Stone
+6769		|C00E97DFFSparkling Mana Stone
+6770		|C00834FFFSwirling Mojo Stone
+6773		|C00E97DFFHumming Arcane Stone
+6774		|C00E97DFFHarmonic Music Stone
+6775		|C0040C040Wild Spirit Stone
+6776		|C00FF516CNecromantic Death Stone
+6777		|C0040C040Pestilent Plague Stone
+6780		|C00E97DFFObscure Pastel Stone
+6782		|C00FF516CDesirous Blood Stone
+6784		|C00834FFFProphetic Twilight Stone
+7010		+2 Intellect
+7078		+++Leech
+7079		+++Speed
+7081		++Haste
+7146		+8 Critical Strike and +3 Haste
+7147		+9 Critical Strike and +3 Haste
+7148		+8 Critical Strike and +3 Mastery
+7149		+9 Critical Strike and +3 Mastery
+7150		+10 Critical Strike and +3 Mastery
+7151		+8 Critical Strike and +3 Versatility
+7152		+9 Critical Strike and +3 Versatility
+7153		+10 Critical Strike and +3 Versatility
+7154		+9 Critical Strike
+7155		+11 Critical Strike
+7156		+12 Critical Strike
+7157		+8 Versatility and +3 Critical Strike
+7158		+9 Versatility and +3 Critical Strike
+7159		+10 Versatility and +3 Critical Strike
+7160		+8 Versatility and +3 Haste
+7161		+9 Versatility and +3 Haste
+7162		+10 Versatility and +3 Haste
+7163		+8 Versatility and +3 Mastery
+7164		+9 Versatility and +3 Mastery
+7165		+10 Versatility and +3 Mastery
+7166		+9 Versatility
+7167		+11 Versatility
+7168		+12 Versatility
+7169		+8 Haste and +3 Critical Strike
+7170		+9 Haste and +3 Critical Strike
+7171		+10 Haste and +3 Critical Strike
+7172		+8 Haste and +3 Mastery
+7173		+9 Haste and +3 Mastery
+7174		+10 Haste and +3 Mastery
+7175		+8 Haste and +3 Versatility
+7176		+9 Haste and +3 Versatility
+7177		+10 Haste and +3 Versatility
+7178		+9 Haste
+7179		+11 Haste
+7180		+12 Haste
+7181		+8 Mastery and +3 Critical Strike
+7182		+9 Mastery and +3 Critical Strike
+7183		+10 Mastery and +3 Critical Strike
+7184		+8 Mastery and +3 Haste
+7185		+9 Mastery and +3 Haste
+7186		+10 Mastery and +3 Haste
+7187		+8 Mastery and +3 Versatility
+7188		+9 Mastery and +3 Versatility
+7189		+10 Mastery and +3 Versatility
+7190		+9 Mastery
+7191		+11 Mastery
+7192		+12 Mastery
+7193		+12 Stamina and +3 Critical Strike
+7194		+13 Stamina and +3 Critical Strike
+7195		+14 Stamina and +3 Critical Strike
+7196		+12 Stamina and +3 Haste
+7197		+13 Stamina and +3 Haste
+7198		+14 Stamina and +3 Haste
+7199		+12 Stamina and +3 Mastery
+7200		+13 Stamina and +3 Mastery
+7201		+14 Stamina and +3 Mastery
+7202		+12 Stamina and +3 Versatility
+7203		+13 Stamina and +3 Versatility
+7204		+14 Stamina and +3 Versatility
+7205		+15 Stamina
+7206		+17 Stamina
+7207		+18 Stamina
+7208		+10 Critical Strike and +3 Haste
+7211		+9 Primary Stat and +1% Maximum Mana per unique Algari gem color
+7212		+10 Primary Stat and +1% Maximum Mana per unique Algari gem color
+7213		+12 Primary Stat and +1% Maximum Mana per unique Algari gem color
+7214		+9 Primary Stat and +0.15% Critical Effect per unique Algari gem color
+7215		+10 Primary Stat and +0.15% Critical Effect per unique Algari gem color
+7216		+12 Primary Stat and +0.15% Critical Effect per unique Algari gem color
+7217		+9 Primary Stat and +2% Movement Speed per unique Algari gem color
+7218		+10 Primary Stat and +2% Movement Speed per unique Algari gem color
+7219		+12 Primary Stat and +2% Movement Speed per unique Algari gem color
+7220		+12 Primary Stat and +5% Damage Reduction when affected by Crowd Control
+7221		+12 Primary Stat and opponent's failed interrupt attempts grant Precognition
+7251		+9 Primary Stat
+7252		+10 Primary Stat
+7253		+12 Primary Stat
+7505		Earthen Delivery Drill
+7506		Heartseeking Health Injector
+7522		Refurbished Alarm-O-Turret
+7523		Refurbished Plane Displacer
+7524		Refurbished Supercollide-O-Tron
+7525		Refurbished Shadowflame Rockets
+7556		Inscrutable Fragrance
+7557		Invigorating Fragrance
+7558		Robust Fragrance
+7559		Volatile Fragrance
+7571		|C00fff569Thunderlord's Crackling Citrine
+7572		|C00f58cbaSquall Sailor's Citrine
+7573		|C003fc7ebUndersea Overseer's Citrine
+7575		|C00fff569Stormbringer's Runed Citrine
+7576		|C003fc7ebFathomdweller's Runed Citrine
+7577		|C00f58cbaWindsinger's Runed Citrine
+7579		|C00fff569Storm Sewer's Citrine
+7580		|C00f58cbaOld Salt's Bardic Citrine
+7581		|C003fc7ebMariner's Hallowed Citrine
+7583		|C00f58cbaLegendary Skipper's Citrine
+7584		|C003fc7ebSeabed Leviathan's Citrine
+7585		|C00fff569Roaring War-Queen's Citrine
+7891		Treatise of the Council's Wisdom
+7895		Skrog Tooth
+7897		Energizing Fiber
+7898		Pure Energizing Fiber
+7899		Pure Precise Fiber
+7900		Precise Fiber
+7901		Chronomantic Fiber
+7902		Pure Chronomantic Fiber
+7903		Pure Dexterous Fiber
+7904		Dexterous Fiber
+8064		Pristine Xakal's Determination
+8066		Pristine Gleaming Iron Spike
+8067		Pristine Ettin Bone Fragment
+8068		Pristine Gelmogg's Fractured Skull
+8069		Pristine Everchill Pearl
+8070		Pristine Rage of the Tides
+8071		Pristine Sundered Comet
+8072		Intricate Xakal's Determination
+8073		Intricate Gleaming Iron Spike
+8074		Intricate Ettin Bone Fragment
+8075		Intricate Gelmogg's Fractured Skull
+8076		Intricate Everchill Pearl
+8077		Intricate Rage of the Tides
+8078		Intricate Sundered Comet
+8079		Flawed Xakal's Determination
+8080		Flawed Gleaming Iron Spike
+8081		Flawed Ettin Bone Fragment
+8082		Flawed Gelmogg's Fractured Skull
+8083		Flawed Everchill Pearl
+8084		Flawed Rage of the Tides
+8085		Flawed Sundered Comet
+8094		+12 Versatility
+8095		+13 Versatility
+8096		+15 Versatility
+8097		+17 Versatility
+8098		+11 Versatility & +4 Critical Strike
+8099		+12 Versatility & +5 Critical Strike
+8100		+14 Versatility & +6 Critical Strike
+8101		+16 Versatility & +7 Critical Strike
+8102		+11 Versatility & +4 Haste
+8103		+12 Versatility & +5 Haste
+8104		+14 Versatility & +6 Haste
+8105		+16 Versatility & +7 Haste
+8106		+11 Versatility & +4 Mastery
+8107		+12 Versatility & +5 Mastery
+8108		+14 Versatility & +6 Mastery
+8109		+16 Versatility & +7 Mastery
+8110		+12 Haste
+8111		+13 Haste
+8112		+15 Haste
+8113		+17 Haste
+8114		+11 Haste & +4 Critical Strike
+8115		+12 Haste & +5 Critical Strike
+8116		+14 Haste & +6 Critical Strike
+8117		+16 Haste & +7 Critical Strike
+8118		+11 Haste & +4 Mastery
+8119		+12 Haste & +5 Mastery
+8120		+14 Haste & +6 Mastery
+8121		+16 Haste & +7 Mastery
+8122		+11 Haste & +4 Versatility
+8123		+12 Haste & +5 Versatility
+8124		+14 Haste & +6 Versatility
+8125		+16 Haste & +7 Versatility
+8126		+12 Mastery
+8127		+13 Mastery
+8128		+15 Mastery
+8129		+17 Mastery
+8130		+11 Mastery & +4 Critical Strike
+8131		+12 Mastery & +5 Critical Strike
+8132		+14 Mastery & +6 Critical Strike
+8133		+16 Mastery & +7 Critical Strike
+8134		+11 Mastery & +4 Haste
+8135		+12 Mastery & +5 Haste
+8136		+14 Mastery & +6 Haste
+8137		+16 Mastery & +7 Haste
+8138		+11 Mastery & +4 Versatility
+8139		+12 Mastery & +5 Versatility
+8140		+14 Mastery & +6 Versatility
+8141		+16 Mastery & +7 Versatility
+8142		+12 Critical Strike
+8143		+13 Critical Strike
+8144		+15 Critical Strike
+8145		+17 Critical Strike
+8146		+11 Critical Strike & +4 Haste
+8147		+12 Critical Strike & +5 Haste
+8148		+14 Critical Strike & +6 Haste
+8149		+16 Critical Strike & +7 Haste
+8150		+11 Critical Strike & +4 Mastery
+8151		+12 Critical Strike & +5 Mastery
+8152		+14 Critical Strike & +6 Mastery
+8153		+16 Critical Strike & +7 Mastery
+8154		+11 Critical Strike & +4 Versatility
+8155		+12 Critical Strike & +5 Versatility
+8156		+14 Critical Strike & +6 Versatility
+8157		+16 Critical Strike & +7 Versatility
+8551		+26 Primary Stat
+8552		+32 Primary Stat
+8554		+18 Primary Stat and +10 Armor
+8555		+23 Primary Stat and +13 Armor
+8556		+23 Primary Stat and +0.15% critical strike effectiveness per unique Midnight gem color
+8557		+18 Primary Stat and +0.15% critical strike effectiveness per unique Midnight gem color
+8558		+23 Primary Stat and +1% Maximum Mana per unique Midnight gem color
+8559		+18 Primary Stat and +1% Maximum Mana per unique Midnight gem color
+8684		+23 Primary Stat and opponent's failed interrupt attempts grant Precognition
+8685		+23 Primary Stat and +5% Damage Reduction when affected by Crowd Control

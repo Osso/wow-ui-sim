@@ -1258,7 +1258,7 @@ fn populate_item_tooltip_lines(
     let values = item_value_lines(state, item_id, item);
     push_value_lines(state, tooltip, values, &mut next_index);
     push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
-    append_socket_lines(state, tooltip, sockets);
+    append_socket_lines(state, tooltip, item_id, sockets);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_effect_and_cooldown_lines(state, lines, item_id, item, owned, &mut next_index);
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);

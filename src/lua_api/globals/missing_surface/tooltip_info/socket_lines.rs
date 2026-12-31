@@ -1,10 +1,11 @@
 //! The socket lines of an item (clean room answer 388): VERIFIED for Retail, Forever and Mists, INFERRED for
 //! the older clients, which follow Mists.
 use super::builders::push_tooltip_line;
-use crate::c_api::socket_types::picture_type;
+use crate::c_api::socket_types::{matches_gem, picture_type};
 use crate::client_profile::ACTIVE;
 use crate::items;
 use crate::lua_api::methods::{create_string, table_get, table_set};
+use crate::socket_texts::{bonus_text, gem, gem_text};
 use rilua::Val;
 use rilua::vm::state::LuaState;
 use sim_inventory::ItemSocketProjectionRow;
@@ -14,6 +15,7 @@ const LINE_TYPE_GEM_SOCKET: f64 = 3.0;
 pub(super) fn append_socket_lines(
     state: &mut LuaState,
     tooltip: Val,
+    item_id: u32,
     sockets: &[ItemSocketProjectionRow],
 ) {
     let saved_top = state.top;
@@ -26,6 +28,9 @@ pub(super) fn append_socket_lines(
         } else if let Some(name) = &socket.socket_type {
             push_empty_socket_line(state, lines, index, name);
         }
+    }
+    if !sockets.is_empty() {
+        push_bonus_line(state, lines, item_id, sockets);
     }
     state.top = saved_top;
 }
@@ -56,10 +61,61 @@ fn push_empty_socket_line(state: &mut LuaState, lines: Val, index: i64, name: &s
     table_set(state, line, "socketType", picture);
 }
 
-/// The client shows the enchantment text of the gem. The simulator does not have it yet, so the text is empty.
+/// INFERRED: the line is after the sockets, green when each socket has a matching gem, else gray.
+fn push_bonus_line(
+    state: &mut LuaState,
+    lines: Val,
+    item_id: u32,
+    sockets: &[ItemSocketProjectionRow],
+) {
+    let format = super::global_text(state, "ITEM_SOCKET_BONUS");
+    let (Some(format), Some(bonus)) = (format, bonus_text(item_id)) else {
+        return;
+    };
+    let is_active = sockets.iter().all(has_matching_gem);
+    let color = if is_active {
+        "GREEN_FONT_COLOR"
+    } else {
+        "DISABLED_FONT_COLOR"
+    };
+    let color = super::named_color(state, color);
+    let index = super::spell::tooltip_line_count(state, lines) + 1;
+    let text = format.replacen("%s", bonus, 1);
+    push_tooltip_line(state, lines, index, 0.0, &text, color, true);
+}
+
+fn has_matching_gem(socket: &ItemSocketProjectionRow) -> bool {
+    let colors = socket.gem_item_id.and_then(gem).map(|gem| gem.colors);
+    socket
+        .socket_type
+        .as_deref()
+        .zip(colors)
+        .is_some_and(|(name, colors)| matches_gem(name, colors))
+}
+
+/// The enchantment text of the gem in the color of an active gem.
+fn gem_line_text(state: &mut LuaState, socket: &ItemSocketProjectionRow) -> String {
+    let text = socket.gem_item_id.and_then(gem_text);
+    let color = super::named_color(state, "HIGHLIGHT_FONT_COLOR");
+    let Some((text, (red, green, blue))) = text.zip(color) else {
+        return String::new();
+    };
+    let [red, green, blue] = [red, green, blue].map(|part| (part * 255.0).round() as u8);
+    format!("|cff{red:02x}{green:02x}{blue:02x}{text}|r")
+}
+
 fn push_gem_line(state: &mut LuaState, lines: Val, index: i64, socket: &ItemSocketProjectionRow) {
     let color = super::named_color(state, "NORMAL_FONT_COLOR");
-    let line = push_tooltip_line(state, lines, index, LINE_TYPE_GEM_SOCKET, "", color, true);
+    let text = gem_line_text(state, socket);
+    let line = push_tooltip_line(
+        state,
+        lines,
+        index,
+        LINE_TYPE_GEM_SOCKET,
+        &text,
+        color,
+        true,
+    );
     let own_icon = socket.gem_icon.as_deref();
     let icon = match own_icon {
         Some(icon) => create_string(state, icon),

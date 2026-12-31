@@ -253,6 +253,8 @@ class SpellAmounts:
             raise LookupError("amount without a scaling class")
         if by_item:
             return self.budget_curve(BUDGET_COLUMNS.get(scaling_class, "SuperiorF_0"))
+        if self.client == "mists":
+            return self.mists_curve(scaling_class)
         return self.game_curve("SpellScaling", CLASS_COLUMNS[scaling_class])
 
     def multiplier(self, scaling_class):

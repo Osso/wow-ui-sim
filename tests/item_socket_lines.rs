@@ -47,6 +47,10 @@ const GEM_FIELD: u32 = if cfg!(feature = "client-wrath") {
     23095
 };
 
+/// The amounts of Retail and PTR are smaller.
+const RETAIL_NUMBERS: bool = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+const GEM_STRENGTH: u32 = if RETAIL_NUMBERS { 1 } else { 6 };
+
 fn run(script: &str) {
     let env = WowLuaEnv::new().expect("create env");
     env.publish_tooltip_getters_for_tests();
@@ -120,7 +124,7 @@ fn each_empty_socket_has_its_picture_left_of_its_row() {
         "#);
 }
 
-/// The same answer, B: a socket with a gem has no `socketType`. Its text is a gap of the simulator.
+/// The same answer, B: a socket with a gem has no `socketType`. Its text is the enchantment of the gem.
 #[test]
 fn a_gem_in_the_link_fills_its_socket() {
     run(&format!(
@@ -131,8 +135,46 @@ fn a_gem_in_the_link_fills_its_socket() {
         check(lines[1].gemItemID, GEM)
         assert(type(lines[1].gemIcon) == "number" and lines[1].gemIcon > 0)
         check(lines[1].socketType, nil)
-        check(lines[1].leftText, "")
+        check(lines[1].leftText, "|cffffffff+{GEM_STRENGTH} Strength|r")
         check_empty(lines[2], SECOND)
+        "#
+    ));
+}
+
+/// INFERRED: the bonus is green when each socket has a gem of its color, else gray. A red gem is not for the yellow
+/// socket of Mists and Wrath; the prismatic sockets of Retail and PTR take each color.
+#[test]
+fn the_socket_bonus_needs_a_matching_gem_in_each_socket() {
+    let (yellow, blue) = if cfg!(feature = "client-wrath") {
+        (2695, 2698)
+    } else {
+        (23114, 23118)
+    };
+    let stamina = if RETAIL_NUMBERS { 1 } else { 4 };
+    run(&format!(
+        r#"
+        function check_bonus(gems, is_active)
+            local link = "item:" .. BELT .. "::" .. gems .. ":::::::::::"
+            local lines = C_TooltipInfo.GetHyperlink(link).lines
+            local found
+            for index, line in ipairs(lines) do
+                if line.leftText == ITEM_SOCKET_BONUS:format("+{stamina} Stamina") then
+                    check(found, nil)
+                    check(lines[index - 1].type, 3)
+                    found = line
+                end
+            end
+            assert(found, "no bonus line")
+            local color = is_active and GREEN_FONT_COLOR or DISABLED_FONT_COLOR
+            local red, green, blue = color:GetRGB()
+            assert(math.abs(found.leftColor.r - red) < 0.01, gems .. found.leftColor.r)
+            assert(math.abs(found.leftColor.g - green) < 0.01, gems .. found.leftColor.g)
+            assert(math.abs(found.leftColor.b - blue) < 0.01, gems .. found.leftColor.b)
+        end
+        check_bonus(":", false)
+        check_bonus("{yellow}:", false)
+        check_bonus("{yellow}:{blue}", true)
+        check_bonus("{GEM_FIELD}:{blue}", {RETAIL_NUMBERS})
         "#
     ));
 }

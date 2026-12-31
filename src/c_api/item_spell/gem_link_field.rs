@@ -5,13 +5,7 @@
 
 use crate::lua_api::state::SimState;
 #[cfg(feature = "client-wrath")]
-use sim_data_profile::gem_enchantments::{ENCHANTMENT_GEMS, GEM_ENCHANTMENTS};
-
-#[cfg(feature = "client-wrath")]
-fn paired_id(pairs: &[(u32, u32)], id: u32) -> Option<u32> {
-    let index = pairs.binary_search_by_key(&id, |pair| pair.0).ok()?;
-    Some(pairs[index].1)
-}
+use sim_data_profile::gem_enchantments::ENCHANTMENT_GEMS;
 
 /// Can the item go into a socket?
 #[cfg(feature = "client-wrath")]
@@ -29,7 +23,7 @@ pub(crate) fn is_gem_item(sim: &SimState, item: u32) -> bool {
 /// Enchantment of a gem item; `None` if the item is not a Wrath gem.
 #[cfg(feature = "client-wrath")]
 fn gem_enchantment(gem_item: u32) -> Option<u32> {
-    paired_id(GEM_ENCHANTMENTS, gem_item)
+    crate::socket_texts::gem(gem_item).map(|gem| gem.enchantment)
 }
 
 #[cfg(feature = "client-wrath")]
@@ -44,7 +38,9 @@ pub(super) fn field_from_gem_item(gem_item: u32) -> u32 {
 
 #[cfg(feature = "client-wrath")]
 pub(super) fn gem_item_from_field(field: u32) -> u32 {
-    paired_id(ENCHANTMENT_GEMS, field).unwrap_or(0)
+    ENCHANTMENT_GEMS
+        .binary_search_by_key(&field, |pair| pair.0)
+        .map_or(0, |index| ENCHANTMENT_GEMS[index].1)
 }
 
 #[cfg(not(feature = "client-wrath"))]
