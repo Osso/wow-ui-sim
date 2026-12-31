@@ -45,8 +45,6 @@ C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_GamePad.AddSDLMapping # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround; wowless 71427 only
-C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
-C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet: wowless 71427 only
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
@@ -55,17 +53,11 @@ C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaroun
 C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionViewInStore # not-yet: temporary Lua workaround
 C_HousingCatalog.PromotePreviewDecor # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.CommitDyesForSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet: wowless 71427 only
 C_HousingDecor.GetHoveredDecorDebugInfo # not-yet: temporary Lua workaround; wowless 71427 only
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet: wowless 71427 only
-C_HousingExpertMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
-C_HousingExpertMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_Item.EndRefund # not-yet
 C_Item.GetItemUpgradeInfo # not-yet

@@ -29,8 +29,21 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
-    #[cfg(modern_retail_api)]
     super::preview::register(state, ns)?;
+    register_selection_queries(state)
+}
+
+/// INFERRED: the editor modes read one selection, as they read one hovered decor.
+fn register_selection_queries(state: &mut LuaState) -> LuaResult<()> {
+    for namespace in [
+        "C_HousingBasicMode",
+        "C_HousingCustomizeMode",
+        "C_HousingExpertMode",
+    ] {
+        let ns = ensure_namespace(state, namespace)?;
+        table_set_rust_fn_static(state, ns, "GetSelectedDecorInfo", selected_info)?;
+        table_set_rust_fn_static(state, ns, "IsDecorSelected", is_selected)?;
+    }
     Ok(())
 }
 

@@ -300,6 +300,53 @@ fn a_dye_preview_changes_and_clears() {
 }
 
 #[test]
+fn a_saved_dye_stays_on_the_decor() {
+    let env = housing_env();
+    set_mode(&env, CUSTOMIZE_MODE);
+    env.state().borrow_mut().housing.placed_decor.records[1]
+        .dye_slots
+        .push(serde_json::json!({ "ID": 7 }));
+    run(
+        &env,
+        r#"
+        Listen("HOUSING_DECOR_CUSTOMIZATION_CHANGED")
+        local mode = C_HousingCustomizeMode
+        assert(mode.CommitDyesForSelectedDecor() == false and #Events == 0)
+        mode.ApplyDyeToSelectedDecor(7, 3)
+        assert(mode.CommitDyesForSelectedDecor() == true and #Events == 2)
+        assert(#mode.GetPreviewDyesOnSelectedDecor() == 0)
+        assert(mode.GetSelectedDecorInfo().dyeSlots[1].dyeColorID == 3)
+        mode.ApplyDyeToSelectedDecor(7, 3)
+        assert(mode.CommitDyesForSelectedDecor() == false)
+        mode.ApplyDyeToSelectedDecor(7, nil)
+        assert(mode.CommitDyesForSelectedDecor() == true)
+        assert(mode.GetSelectedDecorInfo().dyeSlots[1].dyeColorID == nil)
+    "#,
+    );
+}
+
+#[test]
+fn the_editor_modes_read_one_selection() {
+    let env = housing_env();
+    run(
+        &env,
+        r#"
+        local modes = { C_HousingBasicMode, C_HousingExpertMode, C_HousingCustomizeMode }
+        for _, mode in ipairs(modes) do
+            assert(mode.IsDecorSelected() and mode.GetSelectedDecorInfo().decorID == 2001)
+        end
+        C_HousingDecor.SetPlacedDecorEntrySelected("Decor-Selection-2001", false)
+        for _, mode in ipairs(modes) do
+            assert(mode.IsDecorSelected() == false and mode.GetSelectedDecorInfo() == nil)
+        end
+        A_Admin.SetHousingBasicExteriorSelected(true)
+        assert(C_HousingBasicMode.IsHouseExteriorSelected())
+        assert(C_HousingExpertMode.IsHouseExteriorSelected())
+    "#,
+    );
+}
+
+#[test]
 fn a_stair_choice_ends_the_selections() {
     let env = housing_env();
     set_mode(&env, LAYOUT_MODE);

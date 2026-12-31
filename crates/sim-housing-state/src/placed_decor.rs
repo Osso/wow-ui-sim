@@ -22,6 +22,34 @@ pub struct PlacedDecor {
     pub size: i32,
 }
 
+/// The color ID that stands for a slot without a dye.
+pub const NO_DYE: u32 = 0;
+
+impl PlacedDecor {
+    /// Puts a color into a dye slot. False when the slot has this color or does not exist.
+    pub fn save_dye(&mut self, slot_id: u32, color_id: u32) -> bool {
+        let slot = self
+            .dye_slots
+            .iter_mut()
+            .filter_map(Value::as_object_mut)
+            .find(|slot| slot.get("ID").and_then(Value::as_u64) == Some(slot_id.into()));
+        let Some(slot) = slot else {
+            return false;
+        };
+        let present = slot.get("dyeColorID").and_then(Value::as_u64);
+        if present.unwrap_or(NO_DYE.into()) == u64::from(color_id) {
+            return false;
+        }
+        slot.remove("dyeColorName");
+        if color_id == NO_DYE {
+            slot.remove("dyeColorID");
+        } else {
+            slot.insert("dyeColorID".into(), color_id.into());
+        }
+        true
+    }
+}
+
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PlacedDecorState {
@@ -46,6 +74,10 @@ impl PlacedDecorState {
             }
         }
         Ok(placed)
+    }
+
+    pub fn find_mut(&mut self, guid: &str) -> Option<&mut PlacedDecor> {
+        self.records.iter_mut().find(|record| record.guid == guid)
     }
 
     pub fn find(&self, guid: &str) -> Option<&PlacedDecor> {
@@ -83,6 +115,26 @@ mod tests {
                 .records
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_saved_dye_replaces_the_color_of_its_slot() {
+        let mut decor = PlacedDecorState::from_json(&house(&["A"], "A"))
+            .unwrap()
+            .records
+            .remove(0);
+        decor
+            .dye_slots
+            .push(serde_json::json!({ "ID": 7, "dyeColorName": "Red", "dyeColorID": 3 }));
+        assert!(!decor.save_dye(7, 3), "the same color");
+        assert!(!decor.save_dye(8, 5), "no such slot");
+        assert!(decor.save_dye(7, 5));
+        assert_eq!(
+            decor.dye_slots[0],
+            serde_json::json!({ "ID": 7, "dyeColorID": 5 })
+        );
+        assert!(decor.save_dye(7, super::NO_DYE));
+        assert_eq!(decor.dye_slots[0], serde_json::json!({ "ID": 7 }));
     }
 
     #[test]

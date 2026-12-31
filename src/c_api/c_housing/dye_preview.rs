@@ -9,12 +9,11 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
+use crate::lua_api::state::HousingState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
-
-/// INFERRED: the preview of a slot without a dye.
-const DEFAULT_COLOR: u32 = 0;
+use sim_housing_state::placed_decor::NO_DYE;
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -27,10 +26,11 @@ pub struct PreviewDye {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let customize = ensure_namespace(state, "C_HousingCustomizeMode")?;
-    let functions: [(&str, RustFn); 3] = [
+    let functions: [(&str, RustFn); 4] = [
         ("GetPreviewDyesOnSelectedDecor", preview_dyes),
         ("ApplyDyeToSelectedDecor", apply_dye),
         ("ClearDyesForSelectedDecor", clear_dyes),
+        ("CommitDyesForSelectedDecor", commit_dyes),
     ];
     for (name, function) in functions {
         table_set_rust_fn_static(state, customize, name, function)?;
@@ -78,7 +78,7 @@ fn has_dye_slot(decor: &super::decor_instance::PlacedDecor, slot_id: u32) -> boo
 
 fn apply_dye(state: &mut LuaState) -> LuaResult<u32> {
     let slot_id = u32::from_stack(state, 1)?;
-    let color_id = Option::<u32>::from_stack(state, 2)?.unwrap_or(DEFAULT_COLOR);
+    let color_id = Option::<u32>::from_stack(state, 2)?.unwrap_or(NO_DYE);
     let decor_guid = dyeable_decor(&*borrow_state(state)?)
         .filter(|decor| has_dye_slot(decor, slot_id))
         .map(|decor| decor.guid.clone());
@@ -106,7 +106,32 @@ fn clear_dyes(state: &mut LuaState) -> LuaResult<u32> {
     publish_change(state, &decor_guid)
 }
 
-/// INFERRED: the customization event follows each change of the preview.
+/// INFERRED: a preview with the present color of its slot is no change, and the save completes
+/// in the call.
+fn commit_dyes(state: &mut LuaState) -> LuaResult<u32> {
+    let decor_guid = dyeable_decor(&*borrow_state(state)?).map(|decor| decor.guid.clone());
+    let changed = match &decor_guid {
+        Some(guid) => save_previewed_dyes(&mut borrow_state_mut(state)?.housing, guid),
+        None => false,
+    };
+    if let Some(guid) = decor_guid.filter(|_| changed) {
+        publish_change(state, &guid)?;
+    }
+    state.push(Val::Bool(changed));
+    Ok(1)
+}
+
+fn save_previewed_dyes(housing: &mut HousingState, guid: &str) -> bool {
+    let dyes = std::mem::take(&mut housing.preview_dyes);
+    let Some(decor) = housing.placed_decor.find_mut(guid) else {
+        return false;
+    };
+    dyes.iter().fold(false, |changed, dye| {
+        decor.save_dye(dye.slot_id, dye.color_id) || changed
+    })
+}
+
+/// INFERRED: the customization event follows each change of the preview and a save.
 fn publish_change(state: &mut LuaState, decor_guid: &str) -> LuaResult<u32> {
     let guid = create_string(state, decor_guid);
     dispatch_event_now(state, "HOUSING_DECOR_CUSTOMIZATION_CHANGED", &[guid])?;

@@ -586,8 +586,8 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
 -- resolve to the no-op metamethod.
 C_Housing = __wow_merge_namespace(C_Housing, {})
 C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
-  IsDecorSelected = function() return C_HousingDecor.IsDecorSelected() end,
-  GetSelectedDecorInfo = function() return C_HousingDecor.GetSelectedDecorInfo() end,
+  IsDecorSelected = legacy and function() return C_HousingDecor.IsDecorSelected() end or nil,
+  GetSelectedDecorInfo = legacy and function() return C_HousingDecor.GetSelectedDecorInfo() end or nil,
   CommitDecorMovement = __wow_noop,
   CommitHouseExteriorPosition = __wow_noop,
   -- Finish remains unmodeled: pending requests do not commit placed instances.
@@ -595,9 +595,9 @@ C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
   StartPlacingPreviewDecor = __wow_noop,
 })
 C_HousingExpertMode = __wow_merge_namespace(C_HousingExpertMode, {
-  IsDecorSelected = function() return C_HousingDecor.IsDecorSelected() end,
-  IsHouseExteriorSelected = function() return false end,
-  GetSelectedDecorInfo = function() return C_HousingDecor.GetSelectedDecorInfo() end,
+  IsDecorSelected = legacy and function() return C_HousingDecor.IsDecorSelected() end or nil,
+  IsHouseExteriorSelected = legacy and function() return false end or nil,
+  GetSelectedDecorInfo = legacy and function() return C_HousingDecor.GetSelectedDecorInfo() end or nil,
   CancelActiveEditing = __wow_noop,
   GetPrecisionSubmode = function() return 0 end,
   SetPrecisionSubmode = __wow_noop,
@@ -682,13 +682,13 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   CancelActiveEditing = __wow_noop,
   GetRecentlyUsedThemeSets = function() return { 1 } end,
   GetRecentlyUsedWallpapers = function() return { 1 } end,
-  GetSelectedDecorInfo = function()
+  GetSelectedDecorInfo = legacy and function()
     return __wow_housing_decor_instance_info(__wow_housing_customize_mode_selected_decor)
-  end,
-  IsDecorSelected = function() return true end,
+  end or nil,
+  IsDecorSelected = legacy and function() return true end or nil,
   ApplyWallpaperToAllWalls = __wow_noop,
   ApplyThemeToRoom = __wow_noop,
-  CommitDyesForSelectedDecor = function() return true end,
+  CommitDyesForSelectedDecor = legacy and function() return true end or nil,
   GetNumDyesToSpendOnSelectedDecor = function() return 0 end,
 
   SetGridSnapEnabled = __wow_noop,
