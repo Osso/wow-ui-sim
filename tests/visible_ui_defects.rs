@@ -878,6 +878,51 @@ fn bulletin_board_invite_button_tracks_neighborhood_manager() {
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn bulletin_board_popups_change_the_visible_roster() {
+    const BULLETIN_BOARD: i32 = 72;
+    with_shipped_retail_ui(|env| {
+        env.exec(BULLETIN_REPLY).unwrap();
+        env.state()
+            .borrow_mut()
+            .active_player_interactions
+            .insert(BULLETIN_BOARD);
+        env.exec(
+            r#"
+            BoardTab = HousingBulletinBoardFrame.ResidentsTab
+            function BoardRow(name)
+                local found
+                BoardTab.ScrollBox:ForEachFrame(function(row)
+                    if row.NameFrame.Name:GetText() == name then found = row end
+                end)
+                return found
+            end
+            function ConfirmPopup(which)
+                local popup = StaticPopup_FindVisible(which)
+                popup:GetButton1():Click()
+                assert(not StaticPopup_FindVisible(which))
+            end
+            assert(not BoardRow('Ada').NameFrame.RankIcon:IsShown())
+            BoardTab:TryAddManager('Player-1-00000002', 'Ada')
+            ConfirmPopup('HOUSING_BULLETIN_ADD_MANAGER_CONFIRMATION')
+            BoardTab:TryEvictResident(11)
+            ConfirmPopup('HOUSING_BULLETIN_EVICT_CONFIRMATION')
+            assert(BoardRow('Bran'), 'the row stays until the reply')
+        "#,
+        )
+        .unwrap();
+        env.process_timers().unwrap();
+        env.exec(
+            r#"
+            assert(BoardRow('Ada').NameFrame.RankIcon:IsShown(), 'a manager has the rank icon')
+            assert(not BoardRow('Bran'), 'the evicted resident has no row')
+        "#,
+        )
+        .unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn housing_market_shop_tracks_supplied_featured_availability() {
     with_shipped_retail_ui(|env| {
         env.set_server_mirrored_cvar("bpayStoreEnable", "1")

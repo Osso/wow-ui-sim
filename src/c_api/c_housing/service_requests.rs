@@ -7,6 +7,7 @@ use super::catalog::HousingCatalogEntryVariantID;
 use super::current_house::encode_house_info;
 use super::dye_preview::{self, SavedDyes};
 use super::neighborhood_invites;
+use super::neighborhood_roster::{self, RosterChange};
 use super::plot_purchase::{self, PlotDeal};
 use super::preview;
 use crate::c_api::c_player_interaction_manager::clear_interaction_type;
@@ -75,6 +76,11 @@ pub enum HousingRequest {
         neighborhood: String,
         plot: i32,
     },
+    /// The plot of the resident.
+    EvictPlayer(i32),
+    PromoteToManager(String),
+    DemoteToResident(String),
+    TransferOwnership(String),
 }
 
 #[derive(Clone, Debug)]
@@ -87,6 +93,7 @@ pub(super) enum Reply {
     DyesSaved(SavedDyes),
     PreviewPromoted(HousingCatalogEntryVariantID),
     Plot(PlotDeal),
+    Roster(RosterChange),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -193,7 +200,7 @@ fn send_name(state: &mut LuaState, request: fn(String) -> HousingRequest) -> Lua
     Ok(0)
 }
 
-fn interaction_is_open(state: &LuaState, interaction: i32) -> LuaResult<bool> {
+pub(super) fn interaction_is_open(state: &LuaState, interaction: i32) -> LuaResult<bool> {
     Ok(borrow_state(state)?
         .active_player_interactions
         .contains(&interaction))
@@ -371,6 +378,8 @@ pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
             Reply::OpenInvites => neighborhood_invites::publish_open(state)?,
             Reply::PreviewPromoted(variant) => preview::publish_promotion(state, &variant)?,
             Reply::Plot(deal) => plot_purchase::complete(state, deal, accepted)?,
+            Reply::Roster(change) if accepted => neighborhood_roster::complete(state, change)?,
+            Reply::Roster(_) => {}
             Reply::DyesSaved(saved) => dye_preview::complete_save(state, &saved)?,
         }
     }

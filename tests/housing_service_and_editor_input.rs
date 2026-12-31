@@ -14,6 +14,8 @@ const BASIC_MODE: i32 = 1;
 const EXPERT_MODE: i32 = 2;
 const LAYOUT_MODE: i32 = 3;
 const CUSTOMIZE_MODE: i32 = 4;
+/// `Enum.PlayerInteractionType.HousingBulletinBoard`.
+const BULLETIN_BOARD: i32 = 72;
 
 fn housing_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create environment");
@@ -612,4 +614,116 @@ fn a_plot_request_needs_the_service_and_a_cornerstone() {
     "#,
     );
     assert_eq!(requests(&env), []);
+}
+
+const BOARD: &str = r#"
+    Listen("UPDATE_BULLETIN_BOARD_ROSTER", "UPDATE_BULLETIN_BOARD_MEMBER_TYPE",
+        "UPDATE_BULLETIN_BOARD_ROSTER_STATUSES")
+    Me = UnitGUID("player")
+    A_Admin.SetNeighborhoodBulletinReply(([[{"info":{"neighborhoodType":0,"neighborhoodOwnerType":2,
+        "neighborhoodName":"Oak Grove","neighborhoodGUID":"Hood-1","ownerGUID":"%s"},
+        "textureSuffix":"dawnmeadow","members":[
+        {"playerGUID":"%s","residentName":"Me","residentType":2,"isOnline":true,"plotID":1},
+        {"playerGUID":"Player-1-2","residentName":"Ada","residentType":0,"isOnline":true,"plotID":2},
+        {"playerGUID":"Player-1-3","residentName":"Bran","residentType":1,"isOnline":false,"plotID":11}]}]])
+        :format(Me, Me))
+    A_Admin.SetHousingNeighborhoodState('{"isOwner":true}')
+"#;
+
+fn board_env() -> WowLuaEnv {
+    let env = housing_env();
+    run(&env, BOARD);
+    env.state()
+        .borrow_mut()
+        .active_player_interactions
+        .insert(BULLETIN_BOARD);
+    env
+}
+
+#[test]
+fn roster_actions_change_the_roster_with_the_reply() {
+    let env = board_env();
+    run(
+        &env,
+        r#"
+        C_HousingNeighborhood.TryEvictPlayer(11)
+        C_HousingNeighborhood.PromoteToManager("Player-1-2")
+        C_HousingNeighborhood.DemoteToResident("Player-1-2")
+        assert(#Events == 0)
+    "#,
+    );
+    let ada = || "Player-1-2".to_string();
+    let sent = [
+        HousingRequest::EvictPlayer(11),
+        HousingRequest::PromoteToManager(ada()),
+        HousingRequest::DemoteToResident(ada()),
+    ];
+    assert_eq!(requests(&env), sent);
+    env.process_timers().expect("deliver the replies");
+    run(
+        &env,
+        r#"
+        assert(#Events == 3)
+        assert(Events[1][1] == "UPDATE_BULLETIN_BOARD_ROSTER")
+        assert(Events[1][2].neighborhoodGUID == "Hood-1" and #Events[1][3] == 2)
+        for i, kind in ipairs({ Enum.ResidentType.Manager, Enum.ResidentType.Resident }) do
+            local event = Events[i + 1]
+            assert(event[1] == "UPDATE_BULLETIN_BOARD_MEMBER_TYPE")
+            assert(event[2] == "Player-1-2" and event[3] == kind)
+        end
+    "#,
+    );
+}
+
+#[test]
+fn an_ownership_transfer_leaves_the_old_owner_as_manager() {
+    let env = board_env();
+    run(
+        &env,
+        r#"C_HousingNeighborhood.TransferNeighborhoodOwnership("Player-1-2")"#,
+    );
+    env.process_timers().expect("deliver the reply");
+    run(
+        &env,
+        r#"
+        assert(#Events == 1 and Events[1][1] == "UPDATE_BULLETIN_BOARD_ROSTER_STATUSES")
+        local kinds = {}
+        for _, row in ipairs(Events[1][2]) do kinds[row.playerGUID] = row.residentType end
+        assert(kinds[Me] == Enum.ResidentType.Manager)
+        assert(kinds["Player-1-2"] == Enum.ResidentType.Owner)
+        assert(kinds["Player-1-3"] == Enum.ResidentType.Manager)
+        assert(not C_HousingNeighborhood.IsNeighborhoodOwner())
+        assert(C_HousingNeighborhood.IsNeighborhoodManager())
+        C_HousingNeighborhood.RequestNeighborhoodRoster()
+        assert(Events[2][2].ownerGUID == "Player-1-2")
+    "#,
+    );
+}
+
+#[test]
+fn roster_actions_need_the_open_board_but_always_read_their_arguments() {
+    let env = board_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetHousingServiceResult(Enum.HousingResult.PermissionDenied)
+        C_HousingNeighborhood.TryEvictPlayer(11)
+        C_HousingNeighborhood.PromoteToManager("Creature-0-1")
+        C_HousingNeighborhood.OnBulletinBoardClosed()
+        C_HousingNeighborhood.TryEvictPlayer(2)
+        C_HousingNeighborhood.DemoteToResident("Player-1-3")
+        assert(not pcall(C_HousingNeighborhood.TryEvictPlayer))
+        assert(not pcall(C_HousingNeighborhood.PromoteToManager))
+    "#,
+    );
+    let sent = [
+        HousingRequest::EvictPlayer(11),
+        HousingRequest::PromoteToManager(String::new()),
+    ];
+    assert_eq!(requests(&env), sent);
+    env.process_timers().expect("deliver the replies");
+    run(
+        &env,
+        "assert(#Events == 0, 'a refused request changes no row')",
+    );
 }

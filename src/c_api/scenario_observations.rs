@@ -12,7 +12,7 @@ mod advancement_readings;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod anima_display;
 #[cfg(modern_retail_api)]
-mod bulletin;
+pub(crate) mod bulletin;
 mod catalog_readings;
 #[cfg(feature = "retail-12-1-5")]
 mod character_service_display;

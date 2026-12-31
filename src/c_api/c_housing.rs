@@ -43,6 +43,8 @@ mod market;
 pub mod neighborhood;
 #[cfg(modern_retail_api)]
 mod neighborhood_invites;
+#[cfg(modern_retail_api)]
+mod neighborhood_roster;
 #[cfg(feature = "housing-room-queries")]
 pub(crate) mod patch_12_0_7;
 #[cfg(modern_retail_api)]
@@ -180,6 +182,7 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         service_requests::register(state)?;
         neighborhood_invites::register(state)?;
+        neighborhood_roster::register(state)?;
         plot_purchase::register(state)?;
         editing_input::register(state)?;
         level_rewards::register(state)?;
