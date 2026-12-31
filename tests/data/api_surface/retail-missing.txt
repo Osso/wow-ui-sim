@@ -1,9 +1,6 @@
 # Documented Retail API functions without a runtime function after full
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
-ArchaeologyGetIconInfo # not-yet
-ArchaeologyMapUpdateAll # not-yet
-ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
 BNTokenFindName # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
@@ -29,19 +26,14 @@ C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
 C_TradeSkillUI.StopRecipeRepeat # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 CanGamePadControlCursor # not-yet
-CanInitiateWarGame # not-yet
 CanItemBeSocketedToArtifact # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
 ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
 ClearAchievementSearchString # not-yet
-ClearAutoAcceptQuestSound # not-yet
 EJ_GetInstanceForMap # not-yet
 GetActiveArtifactByRace # not-yet
-GetActiveLevel # not-yet
-GetAvailableLevel # not-yet
-GetBattlegroundPoints # not-yet
 GetCurrentScaledResolution # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
@@ -55,51 +47,30 @@ GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumModifiedClickActions # not-yet
-GetNumQuestLogTasks # not-yet
-GetNumTreasurePickerItems # not-yet
 GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
 GetPetTimeRemaining # not-yet
 GetPlayerTradeCurrency # not-yet
-GetPreviousArenaSeason # not-yet
-GetQuestExpansion # not-yet
-GetQuestLogPortraitTurnIn # not-yet
-GetRatedBattleGroundInfo # not-yet
-GetRewardNumSkillUps # not-yet
-GetRewardSkillLineID # not-yet
 GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
 GetTabardInfo # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround
 GetTargetTradeCurrency # not-yet
-GetTaskPOIs # not-yet
-GetTreasurePickerItemInfo # not-yet
 GetVideoCaps # not-yet
-GetWarGameQueueStatus # not-yet
-IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
-IsBreadcrumbQuest # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
-IsStoryQuest # not-yet
 IsUsingVehicleControls # not-yet
 IsVehicleAimPowerAdjustable # not-yet
-IsWargame # not-yet
 OpenTrainer # not-yet
 PetStopAttack # not-yet
-QuestGetAutoLaunched # not-yet
-QuestIsDaily # not-yet
-QuestIsWeekly # not-yet
-QuestLogRewardHasTreasurePicker # not-yet
 SetGamePadFreeLook # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet
 SetMoveEnabled # not-yet
-SetPOIIconOverlapDistance # not-yet
-SetPOIIconOverlapPushDistance # not-yet
 SetSelectedScreenResolutionIndex # not-yet
 SetSpellbookPetAction # not-yet
 SetTurnEnabled # not-yet

@@ -4,13 +4,12 @@
 
 use super::supplemental::spells_learned_at;
 use crate::c_api::c_spell::spell_level_learned;
-use crate::c_api::helpers::usage_number;
 use crate::c_api::number_argument::truncated_integer;
 use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::game_data::class_info_by_index;
 use crate::lua_api::globals::combat_verbs::known_macro_spell;
 use crate::lua_api::globals::real::pet_spell_book::is_pet_book;
-use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
+use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_integer};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -64,7 +63,7 @@ fn specs_for_spell(state: &mut LuaState) -> LuaResult<u32> {
 /// `GetSpecializationSpells(specIndex [, isInspect, isPet]) -> spellID, level, ...`.
 fn specialization_spells(state: &mut LuaState) -> LuaResult<u32> {
     let usage = "Usage: GetSpecializationSpells(specIndex [, isInspect] [, isPet])";
-    let index = truncated_integer(usage_number(state, 1, usage)?)?;
+    let index = usage_integer(state, usage)?;
     let pairs: Vec<(u32, f64)> = {
         let sim = borrow_state(state)?;
         let mut specs = specs_for_class(sim.player.class_index as u32);

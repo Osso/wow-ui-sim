@@ -2,10 +2,62 @@
 //! file calls.
 #![cfg(modern_retail_api)]
 
+use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::GossipQuestRow;
 
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
+    (
+        "player against player",
+        r##"
+        local function warGame(index)
+            local allowed, low, high = CanInitiateWarGame(index)
+            return tostring(allowed) .. low .. "," .. high
+        end
+        assert(warGame(1) == "false0,0" and warGame({}) == "false0,0" and warGame() == "false0,0")
+        UpdateWarGamesList()
+        assert(GetNumWarGameTypes() > 1 and warGame(1) == "false0,0")
+        local low, high = select(5, GetWarGameTypeInfo(2))
+        assert(low > 0 and warGame(2) == "false" .. low .. "," .. high)
+        assert(select("#", GetWarGameQueueStatus()) == 0 and IsWargame() == false)
+        assert(select("#", GetRatedBattleGroundInfo()) == 0)
+        local first, second = GetBattlegroundPoints()
+        assert(first == 0 and second == 0)
+        assert(GetPreviousArenaSeason() == 0)
+        A_Admin.SetCurrentArenaSeason(12)
+        assert(GetPreviousArenaSeason() == 11)
+        local name, rating, _, _, size = GetBattlefieldTeamInfo(2)
+        assert(name == nil and rating == 0 and size == 0)
+        local ok, message = pcall(GetBattlefieldTeamInfo)
+        assert(not ok and message:find("Usage: GetBattlefieldTeamInfo", 1, true), message)
+        "##,
+    ),
+    (
+        "old quest queries",
+        r##"
+        assert(GetActiveLevel(1) == 0 and GetAvailableLevel(1) == 0)
+        assert(IsAvailableQuestTrivial(1) == false and QuestGetAutoLaunched() == false)
+        assert(QuestIsDaily() == false and QuestIsWeekly() == false)
+        assert(GetQuestExpansion(1) == 0 and IsBreadcrumbQuest(1) == false and IsStoryQuest(1) == false)
+        assert(select("#", GetQuestLogPortraitTurnIn()) == 0)
+        assert(GetRewardNumSkillUps() == 0 and GetRewardSkillLineID() == 0)
+        assert(GetMaxRewardCurrencies() == 4)
+        assert(GetNumTreasurePickerItems() == 0 and QuestLogRewardHasTreasurePicker() == false)
+        assert(select("#", GetTreasurePickerItemInfo(0)) == 0)
+        assert(select("#", GetTreasurePickerItemInfo(1)) == 6 and select(3, GetTreasurePickerItemInfo(1)) == 1)
+        assert(select("#", ArchaeologyGetIconInfo(1)) == 0)
+        assert(ArchaeologyMapUpdateAll(1) == 0 and ArcheologyGetVisibleBlobID(1) == 0)
+        local areas = { 1, 2 }
+        assert(GetTaskPOIs(areas) == areas and next(areas) == nil and next(GetTaskPOIs()) == nil)
+        assert(select("#", SetPOIIconOverlapDistance(5)) == 0 and select("#", SetPOIIconOverlapPushDistance("5")) == 0)
+        for _, name in ipairs({ "GetActiveLevel", "GetQuestExpansion", "IsStoryQuest", "SetPOIIconOverlapDistance" }) do
+            local ok, message = pcall(_G[name])
+            assert(not ok and message:find("Usage: " .. name, 1, true), message)
+        end
+        assert(not pcall(GetTaskPOIs, 7))
+        "##,
+    ),
     (
         "old talents",
         r##"
@@ -327,6 +379,43 @@ fn pvp_talents_go_into_the_free_slots() {
         "##,
     )
     .unwrap();
+}
+
+#[test]
+fn the_open_quest_and_its_dialog_rows_answer_the_old_queries() {
+    let env = WowLuaEnv::new().unwrap();
+    let row = |quest_id, quest_level, frequency| GossipQuestRow {
+        quest_id,
+        quest_level,
+        frequency: Some(frequency),
+        is_trivial: quest_level < 10,
+        ..Default::default()
+    };
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.gossip.available_quests = vec![row(11, 5, 1), row(12, 60, 2)];
+        sim.gossip.active_quests = vec![row(13, 40, 0)];
+    }
+    env.exec(
+        r##"
+        A_Admin.SetQuestAutoLaunched(12, true)
+        assert(GetAvailableLevel(1) == 5 and GetAvailableLevel(2) == 60 and GetActiveLevel(1) == 40)
+        assert(IsAvailableQuestTrivial(1) == true and IsAvailableQuestTrivial(2) == false)
+        "##,
+    )
+    .unwrap();
+    for (quest_id, expected) in [
+        (11, "true false false"),
+        (12, "false true true"),
+        (13, "false false false"),
+    ] {
+        env.state().borrow_mut().quest_log_entries.readiness.dialog =
+            Some((quest_id, QuestDialogPhase::Progress));
+        let flags: String = env
+            .eval(r#"return strjoin(" ", tostringall(QuestIsDaily(), QuestIsWeekly(), QuestGetAutoLaunched()))"#)
+            .unwrap();
+        assert_eq!(flags, expected, "quest {quest_id}");
+    }
 }
 
 #[test]

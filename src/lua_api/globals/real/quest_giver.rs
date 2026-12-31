@@ -9,7 +9,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 
 /// The quest of the open offer or dialog panel.
-fn open_quest_id(sim: &SimState) -> Option<i32> {
+pub(crate) fn open_quest_id(sim: &SimState) -> Option<i32> {
     let offered = sim.pending_quest_offer.as_ref().map(|offer| offer.quest_id);
     offered.or_else(|| sim.quest_log_entries.readiness.dialog.map(|(id, _)| id))
 }

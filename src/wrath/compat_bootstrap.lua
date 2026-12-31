@@ -408,12 +408,6 @@ if rawget(_G, "DungeonUsesTerrainMap") == nil then
   end
 end
 
-if rawget(_G, "GetPreviousArenaSeason") == nil then
-  function GetPreviousArenaSeason()
-    return 7
-  end
-end
-
 -- Other players' Raid Browser listings are not modeled: a search finds nobody.
 if rawget(_G, "SearchLFGJoin") == nil then
   local joinedID

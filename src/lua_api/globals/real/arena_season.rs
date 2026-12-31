@@ -18,6 +18,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, "GetArenaTeam", arena_team)?;
         LuaApiMut::register_function(lua, "GetCurrentArenaSeasonUsesTeams", season_uses_teams)?;
     }
+    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
+    LuaApiMut::register_function(lua, "GetPreviousArenaSeason", previous_season)?;
     LuaApiMut::register_function(lua, "GetCurrentArenaSeason", current_season)
 }
 
@@ -43,6 +45,14 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn current_season(state: &mut LuaState) -> LuaResult<u32> {
     let season = borrow_state(state)?.current_arena_season;
     state.push(Val::Num(f64::from(season)));
+    Ok(1)
+}
+
+/// INFERRED: the season before the current one. VERIFIED (answer 651f): 0 without a stored season.
+#[cfg(any(modern_retail_api, feature = "client-wrath"))]
+fn previous_season(state: &mut LuaState) -> LuaResult<u32> {
+    let season = borrow_state(state)?.current_arena_season;
+    state.push(Val::Num(f64::from(season.saturating_sub(1))));
     Ok(1)
 }
 

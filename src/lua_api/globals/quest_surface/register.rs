@@ -383,6 +383,8 @@ fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_all_of(lua, GLOBAL_QUEST_FUNCTIONS)?;
+    #[cfg(modern_retail_api)]
+    register_all_of(lua, super::old_quest_queries::GLOBALS)?;
     register_classic_globals(lua)?;
     if crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
         for (name, func) in POPUP_GLOBALS {

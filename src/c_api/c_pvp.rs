@@ -12,7 +12,7 @@ pub mod match_observations;
 mod outdoor_wait_state;
 pub(crate) mod pvp_flag;
 #[cfg(modern_retail_api)]
-mod rated_queues;
+pub(crate) mod rated_queues;
 mod rated_rewards;
 mod rated_season;
 #[cfg(any(

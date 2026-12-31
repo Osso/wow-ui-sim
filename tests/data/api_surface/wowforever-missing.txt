@@ -2,9 +2,6 @@
 # runtime function after full Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 # or <name> # documented by Blizzard, not in the client (<answer>)
-ArchaeologyGetIconInfo # not-yet: wowless 71427 only
-ArchaeologyMapUpdateAll # not-yet: wowless 71427 only
-ArcheologyGetVisibleBlobID # not-yet: wowless 71427 only
 AutoChooseCurrentGraphicsSetting # not-yet: wowless 71427 only
 BNTokenFindName # not-yet: wowless 71427 only
 C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
@@ -45,19 +42,14 @@ C_TradeSkillUI.StopRecipeRepeat # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 CanGamePadControlCursor # not-yet: wowless 71427 only
-CanInitiateWarGame # not-yet: wowless 71427 only
 CanItemBeSocketedToArtifact # not-yet: wowless 71427 only
 CanSwitchVehicleSeats # not-yet: wowless 71427 only
 CancelMasterLootRoll # not-yet: wowless 71427 only
 ChannelSetAllSilent # not-yet: wowless 71427 only
 ChannelSetPartyMemberSilent # not-yet: wowless 71427 only
 ClearAchievementSearchString # not-yet: wowless 71427 only
-ClearAutoAcceptQuestSound # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
 GetActiveArtifactByRace # not-yet: wowless 71427 only
-GetActiveLevel # not-yet: wowless 71427 only
-GetAvailableLevel # not-yet: wowless 71427 only
-GetBattlegroundPoints # not-yet: wowless 71427 only
 GetCurrentScaledResolution # not-yet: wowless 71427 only
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
@@ -71,51 +63,30 @@ GetModifiedClickAction # not-yet: wowless 71427 only
 GetMonitorAspectRatio # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
-GetNumQuestLogTasks # not-yet: wowless 71427 only
-GetNumTreasurePickerItems # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
 GetPetActionsUsable # not-yet: wowless 71427 only
 GetPetTimeRemaining # not-yet: wowless 71427 only
 GetPlayerTradeCurrency # not-yet: wowless 71427 only
-GetPreviousArenaSeason # not-yet: wowless 71427 only
-GetQuestExpansion # not-yet: wowless 71427 only
-GetQuestLogPortraitTurnIn # not-yet: wowless 71427 only
-GetRatedBattleGroundInfo # not-yet: wowless 71427 only
-GetRewardNumSkillUps # not-yet: wowless 71427 only
-GetRewardSkillLineID # not-yet: wowless 71427 only
 GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
 GetTabardInfo # not-yet: wowless 71427 only
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
 GetTargetTradeCurrency # not-yet: wowless 71427 only
-GetTaskPOIs # not-yet: wowless 71427 only
-GetTreasurePickerItemInfo # not-yet: wowless 71427 only
 GetVideoCaps # not-yet: wowless 71427 only
-GetWarGameQueueStatus # not-yet: wowless 71427 only
-IsAvailableQuestTrivial # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
-IsBreadcrumbQuest # not-yet: wowless 71427 only
 IsGamePadFreelookEnabled # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
-IsStoryQuest # not-yet: wowless 71427 only
 IsUsingVehicleControls # not-yet: wowless 71427 only
 IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
-IsWargame # not-yet: wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
 PetStopAttack # not-yet: wowless 71427 only
-QuestGetAutoLaunched # not-yet: wowless 71427 only
-QuestIsDaily # not-yet: wowless 71427 only
-QuestIsWeekly # not-yet: wowless 71427 only
-QuestLogRewardHasTreasurePicker # not-yet: wowless 71427 only
 SetGamePadFreeLook # not-yet: wowless 71427 only
 SetLootPortrait # not-yet: wowless 71427 only
 SetMacroItem # not-yet: wowless 71427 only
 SetMacroSpell # not-yet: wowless 71427 only
 SetMoveEnabled # not-yet: wowless 71427 only
-SetPOIIconOverlapDistance # not-yet: wowless 71427 only
-SetPOIIconOverlapPushDistance # not-yet: wowless 71427 only
 SetSelectedScreenResolutionIndex # not-yet: wowless 71427 only
 SetSpellbookPetAction # not-yet: wowless 71427 only
 SetTurnEnabled # not-yet: wowless 71427 only

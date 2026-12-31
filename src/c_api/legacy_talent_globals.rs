@@ -3,13 +3,13 @@
 //! `docs/specs/documented-client-functions.md`.
 
 use super::c_spec::{dispatch_pvp_talent_update, select_pvp_talent, selected_pvp_talents};
-use super::helpers::{checked, usage_number};
-use super::number_argument::truncated_integer;
+use super::helpers::checked;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::globals::real::pvp_talent_info::push_pvp_talent_info_by_id_result;
+use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 
@@ -54,10 +54,6 @@ fn push_empty_table(state: &mut LuaState) -> LuaResult<u32> {
 fn push_zero(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)
-}
-
-fn usage_integer(state: &LuaState, usage: &str) -> LuaResult<i32> {
-    truncated_integer(usage_number(state, 1, usage)?)
 }
 
 fn talent_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
