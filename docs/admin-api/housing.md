@@ -31,7 +31,7 @@ A_Admin.SetHousingPlacedDecor([[{
 }]])
 ```
 
-A record has all fields of `HousingDecorInstanceInfo` except `canAttachPet`, which has its own model. Each `decorGUID` is unique; `selected` and `hovered` are optional and must name a record.
+A record has all fields of `HousingDecorInstanceInfo` except `canAttachPet`, which has its own model. Each `decorGUID` is unique; `selected` and `hovered` are optional and must name a record. `"isPreview":true` (default false) makes a record a piece that the player tries before he buys it: `GetNumPreviewDecor` counts it, and `GetNumDecorPlaced` and `GetAllPlacedDecor` leave it out.
 
 ## Neighborhood initiative observations
 

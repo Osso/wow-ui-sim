@@ -4,13 +4,14 @@ use super::editor::MODE_EXPERT;
 use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::HousingState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, runtime_error, vm::state::LuaState};
 use serde_json::{Value, json};
 
 // HousingExpertModeUIDocumentation.lua:246–257.
 const TARGET_NONE: f64 = 0.0;
-const TARGET_DECOR: f64 = 1.0;
+pub(super) const TARGET_DECOR: f64 = 1.0;
 
 // Retail and Forever HousingDecorUIDocumentation.lua:56–65,141–155,
 // 203–230,262–271,301–310,362–386.
@@ -29,7 +30,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
-    super::preview::register(state, ns)?;
+    super::preview::register(state)?;
     register_selection_queries(state)
 }
 
@@ -65,8 +66,7 @@ fn placed_list(state: &mut LuaState) -> LuaResult<u32> {
     let rows: Vec<Value> = borrow_state(state)?
         .housing
         .placed_decor
-        .records
-        .iter()
+        .owned()
         .map(|record| json!({"decorGUID":record.guid, "name":record.name}))
         .collect();
     let value = allocate_lua_value_from_json(state, &Value::Array(rows));
@@ -75,7 +75,7 @@ fn placed_list(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn placed_count(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.housing.placed_decor.records.len();
+    let count = borrow_state(state)?.housing.placed_decor.owned().count();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -195,34 +195,53 @@ pub(super) fn remove_selected(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn remove_decor(state: &mut LuaState, guid: &str) -> LuaResult<u32> {
-    let Some((selected, hovered)) = remove_record(state, guid)? else {
+    let Some(targets) = remove_record(state, guid)? else {
         return Ok(0);
     };
-    if selected {
-        publish_target(state, Target::Selected, false)?;
-    }
-    if hovered {
-        publish_target(state, Target::Hovered, false)?;
-    }
+    publish_lost_targets(state, targets)?;
     let guid = create_string(state, guid);
     dispatch_event_now(state, "HOUSING_DECOR_REMOVED", &[guid])?;
     Ok(0)
 }
 
-fn remove_record(state: &mut LuaState, guid: &str) -> LuaResult<Option<(bool, bool)>> {
+fn remove_record(state: &mut LuaState, guid: &str) -> LuaResult<Option<LostTargets>> {
     let mut sim = borrow_state_mut(state)?;
-    let model = &mut sim.housing.placed_decor;
-    let removable = model
+    let removable = sim
+        .housing
+        .placed_decor
         .find(guid)
         .is_some_and(|record| record.can_be_removed && !record.is_locked);
     if !removable {
         return Ok(None);
     }
+    Ok(Some(drop_record(&mut sim.housing, guid)))
+}
+
+/// Which targets a removed piece was.
+pub(super) struct LostTargets {
+    selected: bool,
+    hovered: bool,
+}
+
+pub(super) fn drop_record(housing: &mut HousingState, guid: &str) -> LostTargets {
+    let model = &mut housing.placed_decor;
     model.records.retain(|record| record.guid != guid);
-    let selected = set_target(&mut model.selected, guid.to_owned(), false);
-    let hovered = set_target(&mut model.hovered, guid.to_owned(), false);
-    if selected {
-        sim.housing.drop_decor_changes();
+    let targets = LostTargets {
+        selected: set_target(&mut model.selected, guid.to_owned(), false),
+        hovered: set_target(&mut model.hovered, guid.to_owned(), false),
+    };
+    if targets.selected {
+        housing.drop_decor_changes();
     }
-    Ok(Some((selected, hovered)))
+    targets
+}
+
+pub(super) fn publish_lost_targets(state: &mut LuaState, targets: LostTargets) -> LuaResult<()> {
+    if targets.selected {
+        publish_target(state, Target::Selected, false)?;
+    }
+    if targets.hovered {
+        publish_target(state, Target::Hovered, false)?;
+    }
+    Ok(())
 }

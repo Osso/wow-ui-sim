@@ -125,7 +125,6 @@ fn register_retail_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = catalog::register_admin(builder)?;
     let builder = editor_observations::register_admin(builder)?;
-    let builder = preview::register_admin(builder)?;
     room_customization::register_admin(builder)
 }
 

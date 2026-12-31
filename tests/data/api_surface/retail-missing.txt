@@ -37,7 +37,6 @@ C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
-C_HousingCatalog.PromotePreviewDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet

@@ -160,21 +160,118 @@ fn original_collected_decor_toast_tracks_catalog_icon() {
 
 #[cfg(modern_retail_api)]
 #[test]
-fn preview_placement_count_is_cleared_on_exit_and_editor_close() {
-    env().exec(PREVIEW_LIFECYCLE).unwrap();
+fn the_end_of_the_preview_state_removes_the_previews() {
+    use crate::common::placed_decor::{add_preview_chairs, place_chair_and_lamp};
+    let env = env();
+    place_chair_and_lamp(&env, None);
+    for leave in [
+        "C_HousingDecor.ExitPreviewState()",
+        "C_HouseEditor.LeaveHouseEditor()",
+    ] {
+        env.exec("C_HousingDecor.EnterPreviewState()").unwrap();
+        add_preview_chairs(&env, 2);
+        env.exec(&format!(
+            r#"
+            assert(C_HousingDecor.GetNumPreviewDecor() == 2)
+            assert(C_HousingDecor.GetNumDecorPlaced() == 2)
+            assert(#C_HousingDecor.GetAllPlacedDecor() == 2)
+            {leave}
+            assert(not C_HousingDecor.IsPreviewState())
+            assert(C_HousingDecor.GetNumPreviewDecor() == 0)
+            assert(C_HousingDecor.GetNumDecorPlaced() == 2)
+            "#
+        ))
+        .unwrap();
+    }
 }
 
 #[cfg(modern_retail_api)]
-const PREVIEW_LIFECYCLE: &str = r#"
-    C_HousingDecor.EnterPreviewState()
-    A_Admin.SetHousingPreviewDecorCount(2)
-    C_HousingDecor.EnterPreviewState()
-    assert(C_HousingDecor.IsPreviewState() and C_HousingDecor.GetNumPreviewDecor() == 2)
-    C_HousingDecor.ExitPreviewState()
-    assert(not C_HousingDecor.IsPreviewState() and C_HousingDecor.GetNumPreviewDecor() == 0)
-    C_HousingDecor.EnterPreviewState()
-    A_Admin.SetHousingPreviewDecorCount(3)
-    C_HouseEditor.LeaveHouseEditor()
-    C_HousingDecor.EnterPreviewState()
-    assert(C_HousingDecor.GetNumPreviewDecor() == 0)
+const LISTEN: &str = r#"
+    Events = {}
+    local frame = CreateFrame("Frame")
+    for _, name in ipairs({ "HOUSING_DECOR_PREVIEW_LIST_REMOVE_FROM_WORLD",
+        "HOUSING_NUM_DECOR_PLACED_CHANGED", "HOUSING_STORAGE_ENTRY_UPDATED",
+        "HOUSING_BASIC_MODE_SELECTED_TARGET_CHANGED" }) do
+        frame:RegisterEvent(name)
+    end
+    frame:SetScript("OnEvent", function(_, ...) Events[#Events + 1] = {...} end)
 "#;
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_bought_preview_becomes_a_piece_of_the_house() {
+    let env = env();
+    crate::common::placed_decor::add_preview_chairs(&env, 2);
+    env.exec(LISTEN).unwrap();
+    env.exec(
+        r#"
+        local catalog = C_HousingCatalog
+        assert(catalog.PromotePreviewDecor(1001, "Preview-Decor-1") == false, "nothing is stored")
+        A_Admin.SetHousingCatalogBaseEntry([[{"recordID":1001,"entryType":1,
+            "name":"Sunspire Chair","itemID":6948,"totalNumStored":1,"totalNumPlaced":0,
+            "remainingRedeemable":0,"isUniqueTrophy":false,"variantIdentifier":0,
+            "numStored":1,"destroyableInstanceCount":0}]])
+        wipe(Events)
+        assert(catalog.PromotePreviewDecor(2001, "Preview-Decor-1") == false, "another decor")
+        assert(catalog.PromotePreviewDecor(1001, "Preview-Decor-9") == false, "no such piece")
+        assert(catalog.PromotePreviewDecor(1001, "Preview-Decor-1") == true)
+        assert(catalog.PromotePreviewDecor(1001, "Preview-Decor-2") == false, "the chest is empty")
+        assert(#Events == 0)
+        assert(C_HousingDecor.GetNumDecorPlaced() == 1 and C_HousingDecor.GetNumPreviewDecor() == 1)
+        assert(C_HousingDecor.GetDecorInstanceInfoForGUID("Preview-Decor-1").isPreview == nil)
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(#Events == 2 and Events[1][1] == "HOUSING_NUM_DECOR_PLACED_CHANGED")
+        assert(Events[2][1] == "HOUSING_STORAGE_ENTRY_UPDATED" and Events[2][2].recordID == 1001)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_deleted_preview_leaves_the_world() {
+    let env = env();
+    crate::common::placed_decor::place_chair_and_lamp(&env, None);
+    crate::common::placed_decor::add_preview_chairs(&env, 1);
+    env.exec(LISTEN).unwrap();
+    env.exec(
+        r#"
+        local delete = C_HousingCatalog.DeletePreviewCartDecor
+        delete("Decor-Selection-1001")
+        assert(#Events == 0 and C_HousingDecor.GetNumDecorPlaced() == 2, "no preview")
+        assert(select('#', delete("Preview-Decor-1")) == 0)
+        assert(#Events == 1 and Events[1][2] == "Preview-Decor-1")
+        assert(C_HousingDecor.GetNumPreviewDecor() == 0)
+        delete("Preview-Decor-1")
+        assert(#Events == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_market_decor_starts_a_preview_placement() {
+    let env = env();
+    crate::common::housing_market::supply_chair_and_lamp(&env);
+    env.exec(LISTEN).unwrap();
+    env.exec(
+        r#"
+        local mode = C_HousingBasicMode
+        mode.StartPlacingPreviewDecor(7)
+        assert(not mode.IsPlacingNewDecor() and #Events == 0, "an unknown decor")
+        mode.StartPlacingPreviewDecor(1002, 5001)
+        assert(mode.IsPlacingNewDecor() and #Events == 1)
+        local _, hasTarget, targetType, isPreview = unpack(Events[1])
+        assert(hasTarget and isPreview and targetType == Enum.HousingBasicModeTargetType.Decor)
+        mode.CancelActiveEditing()
+        assert(not mode.IsPlacingNewDecor())
+        "#,
+    )
+    .unwrap();
+}

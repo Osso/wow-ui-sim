@@ -440,9 +440,6 @@ pub struct HousingState {
     pub market_products: sim_housing_state::market::MarketProducts,
     #[cfg(modern_retail_api)]
     pub preview_active: bool,
-    /// Host observation of individual decor objects placed during preview.
-    #[cfg(modern_retail_api)]
-    pub preview_decor_count: u32,
     #[cfg(feature = "housing-inspect-mode")]
     pub inspect_mode: crate::c_api::c_housing::inspect_mode::InspectModeState,
     /// Inferred pending request only; never a selected or placed decor instance.

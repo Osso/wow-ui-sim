@@ -592,7 +592,7 @@ C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
   CommitHouseExteriorPosition = __wow_noop,
   -- Finish remains unmodeled: pending requests do not commit placed instances.
   FinishPlacingNewDecor = __wow_noop,
-  StartPlacingPreviewDecor = __wow_noop,
+  StartPlacingPreviewDecor = legacy and __wow_noop or nil,
 })
 C_HousingExpertMode = __wow_merge_namespace(C_HousingExpertMode, {
   IsDecorSelected = legacy and function() return C_HousingDecor.IsDecorSelected() end or nil,
@@ -826,7 +826,7 @@ if legacy then
   })
 end
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
-  DeletePreviewCartDecor = __wow_noop,
+  DeletePreviewCartDecor = legacy and __wow_noop or nil,
   GetDecorMaxOwnedCount = legacy and function() return 99 end or nil,
   GetDecorTotalOwnedCount = legacy and function() return 2, 0 end or nil,
   GetFeaturedSmallProducts = legacy and __wow_housing_copy_featured_small_products or nil,
@@ -860,11 +860,10 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
     market.wasViewedInStore = true
     return true
   end or nil,
-  -- Promotion/placement is not modeled. Preserve only the old preview visibility transition.
-  PromotePreviewDecor = function(decorID, previewDecorGUID)
+  PromotePreviewDecor = legacy and function(decorID, previewDecorGUID)
     C_HousingCatalog.SetPreviewCartItemShown(previewDecorGUID, true)
     return true
-  end,
+  end or nil,
   RequestHousingMarketInfoRefresh = __wow_noop,
   RequestHousingMarketRefundInfo = __wow_noop,
   IsProductIncludedInAnyBundle = function(productID)

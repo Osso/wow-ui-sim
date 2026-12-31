@@ -24,6 +24,8 @@ pub(super) use limits::register as register_limits;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use limits::register_admin as register_limits_admin;
 
+#[cfg(modern_retail_api)]
+pub(super) use decor_identity::DECOR_ENTRY_TYPE;
 pub(super) use decor_identity::register as register_decor_identity;
 pub(super) use queries::register;
 pub(super) use storage::publish_storage_update;

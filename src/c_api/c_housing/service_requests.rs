@@ -3,9 +3,11 @@
 //! Evidence: clean-room answer 508, A1 to A7. The host is the service: it reads
 //! `HousingServiceState::requests` and supplies the state that a reply shows.
 
+use super::catalog::HousingCatalogEntryVariantID;
 use super::current_house::encode_house_info;
 use super::dye_preview::{self, SavedDyes};
 use super::neighborhood_invites;
+use super::preview;
 use crate::c_api::c_player_interaction_manager::clear_interaction_type;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::SimState;
@@ -74,6 +76,7 @@ pub(super) enum Reply {
     InviteCancelled(String),
     OpenInvites,
     DyesSaved(SavedDyes),
+    PreviewPromoted(HousingCatalogEntryVariantID),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -337,6 +340,7 @@ pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
             Reply::Invited => neighborhood_invites::publish_invited(state)?,
             Reply::InviteCancelled(name) => neighborhood_invites::publish_cancelled(state, &name)?,
             Reply::OpenInvites => neighborhood_invites::publish_open(state)?,
+            Reply::PreviewPromoted(variant) => preview::publish_promotion(state, &variant)?,
             Reply::DyesSaved(saved) => dye_preview::complete_save(state, &saved)?,
         }
     }

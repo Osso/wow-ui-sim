@@ -19,7 +19,9 @@ fn house_editor() -> WowLuaEnv {
 #[cfg(feature = "client-retail")]
 #[test]
 fn housing_pet_filters_restore_original_search_text() {
-    house_editor().exec(r#"
+    house_editor()
+        .exec(
+            r#"
         local pane = CreateFromMixins(CustomizeDecorPetFrameMixin)
         for _, term in ipairs({'aNiCaL sQu', 'HaTcHl'}) do
             C_PetJournal.SetSearchFilter(term)
@@ -30,7 +32,9 @@ fn housing_pet_filters_restore_original_search_text() {
             pane:CachePetJournalFilters()
             assert(pane.cachedFilters.searchText == term)
         end
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -214,23 +218,37 @@ fn supply_core_styles(env: &WowLuaEnv, options: &[(u32, u32, &str)]) {
     let mut sim = env.state().borrow_mut();
     sim.housing.inside_owned_plot = true;
     sim.housing.active_house_editor_mode = 6;
-    sim.housing.exterior.core_fixtures.insert(BASE_CORE, ExteriorCoreFixture {
-        selected_fixture_id: options[0].0,
-        options: options.iter().map(|&(fixture_id, owner_hash, name)| ExteriorCoreFixtureOption {
-            fixture_id, owner_hash, name: name.into(), ..Default::default()
-        }).collect(),
-    });
+    sim.housing.exterior.core_fixtures.insert(
+        BASE_CORE,
+        ExteriorCoreFixture {
+            selected_fixture_id: options[0].0,
+            options: options
+                .iter()
+                .map(
+                    |&(fixture_id, owner_hash, name)| ExteriorCoreFixtureOption {
+                        fixture_id,
+                        owner_hash,
+                        name: name.into(),
+                        ..Default::default()
+                    },
+                )
+                .collect(),
+        },
+    );
 }
 
 #[cfg(feature = "client-retail")]
 fn refresh_core_style(env: &WowLuaEnv) -> (bool, String) {
-    env.eval(r#"
+    env.eval(
+        r#"
         local mode = HouseEditorFrame.ExteriorCustomizationModeFrame
         mode:UpdateCoreFixtureOptions(true)
         local style = mode.CoreOptionsPanel.BaseStyleOption
         local first = style.options and style.options[1]
         return style:IsShown(), first and first.name or ''
-    "#).unwrap()
+    "#,
+    )
+    .unwrap()
 }
 
 #[cfg(feature = "client-retail")]
@@ -242,31 +260,47 @@ fn original_house_editor_updates_the_base_style_dropdown_from_options() {
     let single = refresh_core_style(&env);
     supply_core_styles(&env, &[one, (9102, 12, "Slate base")]);
     let multiple = refresh_core_style(&env);
-    assert_eq!([single, multiple], [(false, String::new()), (true, "Birch base".into())]);
+    assert_eq!(
+        [single, multiple],
+        [(false, String::new()), (true, "Birch base".into())]
+    );
 }
 
 #[cfg(feature = "client-retail")]
 fn choose_base_style(env: &WowLuaEnv) -> bool {
-    env.eval(&format!(r#"
+    env.eval(&format!(
+        r#"
         local style = {CORE_PANEL}.BaseStyleOption
         style:OnSelectChoice({{fixtureID = 9101}})
         local dialog = StaticPopup_FindVisible('HOUSING_FIXTURE_DECOR_ACTION_CONFIRM')
         if dialog then StaticPopup_Hide('HOUSING_FIXTURE_DECOR_ACTION_CONFIRM') end
         return dialog ~= nil
-    "#)).unwrap()
+    "#
+    ))
+    .unwrap()
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_house_editor_confirms_only_when_the_current_core_has_decor() {
-    use wow_ui_sim::c_api::c_housing::{catalog::HousingCatalogEntryVariantID, exterior::ExteriorDecorPlacement};
+    use wow_ui_sim::c_api::c_housing::{
+        catalog::HousingCatalogEntryVariantID, exterior::ExteriorDecorPlacement,
+    };
     let env = house_editor();
     supply_core_styles(&env, &[(9101, 11, "Birch base")]);
     let unoccupied = choose_base_style(&env);
-    env.state().borrow_mut().housing.exterior.decor.insert("lamp".into(), ExteriorDecorPlacement {
-        variant_id: HousingCatalogEntryVariantID { record_id: 7101, entry_type: 1, variant_identifier: 0 },
-        position: [1.0, 2.0, 3.0], fixture_point_owner_hash: Some(11),
-    });
+    env.state().borrow_mut().housing.exterior.decor.insert(
+        "lamp".into(),
+        ExteriorDecorPlacement {
+            variant_id: HousingCatalogEntryVariantID {
+                record_id: 7101,
+                entry_type: 1,
+                variant_identifier: 0,
+            },
+            position: [1.0, 2.0, 3.0],
+            fixture_point_owner_hash: Some(11),
+        },
+    );
     let occupied = choose_base_style(&env);
     assert_eq!([unoccupied, occupied], [false, true]);
 }
@@ -274,18 +308,24 @@ fn original_house_editor_confirms_only_when_the_current_core_has_decor() {
 #[cfg(feature = "client-retail")]
 fn request_preview_exit(env: &WowLuaEnv, count: u32) -> bool {
     env.exec("C_HousingDecor.EnterPreviewState()").unwrap();
-    env.state().borrow_mut().housing.preview_decor_count = count;
-    env.eval(r#"
+    crate::common::placed_decor::add_preview_chairs(env, count);
+    env.eval(
+        r#"
         HousingFramesUtil.LeaveHouseEditor()
         local dialog = StaticPopup_FindVisible('CONFIRM_DESTROY_PREVIEW_DECOR')
         if dialog then StaticPopup_Hide('CONFIRM_DESTROY_PREVIEW_DECOR') end
         return dialog ~= nil
-    "#).unwrap()
+    "#,
+    )
+    .unwrap()
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_house_editor_exit_confirms_only_when_preview_has_placements() {
     let env = house_editor();
-    assert_eq!([request_preview_exit(&env, 0), request_preview_exit(&env, 2)], [false, true]);
+    assert_eq!(
+        [request_preview_exit(&env, 0), request_preview_exit(&env, 2)],
+        [false, true]
+    );
 }

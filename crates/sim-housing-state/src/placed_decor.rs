@@ -20,6 +20,9 @@ pub struct PlacedDecor {
     #[serde(rename = "dataTagsByID")]
     pub data_tags: serde_json::Map<String, Value>,
     pub size: i32,
+    /// A piece that the player tries before he buys it. It is no part of the instance info.
+    #[serde(default, skip_serializing)]
+    pub is_preview: bool,
 }
 
 /// The color ID that stands for a slot without a dye.
@@ -69,6 +72,11 @@ impl PlacedDecorState {
             }
         }
         Ok(placed)
+    }
+
+    /// The pieces that belong to the house, without the previews.
+    pub fn owned(&self) -> impl Iterator<Item = &PlacedDecor> {
+        self.records.iter().filter(|record| !record.is_preview)
     }
 
     pub fn find_mut(&mut self, guid: &str) -> Option<&mut PlacedDecor> {

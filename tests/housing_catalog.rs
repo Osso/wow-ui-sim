@@ -35,14 +35,6 @@ const HOUSING_PREVIEW_CART_SCRIPT: &str = r#"
         return "preview_false_not_reflected"
     end
 
-    if C_HousingCatalog.PromotePreviewDecor(1001, previewGUID) ~= true then
-        return "preview_promotion_failed"
-    end
-
-    if C_HousingCatalog.IsPreviewCartItemShown(previewGUID) ~= true then
-        return "preview_promotion_not_reflected"
-    end
-
     return "ok"
 "#;
 
@@ -242,7 +234,7 @@ fn housing_catalog_cart_size_limit_returns_seeded_limit() {
 }
 
 #[test]
-fn housing_preview_cart_state_round_trips_and_promotes() {
+fn housing_preview_cart_state_round_trips() {
     let env = env();
     let result: String = env
         .eval(HOUSING_PREVIEW_CART_SCRIPT)
