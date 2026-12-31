@@ -47,9 +47,8 @@ pub(super) fn rows_of(env: &WowLuaEnv, tooltip: &str) -> Vec<String> {
             local rows = {{}}
             for _, line in ipairs({tooltip}.lines) do
                 -- A line of the older clients without a color has the normal color.
-                local color = line.leftColor or NORMAL_FONT_COLOR
-                local red, green = color.r, color.g
-                local is_red = red > 0.9 and green < 0.2
+                local color = line.leftColor
+                local is_red = color and color.r > 0.9 and color.g < 0.2
                 rows[#rows + 1] = (is_red and "!" or "") .. line.leftText
             end
             return table.concat(rows, "\n")
