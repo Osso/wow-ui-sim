@@ -1377,6 +1377,7 @@ pub struct SimState {
     pub transmog_availability: crate::c_api::transmog_availability::TransmogAvailability,
     /// Supplied spectating scenario; false is a simulator default, not a native observation.
     pub spectating: bool,
+    pub spectate: crate::c_api::c_spectating_ui::SpectateState,
     #[cfg(not(feature = "client-wrath"))]
     pub survey_cases: crate::lua_api::globals::real::survey_cases::SurveyCases,
     pub(crate) commentator_match: crate::c_api::c_commentator::CommentatorMatch,

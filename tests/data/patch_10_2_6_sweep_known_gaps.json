@@ -2,9 +2,5 @@
   "wt-cvars-profanityFilter-265",
   "wt-cvars-testOutput-261",
   "wt-global-api-C_Debug.FrameXMLDebug-27",
-  "wt-global-api-C_Item.EndRefund-50",
-  "wt-global-api-C_SpectatingUI.GetSpectateTargetInfo-101",
-  "wt-global-api-C_SpectatingUI.GetSpectatingPlayerSpellItemQuality-102",
-  "wt-global-api-C_SpectatingUI.LeaveSpectateMode-103",
-  "wt-global-api-C_SpectatingUI.SpectateChange-104"
+  "wt-global-api-C_Item.EndRefund-50"
 ]

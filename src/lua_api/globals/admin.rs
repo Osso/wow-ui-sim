@@ -439,6 +439,8 @@ fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBu
 }
 
 fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(modern_retail_api)]
+    let builder = crate::c_api::c_spectating_ui::register_admin(builder)?;
     let builder = super::real::totems::multi_cast::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = super::real::survey_cases::register_admin(builder)?;
