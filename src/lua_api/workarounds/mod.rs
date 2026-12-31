@@ -299,8 +299,6 @@ fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::proxy_object_factories::apply_bootstrap(lua)?;
-    #[cfg(feature = "client-wrath")]
-    temporary::quest_progress_requirements::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
     temporary::scripted_animation_effect_defaults::apply_bootstrap(lua)?;
     Ok(())

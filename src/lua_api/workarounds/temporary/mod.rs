@@ -81,8 +81,6 @@ pub(crate) mod proxy_object_factories;
 pub(crate) mod ptr_bank_default;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod pvp_talent_defaults;
-#[cfg(feature = "client-wrath")]
-pub(crate) mod quest_progress_requirements;
 pub(crate) mod restricted_actions_protected;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod scripted_animation_effect_defaults;
