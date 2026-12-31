@@ -4,6 +4,7 @@ use super::helpers::{
     XML_HELPER_LOCALS, emit_region_parent_refs, escape_lua_string, generate_scripts_code_for_target,
 };
 use super::xml_color::lua_channels;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::animation::AnimationType;
 
 /// Code that creates the animation groups of an object. A virtual group becomes a template.
@@ -350,6 +351,9 @@ fn emit_animation_timing_props(code: &mut String, anim: &crate::xml::AnimationXm
 fn emit_animation_alpha_props(code: &mut String, anim: &crate::xml::AnimationXml) {
     emit_num_call(code, "__anim", "SetFromAlpha", anim.from_alpha);
     emit_num_call(code, "__anim", "SetToAlpha", anim.to_alpha);
+    if ACTIVE == ClientProfile::Wrath {
+        emit_num_call(code, "__anim", "SetChange", anim.change);
+    }
 }
 
 fn emit_animation_color_props(code: &mut String, anim: &crate::xml::AnimationXml) {

@@ -15,11 +15,17 @@ Shared EditBox cursor and highlighted-range methods expose bounded text-position
 - [x] Keyboard printable input replaces a highlighted range; Backspace and Delete remove it. Historical proof covers selection consumption and text/caret/render-cache commits before the then-existing callbacks, not the newly required presentation refresh or deferred notification. Rejected numeric input preserves the pending selection.
 - [x] Historical keyboard proof established character callbacks before the then-synchronous `OnTextChanged(self, true)` and no character callback for deletion. Its timing is superseded by the unchecked lifecycle below; unselected editing and forbidden scripted-input cursor guards remain intact.
 - [x] XML `letters` and `bytes` populate the existing `MaxLetters` and `MaxBytes` fields before `OnLoad` in ordinary, inherited, and runtime-template construction, including nested runtime-template EditBoxes.
-- [x] Each explicit XML value, including zero, overrides the most-derived inherited value independently. Preserve the declared integer verbatim; do not add terminator arithmetic.
-- [x] Keyboard input respects positive `MaxLetters` (Unicode scalars) and `MaxBytes` (UTF-8 bytes) against the proposed selected-range replacement. Zero defaults are unlimited.
+- [x] Each explicit XML value, including zero, overrides the most-derived inherited value independently. The getters return the declared integer.
+- [ ] Four limits apply to each new text, from the keyboard, `Insert` and `SetText`; 0 or less is no limit. VERIFIED (answer 629; Retail, Forever, Mists), INFERRED for the other clients:
+  - `MaxBytes` counts the end byte: N keeps N-1 bytes.
+  - `visibleBytes` counts the bytes that `GetDisplayText` keeps, XML `invisibleBytes` the bytes of the other markup.
+  - `MaxLetters` counts Unicode scalars. INFERRED: those of markup only with `SetCountInvisibleLetters(true)`.
+  - The cut is at the end of the new text. A markup code stays whole.
+- [ ] `Insert` keeps the first part of its text that fits and sends `OnChar` only for this part.
+- [ ] A changed `SetVisibleTextByteLimit` cuts the present text at once; the other limits wait for the next text.
 - [x] An overflowing input fragment is rejected entirely, preserving existing text, caret, selection and render caches. It emits no `OnChar` or `OnTextChanged`; historical accepted-input callback timing is superseded by the unchecked lifecycle below.
 
-- [x] Positive `MaxLetters` truncates programmatic EditBox `SetText` (including the shared `SetFormattedText` path) to the configured Unicode-scalar prefix without splitting UTF-8. Non-EditBox text and unlimited values retain their existing behavior.
+- [x] The limits also cut `SetFormattedText`, and never split a UTF-8 character. Text of other widgets has other limits.
 - [x] Derive render text, clamp cursor/selection, and decide text callbacks from the final limited value. Different inputs that normalize to the same stored text retain the existing no-op lifecycle. VERIFIED (R88h233, Retail 70688 and Forever 70707): the constructor has an empty text buffer. An equal write, including the first `SetText("")`, does not queue a change or replace the pending origin.
 - [ ] VERIFIED (R88h259, Retail 70688 and Forever 70707): the EditBox constructor initializes the pending-flags word to `0x42`; the scheduled `OnTextChanged` processor tests bit `2` and user-input origin bit `16` is clear. A fresh EditBox already has a programmatic text change pending before any `SetText`. The first [pass](#when-the-events-are-sent) of the visible box delivers it. Preserve equal-write suppression from R88h233. A constructor notification does not count as a real edit for hidden cursor presentation: a pristine hidden EditBox still defers its first cursor presentation until it is visible.
 - [x] A changed EditBox `SetText` (including `SetFormattedText`) commits text, then clamps stored scalar cursor and selection endpoints to its length before callbacks; an already in-bounds cursor stays in place. Clipping is a simulator model invariant, not a native precedence claim.
@@ -231,7 +237,7 @@ Acceptance is limited to saved component runs against sealed libraries: Wrath `e
 
 ## Out of scope
 
-- Full input-system behavior, public `Insert` limit enforcement, `SetText` MaxBytes enforcement, native markup/grapheme counting, IME, clipboard, keyboard selection creation/navigation, and rendering selection highlight.
+- Full input-system behavior, grapheme counting, IME, clipboard, keyboard selection creation/navigation, and rendering selection highlight.
 - Native same-value callback policy, caret placement/reset (including any always-end behavior), `OnCursorChanged`, IME lifecycle, and full native EditBox lifecycle remain unverified. The changed-value callbacks, no-op policy, and clipping above are bounded simulator behavior, not a native-client execution claim.
 
 ## Initial pristine hidden cursor contract

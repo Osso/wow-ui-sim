@@ -1,5 +1,6 @@
 //! Texture creation from XML definitions.
 
+use crate::client_profile::{HAS_ROUND_LAYOUT, XML_HAS_LAYOUT_FLAGS};
 use crate::xml::collect_texture_mixins;
 
 use super::helpers::{
@@ -123,14 +124,53 @@ fn emit_mask_code(texture: &crate::xml::TextureXml) -> String {
     )
 }
 
-/// Lua for `snapToPixelGrid` and `texelSnappingBias`; nothing without the attributes.
-pub(super) fn pixel_grid_code(object: &str, texture: &crate::xml::TextureXml) -> String {
+/// Lua for the attributes of a texture that set one flag or number of its drawing; nothing
+/// without the attributes.
+pub(super) fn drawing_flags_code(object: &str, texture: &crate::xml::TextureXml) -> String {
     let mut code = String::new();
     if let Some(snap) = texture.snap_to_pixel_grid {
         code.push_str(&format!("{object}:SetSnapToPixelGrid({snap})\n"));
     }
     if let Some(bias) = texture.texel_snapping_bias {
         code.push_str(&format!("{object}:SetTexelSnappingBias({bias})\n"));
+    }
+    code.push_str(&region_flags_code(
+        object,
+        texture.ignore_parent_alpha,
+        texture.ignore_parent_scale,
+        texture.collapses_layout,
+        texture.round_layout_to_nearest_pixel,
+    ));
+    code
+}
+
+/// Lua for the flags of every region type that the schema of the client has.
+pub(super) fn region_flags_code(
+    object: &str,
+    ignore_parent_alpha: Option<bool>,
+    ignore_parent_scale: Option<bool>,
+    collapses_layout: Option<bool>,
+    round_layout: Option<bool>,
+) -> String {
+    let flags = [
+        (
+            XML_HAS_LAYOUT_FLAGS,
+            "IgnoreParentAlpha",
+            ignore_parent_alpha,
+        ),
+        (
+            XML_HAS_LAYOUT_FLAGS,
+            "IgnoreParentScale",
+            ignore_parent_scale,
+        ),
+        (XML_HAS_LAYOUT_FLAGS, "CollapsesLayout", collapses_layout),
+        (HAS_ROUND_LAYOUT, "RoundLayoutToNearestPixel", round_layout),
+    ];
+    let mut code = String::new();
+    for (in_schema, name, value) in flags {
+        if let Some(value) = value.filter(|_| in_schema) {
+            code.push_str(&format!("\n{object}:Set{name}({value})\n"));
+        }
     }
     code
 }
@@ -499,7 +539,7 @@ fn append_texture_properties(
     if let Some(scale) = texture.scale {
         code.push_str(&format!("tex:SetScale({scale})\n"));
     }
-    code.push_str(&pixel_grid_code("tex", texture));
+    code.push_str(&drawing_flags_code("tex", texture));
     code.push_str(&generate_texture_visual_code(texture, is_line));
 }
 

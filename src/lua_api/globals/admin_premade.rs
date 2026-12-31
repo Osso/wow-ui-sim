@@ -21,18 +21,18 @@ pub(super) fn add_premade_listing(state: &mut LuaState) -> LuaResult<u32> {
     let max = i32::from_stack(state, 5)?;
     let mut st = borrow_state_mut(state)?;
     let id = st.world.premade_listings.len() as u32 + 1;
-    st.world.premade_listings.push(PremadeListing {
+    let mut listing = PremadeListing {
         search_result_id: id,
         name,
         comment,
         leader_name: "Player".to_string(),
         activity_id,
-        num_members: num,
         max_members: max,
         party_guid: format!("Party-3-0000-1234-{:08X}", id),
-        damagers: num,
         ..Default::default()
-    });
+    };
+    listing.set_num_members(num);
+    st.world.premade_listings.push(listing);
     drop(st);
     state.push(Val::Num(id as f64));
     Ok(1)
@@ -58,7 +58,7 @@ pub(super) fn update_premade_listing(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let changed = match (field.as_str(), value) {
-        ("numMembers", Val::Num(n)) if listing.num_members != n as i32 => {
+        ("numMembers", Val::Num(n)) if listing.num_members() != n as i32 => {
             listing.set_num_members(n as i32);
             true
         }

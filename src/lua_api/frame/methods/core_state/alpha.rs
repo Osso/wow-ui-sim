@@ -2,6 +2,7 @@
 //! SetIgnoreParentAlpha, GetIgnoreParentAlpha, IsIgnoringParentAlpha.
 
 use super::helpers::{arg_bool, frame_id, opt_f32};
+use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::methods_helpers::numeric_f64;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::widget::{Frame, WidgetType, texture_alpha_byte, texture_alpha_from_byte};
@@ -109,13 +110,16 @@ fn opt_f32_or(state: &LuaState, index: i32, default: f32) -> f32 {
 pub fn set_ignore_parent_alpha(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let ignore = arg_bool(state, 2);
-    let mut sim = borrow_state_mut(state)?;
-    let parent_eff = parent_effective_alpha(&sim, id);
+    store_ignore_parent_alpha(&mut *borrow_state_mut(state)?, id, ignore);
+    Ok(0)
+}
+
+pub(crate) fn store_ignore_parent_alpha(sim: &mut SimState, id: u64, ignore: bool) {
+    let parent_eff = parent_effective_alpha(sim, id);
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.ignore_parent_alpha = ignore;
     }
     sim.widgets.propagate_effective_alpha(id, parent_eff);
-    Ok(0)
 }
 
 pub fn get_ignore_parent_alpha(state: &mut LuaState) -> LuaResult<u32> {
@@ -135,7 +139,7 @@ pub fn is_ignoring_parent_alpha(state: &mut LuaState) -> LuaResult<u32> {
     get_ignore_parent_alpha(state)
 }
 
-fn parent_effective_alpha(sim: &crate::lua_api::state::SimState, id: u64) -> f32 {
+fn parent_effective_alpha(sim: &SimState, id: u64) -> f32 {
     sim.widgets
         .get(id)
         .and_then(|f| f.parent_id)

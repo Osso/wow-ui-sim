@@ -278,6 +278,8 @@ pub struct FrameXml {
     /// Host reference for an XML-declared edit box.
     #[serde(rename = "@secureReferenceKey")]
     pub secure_reference_key: Option<String>,
+    #[serde(rename = "@autoFocus")]
+    pub auto_focus: Option<bool>,
     #[serde(rename = "@multiLine")]
     pub multi_line: Option<bool>,
     #[serde(rename = "@securityDisableSetText")]
@@ -295,6 +297,26 @@ pub struct FrameXml {
     pub password: Option<String>,
     #[serde(rename = "@historyLines")]
     pub history_lines: Option<i32>,
+    #[serde(rename = "@numeric")]
+    pub numeric: Option<bool>,
+    #[serde(rename = "@alphabeticOnly")]
+    pub alphabetic_only: Option<bool>,
+    #[serde(rename = "@countInvisibleLetters")]
+    pub count_invisible_letters: Option<bool>,
+    #[serde(rename = "@visibleBytes")]
+    pub visible_bytes: Option<i32>,
+    #[serde(rename = "@invisibleBytes")]
+    pub invisible_bytes: Option<i32>,
+    #[serde(rename = "@valueStep")]
+    pub value_step: Option<f64>,
+    #[serde(rename = "@obeyStepOnDrag")]
+    pub obey_step_on_drag: Option<bool>,
+    #[serde(rename = "@checked")]
+    pub checked: Option<bool>,
+    #[serde(rename = "@hyperlinkFormat")]
+    pub hyperlink_format: Option<String>,
+    #[serde(rename = "@useCircularEdge")]
+    pub use_circular_edge: Option<bool>,
     #[serde(rename = "@ignoreArrows")]
     pub ignore_arrows: Option<bool>,
     #[serde(rename = "@displayDuration")]
@@ -307,6 +329,24 @@ pub struct FrameXml {
     pub fade_duration: Option<f64>,
     #[serde(rename = "@fadePower")]
     pub fade_power: Option<f64>,
+    #[serde(rename = "@ignoreParentAlpha")]
+    pub ignore_parent_alpha: Option<bool>,
+    #[serde(rename = "@ignoreParentScale")]
+    pub ignore_parent_scale: Option<bool>,
+    #[serde(rename = "@roundLayoutToNearestPixel")]
+    pub round_layout_to_nearest_pixel: Option<bool>,
+    #[serde(rename = "@collapsesLayout")]
+    pub collapses_layout: Option<bool>,
+    #[serde(rename = "@ignoreChildrenForBounds")]
+    pub ignore_children_for_bounds: Option<bool>,
+    #[serde(rename = "@fixedFrameStrata")]
+    pub fixed_frame_strata: Option<bool>,
+    /// Comma-separated mouse buttons.
+    #[serde(rename = "@registerForDrag")]
+    pub register_for_drag: Option<String>,
+    /// Comma-separated mouse buttons.
+    #[serde(rename = "@passThroughButtons")]
+    pub pass_through_buttons: Option<String>,
 
     #[serde(skip)]
     pub use_forbidden_object_table: bool,

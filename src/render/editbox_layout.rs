@@ -236,6 +236,90 @@ fn cursor_at_visible_byte(buffer: &Buffer, mut byte: usize) -> Option<Cursor> {
     None
 }
 
+/// The first byte of a drawn row in its line.
+fn row_start(run: &LayoutRun<'_>) -> usize {
+    run.glyphs
+        .iter()
+        .map(|glyph| glyph.start)
+        .min()
+        .unwrap_or(0)
+}
+
+/// The first byte of each drawn row in the text without markup.
+fn row_starts(buffer: &Buffer) -> Vec<usize> {
+    let line_starts: Vec<usize> = buffer
+        .lines
+        .iter()
+        .scan(0, |next, line| {
+            let start = *next;
+            *next += line.text().len() + line.ending().as_str().len();
+            Some(start)
+        })
+        .collect();
+    buffer
+        .layout_runs()
+        .map(|run| line_starts[run.line_i] + row_start(&run))
+        .collect()
+}
+
+/// A place where the caret can stand.
+struct CaretStop {
+    /// The letters of the raw text before it.
+    scalar: usize,
+    /// The bytes of the text without markup before it.
+    drawn_byte: usize,
+}
+
+/// The start of the text and the end of each drawn letter.
+fn caret_stops(text: &str) -> Vec<CaretStop> {
+    let (mut scalar, mut drawn_byte) = (0, 0);
+    let mut stops = vec![CaretStop { scalar, drawn_byte }];
+    for (part, visible) in super::display_parts(text) {
+        scalar += part.chars().count();
+        if visible {
+            // `||` and `|n` draw one byte.
+            drawn_byte += if part.len() > 1 && part.starts_with('|') {
+                1
+            } else {
+                part.len()
+            };
+            stops.push(CaretStop { scalar, drawn_byte });
+        }
+    }
+    stops
+}
+
+/// The place of the caret after Up (`backward`) or Down from the letter `cursor`, by
+/// clean-room answer 636: the same count of letters from the start of the drawn row, at most
+/// the last stop of that row. `None` on the first or last row, and without a layout.
+pub(crate) fn caret_on_adjacent_row(
+    presentation: &EditBoxPresentation,
+    cursor: usize,
+    backward: bool,
+) -> Option<usize> {
+    let text = presentation.input.as_ref()?.text.as_deref()?;
+    let rows = row_starts(presentation.shaped_text.as_ref()?);
+    let stops = caret_stops(text);
+    let current = stops.partition_point(|stop| stop.scalar <= cursor) - 1;
+    let row = rows
+        .partition_point(|&start| start <= stops[current].drawn_byte)
+        .checked_sub(1)?;
+    let target = if backward {
+        row.checked_sub(1)?
+    } else {
+        row + 1
+    };
+    let first_stop = |row: usize| {
+        let start = rows.get(row)?;
+        Some(stops.partition_point(|stop| stop.drawn_byte < *start))
+    };
+    let column = current - first_stop(row)?;
+    let start = first_stop(target)?;
+    let end = first_stop(target + 1).unwrap_or(stops.len());
+    let place = (start + column).min(end.checked_sub(1)?);
+    Some(stops[place].scalar)
+}
+
 fn positioned_caret(
     buffer: &Buffer,
     request: &EditBoxLayoutRequest<'_>,
@@ -247,19 +331,25 @@ fn positioned_caret(
     let (run_index, run) = runs
         .iter()
         .enumerate()
-        .find(|(_, run)| run.line_i == cursor.line && run.line_top as i32 == position.1)?;
+        .rfind(|(_, run)| run.line_i == cursor.line && row_start(run) <= cursor.index)?;
+    // At a soft wrap the editor gives the end of the row before; the caret stands on the next.
+    let caret_x = if run.line_top as i32 == position.1 {
+        position.0
+    } else {
+        0
+    };
     let total_height = glyph_total_height(&runs, line_height, request.line_spacing)?;
     let horizontal = horizontal_offset(request, line_width(run, buffer));
     let vertical = justify_offset(request.justify_v, request.content_height - total_height);
     // The caret stands after the measured text before it, with the room of the
     // outline and the shadow; at the start of a line there is none (answer 444).
-    let shift = if position.0 > 0 {
+    let shift = if caret_x > 0 {
         request.face.line_start()
     } else {
         0.0
     };
-    let x = position.0 as f32 + shift + horizontal;
-    let top = position.1 as f32 + run_index as f32 * request.line_spacing + vertical;
+    let x = caret_x as f32 + shift + horizontal;
+    let top = run.line_top.trunc() + run_index as f32 * request.line_spacing + vertical;
     let height = run.line_height;
     let geometry = [x, top, height];
     if height <= 0.0 || geometry.iter().any(|value| !value.is_finite()) {

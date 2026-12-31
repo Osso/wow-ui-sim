@@ -1,6 +1,9 @@
 //! XML range/default attributes must reach the real widget before scripts run.
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "xml_widget_values/flags.rs"]
+mod flags;
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_tracker_progressbar_uses_its_cached_xml_range_and_default() {

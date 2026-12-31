@@ -2,6 +2,10 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(feature = "client-wrath")]
+#[path = "animation_anim/alpha_change.rs"]
+mod alpha_change;
+
 fn setup() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -22,21 +26,6 @@ fn animation_set_offset_no_error() {
     "#,
     )
     .unwrap();
-}
-
-#[cfg(feature = "client-wrath")]
-#[test]
-fn animation_set_change_alpha() {
-    let env = setup();
-    env.exec(r#"
-        local f = CreateFrame("Frame", "TestAnimChange", UIParent)
-        local ag = f:CreateAnimationGroup()
-        local anim = ag:CreateAnimation("Alpha")
-        anim:SetFromAlpha(0.2)
-        anim:SetChange(0.5)
-        local to = anim:GetToAlpha()
-        assert(math.abs(to - 0.7) < 0.01, "SetChange should set to_alpha = from_alpha + change, got " .. to)
-    "#).unwrap();
 }
 
 #[test]

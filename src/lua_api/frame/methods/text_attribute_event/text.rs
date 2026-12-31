@@ -209,15 +209,8 @@ fn truncate_editbox_text(
     let Some(mut text) = text else {
         return Ok(None);
     };
-    let limit = borrow_state(state)?
-        .widgets
-        .get(id)
-        .filter(|frame| frame.widget_type == WidgetType::EditBox && frame.editbox_max_letters > 0)
-        .map(|frame| frame.editbox_max_letters as usize);
-    if let Some(limit) = limit
-        && let Some((boundary, _)) = text.char_indices().nth(limit)
-    {
-        text.truncate(boundary);
+    if let Some(frame) = borrow_state(state)?.widgets.get(id) {
+        frame.limit_editbox_text(&mut text);
     }
     Ok(Some(text))
 }

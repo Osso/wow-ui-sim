@@ -3,7 +3,7 @@
 //! VERIFIED (clean-room 263) if not marked. Each script can change the group,
 //! so the state is read again after each call.
 use super::play::play_group;
-use super::runtime::clear_playback;
+use super::runtime::{clear_playback, remove_alpha_changes};
 use super::step::{animation_of, fire_group_script, start_animation};
 use super::{
     apply_group_motion_state, refresh_active_animation_group, resolve_animation_group_id,
@@ -228,6 +228,7 @@ fn remove_playback(sim: &mut SimState, group_id: u64) -> bool {
         return false;
     };
     clear_playback(group);
+    remove_alpha_changes(sim, group_id);
     refresh_active_animation_group(sim, group_id);
     apply_group_motion_state(sim, group_id);
     sync_action_bar_busy_for_group(sim, group_id);

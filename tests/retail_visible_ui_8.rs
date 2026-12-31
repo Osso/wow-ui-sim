@@ -308,3 +308,112 @@ fn original_inspect_talents_renders_distinct_remote_loadouts(env: &WowLuaEnv) {
     assert!(sim.lua_error_records.len() == error_start, "{:?}", sim.lua_errors);
 }
 }
+
+/// `open` uses the stock Find a Group action. `row` gives the visible stock row of a listing.
+const LISTING_ROWS: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearPremadeListings()
+    PVEFrame_ShowFrame('GroupFinderFrame', 'LFGListPVEStub')
+    local selection = LFGListFrame.CategorySelection
+    local function open(category)
+        LFGListCategorySelection_SelectCategory(selection, category, 0)
+        LFGListCategorySelection_StartFindGroup(selection)
+        A_Admin.AdvanceTime(.6)
+    end
+    local function row(id)
+        local found = assert(LFGListFrame.SearchPanel.ScrollBox:FindFrameByPredicate(function(_, data)
+            return data.resultID == id
+        end), 'listing not materialized: '..id)
+        assert(found:IsVisible())
+        return found
+    end
+    local function shown(display, name)
+        for _, key in ipairs({'RoleCount', 'Enumerate', 'PlayerCount'}) do
+            assert(display[key]:IsShown() == (key == name), name..' '..key)
+        end
+        return display[name]
+    end
+"#;
+
+prefork_full_ui_case! {
+fn a_dungeon_row_shows_the_class_and_role_of_each_member(env: &WowLuaEnv) {
+    env.exec(&format!("{LISTING_ROWS}{}", r#"
+        local id = A_Admin.AddPremadeListing('Dungeon', '', 1195, 2, 5)
+        open(2)
+        local function check(expected, alpha)
+            local icons = shown(row(id).DataDisplay, 'Enumerate').Icons
+            local seen = {}
+            for place = 5, 1, -1 do
+                local icon = icons[place]
+                assert(icon:IsShown() and icon.RoleIcon:GetAlpha() == alpha, place)
+                local class = icon.ClassCircle:IsShown() and icon.ClassCircle:GetAtlas()
+                seen[#seen + 1] = class and class:match('color%-(%a+)$'):upper() or '-'
+                assert(icon.RoleIcon:IsShown() == (class ~= false), place)
+            end
+            seen = table.concat(seen, ' ')
+            assert(seen == expected, seen)
+        end
+        check('WARRIOR PRIEST - - -', 1)
+        A_Admin.UpdatePremadeListing(id, 'numMembers', 3)
+        check('WARRIOR PRIEST MAGE - -', 1)
+        A_Admin.UpdatePremadeListing(id, 'numMembers', 1)
+        check('WARRIOR - - - -', 1)
+        A_Admin.UpdatePremadeListing(id, 'isDelisted', true)
+        check('WARRIOR - - - -', .5)
+    "#)).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn a_full_group_shows_its_answer_in_the_stock_row(env: &WowLuaEnv) {
+    env.exec(&format!("{LISTING_ROWS}{}", r#"
+        local id = A_Admin.AddPremadeListing('Dungeon', '', 1195, 4, 5)
+        open(2)
+        assert(row(id).DataDisplay:IsShown() and not row(id).PendingLabel:IsShown())
+        C_LFGList.ApplyToGroup(id, false, false, true)
+        assert(not row(id).DataDisplay:IsShown())
+        A_Admin.UpdatePremadeListing(id, 'numMembers', 5)
+        local label = row(id).PendingLabel
+        assert(label:IsVisible() and label:GetText() == LFG_LIST_APP_FULL, label:GetText())
+    "#)).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn the_category_selects_the_display_of_a_listing_row(env: &WowLuaEnv) {
+    env.exec(&format!("{LISTING_ROWS}{}", r#"
+        local world = A_Admin.AddPremadeListing('World', '', 1350, 3, 40)
+        local arena = A_Admin.AddPremadeListing('Arena', '', 491, 1, 2)
+        open(6)
+        local function count()
+            return shown(row(world).DataDisplay, 'RoleCount').DamagerCount:GetText()
+        end
+        assert(count() == '3', count())
+        A_Admin.UpdatePremadeListing(world, 'numMembers', 12)
+        assert(count() == '12', count())
+        open(4)
+        local icons = shown(row(arena).DataDisplay, 'Enumerate').Icons
+        local mage, empty = icons[2].RoleIconWithBackground, icons[1].RoleIconWithBackground
+        assert(mage:IsShown() and mage:GetAtlas() == LFG_LIST_GROUP_DATA_ATLASES.MAGE, mage:GetAtlas())
+        assert(empty:GetAtlas() == 'groupfinder-icon-emptyslot', empty:GetAtlas())
+        assert(not icons[3]:IsShown())
+    "#)).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn a_player_count_row_adds_all_roles(env: &WowLuaEnv) {
+    // Retail gives PlayerCount to categories that the example activities do not have.
+    let player_count = env.eval("return Enum.LFGListDisplayType.PlayerCount").unwrap();
+    env.state().borrow_mut().lfg_activities.iter_mut()
+        .find(|activity| activity.activity_id == 1350).unwrap().display_type = player_count;
+    env.exec(&format!("{LISTING_ROWS}{}", r#"
+        local id = A_Admin.AddPremadeListing('World', '', 1350, 7, 40)
+        open(6)
+        local function count() return shown(row(id).DataDisplay, 'PlayerCount').Count:GetText() end
+        assert(count() == '7', count())
+        A_Admin.UpdatePremadeListing(id, 'numMembers', 9)
+        assert(count() == '9', count())
+    "#)).unwrap();
+}
+}

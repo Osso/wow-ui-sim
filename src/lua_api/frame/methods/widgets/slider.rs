@@ -47,21 +47,26 @@ pub(super) use colorselect::register_colorselect;
 pub(super) fn set_value_step(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let step = val_to_f64(stack_val(state, 2));
-    let changed = {
-        let mut sim = borrow_state_mut(state)?;
-        let value = sim.widgets.get_mut_visual(id).map(|f| {
-            f.slider_step = step;
-            (f.widget_type, f.slider_value)
-        });
-        match value {
-            Some((WidgetType::Slider, value)) => apply_slider_value(&mut sim, id, value, true),
-            _ => None,
-        }
-    };
+    let changed = store_slider_step(&mut *borrow_state_mut(state)?, id, step);
     if let Some(value) = changed {
         fire_value_changed(state, id, value, Some(false), ScriptSource::Stored)?;
     }
     Ok(0)
+}
+
+/// Store the step and move the value of a Slider to it. Returns the value when it changed.
+pub(crate) fn store_slider_step(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    step: f64,
+) -> Option<f64> {
+    let frame = sim.widgets.get_mut_visual(id)?;
+    frame.slider_step = step;
+    let (widget_type, value) = (frame.widget_type, frame.slider_value);
+    if widget_type != WidgetType::Slider {
+        return None;
+    }
+    apply_slider_value(sim, id, value, true)
 }
 
 pub(super) fn get_value_step(state: &mut LuaState) -> LuaResult<u32> {

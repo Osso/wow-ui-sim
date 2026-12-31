@@ -4,7 +4,19 @@ Retail, PTR, Mists, Era, Anniversary and WowForever retain simulator support for
 
 ## Wrath exception
 
-`ACTIVE == ClientProfile::Wrath` selects direct caret/history handling. HasScript("OnArrowPressed") returns one nil; GetScript and SetScript reject it, including nil clearing. XML ignoreArrows and SetAltArrowKeyMode share a flag; true requires Alt, false accepts plain arrows. This is reconstructed 12340 behavior, not native-run proof. Multiline coverage is bounded to equal-glyph newline-separated lines; wrapped visual-line/preferred-column behavior and word movement remain unmodeled.
+`ACTIVE == ClientProfile::Wrath` selects direct caret/history handling. HasScript("OnArrowPressed") returns one nil; GetScript and SetScript reject it, including nil clearing. XML ignoreArrows and SetAltArrowKeyMode share a flag; true requires Alt, false accepts plain arrows. This is reconstructed 12340 behavior, not native-run proof. Word movement remains unmodeled.
+
+## Up and Down in a multi-line box
+
+VERIFIED for Retail, Forever and Mists (clean-room answer 636); INFERRED for the other clients.
+
+- [ ] Up and Down, with or without Alt, move the caret one drawn row. A soft wrap and a line break both start a row.
+- [ ] The caret keeps its count of letters from the start of the row, not its x. A shorter row puts it at the end of that row; at a soft wrap that is before the last letter or space, because the place after it is the start of the next row. The next press counts from the new place.
+- [ ] On the first and last row the caret stays. Without Shift, a selection is cleared.
+- [ ] `OnArrowPressed` does not run and the history does not change the text. With the Alt-arrow mode, Up and Down without Alt do nothing in the box.
+- [ ] The caret at the start of a wrapped row is drawn on that row (INFERRED).
+
+UNKNOWN: the places inside markup, combined letters and right-to-left text. The caret stops after each drawn letter; a code has no place of its own.
 
 ## What it must do (script-capable profiles)
 
@@ -46,4 +58,4 @@ Four regressions passed at `8943614e0`, linked against the unchanged default-fea
 
 ## Out of scope
 
-IME composition handlers, non-Wrath XML `ignoreArrows` attribute modeling, Ctrl word navigation, Shift selection and wrapped visual-line/preferred-column cursor layout are separate compatibility work. Wrath physical history and bounded newline motion are covered by the linked widget contract. Up and Down in a multi-line box move no caret on the other profiles. No Blizzard or third-party addon behavior is modified.
+IME composition handlers, non-Wrath XML `ignoreArrows` attribute modeling, Ctrl word navigation and Shift selection are separate compatibility work. Wrath physical history is covered by the linked widget contract. No Blizzard or third-party addon behavior is modified.

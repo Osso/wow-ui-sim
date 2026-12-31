@@ -531,7 +531,6 @@ fn register_animation_config(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         "GetFromAlpha",
         "SetToAlpha",
         "GetToAlpha",
-        "SetChange",
         "SetOffset",
         "SetScaleFrom",
         "SetScaleTo",
@@ -545,16 +544,29 @@ fn register_animation_config(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
             "GetFromAlpha" => animations::animation_get_from_alpha,
             "SetToAlpha" => animations::animation_set_to_alpha,
             "GetToAlpha" => animations::animation_get_to_alpha,
-            "SetChange" => animations::animation_set_change,
             _ => animations::animation_config_noop,
         };
         table_set_rust_fn_static(state, table, name, func)?;
     }
     table_set_rust_fn_static(state, table, "SetScale", animations::set_scale_dispatch)?;
+    #[cfg(feature = "client-wrath")]
+    register_methods(state, table, ALPHA_CHANGE_METHODS)?;
     #[cfg(modern_retail_api)]
     register_methods(state, table, RADIAL_PROGRESS_METHODS)?;
     Ok(())
 }
+
+#[cfg(feature = "client-wrath")]
+const ALPHA_CHANGE_METHODS: &[MethodBinding] = &[
+    MethodBinding {
+        name: "SetChange",
+        func: animations::animation_set_change,
+    },
+    MethodBinding {
+        name: "GetChange",
+        func: animations::animation_get_change,
+    },
+];
 
 #[cfg(modern_retail_api)]
 const RADIAL_PROGRESS_METHODS: &[MethodBinding] = &[

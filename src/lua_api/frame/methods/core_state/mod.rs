@@ -44,10 +44,7 @@ pub fn register_all(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     register_input(state, mt)?;
     register_scale(state, mt)?;
     register_region(state, mt)?;
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
+    if crate::client_profile::HAS_ROUND_LAYOUT {
         round_layout::register(state, mt)?;
     }
     Ok(())

@@ -859,28 +859,31 @@ const fn premade_listing(
 
 fn premade_listing_from_seed((index, seed): (usize, &PremadeListingSeed)) -> PremadeListing {
     let search_result_id = index as u32 + 1;
-
-    PremadeListing {
+    let mut listing = PremadeListing {
         metadata: Default::default(),
         search_result_id,
         name: seed.name.to_string(),
         comment: seed.comment.to_string(),
         leader_name: seed.leader_name.to_string(),
         activity_id: seed.activity_id,
-        num_members: seed.tanks + seed.healers + seed.damagers,
         max_members: seed.max_members,
         voice_chat: String::new(),
         auto_accept: false,
         is_delisted: false,
         party_guid: format!("Party-3-0000-1234-{search_result_id:08X}"),
-        tanks: seed.tanks,
-        healers: seed.healers,
-        damagers: seed.damagers,
-        no_role: 0,
-        classes_by_role: HashMap::new(),
         general_playstyle: seed.general_playstyle,
         cross_faction_listing: false,
         leader_faction_group: seed.leader_faction_group,
         members: Vec::new(),
+    };
+    for (role, count) in [
+        ("TANK", seed.tanks),
+        ("HEALER", seed.healers),
+        ("DAMAGER", seed.damagers),
+    ] {
+        for _ in 0..count {
+            listing.add_example_member(role);
+        }
     }
+    listing
 }

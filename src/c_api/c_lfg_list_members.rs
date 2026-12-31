@@ -1,9 +1,7 @@
 //! Per-member search result rows: `C_LFGList.GetSearchResultLeaderInfo` and
 //! `GetSearchResultPlayerInfo` (Forever 70707 `LFGListInfoDocumentation.lua:411-443`)
-//! publish `LfgSearchResultPlayerInfo` (`:1017-1031`) from rows supplied with
-//! `A_Admin.SetPremadeListingMembers(searchResultID, members)`.
-//! A listing without supplied rows returns nothing, which both documented
-//! functions allow (`MayReturnNothing`).
+//! publish `LfgSearchResultPlayerInfo` (`:1017-1031`) from the members of the listing.
+//! `A_Admin.SetPremadeListingMembers(searchResultID, members)` replaces them.
 
 use crate::c_api::c_lfg_list_roles::LfgRoles;
 use crate::lua_api::globals::lfg_list::premade_listing;
@@ -28,6 +26,39 @@ pub struct LfgSearchMember {
     pub lfg_roles: LfgRoles,
     pub is_leader: bool,
     pub is_leaver: bool,
+}
+
+impl LfgSearchMember {
+    /// An invented member of an example listing. Each client and faction has these classes, and
+    /// each client has these specializations.
+    pub(crate) fn example(role: &str, place: usize) -> Self {
+        let choices: &[(i32, &str)] = match role {
+            "TANK" => &[(1, "Protection")],
+            "HEALER" => &[(5, "Holy"), (11, "Restoration")],
+            _ => &[
+                (8, "Frost"),
+                (4, "Assassination"),
+                (3, "Marksmanship"),
+                (9, "Destruction"),
+            ],
+        };
+        let (class_index, spec_name) = choices[place % choices.len()];
+        let (class_name, class_filename, _) =
+            crate::lua_api::game_data::class_info_by_index(class_index);
+        Self {
+            level: Some(f64::from(crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL)),
+            class_name: class_name.into(),
+            class_filename: class_filename.into(),
+            spec_name: Some(spec_name.into()),
+            assigned_role: role.into(),
+            lfg_roles: LfgRoles {
+                tank: role == "TANK",
+                healer: role == "HEALER",
+                dps: role == "DAMAGER",
+            },
+            ..Self::default()
+        }
+    }
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -115,51 +146,8 @@ fn admin_set_members(state: &mut LuaState) -> LuaResult<u32> {
         .iter_mut()
         .find(|listing| listing.search_result_id == result_id)
         .ok_or_else(|| runtime_error(format!("{ADMIN}: unknown search result {result_id}")))?;
-    update_listing_members(listing, members);
+    listing.set_members(members);
     Ok(0)
-}
-
-fn update_listing_members(
-    listing: &mut crate::lua_api::state_types::PremadeListing,
-    members: Vec<LfgSearchMember>,
-) {
-    // INFERRED: a supplied roster replaces the synthetic summary, including
-    // assigned roles rather than the roles each member can play (R88h132).
-    if let Some(name) = members
-        .iter()
-        .find(|member| member.is_leader)
-        .and_then(|member| member.name.as_ref())
-    {
-        listing.leader_name.clone_from(name);
-    }
-    listing.tanks = 0;
-    listing.healers = 0;
-    listing.damagers = 0;
-    listing.no_role = 0;
-    listing.classes_by_role.clear();
-    for member in &members {
-        count_member_role(listing, member);
-    }
-    listing.num_members = members.len() as i32;
-    listing.members = members;
-}
-
-fn count_member_role(
-    listing: &mut crate::lua_api::state_types::PremadeListing,
-    member: &LfgSearchMember,
-) {
-    *listing
-        .classes_by_role
-        .entry(member.assigned_role.clone())
-        .or_default()
-        .entry(member.class_filename.clone())
-        .or_default() += 1;
-    match member.assigned_role.as_str() {
-        "TANK" => listing.tanks += 1,
-        "HEALER" => listing.healers += 1,
-        "DAMAGER" => listing.damagers += 1,
-        _ => listing.no_role += 1,
-    }
 }
 
 fn read_array(state: &LuaState, value: Val) -> LuaResult<Vec<Val>> {

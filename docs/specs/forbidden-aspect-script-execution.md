@@ -26,5 +26,4 @@ INFERRED: "lives in the Forbidden Partition and execution is untainted" is model
 ## Known gaps
 
 - The simulator never dispatches `OnSizeChanged` from layout changes; the layout rule is proven only through `fire_script_handler`.
-- XML `autoFocus` is not parsed and the EditBox default stays `false` (native default is `true`).
 - Handlers chained by XML `inherit="prepend|append"` are not gated per component.

@@ -161,6 +161,8 @@ pub struct AnimState {
     pub smooth_progress: f64,
     pub from_alpha: f64,
     pub to_alpha: f64,
+    /// Wrath `SetChange`: this is added to the alpha that the target had at `Play`.
+    pub alpha_change: Option<f64>,
     /// RadialProgress sweep endpoints; INFERRED defaults cover the full circle.
     pub from_percent: f64,
     pub to_percent: f64,
@@ -206,6 +208,7 @@ impl AnimState {
             progress: 0.0,
             smooth_progress: 0.0,
             from_alpha: 0.0,
+            alpha_change: None,
             to_alpha: 1.0,
             from_percent: 0.0,
             to_percent: 1.0,
@@ -302,6 +305,11 @@ pub struct AnimGroupState {
 }
 
 impl AnimGroupState {
+    pub(crate) fn changes_alpha(&self) -> bool {
+        let mut animations = self.animations.iter();
+        animations.any(|animation| animation.alpha_change.is_some())
+    }
+
     pub fn new(owner_frame_id: u64) -> Self {
         Self {
             owner_frame_id,

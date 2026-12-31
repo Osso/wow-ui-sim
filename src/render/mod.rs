@@ -22,8 +22,8 @@ pub use sim_render::inline_markup;
 pub use sim_render::wow_markup;
 pub use sim_render::wow_markup::strip_markup_with_colors;
 pub use sim_render::{PluralWords, choose_plural_words, with_plural_words};
+pub use sim_render::{display_parts, strip_clipboard_markup, strip_display_markup};
 pub use sim_render::{letter_count, strip_wow_markup};
-pub use sim_render::{strip_clipboard_markup, strip_display_markup};
 
 #[cfg(test)]
 mod tests {

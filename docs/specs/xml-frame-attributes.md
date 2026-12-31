@@ -28,6 +28,22 @@ Behaviour, the last explicit value wins (`true` or `false`):
 - [ ] `toplevel`, `movable`, `resizable`, `clampedToScreen`,
   `flattenRenderLayers`, `dontSavePosition`.
 - [ ] A later `HitRectInsets` element replaces all four insets.
+- [ ] `ignoreParentAlpha`, `ignoreParentScale`, `collapsesLayout` of frames, textures and font
+  strings: as `SetIgnoreParentAlpha`, `SetIgnoreParentScale`, `SetCollapsesLayout`. Not on Wrath.
+- [ ] `ignoreChildrenForBounds`, `fixedFrameStrata` of frames: as `SetIgnoringChildrenForBounds`,
+  `SetFixedFrameStrata`. Not on Wrath.
+- [ ] `registerForDrag`, `passThroughButtons`: a list of mouse buttons with commas; a later list
+  replaces the earlier one. Not on Wrath.
+- [ ] `roundLayoutToNearestPixel` of frames, textures and font strings: as
+  `SetRoundLayoutToNearestPixel`. Retail, PTR and Forever only, as the method.
+- [ ] `nonspacewrap` of a font string: as `SetNonSpaceWrap`.
+- [ ] `numeric`, `alphabeticOnly`, `countInvisibleLetters`, `visibleBytes` of an EditBox: as
+  `SetNumeric`, `SetAlphabeticOnly`, `SetCountInvisibleLetters`, `SetVisibleTextByteLimit`.
+- [ ] `autoFocus` of an EditBox: as `SetAutoFocus`, after `hidden` of the same node
+  ([focus rules](editbox-focus-callbacks.md)).
+- [ ] `valueStep`, `obeyStepOnDrag` of a Slider: as `SetValueStep`, `SetObeyStepOnDrag`; the XML
+  value moves to the step without a call of `OnValueChanged` (INFERRED).
+- [ ] `checked` of a CheckButton, `hyperlinkFormat` of a SimpleHTML, `useCircularEdge` of a Cooldown.
 
 Not inherited:
 
@@ -55,6 +71,7 @@ Order:
 ## Tests asserting this spec
 
 - `src/loader/tests/xml_node_flags.rs`
+- `tests/xml_widget_values/flags.rs`
 - `src/loader/tests/xml_basics_extra.rs`: `slider_orientation_attribute_applies`
 - `src/loader/tests/mod.rs`: `test_xml_hit_rect_insets`
 

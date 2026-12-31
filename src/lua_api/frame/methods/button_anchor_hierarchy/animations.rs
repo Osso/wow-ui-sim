@@ -579,12 +579,18 @@ pub(super) fn animation_get_to_percent(state: &mut LuaState) -> LuaResult<u32> {
     push_anim_field(state, |a| a.to_percent)
 }
 
+#[cfg(feature = "client-wrath")]
+pub(super) fn animation_get_change(state: &mut LuaState) -> LuaResult<u32> {
+    push_anim_field(state, |a| a.alpha_change.unwrap_or(0.0))
+}
+
+#[cfg(feature = "client-wrath")]
 pub(super) fn animation_set_change(state: &mut LuaState) -> LuaResult<u32> {
     let change = match stack_val(state, 2) {
         Val::Num(n) => n,
         _ => 0.0,
     };
-    with_animation_state_mut(state, |a| a.to_alpha = a.from_alpha + change)?;
+    with_animation_state_mut(state, |a| a.alpha_change = Some(change))?;
     Ok(0)
 }
 

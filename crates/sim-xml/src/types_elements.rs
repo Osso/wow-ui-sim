@@ -118,6 +118,14 @@ pub struct TextureXml {
     pub texel_snapping_bias: Option<f32>,
     #[serde(rename = "@snapToPixelGrid")]
     pub snap_to_pixel_grid: Option<bool>,
+    #[serde(rename = "@ignoreParentAlpha")]
+    pub ignore_parent_alpha: Option<bool>,
+    #[serde(rename = "@ignoreParentScale")]
+    pub ignore_parent_scale: Option<bool>,
+    #[serde(rename = "@roundLayoutToNearestPixel")]
+    pub round_layout_to_nearest_pixel: Option<bool>,
+    #[serde(rename = "@collapsesLayout")]
+    pub collapses_layout: Option<bool>,
     #[serde(rename = "@horizTile")]
     pub horiz_tile: Option<bool>,
     #[serde(rename = "@vertTile")]
@@ -407,6 +415,16 @@ pub struct FontStringXml {
     pub indented: Option<bool>,
     #[serde(rename = "@smoothScaling")]
     pub smooth_scaling: Option<bool>,
+    #[serde(rename = "@nonspacewrap")]
+    pub non_space_wrap: Option<bool>,
+    #[serde(rename = "@ignoreParentAlpha")]
+    pub ignore_parent_alpha: Option<bool>,
+    #[serde(rename = "@ignoreParentScale")]
+    pub ignore_parent_scale: Option<bool>,
+    #[serde(rename = "@roundLayoutToNearestPixel")]
+    pub round_layout_to_nearest_pixel: Option<bool>,
+    #[serde(rename = "@collapsesLayout")]
+    pub collapses_layout: Option<bool>,
     #[serde(rename = "@scaleAnimationMode", alias = "@scaleanimationmode")]
     pub scale_animation_mode: Option<String>,
     #[serde(rename = "FontHeight")]

@@ -4,6 +4,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 mod max_letters;
 #[path = "editbox_stub_family/security_disable_set_text.rs"]
 mod security_disable_set_text;
+#[path = "editbox_stub_family/text_limits.rs"]
+mod text_limits;
 #[path = "editbox_stub_family/xml_attributes.rs"]
 mod xml_attributes;
 

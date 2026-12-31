@@ -154,24 +154,29 @@ pub fn set_ignore_parent_scale(state: &mut LuaState) -> LuaResult<u32> {
         emit_addon_action_blocked(state, id, "SetIgnoreParentScale");
         return Ok(0);
     }
-    let mut sim = borrow_state_mut(state)?;
+    let changed = store_ignore_parent_scale(&mut *borrow_state_mut(state)?, id, ignore);
+    if changed {
+        refresh_text_after_scale_change(state, id);
+    }
+    Ok(0)
+}
+
+/// Whether the flag changed.
+pub(crate) fn store_ignore_parent_scale(sim: &mut SimState, id: u64, ignore: bool) -> bool {
     let changed = sim
         .widgets
         .get(id)
-        .map(|f| f.ignore_parent_scale != ignore)
-        .unwrap_or(false);
+        .is_some_and(|f| f.ignore_parent_scale != ignore);
     if !changed {
-        return Ok(0);
+        return false;
     }
-    let parent_eff_scale = parent_effective_scale(&sim, id);
+    let parent_eff_scale = parent_effective_scale(sim, id);
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.ignore_parent_scale = ignore;
     }
     sim.widgets.propagate_effective_scale(id, parent_eff_scale);
     sim.widgets.mark_rect_dirty(id);
-    drop(sim);
-    refresh_text_after_scale_change(state, id);
-    Ok(0)
+    true
 }
 
 pub fn get_ignore_parent_scale(state: &mut LuaState) -> LuaResult<u32> {

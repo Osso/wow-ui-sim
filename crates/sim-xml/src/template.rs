@@ -869,6 +869,13 @@ fn merge_font_string_content(own: &FontStringXml, templates: &[FontStringXml]) -
         merged.text = merged.text.or_else(|| template.text.clone());
         merged.hidden = merged.hidden.or(template.hidden);
         merged.alpha = merged.alpha.or(template.alpha);
+        merged.non_space_wrap = merged.non_space_wrap.or(template.non_space_wrap);
+        merged.ignore_parent_alpha = merged.ignore_parent_alpha.or(template.ignore_parent_alpha);
+        merged.ignore_parent_scale = merged.ignore_parent_scale.or(template.ignore_parent_scale);
+        merged.collapses_layout = merged.collapses_layout.or(template.collapses_layout);
+        merged.round_layout_to_nearest_pixel = merged
+            .round_layout_to_nearest_pixel
+            .or(template.round_layout_to_nearest_pixel);
     }
     merged.set_all_points = points.fills_parent.then_some(true);
     merged.anchors = points.anchors;
@@ -939,6 +946,10 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
     merge_opt!(gradient);
     merge_opt!(texel_snapping_bias);
     merge_opt!(snap_to_pixel_grid);
+    merge_opt!(ignore_parent_alpha);
+    merge_opt!(ignore_parent_scale);
+    merge_opt!(collapses_layout);
+    merge_opt!(round_layout_to_nearest_pixel);
     merge_opt!(horiz_tile);
     merge_opt!(vert_tile);
     merge_opt!(h_wrap_mode);
