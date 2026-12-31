@@ -116,7 +116,10 @@ fn import_slot(sim: &mut SimState, slot: u32, kind: &str, entry: &Value) -> Opti
             sim.action_bars.insert(slot, spell);
             return Some(());
         }
-        "macro" => return assign_macro(sim, slot, macro_index(sim, entry)?).ok(),
+        "macro" => {
+            let index = macro_index(sim, entry)?;
+            return assign_macro(sim, slot, index).ok();
+        }
         "outfit" => {
             let outfit = number(&entry["id"])? as i64;
             sim.action_outfits.insert(slot, outfit);
