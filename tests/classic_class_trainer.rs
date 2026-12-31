@@ -211,10 +211,10 @@ fn the_spellbook_shows_the_learned_spell() {
         ToggleSpellBook("spell")
         -- General holds nothing here, so Holy is the second tab and starts at slot 1.
         SpellBookSkillLineTab2:Click()
-        assert(SpellButton1SpellName:GetText() == "Holy Light")
-        assert(SpellButton1SubSpellName:GetText() == "Rank 2")
+        assert(SpellButton1SpellName:GetText() == "Holy Light", tostring(SpellButton1SpellName:GetText()))
+        assert(SpellButton1SubSpellName:GetText() == "Rank 2", tostring(SpellButton1SubSpellName:GetText()))
         local name, rank, spell = GetSpellBookItemName(1, "spell")
-        assert(name == "Holy Light" and rank == "Rank 2" and spell == 639)
+        assert(name == "Holy Light" and rank == "Rank 2" and spell == 639, tostring(name) .. tostring(rank) .. tostring(spell))
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:SetSpellBookItem(1, "spell"))
         assert(GameTooltipTextLeft1:GetText() == "Holy Light")

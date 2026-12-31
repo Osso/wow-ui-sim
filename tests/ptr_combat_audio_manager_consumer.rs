@@ -26,6 +26,9 @@ fn load_combat_audio_manager() -> WowLuaEnv {
         .borrow()
         .cvars
         .set_imported("CAAPulsePlayerHealthPercent", "0");
+    // The test program has no audio device, so the query of the client is false.
+    env.exec("C_CombatAudioAlert.IsEnabled = function() return true end")
+        .expect("supply an audio manager");
     install_callable_overlay(&env);
     let overrides = [BlizzardAddonOverride {
         addon: "Blizzard_UnitFrame",

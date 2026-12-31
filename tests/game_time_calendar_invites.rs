@@ -1,5 +1,9 @@
-// Wrath: `wrath_unmasked_calendar.rs`.
-#![cfg(not(feature = "client-wrath"))]
+// Wrath: `wrath_unmasked_calendar.rs`. Era and Anniversary load `GameTime_NoCalendar.lua`.
+#![cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
 
 use std::collections::HashMap;
 use wow_ui_sim::c_api::c_calendar::day_event_record::CalendarDayEventRecord;

@@ -259,6 +259,7 @@ fn full_startup_shipped_ping_initializer_is_non_nil() {
 const ADDON_CANVASES: &str = r#"
 local function add(name)
     local frame = CreateFrame("Frame")
+    frame:Hide()
     local category = Settings.RegisterCanvasLayoutCategory(frame, name)
     Settings.RegisterAddOnCategory(category)
     return frame, category:GetID()
