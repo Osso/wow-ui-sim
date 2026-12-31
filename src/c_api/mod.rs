@@ -1185,7 +1185,7 @@ pub mod pet_battle_runtime_model;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_queue;
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod pet_battle_effects;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_runtime;

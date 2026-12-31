@@ -26,14 +26,9 @@ C_HousingDecor.GetDecorDebugInfoForGUID # not-yet: wowless 71427 only
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet: wowless 71427 only
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
-C_PetBattles.GetAbilityEffectInfo # not-yet: wowless 71427 only
-C_PetBattles.GetAbilityStateModification # not-yet: wowless 71427 only
-C_PetJournal.GetPetInfoByItemID # not-yet: wowless 71427 only
-C_PetJournal.GetPetTeamAverageLevel # not-yet: wowless 71427 only
 C_PetJournal.IsJournalReadOnly # not-yet: wowless 71427 only
 C_PetJournal.PetIsCapturable # not-yet: wowless 71427 only
 C_PetJournal.PetIsUsable # not-yet: wowless 71427 only
-C_PetJournal.SetPetLoadOutInfo # not-yet: wowless 71427 only
 C_PingSecure.ClearPendingPingInfo # documented by Blizzard, not in the client (answer 434)
 C_PingSecure.GetTargetWorldPing # documented by Blizzard, not in the client (answer 434)
 C_PingSecure.GetTargetWorldPingAndSend # documented by Blizzard, not in the client (answer 434)
@@ -88,7 +83,6 @@ GetActiveArtifactByRace # not-yet: wowless 71427 only
 GetActiveLevel # not-yet: wowless 71427 only
 GetAvailableLevel # not-yet: wowless 71427 only
 GetBattlefieldMapIconScale # not-yet: wowless 71427 only
-GetBattlefieldTeamInfo # not-yet: wowless 71427 only
 GetBattlegroundPoints # not-yet: wowless 71427 only
 GetBestFlexRaidChoice # not-yet: wowless 71427 only
 GetCurrentScaledResolution # not-yet: wowless 71427 only

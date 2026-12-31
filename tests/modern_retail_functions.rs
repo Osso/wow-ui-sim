@@ -144,6 +144,30 @@ fn each_group_answers_from_its_state() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// The item is a row of the Forever tables; its ability and loadout tables are empty.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_has_pet_items_but_no_pet_battles() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local name, icon, _, creature, _, _, _, _, _, _, _, display, species =
+            C_PetJournal.GetPetInfoByItemID(8485)
+        assert(name == "Bombay" and icon == 132599 and creature == 7385)
+        assert(display == 5556 and species == 40)
+        assert(select("#", C_PetJournal.GetPetInfoByItemID(6948)) == 0)
+        assert(C_PetBattles.GetAbilityEffectInfo(119, 1, 1, "points") == nil)
+        assert(C_PetBattles.GetAbilityStateModification(119, 1) == 0)
+        C_PetJournal.SetPetLoadOutInfo(1, C_PetJournal.GetOwnedPetIDs()[1] or "")
+        local petID, _, _, _, locked = C_PetJournal.GetPetLoadOutInfo(1)
+        assert(petID == nil and locked)
+        assert(C_PetJournal.GetPetTeamAverageLevel() == nil)
+        assert(select("#", GetBattlefieldTeamInfo(0)) == 0)
+        "##,
+    )
+    .unwrap();
+}
+
 #[test]
 fn closing_a_trait_system_ends_its_interaction() {
     const TRAIT_SYSTEM: i32 = 61;

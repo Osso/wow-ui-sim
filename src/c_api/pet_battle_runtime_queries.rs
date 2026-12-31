@@ -248,7 +248,7 @@ fn get_all_states(state: &mut LuaState) -> LuaResult<u32> {
         .runtime
         .parser_states
         .clone();
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     for (name, &id) in super::pet_battle_effects::state_ids() {
         publish_parser_state(state, target, name, f64::from(id));
     }
@@ -346,7 +346,7 @@ fn get_proc_turn_index(state: &mut LuaState) -> LuaResult<u32> {
         .ability_proc_turns
         .get(&(ability, proc_type))
         .copied();
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let turn = turn.or_else(|| super::pet_battle_effects::proc_turn_index(ability, proc_type));
     if let Some(turn) = turn {
         state.push(Val::Num(f64::from(turn)));

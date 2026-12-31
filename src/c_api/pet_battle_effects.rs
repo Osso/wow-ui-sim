@@ -19,14 +19,19 @@ struct Catalog {
     state_modifications: HashMap<u32, HashMap<u32, i32>>,
 }
 
-#[cfg(not(feature = "client-ptr"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 const EFFECTS_JSON: &str =
     include_str!("../../data/db2/retail-12.1.5.70783/pet-ability-effects.json");
 #[cfg(feature = "client-ptr")]
 const EFFECTS_JSON: &str = include_str!("../../data/db2/ptr-12.1.7.70493/pet-ability-effects.json");
 
+/// VERIFIED (wago.tools, build 1.60.1.70707): Forever has no data for the ability tables.
+#[cfg(feature = "client-wowforever")]
+const EFFECTS_JSON: &str = r#"{"effect_names": [], "effects": {}, "turn_counts": {},
+    "proc_indices": {}, "state_ids": {}, "state_modifications": {}}"#;
+
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
-    serde_json::from_str(EFFECTS_JSON).expect("pinned Retail pet battle effects must be valid")
+    serde_json::from_str(EFFECTS_JSON).expect("pinned pet battle effects must be valid")
 });
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -48,6 +53,7 @@ pub(super) fn state_ids() -> &'static BTreeMap<String, u32> {
     &CATALOG.state_ids
 }
 
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn turn_count(id: i32) -> Val {
     let count = u32::try_from(id)
         .ok()
