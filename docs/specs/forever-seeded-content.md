@@ -12,6 +12,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - [ ] Player buffs come from the spells 19740, 19742, 1459, 6673, 604 and 19705. The party member has buff 19740 and debuff 7386. The target has debuff 7386 (instance 1) and 1130 (instance 2). Durations and casters are scenario values. On each client a seeded aura has an aura text.
 - [ ] Renown factions: only the legacy track 2802. The table has none of the War Within and Midnight factions.
 - [ ] Wardrobe: five looks for each armor type and the newest looks of each weapon type, all from the wardrobe catalog of the build, with the table IDs of the sources and looks. The fifth look of each type is not collected.
+- [ ] No allied races ([allied races](allied-race-info.md)).
 - [ ] No heirlooms and no warband scenes: their client tables have no rows ([availability](collections-availability.md)).
 - [ ] Dungeon and raid difficulties come from the `MapDifficulty` table of 1.60.1.70707. Deadmines has difficulty 1 and no heroic difficulty; Molten Core has 9, 186 and 226.
 - [ ] No customer crafting orders: an order recipe and its category exist only when the recipe table of the client has the recipe.
