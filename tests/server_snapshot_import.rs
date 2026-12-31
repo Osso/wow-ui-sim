@@ -290,6 +290,7 @@ fn server_snapshot_action_bars_seed_get_action_info() {
                         slots = {
                             [1] = { type = "spell", id = 19750, spellID = 19750 },
                             [2] = { type = "macro", id = 1 },
+                            [4] = { type = "unknownkind", id = 1 },
                             [3] = { empty = true },
                             [13] = { type = "spell", id = 4987 },
                         },
@@ -317,7 +318,7 @@ fn server_snapshot_action_bars_seed_get_action_info() {
             r#"
             local t1, id1 = GetActionInfo(1)
             local t13, id13 = GetActionInfo(13)
-            return t1, id1, t13, id13, HasAction(2), HasAction(3)
+            return t1, id1, t13, id13, HasAction(2) or HasAction(4), HasAction(3)
             "#,
         )
         .expect("read action bars");
@@ -326,7 +327,7 @@ fn server_snapshot_action_bars_seed_get_action_info() {
     assert_eq!(slot1_id, 19750);
     assert_eq!(slot13_type, "spell");
     assert_eq!(slot13_id, 4987);
-    assert!(!slot2_has, "non-spell snapshot entries are ignored for now");
+    assert!(!slot2_has, "an unknown macro or kind leaves the slot empty");
     assert!(!slot3_has, "empty snapshot entries stay empty");
 }
 
@@ -480,45 +481,6 @@ fn server_snapshot_loads_from_wtf_saved_variables_file() {
         .expect("read imported action");
     assert_eq!(action_type, "spell");
     assert_eq!(spell_id, 19750);
-}
-
-#[test]
-fn server_snapshot_addon_derives_active_edit_mode_layout_name_from_c_api() {
-    let env = WowLuaEnv::new().expect("Lua env");
-
-    env.exec(
-        r#"
-        ServerSnapshotDB = nil
-        EditModeManagerFrame = nil
-        C_EditMode = {
-            GetLayouts = function()
-                return {
-                    activeLayout = 3,
-                    layouts = {
-                        { layoutName = "Modern" },
-                        { layoutName = "Classic" },
-                        { layoutName = "Ultrawide" },
-                    },
-                }
-            end,
-        }
-        "#,
-    )
-    .expect("seed EditMode API");
-
-    env.exec(SERVER_SNAPSHOT_ADDON_LUA)
-        .expect("load ServerSnapshot addon");
-
-    let active_layout_name: String = env
-        .eval(
-            r#"
-            local snapshot = ServerSnapshot:Snapshot("test")
-            return snapshot.editMode.activeLayoutName or ""
-            "#,
-        )
-        .expect("snapshot active layout");
-
-    assert_eq!(active_layout_name, "Ultrawide");
 }
 
 #[test]

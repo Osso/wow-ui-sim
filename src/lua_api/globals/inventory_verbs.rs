@@ -650,7 +650,7 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
     }
 }
 
-fn classify_item_id_action(sim: &SimState, id: u32) -> CollectionAction {
+pub(crate) fn classify_item_id_action(sim: &SimState, id: u32) -> CollectionAction {
     if sim
         .world
         .toys

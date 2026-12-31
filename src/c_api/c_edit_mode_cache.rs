@@ -13,8 +13,8 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_edit_mode::{
-    CacheLoad, CacheText, EditModeKey, EditModeProfile, EditModeValue, ImportProblems,
-    LayoutContext, default_account_settings,
+    AbsentCaches, CacheLoad, CacheText, EditModeKey, EditModeProfile, EditModeValue,
+    ImportProblems, LayoutContext, LayoutSnapshot, default_account_settings,
 };
 
 mod additions;
@@ -226,6 +226,22 @@ pub fn load_caches(
     sim.edit_mode_cache.load(input)
 }
 
+/// Apply a captured server state after the cache files. It selects the layout for the present
+/// specialization, or for the first one without a specialization.
+pub(crate) fn apply_snapshot(
+    state: &mut LuaState,
+    snapshot: &LayoutSnapshot,
+    absent: AbsentCaches,
+) -> LuaResult<bool> {
+    let default_settings = build_default_account_settings(state);
+    let mut context = layout_context(state)?;
+    context.spec_index = context.spec_index.max(1);
+    let mut sim = borrow_state_mut(state)?;
+    Ok(sim
+        .edit_mode_cache
+        .apply_snapshot(snapshot, absent, default_settings, context))
+}
+
 fn build_default_account_settings(state: &mut LuaState) -> Vec<EditModeValue> {
     let ids = enum_numeric_values(state, "EditModeAccountSetting");
     default_account_settings(&ids)
@@ -269,7 +285,7 @@ fn preset_count_for(state: &mut LuaState) -> f64 {
     PROFILE.preset_count()
 }
 
-fn copy_lua_value(state: &mut LuaState, value: Val) -> LuaResult<EditModeValue> {
+pub(crate) fn copy_lua_value(state: &mut LuaState, value: Val) -> LuaResult<EditModeValue> {
     match value {
         Val::Nil => Ok(EditModeValue::Nil),
         Val::Bool(value) => Ok(EditModeValue::Boolean(value)),

@@ -721,6 +721,12 @@ fn load_edit_mode_cache_and_initial_snapshot(
     if env.state().borrow().ui_reloaded {
         return;
     }
+    if let Some(saved_vars) = saved_vars.as_mut()
+        && let Err(error) =
+            wow_ui_sim::server_snapshot_import::read_edit_mode_layouts(env, saved_vars)
+    {
+        logging::println_elapsed(&format!("ServerSnapshot Edit Mode import failed: {error}"));
+    }
     startup_trace::time_load_step("load edit mode cache", || {
         // Only the SavedVariables manager can save changes; world entry supplies both.
         addon_loading::load_edit_mode_cache(env, saved_vars.as_ref().or(edit_mode_cache_vars))
@@ -738,7 +744,7 @@ fn load_server_snapshot_state(env: &WowLuaEnv, saved_vars: &mut Option<SavedVari
         };
         match wow_ui_sim::server_snapshot_import::load_from_saved_variables(env, saved_vars) {
             Ok(imported) if imported > 0 => logging::println_elapsed(&format!(
-                "ServerSnapshot imported {imported} action bar spell slot(s)"
+                "ServerSnapshot imported {imported} action slot(s)"
             )),
             Ok(_) => {}
             Err(error) => {

@@ -846,6 +846,9 @@ mod secret_spell_link;
 #[path = "../secure_transfer.rs"]
 mod secure_transfer;
 
+#[path = "../server_snapshot_server_state.rs"]
+mod server_snapshot_server_state;
+
 #[path = "../social_probes.rs"]
 mod social_probes;
 

@@ -34,6 +34,15 @@ pub fn clear_slot(sim: &mut SimState, slot: u32) {
     sim.usability_watch.mark_dirty();
 }
 
+pub(crate) fn clear_all_slots(sim: &mut SimState) {
+    sim.action_macros.clear();
+    sim.action_bars.clear();
+    sim.action_collections.clear();
+    sim.action_outfits.clear();
+    sim.equipped_gear_outfit_action_slots.clear();
+    sim.usability_watch.mark_dirty();
+}
+
 pub fn assign_macro(sim: &mut SimState, slot: u32, id: u32) -> LuaResult<()> {
     let exists = id
         .checked_sub(1)

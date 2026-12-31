@@ -18,7 +18,11 @@ The installed 0.3.0 Lua/TOC hashes were reverified against repository source at 
 
 The normal `SavedVariablesManager` source loads the file after SavedVariables configuration and EditMode cache loading but before Blizzard addons. The importer selects `ServerSnapshotDB.lastCharacterKey` when present, otherwise the newest `capturedAt` snapshot.
 
-Action-bar import clears simulator action bars and imports only `type = "spell"` rows, using `spellID` or `id`; empty and non-spell entries remain ignored. This seeds `SimState.action_bars`, so `HasAction`, `GetActionInfo`, and action-button setup observe captured spell slots. The player knows each imported spell, because the captured character knew it, also after a later class or level change (`SimState::imported_bar_spells`). His spell book does not list it as a learned spell. The import sends no learned event and puts the spell in no other slot.
+Action-bar import clears the simulator action bars and puts each captured kind on its slot ([contract](../../specs/server-snapshot-server-state.md)): `src/server_snapshot_import/action_bars.rs` has the slots, macros, sets and flyouts, `collections.rs` the mounts, toys and pets that the slots name. The player knows each imported spell, because the captured character knew it, also after a later class or level change (`SimState::imported_bar_spells`). His spell book does not list it as a learned spell. The import sends no learned event and puts the spell in no other slot.
+
+## Edit Mode
+
+`read_edit_mode_layouts` reads the capture before the cache files and keeps it in the `SavedVariablesManager`, because a later world entry has a new Lua state. `load_edit_mode_cache` then applies the files, the capture and the simulator copies in this order.
 
 ## Carried bags
 

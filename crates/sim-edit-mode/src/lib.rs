@@ -13,8 +13,8 @@ mod value;
 
 pub use account_settings::default_account_settings;
 pub use state::{
-    CacheLoad, CacheText, EditModeAccountCopy, EditModeCacheState, EditModeCharacterCopy,
-    ImportProblems, LayoutContext,
+    AbsentCaches, CacheLoad, CacheText, EditModeAccountCopy, EditModeCacheState,
+    EditModeCharacterCopy, ImportProblems, LayoutContext, LayoutSnapshot,
 };
 pub use value::{EditModeKey, EditModeValue};
 

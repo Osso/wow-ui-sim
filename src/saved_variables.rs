@@ -37,7 +37,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
 use crate::edit_mode_store::{EditModeCopyPaths, EditModeStorage};
-use sim_edit_mode::{CacheText, ImportProblems};
+use sim_edit_mode::{AbsentCaches, CacheText, ImportProblems, LayoutSnapshot};
 
 use saved_variables_parse::parse_saved_variables_file_with_cache;
 use saved_variables_serialize::serialize_assignment;
@@ -158,6 +158,7 @@ pub struct SavedVariablesManager {
     load_results: HashMap<(String, bool), LoadResult>,
     prefer_session_storage: bool,
     edit_mode_storage: EditModeStorage,
+    edit_mode_snapshot: Option<LayoutSnapshot>,
 }
 
 /// Resolve simulator SavedVariables storage, preserving the legacy environment override.
@@ -192,6 +193,7 @@ impl SavedVariablesManager {
             load_results: HashMap::new(),
             prefer_session_storage: false,
             edit_mode_storage: EditModeStorage::Off,
+            edit_mode_snapshot: None,
         }
     }
 
@@ -364,8 +366,14 @@ impl SavedVariablesManager {
         self.edit_mode_storage = storage;
     }
 
+    /// Keep the layouts of a ServerSnapshot capture for each world entry of this process.
+    pub(crate) fn set_edit_mode_snapshot(&mut self, snapshot: LayoutSnapshot) {
+        self.edit_mode_snapshot = Some(snapshot);
+    }
+
     /// Load the EditMode layout caches host-side (no native Lua loader;
-    /// see `c_edit_mode_cache::load_caches`), then apply the simulator copies.
+    /// see `c_edit_mode_cache::load_caches`), then the ServerSnapshot capture, then
+    /// the simulator copies.
     /// Returns whether a WTF file was imported and none had a problem. A problem
     /// is reported and stops only the saving of its part.
     pub fn load_edit_mode_cache(&self, state: &mut LuaState) -> crate::Result<bool> {
@@ -386,12 +394,34 @@ impl SavedVariablesManager {
             cache_text(&character),
         );
         let complete = problems == ImportProblems::default();
+        let absent = AbsentCaches {
+            account: matches!(account, Ok(None)),
+            character: matches!(character, Ok(None)),
+        };
+        self.apply_edit_mode_snapshot(state, absent)?;
         borrow_state_mut(state)?.open_edit_mode_store(
             self.edit_mode_storage,
             self.edit_mode_copy_paths(),
             problems,
         );
         Ok(imported && complete)
+    }
+
+    fn apply_edit_mode_snapshot(
+        &self,
+        state: &mut LuaState,
+        absent: AbsentCaches,
+    ) -> crate::Result<()> {
+        let Some(snapshot) = &self.edit_mode_snapshot else {
+            return Ok(());
+        };
+        if !crate::c_api::c_edit_mode_cache::apply_snapshot(state, snapshot, absent)? {
+            crate::logging::eprintln_elapsed(&format!(
+                "[ServerSnapshot] the active Edit Mode layout {:?} is not in the list",
+                snapshot.active_name().unwrap_or_default()
+            ));
+        }
+        Ok(())
     }
 
     /// The text of one WTF file, `None` without it, or the read error.

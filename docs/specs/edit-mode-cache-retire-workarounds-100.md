@@ -204,7 +204,8 @@ and uncached paths); the cache overwrites supplied ids.
       (Mists enumerated; Era/Anniversary declaration/consumer evidence) and publish no
       `C_EditMode` members on Wrath.
 - [x] Delete the Lua shim file, its mod/caller lines, `__LoadCache`, and the
-      `WOW_SIM_EDIT_MODE_LAYOUT` / ServerSnapshot layout-name override plumbing.
+      `WOW_SIM_EDIT_MODE_LAYOUT` / ServerSnapshot layout-name override plumbing. The captured layout is imported again as server state,
+      not as an override: [ServerSnapshot](server-snapshot-server-state.md).
 - [x] Load caches host-side (`load_caches`); warn on truncated caches; initialize the preset
       count even when both files are absent; publish the profile-correct preset count in the
       no-file case (2 on Retail/Mists/Era/Anniversary, 3 on PTR/Forever).

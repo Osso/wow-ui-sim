@@ -22,9 +22,7 @@ pub(super) struct BagSnapshot {
 }
 
 pub(super) fn read(env: &WowLuaEnv) -> crate::Result<Option<BagSnapshot>> {
-    let value: Val = env.eval(&super::snapshot_chunk(
-        "return type(snapshot) == 'table' and snapshot.bags or nil",
-    ))?;
+    let value = super::snapshot_domain(env, "bags")?;
     if value.is_nil() {
         return Ok(None);
     }

@@ -14,7 +14,7 @@ The Python 3 deployment entry point updates only `ServerSnapshot.lua` and `Serve
 
 ## Use
 
-Log into the character whose data you want to capture. The addon snapshots automatically on login, entering the world, coalesced bag updates, bag-container changes, and action bar, spell, talent, macro, keybinding, and specialization changes. It also snapshots on logout and when the AddOn List OK path is available.
+Log into the character whose data you want to capture. The addon snapshots automatically on login, entering the world, coalesced bag updates, bag-container changes, and action bar, spell, talent, macro, equipment set, Edit Mode, keybinding, and specialization changes. It also snapshots on logout and when the AddOn List OK path is available.
 
 Slash commands:
 
@@ -67,6 +67,10 @@ bags = {
 
 `numSlots` and the complete container range identify empty bags and slots; missing `items[slot]` means an empty slot. `family` is the second result of `C_Container.GetContainerNumFreeSlots`. `inventorySlot` comes from `C_Container.ContainerIDToInventoryID` for equipped bags only; bag name, equipped item ID/link, and occupied slot hyperlink are optional. Bank containers are not captured. Capture omits the entire `bags` domain if required modern `C_Container` functions or container-to-inventory mapping are unavailable, any container/slot read fails, or backpack size is zero (not ready). It does not reuse previous bags: absent `snapshot.bags` means *not captured*, not an authoritative empty bag set. A populated domain replaces carried bag state on import.
 
+### Action slots, macros and equipment sets
+
+`snapshot.actionBars.slots[slot]` has the values of `GetActionInfo` and, by kind, a `toy`, `mount`, `pet` or `flyout` table with the data of that object. `snapshot.macros.entries` has account and character macros by index. `snapshot.equipmentSets` has ID, name, icon, specialization, item IDs and ignored slots of each set.
+
 ### EditMode layout
 
 `snapshot.editMode` records the live client's EditMode state:
@@ -74,13 +78,14 @@ bags = {
 ```lua
 editMode = {
     activeLayoutName = "Ultrawide",   -- EditModeManagerFrame:GetActiveLayoutInfo().layoutName
-    activeLayout = 3,                 -- C_EditMode.GetLayouts().activeLayout index
-    layoutNames = { "Modern", "Classic", "Ultrawide" },
+    activeLayout = 3,                 -- C_EditMode.GetLayouts().activeLayout; it counts the presets
+    layoutNames = { "Ultrawide" },    -- the saved layouts, without the presets
+    layouts = { ... },                -- C_EditMode.GetLayouts().layouts
+    accountSettings = { ... },        -- C_EditMode.GetAccountSettings()
 }
 ```
 
-The addon refreshes this on `EDIT_MODE_LAYOUTS_UPDATED` (i.e. when you switch
-layouts in Edit Mode), so the captured name tracks whatever you last selected.
+The addon refreshes this on `EDIT_MODE_LAYOUTS_UPDATED`, so the capture has the layout that you selected last.
 
 ## wow-ui-sim Import
 
@@ -94,22 +99,15 @@ If present, the simulator loads `ServerSnapshotDB`, picks `lastCharacterKey` whe
 
 Before third-party addon loading, wow-ui-sim uses the captured `addons.entries[*].enabled` values as an enable-state overlay. This is more reliable than trying to infer the AddOn List UI state from `AddOns.txt` alone.
 
-Before Blizzard addons load, wow-ui-sim applies captured keybindings and clears/seeds spell action slots from the captured action bar data. Empty action slots and non-spell action entries such as macros are ignored today.
+Before Blizzard addons load, wow-ui-sim applies captured keybindings, macros and equipment sets, clears the action slots and fills them from the capture. An object that neither the simulator nor the capture knows leaves its slot empty; the log names the slot.
 
 A present `bags` domain replaces carried capacities and contents, including empty slots and unequipped bags, without replacing non-carried storage or ordinary equipment. Bag import works without action-bar data. Invalid bag payloads report their field and leave inventory unchanged. Container queries expose captured capacities, counts and available links; the importer emits bag notifications after installing the full state. See the [bag contract](../../specs/server-snapshot-bags.md).
 
 Snapshots made before addon 0.3.0 have no bag data. Install the update, log into the source character, run `/ssnap`, then `/reload` or log out. Restart the simulator with SavedVariables enabled to import that fresh capture.
 
-The simulator also reads `snapshot.editMode.activeLayoutName` and uses it as the
-preferred EditMode layout when loading the WTF EditMode cache. This means the
-simulator selects the same layout the live client was using, instead of relying
-on the (sometimes stale) `edit-mode-cache-character.txt` active-layout index.
-The `WOW_SIM_EDIT_MODE_LAYOUT` env var still takes precedence as an explicit
-manual override; the layout selection priority is:
+The simulator starts with the captured active Edit Mode layout; no environment variable is necessary. Layouts come from the `edit-mode-cache-*.txt` files when they are present, else from the capture. See the [contract](../../specs/server-snapshot-server-state.md).
 
-1. `WOW_SIM_EDIT_MODE_LAYOUT` env var (manual override)
-2. `snapshot.editMode.activeLayoutName` (captured from the live client)
-3. the active-layout index in `edit-mode-cache-character.txt`
+Captures of an addon before 0.4.0 have only the name of the layout and no data for mounts, toys, pets, flyouts, equipment sets and character macros.
 
 ## Notes
 

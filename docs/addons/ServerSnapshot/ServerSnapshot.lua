@@ -143,6 +143,116 @@ local function actionUsable(slot)
     }
 end
 
+local function toyDetails(itemID)
+    if not first(PlayerHasToy, itemID) then
+        return nil
+    end
+    local ok, _, name, icon = call(C_ToyBox and C_ToyBox.GetToyInfo, itemID)
+    return ok and { name = name, icon = icon } or {}
+end
+
+local function mountDetails(mountID)
+    local journal = C_MountJournal
+    if type(journal) ~= "table" or type(mountID) ~= "number" then
+        return nil
+    end
+    local ok, name, spellID, icon, _, isUsable, sourceType = call(journal.GetMountInfoByID, mountID)
+    -- The random favorite mount has an ID, but no journal entry.
+    if not ok or not name then
+        return nil
+    end
+    local _, _, description, source, _, mountTypeID = call(journal.GetMountInfoExtraByID, mountID)
+    return {
+        mountID = mountID,
+        name = name,
+        spellID = spellID,
+        icon = icon,
+        isUsable = isUsable,
+        sourceType = sourceType,
+        description = description,
+        source = source,
+        mountTypeID = mountTypeID,
+    }
+end
+
+local function petDetails(petID)
+    local journal = C_PetJournal
+    if type(journal) ~= "table" then
+        return nil
+    end
+    local ok, speciesID, customName, level, _, _, _, isFavorite, name, icon, petType =
+        call(journal.GetPetInfoByPetID, petID)
+    if not ok or not speciesID then
+        return nil
+    end
+    local _, _, _, _, _, rarity = call(journal.GetPetStats, petID)
+    return {
+        speciesID = speciesID,
+        customName = customName,
+        level = level,
+        isFavorite = isFavorite,
+        name = name,
+        icon = icon,
+        petType = petType,
+        rarity = rarity,
+    }
+end
+
+local function flyoutSlot(flyoutID, index)
+    if C_Flyout and C_Flyout.GetFlyoutSlotInfo then
+        return first(C_Flyout.GetFlyoutSlotInfo, flyoutID, index)
+    end
+    local ok, spellID, overrideSpellID, isKnown, name, specID = call(GetFlyoutSlotInfo, flyoutID, index)
+    return ok and {
+        spellID = spellID,
+        overrideSpellID = overrideSpellID,
+        isKnown = isKnown,
+        name = name,
+        specID = specID,
+    } or nil
+end
+
+local function flyoutDetails(flyoutID)
+    local flyout
+    if C_Flyout and C_Flyout.GetFlyoutInfo then
+        flyout = first(C_Flyout.GetFlyoutInfo, flyoutID)
+    else
+        local ok, name, description, numSlots, isKnown = call(GetFlyoutInfo, flyoutID)
+        flyout = ok and { name = name, description = description, numSlots = numSlots, isKnown = isKnown }
+    end
+    if type(flyout) ~= "table" or type(flyout.numSlots) ~= "number" then
+        return nil
+    end
+
+    local slots = {}
+    for index = 1, flyout.numSlots do
+        slots[index] = flyoutSlot(flyoutID, index)
+    end
+    return {
+        name = flyout.name,
+        description = flyout.description,
+        isKnown = flyout.isKnown,
+        slots = slots,
+    }
+end
+
+-- Data that the ID of the action does not give and no other domain has.
+local function addActionDetails(entry)
+    local id = entry.id
+    if entry.type == "item" then
+        entry.toy = toyDetails(id)
+    elseif entry.type == "summonmount" then
+        entry.mount = mountDetails(id)
+    elseif entry.type == "companion" and entry.subType == "MOUNT" then
+        entry.mount = mountDetails(first(C_MountJournal and C_MountJournal.GetMountFromSpell, id))
+    elseif entry.type == "summonpet" then
+        entry.pet = petDetails(id)
+    elseif entry.type == "flyout" then
+        entry.flyout = flyoutDetails(id)
+    end
+    return entry
+end
+
 local function snapshotActionSlot(slot)
     local ok, actionType, id, subType, spellID = call(GetActionInfo, slot)
     if not ok then
@@ -159,7 +269,7 @@ local function snapshotActionSlot(slot)
         }
     end
 
-    return {
+    return addActionDetails({
         slot = slot,
         type = actionType,
         id = id,
@@ -175,7 +285,7 @@ local function snapshotActionSlot(slot)
         isCurrent = first(IsCurrentAction, slot),
         isEquipped = first(IsEquippedAction, slot),
         isPassive = first(IsActionPassive, slot),
-    }
+    })
 end
 
 local function snapshotActionBars()
@@ -358,8 +468,8 @@ local function snapshotMacros()
         entries = {},
     }
 
-    local total = (globalCount or 0) + (characterCount or 0)
-    for index = 1, total do
+    -- Character macros have their own range: from 121, on Wrath from 37.
+    for index = 1, 240 do
         local okInfo, name, icon, body, isLocal = call(GetMacroInfo, index)
         if okInfo and name then
             macros.entries[index] = {
@@ -373,6 +483,30 @@ local function snapshotMacros()
     end
 
     return macros
+end
+
+local function snapshotEquipmentSets()
+    local equipment = C_EquipmentSet
+    local ids = type(equipment) == "table" and first(equipment.GetEquipmentSetIDs)
+    if type(ids) ~= "table" then
+        return nil
+    end
+
+    local sets = {}
+    for index, setID in ipairs(ids) do
+        local ok, name, icon = call(equipment.GetEquipmentSetInfo, setID)
+        if ok and name then
+            sets[index] = {
+                id = setID,
+                name = name,
+                icon = icon,
+                specIndex = first(equipment.GetEquipmentSetAssignedSpec, setID),
+                itemIDs = first(equipment.GetItemIDs, setID),
+                ignoredSlots = first(equipment.GetIgnoredSlots, setID),
+            }
+        end
+    end
+    return sets
 end
 
 local function addonApi()
@@ -616,28 +750,20 @@ local function snapshotEditMode()
     local result = {
         activeLayoutName = editModeActiveLayoutName(),
     }
-
-    local cEditMode = C_EditMode
-    if type(cEditMode) == "table" and type(cEditMode.GetLayouts) == "function" then
-        local ok, layoutInfo = call(cEditMode.GetLayouts)
-        if ok and type(layoutInfo) == "table" then
-            result.activeLayout = tonumber(layoutInfo.activeLayout)
-            if type(layoutInfo.layouts) == "table" then
-                local names = {}
-                for index, layout in ipairs(layoutInfo.layouts) do
-                    if type(layout) == "table" then
-                        names[index] = layout.layoutName
-                    end
-                end
-                result.layoutNames = names
-                if result.activeLayoutName == nil and result.activeLayout ~= nil then
-                    result.activeLayoutName = names[result.activeLayout]
-                end
-            end
+    local editMode = type(C_EditMode) == "table" and C_EditMode or {}
+    local layoutInfo = first(editMode.GetLayouts)
+    if type(layoutInfo) == "table" and type(layoutInfo.layouts) == "table" then
+        -- The list has only the saved layouts, but the index also counts the presets.
+        result.activeLayout = layoutInfo.activeLayout
+        result.layouts = layoutInfo.layouts
+        result.layoutNames = {}
+        for index, layout in ipairs(layoutInfo.layouts) do
+            result.layoutNames[index] = layout.layoutName
         end
+        result.accountSettings = first(editMode.GetAccountSettings)
     end
 
-    if result.activeLayoutName == nil and result.layoutNames == nil then
+    if result.activeLayoutName == nil and result.layouts == nil then
         return nil
     end
     return result
@@ -660,6 +786,7 @@ function addon:Snapshot(reason)
         bags = snapshotBags(),
         spellBook = snapshotSpellBook(),
         macros = snapshotMacros(),
+        equipmentSets = snapshotEquipmentSets(),
         addons = snapshotAddons(),
         keybindings = snapshotKeybindings(),
         talents = snapshotTalentConfig(),
@@ -709,6 +836,7 @@ local events = {
     TRAIT_CONFIG_UPDATED = true,
     PLAYER_SPECIALIZATION_CHANGED = true,
     UPDATE_MACROS = true,
+    EQUIPMENT_SETS_CHANGED = true,
     UPDATE_BINDINGS = true,
     EDIT_MODE_LAYOUTS_UPDATED = true,
 }

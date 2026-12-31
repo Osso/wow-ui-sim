@@ -62,6 +62,13 @@ impl EditModeValue {
         }
     }
 
+    pub(crate) fn text(&self) -> Option<&str> {
+        match self {
+            Self::String(value) => Some(value),
+            _ => None,
+        }
+    }
+
     pub(crate) fn layout_type(&self) -> Option<f64> {
         self.field("layoutType").and_then(EditModeValue::number)
     }

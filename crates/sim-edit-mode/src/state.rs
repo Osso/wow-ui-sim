@@ -9,10 +9,12 @@ use crate::spec_bytes::{LayoutRow, match_spec_bytes, visible_storage_order};
 use crate::value::{EditModeValue, setting_record};
 
 mod copies;
+mod snapshot;
 #[cfg(test)]
 mod tests;
 
 pub use copies::{EditModeAccountCopy, EditModeCharacterCopy};
+pub use snapshot::{AbsentCaches, LayoutSnapshot};
 
 // EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
 pub(crate) const ACCOUNT_LAYOUT_TYPE: f64 = 1.0;

@@ -1,13 +1,19 @@
-//! Import action bar and carried-bag state captured by the ServerSnapshot addon.
+//! Import the server state (action bars, macros, equipment sets, bags, keys, Edit Mode) captured by the ServerSnapshot addon.
 //!
 //! The addon writes account SavedVariables from a real client. During simulator
 //! startup we load that file, pick the requested/latest character snapshot, and
-//! seed action bars and carried inventory before Blizzard consumers initialize.
+//! seed the simulator state before Blizzard consumers initialize.
 
+mod action_bars;
 mod bags;
+mod collections;
+mod fields;
 
+use crate::c_api::c_edit_mode_cache::copy_lua_value;
 use crate::lua_api::WowLuaEnv;
 use crate::saved_variables::SavedVariablesManager;
+use rilua::{LuaApiMut, Val};
+use sim_edit_mode::LayoutSnapshot;
 use std::collections::HashMap;
 
 const SERVER_SNAPSHOT_ADDON: &str = "ServerSnapshot";
@@ -59,35 +65,6 @@ end
 return table.concat(lines, "\n")
 "#;
 
-const APPLY_SNAPSHOT_BODY: &str = r#"
-if type(snapshot) ~= "table" then
-    return 0
-end
-
-local actionBars = snapshot.actionBars
-local slots = type(actionBars) == "table" and actionBars.slots or nil
-if type(slots) ~= "table" then
-    return 0
-end
-
-A_Admin.ClearActionBars()
-
-local imported = 0
-for slot, entry in pairs(slots) do
-    local slotNumber = tonumber(slot)
-    if slotNumber ~= nil and type(entry) == "table" and entry.empty ~= true then
-        local actionType = entry.type
-        local spellID = tonumber(entry.spellID or entry.id)
-        if actionType == "spell" and spellID ~= nil then
-            A_Admin.SetActionSlot(slotNumber, spellID)
-            imported = imported + 1
-        end
-    end
-end
-
-return imported
-"#;
-
 const ENABLE_OVERRIDES_BODY: &str = r#"
 local entries = type(snapshot) == "table"
     and type(snapshot.addons) == "table"
@@ -106,27 +83,23 @@ end
 return table.concat(rows, "\n")
 "#;
 
-const EDIT_MODE_LAYOUT_BODY: &str = r#"
-local editMode = type(snapshot) == "table" and snapshot.editMode or nil
-if type(editMode) ~= "table" then
-    return ""
-end
-return type(editMode.activeLayoutName) == "string" and editMode.activeLayoutName or ""
-"#;
-
 fn snapshot_chunk(body: &str) -> String {
     format!("{CHOOSE_SNAPSHOT_PRELUDE}{body}")
 }
 
-/// Apply the selected `ServerSnapshotDB` character to action bars and carried bags.
-/// Returns the spell-slot count for existing callers; bag import is independent.
+/// One domain of the selected character, `Nil` when the capture does not have it.
+fn snapshot_domain(env: &WowLuaEnv, name: &str) -> crate::Result<Val> {
+    env.eval(&snapshot_chunk(&format!(
+        "return type(snapshot) == 'table' and snapshot.{name} or nil"
+    )))
+}
+
+/// Apply the selected `ServerSnapshotDB` character to action bars, macros, equipment sets and
+/// carried bags. Returns the number of filled action slots.
 pub fn apply_loaded_snapshot(env: &WowLuaEnv) -> crate::Result<i64> {
     let bags = bags::read(env)?;
     apply_keybindings(env)?;
-    let imported = env.eval(&snapshot_chunk(APPLY_SNAPSHOT_BODY))?;
-    if imported > 0 {
-        env.state().borrow_mut().know_imported_bar_spells();
-    }
+    let imported = action_bars::apply(env)?;
     if let Some(bags) = bags {
         let changed = bags::apply(env, bags);
         bags::notify(env, &changed)?;
@@ -160,20 +133,21 @@ pub fn load_addon_enable_overrides(
     Ok(parse_addon_enable_overrides_text(&text))
 }
 
-/// Read the active EditMode layout name captured by ServerSnapshot from a live
-/// client. Returns `None` when no snapshot, no captured EditMode data, or an
-/// empty layout name is present.
-///
-/// Diagnostic only: native layout selection has no preferred-layout
-/// parameter (VERIFIED Q4), so the name no longer feeds cache loading.
-pub fn load_edit_mode_layout(
+/// Read the Edit Mode capture before the cache files are loaded, which then apply it
+/// (`SavedVariablesManager::load_edit_mode_cache`).
+pub fn read_edit_mode_layouts(
     env: &WowLuaEnv,
     saved_vars: &mut SavedVariablesManager,
-) -> crate::Result<Option<String>> {
+) -> crate::Result<()> {
     env.loader_env()
         .with_state(|state| saved_vars.load_wtf_for_addon(state, SERVER_SNAPSHOT_ADDON))?;
-    let name: String = env.eval(&snapshot_chunk(EDIT_MODE_LAYOUT_BODY))?;
-    Ok((!name.is_empty()).then_some(name))
+    let capture = snapshot_domain(env, "editMode")?;
+    if capture.is_nil() {
+        return Ok(());
+    }
+    let capture = copy_lua_value(env.rilua_mut().state_mut(), capture)?;
+    saved_vars.set_edit_mode_snapshot(LayoutSnapshot::from_capture(&capture));
+    Ok(())
 }
 
 fn parse_addon_enable_overrides_text(text: &str) -> HashMap<String, bool> {
@@ -191,9 +165,9 @@ fn parse_addon_enable_overrides_text(text: &str) -> HashMap<String, bool> {
 
 /// Load ServerSnapshot SavedVariables from the configured WTF source and apply them.
 ///
-/// Returns the number of spell action slots imported. Missing saved variables are a
+/// Returns the number of action slots imported. Missing saved variables are a
 /// clean no-op. `load_wtf_for_addon` is idempotent (it tracks already-loaded
-/// addons), so this is safe to call after `load_edit_mode_layout` has already
+/// addons), so this is safe to call after `read_edit_mode_layouts` has already
 /// pulled `ServerSnapshotDB` into the environment — `apply_loaded_snapshot`
 /// no-ops when no usable snapshot is present.
 pub fn load_from_saved_variables(
@@ -247,52 +221,6 @@ mod tests {
         let overrides = load_addon_enable_overrides(&env, &mut saved_vars).expect("overrides");
 
         assert!(overrides.is_empty());
-    }
-
-    #[test]
-    fn load_edit_mode_layout_reads_captured_active_layout_name() {
-        let env = WowLuaEnv::new().expect("env");
-        env.exec(
-            r#"
-            ServerSnapshotDB = {
-                lastCharacterKey = "Realm/Character",
-                characters = {
-                    ["Realm/Character"] = {
-                        capturedAt = 1,
-                        editMode = {
-                            activeLayout = 3,
-                            activeLayoutName = "Ultrawide",
-                        },
-                    },
-                },
-            }
-            "#,
-        )
-        .expect("seed snapshot");
-        let mut saved_vars = SavedVariablesManager::new();
-
-        let layout = load_edit_mode_layout(&env, &mut saved_vars).expect("layout");
-
-        assert_eq!(layout.as_deref(), Some("Ultrawide"));
-    }
-
-    #[test]
-    fn load_edit_mode_layout_tolerates_missing_edit_mode_data() {
-        let env = WowLuaEnv::new().expect("env");
-        env.exec(
-            r#"
-            ServerSnapshotDB = {
-                lastCharacterKey = "Realm/Character",
-                characters = { ["Realm/Character"] = { capturedAt = 1 } },
-            }
-            "#,
-        )
-        .expect("seed snapshot");
-        let mut saved_vars = SavedVariablesManager::new();
-
-        let layout = load_edit_mode_layout(&env, &mut saved_vars).expect("layout");
-
-        assert_eq!(layout, None);
     }
 
     /// Declare actions as a client's binding file does: a key has no action that no file declares.

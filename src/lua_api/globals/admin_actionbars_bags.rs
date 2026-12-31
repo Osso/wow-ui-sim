@@ -56,7 +56,7 @@ pub(super) fn set_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn publish_supplied_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<()> {
+pub(crate) fn publish_supplied_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<()> {
     // INFERRED (R88h264): refresh the stock spellbook after the supplied write.
     if cfg!(feature = "client-wowforever") {
         super::state_backed_queries::dispatch_event_now(
@@ -149,14 +149,7 @@ pub(super) fn clear_action_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn clear_action_bars(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    sim.action_macros.clear();
-    sim.action_bars.clear();
-    sim.action_collections.clear();
-    sim.action_outfits.clear();
-    sim.equipped_gear_outfit_action_slots.clear();
-    sim.usability_watch.mark_dirty();
-    drop(sim);
+    crate::c_api::action_macros::clear_all_slots(&mut *borrow_state_mut(state)?);
     publish_supplied_action_slot(state, 0)?;
     Ok(0)
 }
