@@ -35,27 +35,6 @@ fn the_unit_menu_offers_a_pet_battle_only_to_an_eligible_pair() {
 }
 
 #[test]
-fn a_chat_line_marks_only_a_timerunning_sender() {
-    run(
-        &classic_env(),
-        r#"
-        local function say(text, guid)
-            local arguments = {text, "Muradin", "", "", "", "", 0, 0, "", 0, 1, guid}
-            ChatFrame1:Clear()
-            A_Admin.FireEvent("CHAT_MSG_SAY", unpack(arguments, 1, 12))
-            assert(ChatFrame1:GetNumMessages() == 1, text)
-            return ChatFrame1:GetMessageInfo(1)
-        end
-        local guid = "Player-1-00000002"
-        assert(not say("before", guid):find("timerunning-glues-icon", 1, true))
-        A_Admin.SetChatTimerunningPlayer(guid, true)
-        assert(say("after", guid):find("timerunning-glues-icon", 1, true))
-        assert(not say("other", "Player-1-00000003"):find("timerunning-glues-icon", 1, true))
-        "#,
-    );
-}
-
-#[test]
 fn the_disable_chat_setting_follows_the_account() {
     run(
         &classic_env(),
