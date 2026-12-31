@@ -271,17 +271,8 @@ pub(crate) fn fire_frame_hide(state: &mut LuaState, interaction_type: i32) {
 }
 
 fn close_event_for_interaction(interaction_type: i32) -> Option<&'static str> {
-    let has_taxi_panel = matches!(
-        ACTIVE,
-        ClientProfile::Retail
-            | ClientProfile::Wrath
-            | ClientProfile::Ptr
-            | ClientProfile::WowForever
-    );
-    if has_taxi_panel && interaction_type == TAXI_NODE_INTERACTION {
-        return Some("TAXIMAP_CLOSED");
-    }
     match interaction_type {
+        TAXI_NODE_INTERACTION => Some("TAXIMAP_CLOSED"),
         ALLIED_RACE_DETAILS_GIVER => Some("ALLIED_RACE_CLOSE"),
         // VERIFIED: only the Wrath `FrameXML/MailFrame.lua:30,79` listens to it. INFERRED:
         // the other clients never send it.

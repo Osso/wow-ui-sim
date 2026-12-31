@@ -61,7 +61,7 @@ mod assignment_rects;
 #[cfg(not(feature = "client-wrath"))]
 use assignment_rects as rect_source;
 mod assignments;
-#[cfg(feature = "client-wowforever")]
+#[cfg(client_ui_map_table)]
 pub(crate) use assignments::first_assigned_world_map_id;
 pub(crate) mod highlights;
 #[cfg(not(feature = "client-wrath"))]
@@ -78,6 +78,8 @@ mod quest_log_selection;
 mod rect_source;
 mod user_waypoint;
 mod world_position;
+#[cfg(classic_client_api)]
+pub(crate) use world_position::taxi_map_position;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod world_size;
 #[cfg(not(feature = "client-wrath"))]

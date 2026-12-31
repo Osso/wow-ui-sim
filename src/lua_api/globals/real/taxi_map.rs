@@ -9,7 +9,7 @@
 //! slot to `"NONE"`; a direct flight is a route with one hop; hop coordinates
 //! are the supplied node positions.
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(client_ui_map_table)]
 use crate::c_api::c_map::first_assigned_world_map_id;
 use crate::c_api::c_taxi_map::TaxiMapNode;
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -60,7 +60,7 @@ fn taxi_map_file_id(ui_map_id: i32) -> Option<u32> {
     crate::limited_listfile::lookup_path(&format!("interface/taxiframe/taximap{map_id}.blp"))
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
+#[cfg(not(client_ui_map_table))]
 fn first_assigned_world_map_id(ui_map_id: i32) -> Option<i32> {
     let assignments = sim_data_profile::ui_map_assignments::get_ui_map_assignments(
         u32::try_from(ui_map_id).ok()?,

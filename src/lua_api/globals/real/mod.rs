@@ -381,11 +381,6 @@ pub mod table_extensions;
 pub mod table_freeze;
 pub mod table_remove_multi;
 pub(crate) mod talent_wipe;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wrath",
-    feature = "client-wowforever"
-))]
 pub(crate) mod taxi_map;
 pub mod template_queries;
 pub(crate) mod texture_result;

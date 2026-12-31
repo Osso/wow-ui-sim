@@ -9,7 +9,7 @@ Optional fields for World Map projection (Retail and Forever, R88h137):
 - `worldMapXOffset`, `worldMapYOffset`: display offsets, default 0. The World Map adds X and subtracts Y without clamping. The flight-master APIs keep `x` and `y` unchanged.
 - `isUndiscovered` and `useSpecialIcon` supply the discovery failure and special condition outcomes. Modern World Map art is selected from these and `faction`, not from the input `atlasName`. Historical map shapes still use the supplied atlas name. `textureKit` is the host-resolved kit; native kit record lookup is not simulated.
 
-Two optional fields feed the Retail and Forever legacy globals:
+Two optional fields feed the legacy globals:
 
 - `cost`: the supplied nonnegative adjusted copper fare before rounding. Retail rounds the single-precision amount to nearest-even (INFERRED rounding mode), Forever rounds the double-precision amount with half ties away from zero (VERIFIED R88h159). A valid node without `cost` reports 0. Invalid slots raise an error. The same rounded fare is used for deferred settlement.
 - `routes`: an array of hops `{ sourceSlot = n, destinationSlot = m }` from the current node to this node. `GetNumRoutes`, `TaxiGetNodeSlot`, `TaxiIsDirectFlight` and `TaxiGetSrcX`/`Y`, `TaxiGetDestX`/`Y` read it. A node without `routes` has no hops.
@@ -26,7 +26,9 @@ A_Admin.SetTaxiMapNodes({
 })
 ```
 
-Retail and Forever support `A_Admin.SetTaxiMapID(uiMapID)` and `A_Admin.OpenTaxiMap(uiMapSystem)`. Set the map ID and nodes before opening the panel. Opening fires `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` and `TAXIMAP_OPENED`. The event argument selects the panel, not the map ID. The map ID selects the original FlightMap canvas; the original legacy TaxiFrame uses the assigned world map's texture (INFERRED lookup, R88h128 and R88h137).
+On Mists, Era and Anniversary `A_Admin.OpenFlightMaster(nodeID)` does all of this from the client's own tables: it takes a `TaxiNodes` ID (2 Stormwind, 23 Orgrimmar), supplies each flight master of the player's faction on the same taxi map with place, fare and route, and opens the stock window. An ID of the other faction or without a taxi map is an error. See [flight master on the Classic clients](../specs/classic-flight-master.md).
+
+`A_Admin.SetTaxiMapID(uiMapID)` and `A_Admin.OpenTaxiMap(uiMapSystem)` exist on each client. Set the map ID and nodes before opening the panel. Opening fires `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` and `TAXIMAP_OPENED`. The event argument selects the panel, not the map ID. The map ID selects the original FlightMap canvas; the original legacy TaxiFrame uses the assigned world map's texture (INFERRED lookup, R88h128 and R88h137).
 
 ## INFERRED R88g9 (native evidence pending)
 

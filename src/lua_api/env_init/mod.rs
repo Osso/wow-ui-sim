@@ -213,11 +213,6 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::sound_drivers::register_all(lua)?;
     super::globals::real::console_presentation::register(lua)?;
     super::globals::real::heal_prediction::register(lua)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wrath",
-        feature = "client-wowforever"
-    ))]
     super::globals::real::taxi_map::register(lua)?;
     super::globals::real::tabard_vendor::register(lua)?;
     super::globals::real::region::register(lua)?;

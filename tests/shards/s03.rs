@@ -319,6 +319,9 @@ mod classic_combat_text_wrath;
 #[path = "../classic_consumer_applicability.rs"]
 mod classic_consumer_applicability;
 
+#[path = "../classic_flight_master.rs"]
+mod classic_flight_master;
+
 #[path = "../classic_item_quality_color.rs"]
 mod classic_item_quality_color;
 
