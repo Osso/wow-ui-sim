@@ -42,9 +42,12 @@ fn a_staggered_combat_text_line_starts_inside_the_stagger_range() {
 #[cfg(feature = "client-mists")]
 #[test]
 fn the_mists_stagger_bar_shows_the_supplied_damage() {
-    let env = crate::classic_bags_bank::classic_env();
-    env.exec(
-        r#"
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_UnitFrame"],
+        &[],
+        |env, _| {
+            env.exec(
+                r#"
         local maximum = UnitHealthMax('player')
         for percent, color in pairs({ [10] = 1, [45] = 2, [80] = 3 }) do
             A_Admin.SetPlayerStagger(maximum * percent / 100)
@@ -55,9 +58,11 @@ fn the_mists_stagger_bar_shows_the_supplied_damage() {
             assert(math.abs(red - expected.r) < .01 and math.abs(green - expected.g) < .01, percent)
         end
         assert(UnitStagger('target') == 0)
-    "#,
-    )
-    .unwrap();
+            "#,
+            )
+            .unwrap();
+        },
+    );
 }
 
 /// The other clients build no prefork cases.
