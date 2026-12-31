@@ -2,6 +2,7 @@ use super::super::{
     LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_NAME, LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM,
     set_table_array,
 };
+use super::enchantment_line::append_enchantment_line;
 use super::item_detail_lines::{
     append_description_line, append_possession_lines, append_requirement_lines,
 };
@@ -956,6 +957,8 @@ pub(crate) struct OwnedPresentation {
     /// Rows that the host supplied; they win over the sockets of the item.
     supplied_sockets: Vec<ItemSocketProjectionRow>,
     gems: [u32; 3],
+    /// Permanent enchantment, 0 without one.
+    enchantment: u32,
     pub level: Option<u32>,
     pub charges_left: u32,
     pub cooldown_left_ms: Option<u64>,
@@ -966,41 +969,43 @@ pub(crate) struct OwnedPresentation {
 
 impl OwnedPresentation {
     pub(crate) fn of_bag_item(sim: &SimState, item: &BagItem) -> Self {
-        let gems = equipped_from_bag_item(item).gem_ids();
+        let worn = equipped_from_bag_item(item);
         Self {
             durability: item.durability,
-            ..Self::of_item(sim, item.item_id, item.owned_identity, gems)
+            ..Self::of_item(sim, item.item_id, item.owned_identity, Some(&worn))
         }
     }
 
     pub(crate) fn at(sim: &SimState, item_id: u32, place: ItemSlot) -> Self {
-        let (gems, durability) = match place {
+        let (worn, durability) = match place {
             ItemSlot::Bag(bag, slot) => {
                 let item = sim.bag_items.get(&(bag, slot));
-                let gems = item.map(|item| equipped_from_bag_item(item).gem_ids());
-                (gems, item.and_then(|item| item.durability))
+                let worn = item.map(equipped_from_bag_item);
+                (worn, item.and_then(|item| item.durability))
             }
             ItemSlot::Equipment(slot) => {
-                let gems = sim
-                    .player
-                    .equipped_items
-                    .get(&slot)
-                    .map(EquippedItem::gem_ids);
-                (gems, sim.equipped_item_durability.get(&slot).copied())
+                let worn = sim.player.equipped_items.get(&slot).cloned();
+                (worn, sim.equipped_item_durability.get(&slot).copied())
             }
         };
         let identity = identity_at(sim, place);
         Self {
             is_bound: is_bound_at(sim, place),
             durability,
-            ..Self::of_item(sim, item_id, identity, gems.unwrap_or_default())
+            ..Self::of_item(sim, item_id, identity, worn.as_ref())
         }
     }
 
-    fn of_item(sim: &SimState, item_id: u32, identity: Option<u64>, gems: [u32; 3]) -> Self {
+    fn of_item(
+        sim: &SimState,
+        item_id: u32,
+        identity: Option<u64>,
+        worn: Option<&EquippedItem>,
+    ) -> Self {
         Self {
             supplied_sockets: sim.inventory().owned_socket_rows(identity).to_vec(),
-            gems,
+            gems: worn.map(EquippedItem::gem_ids).unwrap_or_default(),
+            enchantment: worn.map_or(0, EquippedItem::enchant_id),
             level: crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity),
             charges_left: charges_left(sim, item_id, identity),
             cooldown_left_ms: item_cooldown_left_ms(sim, item_id),
@@ -1097,7 +1102,22 @@ enum ItemSource<'a> {
     Link(&'a ParsedItemLink),
 }
 
-impl ItemSource<'_> {
+impl<'a> ItemSource<'a> {
+    fn owned(self) -> Option<&'a OwnedPresentation> {
+        match self {
+            ItemSource::Owned(owned) => Some(owned),
+            ItemSource::Catalog | ItemSource::Link(_) => None,
+        }
+    }
+
+    fn enchantment(self) -> u32 {
+        match self {
+            ItemSource::Catalog => 0,
+            ItemSource::Owned(owned) => owned.enchantment,
+            ItemSource::Link(link) => link.enchant_id,
+        }
+    }
+
     fn sockets(self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
         match self {
             ItemSource::Catalog => socket_rows(item, [0; 3]),
@@ -1114,16 +1134,14 @@ fn build_item_tooltip(
     request: Option<RetailSellPriceRequest>,
     source: ItemSource<'_>,
 ) -> Val {
-    let (owned, link) = match source {
-        ItemSource::Catalog => (None, None),
-        ItemSource::Owned(owned) => (Some(owned), None),
-        // The new link that the client builds.
-        ItemSource::Link(link) => (None, Some(item_link_for_parsed(item, link))),
+    // The new link that the client builds.
+    let link = match source {
+        ItemSource::Link(link) => Some(item_link_for_parsed(item, link)),
+        ItemSource::Catalog | ItemSource::Owned(_) => None,
     };
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);
     stamp_data_instance(state, tooltip);
-    let sockets = source.sockets(item);
-    populate_item_tooltip_lines(state, tooltip, item_id, item, &sockets, owned, request);
+    populate_item_tooltip_lines(state, tooltip, item_id, item, source, request);
     name_by_link(state, tooltip, item_id, link.as_deref());
     tooltip
 }
@@ -1238,10 +1256,10 @@ fn populate_item_tooltip_lines(
     tooltip: Val,
     item_id: u32,
     item: &items::ItemInfo,
-    sockets: &[ItemSocketProjectionRow],
-    owned: Option<&OwnedPresentation>,
+    source: ItemSource<'_>,
     sell_price_request: Option<RetailSellPriceRequest>,
 ) {
+    let owned = source.owned();
     let saved_top = state.top;
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
@@ -1255,7 +1273,8 @@ fn populate_item_tooltip_lines(
     let values = item_value_lines(state, item_id, item);
     push_value_lines(state, tooltip, values, &mut next_index);
     push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
-    append_socket_lines(state, tooltip, item_id, sockets);
+    append_enchantment_line(state, tooltip, source.enchantment());
+    append_socket_lines(state, tooltip, item_id, &source.sockets(item));
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
     append_description_line(state, tooltip, item_id);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;

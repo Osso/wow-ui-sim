@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the texts of the gems and of the socket bonuses: `data/socket_texts/`.
+"""Write the texts of the enchantments, the gems and the socket bonuses: `data/socket_texts/`.
 
 Usage: gen_socket_texts.py CACHE_DIR [CLIENT...]
 
@@ -11,7 +11,7 @@ Each client has four files, sorted by ID. The `.tsv` files have the columns of `
 - `CLIENT-bonuses.tsv`: item, an empty column, enchantment of the socket bonus;
 - `CLIENT-conditions.rs`: the clauses of each enchantment with conditions, as `Condition` of `socket_texts.rs`.
 
-PTR has the texts of Retail; the program checks this. Era, Anniversary and Forever have no gem. An enchantment whose
+PTR has the texts of Retail; the program checks this. Era and Forever have no gem. An enchantment whose
 amount depends on the player is left out, and `provenance.json` has its ID.
 """
 
@@ -25,7 +25,9 @@ from gen_item_use import effect_build
 from spell_enchants import LOW_LEVEL
 
 OUTPUT = ROOT / "data/socket_texts"
-CLIENTS = ("retail", "mists", "wrath")
+CLIENTS = ("retail", "mists", "wrath", "era", "wowforever")
+# Their builds have no table `GemProperties`.
+WITHOUT_GEMS = ("era", "wowforever")
 SAME_TEXTS = {"retail": "ptr"}
 AMOUNT = re.compile(r"\$k([123])")
 # VERIFIED (answer 550, 4): the highest level of an enchantment without one of its own.
@@ -113,15 +115,15 @@ def read_client(client, cache):
     """The rows of the four files, the enchantments without a text, and the tables."""
     tables = NamedDurations(client, cache, effect_build(client))
     text = EffectText(tables)
-    gems, bonuses = sorted(gem_rows(tables)), sorted(bonus_rows(tables))
+    gems = [] if client in WITHOUT_GEMS else sorted(gem_rows(tables))
+    bonuses = sorted(bonus_rows(tables))
     rows = tables.by_id("SpellItemEnchantment")
     wanted = {int(enchantment) for _, _, enchantment in gems + bonuses} & rows.keys()
-    enchantments = {key: rows[key] for key in sorted(wanted)}
-    texts = {key: enchant_text(text, row) for key, row in enchantments.items()}
+    texts = {key: enchant_text(text, row) for key, row in sorted(rows.items())}
     left_out = [key for key, found in texts.items() if found is None]
     shown = [(key, *found) for key, found in texts.items() if found and found[1]]
     check_curves(client, shown)
-    conditions = condition_rows(tables, enchantments)
+    conditions = condition_rows(tables, {key: rows[key] for key in sorted(wanted)})
     return {"texts": shown, "gems": gems, "bonuses": bonuses, "conditions": conditions}, left_out, tables
 
 

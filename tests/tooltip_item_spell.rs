@@ -903,6 +903,8 @@ fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous()
 #[path = "tooltip_item_spell/aura_lines.rs"]
 mod aura_lines;
 
+#[path = "tooltip_item_spell/enchantment_line.rs"]
+mod enchantment_line;
 #[path = "tooltip_item_spell/item_detail_lines.rs"]
 mod item_detail_lines;
 #[path = "tooltip_item_spell/item_set_lines.rs"]

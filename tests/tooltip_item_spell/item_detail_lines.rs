@@ -38,7 +38,7 @@ pub(super) fn tooltip_env(class: i32, level: i32) -> WowLuaEnv {
 }
 
 /// The left texts of a tooltip; a red one begins with "!".
-fn rows_of(env: &WowLuaEnv, tooltip: &str) -> Vec<String> {
+pub(super) fn rows_of(env: &WowLuaEnv, tooltip: &str) -> Vec<String> {
     let text: String = env
         .eval(&format!(
             r#"

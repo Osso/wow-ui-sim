@@ -1,6 +1,7 @@
 mod aura_lines;
 mod builders;
 mod cooldown_text;
+mod enchantment_line;
 mod item_detail_lines;
 mod item_effect_lines;
 mod item_level_line;
