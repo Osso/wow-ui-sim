@@ -129,3 +129,17 @@ fn caller_without_a_recorded_source_keeps_aura_access() {
     )
     .unwrap();
 }
+
+#[test]
+fn a_forced_taint_replaces_the_taint_of_the_caller() {
+    WowLuaEnv::new()
+        .expect("Lua environment")
+        .exec(
+            r#"
+            debug.setstacktaint("Addon")
+            forceinsecure()
+            assert(debug.getstacktaint() == "*** TaintForced ***", debug.getstacktaint())
+            "#,
+        )
+        .expect("forced taint");
+}
