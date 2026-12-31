@@ -11,13 +11,15 @@ fn path(session: &Path) -> PathBuf {
     session.join("flagged-cache-account.txt")
 }
 
-/// One choice ID in each line. No file: nothing was seen.
+/// One choice ID in each line; an empty line has none. No file: nothing was seen.
 fn read(path: &Path) -> io::Result<HashSet<i32>> {
     let text = match std::fs::read_to_string(path) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(HashSet::new()),
         text => text?,
     };
     text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
         .map(|line| line.parse().map_err(io::Error::other))
         .collect()
 }
@@ -66,6 +68,14 @@ mod tests {
         sim.barber_shop.marked_choices.insert(9);
         drop(sim);
         assert_eq!(start().barber_shop.seen_choices, [3, 7].into());
+    }
+
+    #[test]
+    fn an_empty_line_has_no_choice() {
+        let session = tempfile::tempdir().unwrap();
+        std::fs::write(path(session.path()), "3\n\n7\r\n \n").unwrap();
+        save(session.path(), &[5].into()).unwrap();
+        assert_eq!(load(session.path()), [3, 5, 7].into());
     }
 
     #[test]
