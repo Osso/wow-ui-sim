@@ -10,6 +10,13 @@ const THUNDERFURY: u32 = 19019;
 const ALCHEMIST_STONE: u32 = 13503;
 const HEALTHSTONE: u32 = 5509;
 const LIONHEART_HELM: u32 = 12640;
+/// Blue Murloc Egg; on Forever it has no account flag, but Zergling Leash has.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+const ACCOUNT_ITEM: u32 = if cfg!(feature = "client-wowforever") {
+    13582
+} else {
+    20371
+};
 #[cfg(not(feature = "client-wowforever"))]
 const ARCANIST_CROWN: u32 = 16795;
 
@@ -69,6 +76,78 @@ fn an_owned_item_is_soulbound_and_a_catalog_item_tells_when_it_binds() {
     assert!(has(&worn, "Soulbound"), "{worn:?}");
 }
 
+/// The row and `C_Item.IsBound` have one source. A helm that was worn stays bound in the bag, and
+/// another helm of the same kind there is not bound.
+#[test]
+fn an_item_that_was_worn_stays_bound_in_the_bag() {
+    let env = tooltip_env(1, 90);
+    env.state().borrow_mut().bag_items.clear();
+    env.exec(
+        r#"
+        local pickup = C_Container and C_Container.PickupContainerItem or PickupContainerItem
+        local function check(slot, bound, text)
+            assert(C_Item.IsBound({ bagID = 0, slotIndex = slot }) == bound, text)
+            local rows = {}
+            for index, line in ipairs(C_TooltipInfo.GetBagItem(0, slot).lines) do
+                rows[index] = line.leftText
+            end
+            assert(tContains(rows, text), table.concat(rows, "/"))
+        end
+        A_Admin.EquipItem(1, 12640)
+        assert(C_Item.IsBound({ equipmentSlotIndex = 1 }))
+        PickupInventoryItem(1)
+        pickup(0, 1)
+        A_Admin.AddBagItem(0, 2, 12640, 1)
+        check(1, true, ITEM_SOULBOUND)
+        check(2, false, ITEM_BIND_ON_EQUIP)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Bread of the mage, a map that begins a quest, and a pet for the account.
+#[test]
+fn conjured_quest_and_account_items_have_their_rows() {
+    let env = tooltip_env(1, 90);
+    let strings = |key: &str| -> String { env.eval(&format!("return {key}")).unwrap() };
+    let bread = item_rows(&env, 5349);
+    assert!(has(&bread, &strings("ITEM_CONJURED")), "{bread:?}");
+    let map = item_rows(&env, 1357);
+    assert!(has(&map, &strings("ITEM_STARTS_QUEST")), "{map:?}");
+    #[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+    {
+        let key = if cfg!(feature = "client-mists") {
+            "ITEM_BIND_TO_BNETACCOUNT"
+        } else {
+            "ITEM_BIND_TO_ACCOUNT"
+        };
+        let pet = item_rows(&env, ACCOUNT_ITEM);
+        assert!(has(&pet, &strings(key)), "{pet:?}");
+    }
+}
+
+/// Defender's Hefty Satchel binds to the account until somebody equips it.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn an_account_item_that_binds_when_equipped_says_so() {
+    let env = tooltip_env(1, 90);
+    env.exec(
+        r#"
+        local function has(tooltip, text)
+            for _, line in ipairs(tooltip.lines) do
+                if line.leftText == text then return true end
+            end
+        end
+        assert(has(C_TooltipInfo.GetItemByID(218033), ITEM_BIND_TO_ACCOUNT_UNTIL_EQUIP))
+        A_Admin.AddBagItem(0, 1, 218033, 1)
+        local place = { bagID = 0, slotIndex = 1 }
+        assert(C_Item.IsBoundToAccountUntilEquip(place) and not C_Item.IsBound(place))
+        assert(has(C_TooltipInfo.GetBagItem(0, 1), ITEM_ACCOUNTBOUND_UNTIL_EQUIP))
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn the_unique_row_names_the_rule_of_the_item() {
     let env = tooltip_env(1, 90);
@@ -98,14 +177,18 @@ fn the_unique_row_names_the_rule_of_the_item() {
 #[test]
 fn a_limit_of_equipped_items_is_unique_equipped() {
     let rows = item_rows(&tooltip_env(1, 90), ALCHEMIST_STONE);
-    let row = rows.iter().find(|row| row.starts_with("Unique"));
-    let row = row.expect("no unique row");
+    let unique: Vec<_> = rows
+        .iter()
+        .filter(|row| row.starts_with("Unique"))
+        .collect();
+    assert_eq!(unique[0], "Unique-Equipped", "{rows:?}");
     if cfg!(feature = "client-wowforever") {
-        assert_eq!(row, "Unique-Equipped");
+        assert_eq!(unique.len(), 1, "{rows:?}");
     } else {
+        let category = unique[1];
         assert!(
-            row.starts_with("Unique-Equipped: ") && row.ends_with(" (1)"),
-            "{row}"
+            category.starts_with("Unique-Equipped: ") && category.ends_with(" (1)"),
+            "{category}"
         );
     }
 }
@@ -146,6 +229,13 @@ fn the_durability_is_full_without_a_supplied_value() {
     drop(sim);
     let worn = rows_of(&env, "C_TooltipInfo.GetInventoryItem('player', 1)");
     assert!(has(&worn, "Durability 27 / 83"), "{worn:?}");
+
+    env.state()
+        .borrow_mut()
+        .equipped_item_durability
+        .insert(1, (0, 83));
+    let broken = rows_of(&env, "C_TooltipInfo.GetInventoryItem('player', 1)");
+    assert!(has(&broken, "!Durability 0 / 83"), "{broken:?}");
 }
 
 #[cfg(not(any(

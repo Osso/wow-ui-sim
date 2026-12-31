@@ -9,6 +9,7 @@
 
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::cursor_slot_compatibility::{bag_fits_container, is_item_compatible};
+use crate::c_api::item_spell::item_bound::keep_bound;
 use crate::c_api::item_spell::item_equip::{
     dispatch_lock_transition, forget_stack, is_locked_at, is_selected_for_mail, split_part_identity,
 };
@@ -214,6 +215,9 @@ pub(crate) fn take_from_slot(sim: &mut SimState, slot: ItemSlot, count: i32) -> 
 }
 
 fn take_whole_slot(sim: &mut SimState, slot: ItemSlot) -> Option<BagItem> {
+    if let ItemSlot::Equipment(index) = slot {
+        keep_bound(sim, index);
+    }
     match slot {
         ItemSlot::Bag(bag, index) => sim.inventory_mut().remove_bag_item((bag, index)),
         ItemSlot::Equipment(index) => match classic_bag_slots::bag_of_slot(sim, index) {

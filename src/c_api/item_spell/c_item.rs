@@ -3,13 +3,14 @@ use super::helpers::{
     inv_type_to_subclass, item_class_name, item_cooldown_pair, item_subclass_name,
     unit_is_reachable,
 };
+use super::item_bound;
 use super::item_name_lookup::owned_item_id_by_name;
 use super::item_type::equip_location_token;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{parse_numeric_string, truncate_to_int32};
 use crate::c_api::item_descriptor::{LinkCharacter, ParsedItemLink};
-use crate::c_api::item_location::read_numeric_item_slot;
+use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, ItemKind};
 use crate::lua_api::SimState;
@@ -611,7 +612,10 @@ fn register_c_item_general_inventory_queries(
             ("GetItemCooldown", c_item_get_item_cooldown),
             ("GetItemGUID", c_item_get_item_guid),
             ("IsBound", c_item_is_bound),
-            ("IsBoundToAccountUntilEquip", c_item_is_bound),
+            (
+                "IsBoundToAccountUntilEquip",
+                c_item_is_bound_to_account_until_equip,
+            ),
             ("IsConsumableItem", c_item_is_consumable_item),
             ("IsEquippableItem", c_item_is_equippable_item),
             ("IsItemInRange", c_item_is_item_in_range),
@@ -1270,7 +1274,25 @@ fn bag_stack_count(state: &mut LuaState, location: Val) -> i32 {
 }
 
 fn c_item_is_bound(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
+    push_location_answer(state, item_bound::is_bound_at)
+}
+
+fn c_item_is_bound_to_account_until_equip(state: &mut LuaState) -> LuaResult<u32> {
+    push_location_answer(state, item_bound::is_bound_to_account_until_equip)
+}
+
+/// False for a value that is no location, and for an empty one.
+fn push_location_answer(
+    state: &mut LuaState,
+    answer: fn(&SimState, ItemSlot) -> bool,
+) -> LuaResult<u32> {
+    let location = stack_val(state, 1);
+    let place = read_numeric_item_slot(state, location);
+    let is_true = match place {
+        Some(place) => answer(&*borrow_state(state)?, place),
+        None => false,
+    };
+    state.push(Val::Bool(is_true));
     Ok(1)
 }
 

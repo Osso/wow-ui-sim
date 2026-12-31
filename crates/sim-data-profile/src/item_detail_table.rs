@@ -4,7 +4,11 @@
 use crate::sorted_entries::{Entries, u16_at, u32_at};
 
 const HEADER_BYTES: usize = 4;
-const RECORD_BYTES: usize = 18;
+const RECORD_BYTES: usize = 20;
+const CONJURED: u16 = 1;
+const STARTS_QUEST: u16 = 1 << 1;
+const BINDS_TO_ACCOUNT: u16 = 1 << 2;
+const BINDS_TO_BNET_ACCOUNT: u16 = 1 << 3;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_details_retail.bin");
@@ -29,6 +33,26 @@ pub struct ItemDetails {
     pub class_mask: u16,
     /// 0 on Retail, PTR and Forever, whose tables do not have it.
     pub durability: u16,
+    flags: u16,
+}
+
+impl ItemDetails {
+    pub fn is_conjured(&self) -> bool {
+        self.flags & CONJURED != 0
+    }
+
+    pub fn starts_quest(&self) -> bool {
+        self.flags & STARTS_QUEST != 0
+    }
+
+    pub fn binds_to_account(&self) -> bool {
+        self.flags & BINDS_TO_ACCOUNT != 0
+    }
+
+    /// The second flag has a meaning only with the first one.
+    pub fn binds_to_bnet_account(&self) -> bool {
+        self.binds_to_account() && self.flags & BINDS_TO_BNET_ACCOUNT != 0
+    }
 }
 
 /// The details of an item of the active client. An item without any has the default values.
@@ -53,6 +77,7 @@ fn details_in(bytes: &'static [u8], id: u32) -> ItemDetails {
         max_count: u32_at(record, 8),
         class_mask: u16_at(record, 12),
         durability: u16_at(record, 14),
+        flags: u16_at(record, 18),
     }
 }
 
@@ -70,6 +95,7 @@ mod tests {
             max_count: 2_147_483_647,
             class_mask: 32767,
             durability: 300,
+            flags: 0,
         };
         assert_eq!(details_in(FIXTURE, 70000), expected);
         let bread = details_in(FIXTURE, 7);
@@ -77,6 +103,17 @@ mod tests {
         let limited = details_in(FIXTURE, 300);
         assert_eq!(limited.description, "Old bread");
         assert_eq!((limited.max_count, limited.class_mask), (1, 0xFFD0));
+    }
+
+    #[test]
+    fn the_flags_of_the_generator_have_these_names() {
+        let quest = details_in(FIXTURE, 400);
+        assert!(quest.is_conjured() && quest.starts_quest() && !quest.binds_to_account());
+        let account = details_in(FIXTURE, 500);
+        assert!(account.binds_to_account() && !account.binds_to_bnet_account());
+        let normal = details_in(FIXTURE, 300);
+        assert!(!normal.binds_to_account() && !normal.binds_to_bnet_account());
+        assert!(!normal.is_conjured() && !normal.starts_quest());
     }
 
     #[test]

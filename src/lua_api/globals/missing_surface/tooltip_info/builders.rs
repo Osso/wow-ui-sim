@@ -14,6 +14,7 @@ use super::socket_lines::append_socket_lines;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::helpers::{item_class_name, item_subclass_name};
+use crate::c_api::item_spell::item_bound::{is_bound, is_bound_at};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
 use crate::c_api::item_spell::item_equip::{dual_wield, identity_at};
@@ -958,7 +959,7 @@ pub(crate) struct OwnedPresentation {
     pub level: Option<u32>,
     pub charges_left: u32,
     pub cooldown_left_ms: Option<u64>,
-    pub is_equipped: bool,
+    pub is_bound: bool,
     /// Supplied current and maximum durability.
     pub durability: Option<(u32, u32)>,
 }
@@ -990,7 +991,7 @@ impl OwnedPresentation {
         };
         let identity = identity_at(sim, place);
         Self {
-            is_equipped: matches!(place, ItemSlot::Equipment(_)),
+            is_bound: is_bound_at(sim, place),
             durability,
             ..Self::of_item(sim, item_id, identity, gems.unwrap_or_default())
         }
@@ -1003,7 +1004,7 @@ impl OwnedPresentation {
             level: crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity),
             charges_left: charges_left(sim, item_id, identity),
             cooldown_left_ms: item_cooldown_left_ms(sim, item_id),
-            is_equipped: false,
+            is_bound: is_bound(sim, item_id, identity, false),
             durability: None,
         }
     }

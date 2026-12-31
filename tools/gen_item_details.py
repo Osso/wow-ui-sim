@@ -22,9 +22,16 @@ from pathlib import Path
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 
 # ID, description offset, largest number that a player can have; class mask, durability,
-# description length.
-RECORD = struct.Struct("<3I3H")
+# description length, `FLAGS`.
+RECORD = struct.Struct("<3I4H")
 ALL_CLASSES = -1
+# Column and mask of each flag; the first one is bit 0 of the record.
+FLAGS = (
+    ("Flags_0", 0x2),  # conjured
+    ("StartQuestID", 0xFFFFFFFF),  # begins a quest
+    ("Flags_0", 0x8000000),  # binds to the account
+    ("Flags_1", 0x20000),  # with the flag before it: to the Battle.net account
+)
 DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 
 
@@ -36,23 +43,29 @@ def class_mask(row):
     return 0 if mask == ALL_CLASSES else mask & 0xFFFF
 
 
+def flags(row):
+    return sum(1 << bit for bit, (name, mask) in enumerate(FLAGS) if int(row[name]) & mask)
+
+
 def details(row):
     # The tables of Retail, PTR and Forever have no durability of an item.
-    return int(row["MaxCount"]), class_mask(row), int(row.get("MaxDurability", 0))
+    return int(row["MaxCount"]), class_mask(row), int(row.get("MaxDurability", 0)), flags(row)
 
 
 def build_table(tables):
     texts, offsets, records = bytearray(), {}, []
     for item_id, row in sorted(tables.by_id("ItemSparse").items()):
         text = row["Description_lang"].encode()
-        max_count, classes, durability = details(row)
-        if not (text or max_count or classes or durability):
+        max_count, classes, durability, item_flags = details(row)
+        if not (text or max_count or classes or durability or item_flags):
             continue
         if text not in offsets:
             offsets[text] = len(texts)
             texts += text
         records.append(
-            RECORD.pack(item_id, offsets[text], max_count, classes, durability, len(text))
+            RECORD.pack(
+                item_id, offsets[text], max_count, classes, durability, len(text), item_flags
+            )
         )
     return struct.pack("<I", len(records)) + b"".join(records) + texts, len(records)
 

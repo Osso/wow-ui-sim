@@ -3,6 +3,7 @@
 use super::{EquipmentSet, finish_set, saved_location};
 use crate::c_api::container_inventory::equipped_cursor_payload;
 use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_bound::keep_bound;
 use crate::c_api::owned_stock::refresh_changed_slots;
 use crate::c_api::{item_upgrade_eligibility, new_items};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -151,6 +152,7 @@ fn swap_equipment_and_bag(sim: &mut SimState, source: (i32, i32), target: i32) {
 }
 
 fn replace_equipped_item(sim: &mut SimState, target: i32, incoming: BagItem) -> Option<BagItem> {
+    keep_bound(sim, target);
     let equipped = crate::c_api::item_spell::equipped_from_bag_item(&incoming);
     let displaced = sim.player.equipped_items.insert(target, equipped);
     let durability = sim.equipped_item_durability.remove(&target);

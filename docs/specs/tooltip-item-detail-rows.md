@@ -1,33 +1,42 @@
-# Binding, unique, durability, class, level and description rows of an item tooltip
+# Conjured, binding, unique, quest, durability, class, level and description rows of an item tooltip
 
-VERIFIED names the source. All other rules are INFERRED from public item tooltips and wait for the answers to the clean room questions 585 to 590. When they come, the "Soulbound" row and `C_Item.IsBound` must read one bound state.
+The rules are VERIFIED on Retail, PTR, Forever and Mists by the clean room answers 585 to 590, if a rule does not say INFERRED. On Wrath, Era and Anniversary all rules are INFERRED: they do as Mists.
 
 ## Data
 
-- `tools/gen_item_details.py` writes `crates/sim-data-profile/data/item_details_<client>.bin` from `ItemSparse`: `Description_lang`, `MaxCount`, `AllowableClass`, `MaxDurability`. Its build and its source hash are those of `items_<client>.bin`. Anniversary uses the file of Era.
+- `tools/gen_item_details.py` writes `crates/sim-data-profile/data/item_details_<client>.bin` from `ItemSparse`: `Description_lang`, `MaxCount`, `AllowableClass`, `MaxDurability`, and four flags: conjured (`Flags_0` 0x2), begins a quest (`StartQuestID`), binds to the account (`Flags_0` 0x8000000), to the Battle.net account (`Flags_1` 0x20000). Its build and its source hash are those of `items_<client>.bin`. Anniversary uses the file of Era.
 - VERIFIED: the tables of Retail, PTR and Forever have no `MaxDurability`.
 - `tools/gen_item_rules.py` writes the limit categories and the unique-equipped flag of each client. `ItemLimitCategory.Flags` 1: only equipped items count.
 
 ## What it must do
 
-- [ ] Binding, below the item level: the string of the `ItemBind` value (VERIFIED names: `Enum.ItemBind`). The values 0, 5 and 6 have no row.
-- [ ] An owned item that binds when picked up, and a worn item that binds when equipped, are "Soulbound". The simulator has no bound state, and `C_Item.IsBound` still gives false.
-- [ ] Unique, below the binding, one row: `MaxCount` 1, `MaxCount` above 1, limit category, unique-equipped flag, in this order. The largest number (2147483647) is no limit.
-- [ ] Durability, classes, required level, in this order (VERIFIED on Retail and Mists, answer 310, C). On Retail, PTR and Forever they stand behind the effects, on the other clients between the sockets and the effects. In both, the remaining cooldown stands behind them. INFERRED for PTR, Forever, Wrath, Era and Anniversary.
-- [ ] Durability: the supplied values of an owned item, else the full value of the table. Without both there is no row, thus none on Retail, PTR and Forever.
+- [ ] Below the item level, in this order: conjured, binding, unique, begins a quest.
+- [ ] Binding of an item that nobody owns, or that is not bound: pick up, equip, use (`Enum.ItemBind` 1 to 3), "Quest Item" (4, on Mists also 5). Without a binding, and for each other value, there is no row.
+- [ ] An item with the account flag has the account texts instead. With "binds when equipped" they are the texts "until equipped". Mists has the Battle.net texts when both flags are set.
+- [ ] A bound item is "Soulbound", "Quest Item", or bound to the account.
+- [ ] Bound state, INFERRED, because the server sets it: an item that binds when picked up and a quest item are bound when the player has them. An item that binds when equipped is bound while it is worn and after it left the slot. Another item of the same kind is not.
+- [ ] The row, `C_Item.IsBound`, `C_Item.IsBoundToAccountUntilEquip` and the bound value of a buyback item read this one state.
+- [ ] The account bank takes an item with the account flag from the bulk deposit.
+- [ ] Unique has two independent rows. The first: "Unique-Equipped" for the flag, else `MaxCount` 1, else `MaxCount` above 1 with the number. The items 122270 and 122284 never have it. The second: the limit category; bit 0 of its flags selects the text.
+- [ ] Durability, classes, required level, in this order. On Retail, PTR and Forever they stand behind the effects, on the other clients between the sockets and the effects. In both, the remaining cooldown stands behind them.
+- [ ] Durability: the supplied values of an owned item, else the full value of the table. Without both there is no row, thus none on Retail, PTR and Forever, whose source is UNKNOWN. The shown value is not above the maximum. The row is red at 0 only.
 - [ ] Classes: the names in the mask that this client has, separated by a comma. A mask with all classes gives no row. The row is red when the class of the player is not in it.
-- [ ] Required level: from level 2, red when the player is below it.
-- [ ] Description: behind the effects, in quotes, gold, with line wrap and the type `FlavorText`.
+- [ ] Required level: from level 2, red when the player is below it. All requirement rows have the type `UsageRequirement`; its use on Mists is INFERRED.
+- [ ] Description: behind the effects, in quotes, gold, with the type `FlavorText`. The line wrap, and the type on Mists, are INFERRED.
 
 ## Known gaps
 
-- Races, skill, reputation, enchantment and set rows; heirloom level ranges.
+- Races, specialization, skill and reputation rows; heirloom level ranges.
+- The item flag that removes the quotes of a description, the creator row, and the open and read hints.
+- The kind of a requirement (`TooltipDataUsageRequirementType`) is not in the line: its public field name is UNKNOWN.
+- The quantity of a limit category that a bonus changes.
 - The maximum durability of Retail, PTR and Forever.
 
 ## Implementation inventory
 
 - `src/lua_api/globals/missing_surface/tooltip_info/item_detail_lines.rs`: the rows.
 - `src/c_api/item_spell/item_limits.rs`: the unique rules.
+- `src/c_api/item_spell/item_bound.rs`: the bound state.
 - `crates/sim-data-profile/src/item_detail_table.rs`: the reader.
 
 ## Tests

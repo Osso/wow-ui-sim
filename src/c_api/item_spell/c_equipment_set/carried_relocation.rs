@@ -6,6 +6,7 @@ use super::retail_relocation::{ChangedSlots, equip_from_source, publish_changes}
 use super::{EquipmentSet, finish_set};
 use crate::c_api::container_inventory::equipped_cursor_payload;
 use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_bound::keep_bound;
 use crate::c_api::{global_val, item_upgrade_eligibility};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -271,6 +272,7 @@ pub(in crate::c_api::item_spell) fn stow_equipped_item(
     slot: i32,
     destination: (i32, i32),
 ) {
+    keep_bound(sim, slot);
     let item = sim
         .player
         .equipped_items
