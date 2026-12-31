@@ -85,14 +85,15 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     lines
 }
 
-/// INFERRED: the spells of the learned talents are in the class tab, the second line.
+/// The spells of the learned talents are in the tab of the specialization, or without one in that of
+/// the class: the last line so far. VERIFIED code (answer 637).
 #[cfg(feature = "client-mists")]
 fn add_talent_spells(sim: &SimState, lines: &mut [Line]) {
-    if let Some(class_line) = lines.get_mut(1) {
+    if let Some(own_line) = lines.last_mut() {
         let talents = sim.mists_talents.granted().iter();
-        let spells = class_line.spells.iter().copied();
+        let spells = own_line.spells.iter().copied();
         let spells = spells.chain(talents.map(|talent| (talent.spell_id, 0)));
-        class_line.spells = sorted_by_name(spells);
+        own_line.spells = sorted_by_name(spells);
     }
 }
 

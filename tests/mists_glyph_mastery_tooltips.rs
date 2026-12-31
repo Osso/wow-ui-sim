@@ -39,8 +39,9 @@ fn a_socket_shows_its_state_or_its_glyph() {
             end
         end
         A_Admin.SetPlayerLevel(50)
-        check(1, GLYPH_EMPTY, MINOR_GLYPH, GLYPH_EMPTY_DESC)
-        check(6, GLYPH_LOCKED, MAJOR_GLYPH, GLYPH_SLOT_TOOLTIP2)
+        check(1, GLYPH_INACTIVE, GLYPH_EMPTY_DESC)
+        assert(GameTooltip:NumLines() == 2)
+        check(6, GLYPH_INACTIVE, GLYPH_EMPTY_DESC)
         CastGlyphByID(188)
         assert(PlaceGlyphInSocket(2))
         check(2, 'Glyph of Avenging Wrath', MAJOR_GLYPH)

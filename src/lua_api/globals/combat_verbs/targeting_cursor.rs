@@ -121,6 +121,10 @@ pub(crate) fn cancel(state: &mut LuaState) -> LuaResult<bool> {
         fire_player_cast_event(state, event, cast_id, request.spell_id);
     }
     fire_current_cast_changed(state, true)?;
+    #[cfg(feature = "client-mists")]
+    if crate::c_api::mists_glyphs::is_glyph_spell(request.spell_id) {
+        crate::c_api::mists_glyphs::announce_selection(state)?;
+    }
     Ok(true)
 }
 

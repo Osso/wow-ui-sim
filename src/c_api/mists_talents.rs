@@ -151,7 +151,11 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "LearnTalent", learn_talent)?;
     LuaApiMut::register_function(lua, "LearnTalents", learn_talents)?;
     LuaApiMut::register_function(lua, "RemoveTalent", remove_talent)?;
-    LuaApiMut::register_function(lua, "GetTalentClearInfo", talent_clear::get_clear_info)
+    LuaApiMut::register_function(
+        lua,
+        "GetTalentClearInfo",
+        talent_clear::get_talent_clear_info,
+    )
 }
 
 /// `C_SpecializationInfo.GetTalentInfo(query)`.
@@ -388,7 +392,7 @@ fn unlearn(sim: &mut SimState, talent: &MistsTalentInfo) -> Option<BTreeSet<i32>
     if !sim.mists_talents.has(talent) {
         return None;
     }
-    let bags = talent_clear::pay(sim)?;
+    let bags = talent_clear::pay_for_talent(sim)?;
     sim.mists_talents.rows[talent.row()] = None;
     Some(bags)
 }

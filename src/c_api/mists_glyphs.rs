@@ -5,7 +5,9 @@ use super::{ensure_namespace, talent_clear};
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::CastRequest;
 use crate::lua_api::globals::combat_verbs::targeting_cursor;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::globals::state_backed_queries::{
+    dispatch_event_now, dispatch_named_game_error,
+};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -18,12 +20,17 @@ const TABLE: &str = include_str!("../../data/glyphs/mists.tsv");
 
 const SOCKETS: usize = 6;
 
-/// `GLYPH_TYPE_MAJOR` and `GLYPH_TYPE_MINOR`. INFERRED: also the filter flags of the two groups.
+/// `GLYPH_TYPE_MAJOR` and `GLYPH_TYPE_MINOR`, also the filter flags of the two groups.
 pub(crate) const MAJOR: u32 = 1;
 const MINOR: u32 = 2;
+/// Mists has no glyph of this type.
+const PRIME: u32 = 4;
 /// `GLYPH_FILTER_KNOWN` and `GLYPH_FILTER_UNKNOWN`.
 const KNOWN: u32 = 8;
 const UNKNOWN: u32 = 16;
+
+/// The `GlyphSlot` record of each socket. INFERRED: the record with its type and its level.
+const SLOT_RECORDS: [u32; SOCKETS] = [22, 21, 23, 24, 25, 26];
 
 pub(crate) struct Glyph {
     id: u32,
@@ -46,10 +53,13 @@ impl Glyph {
         crate::spells::get_spell(self.list_spell).map_or("", |spell| spell.subtext)
     }
 
-    /// INFERRED: the first number is the socket, and 0 for a glyph of the list.
-    fn link(&self, socket: usize) -> String {
+    /// The color is `GLYPH_COLOR`. `socket_index` counts from 0; without such a socket the link is empty.
+    fn link(&self, socket_index: usize) -> String {
+        let Some(slot) = SLOT_RECORDS.get(socket_index) else {
+            return String::new();
+        };
         let (id, name) = (self.id, self.name());
-        format!("|cff66bbff|Hglyph:{socket}:{id}|h[{name}]|h|r")
+        format!("|cff66bbff|Hglyph:{slot}:{id}|h[{name}]|h|r")
     }
 }
 
@@ -100,7 +110,7 @@ impl Default for Glyphs {
     fn default() -> Self {
         Self {
             sockets: Default::default(),
-            filters: MAJOR | MINOR | KNOWN | UNKNOWN,
+            filters: u32::MAX,
             name_filter: String::new(),
         }
     }
@@ -121,8 +131,20 @@ impl Glyphs {
         glyphs.any(|glyph| glyph.spell_id == spell_id)
     }
 
+    fn is_in_socket(&self, glyph: &Glyph) -> bool {
+        self.sockets.contains(&Some(glyph.id))
+    }
+
     fn has(&self, flag: u32) -> bool {
         self.filters & flag != 0
+    }
+
+    fn toggle(&mut self, mask: u32) {
+        if self.has(mask) {
+            self.filters &= !mask;
+        } else {
+            self.filters |= mask;
+        }
     }
 }
 
@@ -136,7 +158,7 @@ impl Socket {
         (1..=SOCKETS).contains(&number).then_some(Self(number))
     }
 
-    pub(crate) fn glyph_type(self) -> u32 {
+    fn glyph_type(self) -> u32 {
         if self.0 % 2 == 1 { MINOR } else { MAJOR }
     }
 
@@ -145,29 +167,19 @@ impl Socket {
         (self.0 - 1) / 2
     }
 
-    /// The client string with the unlock level. The first pair has none in the stock files, which
-    /// hide the glyph frame below level 25.
-    pub(crate) fn unlock_text(self) -> &'static str {
-        ["", "GLYPH_SLOT_TOOLTIP1", "GLYPH_SLOT_TOOLTIP2"][self.pair()]
-    }
-
-    pub(crate) fn is_enabled(self, sim: &SimState) -> bool {
+    fn is_enabled(self, sim: &SimState) -> bool {
         sim.player.level >= [25, 50, 75][self.pair()]
     }
 
     pub(crate) fn glyph(self, sim: &SimState) -> Option<&'static Glyph> {
         sim.mists_glyphs.sockets[self.0 - 1].and_then(glyph_by_id)
     }
-
-    fn takes(self, sim: &SimState, glyph: &Glyph) -> bool {
-        self.is_enabled(sim) && self.glyph_type() == glyph.glyph_type
-    }
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumGlyphSockets", get_num_glyph_sockets)?;
     LuaApiMut::register_function(lua, "GetGlyphSocketInfo", get_glyph_socket_info)?;
-    LuaApiMut::register_function(lua, "GetGlyphClearInfo", talent_clear::get_clear_info)?;
+    LuaApiMut::register_function(lua, "GetGlyphClearInfo", talent_clear::get_glyph_clear_info)?;
     LuaApiMut::register_function(lua, "GlyphMatchesSocket", glyph_matches_socket)?;
     LuaApiMut::register_function(lua, "PlaceGlyphInSocket", place_glyph_in_socket)?;
     LuaApiMut::register_function(lua, "RemoveGlyphFromSocket", remove_glyph_from_socket)?;
@@ -188,6 +200,7 @@ fn register_list(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetSelectedGlyphSpellIndex", get_selected_index)?;
     LuaApiMut::register_function(lua, "IsGlyphFlagSet", is_glyph_flag_set)?;
     LuaApiMut::register_function(lua, "ToggleGlyphFilter", toggle_glyph_filter)?;
+    LuaApiMut::register_function(lua, "SetGlyphFilter", set_glyph_filter)?;
     LuaApiMut::register_function(lua, "SetGlyphNameFilter", set_glyph_name_filter)
 }
 
@@ -251,22 +264,29 @@ fn get_pending_glyph_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// True for a socket of the type, also if it is closed or another socket has the glyph. Another type
+/// gives no value.
 fn glyph_matches_socket(state: &mut LuaState) -> LuaResult<u32> {
     let socket = socket_argument(state, "GlyphMatchesSocket")?;
     let matches = match (socket, pending(state)?) {
-        (Some(socket), Some(glyph)) => socket.takes(&*borrow_state(state)?, glyph),
-        _ => false,
+        (Some(socket), Some(glyph)) if socket.glyph_type() != glyph.glyph_type => return Ok(0),
+        (socket, glyph) => socket.is_some() && glyph.is_some(),
     };
     state.push(Val::Bool(matches));
     Ok(1)
 }
 
-/// `CastGlyph(index)` of a row of the list.
+/// `CastGlyph(index)` of a row of the list. INFERRED: a glyph that a socket has gives the error of
+/// `PlaceGlyphInSocket` and does not wait.
 fn cast_glyph(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)?;
     let row = row_at(&*borrow_state(state)?, index);
     if let Some(Row::Glyph(glyph)) = row {
-        start_cast(state, glyph)?;
+        if borrow_state(state)?.mists_glyphs.is_in_socket(glyph) {
+            report_refusal(state, UNIQUE_GLYPH)?;
+        } else {
+            start_cast(state, glyph)?;
+        }
     }
     Ok(0)
 }
@@ -280,57 +300,101 @@ fn cast_glyph_by_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// The spell waits on the cursor for a socket, as another spell waits for its unit. INFERRED:
-/// `USE_GLYPH` follows, because the stock list marks the selected row only on that event.
+/// The spell waits on the cursor for a socket, as another spell waits for its unit.
 fn start_cast(state: &mut LuaState, glyph: &Glyph) -> LuaResult<()> {
     targeting_cursor::cancel(state)?;
     targeting_cursor::start(state, &CastRequest::of_spell(glyph.list_spell))?;
-    let spell = Val::Num(f64::from(glyph.list_spell));
-    dispatch_event_now(state, "USE_GLYPH", &[spell])
+    announce_selection(state)
 }
 
-/// `PlaceGlyphInSocket(socket)`: whether the waiting glyph is in the socket now.
+/// `USE_GLYPH(0)`: another glyph waits, or none. The number is no spell and no socket. INFERRED: it
+/// comes after each such change, because the stock list marks its selected row only on this event.
+pub(crate) fn announce_selection(state: &mut LuaState) -> LuaResult<()> {
+    dispatch_event_now(state, "USE_GLYPH", &[Val::Num(0.0)])
+}
+
+const SOCKET_LOCKED: &str = "SPELL_FAILED_GLYPH_SOCKET_LOCKED";
+const INVALID_GLYPH: &str = "SPELL_FAILED_INVALID_GLYPH";
+const UNIQUE_GLYPH: &str = "SPELL_FAILED_UNIQUE_GLYPH";
+
+fn report_refusal(state: &mut LuaState, text: &str) -> LuaResult<()> {
+    dispatch_named_game_error(state, "LE_GAME_ERR_SPELL_FAILED_S", text)
+}
+
+/// `PlaceGlyphInSocket(socket)`: true when the waiting glyph is in the socket now. No value when the
+/// old glyph of the socket cannot be cleared.
 fn place_glyph_in_socket(state: &mut LuaState) -> LuaResult<u32> {
     let Some(socket) = socket_argument(state, "PlaceGlyphInSocket")? else {
         return Ok(0);
     };
-    let placed = match pending(state)? {
-        Some(glyph) => place(&mut *borrow_state_mut(state)?, socket, glyph),
-        None => None,
+    let is_placed = match pending(state)? {
+        Some(glyph) => place_glyph(state, socket, glyph)?,
+        None => Some(false),
     };
-    let is_placed = placed.is_some();
-    if let Some(placed) = placed {
-        targeting_cursor::finish_in_socket(state)?;
-        let event = match placed {
-            Placed::InEmpty => "GLYPH_ADDED",
-            Placed::Replaced(bags) => {
-                talent_clear::publish(state, bags)?;
-                "GLYPH_UPDATED"
-            }
-        };
-        dispatch_event_now(state, event, &[Val::Num(socket.0 as f64)])?;
-    }
+    let Some(is_placed) = is_placed else {
+        return Ok(0);
+    };
     state.push(Val::Bool(is_placed));
     Ok(1)
 }
 
-enum Placed {
-    InEmpty,
-    /// The bags that the reagent for the old glyph came from.
-    Replaced(BTreeSet<i32>),
+/// The answer of `PlaceGlyphInSocket`, with its events.
+fn place_glyph(state: &mut LuaState, socket: Socket, glyph: &Glyph) -> LuaResult<Option<bool>> {
+    let placement = place(&mut *borrow_state_mut(state)?, socket, glyph);
+    match placement {
+        Placement::Added => finish_placement(state, "GLYPH_ADDED", socket)?,
+        Placement::Replaced(bags) => {
+            talent_clear::publish(state, bags)?;
+            finish_placement(state, "GLYPH_UPDATED", socket)?;
+        }
+        Placement::Refused(text) => {
+            report_refusal(state, text)?;
+            return Ok(Some(false));
+        }
+        Placement::NotCleared => return Ok(None),
+    }
+    Ok(Some(true))
 }
 
-/// The socket must be open and of the type, and no socket may have the glyph.
-fn place(sim: &mut SimState, socket: Socket, glyph: &Glyph) -> Option<Placed> {
-    if !socket.takes(sim, glyph) || sim.mists_glyphs.sockets.contains(&Some(glyph.id)) {
-        return None;
+fn finish_placement(state: &mut LuaState, event: &str, socket: Socket) -> LuaResult<()> {
+    targeting_cursor::finish_in_socket(state)?;
+    dispatch_event_now(state, event, &[Val::Num(socket.0 as f64)])?;
+    announce_selection(state)
+}
+
+enum Placement {
+    Added,
+    /// The bags that the reagent for the old glyph came from.
+    Replaced(BTreeSet<i32>),
+    /// The client string of the error.
+    Refused(&'static str),
+    /// The old glyph stays: the socket is closed, or the player has no reagent.
+    NotCleared,
+}
+
+/// INFERRED: a refused glyph takes no reagent and leaves the old glyph.
+fn place(sim: &mut SimState, socket: Socket, glyph: &Glyph) -> Placement {
+    let is_filled = socket.glyph(sim).is_some();
+    if !socket.is_enabled(sim) {
+        return if is_filled {
+            Placement::NotCleared
+        } else {
+            Placement::Refused(SOCKET_LOCKED)
+        };
     }
-    let placed = match socket.glyph(sim) {
-        Some(_) => Placed::Replaced(talent_clear::pay(sim)?),
-        None => Placed::InEmpty,
+    if socket.glyph_type() != glyph.glyph_type {
+        return Placement::Refused(INVALID_GLYPH);
+    }
+    if sim.mists_glyphs.is_in_socket(glyph) {
+        return Placement::Refused(UNIQUE_GLYPH);
+    }
+    let placement = match is_filled.then(|| talent_clear::pay_for_glyph(sim)) {
+        Some(Some(bags)) => Placement::Replaced(bags),
+        Some(None) => return Placement::NotCleared,
+        None => Placement::Added,
     };
     sim.mists_glyphs.sockets[socket.0 - 1] = Some(glyph.id);
-    Some(placed)
+    placement
 }
 
 /// Without the reagent of `GetGlyphClearInfo` nothing changes.
@@ -348,7 +412,7 @@ fn remove_glyph_from_socket(state: &mut LuaState) -> LuaResult<u32> {
 
 fn remove(sim: &mut SimState, socket: Socket) -> Option<BTreeSet<i32>> {
     socket.glyph(sim)?;
-    let bags = talent_clear::pay(sim)?;
+    let bags = talent_clear::pay_for_glyph(sim)?;
     sim.mists_glyphs.sockets[socket.0 - 1] = None;
     Some(bags)
 }
@@ -359,31 +423,42 @@ enum Row {
     Glyph(&'static Glyph),
 }
 
-/// INFERRED: major before minor, each group by name. A header stays when its group is closed or
-/// empty: the stock list always counts two headers.
+/// The two headers with their visible glyphs. No filter hides a header.
+fn visible_rows(sim: &SimState) -> Vec<Row> {
+    let group_rows = |group| {
+        let glyphs = class_glyphs(sim, group).filter(move |glyph| is_visible(sim, glyph));
+        std::iter::once(Row::Header(group)).chain(glyphs.map(Row::Glyph))
+    };
+    [MAJOR, MINOR].into_iter().flat_map(group_rows).collect()
+}
+
+/// The visible rows, then the hidden ones. `GetGlyphInfo` reads both.
 fn rows(sim: &SimState) -> Vec<Row> {
-    let mut rows = Vec::new();
-    for group in [MAJOR, MINOR] {
-        rows.push(Row::Header(group));
-        if sim.mists_glyphs.has(group) {
-            rows.extend(listed(sim, group).into_iter().map(Row::Glyph));
-        }
-    }
+    let mut rows = visible_rows(sim);
+    let glyphs = [MAJOR, MINOR].into_iter();
+    let glyphs = glyphs.flat_map(|group| class_glyphs(sim, group));
+    rows.extend(
+        glyphs
+            .filter(|glyph| !is_visible(sim, glyph))
+            .map(Row::Glyph),
+    );
     rows
 }
 
-/// The simulator has no glyph that the player did not learn, so `KNOWN` admits each one.
-fn listed(sim: &SimState, group: u32) -> Vec<&'static Glyph> {
-    let filter = &sim.mists_glyphs.name_filter;
-    let is_listed = |glyph: &&Glyph| {
-        glyph.class_id == sim.player.class_index
-            && glyph.glyph_type == group
-            && sim.mists_glyphs.has(KNOWN)
-            && glyph.name().to_lowercase().contains(filter.as_str())
-    };
-    let mut listed: Vec<_> = glyphs().iter().filter(is_listed).collect();
+/// The glyphs of the class in one group, by name.
+fn class_glyphs(sim: &SimState, group: u32) -> impl Iterator<Item = &'static Glyph> + use<> {
+    let class_id = sim.player.class_index;
+    let in_group = |glyph: &&Glyph| glyph.class_id == class_id && glyph.glyph_type == group;
+    let mut listed: Vec<_> = glyphs().iter().filter(in_group).collect();
     listed.sort_by_key(|glyph| glyph.name());
-    listed
+    listed.into_iter()
+}
+
+/// The simulator has no glyph that the player did not learn, so `KNOWN` admits each one.
+fn is_visible(sim: &SimState, glyph: &Glyph) -> bool {
+    let filter = &sim.mists_glyphs;
+    let has_name = || glyph.name().to_lowercase().contains(&filter.name_filter);
+    filter.has(glyph.glyph_type) && filter.has(KNOWN) && has_name()
 }
 
 fn row_at(sim: &SimState, index: u32) -> Option<Row> {
@@ -392,7 +467,7 @@ fn row_at(sim: &SimState, index: u32) -> Option<Row> {
 }
 
 fn get_num_glyphs(state: &mut LuaState) -> LuaResult<u32> {
-    let count = rows(&*borrow_state(state)?).len();
+    let count = visible_rows(&*borrow_state(state)?).len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -411,7 +486,8 @@ fn get_glyph_info(state: &mut LuaState) -> LuaResult<u32> {
         Some(Row::Glyph(glyph)) => {
             let name = create_string(state, glyph.name());
             state.push(name);
-            let link = create_string(state, &glyph.link(0));
+            // VERIFIED: the client takes the index of the row for that of a socket.
+            let link = create_string(state, &glyph.link(index as usize - 1));
             let fields = [
                 Val::Num(f64::from(glyph.glyph_type)),
                 Val::Bool(true),
@@ -458,7 +534,28 @@ fn is_glyph_flag_set(state: &mut LuaState) -> LuaResult<u32> {
 
 fn toggle_glyph_filter(state: &mut LuaState) -> LuaResult<u32> {
     let flag = u32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.mists_glyphs.filters ^= flag;
+    borrow_state_mut(state)?.mists_glyphs.toggle(flag);
+    Ok(0)
+}
+
+/// `SetGlyphFilter(known, unknown, choice)`: choice 1 for major, 2 for minor, 4 for all types.
+fn set_glyph_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let flag_of = |index, flag| {
+        if stack_val(state, index).is_truthy() {
+            flag
+        } else {
+            0
+        }
+    };
+    let status = flag_of(1, KNOWN) | flag_of(2, UNKNOWN);
+    let types = match u32::from_stack(state, 3)? {
+        1 => MAJOR,
+        2 => MINOR,
+        3 => PRIME,
+        4 => MAJOR | MINOR | PRIME,
+        _ => 0,
+    };
+    borrow_state_mut(state)?.mists_glyphs.filters = status | types;
     Ok(0)
 }
 
@@ -477,7 +574,11 @@ fn get_glyph_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let is_known = glyph.class_id == borrow_state(state)?.player.class_index;
     let name = create_string(state, glyph.name());
     state.push(name);
-    let link = create_string(state, &glyph.link(0));
+    // INFERRED: the link of the first socket of the type.
+    let link = create_string(
+        state,
+        &glyph.link(if glyph.glyph_type == MINOR { 0 } else { 1 }),
+    );
     let fields = [
         Val::Num(f64::from(glyph.glyph_type)),
         Val::Bool(is_known),
@@ -489,13 +590,15 @@ fn get_glyph_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(6)
 }
 
-/// `C_GlyphInfo.GetGlyphLink(socket, glyphID)`.
+/// `C_GlyphInfo.GetGlyphLink(socket, glyphID)`: an empty string without the socket or the glyph.
 fn get_glyph_link(state: &mut LuaState) -> LuaResult<u32> {
     let socket = u32::from_stack(state, 1)? as usize;
-    let Some(glyph) = Option::<u32>::from_stack(state, 2)?.and_then(glyph_by_id) else {
-        return Ok(0);
+    let glyph = Option::<u32>::from_stack(state, 2)?.and_then(glyph_by_id);
+    let link = match (socket.checked_sub(1), glyph) {
+        (Some(index), Some(glyph)) => glyph.link(index),
+        _ => String::new(),
     };
-    let link = create_string(state, &glyph.link(socket));
+    let link = create_string(state, &link);
     state.push(link);
     Ok(1)
 }

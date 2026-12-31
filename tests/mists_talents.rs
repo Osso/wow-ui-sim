@@ -115,6 +115,20 @@ fn the_clear_reagent_follows_the_level() {
     "#);
 }
 
+/// Spell 32727 is Arena Preparation.
+#[test]
+fn arena_preparation_clears_a_talent_without_a_reagent() {
+    run(r#"
+        assert(C_Item.GetItemCount(79249) == 0)
+        A_Admin.AddBuff(32727, 'Arena Preparation', 132221, 0, 0)
+        assert(select(5, GetTalentClearInfo()) == 0 and select(5, GetGlyphClearInfo()) == 1)
+        Learn(1, 1)
+        Talent(1, 1):Click('RightButton')
+        Accept('CONFIRM_REMOVE_TALENT')
+        CheckRow(1, 0)
+    "#);
+}
+
 /// Fist of Justice (105593) replaces Hammer of Justice (853).
 #[test]
 fn a_talent_spell_replaces_its_spell_in_the_book_and_on_the_bar() {
