@@ -32,7 +32,6 @@ Focused coverage includes Mists item-label tests and the TokenUI integration tes
 ## Sources
 
 - [helpers.rs](../../src/c_api/item_spell/helpers.rs) — Mists-specific item class and subclass overrides
-- [container_frame_token_tracker.rs](../../src/lua_api/workarounds/temporary/container_frame_token_tracker.rs) — BackpackTokenFrame and token tracker recovery
 
 ## See Also
 
