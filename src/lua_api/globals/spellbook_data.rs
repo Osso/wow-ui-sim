@@ -455,7 +455,8 @@ pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Opt
         .map(|index| (index as i32 + 1, 0))
 }
 
-/// The spells that the player's book lists as his: no `FUTURESPELL` and no off-spec line.
+/// The spells that the player's book lists as his: no `FUTURESPELL`, no off-spec line and no
+/// abandoned profession, whose line stays in the catalogue.
 fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
     let lines = player_catalogue(sim).iter();
     lines
@@ -463,6 +464,7 @@ fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item
         .flat_map(|line| line.spells)
         .filter(|entry| !entry.is_future())
         .map(|entry| entry.spell_id)
+        .filter(move |&spell_id| !is_of_abandoned_profession(sim, spell_id))
 }
 
 /// The book list: whether the player's book has the spell as a normal item. An override of a known
