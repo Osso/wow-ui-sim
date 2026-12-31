@@ -15,9 +15,9 @@ pub(crate) use temporary::secure_legacy_unit_globals::{
     copy_legacy_unit_globals_to_secureenv, publish_forever_verified_unit_globals,
 };
 
+pub(crate) use temporary::wrath_minimap_ping_coordinates;
 #[cfg(feature = "client-wrath")]
 pub(crate) use temporary::{wrath_arena_roster, wrath_attack_action};
-pub(crate) use temporary::wrath_minimap_ping_coordinates;
 
 #[cfg(not(modern_retail_api))]
 pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_modifier_defaults;
@@ -173,12 +173,15 @@ fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result
 
 fn apply_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_core_temporary_namespace_bootstrap(lua)?;
-    apply_feature_temporary_namespace_bootstrap(lua)
+    #[cfg(not(modern_retail_api))]
+    apply_feature_temporary_namespace_bootstrap(lua)?;
+    Ok(())
 }
 
 fn apply_core_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_core_foundation_defaults(lua)?;
-    apply_core_legacy_defaults(lua)?;
+    #[cfg(not(modern_retail_api))]
+    temporary::kiosk_namespace_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -237,22 +240,10 @@ fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::dispatcher_surface::apply_bootstrap(lua)
 }
 
-fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(modern_retail_api))]
-    temporary::kiosk_namespace_defaults::apply_bootstrap(lua)?;
-    Ok(())
-}
-
+#[cfg(not(modern_retail_api))]
 fn apply_feature_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    apply_feature_tool_defaults(lua)?;
-    #[cfg(not(modern_retail_api))]
-    temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
-    Ok(())
-}
-
-fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(modern_retail_api))]
     temporary::scripted_animation_effect_defaults::apply_bootstrap(lua)?;
+    temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 

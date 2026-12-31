@@ -7,8 +7,8 @@ use crate::lua_api::globals::auras::GroupBuffAlert as GroupBuffVisualAlert;
 use crate::lua_api::globals::auras::collect_filtered_unit_auras;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, create_table_with_fields,
-    registry_get, table_get, table_set, table_set_num,
+    borrow_state, borrow_state_mut, create_table, create_table_with_fields, registry_get,
+    table_get, table_set, table_set_num,
 };
 #[cfg(feature = "aura-instance-enumeration")]
 use crate::lua_api::state::SimState;
