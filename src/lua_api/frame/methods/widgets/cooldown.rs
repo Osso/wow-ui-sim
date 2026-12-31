@@ -544,7 +544,8 @@ pub(super) fn set_edge_scale(state: &mut LuaState) -> LuaResult<u32> {
     let scale = val_to_f64(stack_val(state, 2));
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_edge_scale = scale;
+        // The client stores the reciprocal, which has the same limits.
+        f.cooldown_edge_scale = scale.clamp(0.001, 1000.0);
     }
     Ok(0)
 }
@@ -610,7 +611,7 @@ pub(super) fn set_use_circular_edge(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = val_to_bool(stack_val(state, 2));
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_use_circular_edge = enabled;
+        f.cooldown_edge_scale = crate::widget::cooldown_state::edge_scale(enabled);
     }
     Ok(0)
 }
@@ -620,7 +621,9 @@ pub(super) fn set_countdown_abbrev_threshold(state: &mut LuaState) -> LuaResult<
     let threshold = val_to_f64(stack_val(state, 2));
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_countdown_abbrev_threshold_seconds = threshold;
+        // The client keeps the low 32 bits of whole milliseconds (clean-room answer 650).
+        let milliseconds = (threshold * 1000.0) as i64 as u32;
+        f.cooldown_countdown_abbrev_threshold_seconds = f64::from(milliseconds) / 1000.0;
     }
     Ok(0)
 }
