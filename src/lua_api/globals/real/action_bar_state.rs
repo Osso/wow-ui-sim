@@ -59,10 +59,8 @@ fn current_action_bar_state(state: &SimState) -> i32 {
 // INFERRED (R88h110): the registered enableMultiActionBars CVar persists the
 // seven indexed Booleans consumed by Camelot ActionBars.lua:9–49. Native
 // storage and notification timing were not established.
-#[cfg(not(feature = "client-wrath"))]
 const MULTIBAR_CVAR: &str = "enableMultiActionBars";
 
-#[cfg(not(feature = "client-wrath"))]
 fn toggle_mask(state: &LuaState) -> LuaResult<u32> {
     Ok(borrow_state(state)?
         .cvars
@@ -71,7 +69,6 @@ fn toggle_mask(state: &LuaState) -> LuaResult<u32> {
         .unwrap_or(0))
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn get_action_bar_toggles(state: &mut LuaState) -> LuaResult<u32> {
     let mask = toggle_mask(state)?;
     for index in 0..7 {
@@ -92,12 +89,12 @@ fn request_bottom_left_action_bar(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn set_action_bar_toggles(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::stack_val;
     let mut mask = 0u32;
     for index in 0..7 {
-        if let Val::Bool(true) = stack_val(state, index + 1) {
+        // Wrath InterfaceOptionsPanels.lua:1193 gives "1" or nil.
+        if !matches!(stack_val(state, index + 1), Val::Nil | Val::Bool(false)) {
             mask |= 1 << index;
         }
     }
@@ -113,11 +110,8 @@ fn set_action_bar_toggles(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(feature = "client-wrath"))]
-    {
-        LuaApiMut::register_function(lua, "GetActionBarToggles", get_action_bar_toggles)?;
-        LuaApiMut::register_function(lua, "SetActionBarToggles", set_action_bar_toggles)?;
-    }
+    LuaApiMut::register_function(lua, "GetActionBarToggles", get_action_bar_toggles)?;
+    LuaApiMut::register_function(lua, "SetActionBarToggles", set_action_bar_toggles)?;
     #[cfg(modern_retail_api)]
     LuaApiMut::register_function(
         lua,
