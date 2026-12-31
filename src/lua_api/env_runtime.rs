@@ -146,8 +146,8 @@ impl WowLuaEnv {
         self.apply_screen_dimensions((width, height), (width, height));
     }
 
-    /// Supply host graphics adapters for the Retail and Forever video model.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// Supply host graphics adapters for the video model.
+    #[cfg(not(feature = "client-wrath"))]
     pub fn set_gx_adapter_info(&self, adapters: &[(&str, bool, bool)]) {
         let mut state = self.state.borrow_mut();
         state.gx_adapter_info = adapters

@@ -1,4 +1,4 @@
-//! Generated-documentation contracts for the three explicitly temporary M1 conditions.
+//! Generated-documentation contracts for the three M1 conditions.
 #![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;

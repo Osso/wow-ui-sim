@@ -33,6 +33,24 @@ fn the_world_map_shows_the_corpse_and_the_place_a_guard_marked() {
     "#);
 }
 
+/// `Vanilla/UIParent.lua:627` asks another question on a Hardcore realm.
+#[cfg(feature = "client-era")]
+#[test]
+fn a_hardcore_realm_does_not_offer_the_corpse() {
+    let env = classic_env();
+    let offered = || -> bool {
+        env.fire_event("CORPSE_IN_RANGE").unwrap();
+        env.eval("local shown = StaticPopup_Visible('RECOVER_CORPSE') ~= nil StaticPopup_Hide('RECOVER_CORPSE') return shown")
+            .unwrap()
+    };
+    env.exec("assert(not C_GameRules.IsHardcoreActive())")
+        .unwrap();
+    assert!(offered());
+    env.exec("A_Admin.SetGameRule('HardcoreRuleset', 1) assert(C_GameRules.IsHardcoreActive())")
+        .unwrap();
+    assert!(!offered());
+}
+
 #[test]
 fn supplied_floors_and_graveyards_read_back() {
     run(r#"

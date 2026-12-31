@@ -210,12 +210,6 @@ pub(crate) mod spell_metadata_defaults;
 pub(crate) mod spell_static_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod spell_target_defaults;
-#[cfg(not(any(
-    feature = "client-wrath",
-    feature = "retail-12-1-5",
-    feature = "client-wowforever"
-)))]
-pub(crate) mod startup_condition_capability_defaults;
 pub(crate) mod startup_namespace_defaults;
 #[cfg(not(any(
     feature = "client-wrath",
@@ -248,8 +242,6 @@ pub(crate) mod transmog_sets_defaults;
 pub(crate) mod transmog_util_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod unit_auras_state;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod video_options_state;
 pub(crate) mod vignette_pin_template;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod world_service_defaults;
