@@ -96,11 +96,11 @@ fn achievement_ui_load_emits_no_lane_specific_lua_errors() {
     });
 }
 
-// Retail/PTR filter the inline Plunderstorm dependency; Forever keeps it optional.
+// Retail filters the inline Plunderstorm dependency; PTR and Forever keep it optional.
 const CURRENT_TOC_DEPENDENCIES: &[&str] = match wow_ui_sim::client_profile::ACTIVE {
-    wow_ui_sim::client_profile::ClientProfile::Retail
-    | wow_ui_sim::client_profile::ClientProfile::Ptr => &["Blizzard_FrameXMLUtil"],
-    wow_ui_sim::client_profile::ClientProfile::WowForever => {
+    wow_ui_sim::client_profile::ClientProfile::Retail => &["Blizzard_FrameXMLUtil"],
+    wow_ui_sim::client_profile::ClientProfile::Ptr
+    | wow_ui_sim::client_profile::ClientProfile::WowForever => {
         &["Blizzard_FrameXMLUtil", "Blizzard_Plunderstorm"]
     }
     wow_ui_sim::client_profile::ClientProfile::Wrath

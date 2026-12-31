@@ -215,6 +215,9 @@ fn test_class_talents_switch_methods_update_seeded_spec_and_loadout_state() {
 
 #[test]
 fn test_active_hero_node_icon_file_id_resolves_to_real_asset() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let env = env();
     let icon_id: i64 = env
         .eval(

@@ -505,7 +505,7 @@ fn keybind_l_opens_group_finder() {
     test_timeout! {
         let env = setup_env();
         if is_wrath() {
-            env.exec("assert(SetBinding('L', 'TOGGLELFGPARENT')); assert(GetBindingAction('L') == 'TOGGLELFGPARENT')").expect("bind native dungeon finder action");
+            env.exec("assert(GetBindingAction('L') == 'TOGGLELFGPARENT')").expect("L is the key of the dungeon finder");
             record_native_binding_caller(&env, "ToggleLFDParentFrame");
             assert!(!frame_is_shown(&env, "LFDParentFrame"), "dungeon finder starts closed");
             env.send_key_press("L", None).expect("L keybind failed");

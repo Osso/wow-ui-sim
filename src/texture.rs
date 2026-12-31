@@ -15,6 +15,7 @@ mod cached_extract;
 mod extract_cache;
 mod preload;
 mod resolve;
+pub use resolve::game_client_found;
 
 const FILE_DATA_ID_PREFIX: &str = "FileDataID\\";
 

@@ -251,6 +251,9 @@ fn target_frame_shown_for_enemy() {
 #[cfg(modern_retail_api)]
 #[test]
 fn target_frame_portrait_corners_match_background_when_replaced_with_class_icon() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     test_timeout! {
         let env = setup_env();
         install_test_error_handler(&env);

@@ -158,7 +158,11 @@ const DEFAULT_KEYS: &[DefaultKey] = &[
     },
     DefaultKey {
         key: "L",
-        action: "TOGGLEGROUPFINDER",
+        action: if cfg!(feature = "client-wrath") {
+            "TOGGLELFGPARENT"
+        } else {
+            "TOGGLEGROUPFINDER"
+        },
     },
     DefaultKey {
         key: "O",

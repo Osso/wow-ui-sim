@@ -616,6 +616,8 @@ pub struct LfgActiveEntry {
     pub playstyle: i32,
     /// `Enum.LFGEntryGeneralPlaystyle`.
     pub general_playstyle: i32,
+    /// `Enum.LFGEntryVoiceMode`; 0 (None) on clients without the enum.
+    pub voice_mode: i32,
     pub required_dungeon_score: f64,
     pub required_item_level: f64,
     pub required_pvp_rating: f64,

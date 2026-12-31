@@ -512,12 +512,12 @@ mod tests {
     #[cfg(modern_retail_api)]
     use super::*;
     use crate::lua_api::WowLuaEnv;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(feature = "client-retail")]
     use crate::lua_api::methods::{registry_get, table_get_static};
     #[cfg(modern_retail_api)]
     use rilua::LuaApiMut;
 
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(feature = "client-retail")]
     const SECURE_COLOR_OVERRIDE_HANDLERS_PROBE: &str = r#"
                 ColorMixin = {}
                 local ordinary = rawget(_G, "C_ColorOverrides")
@@ -623,7 +623,7 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(feature = "client-retail")]
     #[test]
     fn secure_color_override_namespace_matches_verified_r88y_members() {
         let env = WowLuaEnv::new().expect("Lua environment should initialize");
@@ -641,7 +641,7 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(feature = "client-retail")]
     #[test]
     fn secure_color_override_handlers_are_distinct_and_share_state() {
         let env = WowLuaEnv::new().expect("Lua environment should initialize");
@@ -702,7 +702,7 @@ mod tests {
         assert!(!saved.is_empty());
     }
 
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(feature = "client-retail")]
     fn secure_color_override_member_names(env: &WowLuaEnv) -> Vec<String> {
         let mut lua = env.rilua_mut();
         let state = lua.state_mut();

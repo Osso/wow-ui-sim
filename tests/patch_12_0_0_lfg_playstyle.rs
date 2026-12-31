@@ -36,11 +36,14 @@ const CREATION_PLAYSTYLE_LUA: &str = r#"
             isAutoAccept = true, isCrossFactionListing = true, isPrivateGroup = true,
             newPlayerFriendly = true, playstyle = Enum.LFGEntryPlaystyle.Standard,
             generalPlaystyle = Enum.LFGEntryGeneralPlaystyle.Learning,
-            requiredDungeonScore = 1234, requiredItemLevel = 600, requiredPvpRating = 1700}
+            requiredDungeonScore = 1234, requiredItemLevel = 600, requiredPvpRating = 1700,
+            -- Only PTR and Forever have the enum and the field.
+            voiceMode = Enum.LFGEntryVoiceMode and Enum.LFGEntryVoiceMode.Discord}
         assert(C_LFGList.CreateListing(ListingInput))
         FirstEntry = C_LFGList.GetActiveEntryInfo()
         assert(FirstEntry.generalPlaystyle == Enum.LFGEntryGeneralPlaystyle.Learning)
         assert(FirstEntry.activityIDs[2] == 1240 and FirstEntry.questID == 901)
+        assert(FirstEntry.voiceMode == ListingInput.voiceMode)
         assert(FirstEntry.autoAccept and FirstEntry.isCrossFactionListing and FirstEntry.privateGroup)
         assert(FirstEntry.newPlayerFriendly and FirstEntry.requiredDungeonScore == 1234)
         assert(FirstEntry.requiredItemLevel == 600 and FirstEntry.requiredPvpRating == 1700)
@@ -57,6 +60,11 @@ const CREATION_PLAYSTYLE_LUA: &str = r#"
         assert(not pcall(C_LFGList.UpdateListing, ListingInput), 'unknown enum must reject')
         assert(C_LFGList.GetActiveEntryInfo().generalPlaystyle == Enum.LFGEntryGeneralPlaystyle.Expert)
         ListingInput.generalPlaystyle = Enum.LFGEntryGeneralPlaystyle.Expert
+        if Enum.LFGEntryVoiceMode then
+            ListingInput.voiceMode = 4
+            assert(not pcall(C_LFGList.UpdateListing, ListingInput), 'unknown voice mode must reject')
+            ListingInput.voiceMode = Enum.LFGEntryVoiceMode.Discord
+        end
     "#;
 
 fn seed_search_metadata(env: &WowLuaEnv) {
@@ -111,4 +119,7 @@ const SEARCH_PLAYSTYLE_LUA: &str = r#"
         assert(C_LFGList.GetSearchResultInfo(99999) == nil)
         assert(C_LFGList.UpdateListing({activityIDs = {1195}}))
         assert(C_LFGList.GetActiveEntryInfo().generalPlaystyle == nil)
+        local noVoice = Enum.LFGEntryVoiceMode and Enum.LFGEntryVoiceMode.None
+        assert(C_LFGList.GetActiveEntryInfo().voiceMode == noVoice)
+        assert(first.voiceMode == noVoice)
     "#;

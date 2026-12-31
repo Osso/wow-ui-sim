@@ -12,20 +12,10 @@
 
 #![cfg(feature = "casc")]
 
-use wow_ui_sim::{font::WowFontSystem, texture::TextureManager};
-
-fn casc_available() -> bool {
-    if std::env::var("WOW_SIM_CASC").ok().as_deref() == Some("0") {
-        eprintln!("skipping: WOW_SIM_CASC=0");
-        return false;
-    }
-    let Some(install) = asset_resolver::wow_install_path() else {
-        eprintln!("skipping: no WoW install discovered");
-        return false;
-    };
-    eprintln!("CASC tests using install at {}", install.display());
-    true
-}
+use wow_ui_sim::{
+    font::WowFontSystem,
+    texture::{TextureManager, game_client_found},
+};
 
 fn casc_resolution_contains_fdid(fdid: u32) -> bool {
     let Some(install) = asset_resolver::wow_install_path() else {
@@ -162,7 +152,7 @@ fn casc_cache_rejects_stale_texture_and_crop() {
 
 #[test]
 fn casc_resolves_baseline_textures() {
-    if !casc_available() {
+    if !game_client_found() {
         return;
     }
 
@@ -187,7 +177,7 @@ fn casc_resolves_baseline_textures() {
 
 #[test]
 fn casc_resolves_legacy_encoding_key_fallback_textures() {
-    if !casc_available() {
+    if !game_client_found() {
         return;
     }
 
@@ -213,7 +203,7 @@ fn casc_resolves_legacy_encoding_key_fallback_textures() {
 
 #[test]
 fn casc_resolves_baseline_fonts() {
-    if !casc_available() {
+    if !game_client_found() {
         return;
     }
 

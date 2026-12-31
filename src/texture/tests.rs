@@ -24,6 +24,9 @@ fn test_normalize_wow_path() {
 #[cfg(feature = "casc")]
 #[test]
 fn test_load_webp_texture() {
+    if !game_client_found() {
+        return;
+    }
     let mut mgr = TextureManager::new();
     let result = mgr.load("Interface/BUTTONS/UI-SortArrow");
 
@@ -585,6 +588,9 @@ fn test_is_cached_reports_bc_preloaded_textures() {
 #[cfg(all(feature = "casc", modern_retail_api))]
 #[test]
 fn test_preloaded_talent_textures_cover_active_class_atlas_entries() {
+    if !game_client_found() {
+        return;
+    }
     let mut mgr = TextureManager::new();
 
     mgr.preload_talent_textures(790);
@@ -681,6 +687,9 @@ fn check_icon_cached(mgr: &TextureManager, missing: &mut Vec<String>, node_id: u
 #[cfg(feature = "casc")]
 #[test]
 fn test_preloaded_talent_icons_are_cached() {
+    if !game_client_found() {
+        return;
+    }
     let mut mgr = TextureManager::new();
     let tree_ids: &[u32] = if cfg!(feature = "client-wowforever") {
         &[1100, 1112] // Paladin and Mage 70707 class trees

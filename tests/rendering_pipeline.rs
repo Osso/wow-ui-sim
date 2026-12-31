@@ -52,6 +52,9 @@ const GPU_ATLAS_TIER_2_CELL_SIZE: u32 = 256;
 
 #[test]
 fn layer1_load_scroll_up_button_texture() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let mut mgr = make_texture_manager();
 
     let data = mgr.load(SCROLL_UP_BUTTON);
@@ -74,6 +77,9 @@ fn layer1_load_scroll_up_button_texture() {
 
 #[test]
 fn layer1_load_scroll_down_button_texture() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let mut mgr = make_texture_manager();
 
     let data = mgr.load(SCROLL_DOWN_BUTTON);
@@ -89,6 +95,9 @@ fn layer1_load_scroll_down_button_texture() {
 
 #[test]
 fn layer1_load_scroll_knob_texture() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let mut mgr = make_texture_manager();
 
     let data = mgr.load(SCROLL_KNOB);
@@ -104,6 +113,9 @@ fn layer1_load_scroll_knob_texture() {
 
 #[test]
 fn layer1_load_minimal_scrollbar_atlas_texture() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let mut mgr = make_texture_manager();
 
     let data = mgr.load(MINIMAL_SCROLLBAR_ATLAS);
@@ -123,6 +135,9 @@ fn layer1_load_minimal_scrollbar_atlas_texture() {
 
 #[test]
 fn layer2_backslash_resolves_same_as_forward_slash() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let mut mgr = make_texture_manager();
 
     let forward = mgr.load("Interface/Buttons/UI-ScrollBar-ScrollUpButton-Up");
@@ -141,6 +156,9 @@ fn layer2_backslash_resolves_same_as_forward_slash() {
 
 #[test]
 fn layer2_case_insensitive_resolution() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let mut mgr = make_texture_manager();
 
     // The actual files use mixed case; try all-lowercase
@@ -527,6 +545,9 @@ fn find_vertex_near_rect(batch: &QuadBatch, rect: &wow_ui_sim::LayoutRect) -> bo
 /// Exercise both GPU entry points together, including creation and teardown.
 #[test]
 fn layer5_parallel_gpu_lifetimes_complete() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let start = std::sync::Barrier::new(4);
     std::thread::scope(|scope| {
         for worker in 0..4 {
@@ -547,6 +568,9 @@ fn layer5_parallel_gpu_lifetimes_complete() {
 
 #[test]
 fn layer5_gpu_atlas_upload_and_lookup() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     let Some(gpu) = common::try_create_gpu_device() else {
         eprintln!("Skipping GPU test: no adapter available");
         return;

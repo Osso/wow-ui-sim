@@ -24,6 +24,7 @@ A key runs the body that the client's own binding file declares for its action.
 - [ ] `GetBindingKey` follows the record order of a copied set: the default keys in their order, then the other keys in line order.
 - [ ] L on Forever runs the body of `Blizzard_GroupFinder_VanillaStyle`, which loads at `PLAYER_ENTERING_WORLD`.
 - [ ] Exception until the owner decides: Forever keeps a simulator body for TOGGLEACHIEVEMENT. Bindings_Camelot.xml does not declare it, but the client loads `Blizzard_AchievementUI`.
+- [ ] L opens the group finder. On Wrath its action is TOGGLELFGPARENT, which opens `LFDParentFrame`.
 - [ ] The default keys, S and A among them, are defaults of the simulator, not of a client.
 
 ## Evidence

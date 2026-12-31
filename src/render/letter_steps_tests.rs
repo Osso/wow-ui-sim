@@ -86,8 +86,7 @@ fn the_last_letter_has_its_end_width() {
 #[cfg(feature = "casc")]
 #[test]
 fn the_end_width_rounds_the_outline_as_freetype() {
-    if asset_resolver::wow_install_path().is_none() {
-        eprintln!("Skipping the end widths of the game fonts: no WoW install");
+    if !crate::texture::game_client_found() {
         return;
     }
     let mut fonts = WowFontSystem::new();
@@ -520,8 +519,7 @@ fn every_wrapped_line_gives_the_shadow_its_room() {
 #[cfg(feature = "casc")]
 #[test]
 fn a_game_font_has_the_native_width_with_a_shadow() {
-    if asset_resolver::wow_install_path().is_none() {
-        eprintln!("Skipping the width of a game font: no WoW install");
+    if !crate::texture::game_client_found() {
         return;
     }
     let mut fonts = WowFontSystem::new();
@@ -540,8 +538,7 @@ fn a_game_font_has_the_native_width_with_a_shadow() {
 #[cfg(feature = "casc")]
 #[test]
 fn a_wrapped_head_in_a_game_font_has_the_native_width() {
-    if asset_resolver::wow_install_path().is_none() {
-        eprintln!("Skipping the wrapped width of a game font: no WoW install");
+    if !crate::texture::game_client_found() {
         return;
     }
     let mut fonts = WowFontSystem::new();

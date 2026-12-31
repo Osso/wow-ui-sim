@@ -1359,6 +1359,9 @@ fn professions_book_parchment_draws_above_inset_marble() {
 #[cfg(all(feature = "client-retail", feature = "casc"))]
 #[test]
 fn professions_book_pages_take_intrinsic_file_dimensions() {
+    if !wow_ui_sim::texture::game_client_found() {
+        return;
+    }
     with_grouped_micro_menu(|env| {
         click_button(env, "ProfessionMicroButton").expect("open original professions book");
         env.exec(

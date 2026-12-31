@@ -97,6 +97,9 @@ fn set_search_result_identity_fields(state: &mut LuaState, info: Val, listing: &
     table_set(state, info, "comment", comment);
     table_set(state, info, "leaderName", leader_name);
     table_set(state, info, "voiceChat", voice_chat);
+    // INFERRED: a listing with a voice text and no known service is `Custom` (3).
+    let voice_mode = if listing.voice_chat.is_empty() { 0 } else { 3 };
+    active_entry::publish_voice_mode(state, info, voice_mode);
     table_set(state, info, "autoAccept", Val::Bool(listing.auto_accept));
     table_set(
         state,
