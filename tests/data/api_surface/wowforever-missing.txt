@@ -12,8 +12,6 @@ C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
 C_BlizzCon2026.SetExperience # not-yet
-C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowless 71427 only
-C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
@@ -228,5 +226,4 @@ VehicleAimRequestAngle # not-yet: wowless 71427 only
 VehicleAimSetNormPower # not-yet: wowless 71427 only
 debugstack # not-yet: temporary Lua workaround; wowless 71427 only
 loadstring_untainted # not-yet: wowless 71427 only
-string.concat # not-yet: wowless 71427 only
 string.split # not-yet: temporary Lua workaround; wowless 71427 only

@@ -162,6 +162,15 @@ fn ptr_functions_use_their_state() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+#[test]
+fn the_client_names_its_game_type_as_toc_files_do() {
+    let names: (String, String) = WowLuaEnv::new()
+        .unwrap()
+        .eval("return GetGameFamily(), GetGameType()")
+        .unwrap();
+    assert_eq!(names, ("mainline".to_owned(), "standard".to_owned()));
+}
+
 /// The bars of the stock WoW Hack layout: main bar, defensive bar, ultimate bar.
 #[test]
 fn action_slots_have_a_spell_type_only_in_wowhack() {

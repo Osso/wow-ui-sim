@@ -15,7 +15,7 @@ These are simulator scenario defaults, approved by the user on 2026-10-28. They 
 | C_CharacterCreation.SetModelDressState, SetSelectedPreviewGearType, SetCameraZoomLevel | Existing simulator stubs retained; PTR registration UNKNOWN | PTR | Mainline/Blizzard_CharacterCreate.lua:546-561, 791, 795 | Character-create 3D presentation; see [character-create camera and preview state](character-create-visual-state.md) |
 | C_CharacterCreation.SetBlurEnabled | No effect; existing simulator shim retained while PTR registration is UNKNOWN | PTR | Mainline/Blizzard_CharacterCreate.lua:546-561, 791, 795 | Permanent 3D visual gap; see [character-create blur](character-create-blur.md) |
 | C_CharacterCreation.AreRegionalUniqueNamesEnabled | false | PTR | Blizzard_CharacterCreate/Mainline/Blizzard_CharacterCreate.lua:2079 | Regional naming policy |
-| C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations | {} (no destinations) | PTR | Blizzard_GlueXML/Mainline/CharacterServicesSuperDistrictSelector.lua:27 | Paid character transfer super-district dropdown |
+| C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations, GetHardcoreTransferSuperDistrictDestinations | {} (no destinations) | PTR, Forever | Blizzard_GlueXML/Mainline/CharacterServicesSuperDistrictSelector.lua:27 | Super-district dropdown of the paid and the hardcore character transfer |
 
 ## In-game
 

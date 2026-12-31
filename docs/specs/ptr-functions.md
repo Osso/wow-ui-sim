@@ -6,6 +6,7 @@ Functions of the PTR 12.1.7 API documentation that the other clients do not have
 
 - [ ] `C_ActionBar.GetSpellTypeRestrictionForAction(actionID)` gives, in WoW Hack, offensive for the slots 1 to 12 and 157 to 168, defensive for 61 to 72 and ultimate for 145 to 156. The stock layout `WoWHack/EditModePresetLayouts.lua` names the last two bars. INFERRED: 0 for other slots and in other game modes.
 - [ ] `C_GameRules.SetAlreadyShownOnce(shown)` sets what `AlreadyShownOnce()` gives. INFERRED: the value lives until the client ends.
+- [ ] `GetGameFamily()` is `"mainline"` and `GetGameType()` is `"standard"`: the names that `AllowLoadGameType` in a TOC file accepts ([warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/API:GetGameFamily)). VERIFIED: both are registered on 70668 (answer 648). INFERRED: the lowercase text.
 - [ ] `C_PartyInfo.CanPromoteToLeader()` is true for the leader of a group. INFERRED: not in a group that the finder made.
 - [ ] `C_LFGInfo.LeaveInstanceBySpell()` takes the player out of the instance while the game rule `InstanceExitSpellEnabled` is active. INFERRED: `PLAYER_ENTERING_WORLD(false, false)` follows, and without the rule nothing happens.
 - [ ] `C_Spell.GetConfirmationPromptHideOnEscape(spellID)` is true while a prompt of the spell is open (INFERRED).
