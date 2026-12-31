@@ -1,4 +1,6 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::common::cpu_timer::CpuTimer;
 
 use sim_gui::iced_app::compute_frame_rect;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -17,7 +19,7 @@ pub fn measure_anchor_update_throughput() -> Duration {
 
     let ui_parent_id = find_frame_id(&env, "UIParent");
 
-    let started = Instant::now();
+    let started = CpuTimer::start();
     env.exec(&format!(
         "__perf_reanchor_frames({ANCHOR_FRAME_COLUMNS}, {ANCHOR_FRAME_SPACING}, {ANCHOR_FRAME_SIZE})"
     ))

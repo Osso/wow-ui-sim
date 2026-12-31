@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::common::cpu_timer::{CpuTimer, shortest_of_five};
 
 use iced::{Point, Rectangle, Size};
 use rustc_hash::FxHashSet;
@@ -25,13 +27,6 @@ const PERF_TOOLTIP_HEADER: &str = "Performance Tooltip";
 type PerfStrataCache = [Option<Arc<QuadBatch>>; FrameStrata::COUNT];
 type PerfSnapshotCache = [Option<HashMap<u64, FrameQuadSnapshot>>; FrameStrata::COUNT];
 
-/// The shortest of five runs, so that other load on the machine does not decide.
-fn shortest_of_five(name: &str, measure: impl FnMut() -> Duration) -> Duration {
-    let runs: Vec<Duration> = std::iter::repeat_with(measure).take(5).collect();
-    eprintln!("{name} runs: {runs:.2?}");
-    runs.into_iter().min().expect("five runs")
-}
-
 pub fn measure_full_root_layout_pass(env: &WowLuaEnv) -> Duration {
     shortest_of_five("full root layout", || time_full_root_layout_pass(env))
 }
@@ -45,7 +40,7 @@ fn time_full_root_layout_pass(env: &WowLuaEnv) -> Duration {
             .expect("UIParent should exist in the settled game UI")
     };
 
-    let started = Instant::now();
+    let started = CpuTimer::start();
     {
         let mut state = env.state().borrow_mut();
         state.widgets.mark_rect_dirty(ui_parent_id);
@@ -62,7 +57,7 @@ fn time_incremental_anchor_change(env: &WowLuaEnv) -> Duration {
     let player_frame_id = find_player_frame_id(env);
     let original_anchors = snapshot_frame_anchors(env, player_frame_id);
 
-    let started = Instant::now();
+    let started = CpuTimer::start();
     {
         let mut state = env.state().borrow_mut();
         shift_first_anchor_and_relayout(&mut state, player_frame_id);
@@ -79,7 +74,7 @@ pub fn measure_strata_bucket_rebuild(env: &WowLuaEnv) -> Duration {
 }
 
 fn time_strata_bucket_rebuild(env: &WowLuaEnv) -> Duration {
-    let started = Instant::now();
+    let started = CpuTimer::start();
     {
         let mut state = env.state().borrow_mut();
         state.strata_buckets = None;
@@ -102,7 +97,7 @@ fn time_full_quad_batch_build(env: &WowLuaEnv) -> Duration {
     let mut font_system = WowFontSystem::new();
     let mut glyph_atlas = GlyphAtlas::new();
 
-    let started = Instant::now();
+    let started = CpuTimer::start();
     {
         let mut state = env.state().borrow_mut();
         let strata_buckets = state
@@ -200,7 +195,7 @@ fn measure_seeded_perf_tooltip_quad_emission(
     font_system: &mut WowFontSystem,
     glyph_atlas: &mut GlyphAtlas,
 ) -> Duration {
-    let started = Instant::now();
+    let started = CpuTimer::start();
     {
         let state = env.state().borrow();
         emit_perf_tooltip_quads(&state, font_system, glyph_atlas);
@@ -269,7 +264,7 @@ fn measure_perf_strata_rebuild(
     tooltip_data: &HashMap<u64, TooltipRenderData>,
     dirty_frames: DirtyFrameRefs<'_>,
 ) -> Duration {
-    let started = Instant::now();
+    let started = CpuTimer::start();
     rebuild_perf_strata(
         strata_cache,
         snapshot_cache,

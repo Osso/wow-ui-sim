@@ -547,7 +547,7 @@ impl App {
         let now = std::time::Instant::now();
         let elapsed = now.duration_since(self.fps_last_time);
         if elapsed >= std::time::Duration::from_secs(1) {
-            let main_thread_cpu = main_thread_cpu_time();
+            let main_thread_cpu = super::cpu_time::thread_cpu_time();
             let metrics = sample_display_metrics(MetricsWindow {
                 elapsed,
                 frames: self.frame_count.get(),
@@ -859,29 +859,6 @@ fn sample_display_metrics(window: MetricsWindow) -> DisplayMetrics {
         main_thread_busy_pct: cpu_ms.map(|cpu| per_sec(cpu) / 10.0),
         unmeasured_ms_per_sec: cpu_ms.map(|cpu| per_sec((cpu - measured_ms).max(0.0))),
     }
-}
-
-/// CPU time consumed by the calling thread (the GUI main thread when called
-/// from `update`), or `None` where the platform does not report it.
-#[cfg(unix)]
-pub(super) fn main_thread_cpu_time() -> Option<std::time::Duration> {
-    let mut spec = libc::timespec {
-        tv_sec: 0,
-        tv_nsec: 0,
-    };
-    // SAFETY: `spec` is a valid, writable timespec for the duration of the call.
-    let status = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut spec) };
-    if status != 0 {
-        return None;
-    }
-    let secs = u64::try_from(spec.tv_sec).ok()?;
-    let nanos = u32::try_from(spec.tv_nsec).ok()?;
-    Some(std::time::Duration::new(secs, nanos))
-}
-
-#[cfg(not(unix))]
-pub(super) fn main_thread_cpu_time() -> Option<std::time::Duration> {
-    None
 }
 
 #[cfg(test)]

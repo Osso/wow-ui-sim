@@ -365,7 +365,7 @@ macro_rules! app_from_initial_state {
             tick_count: std::cell::Cell::new(0),
             fps_last_time: $now,
             fps: 0.0,
-            fps_last_main_thread_cpu: super::update::main_thread_cpu_time(),
+            fps_last_main_thread_cpu: super::cpu_time::thread_cpu_time(),
             display_metrics: super::update::DisplayMetrics::default(),
             mouse_position: None,
             inspected_frame: None,
