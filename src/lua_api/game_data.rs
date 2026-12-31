@@ -13,7 +13,8 @@ pub(crate) use seeded_auras::target_debuffs;
 
 use crate::c_api::c_major_factions::FactionFontColor;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
+use crate::lua_api::start_pools::{start_health, start_power};
 use crate::lua_api::state::{MajorFactionData, RenownLevelInfo};
 use sim_data_profile::spell_table::{self, SpellFlag};
 use std::collections::{HashMap, HashSet};
@@ -1005,6 +1006,7 @@ pub fn default_action_bars() -> HashMap<u32, u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::client_profile::ClientProfile;
 
     #[test]
     fn party_members_have_the_health_and_mana_of_their_level() {
