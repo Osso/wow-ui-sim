@@ -103,10 +103,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         apply: patch_lfg_lock_list,
     },
     WorkaroundStep {
-        label: "patch_auth_challenge_frame_parent",
-        apply: patch_auth_challenge_frame_parent_from_env,
-    },
-    WorkaroundStep {
         label: "patch_settings_surface_defaults",
         apply: patch_settings_surface_defaults,
     },
@@ -606,9 +602,6 @@ fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, add
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     if matches!(addon_name, "Blizzard_ArtifactUI" | "Blizzard_Colors") {
         patch_item_quality_color_data_methods(env);
-    }
-    if addon_name == "Blizzard_AuthChallengeUI" {
-        patch_auth_challenge_frame_parent(env);
     }
     // Retail's Lua source and Rust surface already own the storefront setter.
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

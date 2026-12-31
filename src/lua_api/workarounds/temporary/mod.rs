@@ -23,7 +23,6 @@ pub(crate) mod addons_beta_policy_defaults;
 pub(crate) mod adventure_journal_fallbacks;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod alert_frame_defaults;
-pub(crate) mod auth_challenge_frame_parent;
 #[cfg(any(
     test,
     not(any(feature = "retail-12-1-5", feature = "client-wowforever"))

@@ -97,14 +97,6 @@ pub(super) fn patch_item_quality_color_data_methods(env: &crate::lua_api::Loader
     temporary::item_quality_color_data_methods::patch(env);
 }
 
-pub(super) fn patch_auth_challenge_frame_parent(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::auth_challenge_frame_parent::patch(env);
-}
-
-pub(super) fn patch_auth_challenge_frame_parent_from_env(env: &crate::lua_api::WowLuaEnv) {
-    temporary::auth_challenge_frame_parent::patch_env(env);
-}
-
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn patch_account_store_set_storefront(
     env: &crate::lua_api::LoaderEnv<'_>,
