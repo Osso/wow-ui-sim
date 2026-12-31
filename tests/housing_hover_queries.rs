@@ -28,7 +28,9 @@ fn housing_hover_queries_share_the_observed_instance() {
 
 #[test]
 fn housing_decor_list_hover_input_feeds_the_shared_query() {
-    WowLuaEnv::new().unwrap().exec(LIST_HOVER_INPUT).unwrap();
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::placed_decor::place_chair_and_lamp(&env, None);
+    env.exec(LIST_HOVER_INPUT).unwrap();
 }
 
 #[test]
@@ -83,7 +85,7 @@ fn decor(id: i32, name: &str) -> PlacedDecor {
         is_allowed_indoors: true,
         is_refundable: false,
         dye_slots: Vec::new(),
-        data_tags: serde_json::json!({}),
+        data_tags: serde_json::Map::new(),
         size: 66,
     }
 }

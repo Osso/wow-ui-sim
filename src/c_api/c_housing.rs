@@ -112,6 +112,8 @@ pub(crate) fn register_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = owned_houses::register_admin(builder)?;
     let builder = house_finder::register_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = placed_decor::register_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = register_retail_admin(builder)?;
     Ok(builder)

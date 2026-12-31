@@ -670,7 +670,6 @@ fn original_basic_mode_escape_tracks_exterior_selection(env: &WowLuaEnv) {
     load_house_editor(env);
     env.exec(r#"
         local mode = CreateFromMixins(HouseEditorBasicDecorModeMixin)
-        C_HousingDecor.SetPlacedDecorEntrySelected('Decor-Selection-2001', false)
         C_HousingBasicMode.CancelActiveEditing()
         assert(not C_HousingBasicMode.IsDecorSelected() and not C_HousingBasicMode.IsPlacingNewDecor())
         A_Admin.SetHousingBasicExteriorSelected(true)
@@ -1020,7 +1019,6 @@ fn original_room_ceiling_menu_applies_selected_variant(env: &WowLuaEnv) {
 }
 
 const PLACED_DECOR_LIST_FIXTURE: &str = r#"
-    C_HousingDecor.SetPlacedDecorEntrySelected('Decor-Selection-2001', false)
     local list = CreateFrame('Frame', nil, UIParent, 'HouseEditorPlacedDecorListTemplate')
     list:SetPoint('CENTER')
     list:Hide()
@@ -1040,6 +1038,7 @@ const PLACED_DECOR_LIST_FIXTURE: &str = r#"
 
 fn exercise_placed_decor_list(env: &WowLuaEnv, script: &str) {
     load_house_editor(env);
+    crate::common::placed_decor::place_chair_and_lamp(env, None);
     env.state().borrow_mut().housing.active_house_editor_mode = 2;
     env.exec(&format!("{PLACED_DECOR_LIST_FIXTURE}\n{script}"))
         .unwrap();

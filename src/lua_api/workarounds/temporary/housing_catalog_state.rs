@@ -75,10 +75,6 @@ mod tests {
                 if type(productIDs) ~= "table" or #productIDs == 0 then
                     return "bad_catalog_products"
                 end
-                local decorInfo = C_HousingDecor.GetSelectedDecorInfo()
-                if type(decorInfo) ~= "table" or decorInfo.decorID == nil then
-                    return "bad_decor"
-                end
                 local featured = C_HousingCatalog.GetFeaturedSmallProducts()
                 if type(featured) ~= "table" or #featured == 0 then
                     return "bad_featured"

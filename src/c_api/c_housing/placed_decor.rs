@@ -4,8 +4,8 @@ use super::editor::MODE_EXPERT;
 use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use rilua::{LuaResult, Val, vm::state::LuaState};
+use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use rilua::{LuaResult, Val, runtime_error, vm::state::LuaState};
 use serde_json::{Value, json};
 
 // HousingExpertModeUIDocumentation.lua:246–257.
@@ -32,6 +32,20 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "retail-12-1-5")]
     super::preview::register(state, ns)?;
     Ok(())
+}
+
+pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetHousingPlacedDecor", supply_placed_decor)
+}
+
+fn supply_placed_decor(state: &mut LuaState) -> LuaResult<u32> {
+    let json = String::from_stack(state, 1)?;
+    let placed = PlacedDecorState::from_json(&json)
+        .map_err(|error| runtime_error(format!("SetHousingPlacedDecor: {error}")))?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.housing.placed_decor = placed;
+    sim.housing.drop_decor_changes();
+    Ok(0)
 }
 
 fn placed_list(state: &mut LuaState) -> LuaResult<u32> {

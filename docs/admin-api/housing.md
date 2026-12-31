@@ -18,6 +18,21 @@ This is supplied scenario state, not an ownership service or a claim about live 
 
 `A_Admin.SetAccountExpansionLevel(level)` (Retail, PTR and Forever) supplies the expansion that the account owns; `nil` restores the default, the current expansion of the client. `GetAccountExpansionLevel`, `CanUpgradeToCurrentExpansion` and `C_Housing.HasHousingExpansionAccess` read it. INFERRED: housing access needs the current expansion of the client. The setter fires no event.
 
+## Placed decor
+
+`A_Admin.SetHousingPlacedDecor(json)` (Retail, PTR and Forever) replaces the decor pieces that stand in the house. The house starts empty. `{}` clears it. The setter fires no event and ends an unsaved movement or dye preview.
+
+```lua
+A_Admin.SetHousingPlacedDecor([[{
+  "records":[{"decorGUID":"Decor-1","decorID":1001,"name":"Chair","isLocked":false,
+    "canBeCustomized":true,"canBeRemoved":true,"isAllowedOutdoors":true,"isAllowedIndoors":true,
+    "isRefundable":false,"dyeSlots":[],"dataTagsByID":{},"size":66}],
+  "selected":"Decor-1","hovered":null
+}]])
+```
+
+A record has all fields of `HousingDecorInstanceInfo` except `canAttachPet`, which has its own model. Each `decorGUID` is unique; `selected` and `hovered` are optional and must name a record.
+
 ## Neighborhood initiative observations
 
 `A_Admin.SetNeighborhoodInitiativeTask(neighborhoodGUID, taskID, taskName, completed)` replaces one task's supplied name and completion record. Neighborhood and task names must be nonempty strings, IDs positive signed 32-bit integers, and completion a boolean. Unspecified task requirements are empty. `A_Admin.SetNeighborhoodInitiativeEnabled(enabled)` supplies a boolean availability observation. Both setters are Retail/Forever-only and dispatch `NEIGHBORHOOD_INITIATIVE_UPDATED` after updating the model. The selected objective tracker listens for this event. No native task progression, account eligibility, or server event order is inferred. Forever retains its empty false availability default; Retail retains its prior absent-input result. Unknown tasks return nil.

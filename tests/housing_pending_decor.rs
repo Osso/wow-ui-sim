@@ -20,7 +20,9 @@ fn variant_id(env: &WowLuaEnv, entry_type: &str, variant: i32) -> HousingCatalog
 }
 
 fn fixture_env() -> WowLuaEnv {
+    use crate::common::placed_decor::{LAMP, place_chair_and_lamp};
     let env = WowLuaEnv::new().unwrap();
+    place_chair_and_lamp(&env, Some(LAMP));
     for (entry_type, variant, stored, eligible, dye) in [
         ("Decor", 1, 3, 0, 701),
         ("Decor", 2, 5, 4, 702),

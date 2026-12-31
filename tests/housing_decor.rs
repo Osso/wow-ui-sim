@@ -77,11 +77,17 @@ fn housing_decor_preview_state_round_trips() {
 }
 
 #[test]
-fn housing_decor_selection_and_hyperlink_methods_use_seeded_state() {
+fn housing_decor_selection_and_hyperlink_methods_use_the_placed_decor() {
     let env = env();
+    #[cfg(modern_retail_api)]
+    {
+        use crate::common::placed_decor::{LAMP, place_chair_and_lamp};
+        assert!(env.eval::<bool>("return C_HousingDecor.GetNumDecorPlaced() == 0 and not C_HousingDecor.IsDecorSelected()").unwrap());
+        place_chair_and_lamp(&env, Some(LAMP));
+    }
     let result: String = env
         .eval(HOUSING_DECOR_SCRIPT)
-        .expect("seeded C_HousingDecor methods should be queryable");
+        .expect("C_HousingDecor methods should be queryable");
     assert_eq!(result, "ok");
 }
 

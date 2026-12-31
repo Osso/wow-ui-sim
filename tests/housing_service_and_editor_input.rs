@@ -5,6 +5,7 @@
     feature = "client-wowforever"
 ))]
 
+use crate::common::placed_decor::{LAMP, place_chair_and_lamp};
 use wow_ui_sim::c_api::c_housing::editing_input::LayoutRequest;
 use wow_ui_sim::c_api::c_housing::service_requests::HousingRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -27,6 +28,7 @@ fn housing_env() -> WowLuaEnv {
         end
     "#,
     );
+    place_chair_and_lamp(&env, Some(LAMP));
     env
 }
 
