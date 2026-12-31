@@ -169,6 +169,14 @@ def book_spells(client):
     return set(map(int, re.findall(r"^S\t(\d+)\t", rows, re.M) + BOOK_SPELL.findall(professions)))
 
 
+def glyph_override_spells(client):
+    """The spells that a glyph puts in the place of a spell of the book. Only Mists has such glyphs."""
+    path = ROOT / f"data/glyphs/{client}-overrides.tsv"
+    if not path.exists():
+        return set()
+    return {int(row.split("\t")[2]) for row in path.read_text().splitlines() if row[0] != "#"}
+
+
 def trainer_spells(client):
     """The spells of the class trainers. Only the clients with such trainers have a list."""
     path = ROOT / f"data/class_trainers/{client}.tsv"

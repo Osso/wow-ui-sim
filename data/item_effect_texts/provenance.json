@@ -95,7 +95,7 @@
     }
   },
   "mists": {
-    "auras": 3916,
+    "auras": 3922,
     "book spells left out": {
       "19581": "empty",
       "20784": "empty",
@@ -105,7 +105,7 @@
       "93273": "empty"
     },
     "build": "5.5.4.70268",
-    "effects of raw texts": 2779,
+    "effects of raw texts": 2786,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -137,7 +137,7 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 9084,
+    "spells": 9113,
     "spells left out": {
       "$w": 1,
       "${expression}": 18,
