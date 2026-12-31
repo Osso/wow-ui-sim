@@ -524,15 +524,7 @@ fn startup_quest_link_and_date_helpers_are_callable() {
         quest_link.contains(&format!("|Hquest:{link_target}|h[The Lost Expedition]|h")),
         "GetQuestLink should return a colored quest hyperlink"
     );
-    let expected_reset_time = if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        68_400.0
-    } else {
-        86_400.0
-    };
-    assert_eq!(reset_time, expected_reset_time);
+    assert_eq!(reset_time, 68_400.0, "12:00 to the next 07:00");
     assert_eq!(calendar_type, "table");
     assert_eq!(calendar_year_type, "number");
 }
