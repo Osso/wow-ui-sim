@@ -93,8 +93,12 @@ fn the_slot_row_of_a_cloak_a_mount_and_an_off_hand_weapon() {
         feature = "client-ptr",
         feature = "client-wowforever"
     ));
-    // The table of Era has no subclass of the mounts.
-    let has_mount_type = !cfg!(any(feature = "client-era", feature = "client-anniversary"));
+    // The table of Era has no subclass of the mounts. Retail and PTR have a line of another type.
+    let has_mount_type = cfg!(any(
+        feature = "client-wowforever",
+        feature = "client-mists",
+        feature = "client-wrath"
+    ));
     env.exec(&format!(
         "HAS_DUAL_WIELD_ANSWER, HAS_MOUNT_TYPE = {has_answer}, {has_mount_type}"
     ))
@@ -125,6 +129,51 @@ fn the_slot_row_of_a_cloak_a_mount_and_an_off_hand_weapon() {
             assert(blade.leftText == INVTYPE_WEAPONOFFHAND and blade.rightText, "off hand")
             local is_red = blade.leftColor.g < 0.5
             assert(is_red == HAS_DUAL_WIELD_ANSWER, "off hand color")
+            "#,
+        )
+        .unwrap();
+}
+
+/// Clean room answer 553, B.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_mount_shows_its_category_in_the_place_of_the_slot() {
+    env_with_owned_tooltip()
+        .exec(
+            r#"
+            local mounts = { [5656] = "Ground Mount", [25470] = "Flying Mount", [23720] = "Aquatic Mount" }
+            for item, text in pairs(mounts) do
+                local found
+                for _, line in ipairs(C_TooltipInfo.GetItemByID(item).lines) do
+                    assert(line.type ~= Enum.TooltipDataLineType.EquipSlot, text)
+                    if line.leftText == text then found = line end
+                end
+                assert(found and found.type == Enum.TooltipDataLineType.None, text)
+                assert(found.rightText == nil, text)
+                local r, g, b = found.leftColor:GetRGB()
+                local color = string.format("%.2f %.2f %.2f", r, g, b)
+                assert(color == "0.40 0.73 1.00", "TOY_LINK_COLOR, not " .. color)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
+/// Clean room answer 553, A: Claws of Ursoc have the flag that skips the check.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn an_off_hand_weapon_with_the_flag_is_not_red() {
+    env_with_owned_tooltip()
+        .exec(
+            r#"
+            for _, line in ipairs(C_TooltipInfo.GetItemByID(128822).lines) do
+                if line.type == Enum.TooltipDataLineType.EquipSlot then
+                    assert(line.leftText == INVTYPE_WEAPONOFFHAND)
+                    assert(line.leftColor.g > 0.5, "white")
+                    return
+                end
+            end
+            error("no slot line")
             "#,
         )
         .unwrap();

@@ -2,7 +2,7 @@
 
 import unittest
 
-from gen_shown_item_types import match_arms, shown_subclasses
+from gen_shown_item_types import free_off_hand_weapons, match_arms, mount_categories, one_table, shown_subclasses
 
 
 def row(item_class, subclass, name="Mace", flags=0):
@@ -20,6 +20,24 @@ class ShownItemTypes(unittest.TestCase):
             [arm.strip() for arm in arms],
             ["(Retail | Ptr, 2) => &[0, 9],", "(Era | Anniversary, 2) => &[0],"],
         )
+
+    def test_an_off_hand_weapon_with_the_flag_is_free(self):
+        def item(number, flags, kind="22"):
+            return {"ID": str(number), "InventoryType": kind, "Flags_2": str(flags)}
+
+        rows = [item(1, 0x80000), item(2, 0x40000), item(3, 0x80000, "13"), item(4, 0x880000)]
+        self.assertEqual(free_off_hand_weapons(rows), ({1, 4}, {2}))
+
+    def test_the_first_teaching_spell_selects_the_mount_category(self):
+        types = [{"ID": str(number), "Type": str(flags)} for number, flags in ((230, 0), (248, 5), (231, 2))]
+        mounts = [{"SourceSpellID": str(spell), "MountTypeID": kind} for spell, kind in ((10, "248"), (11, "231"), (12, "9"))]
+        effects = [(1, 1, 11, 6, 1), (1, 2, 10, 6, 0), (2, 3, 0, 6, 0), (2, 4, 11, 6, 1), (3, 5, 12, 6, 0), (4, 6, 10, 0, 0)]
+        self.assertEqual(mount_categories(effects, mounts, types), {1: 1, 2: 2, 3: 0})
+
+    def test_a_different_value_in_two_clients_stops(self):
+        self.assertEqual(one_table([{1: 0}, {1: 0, 2: 1}]), {1: 0, 2: 1})
+        with self.assertRaises(SystemExit):
+            one_table([{1: 0}, {1: 1}])
 
 
 if __name__ == "__main__":

@@ -28,13 +28,17 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::state::{BagItem, EquippedItem, SimState};
 use crate::lua_bridge::stack_val;
-use crate::shown_item_types::shown_subclasses;
+use crate::shown_item_types::{
+    AQUATIC_MOUNTS, FLYING_MOUNTS, FREE_OFF_HAND_WEAPONS, shown_subclasses,
+};
 use crate::spell_description_resolver::amount_text::stat_amount_text;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_inventory::ItemSocketProjectionRow;
 
 const ITEM_CLASS_PROJECTILE: u8 = 6;
+/// The class and the subclass of an item that teaches a mount.
+const MOUNT_KIND: (u8, u8) = (15, 5);
 const LINE_TYPE_SELL_PRICE: f64 = 11.0;
 const SELL_PRICE_REQUEST_MODE: u8 = 0;
 const SELL_PRICE_NO_INVENTORY_TYPE: u8 = 0;
@@ -733,9 +737,14 @@ fn push_item_equip_slot_line(
     let color = Some(tooltip_detail_color(state));
     let (left, left_color, right) = if slot.is_empty() {
         let Some(only) = right else { return };
+        if ACTIVE.uses_retail_model() && (kind.class, kind.subclass) == MOUNT_KIND {
+            push_mount_line(state, tooltip, item_id, only);
+            *next_index += 1;
+            return;
+        }
         (only, color, None)
     } else {
-        let left_color = Some(equip_slot_color(state, kind.inventory_type));
+        let left_color = Some(equip_slot_color(state, item_id, kind.inventory_type));
         (slot.as_str(), left_color, right)
     };
     super::append_line_with_right(
@@ -750,6 +759,25 @@ fn push_item_equip_slot_line(
     *next_index += 1;
 }
 
+/// Retail: "Flying Mount" in the place of the slot line (clean room answer 553, B). INFERRED: PTR has it too.
+fn push_mount_line(state: &mut LuaState, tooltip: Val, item_id: u32, item_type: &str) {
+    const LINE_TYPE_NONE: f64 = 0.0;
+    let is_in = |mounts: &[u32]| mounts.binary_search(&item_id).is_ok();
+    let category = if is_in(FLYING_MOUNTS) {
+        "MOUNT_JOURNAL_FILTER_FLYING"
+    } else if is_in(AQUATIC_MOUNTS) {
+        "MOUNT_JOURNAL_FILTER_AQUATIC"
+    } else {
+        "MOUNT_JOURNAL_FILTER_GROUND"
+    };
+    let category = global_string_or_fallback(state, category.as_bytes(), "");
+    let text = global_string_or_fallback(state, b"MOUNT_ABILITY_TYPE_FORMAT", "%s %s")
+        .replacen("%s", &category, 1)
+        .replacen("%s", item_type, 1);
+    let color = client_color(state, b"TOY_LINK_COLOR");
+    super::append_line_with_right(state, tooltip, LINE_TYPE_NONE, &text, color, None, None);
+}
+
 /// A bag has its own row. INFERRED: ammunition shows the name of its item class, "Projectile".
 fn equip_slot_text(state: &mut LuaState, class: u8, inventory_type: u8) -> String {
     if class == ITEM_CLASS_PROJECTILE {
@@ -762,10 +790,12 @@ fn equip_slot_text(state: &mut LuaState, class: u8, inventory_type: u8) -> Strin
     global_string_or_fallback(state, token.as_bytes(), "")
 }
 
-/// The slot of an off-hand weapon is red for a character without Dual Wield.
-fn equip_slot_color(state: &mut LuaState, inventory_type: u8) -> (f64, f64, f64) {
+/// The slot of an off-hand weapon is red for a character without Dual Wield. A flag of the item skips this
+/// check (clean room answer 553, A).
+fn equip_slot_color(state: &mut LuaState, item_id: u32, inventory_type: u8) -> (f64, f64, f64) {
     const OFF_HAND_WEAPON: u8 = 22;
     let refused = inventory_type == OFF_HAND_WEAPON
+        && FREE_OFF_HAND_WEAPONS.binary_search(&item_id).is_err()
         && borrow_state(state).is_ok_and(|sim| dual_wield(&sim) == Some(false));
     if refused {
         client_color_or_fallback(state, b"RED_FONT_COLOR", (1.0, 0.1, 0.1))
