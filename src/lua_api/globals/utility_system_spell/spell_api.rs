@@ -230,7 +230,11 @@ fn unit_power(state: &mut LuaState) -> LuaResult<u32> {
 /// The power type that the caller asks for, or the primary one; `None` if the unit has no such power.
 /// Capability is inferred from modeled presence, not resource quantities.
 /// Pet/vehicle primary vitals alias player, but secondary capabilities do not.
-pub(crate) fn unit_power_type(state: &LuaState, unit: &str, requested: Option<i32>) -> Option<i32> {
+pub(crate) fn usable_power_type(
+    state: &LuaState,
+    unit: &str,
+    requested: Option<i32>,
+) -> Option<i32> {
     let vitals = lookup_unit_vitals(state, unit);
     let power_type = requested.unwrap_or(vitals.power_type);
     let has_power = power_type == vitals.power_type
@@ -248,7 +252,7 @@ fn unit_has_power_type(state: &mut LuaState) -> LuaResult<u32> {
     let unit = val_to_string(state, stack_val(state, 1))
         .ok_or_else(|| rilua::runtime_error("UnitHasPowerType: unitToken must be a string"))?;
     let power_type = read_power_capability_type(state)?;
-    let has_power = unit_power_type(state, &unit, Some(power_type)).is_some();
+    let has_power = usable_power_type(state, &unit, Some(power_type)).is_some();
     state.push(Val::Bool(has_power));
     Ok(1)
 }

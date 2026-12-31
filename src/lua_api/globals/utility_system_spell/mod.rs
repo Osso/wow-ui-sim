@@ -15,7 +15,7 @@ mod table_util;
 
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) use spell_api::guid_unit_token;
-pub(crate) use spell_api::{own_cast_is_secret, unit_health_values, unit_power_type};
+pub(crate) use spell_api::{own_cast_is_secret, unit_health_values, usable_power_type};
 
 use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::script_helpers::{

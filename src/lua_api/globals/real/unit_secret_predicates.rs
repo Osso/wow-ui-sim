@@ -82,7 +82,7 @@ pub(crate) fn unit_health_max_is_secret(state: &mut LuaState, unit: &str) -> Lua
 
 /// Secret for every unit, also the player, that has a power of this type.
 pub(crate) fn unit_power_is_secret(state: &LuaState, unit: &str, power_type: Option<i32>) -> bool {
-    crate::lua_api::globals::utility_system_spell::unit_power_type(state, unit, power_type)
+    crate::lua_api::globals::utility_system_spell::usable_power_type(state, unit, power_type)
         .is_some_and(|power_type| !power_type_is_never_secret(power_type))
 }
 
@@ -92,7 +92,7 @@ pub(crate) fn unit_power_max_is_secret(
     power_type: Option<i32>,
 ) -> LuaResult<bool> {
     let power_type = power_type.or_else(|| {
-        crate::lua_api::globals::utility_system_spell::unit_power_type(state, unit, None)
+        crate::lua_api::globals::utility_system_spell::usable_power_type(state, unit, None)
     });
     if power_type.is_some_and(power_type_is_never_secret) {
         return Ok(false);
