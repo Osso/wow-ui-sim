@@ -314,6 +314,8 @@ const GLYPH_OVERRIDE: &str = "
     A_Admin.SetPlayerLevel(90)
     A_Admin.AddBagItem(0, 16, 79249, 2)
     A_Admin.SetActionSlot(1, BASE)
+    GameTooltip:HookScript('OnTooltipSetSpell', function() TooltipScripts = TooltipScripts + 1 end)
+    TooltipScripts = 0
     function Place(glyph)
         CastGlyphByID(glyph)
         assert(PlaceGlyphInSocket(2) == true)
@@ -332,7 +334,13 @@ const GLYPH_OVERRIDE: &str = "
         assert(select(2, GetSpellBookItemInfo(slot, 'spell')) == BASE, 'book item')
         local text = LastLine('SetSpellByID', spell)
         assert(LastLine('SetAction', 1) == text, 'action tooltip')
+        TooltipScripts = 0
         assert(LastLine('SetSpellBookItem', slot, 'spell') == text, 'book tooltip')
+        assert(TooltipScripts == 1, 'one OnTooltipSetSpell')
+        local name, id = GameTooltip:GetSpell()
+        assert(name == 'Consecration' and id == spell, 'GetSpell of the book tooltip')
+        LastLine('SetSpellByID', BASE)
+        assert(select(2, GameTooltip:GetSpell()) == spell, 'GetSpell of the numeric base')
         assert(C_SpellBook.IsSpellKnown(BASE))
         assert(not C_SpellBook.IsSpellKnown(REPLACEMENT))
         assert(not C_SpellBook.IsSpellKnown(GLYPH_SPELL))

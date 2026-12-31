@@ -883,15 +883,30 @@ pub(super) fn set_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     }
     let slot = stack_val(state, 2);
     let book_type = stack_val(state, 3);
-    let has_lines = populate_tooltip_from_method(
-        state,
-        tooltip_id,
-        "GetSpellBookItem",
-        &[slot, book_type],
-        None,
-    )?;
+    let spell = shown_book_spell(state, slot)?;
+    let args = [slot, book_type];
+    let has_lines = fill_from_method(state, tooltip_id, "GetSpellBookItem", &args, spell)?;
+    if has_lines {
+        run_script_then_show(state, tooltip_id, spell.map(|_| "OnTooltipSetSpell"))?;
+    }
     state.push(Val::Bool(has_lines));
     Ok(1)
+}
+
+/// The spell that `GetSpell` reads after `SetSpellBookItem`: the replacing one (VERIFIED on Mists,
+/// clean room answers 241 and 638). INFERRED on Wrath. Retail, PTR and Forever read the tooltip data.
+#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+fn shown_book_spell(state: &LuaState, slot: Val) -> LuaResult<Option<u32>> {
+    use crate::c_api::spell_overrides::replacement;
+    use crate::lua_api::globals::spellbook_data::player_slot;
+    if ACTIVE.shares_retail_12_api() {
+        return Ok(None);
+    }
+    let slot = lua_number(state, slot).map(|slot| slot as i32);
+    let Some((_, entry, _)) = slot.and_then(|slot| player_slot(state, slot)) else {
+        return Ok(None);
+    };
+    Ok(Some(replacement(&*borrow_state(state)?, entry.spell_id)))
 }
 
 pub(super) fn set_socketed_item(state: &mut LuaState) -> LuaResult<u32> {
