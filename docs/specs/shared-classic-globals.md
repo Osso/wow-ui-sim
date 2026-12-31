@@ -33,6 +33,14 @@ Retail, PTR and Forever still have many globals of the older clients. Those that
 - [ ] `IsOutlineModeSupported()` reads the same video capability as `C_VideoOptions.IsOutlineModeSupported`.
 - [ ] `ClearTutorials()` marks every tutorial ([tutorials](legacy-tutorial-requests.md)). `SortBGList()` moves no row ([battlegrounds](battleground-list.md)).
 
+### Quest rewards, spell book and mouse (clean-room 542)
+
+- [ ] `GetNumQuestLogRewardFactions()` and `GetQuestLogRewardFactionInfo(index)` read the rows that `ProcessQuestLogRewardFactions` prepared. The index is the reward row. A row without a reward gives two zeros.
+- [ ] `GetDailyQuestsCompleted()` counts the daily quest fields of the player. The host supplies them.
+- [ ] `GetCurrentLevelFeatures(level)` gives the spells of `C_SpellBook.GetCurrentLevelSpells(level)` as separate values. Its usage text names `GetCurrentLevelSpells`, as in the client.
+- [ ] `GetSpecsForSpell(slot, book)` and `GetSpecsForSpell(name [, subtext])` give the names of the specializations that have the spell. A number without a second argument is a name. INFERRED: the rows are those of `SpecializationSpells`. Forever has no such rows in the simulator, so it gives no value.
+- [ ] `DetectWowMouse()` sends `WOW_MOUSE_NOT_FOUND`: the simulator has no gaming mouse.
+
 ### Character services
 
 - [ ] `C_CharacterServices.CapitalizeCharName(name)` makes the first letter a capital and the others small; a realm after the hyphen does not change. The housing invite button needs it (`Blizzard_HousingBulletinBoard.lua:655`).

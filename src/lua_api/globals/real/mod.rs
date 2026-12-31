@@ -136,6 +136,8 @@ pub(crate) mod game_clock;
     classic_client_api
 ))]
 pub(crate) mod game_message_info;
+#[cfg(any(feature = "client-wrath", modern_retail_api))]
+pub(crate) mod gaming_mouse;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod glancing;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

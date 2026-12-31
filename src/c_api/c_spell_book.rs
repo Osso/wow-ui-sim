@@ -1,6 +1,8 @@
 //! `C_SpellBook` surface backed by spellbook data and `SimState`.
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+mod level_and_spec_globals;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod supplemental;
 
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
@@ -57,7 +59,10 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     register_spell_book_state_queries(state, table_ref)?;
     register_catalog_projections(state, table_ref)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    supplemental::register(state, table_ref)?;
+    {
+        supplemental::register(state, table_ref)?;
+        level_and_spec_globals::register(state)?;
+    }
     #[cfg(modern_retail_api)]
     register_profile_spell_queries(state, table_ref)?;
     register_spell_flyout_queries(state, table_ref)?;

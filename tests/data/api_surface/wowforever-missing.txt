@@ -171,7 +171,6 @@ CreateNewRaidProfile # not-yet: wowless 71427 only
 DeclineName # not-yet
 DeleteGMTicket # not-yet: wowless 71427 only
 DeleteRaidProfile # not-yet: wowless 71427 only
-DetectWowMouse # not-yet: wowless 71427 only
 DoMasterLootRoll # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
 EJ_GetMapEncounter # not-yet: wowless 71427 only
@@ -201,9 +200,7 @@ GetBattlefieldTeamInfo # not-yet: wowless 71427 only
 GetBattlegroundPoints # not-yet: wowless 71427 only
 GetBestFlexRaidChoice # not-yet: wowless 71427 only
 GetCurrentEventID # not-yet
-GetCurrentLevelFeatures # not-yet: wowless 71427 only
 GetCurrentScaledResolution # not-yet: wowless 71427 only
-GetDailyQuestsCompleted # not-yet: wowless 71427 only
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet: wowless 71427 only
 GetEquipmentNameFromSpell # not-yet: wowless 71427 only
@@ -242,7 +239,6 @@ GetNumDeclensionSets # not-yet
 GetNumFlexRaidDungeons # not-yet: wowless 71427 only
 GetNumGuildTradeSkill # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
-GetNumQuestLogRewardFactions # not-yet: wowless 71427 only
 GetNumQuestLogTasks # not-yet: wowless 71427 only
 GetNumRaidProfiles # not-yet: wowless 71427 only
 GetNumScenarios # not-yet: wowless 71427 only
@@ -259,7 +255,6 @@ GetPromotionRank # not-yet: wowless 71427 only
 GetPvpTalentInfoBySpecialization # not-yet: wowless 71427 only
 GetQuestExpansion # not-yet: wowless 71427 only
 GetQuestLogPortraitTurnIn # not-yet: wowless 71427 only
-GetQuestLogRewardFactionInfo # not-yet: wowless 71427 only
 GetRaidProfileFlattenedOptions # not-yet: wowless 71427 only
 GetRaidProfileName # not-yet: wowless 71427 only
 GetRaidProfileOption # not-yet: wowless 71427 only
@@ -271,7 +266,6 @@ GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
 GetSoundEntryCount # not-yet: wowless 71427 only
 GetSpecializationSpells # not-yet: wowless 71427 only
-GetSpecsForSpell # not-yet: wowless 71427 only
 GetSpellsForCharacterUpgradeTier # not-yet: wowless 71427 only
 GetTabardInfo # not-yet: wowless 71427 only
 GetTalentInfoByID # not-yet: wowless 71427 only

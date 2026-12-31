@@ -209,6 +209,21 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
         "ProcessQuestLogRewardFactions",
         super::reward_factions::prepare_selected_reward_factions,
     ),
+    #[cfg(modern_retail_api)]
+    (
+        "GetNumQuestLogRewardFactions",
+        super::reward_factions::get_num_quest_log_reward_factions,
+    ),
+    #[cfg(modern_retail_api)]
+    (
+        "GetQuestLogRewardFactionInfo",
+        super::reward_factions::get_reward_faction_info,
+    ),
+    #[cfg(modern_retail_api)]
+    (
+        "GetDailyQuestsCompleted",
+        super::reward_factions::get_daily_quests_completed,
+    ),
     ("QuestHasPOIInfo", return_false),
     ("GetNumQuestRewards", get_num_quest_rewards),
     ("GetQuestItemInfo", get_quest_item_info),

@@ -163,7 +163,6 @@ CreateNewRaidProfile # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
-DetectWowMouse # not-yet
 DoMasterLootRoll # not-yet
 EJ_GetInstanceForMap # not-yet
 EJ_GetMapEncounter # not-yet
@@ -192,9 +191,7 @@ GetBattlefieldMapIconScale # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetCurrentEventID # not-yet
-GetCurrentLevelFeatures # not-yet
 GetCurrentScaledResolution # not-yet
-GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
 GetEquipmentNameFromSpell # not-yet
@@ -236,7 +233,6 @@ GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
-GetNumQuestLogRewardFactions # not-yet
 GetNumQuestLogTasks # not-yet
 GetNumRaidProfiles # not-yet
 GetNumScenarios # not-yet
@@ -254,7 +250,6 @@ GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogPortraitTurnIn # not-yet
-GetQuestLogRewardFactionInfo # not-yet
 GetRaidProfileFlattenedOptions # not-yet
 GetRaidProfileName # not-yet
 GetRaidProfileOption # not-yet
@@ -266,7 +261,6 @@ GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
 GetSoundEntryCount # not-yet
 GetSpecializationSpells # not-yet
-GetSpecsForSpell # not-yet
 GetSpellsForCharacterUpgradeTier # not-yet
 GetTabardInfo # not-yet
 GetTalentInfoByID # not-yet

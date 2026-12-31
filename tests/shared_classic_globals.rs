@@ -139,3 +139,97 @@ fn old_reads_use_the_state_of_the_simulator() {
         "##,
     );
 }
+
+#[test]
+fn prepared_faction_rewards_are_read_by_row() {
+    let env = WowLuaEnv::new().unwrap();
+    let mut sim = env.state().borrow_mut();
+    let log = &mut sim.quest_log_entries;
+    log.processed_reward_factions = vec![(47, 250), (72, 75)];
+    log.daily_quest_ids[0] = 710101;
+    log.daily_quest_ids[7] = 710102;
+    drop(sim);
+    env.exec(
+        r##"
+        local function row(index) return strjoin(",", GetQuestLogRewardFactionInfo(index)) end
+        assert(GetNumQuestLogRewardFactions() == 2)
+        assert(row(1) == "47,250" and row("2") == "72,75" and row(0.5) == "47,250")
+        assert(row(0) == "0,0" and row(3) == "0,0" and row(11) == "0,0")
+        local ok, message = pcall(GetQuestLogRewardFactionInfo)
+        assert(not ok and message:find("Usage: GetQuestLogRewardFactionInfo(questIndex)", 1, true))
+        assert(select("#", GetDailyQuestsCompleted()) == 1 and GetDailyQuestsCompleted() == 2)
+        ProcessQuestLogRewardFactions()
+        "##,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_missing_gaming_mouse_is_reported_at_once() {
+    check(
+        r##"
+        local count = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("WOW_MOUSE_NOT_FOUND")
+        frame:SetScript("OnEvent", function() count = count + 1 end)
+        assert(select("#", DetectWowMouse()) == 0 and count == 1)
+        "##,
+    );
+}
+
+#[test]
+fn level_features_are_the_spells_that_the_book_learns_at_the_level() {
+    check(
+        r##"
+        local slot = C_SpellBook.GetSpellBookSkillLineInfo(1).itemIndexOffset + 1
+        local spell = C_SpellBook.GetSpellBookItemInfo(slot, Enum.SpellBookSpellBank.Player).spellID
+        A_Admin.SetSpellLearnLevel(spell, 77)
+        local expected = C_SpellBook.GetCurrentLevelSpells(77)
+        assert(#expected > 0 and strjoin(",", GetCurrentLevelFeatures("77")) == strjoin(",", unpack(expected)))
+        assert(select("#", GetCurrentLevelFeatures(-1)) == 0)
+        local ok, message = pcall(GetCurrentLevelFeatures, {})
+        assert(not ok and message:find("Usage: GetCurrentLevelSpells(level)", 1, true))
+        "##,
+    );
+}
+
+#[test]
+fn an_unknown_spell_has_no_specialization() {
+    check(
+        r##"
+        assert(select("#", GetSpecsForSpell("No Such Spell")) == 0)
+        assert(select("#", GetSpecsForSpell(99999, "spell")) == 0)
+        assert(select("#", GetSpecsForSpell(1, "pet")) == 0)
+        local ok, message = pcall(GetSpecsForSpell)
+        assert(not ok and message:find("GetSpecsForSpell(): Invalid spell slot", 1, true))
+        "##,
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn a_spell_names_the_specializations_that_have_it() {
+    use wow_ui_sim::spec_display_spells::spells_for_spec;
+    const RETRIBUTION: u32 = 70;
+    let env = WowLuaEnv::new().unwrap();
+    let ids: Vec<String> = spells_for_spec(RETRIBUTION)
+        .map(|row| row.spell_id.to_string())
+        .collect();
+    env.exec(&format!(
+        r##"
+        local wanted, found = {{}}, 0
+        for _, id in ipairs({{ {} }}) do wanted[id] = true end
+        local bank = Enum.SpellBookSpellBank.Player
+        for slot = 1, 300 do
+            local info = C_SpellBook.GetSpellBookItemInfo(slot, bank)
+            if info and wanted[info.spellID] then
+                found = found + 1
+                assert(tContains({{ GetSpecsForSpell(slot, "spell") }}, "Retribution"), info.name)
+            end
+        end
+        assert(found > 0, "the book has a spell of the specialization")
+        "##,
+        ids.join(",")
+    ))
+    .unwrap();
+}
