@@ -530,6 +530,7 @@ fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> 
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::Mists
             | crate::client_profile::ClientProfile::Wrath
+            | crate::client_profile::ClientProfile::WowForever
     ) {
         super::real::lfd_deserter::register_admin(builder)?
     } else {

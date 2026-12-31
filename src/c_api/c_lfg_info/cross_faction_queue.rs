@@ -1,4 +1,4 @@
-//! Retail cross-faction queue decisions from pinned dungeon flags and a supplied launch count.
+//! Cross-faction queue decisions from pinned dungeon flags and a supplied launch count.
 use crate::lua_api::globals::group_queries::active_party_count;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -12,6 +12,7 @@ const EXEMPT_FROM_FULL_PREMADE: i32 = 1 << 13;
 
 pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     // Retail LFGInfoDocumentation.lua:11,90,105; R88h139 verifies bit tests on 70688.
+    // INFERRED on Forever: the same declarations; every queue flag of its table is zero.
     for (name, query) in [
         (
             "AreCrossFactionGroupQueuesAllowed",
@@ -48,7 +49,10 @@ fn push_flag_clear(state: &mut LuaState, flag: i32) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "client-ptr"))]
+#[cfg(feature = "client-wowforever")]
+const QUEUE_FLAGS_TSV: &str =
+    include_str!("../../../data/db2/wowforever-1.60.1.70707/LFGDungeons-queue-flags.tsv");
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 const QUEUE_FLAGS_TSV: &str =
     include_str!("../../../data/db2/retail-12.1.5.70783/LFGDungeons-queue-flags.tsv");
 #[cfg(feature = "client-ptr")]

@@ -274,3 +274,53 @@ fn forever_expansion_for_level_reads_pinned_caps() {
     )
     .unwrap();
 }
+
+/// Forever publishes the queue and applicant names of Retail; without a queue, a group or an
+/// applicant each query has its empty answer.
+#[test]
+fn forever_group_finder_queries_are_empty_at_rest() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local lfg = C_LFGList
+            assert(GetLFGBootProposal() == false)
+            assert(not GetLFGReadyCheckUpdate())
+            assert(not IsAllowedToUserTeleport() and not IsLFGComplete())
+            assert(select('#', GetPartyLFGBackfillInfo()) == 0)
+            assert(select('#', GetLFGDungeonRewardInfo(1, 1)) == 0)
+            assert(#lfg.GetApplicants() == 0 and lfg.GetNumPendingApplicantMembers() == 0)
+            assert(not lfg.IsCurrentlyApplying())
+            assert(lfg.GetRoleCheckInfo() == false)
+            assert(lfg.IsCensoredActiveEntryUnresolved() == false)
+            -- Wailing Caverns has no queue flag; dungeon 999999 does not exist.
+            assert(C_LFGInfo.AreCrossFactionGroupQueuesAllowed(1))
+            assert(C_LFGInfo.DoesCrossFactionQueueRequireFullPremade(1))
+            assert(not C_LFGInfo.AreCrossFactionGroupQueuesAllowed(999999))
+            "#,
+        )
+        .unwrap();
+}
+
+/// The applicant and role check inputs of the host answer as on Retail.
+#[test]
+fn forever_applicant_and_role_check_inputs_reach_the_queries() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local lfg = C_LFGList
+            A_Admin.SetLfgApplicants([[[{"applicantID":41,"applicationStatus":"applied","members":[
+                {"name":"Aster","class":"PALADIN","localizedClass":"Paladin","level":60,"itemLevel":60,"tank":true,"assignedRole":"TANK"}]}]]])
+            assert(lfg.GetApplicants()[1] == 41)
+            assert(lfg.GetApplicantMemberInfo(41, 1) == 'Aster')
+            lfg.InviteApplicant(41)
+            assert(lfg.GetApplicantInfo(41).pendingApplicationStatus == 'invited')
+            A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 1, 5, 5, false)
+            assert(GetLFGRoleUpdate())
+            CompleteLFGRoleCheck(true)
+            assert(not GetLFGRoleUpdate())
+            "#,
+        )
+        .unwrap();
+}

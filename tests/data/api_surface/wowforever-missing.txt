@@ -147,38 +147,6 @@ C_Item.ConfirmDeleteItem # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
-C_LFGInfo.AreCrossFactionGroupQueuesAllowed # not-yet
-C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
-C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet
-C_LFGList.AcceptInvite # not-yet: wowless 71427 only
-C_LFGList.ConfirmCensoredActiveEntry # not-yet
-C_LFGList.CreateScenarioListing # not-yet
-C_LFGList.DeclineApplicant # not-yet: wowless 71427 only
-C_LFGList.DeclineInvite # not-yet: wowless 71427 only
-C_LFGList.DoesCensoredTextMatch # not-yet
-C_LFGList.DoesEntryTitleMatchPrebuiltTitle # not-yet
-C_LFGList.GetActivityIDForQuestID # not-yet: wowless 71427 only
-C_LFGList.GetActivityInfoExpensive # not-yet: wowless 71427 only
-C_LFGList.GetApplicantMemberInfo # not-yet: wowless 71427 only
-C_LFGList.GetApplicantMemberStats # not-yet: wowless 71427 only
-C_LFGList.GetApplicants # not-yet: wowless 71427 only
-C_LFGList.GetKeystoneForActivity # not-yet
-C_LFGList.GetNumInvitedApplicantMembers # not-yet: wowless 71427 only
-C_LFGList.GetNumPendingApplicantMembers # not-yet: wowless 71427 only
-C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel # not-yet
-C_LFGList.GetRoleCheckInfo # not-yet: wowless 71427 only
-C_LFGList.GetSearchResultFriends # not-yet: wowless 71427 only
-C_LFGList.InviteApplicant # not-yet: wowless 71427 only
-C_LFGList.IsCensoredActiveEntryUnresolved # not-yet
-C_LFGList.IsCurrentlyApplying # not-yet: wowless 71427 only
-C_LFGList.RefreshApplicants # not-yet: wowless 71427 only
-C_LFGList.RemoveApplicant # not-yet: wowless 71427 only
-C_LFGList.RevealCensoredActiveEntry # not-yet
-C_LFGList.RevealCensoredSearchResult # not-yet
-C_LFGList.SaveLanguageSearchFilter # not-yet: wowless 71427 only
-C_LFGList.SetApplicantMemberRole # not-yet: wowless 71427 only
-C_LFGList.SetEntryTitle # not-yet
-C_LFGList.SetSearchToScenarioID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
 C_MountJournal.ApplyMountEquipment # not-yet
@@ -292,8 +260,6 @@ CloseGuildRoster # not-yet: wowless 71427 only
 ClosePetition # not-yet: wowless 71427 only
 CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
 CollapseWarGameHeader # not-yet: wowless 71427 only
-CompleteLFGReadyCheck # not-yet: wowless 71427 only
-CompleteLFGRoleCheck # not-yet: wowless 71427 only
 ConfirmBNRequestInviteFriend # not-yet: wowless 71427 only
 ConfirmLootSlot # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
@@ -340,7 +306,6 @@ GetCurrentScaledResolution # not-yet: wowless 71427 only
 GetDailyQuestsCompleted # not-yet: wowless 71427 only
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet: wowless 71427 only
-GetDungeonForRandomSlot # not-yet: wowless 71427 only
 GetEquipmentNameFromSpell # not-yet: wowless 71427 only
 GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet: wowless 71427 only
@@ -367,24 +332,8 @@ GetInspectArenaData # not-yet: wowless 71427 only
 GetInspectTalent # not-yet: wowless 71427 only
 GetItemLevelColor # not-yet: wowless 71427 only
 GetJournalInfoForSpellConfirmation # not-yet: wowless 71427 only
-GetLFDRoleRestrictions # not-yet: wowless 71427 only
-GetLFGBootProposal # not-yet: wowless 71427 only
-GetLFGCompletionReward # not-yet: wowless 71427 only
-GetLFGCompletionRewardItem # not-yet: wowless 71427 only
-GetLFGCompletionRewardItemLink # not-yet: wowless 71427 only
-GetLFGDeserterExpiration # not-yet: wowless 71427 only
 GetLFGDungeonRewardCapBarInfo # not-yet: wowless 71427 only
-GetLFGDungeonRewardInfo # not-yet: wowless 71427 only
-GetLFGDungeonRewardLink # not-yet: wowless 71427 only
-GetLFGDungeonShortageRewardInfo # not-yet: wowless 71427 only
-GetLFGDungeonShortageRewardLink # not-yet: wowless 71427 only
-GetLFGInviteRoleAvailability # not-yet: wowless 71427 only
-GetLFGInviteRoleRestrictions # not-yet: wowless 71427 only
-GetLFGRoleShortageRewards # not-yet: wowless 71427 only
-GetLFGRoleUpdateBattlegroundInfo # not-yet: wowless 71427 only
 GetLFGRoleUpdateMember # not-yet: wowless 71427 only
-GetLFGRoleUpdateSlot # not-yet: wowless 71427 only
-GetLFGSuspendedPlayers # not-yet: wowless 71427 only
 GetLFRChoiceOrder # not-yet: wowless 71427 only
 GetLatestCompletedComparisonAchievements # not-yet: wowless 71427 only
 GetLatestUpdatedComparisonStats # not-yet: wowless 71427 only
@@ -402,7 +351,6 @@ GetMonitorAspectRatio # not-yet: wowless 71427 only
 GetNumBattlefieldVehicles # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
 GetNumDeclensionSets # not-yet
-GetNumDungeonForRandomSlot # not-yet: wowless 71427 only
 GetNumFlexRaidDungeons # not-yet: wowless 71427 only
 GetNumFlyouts # not-yet: wowless 71427 only
 GetNumGuildTradeSkill # not-yet: wowless 71427 only
@@ -416,7 +364,6 @@ GetNumTreasurePickerItems # not-yet: wowless 71427 only
 GetNumUnspentPvpTalents # not-yet: wowless 71427 only
 GetNumUnspentTalents # not-yet: wowless 71427 only
 GetNumWarGameTypes # not-yet: wowless 71427 only
-GetPartyLFGBackfillInfo # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
 GetPetActionsUsable # not-yet: wowless 71427 only
 GetPetTimeRemaining # not-yet: wowless 71427 only
@@ -474,7 +421,6 @@ GuildMasterAbsent # not-yet: wowless 71427 only
 HandleAtlasMemberCommand # not-yet: wowless 71427 only
 HasLoadedCUFProfiles # not-yet: wowless 71427 only
 HasWandEquipped # not-yet: wowless 71427 only
-IsAllowedToUserTeleport # not-yet: wowless 71427 only
 IsArenaSkirmish # not-yet: wowless 71427 only
 IsAvailableQuestTrivial # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
@@ -483,7 +429,6 @@ IsCastingGlyph # not-yet: wowless 71427 only
 IsGamePadFreelookEnabled # not-yet: wowless 71427 only
 IsInAuthenticatedRank # not-yet: wowless 71427 only
 IsInScenarioGroup # not-yet: wowless 71427 only
-IsLFGComplete # not-yet: wowless 71427 only
 IsMasterLooter # not-yet: wowless 71427 only
 IsMouselooking # not-yet: wowless 71427 only
 IsOutlineModeSupported # not-yet: wowless 71427 only
@@ -492,7 +437,6 @@ IsPlayerNeutral # not-yet: wowless 71427 only
 IsQuestIDValidSpellTarget # not-yet: wowless 71427 only
 IsQuestLogSpecialItemInRange # not-yet: wowless 71427 only
 IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
-IsServerControlledBackfill # not-yet: wowless 71427 only
 IsSpecializationActivateSpell # not-yet: wowless 71427 only
 IsSpellClassOrSpec # not-yet: wowless 71427 only
 IsStoryQuest # not-yet: wowless 71427 only
@@ -502,14 +446,11 @@ IsWargame # not-yet: wowless 71427 only
 JoinArena # not-yet: wowless 71427 only
 JoinRatedBattlefield # not-yet: wowless 71427 only
 JoinRatedSoloShuffle # not-yet: wowless 71427 only
-JoinSingleLFG # not-yet: wowless 71427 only
 JoinSkirmish # not-yet: wowless 71427 only
-LFGTeleport # not-yet: wowless 71427 only
 LearnPvpTalent # not-yet: wowless 71427 only
 LearnPvpTalents # not-yet: wowless 71427 only
 LearnTalent # not-yet: wowless 71427 only
 LearnTalents # not-yet: wowless 71427 only
-LeaveSingleLFG # not-yet: wowless 71427 only
 LootMoneyNotify # not-yet: wowless 71427 only
 MouselookStart # not-yet: wowless 71427 only
 MouselookStop # not-yet: wowless 71427 only
@@ -517,7 +458,6 @@ MuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
 OpeningCinematic # not-yet
 OutageDetected # not-yet
-PartyLFGStartBackfill # not-yet: wowless 71427 only
 PetStopAttack # not-yet: wowless 71427 only
 PlayAutoAcceptQuestSound # not-yet: wowless 71427 only
 ProcessExceptionClient # not-yet: wowless 71427 only
@@ -559,9 +499,7 @@ SetGuildRosterSelection # not-yet: wowless 71427 only
 SetGuildRosterShowOffline # not-yet: wowless 71427 only
 SetGuildTradeSkillCategoryFilter # not-yet: wowless 71427 only
 SetGuildTradeSkillItemNameFilter # not-yet: wowless 71427 only
-SetLFGBootVote # not-yet: wowless 71427 only
 SetLFGComment # not-yet: wowless 71427 only
-SetLFGHeaderCollapsed # not-yet: wowless 71427 only
 SetLootPortrait # not-yet: wowless 71427 only
 SetMacroItem # not-yet: wowless 71427 only
 SetMacroSpell # not-yet: wowless 71427 only

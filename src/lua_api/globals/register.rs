@@ -391,6 +391,7 @@ fn register_lfd_deserter(lua: &mut rilua::Lua) -> crate::Result<()> {
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::Mists
             | crate::client_profile::ClientProfile::Wrath
+            | crate::client_profile::ClientProfile::WowForever
     ) {
         super::real::lfd_deserter::register(lua)?;
     }

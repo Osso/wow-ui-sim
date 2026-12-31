@@ -16,7 +16,10 @@ struct RoleRestrictionsInput {
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists
+        ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::Mists
+            | ClientProfile::WowForever
     ) {
         LuaApiMut::register_function(lua, "GetLFDRoleRestrictions", query)?;
     }

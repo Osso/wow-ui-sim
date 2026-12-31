@@ -66,11 +66,12 @@ fn emit_collections_api() {
     }
 }
 
-/// Clients with the complete group finder: Forever has the modern names without the queue, 3.3.5a the old ones.
+/// Clients with the modern names of the group finder; 3.3.5a has the old ones.
 fn emit_group_finder_api() {
     println!("cargo:rustc-check-cfg=cfg(group_finder_api)");
     for feature in [
         "RETAIL_12_1_5",
+        "CLIENT_WOWFOREVER",
         "CLIENT_MISTS",
         "CLIENT_ERA",
         "CLIENT_ANNIVERSARY",
