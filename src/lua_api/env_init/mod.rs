@@ -8,6 +8,7 @@ mod bootstrap;
 mod enums;
 mod frames;
 mod freeze_globals;
+mod hooked_function;
 mod registry;
 mod runtime;
 

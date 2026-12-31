@@ -720,6 +720,25 @@ fn assert_untagged_hooksecure_taint(seen: (String, bool, String, bool, String, b
     );
 }
 
+#[test]
+fn hooksecurefunc_replacement_is_native_and_reports_the_error_of_the_hook() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local messages, calls = {}, {}
+        seterrorhandler(function(message) messages[#messages + 1] = message end)
+        local object = { Run = function(value) calls[#calls + 1] = 'original'; return value, nil end }
+        hooksecurefunc(object, 'Run', function() error('first hook', 0) end)
+        hooksecurefunc(object, 'Run', function(value) calls[#calls + 1] = 'second ' .. value end)
+        assert(not pcall(coroutine.create, object.Run), 'a native function')
+        assert(select('#', object.Run(5)) == 2 and object.Run(6) == 6)
+        assert(table.concat(calls, ',') == 'original,second 5,original,second 6')
+        assert(#messages == 2 and messages[1]:find('first hook', 1, true), tostring(messages[1]))
+        "#,
+    )
+    .unwrap();
+}
+
 const HOOK_SECURE_TAGGED_LUA: &str = r#"
 HookSecureTagSeen = {}
 function HookSecureTaggedOriginal()
