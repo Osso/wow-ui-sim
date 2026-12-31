@@ -11,7 +11,7 @@
 //! Registered from `register_tail_globals` after `missing_surface`.
 
 use crate::lua_api::client_events;
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 
@@ -52,6 +52,53 @@ fn change_translation(
     };
     notify_translation(state, before, after)?;
     Ok(0)
+}
+
+/// Mouse look without a mouse press (answer 548). Each start holds its own mode, and only a real
+/// change signals. INFERRED: from idle this is the turn event, as for the right mouse button. The
+/// world has no unit under the cursor here, so a short press and release acts on no unit.
+fn change_mouselook(
+    state: &mut LuaState,
+    change: impl FnOnce(&mut crate::lua_api::state::MovementState),
+) -> LuaResult<u32> {
+    let (before, after) = {
+        let mut sim = borrow_state_mut(state)?;
+        let movement = &mut sim.player.movement;
+        let before = movement.mouselooking();
+        change(movement);
+        (before, movement.mouselooking())
+    };
+    if before != after {
+        let event = if after {
+            "PLAYER_STARTED_TURNING"
+        } else {
+            "PLAYER_STOPPED_TURNING"
+        };
+        client_events::signal(state, event, &[])?;
+    }
+    Ok(0)
+}
+
+fn is_mouselooking(state: &mut LuaState) -> LuaResult<u32> {
+    let looking = borrow_state(state)?.player.movement.mouselooking();
+    state.push(rilua::Val::Bool(looking));
+    Ok(1)
+}
+
+fn register_mouselook(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "MouselookStart", |state| {
+        change_mouselook(state, |movement| movement.mouselook_held = true)
+    })?;
+    LuaApiMut::register_function(lua, "MouselookStop", |state| {
+        change_mouselook(state, |movement| movement.mouselook_held = false)
+    })?;
+    LuaApiMut::register_function(lua, "TurnOrActionStart", |state| {
+        change_mouselook(state, |movement| movement.turn_or_action_held = true)
+    })?;
+    LuaApiMut::register_function(lua, "TurnOrActionStop", |state| {
+        change_mouselook(state, |movement| movement.turn_or_action_held = false)
+    })?;
+    LuaApiMut::register_function(lua, "IsMouselooking", is_mouselooking)
 }
 
 /// Every client has these functions: the binding file of each client calls them (MOVEANDSTEER,
@@ -153,6 +200,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, verb, rotate_no_op)?;
     }
     register_movement_commands(lua)?;
+    register_mouselook(lua)?;
     #[cfg(feature = "client-wowforever")]
     LuaApiMut::register_function(lua, "ToggleSit", toggle_sit)?;
     Ok(())

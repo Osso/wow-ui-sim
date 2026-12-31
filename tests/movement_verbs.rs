@@ -53,3 +53,25 @@ fn a_repeated_start_sends_one_event() {
     env.exec("MoveForwardStart() MoveForwardStart()").unwrap();
     assert_eq!(event_log::take(&env), ["PLAYER_STARTED_MOVING"]);
 }
+
+#[test]
+fn mouse_look_lasts_until_each_mode_ends() {
+    let env = env();
+    env.exec(
+        r##"
+        assert(not IsMouselooking())
+        TurnOrActionStop()
+        assert(select("#", TurnOrActionStart()) == 0 and IsMouselooking())
+        MouselookStart()
+        TurnOrActionStop()
+        assert(IsMouselooking(), "the other mode goes on")
+        MouselookStop()
+        assert(not IsMouselooking())
+        "##,
+    )
+    .unwrap();
+    assert_eq!(
+        event_log::take(&env),
+        ["PLAYER_STARTED_TURNING", "PLAYER_STOPPED_TURNING"]
+    );
+}

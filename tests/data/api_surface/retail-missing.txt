@@ -267,7 +267,6 @@ IsBreadcrumbQuest # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsInAuthenticatedRank # not-yet
 IsInScenarioGroup # not-yet
-IsMouselooking # intentionally-unsupported: 3D camera/model
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsSpellClassOrSpec # not-yet
@@ -278,8 +277,6 @@ IsWargame # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-MouselookStart # intentionally-unsupported: 3D camera/model
-MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
@@ -345,8 +342,6 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-TurnOrActionStart # not-yet
-TurnOrActionStop # not-yet
 UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
