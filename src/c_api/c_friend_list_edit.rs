@@ -55,7 +55,8 @@ fn string_argument(state: &mut LuaState, index: i32) -> LuaResult<Option<String>
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, index))?;
     match value {
         Val::Nil => Ok(None),
-        Val::Str(_) | Val::Num(_) => Ok(val_to_string(state, value)),
+        Val::Str(_) => Ok(val_to_string(state, value)),
+        Val::Num(_) => Ok(Some(value.to_string())),
         _ => Err(runtime_error("C_FriendList: expected a string")),
     }
 }

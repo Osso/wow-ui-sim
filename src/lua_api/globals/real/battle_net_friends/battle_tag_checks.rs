@@ -9,10 +9,10 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_probes::resolve_unit_is_player;
 #[cfg(classic_client_api)]
 use crate::lua_api::methods::create_string;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use rilua::LuaResult;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let functions: &[(&'static str, rilua::RustFn)] = &[
@@ -43,7 +43,7 @@ fn offer_invite(state: &mut LuaState, name: String) -> LuaResult<u32> {
 }
 
 fn check_unit(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
+    let unit = text_or_usage(state, "BNCheckBattleTagInviteToUnit(\"unit\")")?;
     let other_player = !unit.eq_ignore_ascii_case("player")
         && resolve_unit_is_player(&*borrow_state(state)?, &unit);
     if !other_player {
@@ -56,22 +56,29 @@ fn check_unit(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn check_guild_member(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
+    let name = text_or_usage(state, "BNCheckBattleTagInviteToGuildMember(\"name\")")?;
     offer_invite(state, name)
 }
 
-/// `C_BattleNet.BNCheckBattleTagInviteToRecentAlly(guid)`, for a known recent ally.
+/// VERIFIED (answer 541): a number is read as text, another type gives the usage error.
+fn text_or_usage(state: &mut LuaState, usage: &str) -> LuaResult<String> {
+    let value = stack_val(state, 1);
+    match value {
+        Val::Num(_) => Ok(value.to_string()),
+        _ => val_to_string(state, value)
+            .ok_or_else(|| rilua::runtime_error(format!("Usage: {usage}"))),
+    }
+}
+
+/// INFERRED (answer 541): the native function reads its GUID and does nothing else.
 #[cfg(modern_retail_api)]
 pub(crate) fn check_recent_ally(state: &mut LuaState) -> LuaResult<u32> {
-    let guid = String::from_stack(state, 1)?;
-    let name = borrow_state(state)?
-        .recent_allies
-        .entries
-        .iter()
-        .map(|ally| &ally.character_data)
-        .find(|character| character.guid == guid)
-        .map(|character| character.full_name.clone());
-    offer_invite(state, name.unwrap_or_default())
+    match stack_val(state, 1) {
+        Val::Str(_) => Ok(0),
+        _ => Err(rilua::runtime_error(
+            "Usage: C_BattleNet.BNCheckBattleTagInviteToRecentAlly(recentAllyGUID)",
+        )),
+    }
 }
 
 /// Sends the invite that the last check offered.

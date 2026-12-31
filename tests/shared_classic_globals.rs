@@ -31,6 +31,24 @@ fn a_battle_tag_check_keeps_the_character_for_the_confirmation() {
 }
 
 #[test]
+fn a_battle_tag_check_names_its_usage() {
+    check(
+        r#"
+        for call, usage in pairs({
+            [BNCheckBattleTagInviteToUnit] = 'Usage: BNCheckBattleTagInviteToUnit("unit")',
+            [BNCheckBattleTagInviteToGuildMember] = 'Usage: BNCheckBattleTagInviteToGuildMember("name")',
+            [C_BattleNet.BNCheckBattleTagInviteToRecentAlly] =
+                "Usage: C_BattleNet.BNCheckBattleTagInviteToRecentAlly(recentAllyGUID)",
+        }) do
+            local ok, message = pcall(call, {})
+            assert(not ok and message:find(usage, 1, true), message)
+        end
+        BNCheckBattleTagInviteToUnit(12)
+        "#,
+    );
+}
+
+#[test]
 fn a_friend_of_a_friend_gets_a_request_by_id() {
     let env = WowLuaEnv::new().unwrap();
     let row = FriendOfFriend {

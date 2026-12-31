@@ -6,7 +6,7 @@ Retail, PTR and Forever still have many globals of the older clients. Those that
 
 ### BattleTag invites
 
-- [ ] `BNCheckBattleTagInviteToUnit(unit)`, `BNCheckBattleTagInviteToGuildMember(name)` and `C_BattleNet.BNCheckBattleTagInviteToRecentAlly(guid)` keep the character. The player, a unit that is no player and an unknown ally do nothing.
+- [ ] `BNCheckBattleTagInviteToUnit(unit)`, `BNCheckBattleTagInviteToGuildMember(name)` keep the character. The player and a unit that is no player do nothing. `C_BattleNet.BNCheckBattleTagInviteToRecentAlly(guid)` only checks its argument. An argument of the wrong type gives the usage error; a number is read as text.
 - [ ] The modern clients do not have `BATTLETAG_INVITE_SHOW` (VERIFIED: event captures). What the client shows after the check is UNKNOWN; the simulator shows nothing.
 - [ ] `C_BattleNet.SendVerifiedBattleNetFriendInvite()` without a name sends the request to the kept character, once (`Deprecated_BattleNet.lua:26`).
 - [ ] `BNSendFriendInviteByID(id, note)` sends a request to a friend of a friend.
