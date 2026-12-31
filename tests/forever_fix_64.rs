@@ -188,25 +188,25 @@ fn buff_aura_hovers_show_modeled_aura_text() {
 }
 
 const CONSUMABLES: &str = r#"
-    local function check(id, name, level, use_line)
+    local function check(id, name, use_line)
         assert(C_Item.GetItemNameByID(id) == name, 'name for ' .. id)
         local tip = item_lines(id)
         no_broken(tip, 'item ' .. id)
         assert(tip:find(name, 1, true), 'name line for ' .. id .. ': ' .. tip)
-        assert(tip:find('Item Level ' .. level, 1, true),
-            'level line for ' .. id .. ': ' .. tip)
+        -- Answer 583: a consumable does not show its level.
+        assert(not tip:find('Item Level', 1, true), 'level line for ' .. id .. ': ' .. tip)
         assert(tip:find(use_line, 1, true), 'Use line for ' .. id .. ': ' .. tip)
     end
     -- Answer 317: total = amount * duration / period, cut to an integer. A
     -- row without a period has 5200 ms: 17 * 18000 / 5200 and 115 * 24000 / 5200.
     -- An amount with a variance shows both limits.
-    check(117, 'Tough Jerky', 5,
+    check(117, 'Tough Jerky',
         'Use: Restores 58 health over 18 sec.')
-    check(422, 'Dwarven Mild', 25,
+    check(422, 'Dwarven Mild',
         'Use: Restores 530 health over 24 sec.')
-    check(858, 'Lesser Healing Potion', 13,
+    check(858, 'Lesser Healing Potion',
         'Use: Restores 140 to 180 health.')
-    check(929, 'Healing Potion', 22,
+    check(929, 'Healing Potion',
         'Use: Restores 280 to 360 health.')
     local water = item_lines(159)
     assert(water:find('Use: Restores 151 mana over 18 sec', 1, true),
