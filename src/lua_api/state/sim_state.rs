@@ -1330,7 +1330,7 @@ pub struct SimState {
         crate::c_api::store_public_eligibility::GroupEligibilityObservations,
     pub timerunning_season_id: Option<u32>,
     pub active_timerunning_season_id: i32,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub live_event_clicks: Vec<crate::c_api::c_live_event::LiveEventClick>,
     pub timerunning_season_seconds_remaining: u64,
     pub modifier_keys: ModifierKeys,

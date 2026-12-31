@@ -71,8 +71,6 @@ C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_Item.EndRefund # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
-C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
-C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
@@ -299,7 +297,6 @@ SetLFGComment # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet
-SetMouselookOverrideBinding # intentionally-unsupported: 3D camera/model
 SetMoveEnabled # not-yet
 SetPOIIconOverlapDistance # not-yet
 SetPOIIconOverlapPushDistance # not-yet

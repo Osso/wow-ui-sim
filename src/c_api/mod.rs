@@ -702,7 +702,7 @@ pub(crate) mod c_color_overrides;
 pub use c_color_overrides::{load_color_overrides, save_color_overrides};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_end_of_match_ui;
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub mod c_live_event;
 pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
@@ -939,11 +939,10 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(modern_retail_api)]
+    c_live_event::update_screen_registration(state)?;
     #[cfg(feature = "client-wowforever")]
-    {
-        c_live_event::update_screen_registration(state)?;
-        game_mode_display::mode_selection::update_screen_registration(state)?;
-    }
+    game_mode_display::mode_selection::update_screen_registration(state)?;
     #[cfg(feature = "client-mists")]
     c_black_market::update_screen_registration(state)?;
     c_character_creation_trial_boost::update_screen_registration(state)

@@ -1067,7 +1067,7 @@ macro_rules! build_empty_sim_state {
             store_visibility: Default::default(),
             timerunning_season_id: None,
             active_timerunning_season_id: 0,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(modern_retail_api)]
             live_event_clicks: Vec::new(),
             timerunning_season_seconds_remaining: 0,
             modifier_keys: ModifierKeys::default(),

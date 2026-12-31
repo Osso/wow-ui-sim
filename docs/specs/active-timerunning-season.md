@@ -35,7 +35,9 @@ Native evidence for retail 12.1.5 build 70688 identifies a dedicated cached sign
 
 - Simulating server-side season scheduling.
 
-## Forever Glue clicks
+## Glue clicks
+
+`C_LiveEvent.OnLiveEventBannerClicked(timerunningSeasonID)` and `OnLiveEventPopupClicked(timerunningSeasonID)` exist on the Glue screens only, on Retail and Forever (VERIFIED, clean-room 549; INFERRED on PTR). They return no value and fire no event. A missing or bad season gives the usage text. `tests/live_event_clicks.rs` checks this.
 
 **VERIFIED (Forever 70707, R88h206):** A banner click and a timerunning choice report distinct notifications with the supplied season ID. `LiveEventDocumentation.lua:11–29` declares both members. `Blizzard_TimerunningCharacterCreate.toc:3–7` selects the Glue-only load-on-demand addon; its Lua reports at lines 68, 200 and 341.
 

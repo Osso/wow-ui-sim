@@ -1,4 +1,4 @@
-//! Click notifications presented to the simulator's Glue host.
+//! Click notifications presented to the simulator's Glue host (clean-room 549).
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LiveEventClick {
@@ -6,8 +6,9 @@ pub enum LiveEventClick {
     Popup(i32),
 }
 
+use super::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -29,17 +30,23 @@ pub(super) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> 
 }
 
 fn banner_clicked(state: &mut LuaState) -> LuaResult<u32> {
-    dispatch_click(state, LiveEventClick::Banner)
+    let usage = "Usage: C_LiveEvent.OnLiveEventBannerClicked(timerunningSeasonID)";
+    dispatch_click(state, LiveEventClick::Banner, usage)
 }
 
 fn popup_clicked(state: &mut LuaState) -> LuaResult<u32> {
-    dispatch_click(state, LiveEventClick::Popup)
+    let usage = "Usage: C_LiveEvent.OnLiveEventPopupClicked(timerunningSeasonID)";
+    dispatch_click(state, LiveEventClick::Popup, usage)
 }
 
 // R88h206: native dispatches two distinct notifications with the supplied season.
 // The simulator's host receives the notification; there is no network operation.
-fn dispatch_click(state: &mut LuaState, notification: fn(i32) -> LiveEventClick) -> LuaResult<u32> {
-    let season = i32::from_stack(state, 1)?;
+fn dispatch_click(
+    state: &mut LuaState,
+    notification: fn(i32) -> LiveEventClick,
+    usage: &str,
+) -> LuaResult<u32> {
+    let season = read_usage_number(state, 1, NumberKind::Int32, usage)? as i32;
     borrow_state_mut(state)?
         .live_event_clicks
         .push(notification(season));
