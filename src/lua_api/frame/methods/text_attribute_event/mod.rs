@@ -443,12 +443,7 @@ fn register_attribute_core(state: &mut LuaState, table: GcRef<Table>) -> LuaResu
 }
 
 fn register_call_method(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    let source = if crate::client_profile::ACTIVE.uses_retail_model() {
-        CALL_METHOD_RETAIL_LUA
-    } else {
-        CALL_METHOD_LUA
-    };
-    let loader = state.load(source)?;
+    let loader = state.load(CALL_METHOD_LUA)?;
     let closure = call_function_state(state, Val::Function(loader.gc_ref()), &[])?;
     let key = Val::Str(state.gc.intern_string_static(b"CallMethod"));
     if let Some(methods) = state.gc.tables.get_mut(table) {
@@ -458,25 +453,7 @@ fn register_call_method(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<
     Ok(())
 }
 
-// R88ae.4: Retail execution taint never marks ordinary values secret.
-const CALL_METHOD_RETAIL_LUA: &str = r##"
-return function(frame, methodName, ...)
-    local callerTaint = debug.getstacktaint()
-    forceinsecure()
-    if callerTaint ~= nil then
-        debug.setstacktaint(callerTaint)
-    end
-    if type(methodName) ~= "string" then
-        error("Method name must be a string")
-    end
-    local method = frame[methodName]
-    if type(method) ~= "function" then
-        error("Invalid method '" .. methodName .. "'")
-    end
-    return method(frame, ...)
-end
-"##;
-
+// R88ae.4: execution taint never marks ordinary values secret.
 const CALL_METHOD_LUA: &str = r##"
 return function(frame, methodName, ...)
     local callerTaint = debug.getstacktaint()
@@ -491,29 +468,7 @@ return function(frame, methodName, ...)
     if type(method) ~= "function" then
         error("Invalid method '" .. methodName .. "'")
     end
-    if callerTaint ~= nil then
-        __sim_mark_secret_value(...)
-    end
-
-    local function pack(...)
-        return { n = select("#", ...), ... }
-    end
-    local results = pack(method(frame, ...))
-    if callerTaint ~= nil then
-        for index = 1, select("#", ...) do
-            local value = select(index, ...)
-            if type(value) == "string" then
-                __sim_mark_secret_value(value)
-            end
-        end
-        for index = 1, results.n do
-            local value = results[index]
-            if type(value) == "string" then
-                __sim_mark_secret_value(value)
-            end
-        end
-    end
-    return unpack(results, 1, results.n)
+    return method(frame, ...)
 end
 "##;
 
