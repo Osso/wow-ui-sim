@@ -60,8 +60,18 @@ pub fn get_visit_cooldown_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `C_Housing.HasHousingExpansionAccess` — gates the Midnight housing
 /// dashboard. Blizzard_HousingDashboard/Blizzard_HousingDashboardHouseInfoContent
-/// blocks dashboard access when this returns false; the sim grants access so
-/// the dashboard renders populated.
+/// shows the upgrade offer when this returns false.
+/// INFERRED: the account must own the current expansion of the client.
+#[cfg(modern_retail_api)]
+pub fn has_housing_expansion_access(state: &mut LuaState) -> LuaResult<u32> {
+    let owned = super::real::client_info::account_expansion_level(state)?;
+    let current = crate::client_profile::ACTIVE.current_expansion_level();
+    state.push(Val::Bool(owned >= current));
+    Ok(1)
+}
+
+/// The classic clients have no model of the owned expansion.
+#[cfg(not(modern_retail_api))]
 pub fn has_housing_expansion_access(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(true));
     Ok(1)

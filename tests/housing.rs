@@ -396,6 +396,28 @@ mod freeplace_tests {
     }
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn housing_access_follows_the_owned_expansion() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local owned = GetAccountExpansionLevel()
+        assert(C_Housing.HasHousingExpansionAccess() == true)
+        A_Admin.SetAccountExpansionLevel(owned - 1)
+        assert(GetAccountExpansionLevel() == owned - 1)
+        assert(C_Housing.HasHousingExpansionAccess() == false)
+        A_Admin.SetAccountExpansionLevel(nil)
+        assert(C_Housing.HasHousingExpansionAccess() == true)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn defaults_to_true() {
     let env = WowLuaEnv::new().unwrap();

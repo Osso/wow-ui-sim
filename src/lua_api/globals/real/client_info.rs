@@ -118,11 +118,26 @@ fn get_account_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn account_expansion_level(state: &LuaState) -> LuaResult<i32> {
+pub(crate) fn account_expansion_level(state: &LuaState) -> LuaResult<i32> {
     // Simulator choice: unless supplied, the logged-in account owns the highest
     // expansion of the client, whatever level the client shows.
     let account_level = crate::lua_api::methods::borrow_state(state)?.account_expansion_level;
     Ok(account_level.unwrap_or(ACTIVE.current_expansion_level()))
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetAccountExpansionLevel", supply_account_expansion_level)
+}
+
+/// `A_Admin.SetAccountExpansionLevel([level])`: nil restores the highest expansion.
+#[cfg(modern_retail_api)]
+fn supply_account_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
+    let level = Option::<i32>::from_stack(state, 1)?;
+    crate::lua_api::methods::borrow_state_mut(state)?.account_expansion_level = level;
+    Ok(0)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
