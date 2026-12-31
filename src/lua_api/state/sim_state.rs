@@ -267,11 +267,6 @@ pub struct SimState {
     #[cfg(feature = "retail-12-1-5")]
     pub ui_cinematics: Vec<crate::c_api::c_cinematic_list::UiCinematic>,
     /// Host-supplied playback readiness by movie ID, independent of file presence.
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        classic_client_api
-    ))]
     pub playable_movies: HashSet<i32>,
     /// The calls of `C_AddOnProfiler.MeasureCall` that run now, the innermost last.
     #[cfg(not(feature = "client-wrath"))]
@@ -938,7 +933,6 @@ pub struct SimState {
     pub active_loss_of_control:
         HashMap<String, Vec<crate::c_api::c_loss_of_control::ActiveLossOfControlData>>,
     pub spell_flyouts: HashMap<u32, SpellFlyoutInfo>,
-    #[cfg(not(feature = "client-wrath"))]
     pub spell_flyout_order: Vec<u32>,
     /// Host-supplied call-pet spell membership and slot-index candidates.
     #[cfg(not(feature = "client-wrath"))]

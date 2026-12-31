@@ -351,11 +351,6 @@ macro_rules! build_empty_sim_state {
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
             #[cfg(feature = "retail-12-1-5")]
             ui_cinematics: Vec::new(),
-            #[cfg(any(
-                feature = "retail-12-1-5",
-                feature = "client-wowforever",
-                classic_client_api
-            ))]
             playable_movies: HashSet::new(),
             #[cfg(not(feature = "client-wrath"))]
             measured_calls: Vec::new(),
@@ -756,7 +751,6 @@ macro_rules! build_empty_sim_state {
             player_has_full_control: true,
             active_loss_of_control: HashMap::new(),
             spell_flyouts: HashMap::new(),
-            #[cfg(not(feature = "client-wrath"))]
             spell_flyout_order: Vec::new(),
             #[cfg(not(feature = "client-wrath"))]
             call_pet_spell_indices: HashMap::new(),

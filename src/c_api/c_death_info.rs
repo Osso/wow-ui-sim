@@ -17,11 +17,15 @@
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod graveyards;
 
+use crate::c_api::ensure_namespace;
+#[cfg(not(feature = "client-wrath"))]
+use crate::c_api::global_val;
 use crate::c_api::helpers::set_table_array;
-use crate::c_api::{ensure_namespace, global_val};
 use crate::client_profile::{ACTIVE, ClientProfile};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::call_function_state;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, table_set,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::state::LuaState};
