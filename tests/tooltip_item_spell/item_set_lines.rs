@@ -35,8 +35,8 @@ const SET: TestSet = TestSet {
     ],
     not_worn: "Stormshroud Gloves",
     size: 4,
-    bonus_of_three: "",
-    bonus_of_all: "",
+    bonus_of_three: "4% chance on melee attack of restoring 30 energy.",
+    bonus_of_all: "+14 Attack Power.",
 };
 
 const IS_LEGACY: bool = cfg!(any(feature = "client-retail", feature = "client-ptr"));
