@@ -70,9 +70,7 @@ C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_GamePad.AddSDLMapping # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
-C_HouseExterior.GetFixtureDebugInfoForGUID # not-yet: wowless 71427 only
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround; wowless 71427 only
-C_HouseExterior.GetSelectedFixtureDebugInfo # not-yet: wowless 71427 only
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToDoor # not-yet: temporary Lua workaround
