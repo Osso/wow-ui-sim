@@ -28,6 +28,7 @@ pub use winit;
 
 pub mod clipboard;
 pub mod conversion;
+pub mod pointer;
 
 mod error;
 mod proxy;
@@ -431,6 +432,9 @@ where
                                         );
                                 }
                             }
+                            Control::SetPointer(window, pointer) => {
+                                pointer.show(event_loop, &window);
+                            }
                         },
                         _ => {
                             break;
@@ -489,6 +493,7 @@ enum Control {
         scale_factor: f32,
     },
     SetAutomaticWindowTabbing(bool),
+    SetPointer(Arc<winit::window::Window>, pointer::Pointer),
 }
 
 async fn run_instance<P>(
@@ -966,7 +971,10 @@ async fn run_instance<P>(
                         {
                             window.request_redraw(redraw_request);
                             window.request_input_method(input_method);
-                            window.update_mouse(mouse_interaction);
+                            window.update_mouse(
+                                mouse_interaction,
+                                &mut control_sender,
+                            );
                         }
 
                         runtime.broadcast(subscription::Event::Interaction {
@@ -1173,7 +1181,10 @@ async fn run_instance<P>(
                                     mouse_interaction,
                                     ..
                                 } => {
-                                    window.update_mouse(mouse_interaction);
+                                    window.update_mouse(
+                                        mouse_interaction,
+                                        &mut control_sender,
+                                    );
 
                                     #[cfg(not(
                                         feature = "unconditional-rendering"

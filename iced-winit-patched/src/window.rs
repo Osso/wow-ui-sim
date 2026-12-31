@@ -4,6 +4,7 @@ use state::State;
 
 pub use crate::core::window::{Event, Id, RedrawRequest, Settings};
 
+use crate::Control;
 use crate::conversion;
 use crate::core::alignment;
 use crate::core::input_method;
@@ -15,7 +16,9 @@ use crate::core::time::Instant;
 use crate::core::{
     Color, InputMethod, Padding, Point, Rectangle, Size, Text, Vector,
 };
+use crate::futures::futures::channel::mpsc;
 use crate::graphics::Compositor;
+use crate::pointer::Pointer;
 use crate::program::{self, Program};
 use crate::runtime::window::raw_window_handle;
 
@@ -78,7 +81,7 @@ where
                 surface,
                 surface_version,
                 renderer,
-                mouse_interaction: mouse::Interaction::None,
+                pointer: None,
                 redraw_at: None,
                 preedit: None,
                 ime_state: None,
@@ -166,7 +169,7 @@ where
     pub raw: Arc<winit::window::Window>,
     pub state: State<P>,
     pub exit_on_close_request: bool,
-    pub mouse_interaction: mouse::Interaction,
+    pointer: Option<Pointer>,
     pub surface: C::Surface,
     pub surface_version: u64,
     pub renderer: P::Renderer,
@@ -244,20 +247,20 @@ where
         }
     }
 
-    pub fn update_mouse(&mut self, interaction: mouse::Interaction) {
-        if interaction != self.mouse_interaction {
-            if let Some(icon) = conversion::mouse_interaction(interaction) {
-                self.raw.set_cursor(icon);
-
-                if self.mouse_interaction == mouse::Interaction::Hidden {
-                    self.raw.set_cursor_visible(true);
-                }
-            } else {
-                self.raw.set_cursor_visible(false);
-            }
-
-            self.mouse_interaction = interaction;
+    /// Only the event loop can make a pointer from a picture, thus each change goes through it.
+    pub(crate) fn update_mouse(
+        &mut self,
+        interaction: mouse::Interaction,
+        control_sender: &mut mpsc::UnboundedSender<Control>,
+    ) {
+        let pointer = Pointer::of(interaction);
+        if self.pointer.as_ref() == Some(&pointer) {
+            return;
         }
+        self.pointer = Some(pointer.clone());
+        control_sender
+            .start_send(Control::SetPointer(self.raw.clone(), pointer))
+            .expect("Send control");
     }
 
     pub fn draw_preedit(&mut self) {
