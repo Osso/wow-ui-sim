@@ -84,6 +84,11 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
     ),
     #[cfg(not(feature = "client-wrath"))]
     (
+        "return SetMouselookOverrideBinding('F9', 'JUMP')",
+        "SetMouselookOverrideBinding",
+    ),
+    #[cfg(not(feature = "client-wrath"))]
+    (
         "return C_NamePlate.SetNamePlateSize(100, 20)",
         "SetNamePlateSize",
     ),
@@ -168,6 +173,14 @@ fn the_check_comes_before_or_after_the_arguments() {
         "",
         "the argument error comes first"
     );
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_mouse_look_binding_reads_its_key_before_the_combat_check() {
+    let env = env_in_combat(true);
+    let code = "return pcall(SetMouselookOverrideBinding, {}, 'JUMP')";
+    assert_eq!(addon(&env, code), (2, String::new()));
 }
 
 #[test]

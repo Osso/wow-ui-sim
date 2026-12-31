@@ -29,6 +29,7 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [x] Wrath: the global `UseItemByName` has the policy of `C_Item.UseItemByName` (INFERRED).
 - [ ] In combat, `SetPropagateKeyboardInput` refuses add-on code on every frame, before the check of the receiver and the argument.
 - [ ] In combat, add-on code cannot use the binding and override-binding setters, `ClearOverrideBindings`, `LoadBindings`, `SaveBindings`, `CreateMacro`, `EditMacro`, `DeleteMacro`, `C_NamePlate.SetNamePlateSize`, `SetRaidSubgroup`, `SwapRaidSubgroup`, `CancelUnitBuff`, `C_EquipmentSet.UseEquipmentSet` and `C_PetJournal.SummonPetByGUID`. `C_PartyInfo.ConvertToParty` refuses on Retail, PTR and Forever, and not on Mists. `C_PartyInfo.ConvertToRaid` and `C_PartyInfo.ConfirmConvertToRaid` do the same (INFERRED from `ConvertToParty`).
+- [ ] In combat, `SetMouselookOverrideBinding` refuses add-on code after it read the key (VERIFIED on Retail, Forever and Mists, answer 549; INFERRED on PTR, Era and Anniversary). Wrath does not have it.
 - [ ] In combat, `PickupInventoryItem` refuses the slots 0 to 18 only, and `UseContainerItem` refuses only a use that equips the item.
 - [ ] In combat, `C_Item.EquipItemByName` and the global `EquipItemByName` refuse add-on code (VERIFIED on Retail, WM44-B; INFERRED on the other clients). Without a slot, the check comes after the item is on the cursor, and it stays there.
 - [ ] In combat, `SetUIVisibility(false)` is refused and `SetUIVisibility(true)` is not.
@@ -63,7 +64,7 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 
 - [ ] A refused call from a running macro emits `ADDON_ACTION_FORBIDDEN`, not `MACRO_ACTION_FORBIDDEN` (VERIFIED on Mists for the macro source). The taint model has no macro source.
 - [ ] Retail, PTR and Forever do not refuse a tainted `C_Macro.RunMacroText`; request 105 did not read those clients.
-- [ ] UNKNOWN, kept as before: combat lockdown of `SetMouselookOverrideBinding`, `C_PetJournal.SummonRandomPet`, `CancelSpellByName`, `LearnTalents`, `RemoveTalent`, `UnlearnSpecialization`, and `C_Map.OpenWorldMap`.
+- [ ] UNKNOWN, kept as before: combat lockdown of `C_PetJournal.SummonRandomPet`, `CancelSpellByName`, `LearnTalents`, `RemoveTalent`, `UnlearnSpecialization`, and `C_Map.OpenWorldMap`.
 - [ ] UNKNOWN: the relation in `C_Item.IsItemInRange` on PTR, Forever and the classic clients, which refuse every unit.
 - [ ] UNKNOWN: the combat flag of the CVars from the notes of the patches 5.4.8 and 10.2.5. Retail and PTR refuse them.
 - [ ] UNKNOWN: which scripts other than the click scripts give the input scope. The other mouse and key scripts and typed slash commands give it here.

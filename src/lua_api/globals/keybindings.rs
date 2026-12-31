@@ -705,6 +705,9 @@ fn set_mouselook_override_binding(state: &mut LuaState) -> LuaResult<u32> {
 
     let usage = r#"Usage: SetMouselookOverrideBinding("key", "binding" or nil)"#;
     let key = text_argument(state, 1).ok_or_else(|| rilua::runtime_error(usage))?;
+    if refused_inside(state, "SetMouselookOverrideBinding")? {
+        return Ok(0);
+    }
     let command = text_argument(state, 2);
     let overrides = &mut borrow_state_mut(state)?.keybindings.mouselook_overrides;
     match command {

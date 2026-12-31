@@ -279,7 +279,8 @@ const RULES: &[Rule] = &[
     lockdown("SetBinding").inside(),
     // Only for the CVars of `cvar_combat_policy`.
     lockdown("SetCVar").inside(),
-    lockdown("SetMouselookOverrideBinding"),
+    #[cfg(not(feature = "client-wrath"))]
+    lockdown("SetMouselookOverrideBinding").inside(),
     // `SetOverrideBindingClick`, `...Item`, `...Macro` and `...Spell` too.
     lockdown("SetOverrideBinding").inside(),
     lockdown("SetRaidSubgroup").inside(),
