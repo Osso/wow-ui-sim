@@ -1032,6 +1032,9 @@ mod wrath_auction_fixture;
 #[path = "../wrath_friends_legacy.rs"]
 mod wrath_friends_legacy;
 
+#[path = "../wrath_knowledge_base.rs"]
+mod wrath_knowledge_base;
+
 #[path = "../wrath_macro_panel.rs"]
 mod wrath_macro_panel;
 
