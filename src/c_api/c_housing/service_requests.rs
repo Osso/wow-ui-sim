@@ -421,17 +421,6 @@ fn request_houses_of_others(state: &mut LuaState) -> LuaResult<u32> {
     send(state, request)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-fn owned_house_count(sim: &SimState) -> usize {
-    sim.housing.owned_houses.len()
-}
-
-/// The simulator has no list of owned houses on Forever.
-#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-fn owned_house_count(_sim: &SimState) -> usize {
-    0
-}
-
 /// VERIFIED: zero without a current house and for a player with one house.
 /// INFERRED: the plot value is the plot cost of the house.
 fn refund_amount(state: &mut LuaState) -> LuaResult<u32> {
@@ -439,7 +428,7 @@ fn refund_amount(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         let house = sim.housing.current_house_info.as_ref();
         house
-            .filter(|_| owned_house_count(&sim) > 1)
+            .filter(|_| sim.housing.owned_houses.len() > 1)
             .and_then(|house| house.plot_cost)
             .unwrap_or(0.0)
     };
