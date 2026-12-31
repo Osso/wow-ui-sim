@@ -1302,7 +1302,7 @@ fn populate_item_tooltip_lines(
     append_enchantments(state, tooltip, source);
     append_socket_lines(state, tooltip, item_id, &source.sockets(item));
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
-    append_closing_lines(state, tooltip, item_id);
+    append_closing_lines(state, tooltip, item_id, item);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;
@@ -1320,8 +1320,8 @@ fn append_enchantments(state: &mut LuaState, tooltip: Val, source: ItemSource<'_
 }
 
 /// The description, and how the item opens.
-fn append_closing_lines(state: &mut LuaState, tooltip: Val, item_id: u32) {
-    append_description_line(state, tooltip, item_id);
+fn append_closing_lines(state: &mut LuaState, tooltip: Val, item_id: u32, item: &items::ItemInfo) {
+    append_description_line(state, tooltip, item_id, item);
     let open_hint = append_open_hint(state, tooltip, item_id);
     report_line_error(state, open_hint);
 }
