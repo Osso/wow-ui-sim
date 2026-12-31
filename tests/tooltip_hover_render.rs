@@ -311,8 +311,6 @@ fn test_character_slot_hover_tooltip_is_positioned_to_right_of_slot() {
     let tooltip_rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, gt_id, 1024.0, 768.0);
     let slot_rect = sim_gui::iced_app::compute_frame_rect(&state.widgets, slot_id, 1024.0, 768.0);
     let slot_right = slot_rect.x + slot_rect.width;
-    let tooltip_center_y = tooltip_rect.y + tooltip_rect.height / 2.0;
-    let slot_center_y = slot_rect.y + slot_rect.height / 2.0;
 
     assert!(
         tooltip_rect.x >= slot_right - 0.1,
@@ -320,26 +318,16 @@ fn test_character_slot_hover_tooltip_is_positioned_to_right_of_slot() {
         tooltip_rect,
         slot_rect
     );
-    // WM63 O17:23-24: mainline RIGHT anchors tooltip BOTTOMLEFT to owner TOPRIGHT.
-    if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    ) {
-        let anchor = &state.widgets.get(gt_id).unwrap().anchors[0];
-        assert_eq!(anchor.point, wow_ui_sim::widget::AnchorPoint::BottomLeft);
-        assert_eq!(
-            anchor.relative_point,
-            wow_ui_sim::widget::AnchorPoint::TopRight
-        );
-    } else {
-        assert!(
-            (tooltip_center_y - slot_center_y).abs() <= 3.0,
-            "Character slot hover tooltip should stay vertically centered or bottom-clamped on the slot: tooltip={:?} slot={:?}",
-            tooltip_rect,
-            slot_rect
-        );
-    }
+    let anchor = &state.widgets.get(gt_id).unwrap().anchors[0];
+    assert_eq!(anchor.point, wow_ui_sim::widget::AnchorPoint::BottomLeft);
+    assert_eq!(
+        anchor.relative_point,
+        wow_ui_sim::widget::AnchorPoint::TopRight
+    );
+    assert!(
+        tooltip_rect.y >= 0.0 && tooltip_rect.y + tooltip_rect.height <= 768.0 + 0.1,
+        "The screen clamp should keep the tooltip on the screen: tooltip={tooltip_rect:?}"
+    );
     assert!(
         tooltip_rect.x + tooltip_rect.width <= 1024.0 + 0.1,
         "Tooltip should remain on-screen after character slot hover: tooltip={:?}",

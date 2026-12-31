@@ -1,9 +1,7 @@
 //! Temporary `C_Spell` static/default fallbacks.
 //!
 //! The Rust `C_Spell` surface owns state-backed spell metadata, links, costs,
-//! cooldowns, charges, and flyout data. Retail 12.1.5 VERIFIED: GetOverrideSpell
-//! returns its input when resolver context, mapping, or eligibility is absent.
-//! Candidate resolution remains UNKNOWN. GetVisibilityInfo is registered by the
+//! cooldowns, charges, and flyout data. GetVisibilityInfo is registered by the
 //! Retail C API producer; its neutral result input lives in SimState.
 
 use rilua::LuaApiMut;
@@ -11,12 +9,6 @@ use rilua::LuaApiMut;
 const SPELL_STATIC_DEFAULTS_LUA: &str = r#"
 local publishLegacyNative = ...
 C_Spell = C_Spell or __wow_namespace()
-
-if rawget(C_Spell, "GetOverrideSpell") == nil then
-    function C_Spell.GetOverrideSpell(spellID)
-        return spellID
-    end
-end
 
 if publishLegacyNative and rawget(C_Spell, "GetMawPowerBorderAtlasBySpellID") == nil then
     function C_Spell.GetMawPowerBorderAtlasBySpellID(_spellID)
@@ -46,12 +38,11 @@ mod tests {
         let env = WowLuaEnv::new().expect("lua env should initialize");
 
         #[cfg(not(feature = "maw-power-rarity-info"))]
-        let (override_id, maw_atlas_is_nil, charge_is_nil): (i64, bool, bool) = env
+        let (maw_atlas_is_nil, charge_is_nil): (bool, bool) = env
             .eval(
                 r#"
                 local charges = C_Spell.GetSpellCharges(116)
-                return C_Spell.GetOverrideSpell(116),
-                       C_Spell.GetMawPowerBorderAtlasBySpellID(116) == nil,
+                return C_Spell.GetMawPowerBorderAtlasBySpellID(116) == nil,
                        charges == nil
                 "#,
             )
@@ -59,8 +50,6 @@ mod tests {
 
         #[cfg(not(feature = "maw-power-rarity-info"))]
         {
-            // Retail 12.1.5 VERIFIED: no resolver context returns the input spell ID.
-            assert_eq!(override_id, 116);
             assert!(maw_atlas_is_nil);
             assert!(charge_is_nil);
         }
@@ -82,10 +71,6 @@ mod tests {
             r#"
             C_Spell = C_Spell or __wow_namespace()
 
-            function C_Spell.GetOverrideSpell(_spellID)
-                return 999
-            end
-
             function C_Spell.GetMawPowerBorderAtlasBySpellID(_spellID)
                 return "maw-border"
             end
@@ -95,15 +80,14 @@ mod tests {
 
         super::apply_bootstrap(&mut env.rilua_mut()).expect("workaround should apply");
 
-        let result: (i32, String) = env
+        let result: String = env
             .eval(
                 r#"
-                return C_Spell.GetOverrideSpell(116),
-                       C_Spell.GetMawPowerBorderAtlasBySpellID(116)
+                return C_Spell.GetMawPowerBorderAtlasBySpellID(116)
                 "#,
             )
             .expect("existing spell static provider should remain callable");
 
-        assert_eq!(result, (999, "maw-border".to_string()));
+        assert_eq!(result, "maw-border");
     }
 }

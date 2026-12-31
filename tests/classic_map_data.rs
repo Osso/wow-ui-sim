@@ -6,8 +6,9 @@ use crate::common::panel_fixtures::recorded_lua_errors;
 
 fn run(lua: &str) {
     let env = classic_env();
-    env.exec(lua).unwrap_or_else(|error| panic!("{error}"));
-    assert_eq!(recorded_lua_errors(&env), Vec::<String>::new());
+    let result = env.exec(lua);
+    let errors = recorded_lua_errors(&env);
+    assert!(result.is_ok() && errors.is_empty(), "{result:?} {errors:?}");
 }
 
 #[test]

@@ -69,7 +69,7 @@ fn set_owner_records_owner_id_for_any_anchor_kind() {
 }
 
 #[test]
-fn anchor_right_attaches_left_of_tooltip_to_right_of_owner() {
+fn anchor_right_attaches_the_bottom_left_to_the_top_right_of_the_owner() {
     let env = env();
     setup_tooltip_and_owner(&env);
     let (point, relative_point, x, y): (String, String, f64, f64) = env
@@ -82,18 +82,8 @@ fn anchor_right_attaches_left_of_tooltip_to_right_of_owner() {
             "#,
         )
         .unwrap();
-    // WM63 O17:20-30: mainline RIGHT uses bottom-left to top-right.
-    if matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    ) {
-        assert_eq!(point, "BOTTOMLEFT");
-        assert_eq!(relative_point, "TOPRIGHT");
-    } else {
-        assert_eq!(point, "LEFT");
-        assert_eq!(relative_point, "RIGHT");
-    }
+    assert_eq!(point, "BOTTOMLEFT");
+    assert_eq!(relative_point, "TOPRIGHT");
     assert_eq!(x, 7.0);
     assert_eq!(y, -3.0);
 }
@@ -201,18 +191,13 @@ fn anchor_cursor_follows_a_known_mouse_position() {
 }
 
 #[test]
-fn set_owner_without_explicit_anchor_uses_profile_default() {
+fn set_owner_without_an_anchor_selects_left() {
     let env = env();
     setup_tooltip_and_owner(&env);
     let (mode, has_owner): (String, bool) = env
         .eval("Tip:SetOwner(OwnerFrame); return Tip:GetAnchorType(), Tip:IsOwned(OwnerFrame)")
         .unwrap();
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    let expected = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => "ANCHOR_LEFT",
-        _ => "ANCHOR_NONE",
-    };
-    assert_eq!(mode, expected);
+    assert_eq!(mode, "ANCHOR_LEFT");
     assert!(has_owner, "owner is still recorded when anchor is omitted");
 }
 

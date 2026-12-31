@@ -10,7 +10,7 @@
 - [ ] On PTR, do not publish the fabricated `C_PetBattles.GetPetInfoByPetID` or `C_PetBattles._state`. VERIFIED (Retail): `GetPetInfoByPetID` belongs to `C_PetJournal` only. INFERRED: `_state` is not a native member (no such member was found). No Blizzard consumer in the retail, ptr, or wowforever caches reads either name on `C_PetBattles`.
 - [ ] INFERRED (simulator choice): PTR publication rests on PTR's own consumers only. The PTR API documentation declares none of the four queue calls, so consumers support PTR publication. Native PTR return parity is UNKNOWN; the simulator's PTR return values are INFERRED from PTR consumers, not native parity.
 - [ ] Every client but Wrath publishes the same calls from Rust. The wowless lists of all six name them, and `StopPVPMatchmaking`, `DeclineQueuedPVPMatch` and `CancelPVPDuel`. No battle, roster or queue place exists until the host supplies it. Wrath has no `C_PetBattles`.
-- [ ] Every client but Wrath answers `UnitCanPetBattle(unit, target)` from the pairs of `A_Admin.SetPetBattleDuelEligibility`. The stock unit menu reads it (`UnitPopupSharedButtonMixins.lua`).
+- [ ] Every client but Wrath answers `UnitCanPetBattle(unit, target)` from the pairs of `A_Admin.SetPetBattleDuelEligibility`. The stock unit menu of the modern clients reads it (`UnitPopupSharedButtonMixins.lua`); that of Mists, Era and Anniversary never offers the battle (`Classic/UnitPopupButtons_Shared.lua:373`).
 
 ## How it works
 
@@ -27,7 +27,7 @@
 - `original_queue_consumers_track_rust_matchmaking_on_ptr` (PTR): original QueueStatusFrame entry setup and PetBattleQueueReadyFrame OnUpdate/OnClick track supplied Rust queue state; Start publishes no state change and records one StartMatchmaking host request; popup Accept moves proposal to entry, returns zero values for the successful Accept call, and records one AcceptMatch host request.
 - `ptr_pet_battles_has_no_fabricated_members` (PTR): `_state` and `C_PetBattles.GetPetInfoByPetID` are absent while the four queue calls are functions.
 - `original_queue_frame_uses_admin_supplied_matchmaking_records` and `original_queue_entry_tracks_supplied_pet_matchmaking` (Retail, Forever); `pet_battles_actions_and_queue_state_are_mutable` (every client but Wrath).
-- `the_unit_menu_offers_a_pet_battle_only_to_an_eligible_pair` (Mists, Era, Anniversary) and `wrath_has_no_pet_battles` (Wrath).
+- `the_unit_menu_never_offers_a_pet_battle` (Mists, Era, Anniversary) and `wrath_has_no_pet_battles` (Wrath).
 
 ## Known gaps (current cycle)
 
