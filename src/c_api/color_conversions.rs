@@ -10,7 +10,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Wrath has no ColorUtilDocumentation declaration or cache consumer.

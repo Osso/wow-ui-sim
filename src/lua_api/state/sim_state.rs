@@ -557,8 +557,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub weekly_reward_progress:
         HashMap<i32, Vec<crate::c_api::c_weekly_rewards::ActivityTierProgress>>,
-    /// INFERRED connected-realm inputs for Retail and Forever autocomplete (R88ci).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// INFERRED connected-realm inputs of the auto-complete (R88ci).
     pub auto_complete_realms: Vec<String>,
     /// WM97 DQ8 host seam: exact 64-bit keys with independent ready state.
     pub weekly_rewards: crate::c_api::c_tooltip_info_weekly::WeeklyRewards,
