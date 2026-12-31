@@ -139,12 +139,9 @@ pub(crate) fn apply_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<(
     permanent::apply_bootstrap(lua)
 }
 
-pub(crate) fn apply_temporary_bootstrap(
-    lua: &mut rilua::Lua,
-    skip_chat_frame_placeholder: bool,
-) -> crate::Result<()> {
+pub(crate) fn apply_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_temporary_state_bootstrap(lua)?;
-    apply_temporary_namespace_bootstrap(lua, skip_chat_frame_placeholder)
+    apply_temporary_namespace_bootstrap(lua)
 }
 
 pub(crate) fn update_player_location_for_screen(
@@ -201,39 +198,28 @@ fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result
     Ok(())
 }
 
-fn apply_temporary_namespace_bootstrap(
-    lua: &mut rilua::Lua,
-    skip_chat_frame_placeholder: bool,
-) -> crate::Result<()> {
-    apply_core_temporary_namespace_bootstrap(lua, skip_chat_frame_placeholder)?;
+fn apply_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    apply_core_temporary_namespace_bootstrap(lua)?;
     apply_feature_temporary_namespace_bootstrap(lua)
 }
 
-fn apply_core_temporary_namespace_bootstrap(
-    lua: &mut rilua::Lua,
-    skip_chat_frame_placeholder: bool,
-) -> crate::Result<()> {
-    apply_core_foundation_defaults(lua, skip_chat_frame_placeholder)?;
+fn apply_core_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    apply_core_foundation_defaults(lua)?;
     apply_core_legacy_defaults(lua)?;
     Ok(())
 }
 
-fn apply_core_foundation_defaults(
-    lua: &mut rilua::Lua,
-    skip_chat_frame_placeholder: bool,
-) -> crate::Result<()> {
-    apply_core_foundation_frame_defaults(lua, skip_chat_frame_placeholder)?;
+fn apply_core_foundation_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    apply_core_foundation_frame_defaults(lua)?;
     apply_core_foundation_state_defaults(lua)?;
     apply_core_dispatcher_and_format_defaults(lua)
 }
 
-fn apply_core_foundation_frame_defaults(
-    lua: &mut rilua::Lua,
-    skip_chat_frame_placeholder: bool,
-) -> crate::Result<()> {
+fn apply_core_foundation_frame_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     apply_core_foundation_addon_defaults(lua)?;
-    apply_core_foundation_chat_defaults(lua, skip_chat_frame_placeholder)?;
+    temporary::character_services_defaults::apply_bootstrap(lua)?;
+    temporary::chat_voice_button_surface::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     apply_core_foundation_journal_defaults(lua)?;
     apply_core_foundation_catalog_defaults(lua)?;
@@ -264,15 +250,6 @@ fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Re
     temporary::merchant_raid_defaults::apply_bootstrap(lua)?;
     temporary::shared_character_services_defaults::apply_bootstrap(lua)?;
     Ok(())
-}
-
-fn apply_core_foundation_chat_defaults(
-    lua: &mut rilua::Lua,
-    skip_chat_frame_placeholder: bool,
-) -> crate::Result<()> {
-    temporary::character_services_defaults::apply_bootstrap(lua)?;
-    temporary::chat_voice_button_surface::apply_bootstrap(lua)?;
-    temporary::chat_window_defaults::apply_bootstrap(lua, skip_chat_frame_placeholder)
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -323,9 +300,7 @@ fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::formatting_utility_defaults::apply_bootstrap(lua)?;
-    temporary::game_rules_namespace_fallback::apply_bootstrap(lua)?;
     temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
-    temporary::guild_info_namespace_fallback::apply_bootstrap(lua)?;
     temporary::xml_script_requests::apply_bootstrap(lua)?;
     Ok(())
 }

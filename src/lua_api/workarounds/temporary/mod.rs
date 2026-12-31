@@ -36,7 +36,6 @@ pub(crate) mod character_frame_surface_refresh;
 pub(crate) mod character_select_selected_name;
 pub(crate) mod character_services_defaults;
 pub(crate) mod chat_voice_button_surface;
-pub(crate) mod chat_window_defaults;
 pub(crate) mod click_bindings_defaults;
 pub(crate) mod color_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -65,11 +64,9 @@ pub(crate) mod dispatcher_surface;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod fog_of_war_pin;
 pub(crate) mod formatting_utility_defaults;
-pub(crate) mod game_rules_namespace_fallback;
 pub(crate) mod garrison_mission_lists;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod glue_character_select_defaults;
-pub(crate) mod guild_info_namespace_fallback;
 pub(crate) mod housing_catalog_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod item_quality_color_data_methods;

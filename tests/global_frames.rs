@@ -176,13 +176,6 @@ fn test_default_chat_frame_exists() {
     assert_eq!(obj_type, "MessageFrame");
 }
 
-#[test]
-fn test_chat_frame1_exists() {
-    let env = env();
-    let exists: bool = env.eval("return ChatFrame1 ~= nil").unwrap();
-    assert!(exists, "ChatFrame1 should exist");
-}
-
 // ============================================================================
 // Chat System Globals
 // ============================================================================
@@ -254,15 +247,6 @@ fn test_chat_frame_util_process_message() {
         )
         .unwrap();
     assert_eq!(result, "false,hello");
-}
-
-#[test]
-fn test_chat_frame_util_get_window_name() {
-    let env = env();
-    let name: String = env
-        .eval("return ChatFrameUtil.GetChatWindowName(1)")
-        .unwrap();
-    assert_eq!(name, "Chat Window 1");
 }
 
 // ============================================================================

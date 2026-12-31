@@ -62,8 +62,6 @@ pub(super) fn init_lua_state(
     remove_non_native_base_names(lua)?;
     initialize_bootstrap_registry_and_secure_base(lua, &state)?;
     initialize_secure_environment_core(lua)?;
-    let skip_chat_frame_placeholder =
-        crate::client_profile::ACTIVE.has_classic_glue() && bootstrap_screen.is_glue();
     // register_globals calls gc_stop at its entry; finalize_bootstrap_gc
     // below restores the collector once bootstrap is complete. Between
     // those two points the mark phase is paused.
@@ -72,7 +70,7 @@ pub(super) fn init_lua_state(
     trace_debug_getter_values(lua, "after_globals_register");
     register_runtime_surface_bootstrap(lua)?;
     register_permanent_bootstrap(lua)?;
-    register_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
+    register_temporary_bootstrap(lua)?;
     register_runtime_api_functions(lua)?;
     register_profile_bootstrap_with_progress_globals(lua)?;
     // All before the secureenv snapshot, which copies `Enum`.
@@ -154,16 +152,13 @@ fn register_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn register_temporary_bootstrap(
-    lua: &mut rilua::Lua,
-    skip_chat_frame_placeholder: bool,
-) -> crate::Result<()> {
+fn register_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     trace_debug_getter_values(lua, "before_temporary_bootstrap");
     crate::c_api::luaobject::register_runtime(lua)?;
     crate::c_api::c_combat_log::filter_records::register_filters(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_function_containers::register(lua.state_mut())?;
-    crate::lua_api::workarounds::apply_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
+    crate::lua_api::workarounds::apply_temporary_bootstrap(lua)?;
     trace_debug_getter_values(lua, "after_temporary_bootstrap");
     Ok(())
 }
