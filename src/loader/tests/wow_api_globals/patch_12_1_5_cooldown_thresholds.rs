@@ -7,7 +7,7 @@ fn cooldown_threshold_abbrev_default_and_round_trip() {
         r#"
         local cd = CreateFrame("Cooldown")
         assert(type(cd.GetCountdownAbbrevThreshold) == "function")
-        assert(cd:GetCountdownAbbrevThreshold() == 0)
+        assert(cd:GetCountdownAbbrevThreshold() == 120)
         cd:SetCountdownAbbrevThreshold(5.25)
         assert(cd:GetCountdownAbbrevThreshold() == 5.25)
         cd:SetCountdownAbbrevThreshold(0)

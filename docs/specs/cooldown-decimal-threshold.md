@@ -8,13 +8,13 @@
 - [ ] Below the threshold, emit one decimal place, including thresholds above ten seconds.
 - [ ] At or above the threshold, retain whole-second ceiling formatting.
 - [ ] Zero disables fractional display; changing or resetting the threshold takes effect on the next rendering calculation.
-- [ ] Existing aura-display and abbreviation modes retain precedence.
+- [ ] `m:ss` has precedence; the aura display mode also has a decimal ([rule](cooldown-abbreviation-threshold.md)).
 
 ## Evidence and inference
 
 The setter already stores seconds. Rendering previously ignored that state and hardcoded ten seconds. Tests configure a real Cooldown through Lua, then assert the same text formatter used by rendering. They do not establish GPU appearance or native-client equivalence.
 
-Strict comparison follows “below” in the notes. Zero-disable, ceiling outside the threshold, and aura/abbreviation precedence are inferred simulator policies, not native-verified behavior. No ten-second fallback remains.
+Strict comparison follows “below” in the notes. Zero as default, the ceiling outside the threshold and the precedence are VERIFIED (clean-room answer 650). No ten-second fallback remains.
 
 ## Future native probe
 

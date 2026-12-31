@@ -9,11 +9,11 @@
 - [ ] Alpha: `GetToAlpha()` 0. RadialProgress: `GetToPercent()` 0. Control point without an order argument: order 99.
 - [ ] Browser and Checkout: resizable, and they take mouse clicks, mouse motion and the wheel.
 - [ ] PlayerModel: `GetDoBlend()` true. Model: fog from 0 to 1. ModelScene: fog from 1e7 to 1e8.
+- [ ] Cooldown: `GetEdgeScale()` is the square root of 2, `GetCountdownAbbrevThreshold()` 120 ([text](cooldown-abbreviation-threshold.md), [edge](toy-cooldown-visibility.md)).
 - [ ] A new Slider has no regions. A new EditBox has its text as a region. Neither has a key for a region; keys such as `Low`, `High` and `Text` come from templates.
 
 ## Known gaps
 
-- [ ] Cooldown: `GetEdgeScale()` 1.41421 and `GetCountdownAbbrevThreshold()` 120 wait for the rule of the countdown text and of the edge size (questions 650).
 - [ ] A new Font object has keys that begin with `__`; the client has none.
 
 ## Implementation inventory
