@@ -51,11 +51,11 @@ fn test_unit_stat_stamina_high_with_gear() {
     let sta: f64 = env
         .eval("local b, e = UnitStat('player', 3); return b")
         .unwrap();
-    // The Forever character wears an outfit of level 20; the base value is 350.
+    // The Forever character wears an outfit of level 20.
     let expected = if cfg!(feature = "client-wowforever") {
-        500.0
+        150.0
     } else {
-        1000.0
+        650.0
     };
     assert!(
         sta > expected,
@@ -306,6 +306,35 @@ fn test_stats_drop_to_base_with_no_gear() {
     // Base stats only, no gear
     assert!(str_val < 200.0, "base str without gear={str_val}");
     assert_eq!(crit, 0, "no gear = no crit rating");
+}
+
+/// Strength and Spirit: the race is a fixed difference, the class and the level give the rest.
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+)))]
+#[test]
+fn the_base_stats_follow_the_race_the_class_and_the_level() {
+    env()
+        .exec(
+            r#"
+            for slot = 1, 19 do A_Admin.UnequipItem(slot) end
+            local HUMAN, TAUREN, WARRIOR, PRIEST = 0, 5, 1, 5
+            local function expect(race, class, level, strength, spirit)
+                A_Admin.SetPlayerRace(race)
+                A_Admin.SetPlayerClass(class)
+                A_Admin.SetPlayerLevel(level)
+                local text = UnitStat("player", 1) .. " " .. UnitStat("player", 5)
+                assert(text == strength .. " " .. spirit, text)
+            end
+            expect(HUMAN, WARRIOR, 60, 120, 45)
+            expect(TAUREN, WARRIOR, 60, 125, 47)
+            expect(HUMAN, PRIEST, 60, 35, 125)
+            expect(HUMAN, PRIEST, 1, 20, 23)
+            "#,
+        )
+        .unwrap();
 }
 
 const INTEGRAL_PRIMARY_STATS_LUA: &str = r#"

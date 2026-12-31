@@ -102,11 +102,7 @@ impl SimState {
         self.player_xp.is_max_level = false; // The default seed is at the cap; this one is not.
         self.player.item_level = 20.0;
         self.player.equipped_items = crate::lua_api::state_defaults::default_equipped_items();
-        self.player.stats = crate::lua_api::state_types::CharacterStats::compute(
-            &self.player.equipped_items,
-            &self.item_overrides,
-            self.player.class_index,
-        );
+        self.recompute_player_stats();
         self.fill_player_pools();
         self.level_idle_party();
         self.player.xp = 4_800;

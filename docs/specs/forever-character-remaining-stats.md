@@ -4,7 +4,7 @@ Forever Camelot character-panel handlers consume these Forever-only stat globals
 
 ## What it must do
 
-- [ ] **Spirit.** Forever publishes `LE_UNIT_STAT_SPIRIT = 5`; existing `UnitStat('player', 5)` reads the explicitly unseeded spirit value without changing other profiles.
+- [ ] **Spirit.** Forever publishes `LE_UNIT_STAT_SPIRIT = 5`; existing `UnitStat('player', 5)` reads the spirit of [base-attributes.md](base-attributes.md).
 - [ ] **Equipment predicates.** `IsDualWielding()` is true only when slots 16 and 17 both resolve through the item catalog to one-hand weapons. A shield, missing item, or two-hand weapon is not a pair. `IsRangedWeapon()` is true when slot 18 resolves to a ranged weapon. Both reflect item replacement and removal through existing inventory-type classification, not class guesses.
 - [ ] **Modifier reads.** `GetRangedHitModifier()`, `GetArmorPenetration()`, `GetSpellPenetration()`, `GetOverrideAPBySpellPower()`, and `GetOverrideSpellPowerByAP()` each return one number from the corresponding player `CharacterStats` field. These fields start at explicit simulator zero. Armor and spell penetration are flat amounts; ranged hit is a percent; override values are direct configured coefficients.
 - [x] **Off-hand hit modifier.** `GetOffhandHitModifier()` returns one number from its independent supplied `CharacterStats.offhand_hit_modifier`, without a weapon check, clamping, rating contribution or rescaling. WM99 recovered the separate stored float and publisher in Forever 70707. Unseeded zero and percentage-point units are inferred scenario policy; native state-writer behavior remains unknown. The getter must not alias `GetHitModifier`.

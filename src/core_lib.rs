@@ -13,6 +13,7 @@ pub mod asset_resolver_config;
 pub mod atlas;
 pub(crate) use sim_data_profile::atlas_data;
 pub(crate) use sim_data_profile::atlas_elements;
+mod base_attributes;
 pub mod blizzard_ui_sync;
 pub mod c_api;
 pub mod casc_asset_fallback;

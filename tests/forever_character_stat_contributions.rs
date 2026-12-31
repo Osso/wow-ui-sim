@@ -45,17 +45,27 @@ mod forever {
     #[test]
     fn spirit_state_drives_unit_stat_and_regen_without_changing_casting_baseline() {
         let env = env();
-        let initial: (f64, f64, f64, f64) = env.eval("return UnitStat('player', 5)").unwrap();
-        assert_eq!(initial, (0.0, 0.0, 0.0, 0.0));
+        env.state().borrow_mut().player.stats.spirit = 0.0;
         let (baseline, casting_before): (f64, f64) = env.eval("return GetManaRegen()").unwrap();
         env.state().borrow_mut().player.stats.spirit = 50.0;
         let stats: (f64, f64, f64, f64) = env.eval("return UnitStat('player', 5)").unwrap();
         assert_eq!(stats, (50.0, 50.0, 0.0, 0.0));
-        let (health, health_combat, mana, mana_combat, total_health, total_health_combat, total_mana, casting_after): (f64, f64, f64, f64, f64, f64, f64, f64) = env.eval(
-            "local h, hc = GetHealthRegenFromSpirit(); local m, mc = GetManaRegenFromSpirit(); \
+        let (
+            health,
+            health_combat,
+            mana,
+            mana_combat,
+            total_health,
+            total_health_combat,
+            total_mana,
+            casting_after,
+        ): (f64, f64, f64, f64, f64, f64, f64, f64) = env
+            .eval(
+                "local h, hc = GetHealthRegenFromSpirit(); local m, mc = GetManaRegenFromSpirit(); \
              local th, thc = GetHealthRegen(); local tm, tc = GetManaRegen(); \
              return h, hc, m, mc, th, thc, tm, tc",
-        ).unwrap();
+            )
+            .unwrap();
         assert_eq!(
             (health, health_combat, mana, mana_combat),
             (10.0, 0.0, 5.0, 0.0)
@@ -70,26 +80,23 @@ mod forever {
     }
 
     #[test]
-    fn spirit_is_per_environment_and_restores_to_explicit_unseeded_zero() {
+    fn spirit_is_per_environment() {
         let first = env();
+        let seeded: f64 = first.eval("return GetManaRegenFromSpirit()").unwrap();
+        assert!(seeded > 0.0);
         first.state().borrow_mut().player.stats.spirit = 20.0;
         let second = env();
         assert_eq!(
             second
                 .eval::<f64>("return GetManaRegenFromSpirit()")
                 .unwrap(),
-            0.0
+            seeded
         );
         assert_eq!(
             first
                 .eval::<f64>("return GetManaRegenFromSpirit()")
                 .unwrap(),
             2.0
-        );
-        first.state().borrow_mut().player.stats.spirit = 0.0;
-        assert_eq!(
-            first.eval::<f64>("return UnitStat('player', 5)").unwrap(),
-            0.0
         );
     }
 }

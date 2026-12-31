@@ -643,8 +643,8 @@ fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
         "INT" | "int" => player.stats.intellect,
         "AGI" | "agi" => player.stats.agility,
         "STA" | "sta" => player.stats.stamina,
-        // Gap: the other clients have no spirit of the player here.
-        #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
+        // Gap: Retail, PTR and Mists have no spirit of the player here.
+        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-mists")))]
         "SPI" | "spi" => player.stats.spirit,
         "PL" | "pl" => player.level as f64,
         // INFERRED: a multiplier without a change. Which value of the player it is, is UNKNOWN.

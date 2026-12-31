@@ -199,28 +199,8 @@ fn update_equipped_item(
     if previous.as_ref().is_none_or(|item| item.item_id != item_id) {
         st.equipped_item_durability.remove(&slot);
     }
-    recompute_stats(&mut st);
+    st.recompute_player_stats();
     Ok(previous)
-}
-
-/// Recompute derived stats, preserving Forever defense inputs (ui63).
-/// Other profiles keep the plain `compute` replacement.
-fn recompute_stats(st: &mut crate::lua_api::state::SimState) {
-    #[cfg(feature = "client-wowforever")]
-    st.player.stats.recompute_preserving_defense_inputs(
-        &st.player.equipped_items,
-        &st.item_overrides,
-        st.player.class_index,
-    );
-    #[cfg(not(feature = "client-wowforever"))]
-    {
-        use crate::lua_api::state_types::CharacterStats;
-        st.player.stats = CharacterStats::compute(
-            &st.player.equipped_items,
-            &st.item_overrides,
-            st.player.class_index,
-        );
-    }
 }
 
 pub(super) fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -242,7 +222,7 @@ pub(super) fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
     let previous = st.player.equipped_items.remove(&slot);
     st.equipped_item_tooltip_guids.remove(&slot);
     st.equipped_item_durability.remove(&slot);
-    recompute_stats(&mut st);
+    st.recompute_player_stats();
     drop(st);
     if previous.is_some() && crate::c_api::world_loot_object::is_equippable_spell_slot(slot) {
         super::state_backed_queries::dispatch_event_now(

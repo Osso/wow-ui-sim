@@ -7,7 +7,7 @@ use super::{
 };
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::c_equipment_set::{
-    ChangedSlots, equip_from_source, publish_changes, recompute_equipment_stats, stow_equipped_item,
+    ChangedSlots, equip_from_source, publish_changes, stow_equipped_item,
 };
 use crate::c_api::item_spell::cursor_slot_compatibility::equipment_slots;
 use crate::client_profile::ACTIVE;
@@ -403,7 +403,7 @@ fn apply(sim: &mut SimState, plan: &EquipPlan) -> ChangedSlots {
     if let Some(hand) = plan.stow_other {
         stow(sim, hand, &mut changes);
     }
-    recompute_equipment_stats(sim);
+    sim.recompute_player_stats();
     changes
 }
 

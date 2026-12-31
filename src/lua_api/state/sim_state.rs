@@ -2169,6 +2169,36 @@ impl SimState {
         self.pet.is_present() && self.player_is_hunter()
     }
 
+    /// The stats follow the equipped items. Forever keeps supplied dodge, parry and defense
+    /// inputs (ui63).
+    pub(crate) fn recompute_player_stats(&mut self) {
+        let character = self.player.character();
+        let player = &mut self.player;
+        #[cfg(feature = "client-wowforever")]
+        player.stats.recompute_preserving_defense_inputs(
+            &player.equipped_items,
+            &self.item_overrides,
+            character,
+        );
+        #[cfg(not(feature = "client-wowforever"))]
+        {
+            player.stats = crate::lua_api::state_types::CharacterStats::compute(
+                &player.equipped_items,
+                &self.item_overrides,
+                character,
+            );
+        }
+    }
+
+    /// Call after a change of the race, class or level. The other stats stay.
+    pub(crate) fn follow_character(&mut self) {
+        let character = self.player.character();
+        let player = &mut self.player;
+        player
+            .stats
+            .set_attributes(&player.equipped_items, &self.item_overrides, character);
+    }
+
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
         self.player.class_index = class_index;
@@ -2177,6 +2207,7 @@ impl SimState {
         if changed {
             self.select_primary_power(class_power_type(class_index));
             self.keep_spec_index_in_class();
+            self.follow_character();
             self.fill_player_pools();
         }
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -2195,6 +2226,7 @@ impl SimState {
     pub(crate) fn select_player_level(&mut self, level: i32) -> i32 {
         let previous = std::mem::replace(&mut self.player.level, level);
         if previous != level {
+            self.follow_character();
             self.fill_player_pools();
             self.level_idle_party();
         }

@@ -40,11 +40,11 @@ fn character_pane_fills_all_twelve_stat_rows_for_each_default_column() {
 }
 
 #[test]
-fn spirit_health_regeneration_agrees_with_the_modeled_spirit() {
+fn the_player_has_spirit_but_no_modeled_health_regeneration_from_it() {
     let env = common::panel_fixtures::setup_env();
     env.exec(
-        "assert(UnitStat('player', 5) == 0); \
+        "assert(UnitStat('player', 5) > 0); \
          assert(GetUnitHealthRegenRateFromSpirit('player') == 0)",
     )
-    .expect("no Spirit gives no health regeneration from Spirit");
+    .expect("Spirit of the class and level");
 }

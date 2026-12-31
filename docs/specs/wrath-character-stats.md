@@ -13,7 +13,7 @@ The 12340 character pane shows two columns of six stat rows (`FrameXML/PaperDoll
 
 ## Known gaps
 
-- [ ] `CharacterStats.spirit` is 0 until the host supplies it: the other stats of the simulator are fixed numbers for every class and level, so there is no base value to use. `UnitStat("player", 5)` and the spell texts read it.
+- [ ] The Spirit of the player comes from [base-attributes.md](base-attributes.md). `UnitStat("player", 5)` and the spell texts read it.
 - [ ] The simulator has no coefficient tables for the regeneration from Spirit.
 
 ## Tests asserting this spec

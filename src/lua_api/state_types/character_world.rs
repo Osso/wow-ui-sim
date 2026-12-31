@@ -4,6 +4,7 @@ use crate::lua_api::start_pools::start_health;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
+use crate::base_attributes::{Character, base_attributes};
 use crate::client_profile::{DEFAULT_MAX_PLAYER_LEVEL, capped_character_level};
 use crate::items::ItemOverrides;
 use crate::lua_api::game_data::AuraInfo;
@@ -22,8 +23,7 @@ pub struct CharacterStats {
     pub agility: f64,
     pub stamina: f64,
     pub intellect: f64,
-    /// Unseeded spirit of Forever and Wrath; zero is an explicit simulator default.
-    #[cfg(any(modern_retail_api, feature = "client-wrath"))]
+    /// Zero on Retail, PTR and Mists.
     pub spirit: f64,
     /// Forever-only explicit row modifiers; zero means no modeled source contributes.
     #[cfg(modern_retail_api)]
@@ -89,14 +89,14 @@ pub struct CharacterStats {
 impl CharacterStats {
     /// Compute stats from base class stats + equipped item levels.
     /// Uses a simplified model: each equipped piece contributes stats proportional to ilvl.
-    pub fn compute(
+    pub(crate) fn compute(
         equipped_items: &HashMap<i32, EquippedItem>,
         overrides: &ItemOverrides,
-        class_index: i32,
+        character: Character,
     ) -> Self {
         let mut stats = Self::base_stats();
+        stats.set_attributes(equipped_items, overrides, character);
         let total_ilvl = Self::total_equipped_ilvl(equipped_items, overrides);
-        Self::apply_primary_stats(&mut stats, class_index, total_ilvl);
         Self::apply_secondary_and_armor(&mut stats, equipped_items, total_ilvl);
         stats
     }
@@ -105,23 +105,37 @@ impl CharacterStats {
     /// `compute` builds a fresh snapshot, so without this carry an equip
     /// would silently reset a supplied dodge/parry/defense value (ui63).
     #[cfg(feature = "client-wowforever")]
-    pub fn recompute_preserving_defense_inputs(
+    pub(crate) fn recompute_preserving_defense_inputs(
         &mut self,
         equipped_items: &HashMap<i32, EquippedItem>,
         overrides: &ItemOverrides,
-        class_index: i32,
+        character: Character,
     ) {
         let carried = DefenseInputs::from_stats(&*self);
-        *self = Self::compute(equipped_items, overrides, class_index);
+        *self = Self::compute(equipped_items, overrides, character);
         carried.apply_to(&mut *self);
+    }
+
+    /// The attributes of the character and its items.
+    pub(crate) fn set_attributes(
+        &mut self,
+        equipped_items: &HashMap<i32, EquippedItem>,
+        overrides: &ItemOverrides,
+        character: Character,
+    ) {
+        [
+            self.strength,
+            self.agility,
+            self.stamina,
+            self.intellect,
+            self.spirit,
+        ] = base_attributes(character);
+        let total_ilvl = Self::total_equipped_ilvl(equipped_items, overrides);
+        Self::apply_primary_stats(self, character.class_index, total_ilvl);
     }
 
     fn base_stats() -> Self {
         Self {
-            strength: 120.0,
-            agility: 100.0,
-            stamina: 350.0,
-            intellect: 100.0,
             // INFERRED R88h74: retain the previous baseline without treating raw Strength as a percentage.
             parry_chance: 5.0,
             attack_speed: 2.0,
@@ -542,11 +556,24 @@ impl PlayerState {
             std::array::from_fn(|_| senders.next().map(|mail| mail.sender.clone()));
     }
 
+    pub(crate) fn character(&self) -> Character {
+        Character {
+            race_index: self.race_index,
+            class_index: self.class_index,
+            level: self.level,
+        }
+    }
+
     /// Seeded paladin preset used to bootstrap a fresh `Sim`.
     /// All other fields keep their `Default`-derived zero/empty values.
     pub fn seeded() -> Self {
         let equipped_items = default_equipped_items();
-        let stats = CharacterStats::compute(&equipped_items, &ItemOverrides::default(), 2);
+        let paladin = Character {
+            race_index: 0,
+            class_index: 2,
+            level: SEEDED_PLAYER_LEVEL,
+        };
+        let stats = CharacterStats::compute(&equipped_items, &ItemOverrides::default(), paladin);
         Self {
             present: true,
             health: start_health(SEEDED_PLAYER_LEVEL),

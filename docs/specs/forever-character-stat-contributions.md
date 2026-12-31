@@ -6,7 +6,7 @@ Forever Camelot PaperDoll consumes primary-stat contribution globals backed by p
 
 - [ ] Forever alone exposes `GetCritChanceFromStat(stat, value)`, `GetSpellCritChanceFromStat(stat, value)`, and `GetRangedAttackPowerForStat(stat, value)` with one numeric return each. Agility (index 2) contributes melee/ranged crit at 100 points per 1% (fraction `0.01`); intellect (index 4) contributes spell crit at the same rate. Other stat indices contribute zero. Negative input contributes zero. Ranged AP uses passed agility: Hunter 2/point, Warrior/Rogue 1/point, other classes zero.
 - [ ] Forever `GetAttackPowerForStat` uses class-based melee attack power, not the zero primary-stat selector in the 70707 class records. Strength contributes two points for Warrior, Paladin, Shaman and Druid, and one point for Hunter, Rogue, Priest, Mage and Warlock. Agility contributes one point for Hunter and Rogue. Other inputs contribute zero. These are INFERRED Classic coefficients, not native-verified Forever coefficients (R88h101: native values UNKNOWN); no shapeshift or aura modifiers are modeled.
-- [ ] Forever player `UnitStat('player', 5)` reads per-environment spirit state as `(stat, base, positive, negative)`; the explicit unseeded/default value is zero. Other profiles retain their existing index-5 behavior.
+- [ ] Forever player `UnitStat('player', 5)` reads per-environment spirit state as `(stat, base, positive, negative)`; the start value comes from [base-attributes.md](base-attributes.md).
 - [ ] Forever alone exposes `GetHealthRegenFromSpirit()`, `GetManaRegenFromSpirit()`, and `GetHealthRegen()` with two numeric returns each. Spirit contributes 0.2 health and 0.1 mana per second per point; the second (combat) contribution is zero. There is no other modeled health regeneration, so total health regen equals spirit health regen.
 - [ ] Existing `GetManaRegen()` intellect baseline remains intact; Forever adds spirit mana regen to its first (total) return, leaving its second (casting baseline) unchanged. Other profiles retain both original returns. Separate environments do not share spirit inputs.
 
@@ -21,7 +21,7 @@ These coefficients and class selection are **simulator guesses**, not native-ver
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs` — Forever-only unseeded spirit field.
+- `src/lua_api/state_types/character_world.rs` — spirit field.
 - `src/lua_api/globals/unit_stats.rs` — player `UnitStat` spirit read.
 - `src/lua_api/globals/real/forever_stat_contributions.rs` — pure conversion helpers and modeled global functions.
 - `src/lua_api/globals/real/combat_stats.rs` — Forever-only addition to existing mana total.
