@@ -125,6 +125,8 @@ pub mod mount_filters;
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_summon;
 pub(crate) mod mount_usability;
+#[cfg(feature = "client-ptr")]
+mod ptr_functions;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_store_override;
@@ -141,6 +143,8 @@ pub(crate) mod reincarnation;
 pub(crate) mod scripted_animations;
 #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
 pub(crate) mod specialization_system;
+#[cfg(feature = "client-ptr")]
+pub(crate) mod talebound;
 pub(crate) mod task_quest;
 pub(crate) mod tooltip_data;
 pub(crate) mod tooltip_power_catalog_data;

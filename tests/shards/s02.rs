@@ -841,6 +841,9 @@ mod ptr_quest_reward_currencies;
 
 #[path = "../ptr_forever_functions.rs"]
 mod ptr_forever_functions;
+
+#[path = "../ptr_functions.rs"]
+mod ptr_functions;
 #[path = "../ptr_regional_names.rs"]
 mod ptr_regional_names;
 

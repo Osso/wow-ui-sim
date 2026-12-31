@@ -16,6 +16,9 @@ use std::hash::{BuildHasher, RandomState};
 enum Source {
     House = 1,
     Shop = 2,
+    /// `ValidateOverrideShopInteraction` accepts only this source.
+    #[cfg(feature = "client-ptr")]
+    Rewards = 3,
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -31,7 +34,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "OpenCatalogShopInteractionFromShop",
         open_from_shop,
-    )
+    )?;
+    #[cfg(feature = "client-ptr")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "OpenCatalogShopInteractionFromRewards",
+        open_from_rewards,
+    )?;
+    Ok(())
 }
 
 fn open_from_house(state: &mut LuaState) -> LuaResult<u32> {
@@ -40,6 +51,11 @@ fn open_from_house(state: &mut LuaState) -> LuaResult<u32> {
 
 fn open_from_shop(state: &mut LuaState) -> LuaResult<u32> {
     open(state, Source::Shop)
+}
+
+#[cfg(feature = "client-ptr")]
+fn open_from_rewards(state: &mut LuaState) -> LuaResult<u32> {
+    open(state, Source::Rewards)
 }
 
 fn open(state: &mut LuaState, source: Source) -> LuaResult<u32> {

@@ -16,6 +16,8 @@ mod interaction;
 mod layout;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod observations;
+#[cfg(feature = "client-ptr")]
+mod ptr_purchase;
 pub use categories::CatalogShopCategoryInfo;
 pub use layout::{CatalogShopBundleChildInfo, CatalogShopSectionInfo};
 
@@ -152,6 +154,8 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
     observations::register(state, namespace)?;
     #[cfg(modern_retail_api)]
     interaction::register(state)?;
+    #[cfg(feature = "client-ptr")]
+    ptr_purchase::register(state, namespace)?;
     categories::register(state, namespace)?;
     layout::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetProductInfo", product_info)?;

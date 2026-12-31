@@ -528,6 +528,19 @@ fn unit_is_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED: the highlight is on the unit under the pointer.
+#[cfg(ptr_forever_api)]
+fn unit_has_mouseover_highlight(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let highlighted = {
+        let sim = borrow_state(state)?;
+        let guid = existing_guid_for_unit(&sim, &unit);
+        guid.is_some() && guid == existing_guid_for_unit(&sim, "mouseover")
+    };
+    state.push(Val::Bool(highlighted));
+    Ok(1)
+}
+
 fn unit_affecting_combat(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let in_combat = {
@@ -623,6 +636,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitIsAFK", unit_is_afk)?;
     LuaApiMut::register_function(lua, "UnitIsDND", unit_is_dnd)?;
     LuaApiMut::register_function(lua, "UnitIsUnit", unit_is_unit)?;
+    #[cfg(ptr_forever_api)]
+    LuaApiMut::register_function(
+        lua,
+        "UnitHasMouseoverHighlight",
+        unit_has_mouseover_highlight,
+    )?;
     super::real::unit_threat::register_api(lua)?;
     LuaApiMut::register_function(lua, "UnitAffectingCombat", unit_affecting_combat)?;
     #[cfg(feature = "player-combat-query")]

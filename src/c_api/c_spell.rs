@@ -163,6 +163,13 @@ fn register_ranged_attack_and_visibility(state: &mut LuaState, ns: GcRef<Table>)
         "IsRangedAutoAttackSpell",
         is_ranged_auto_attack_spell,
     )?;
+    #[cfg(ptr_forever_api)]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "PlaceTargetingSpellAtCursor",
+        crate::lua_api::globals::combat_verbs::targeting_cursor::place_at_cursor,
+    )?;
     // The supplied visibility query compiles independently; publication
     // retains the historical epoch for Retail/PTR and the matching Forever pin.
     use crate::client_profile::{ACTIVE, ClientProfile};

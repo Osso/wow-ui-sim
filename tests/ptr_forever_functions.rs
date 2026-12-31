@@ -77,6 +77,14 @@ const GROUPS: &[(&str, &str)] = &[
         "##,
     ),
     (
+        "pointer",
+        r##"
+        C_Spell.PlaceTargetingSpellAtCursor()
+        assert(SpellIsTargeting() == false)
+        assert(UnitHasMouseoverHighlight("player") == false)
+        "##,
+    ),
+    (
         "item deletion",
         r##"
         assert(select("#", C_Item.DeleteItem("Item-0-0-0")) == 0)

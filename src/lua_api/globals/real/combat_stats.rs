@@ -510,6 +510,11 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     #[cfg(modern_retail_api)]
     ("UnitHasRelicSlot", unit_has_relic_slot),
     ("GetHitModifier", get_hit_modifier),
+    #[cfg(feature = "client-ptr")]
+    (
+        "GetMeleeHitChanceTakenModifier",
+        crate::c_api::talebound::hit_chance_taken,
+    ),
     ("GetSpellHitModifier", get_spell_hit_modifier),
     ("GetExpertise", get_expertise),
     ("GetExpertisePercent", get_expertise_percent),

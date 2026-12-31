@@ -290,6 +290,7 @@ const RULES: &[Rule] = &[
     always("TurnLeftStop"),
     always("TurnOrActionStart"),
     always("TurnOrActionStop"),
+    always("TurnOrActionToggle"),
     always("TurnRightStart"),
     always("TurnRightStop"),
     // Combat lockdown.
@@ -326,6 +327,7 @@ const RULES: &[Rule] = &[
     // Only for the slots of worn equipment.
     lockdown("PickupInventoryItem").inside(),
     lockdown("C_Spell.CancelSpellByID"),
+    lockdown("C_Spell.PlaceTargetingSpellAtCursor"),
     #[cfg(modern_retail_api)]
     lockdown("C_UnitAuras.CancelAuraByInstanceID").inside(),
     lockdown("EquipCursorItem").inside(),

@@ -1070,6 +1070,8 @@ macro_rules! build_empty_sim_state {
             catalog_shop_products: crate::c_api::c_catalog_shop_products::CatalogShopProducts::with_navigation_defaults(),
             #[cfg(feature = "client-ptr")]
             catalog_shop_interaction: Default::default(),
+            #[cfg(feature = "client-ptr")]
+            talebound: Default::default(),
             store_public_eligibility: Default::default(),
             housing_bundles: Default::default(),
             #[cfg(not(feature = "client-wrath"))]

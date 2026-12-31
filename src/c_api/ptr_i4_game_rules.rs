@@ -39,7 +39,7 @@ fn register_ptr_game_rules(
     enums: Val,
 ) -> LuaResult<()> {
     #[cfg(feature = "client-ptr")]
-    super::ptr_store_override::register(state)?;
+    register_ptr_models(state)?;
     let store = super::helpers::ensure_namespace(state, "C_StorePublic")?;
     table_set_rust_fn(
         state,
@@ -63,6 +63,13 @@ fn register_ptr_game_rules(
     register_splash_queries(state, namespace)?;
     register_recent_allies_categories(state, enums);
     Ok(())
+}
+
+#[cfg(feature = "client-ptr")]
+fn register_ptr_models(state: &mut LuaState) -> LuaResult<()> {
+    super::ptr_store_override::register(state)?;
+    super::ptr_functions::register(state)?;
+    super::talebound::register(state)
 }
 
 /// Glue and game (VERIFIED, answer 465). They return what the server sent last.

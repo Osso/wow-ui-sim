@@ -29,6 +29,7 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - [Loot Journal](loot-journal.md) — SetLootJournalItemSets
 - [Raid locks](raid-locks.md) — SetCompletedEncounters
 - [Kiosk session](kiosk.md) — SetKioskSession
+- [Talebound](talebound.md) (PTR) — SetGameModeExperience, SetActiveTale, AddTaleProgress, SetWoWHackStatPoints, SetWoWHackVisualKits, SetMeleeHitChanceTaken
 - [Communities](communities.md) — SetAccountMutedClub, SetClubTypeAllowed, SetDiscordServers, SetDiscordUser
 - [Date and time observations](../specs/date-and-time-observations.md) — SetDateAndTimeObservation (Retail and Forever)
 - [Forever difficulty information](../specs/forever-difficulty-info.md) — SetDifficultyInfoObservations

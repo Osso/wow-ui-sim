@@ -68,7 +68,6 @@ C_ReportSystem.ReportStuckInCombat # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
 C_Spell.GetAuraStatChanges # not-yet
-C_Spell.PlaceTargetingSpellAtCursor # not-yet
 C_Texture.GetAtlasID # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet: wowless 71427 only
 C_TradeSkillUI.GetSubCategories # not-yet: wowless 71427 only
@@ -277,7 +276,6 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-UnitHasMouseoverHighlight # not-yet
 UnlearnSpecialization # not-yet: wowless 71427 only
 UpdateInventoryAlertStatus # not-yet: wowless 71427 only
 VehicleAimGetNormPower # not-yet: wowless 71427 only

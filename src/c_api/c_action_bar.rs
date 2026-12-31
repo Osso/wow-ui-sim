@@ -51,6 +51,13 @@ fn register_extended_action_query(
     use crate::lua_bridge::table_set_rust_fn_static;
     // ActionBarFrameDocumentation.lua:814 (Forever). INFERRED shared spell label model.
     table_set_rust_fn_static(state, namespace, "IsInterruptAction", is_interrupt_action)?;
+    #[cfg(feature = "client-ptr")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetSpellTypeRestrictionForAction",
+        spell_type_restriction_for_action,
+    )?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -65,14 +72,46 @@ fn should_show_keyring(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// R33: PTR WoW Hack slots that require a SpellLabel; other slots are unrestricted.
-fn required_spell_label(action_id: u32) -> Option<i32> {
-    match action_id {
-        1..=12 | 157..=168 => Some(6590),
-        61..=72 => Some(6595),
-        145..=156 => Some(6609),
-        _ => None,
+/// The members of `Enum.ActionBarSpellTypeRestriction` with a spell label.
+#[derive(Clone, Copy)]
+enum SpellTypeRestriction {
+    Offensive = 1,
+    Defensive = 2,
+    Ultimate = 3,
+}
+
+impl SpellTypeRestriction {
+    /// R33: PTR WoW Hack slots that require a SpellLabel; other slots are unrestricted. The stock
+    /// layout `EditModePresetLayouts.lua` names the bars of the slots 61 and 145.
+    fn of_slot(action_id: u32) -> Option<Self> {
+        match action_id {
+            1..=12 | 157..=168 => Some(Self::Offensive),
+            61..=72 => Some(Self::Defensive),
+            145..=156 => Some(Self::Ultimate),
+            _ => None,
+        }
     }
+
+    fn spell_label(self) -> i32 {
+        match self {
+            Self::Offensive => 6590,
+            Self::Defensive => 6595,
+            Self::Ultimate => 6609,
+        }
+    }
+}
+
+/// `C_ActionBar.GetSpellTypeRestrictionForAction(actionID)`. INFERRED: 0 outside WoW Hack.
+#[cfg(feature = "client-ptr")]
+fn spell_type_restriction_for_action(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(action_id) = read_action_slot(state, &action_slot::TYPE_RESTRICTION)? else {
+        return Ok(0);
+    };
+    let restriction = SpellTypeRestriction::of_slot(action_id)
+        .filter(|_| borrow_state(state).is_ok_and(|sim| sim.game_rules.is_wowhack()));
+    let value = restriction.map_or(0, |restriction| restriction as i32);
+    state.push(Val::Num(f64::from(value)));
+    Ok(1)
 }
 
 fn spell_matches_action_spell_type_restriction(state: &mut LuaState) -> LuaResult<u32> {
@@ -100,11 +139,11 @@ fn spell_matches_action_spell_type_restriction(state: &mut LuaState) -> LuaResul
         } else if spell_id == 0 {
             false
         } else {
-            match required_spell_label(action_id) {
-                Some(label) => sim
+            match SpellTypeRestriction::of_slot(action_id) {
+                Some(restriction) => sim
                     .spell_labels
                     .get(&spell_id)
-                    .is_some_and(|labels| labels.contains(&label)),
+                    .is_some_and(|labels| labels.contains(&restriction.spell_label())),
                 None => true,
             }
         }

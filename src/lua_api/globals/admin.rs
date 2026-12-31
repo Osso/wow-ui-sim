@@ -124,6 +124,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
     #[cfg(ptr_forever_api)]
     let builder = crate::c_api::trainer_service::register_admin(builder)?;
+    #[cfg(feature = "client-ptr")]
+    let builder = crate::c_api::talebound::register_admin(builder)?;
     let builder = register_admin_character_services(builder)?;
     let builder = register_admin_calendar_services(builder)?;
     let builder = register_admin_combat(builder)?;

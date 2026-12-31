@@ -1345,6 +1345,8 @@ pub struct SimState {
     /// R75 neutral host inputs; native mode/session writers remain unknown.
     #[cfg(feature = "client-ptr")]
     pub catalog_shop_interaction: crate::c_api::ptr_store_override::CatalogShopInteraction,
+    #[cfg(feature = "client-ptr")]
+    pub(crate) talebound: Box<crate::c_api::talebound::TaleboundState>,
     /// One bundle record store; preserves the existing simulator storefront seed.
     pub housing_bundles: crate::c_api::c_housing_bundles::HousingBundles,
     #[cfg(not(feature = "client-wrath"))]

@@ -98,6 +98,13 @@ fn register_mouselook(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "TurnOrActionStop", |state| {
         change_mouselook(state, |movement| movement.turn_or_action_held = false)
     })?;
+    // The binding TOGGLECAMERA of the WoW Hack file; INFERRED: it changes what Start and Stop set.
+    #[cfg(feature = "client-ptr")]
+    LuaApiMut::register_function(lua, "TurnOrActionToggle", |state| {
+        change_mouselook(state, |movement| {
+            movement.turn_or_action_held = !movement.turn_or_action_held
+        })
+    })?;
     LuaApiMut::register_function(lua, "IsMouselooking", is_mouselooking)
 }
 
