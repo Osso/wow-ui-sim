@@ -18,6 +18,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     table_set_rust_fn_static(state, namespace, "IsEnabled", is_enabled)?;
     #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "StickIndexToConfigName",
+        super::c_game_pad::stick_index_to_config_name,
+    )?;
+    #[cfg(modern_retail_api)]
     super::gamepad_configuration::register(state)?;
     Ok(())
 }

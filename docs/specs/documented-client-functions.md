@@ -56,9 +56,32 @@ Functions without a stock caller (clean-room answer 512; what it does not say is
 - [ ] INFERRED: `ConsoleEcho(command, addToHistory, prefix)` writes `prefix` and `command` as one console line, does not execute it and gives true.
 - [ ] PTR and Forever document the same functions for the BlizzCon kiosk, the trainer window, solo roles, shard transfer, link names, the tutorial choice, item deletion, raid markers, auto loot, quest timers and gamepad targeting. One implementation serves both (`cfg(ptr_forever_api)`). INFERRED for PTR: the native behavior known for Forever. `C_BlizzCon2026.SetExperience(experience)` sets the value that `GetExperience` gives.
 
+### Functions that no stock file calls
+
+Of Retail, PTR and Forever. The signatures are VERIFIED (API documentation); each behavior here is INFERRED.
+
+- [ ] `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend` take the nearest unit in the cone (60 degrees without an angle) and change nothing without one; `TargetDirectionFinished()` does nothing. Retail and PTR only: Forever has no unit positions here.
+- [ ] `TargetToggle()` goes from a friend to the last enemy, else to the last friend. `TargetTotem(slot)` targets the live totem of the slot.
+- [ ] `C_AuctionHouse.SearchForItemKeys(itemKeys, sorts)` is a browse search that shows only these items at these item levels.
+- [ ] `C_AddOns.ResetDisabledAddOns()` gives the disabled add-ons their saved state again.
+- [ ] `C_ArtifactUI.GetRespecArtifactInfo()` and `GetRespecArtifactArtInfo()` give the viewed artifact while the respec window is open, else nothing. The forge camera calls do nothing (no 3D scene).
+- [ ] `C_ConsoleScriptCollection.GetScriptData(id)` gives the supplied script, or nil.
+- [ ] `C_CurveUtil.EvaluateGameCurve(id, x)` uses the curve tables of the item levels; 0 for an unknown curve.
+- [ ] `C_EncounterJournal.GetEncounterJournalLink(type, id, text, difficulty)` gives a `journal` link.
+- [ ] `C_Item.GetItemUpgradeInfo(item)` gives the supplied upgrade record of the item, or nil.
+- [ ] `C_Texture.GetAtlasID(atlas)` gives the `UiTextureAtlas` ID of the element; 0 for an unknown name.
+- [ ] `C_TransmogCollection.IsCategoryValidForItem(category, item)` is true only for the category of an appearance of the item.
+- [ ] `C_GamePad.AddSDLMapping(platform, mapping)` is true for a line with a 32-digit GUID and a name.
+- [ ] `C_VoiceChat.Logout()` ends the session with `VOICE_CHAT_LOGOUT(Success)`, or gives `ClientNotLoggedIn`. `GetProcesses()` gives nothing.
+- [ ] `C_Traits.CloseTraitSystemInteraction()` ends the trait system interaction.
+- [ ] `CaseAccentInsensitiveParse(text)` gives the text in lower case without Latin accents. `SetConsoleKey(key)` sets the CVar `ConsoleKey`.
+- [ ] `C_ReportSystem.CanReportPlayerForLanguage` answers as `CanReportPlayer`.
+- [ ] Without the service or the state behind them, these calls only read their arguments: `ReportBug`, `ReportSuggestion`, `OutageDetected`, `OpeningCinematic`, `Stuck`, `C_ReportSystem.ReportStuckInCombat`, `C_Club.SetCommunityID`, `C_Item.EndRefund`, `C_Traits.TalentTestUnlearnSpells`, the four cache calls of `C_ClubFinder`, `C_ChallengeMode.GetGuildLeaders`, `C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID`, `C_PvP.GetGlobalPvpScalingInfoForSpecID`, `GetEventTime`. `GetCurrentEventID` gives nil, `C_CatalogShop.BulkPurchaseProducts` false and `GetAvailableTransmogRaceInfos` an empty table.
+
 ## Known gaps
 
-- Absent, because the answer or the state behind it is unknown: `GetCurrentEventID`, `GetEventTime`, `C_Texture.GetAtlasID`, `C_CurveUtil.EvaluateGameCurve`, the preview levels of `C_EncounterJournal`, the cache calls of `C_ClubFinder`, `TargetTotem`, `TargetToggle`.
+- `C_Spell.GetAuraStatChanges` gives no change (0, an empty table, nil) for each spell: the spell tables have no aura amounts. The scenario character block of PTR reads it.
+- `C_EncounterJournal.SetPreviewMythicPlusLevel` and `SetPreviewPvpTier` change nothing: the journal loot has no item levels for them.
 - The byte counts of a measured call are the net change of the collector's total, not two independent counters.
 - The simulator draws no icon for a virtual item.
 
@@ -66,5 +89,7 @@ Functions without a stock caller (clean-room answer 512; what it does not say is
 
 - `tests/documented_client_functions.rs`
 - `tests/documented_catalog_lists.rs`
+- `tests/modern_retail_functions.rs`
+- `tests/api_gaps_81_bindings.rs`
 - `tests/cursor_slot_compatibility_api.rs`
 - `tests/blizzard_progression_lane.rs`

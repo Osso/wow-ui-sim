@@ -1,6 +1,8 @@
 //! Calls whose client service has no data in the simulator. Each gives the result that the client
 //! has for that state (clean-room answer 516, Retail), after it reads the documented arguments.
 
+#[cfg(modern_retail_api)]
+use super::helpers::checked;
 use super::helpers::{bad_argument, push_false, register_methods};
 use super::item_location::read_numeric_item_slot;
 use crate::lua_api::methods::borrow_state;
@@ -31,7 +33,39 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             ("SubmitBug", push_false::<(String, Option<bool>)>),
             ("SubmitSuggestion", push_false::<String>),
         ],
+    )?;
+    #[cfg(modern_retail_api)]
+    register_modern_services(state)?;
+    Ok(())
+}
+
+/// INFERRED: no support service, no shop and no cinematic player answers these calls.
+#[cfg(modern_retail_api)]
+fn register_modern_services(state: &mut LuaState) -> LuaResult<()> {
+    let globals: [(&'static str, rilua::RustFn); 4] = [
+        ("OpeningCinematic", checked::<()>),
+        ("OutageDetected", checked::<()>),
+        ("ReportBug", checked::<String>),
+        ("ReportSuggestion", checked::<String>),
+    ];
+    for (name, function) in globals {
+        crate::lua_bridge::table_set_rust_fn_static(state, state.global, name, function)?;
+    }
+    register_methods(
+        state,
+        "C_CatalogShop",
+        &[
+            ("BulkPurchaseProducts", push_false::<Val>),
+            ("GetAvailableTransmogRaceInfos", no_race_infos),
+        ],
     )
+}
+
+#[cfg(modern_retail_api)]
+fn no_race_infos(state: &mut LuaState) -> LuaResult<u32> {
+    let races = crate::lua_api::methods::create_table(state);
+    state.push(races);
+    Ok(1)
 }
 
 /// INFERRED: an ordinary session has no art manifest. The client then gives no value.

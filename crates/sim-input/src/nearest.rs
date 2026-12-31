@@ -132,6 +132,34 @@ fn eligible(row: &NearestTargetUnit, category: NearestCategory) -> bool {
     }
 }
 
+/// The nearest unit of the category whose direction from the player is inside a cone.
+/// INFERRED: `facing` is a world direction, `cone` the full angle, both in radians; the range is
+/// that of the nearest-target cone.
+pub fn nearest_in_direction(
+    world: &NearestTargetWorld,
+    category: NearestCategory,
+    facing: f32,
+    cone: f32,
+) -> Option<&TargetInfo> {
+    let distance = |row: &NearestTargetUnit| -> f32 {
+        (0..3)
+            .map(|axis| (row.position[axis] - world.origin[axis]).powi(2))
+            .sum()
+    };
+    let in_cone = |row: &NearestTargetUnit| {
+        let [x, y] = std::array::from_fn(|axis| row.position[axis] - world.origin[axis]);
+        let turn = (y.atan2(x) - facing).rem_euclid(std::f32::consts::TAU);
+        turn.min(std::f32::consts::TAU - turn) <= cone / 2.0
+    };
+    world
+        .candidates
+        .iter()
+        .filter(|row| eligible(row, category) && in_cone(row))
+        .filter(|row| distance(row) <= IN_CONE_DISTANCE_SQUARED)
+        .min_by(|left, right| distance(left).total_cmp(&distance(right)))
+        .map(|row| &row.unit)
+}
+
 struct RankedCandidate<'a> {
     guid: &'a str,
     priority: bool,

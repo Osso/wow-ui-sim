@@ -190,6 +190,31 @@ fn c_auction_house_search_for_favorites(state: &mut LuaState) -> LuaResult<u32> 
     publish_browse_query(state, query)
 }
 
+/// `C_AuctionHouse.SearchForItemKeys(itemKeys, sorts)`: a browse search for these items only.
+#[cfg(modern_retail_api)]
+fn c_auction_house_search_for_item_keys(state: &mut LuaState) -> LuaResult<u32> {
+    let list = Val::from_stack(state, 1)?;
+    let item_keys = crate::c_api::crafting_input::read_array(state, list)?
+        .into_iter()
+        .filter_map(|value| extract_item_search_key(state, value))
+        .map(|(item_id, item_level, ..)| (item_id, item_level))
+        .collect();
+    let keys = intern_browse_query_keys(state);
+    let sorts = match Val::from_stack(state, 2)? {
+        Val::Table(array) => read_sort_array(state, array, &keys),
+        _ => Vec::new(),
+    };
+    let query = BrowseQuery {
+        sorts,
+        item_keys: Some(item_keys),
+        ..Default::default()
+    };
+    if dispatch_throttled_browse_query(state, query.clone())? {
+        return Ok(0);
+    }
+    publish_browse_query(state, query)
+}
+
 /// Common dispatch for `SendSearchQuery` / `SendSellSearchQuery`. Fires
 /// `AUCTION_HOUSE_THROTTLED_MESSAGE_QUEUED` while the throttle gate is
 /// closed, `COMMODITY_SEARCH_RESULTS_UPDATED` for seeded buyer-side
@@ -346,6 +371,7 @@ fn parse_browse_query(state: &mut LuaState, arg: Val) -> BrowseQuery {
     };
     BrowseQuery {
         favorites_only: false,
+        item_keys: None,
         search_string: fields.search_string,
         sorts: fields
             .sorts_ref

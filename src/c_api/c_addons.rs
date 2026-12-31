@@ -513,6 +513,17 @@ fn c_addons_reset_addons(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// INFERRED: `ResetAddOns` for the add-ons that are disabled now; the enabled ones stay.
+fn c_addons_reset_disabled(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(snapshot) = sim.addon_saved_enable_state.clone() {
+        for addon in sim.addons.iter_mut().filter(|addon| !addon.enabled) {
+            addon.enabled = snapshot.saved_enabled(&addon.folder_name).unwrap_or(false);
+        }
+    }
+    Ok(0)
+}
+
 fn c_addons_has_load_error(state: &mut LuaState) -> LuaResult<u32> {
     let name = addon_name_from_value(state, stack_val(state, 1));
     let failed = name.is_some_and(|name| {

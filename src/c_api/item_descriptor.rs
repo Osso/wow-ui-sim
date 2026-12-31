@@ -75,6 +75,13 @@ impl ItemDescriptor {
 }
 
 /// UNKNOWN: unsupported native resolution is explicit, never a bare-item fallback.
+/// The value of a game curve, `None` for a curve that the tables do not have.
+#[cfg(modern_retail_api)]
+pub(crate) fn game_curve_value(curve_id: u32, input: f32) -> Option<f32> {
+    let curve = tables::curve(curve_id).ok()?;
+    tables::curve_value(curve, input).ok()
+}
+
 fn unknown(detail: impl std::fmt::Display) -> String {
     format!("item-descriptor UNKNOWN: {detail}")
 }

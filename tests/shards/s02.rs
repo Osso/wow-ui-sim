@@ -844,6 +844,9 @@ mod ptr_forever_functions;
 
 #[path = "../ptr_functions.rs"]
 mod ptr_functions;
+
+#[path = "../modern_retail_functions.rs"]
+mod modern_retail_functions;
 #[path = "../ptr_regional_names.rs"]
 mod ptr_regional_names;
 

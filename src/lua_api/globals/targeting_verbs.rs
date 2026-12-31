@@ -550,6 +550,72 @@ fn select_spatial_target(
     .select(&mut sim.nearest_target_list)
 }
 
+/// `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend`. INFERRED: the cone of
+/// `TargetNearestEnemy` (60 degrees) without an angle, and no change without a unit there.
+#[cfg(feature = "retail-12-1-5")]
+fn select_direction(state: &mut LuaState, category: NearestCategory) -> LuaResult<u32> {
+    let facing = f64::from_stack(state, 1)? as f32;
+    let cone = Option::<f64>::from_stack(state, 2)?
+        .map_or(std::f32::consts::FRAC_PI_3, |angle| angle as f32);
+    let candidate = borrow_state(state)?
+        .nearest_target_world
+        .as_ref()
+        .and_then(|world| sim_input::nearest_in_direction(world, category, facing, cone))
+        .cloned();
+    select_candidate(state, candidate)
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn register_direction(
+    state: &mut LuaState,
+    globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, globals, "TargetDirectionEnemy", |state| {
+        select_direction(state, NearestCategory::Enemy)
+    })?;
+    table_set_rust_fn_static(state, globals, "TargetDirectionFriend", |state| {
+        select_direction(state, NearestCategory::Friend)
+    })?;
+    // INFERRED: the target is set at once, so the end of the key press has nothing to do.
+    table_set_rust_fn_static(state, globals, "TargetDirectionFinished", |_| Ok(0))
+}
+
+/// `TargetToggle()`. INFERRED: from a friend to the last enemy, else to the last friend.
+#[cfg(modern_retail_api)]
+fn target_toggle(state: &mut LuaState) -> LuaResult<u32> {
+    let on_friend = borrow_state(state)?
+        .current_target
+        .as_ref()
+        .is_some_and(|unit| !unit.is_enemy);
+    if on_friend {
+        target_last_enemy(state)
+    } else {
+        target_last_friend(state)
+    }
+}
+
+/// `TargetTotem(slot)`; an empty slot changes nothing (INFERRED).
+#[cfg(modern_retail_api)]
+fn target_totem(state: &mut LuaState) -> LuaResult<u32> {
+    let Some((slot, totem)) = super::real::totems::active_totem_argument(state)? else {
+        return Ok(0);
+    };
+    let unit = {
+        let sim = borrow_state(state)?;
+        TargetInfo {
+            unit_id: format!("totem{slot}"),
+            name: totem.name,
+            is_player: false,
+            guid: format!("Creature-0-0-0-0-{}-{slot:010X}", totem.spell_id),
+            creature_type: "Totem".to_string(),
+            health: 1,
+            health_max: 1,
+            ..player_target_info(&sim)
+        }
+    };
+    select_target(state, Some(unit))
+}
+
 fn select_nearest(
     state: &mut LuaState,
     category: NearestCategory,
@@ -857,6 +923,12 @@ fn register_target_history(
 ) -> LuaResult<()> {
     table_set_rust_fn_static(state, globals, "TargetLastTarget", target_last_target)?;
     table_set_rust_fn_static(state, globals, "TargetNearest", target_nearest)?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(state, globals, "TargetToggle", target_toggle)?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(state, globals, "TargetTotem", target_totem)?;
+    #[cfg(feature = "retail-12-1-5")]
+    register_direction(state, globals)?;
     table_set_rust_fn_static(state, globals, "TargetNearestEnemy", target_nearest_enemy)?;
     table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;
     table_set_rust_fn_static(state, globals, "TargetLastEnemy", target_last_enemy)?;

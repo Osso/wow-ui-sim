@@ -66,6 +66,29 @@ pub(crate) fn preview_level(sim: &SimState, slot: ItemSlot) -> Option<u32> {
     Some(preview_for_slot(sim, slot)?.current_item_level)
 }
 
+/// `C_Item.GetItemUpgradeInfo(itemInfo)`, from the supplied record of the item; else nil.
+#[cfg(modern_retail_api)]
+pub(super) fn upgrade_info(state: &mut LuaState) -> LuaResult<u32> {
+    let item = Val::from_stack(state, 1)?;
+    let item = super::item_spell::parse_item_id_key(state, item);
+    let info = item.and_then(|item| {
+        let sim = borrow_state(state).ok()?;
+        let info = &sim.item_upgrade_previews.supplied.get(&item)?.info;
+        Some(serde_json::json!({
+            "currentLevel": info["currUpgrade"],
+            "maxLevel": info["maxUpgrade"],
+            "maxItemLevel": info["maxItemLevel"],
+            "trackString": info["customUpgradeString"],
+        }))
+    });
+    let value = match info {
+        Some(info) => super::helpers::allocate_lua_value_from_json(state, &info),
+        None => Val::Nil,
+    };
+    state.push(value);
+    Ok(1)
+}
+
 fn preview_for_slot(sim: &SimState, slot: ItemSlot) -> Option<&UpgradePreview> {
     let previews = &sim.item_upgrade_previews;
     let identity = identity_at(sim, slot)?;

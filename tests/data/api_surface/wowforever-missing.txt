@@ -8,45 +8,22 @@ ArcheologyGetVisibleBlobID # not-yet: wowless 71427 only
 AutoChooseCurrentGraphicsSetting # not-yet: wowless 71427 only
 BNTokenFindName # not-yet: wowless 71427 only
 C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
-C_AddOns.ResetDisabledAddOns # not-yet
-C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
-C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
-C_ArtifactUI.GetRespecArtifactInfo # not-yet
-C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
-C_AuctionHouse.SearchForItemKeys # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
 C_BlizzCon2026.SetExperience # not-yet
-C_CatalogShop.BulkPurchaseProducts # not-yet
-C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
-C_ChallengeMode.GetGuildLeaders # not-yet
 C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
-C_Club.SetCommunityID # not-yet
-C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
-C_ClubFinder.ClearAllFinderCache # not-yet
-C_ClubFinder.ClearClubApplicantsCache # not-yet
-C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
-C_ConsoleScriptCollection.GetScriptData # not-yet
-C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
-C_CurveUtil.EvaluateGameCurve # not-yet
 C_Debug.DashboardIsEnabled # not-yet: wowless 71427 only
 C_Debug.FrameXMLDebug # not-yet: wowless 71427 only
 C_Debug.ToggleDebugCharInfo # not-yet: wowless 71427 only
-C_EncounterJournal.GetEncounterJournalLink # not-yet
-C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
-C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
-C_GamePad.AddSDLMapping # not-yet
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet: wowless 71427 only
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet: wowless 71427 only
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet: wowless 71427 only
-C_Item.EndRefund # not-yet
-C_Item.GetItemUpgradeInfo # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
 C_PetBattles.GetAbilityEffectInfo # not-yet: wowless 71427 only
@@ -62,25 +39,15 @@ C_PingSecure.GetTargetWorldPing # documented by Blizzard, not in the client (ans
 C_PingSecure.GetTargetWorldPingAndSend # documented by Blizzard, not in the client (answer 434)
 C_PingSecure.SendPing # documented by Blizzard, not in the client (answer 434)
 C_PvP.GetArenaOpponentSpec # not-yet
-C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
-C_ReportSystem.CanReportPlayerForLanguage # not-yet
-C_ReportSystem.ReportStuckInCombat # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
-C_Spell.GetAuraStatChanges # not-yet
-C_Texture.GetAtlasID # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet: wowless 71427 only
 C_TradeSkillUI.GetSubCategories # not-yet: wowless 71427 only
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
 C_TradeSkillUI.IsRecipeRepeating # not-yet: wowless 71427 only
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet: wowless 71427 only
 C_TradeSkillUI.StopRecipeRepeat # not-yet: wowless 71427 only
-C_Traits.CloseTraitSystemInteraction # not-yet
-C_Traits.TalentTestUnlearnSpells # not-yet
-C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
-C_VoiceChat.GetProcesses # not-yet
-C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 CanGamePadControlCursor # not-yet: wowless 71427 only
 CanInitiateWarGame # not-yet: wowless 71427 only
@@ -88,7 +55,6 @@ CanItemBeSocketedToArtifact # not-yet: wowless 71427 only
 CanJoinBattlefieldAsGroup # not-yet: wowless 71427 only
 CanSwitchVehicleSeats # not-yet: wowless 71427 only
 CancelMasterLootRoll # not-yet: wowless 71427 only
-CaseAccentInsensitiveParse # not-yet
 ChannelSetAllSilent # not-yet: wowless 71427 only
 ChannelSetPartyMemberSilent # not-yet: wowless 71427 only
 ClearAchievementSearchString # not-yet: wowless 71427 only
@@ -125,11 +91,9 @@ GetBattlefieldMapIconScale # not-yet: wowless 71427 only
 GetBattlefieldTeamInfo # not-yet: wowless 71427 only
 GetBattlegroundPoints # not-yet: wowless 71427 only
 GetBestFlexRaidChoice # not-yet: wowless 71427 only
-GetCurrentEventID # not-yet
 GetCurrentScaledResolution # not-yet: wowless 71427 only
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet: wowless 71427 only
-GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet: wowless 71427 only
 GetFailedTalentIDs # not-yet: wowless 71427 only
 GetFlexRaidDungeonInfo # not-yet: wowless 71427 only
@@ -217,8 +181,6 @@ LearnPvpTalents # not-yet: wowless 71427 only
 LearnTalent # not-yet: wowless 71427 only
 LearnTalents # not-yet: wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
-OpeningCinematic # not-yet
-OutageDetected # not-yet
 PetStopAttack # not-yet: wowless 71427 only
 QuestGetAutoLaunched # not-yet: wowless 71427 only
 QuestIsDaily # not-yet: wowless 71427 only
@@ -229,8 +191,6 @@ RaidProfileHasUnsavedChanges # not-yet: wowless 71427 only
 RefreshLFGList # not-yet: wowless 71427 only
 RemovePvpTalent # not-yet: wowless 71427 only
 RemoveTalent # not-yet: wowless 71427 only
-ReportBug # not-yet
-ReportSuggestion # not-yet
 RestoreRaidProfileFromCopy # not-yet: wowless 71427 only
 SaveRaidProfileCopy # not-yet: wowless 71427 only
 SearchLFGGetEncounterResults # not-yet: wowless 71427 only
@@ -241,7 +201,6 @@ SearchLFGGetResults # not-yet: wowless 71427 only
 SearchLFGJoin # not-yet: wowless 71427 only
 SearchLFGLeave # not-yet: wowless 71427 only
 SearchLFGSort # not-yet: wowless 71427 only
-SetConsoleKey # not-yet
 SetGamePadFreeLook # not-yet: wowless 71427 only
 SetGuildMemberRank # not-yet: wowless 71427 only
 SetGuildTradeSkillCategoryFilter # not-yet: wowless 71427 only
@@ -261,13 +220,10 @@ SetTurnEnabled # not-yet: wowless 71427 only
 SetupFullscreenScale # not-yet: wowless 71427 only
 SortGuildTradeSkill # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
-Stuck # not-yet
 SummonRandomCritter # not-yet: wowless 71427 only
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
-TargetToggle # not-yet
-TargetTotem # not-yet
 ToggleAnimKitDisplay # not-yet
 ToggleCollision # not-yet
 ToggleCollisionDisplay # not-yet

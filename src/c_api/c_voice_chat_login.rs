@@ -40,6 +40,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             "GetJoinClubVoiceChannelError",
             get_join_club_voice_channel_error,
         )?;
+        table_set_rust_fn_static(state, namespace, "Logout", logout)?;
+        // INFERRED: without the voice service there is no proxy process, so no value.
+        table_set_rust_fn_static(state, namespace, "GetProcesses", |_| Ok(0))?;
     }
     super::c_voice_chat_remote_voices::register(state, namespace)
 }
@@ -67,6 +70,32 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn query_logged_in(state: &mut LuaState) -> LuaResult<u32> {
     let logged_in = borrow_state(state)?.voice_chat.logged_in;
     state.push(Val::Bool(logged_in));
+    Ok(1)
+}
+
+/// INFERRED: a session that is logged in ends with `VOICE_CHAT_LOGOUT(Success)`; else the answer is
+/// `ClientNotLoggedIn` and no event comes.
+fn logout(state: &mut LuaState) -> LuaResult<u32> {
+    const SUCCESS: f64 = 0.0;
+    const CLIENT_NOT_LOGGED_IN: f64 = 5.0;
+    let was_logged_in = {
+        let mut sim = borrow_state_mut(state)?;
+        std::mem::replace(&mut sim.voice_chat.logged_in, false)
+    };
+    if was_logged_in {
+        let arguments = [Val::Num(SUCCESS)];
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "VOICE_CHAT_LOGOUT",
+            &arguments,
+        )?;
+    }
+    let status = if was_logged_in {
+        SUCCESS
+    } else {
+        CLIENT_NOT_LOGGED_IN
+    };
+    state.push(Val::Num(status));
     Ok(1)
 }
 

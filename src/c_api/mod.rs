@@ -120,6 +120,8 @@ pub mod item_overlay;
 pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
+#[cfg(modern_retail_api)]
+mod modern_retail_functions;
 pub mod mount_filters;
 #[cfg(collections_api)]
 pub(crate) mod mount_pickup;
@@ -1087,6 +1089,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         c_level_squish::register(state)?;
         c_system_visibility_manager::register(state)?;
         c_unavailable_services::register(state)?;
+        modern_retail_functions::register(state)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_garrison_trade_skill::register(state)?;

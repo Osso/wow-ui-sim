@@ -50,7 +50,25 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.call_function(&install, &arguments)?;
     #[cfg(feature = "boolean-color-selection")]
     lua.exec(BOOLEAN_SELECTION_LUA)?;
+    #[cfg(modern_retail_api)]
+    super::helpers::register_methods(
+        lua.state_mut(),
+        "C_CurveUtil",
+        &[("EvaluateGameCurve", evaluate_game_curve)],
+    )?;
     Ok(())
+}
+
+/// Before the first and after the last point the end value applies, as in the item levels that use
+/// the same tables. INFERRED: 0 for an unknown curve.
+#[cfg(modern_retail_api)]
+fn evaluate_game_curve(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let curve_id = u32::from_stack(state, 1)?;
+    let input = f64::from_stack(state, 2)?;
+    let value = super::item_descriptor::game_curve_value(curve_id, input as f32).unwrap_or(0.0);
+    state.push(rilua::Val::Num(f64::from(value)));
+    Ok(1)
 }
 
 fn host_function(

@@ -36,7 +36,6 @@ fn register_later_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_level_queries(lua)?;
     #[cfg(not(feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetServerExpansionLevel", get_server_expansion_level)?;
-    #[cfg(not(feature = "retail-12-1-5"))]
     LuaApiMut::register_function(lua, "GetMaximumExpansionLevel", get_maximum_expansion_level)?;
     LuaApiMut::register_function(
         lua,
@@ -114,7 +113,7 @@ fn get_server_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Forever: zero at client start; a server can raise it (clean-room request 139).
-#[cfg(not(any(feature = "client-wrath", feature = "retail-12-1-5")))]
+#[cfg(not(feature = "client-wrath"))]
 fn get_maximum_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(ACTIVE.current_expansion_level())));
     Ok(1)

@@ -1,0 +1,181 @@
+//! Retail, PTR and Forever functions of `docs/specs/documented-client-functions.md` that no stock
+//! file calls.
+#![cfg(modern_retail_api)]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Each row is one group of calls with the state that they read or change.
+const GROUPS: &[(&str, &str)] = &[
+    (
+        "artifact respec",
+        r##"
+        assert(select("#", C_ArtifactUI.GetRespecArtifactInfo()) == 0)
+        assert(select("#", C_ArtifactUI.GetRespecArtifactArtInfo()) == 0)
+        C_ArtifactUI.SetForgeCamera()
+        C_ArtifactUI.ClearForgeCamera()
+        "##,
+    ),
+    (
+        "console scripts",
+        r##"
+        A_Admin.SetConsoleCollectionCatalog([[{"scripts": {"7":
+            {"name": "Reload", "script": "ReloadUI()", "isLuaScript": true}}}]])
+        local data = C_ConsoleScriptCollection.GetScriptData(7)
+        assert(data.ID == 7 and data.name == "Reload" and data.script == "ReloadUI()")
+        assert(data.isLuaScript and data.params == "")
+        assert(C_ConsoleScriptCollection.GetScriptData(8) == nil)
+        "##,
+    ),
+    (
+        "encounter journal",
+        r##"
+        assert(C_EncounterJournal.GetEncounterJournalLink(1, 89, "Boss", 2)
+            == "|cff66bbff|Hjournal:1:89:2|h[Boss]|h|r")
+        C_EncounterJournal.SetPreviewMythicPlusLevel(10)
+        C_EncounterJournal.SetPreviewPvpTier(2)
+        "##,
+    ),
+    (
+        "item upgrade",
+        r##"
+        assert(C_Item.GetItemUpgradeInfo(19019) == nil)
+        A_Admin.SetItemUpgradePreview(19019, [==[{"currentItemLevel": 200,
+            "isPvpItemLevel": false,
+            "info": {"iconID": 135349, "name": "Supplied", "itemUpgradeable": true,
+            "displayQuality": 4, "highWatermarkSlot": 0, "currUpgrade": 1, "maxUpgrade": 2,
+            "minItemLevel": 200, "maxItemLevel": 204, "customUpgradeString": "Champion",
+            "upgradeCostTypesForSeason": [], "upgradeLevelInfos": []}}]==])
+        local info = C_Item.GetItemUpgradeInfo(19019)
+        assert(info.currentLevel == 1 and info.maxLevel == 2 and info.maxItemLevel == 204)
+        assert(info.trackString == "Champion" and info.trackStringID == nil)
+        "##,
+    ),
+    (
+        "atlas ID",
+        r##"
+        assert(C_Texture.GetAtlasID("MainPet-PetFamilyFrame") == 88)
+        assert(C_Texture.GetAtlasID("no-such-atlas") == 0)
+        "##,
+    ),
+    (
+        "gamepad",
+        r##"
+        local guid = string.rep("0a", 16)
+        assert(C_GamePad.AddSDLMapping(0, guid .. ",Pad,a:b0"))
+        assert(not C_GamePad.AddSDLMapping(0, "Pad,a:b0"))
+        assert(C_GamePad.StickIndexToConfigName)
+        "##,
+    ),
+    (
+        "voice",
+        r##"
+        local heard
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("VOICE_CHAT_LOGOUT")
+        listener:SetScript("OnEvent", function(_, _, status) heard = status end)
+        A_Admin.SetVoiceChatLoggedIn(true)
+        assert(C_VoiceChat.Logout() == Enum.VoiceChatStatusCode.Success)
+        assert(heard == Enum.VoiceChatStatusCode.Success)
+        assert(not C_VoiceChat.IsLoggedIn())
+        assert(C_VoiceChat.Logout() == Enum.VoiceChatStatusCode.ClientNotLoggedIn)
+        assert(select("#", C_VoiceChat.GetProcesses()) == 0)
+        "##,
+    ),
+    (
+        "totem target",
+        r##"
+        ClearTarget()
+        TargetTotem(1)
+        assert(not UnitExists("target"))
+        A_Admin.SetTotem(1, { name = "Searing Totem", startTime = GetTime(), duration = 60,
+            icon = 135825, modRate = 1, spellID = 3599, cannotDismiss = false })
+        TargetTotem(1)
+        assert(UnitName("target") == "Searing Totem")
+        "##,
+    ),
+    (
+        "single calls",
+        r##"
+        assert(CaseAccentInsensitiveParse("Élan Ñandú") == "elan nandu")
+        SetConsoleKey("z")
+        assert(GetCVar("ConsoleKey") == "z")
+        assert(GetCurrentEventID() == nil)
+        assert(select("#", GetEventTime(1)) == 0)
+        local health, power, stats = C_Spell.GetAuraStatChanges(1459)
+        assert(health == 0 and next(power) == nil and stats == nil)
+        assert(C_CurveUtil.EvaluateGameCurve(0, 5) == 0)
+        assert(GetMaximumExpansionLevel() >= GetExpansionLevel())
+        "##,
+    ),
+    (
+        "services that the simulator does not have",
+        r##"
+        assert(C_CatalogShop.BulkPurchaseProducts({ 1 }) == false)
+        assert(next(C_CatalogShop.GetAvailableTransmogRaceInfos()) == nil)
+        for name, call in pairs({
+            OpeningCinematic = OpeningCinematic, OutageDetected = OutageDetected, Stuck = Stuck,
+            ReportStuckInCombat = C_ReportSystem.ReportStuckInCombat,
+            ClearAllFinderCache = C_ClubFinder.ClearAllFinderCache,
+            ClearClubApplicantsCache = C_ClubFinder.ClearClubApplicantsCache,
+            ClearClubFinderPostingsCache = C_ClubFinder.ClearClubFinderPostingsCache,
+            GetGuildLeaders = C_ChallengeMode.GetGuildLeaders,
+            TalentTestUnlearnSpells = C_Traits.TalentTestUnlearnSpells,
+        }) do
+            assert(select("#", call()) == 0, name)
+        end
+        ReportBug("text")
+        ReportSuggestion("text")
+        C_Club.SetCommunityID("1")
+        C_Item.EndRefund(0)
+        assert(select("#", C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID(1)) == 0)
+        assert(select("#", C_PvP.GetGlobalPvpScalingInfoForSpecID(62)) == 0)
+        "##,
+    ),
+];
+
+#[test]
+fn each_group_answers_from_its_state() {
+    let env = WowLuaEnv::new().unwrap();
+    let failures: Vec<String> = GROUPS
+        .iter()
+        .filter_map(|(name, body)| {
+            let error = env.exec(body).err()?;
+            Some(format!("{name}: {error}"))
+        })
+        .collect();
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn closing_a_trait_system_ends_its_interaction() {
+    const TRAIT_SYSTEM: i32 = 61;
+    let env = WowLuaEnv::new().unwrap();
+    env.state()
+        .borrow_mut()
+        .active_player_interactions
+        .insert(TRAIT_SYSTEM);
+    env.exec("C_Traits.CloseTraitSystemInteraction()").unwrap();
+    assert!(env.state().borrow().active_player_interactions.is_empty());
+}
+
+#[test]
+fn an_item_fits_only_the_category_of_its_appearances() {
+    let env = WowLuaEnv::new().unwrap();
+    let fits: String = env
+        .eval(
+            r##"
+            local source
+            for category = 1, 11 do
+                for _, look in ipairs(C_TransmogCollection.GetCategoryAppearances(category) or {}) do
+                    source = source or C_TransmogCollection.GetAllAppearanceSources(look.visualID)[1]
+                end
+            end
+            local own = C_TransmogCollection.GetCategoryForItem(source)
+            local item = C_TransmogCollection.GetSourceItemID(source)
+            local valid = C_TransmogCollection.IsCategoryValidForItem
+            return tostring(valid(own, item)) .. "," .. tostring(valid(own + 1, item))
+            "##,
+        )
+        .unwrap();
+    assert_eq!(fits, "true,false");
+}

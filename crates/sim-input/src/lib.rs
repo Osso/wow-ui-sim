@@ -3,7 +3,7 @@
 mod nearest;
 mod target;
 
-pub use nearest::{NearestCategory, NearestTargetList, SpatialSelection};
+pub use nearest::{NearestCategory, NearestTargetList, SpatialSelection, nearest_in_direction};
 pub use target::{NearestTargetUnit, NearestTargetWorld, TargetInfo, UnitInteraction};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

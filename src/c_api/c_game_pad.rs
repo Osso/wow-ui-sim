@@ -8,10 +8,8 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
 #[cfg(ptr_forever_api)]
 use crate::lua_bridge::table_set_rust_fn_static;
-#[cfg(ptr_forever_api)]
-use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 
 /// Simulator input for one named stick. Coordinates are model inputs only;
 /// publishing their Euclidean length is inferred policy, not native verification.
@@ -39,13 +37,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             "GetDeviceMappedState",
             get_device_mapped_state,
         )?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "StickIndexToConfigName",
+            stick_index_to_config_name,
+        )?;
     }
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "StickIndexToConfigName",
-        stick_index_to_config_name,
-    )?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         table_set_rust_fn_static(state, namespace, "IsEnabled", is_enabled)?;
     }
@@ -168,8 +166,7 @@ fn encode_mapped_sticks(state: &mut LuaState, snapshot: &MappedStickSnapshot) ->
     mapped
 }
 
-#[cfg(ptr_forever_api)]
-fn stick_index_to_config_name(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn stick_index_to_config_name(state: &mut LuaState) -> LuaResult<u32> {
     // Only the ordinary numeric loop is source-observed. No coercion or
     // implicit secret unwrapping; rejection is explicit simulator policy.
     let Val::Num(index) = stack_val(state, 1) else {

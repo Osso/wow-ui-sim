@@ -27,6 +27,23 @@ pub(super) fn get_artifact_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(13)
 }
 
+/// INFERRED: the respec artifact is the viewed one while the respec window is open.
+#[cfg(modern_retail_api)]
+pub(super) fn get_respec_artifact_info(state: &mut LuaState) -> LuaResult<u32> {
+    if !borrow_state(state)?.viewed_artifact.respec_npc_active {
+        return Ok(0);
+    }
+    get_artifact_info(state)
+}
+
+#[cfg(modern_retail_api)]
+pub(super) fn get_respec_artifact_art_info(state: &mut LuaState) -> LuaResult<u32> {
+    if !borrow_state(state)?.viewed_artifact.respec_npc_active {
+        return Ok(0);
+    }
+    get_artifact_art_info(state)
+}
+
 pub(super) fn get_artifact_item_id(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = borrow_state(state)?
         .viewed_artifact

@@ -152,6 +152,11 @@ fn register_source_queries(state: &mut LuaState) -> LuaResult<()> {
                 collection_source::appearance_info,
             ),
             ("GetCategoryForItem", collection_source::category),
+            #[cfg(modern_retail_api)]
+            (
+                "IsCategoryValidForItem",
+                collection_source::is_category_valid,
+            ),
         ],
     )
 }
