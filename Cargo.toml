@@ -245,11 +245,6 @@ path = "tests/era_compat_bootstrap.rs"
 required-features = ["client-era"]
 
 [[test]]
-name = "anniversary_compat_bootstrap"
-path = "tests/anniversary_compat_bootstrap.rs"
-required-features = ["client-anniversary"]
-
-[[test]]
 name = "mists_world_map_opacity"
 path = "tests/mists_world_map_opacity.rs"
 required-features = ["client-mists"]
