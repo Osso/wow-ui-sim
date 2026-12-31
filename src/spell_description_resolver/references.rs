@@ -87,7 +87,7 @@ fn name_at_start(text: &str) -> Option<(Name, usize)> {
 fn of_client(name: &str, kind: Name) -> Option<Name> {
     let is_modern = ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::WowForever;
     match name {
-        "expandkey" => matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever),
+        "expandkey" => ACTIVE.has_expandable_tooltips(),
         "garrbuilding" | "runecarveability" => is_modern,
         "languages" if !is_modern => return Some(Name::Fails),
         "garrabdesc" if !is_modern => return Some(Name::Nothing),

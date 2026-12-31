@@ -176,18 +176,21 @@ const SHARED_MODIFIED_CLICKS: &[(&str, &str)] = &[
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn stock_modified_clicks() -> std::collections::HashMap<String, String> {
-    let extra: &[(&str, &str)] = if cfg!(feature = "retail-12-1-5") {
+    let housing: &[(&str, &str)] = if cfg!(feature = "retail-12-1-5") {
         &[
             ("HOUSINGINVERTINCLUDECHILDREN", "SHIFT"),
             ("HOUSINGEXTRAINCREMENT", "SHIFT"),
             ("TRANSFORMMANIPULATORSNAP", "SHIFT"),
         ]
     } else {
-        &[("EXPANDTOOLTIP", "SHIFT")]
+        &[]
     };
+    let has_expand = crate::client_profile::ACTIVE.has_expandable_tooltips();
+    let expand = has_expand.then_some(&("EXPANDTOOLTIP", "SHIFT"));
     SHARED_MODIFIED_CLICKS
         .iter()
-        .chain(extra)
+        .chain(housing)
+        .chain(expand)
         .map(|(action, binding)| (action.to_string(), binding.to_string()))
         .collect()
 }

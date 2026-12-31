@@ -264,6 +264,12 @@ impl ClientProfile {
         matches!(self, Self::Retail | Self::Ptr)
     }
 
+    /// `Bindings_Standard.xml` of these clients has the modified click `EXPANDTOOLTIP`, and their spell texts
+    /// have `$@expandkey`.
+    pub const fn has_expandable_tooltips(self) -> bool {
+        matches!(self, Self::Ptr | Self::WowForever)
+    }
+
     /// The game world of these clients is the original one: Vanilla zones, dungeons and quests.
     pub const fn has_vanilla_world(self) -> bool {
         matches!(self, Self::Era | Self::Anniversary | Self::WowForever)

@@ -161,6 +161,22 @@ fn modified_click_queries_use_replacement_state() {
     assert_eq!(after, "ALT");
 }
 
+/// `Bindings_Standard.xml` of PTR and Forever has this action, the one of Retail does not.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn the_expand_key_of_tooltips_has_its_stock_binding() {
+    let env = WowLuaEnv::new().unwrap();
+    let binding: Option<String> = env
+        .eval("return GetModifiedClick('EXPANDTOOLTIP')")
+        .unwrap();
+    let expected = if cfg!(feature = "client-retail") {
+        None
+    } else {
+        Some("SHIFT")
+    };
+    assert_eq!(binding.as_deref(), expected);
+}
+
 /// Clean room answer 540, 4.
 #[test]
 fn is_modified_click_needs_the_key_of_the_named_action() {
