@@ -427,12 +427,15 @@ fn category_lists_one_row_for_each_look() {
 }
 
 #[test]
-fn test_transmog_collection_get_all_appearance_sources_empty() {
+fn all_appearance_sources_are_the_source_ids_of_the_look() {
     let env = env();
-    let count: i32 = env
-        .eval("return #C_TransmogCollection.GetAllAppearanceSources(1)")
+    let (sources, unknown): (String, i32) = env
+        .eval(
+            "local all = C_TransmogCollection.GetAllAppearanceSources
+            return table.concat(all(1), ','), #all(2147483647)",
+        )
         .unwrap();
-    assert_eq!(count, 0);
+    assert_eq!((sources.as_str(), unknown), ("1", 0));
 }
 
 #[test]
