@@ -1555,7 +1555,7 @@ macro_rules! build_empty_sim_state {
             pending_resurrect: None,
             corpse_available: false,
             corpse_map_positions: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             death_release_positions: HashMap::new(),
             active_trade: None,
             current_arena_season: crate::lua_api::globals::real::arena_season::INITIAL_SEASON,

@@ -1945,7 +1945,7 @@ pub struct SimState {
     pub corpse_available: bool,
     /// Supplied corpse coordinates by UI map; never inferred from player position.
     pub corpse_map_positions: HashMap<i32, (f64, f64)>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub death_release_positions: HashMap<i32, (f64, f64)>,
     pub active_trade: Option<TradeState>,
     pub(crate) current_arena_season: u32,

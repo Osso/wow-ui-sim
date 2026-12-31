@@ -32,7 +32,6 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `src/bin/wow_cli/main.rs`: path-based generator module registration.
 - `src/bin/wow_cli/gen_items.rs`, `crates/sim-data/data/items.rs`: include default heirloom IDs and their pinned DB2 rows.
 - `src/c_api/c_spell.rs`, `src/c_api/c_map.rs`: Retail public name lookups.
-- `src/lua_api/workarounds/temporary/map_runtime_state.rs`: non-Retail area-name fallback.
 
 ## Tests asserting this spec
 
@@ -62,7 +61,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 
 - `tests/heirloom_probes.rs::owned_heirloom_journal_hover_uses_collected_item_identity`: original journal hover for five previously missing IDs and one control.
 - `tests/spell_api.rs::test_retail_spell_name_overrides_match_db2_rows` and `test_spell_get_spell_name_unknown`: Retail SpellName values and missing-ID behavior.
-- `src/lua_api/workarounds/temporary/map_runtime_state.rs::tests::retail_area_names_match_db2_rows`: AreaTable values and unknown/nil behavior.
+- `tests/c_map_api.rs::retail_area_names_match_db2_rows`: AreaTable values and unknown/nil behavior.
 - `mythic_plus_season_maps.rs` is checked through the original ChallengesFrame integration test.
 - `crates/sim-data/data/traits.rs::tests::test_paladin_tree_790`: VERIFIED on `a6e60ae754`: the regenerated test passed alone and the other 41 common catalog tests passed separately.
 

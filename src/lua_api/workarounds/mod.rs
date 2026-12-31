@@ -199,7 +199,6 @@ fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::combat_log_state::apply_bootstrap(lua)?;
     temporary::housing_catalog_state::apply_bootstrap(lua)?;
     temporary::house_exterior_debug::apply_bootstrap(lua)?;
-    temporary::map_runtime_state::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::perks_activities_state::apply_bootstrap(lua)?;
     temporary::ptr_bank_default::apply_bootstrap(lua)?;
@@ -306,11 +305,7 @@ fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Re
     temporary::difficulty_pvp_util_defaults::apply_bootstrap(lua)?;
     temporary::global_frame_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::gossip_poi_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::major_faction_display_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::map_group_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::merchant_raid_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -338,8 +333,6 @@ fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Resul
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::container_default_shapes::apply_bootstrap(lua)?;
     temporary::container_portrait_texture::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::map_art_help_text_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::super_track_defaults::apply_bootstrap(lua)?;
     Ok(())

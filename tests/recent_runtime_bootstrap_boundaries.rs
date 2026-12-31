@@ -335,26 +335,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "temporary chat voice button workaround",
     ),
     (
-        "function C_Map.GetBestMapForUnit",
-        "temporary map runtime workaround",
-    ),
-    (
-        "function C_Map.GetFallbackWorldMapID",
-        "temporary map runtime workaround",
-    ),
-    (
-        "function C_Map.MapHasArt",
-        "temporary map runtime workaround",
-    ),
-    (
-        "function MapUtil.GetDisplayableMapForPlayer",
-        "temporary map runtime workaround",
-    ),
-    (
-        "function MapUtil.IsShadowlandsZoneMap",
-        "temporary map runtime workaround",
-    ),
-    (
         "function UnitGroupRolesAssigned",
         "temporary legacy LFG workaround",
     ),

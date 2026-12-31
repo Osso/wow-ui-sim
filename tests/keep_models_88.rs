@@ -104,9 +104,9 @@ fn merchant_filtered_index_agrees_for_extended_cost() {
     .unwrap();
 }
 
-/// Retail/PTR/Forever: a supplied POI reads back by map ID; an unsupplied
+/// A supplied POI reads back by map ID; an unsupplied
 /// map returns one nil. Distinct values reject constants.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn gossip_poi_lookup_returns_supplied_poi() {
     let env = env();
@@ -126,8 +126,8 @@ fn gossip_poi_lookup_returns_supplied_poi() {
     .unwrap();
 }
 
-/// Retail/PTR/Forever: POI getters must be the Rust producer.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// The POI getters must be the Rust producer.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn gossip_poi_getters_are_rust_producers() {
     let env = env();
@@ -142,10 +142,10 @@ fn gossip_poi_getters_are_rust_producers() {
     .unwrap();
 }
 
-/// Retail/PTR/Forever: `inBattleMap` is always a boolean. The 7-arg admin
+/// `inBattleMap` is always a boolean. The 7-arg admin
 /// call keeps the base default `false` (INFERRED documented default);
 /// an explicit 8th argument overrides it.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn gossip_poi_in_battle_map_is_always_boolean() {
     let env = env();
@@ -157,24 +157,6 @@ fn gossip_poi_in_battle_map_is_always_boolean() {
         A_Admin.SetGossipPoi(84, 7, "Flagged", 0.25, 0.75, "TestAtlas", 3, true)
         info = C_GossipInfo.GetPoiInfo(84, 7)
         assert(info.inBattleMap == true)
-        "#,
-    )
-    .unwrap();
-}
-
-/// Non-Retail/Forever profiles keep the base Lua nil default: no Rust
-/// POI getters and no admin effect.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn gossip_poi_keeps_base_nil_default_off_retail_forever() {
-    let env = env();
-    env.exec(
-        r#"
-        assert(type(C_GossipInfo.GetPoiForUiMapID) == "function")
-        assert(select('#', C_GossipInfo.GetPoiForUiMapID(84)) == 1)
-        assert(C_GossipInfo.GetPoiForUiMapID(84) == nil)
-        assert(C_GossipInfo.GetPoiInfo == nil)
-        assert(A_Admin.SetGossipPoi == nil)
         "#,
     )
     .unwrap();

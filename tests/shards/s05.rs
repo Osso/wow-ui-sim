@@ -417,6 +417,9 @@ mod classic_item_tooltips;
 #[path = "../classic_loot_history.rs"]
 mod classic_loot_history;
 
+#[path = "../classic_map_data.rs"]
+mod classic_map_data;
+
 #[path = "../classic_merchant.rs"]
 mod classic_merchant;
 

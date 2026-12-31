@@ -25,6 +25,7 @@ fn env() -> WowLuaEnv {
     env
 }
 
+#[cfg(modern_retail_api)]
 fn ui_map_point_env() -> WowLuaEnv {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
     let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
@@ -46,6 +47,21 @@ fn test_get_area_info() {
     let env = env();
     let name: String = env.eval("return C_Map.GetAreaInfo(1)").unwrap();
     assert_eq!(name, "Dun Morogh");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_area_names_match_db2_rows() {
+    env()
+        .exec(
+            r#"
+        assert(C_Map.GetAreaInfo(7288) == "Smuggler's Den")
+        assert(C_Map.GetAreaInfo(7290) == "Hearthfire Tavern")
+        assert(C_Map.GetAreaInfo(7291) == "Stoktron Brewery")
+        assert(C_Map.GetAreaInfo(nil) == nil)
+    "#,
+        )
+        .unwrap();
 }
 
 #[test]
@@ -256,6 +272,7 @@ fn test_get_map_children_info() {
     assert!(is_table);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_get_map_world_size() {
     let env = env();
@@ -1140,6 +1157,7 @@ fn test_get_minimap_zone_text() {
 // UiMapPoint
 // ============================================================================
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_ui_map_point_create_from_vector() {
     let env = ui_map_point_env();
@@ -1154,6 +1172,7 @@ fn test_ui_map_point_create_from_vector() {
     .unwrap();
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_ui_map_point_create_from_coordinates() {
     let env = ui_map_point_env();

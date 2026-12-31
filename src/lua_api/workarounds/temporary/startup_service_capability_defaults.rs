@@ -30,16 +30,6 @@ function C_AccountServices.GetPreferredDatacenterLocalities()
 end
 "#;
 
-const CORPSE_LOCATION: &str = r#"
-C_DeathInfo = C_DeathInfo or {}
--- Missing system: corpse location keyed by UI map, independent of player location.
-if rawget(C_DeathInfo, "GetCorpseMapPosition") == nil then
-    function C_DeathInfo.GetCorpseMapPosition(_uiMapID)
-        return nil
-    end
-end
-"#;
-
 const PREFERRED_LOCALES: &str = r#"
 -- Missing system: preferred account locale ID/name catalog.
 if rawget(C_AccountServices, "GetPreferredLocales") == nil then
@@ -78,14 +68,16 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
             lua.exec(ACTIVE_VOICE_PROVIDER)?;
             lua.exec(PREFERRED_LOCALES)?;
         }
-        ClientProfile::Era | ClientProfile::Anniversary => lua.exec(CORPSE_LOCATION)?,
         ClientProfile::WowForever => {
             lua.exec(MODERN_SERVICE_CAPABILITIES)?;
             lua.exec(PREFERRED_LOCALES)?;
             lua.exec(FOREVER_DISCORD_CAPABILITY)?;
             lua.exec(ACTIVE_VOICE_PROVIDER)?;
         }
-        ClientProfile::Mists | ClientProfile::Wrath => {}
+        ClientProfile::Mists
+        | ClientProfile::Era
+        | ClientProfile::Anniversary
+        | ClientProfile::Wrath => {}
     }
     Ok(())
 }

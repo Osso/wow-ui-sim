@@ -627,7 +627,7 @@ pub struct GossipState {
     pub available_quests: Vec<GossipQuestRow>,
     pub presentation: crate::c_api::c_gossip_dialog::GossipPresentation,
     pub option_actions: crate::c_api::c_gossip_dialog::GossipOptionActions,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub pois: HashMap<i32, GossipPoiInfo>,
     /// The quest of a `DeclineQuest` request that waits for the server answer.
     #[cfg(not(feature = "client-wrath"))]
@@ -650,7 +650,7 @@ impl GossipState {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[derive(Debug, Clone)]
 pub struct GossipPoiInfo {
     pub poi_id: i32,

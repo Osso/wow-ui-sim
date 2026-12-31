@@ -1,5 +1,9 @@
-//! INFERRED (R88h122): level bands are supplied map metadata; the DB2 join and
-//! native missing-map behavior are UNKNOWN. City classification uses UIMapFlag.
+//! Level bands and city classification of maps.
+//!
+//! Mists, Era and Anniversary take the player levels from `UiMap.LevelRangeMin` and
+//! `LevelRangeMax` of their own table. INFERRED (R88h122): on the other clients the levels
+//! are supplied map metadata; the DB2 join and native missing-map behavior are UNKNOWN.
+//! City classification uses UIMapFlag.
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
@@ -10,8 +14,10 @@ use rilua::{LuaResult, Val, runtime_error};
 const CITY_MAP_FLAG: i32 = 1_048_576;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    table_set_rust_fn_static(state, namespace, "GetMapLevels", get_levels)?;
-    table_set_rust_fn_static(state, namespace, "IsCityMap", is_city_map)
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        table_set_rust_fn_static(state, namespace, "IsCityMap", is_city_map)?;
+    }
+    table_set_rust_fn_static(state, namespace, "GetMapLevels", get_levels)
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -79,7 +85,7 @@ fn map_levels_and_city_flags_follow_map_records() {
         .unwrap()
         .exec(
             r#"
-        local a, b = 947, C_Map.GetMapInfo(947).parentMapID == 0 and 1436 or 1
+        local a, b = 947, C_Map.GetMapInfo(1436) and 1436 or 1
         A_Admin.SetMapLevels(a, 10, 40, 2, 4)
         A_Admin.SetMapLevels(b, 20, 60, 5, 8)
         local lo, hi, plo, phi = C_Map.GetMapLevels(a)
@@ -88,7 +94,9 @@ fn map_levels_and_city_flags_follow_map_records() {
         assert(lo == 20 and hi == 60 and plo == 5 and phi == 8)
         A_Admin.SetMapFlags(a, 1048576)
         A_Admin.SetMapFlags(b, 2)
-        assert(C_Map.IsCityMap(a) and not C_Map.IsCityMap(b))
+        if C_Map.IsCityMap then
+            assert(C_Map.IsCityMap(a) and not C_Map.IsCityMap(b))
+        end
         assert(C_Map.GetMapLevels(99999999) == nil)
         assert(C_Map.MapHasArt(947) and not C_Map.MapHasArt(99999999))
     "#,

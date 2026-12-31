@@ -37,7 +37,7 @@ pub struct DeathReleaseState {
     /// Supplied destination within the active map's normalized space.
     #[cfg(feature = "retail-12-1-5")]
     pub port_map_destination: Option<(f64, f64)>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) map_graveyards:
         std::collections::HashMap<u32, Vec<crate::c_api::c_death_info::graveyards::Graveyard>>,
 }

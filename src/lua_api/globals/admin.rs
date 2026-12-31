@@ -417,7 +417,7 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_raid_locks::register_admin(builder)?;
     let builder = crate::c_api::c_encounter_journal_map::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_gossip_info_poi::register_admin(builder)?;
     let builder = register_admin_legacy_panel_inputs(builder)?;
     let builder = register_admin_garrison_services(builder)?;
@@ -432,7 +432,7 @@ fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::startup_service_observations::register_admin(builder)?;
     let builder = crate::c_api::account_preferred_play::register_admin(builder)?;
     let builder = crate::c_api::c_taxi_map::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_map::register_admin(builder)?;
     let builder = crate::c_api::c_loot::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

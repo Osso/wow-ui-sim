@@ -847,27 +847,6 @@ fn minimap_tracking_defaults_are_not_c_api_temporary_shims() {
 }
 
 #[test]
-fn gossip_poi_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-    let missing_surface = include_str!("../src/lua_api/globals/missing_surface.rs");
-
-    assert!(
-        !temporary_shims.contains("c_gossip_info"),
-        "unmodeled C_GossipInfo POI lookup defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_gossip_info"),
-        "C_GossipInfo POI lookup defaults should not be wired through c_api registration"
-    );
-    assert!(
-        !registration.contains("register_gossip_info_tables")
-            && !missing_surface.contains("register_gossip_info_tables"),
-        "dead C_GossipInfo fallback registration hooks should stay removed from the C API boundary"
-    );
-}
-
-#[test]
 fn mythic_plus_cache_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
     let registration = include_str!("../src/c_api/registration.rs");
@@ -914,21 +893,6 @@ fn spell_static_defaults_are_not_c_api_temporary_shims() {
     assert!(
         !registration.contains("c_spell_static_fallbacks"),
         "C_Spell static defaults should not be wired through shared C API registration"
-    );
-}
-
-#[test]
-fn map_group_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-
-    assert!(
-        !temporary_shims.contains("c_map_groups"),
-        "unmodeled C_Map group defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_map_groups"),
-        "C_Map group defaults should not be wired through C API registration"
     );
 }
 

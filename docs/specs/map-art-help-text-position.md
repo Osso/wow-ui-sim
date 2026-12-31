@@ -1,6 +1,6 @@
 # Map art help-text position
 
-Retail and Forever `C_Map.GetMapArtHelpTextPosition(uiMapID)` read `HelpTextPosition` from the matching `UiMap` record (**VERIFIED — Retail 12.1.5.70688 and Forever 1.60.1.70707**). An unknown numeric map ID returns `0` (**INFERRED — Retail 12.1.5.70688 and Forever 1.60.1.70707, R88g9**; the full entry-to-publisher path is unresolved). Retail data comes from the pinned local-CASC export in `data/db2/retail-12.1.5.70961/UiMap.csv`; Forever data comes from the exact-build Wago export in `data/db2/wowforever-1.60.1.70707/UiMap.csv`.
+`C_Map.GetMapArtHelpTextPosition(uiMapID)` reads `HelpTextPosition` from the matching `UiMap` record (**VERIFIED — Retail 12.1.5.70688 and Forever 1.60.1.70707**). An unknown numeric map ID returns `0` (**INFERRED — Retail 12.1.5.70688 and Forever 1.60.1.70707, R88g9**; the full entry-to-publisher path is unresolved). Retail data comes from the pinned local-CASC export in `data/db2/retail-12.1.5.70961/UiMap.csv`; Forever data comes from the exact-build Wago export in `data/db2/wowforever-1.60.1.70707/UiMap.csv`. Mists, Era and Anniversary read the same column of their own `UiMap` export (`data/db2/mists-5.5.4.70268`, `data/db2/era-1.15.9.70003`): 0 for every map but one of Mists (test: `tests/classic_map_data.rs`).
 
 ## What it must do
 
@@ -26,7 +26,7 @@ Retail and Forever `C_Map.GetMapArtHelpTextPosition(uiMapID)` read `HelpTextPosi
 
 | File | Role |
 |---|---|
-| `src/c_api/c_map.rs` | Retail and Forever `C_Map.GetMapArtHelpTextPosition` registration and lookup. |
+| `src/c_api/c_map.rs` | `C_Map.GetMapArtHelpTextPosition` registration and lookup. |
 | `src/lua_api/globals/real/taxi_map.rs` | Retail `GetTaxiMapID` projection of the stored taxi map ID. |
 | `src/c_api/c_taxi_map.rs` | Taxi map ID input and taxi-node model. |
 | `src/bin/wow_cli/gen_ui_maps.rs` | Generates the Retail and Forever help-position tables from the pinned UiMap CSVs. |
@@ -36,7 +36,7 @@ Retail and Forever `C_Map.GetMapArtHelpTextPosition(uiMapID)` read `HelpTextPosi
 | `data/db2/retail-12.1.5.70961/UiMap.provenance.json` | Build, source, schema, and hash evidence for the export. |
 | `data/db2/wowforever-1.60.1.70707/UiMap.csv` | Exact-build Forever source export. |
 | `data/db2/wowforever-1.60.1.70707/UiMap.provenance.json` | Forever export source, hash, row count, and value counts. |
-| `src/lua_api/workarounds/temporary/map_art_help_text_defaults.rs` | Retained for Mists, Wrath, Era, and Anniversary. |
+| `src/client_map_tables.rs` | The `UiMap` export of Mists, Era and Anniversary. |
 
 ## Tests asserting this spec
 

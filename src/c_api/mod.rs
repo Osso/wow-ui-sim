@@ -23,7 +23,7 @@ pub(crate) mod c_flyout;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_function_containers;
 pub mod c_gossip_dialog;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_gossip_info_poi;
 pub mod c_guild_info;
 pub mod c_heirloom;
