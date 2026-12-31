@@ -202,15 +202,14 @@ fn find_toc_file_uses_profile_order_for_classic_family_and_generic() {
 
 #[test]
 #[cfg(feature = "client-mists")]
-fn find_toc_file_preserves_named_mists_compatibility_variants() {
+fn find_toc_file_preserves_the_named_mists_panel_manager_variant() {
     let tmp = tempfile::tempdir().unwrap();
-    for (folder, flavor) in [("Blizzard_UIParentPanelManager", "Classic")] {
-        let underscore = format!("{folder}_{flavor}.toc");
-        let dash = format!("{folder}-{flavor}.toc");
-        let generic = format!("{folder}.toc");
-        let dir = make_addon_dir(tmp.path(), folder, &[&dash, &generic, &underscore]);
-        assert_eq!(find_toc_file(&dir), Some(dir.join(&underscore)));
-        std::fs::remove_file(dir.join(underscore)).unwrap();
-        assert_eq!(find_toc_file(&dir), Some(dir.join(dash)));
-    }
+    let folder = "Blizzard_UIParentPanelManager";
+    let underscore = format!("{folder}_Classic.toc");
+    let dash = format!("{folder}-Classic.toc");
+    let generic = format!("{folder}.toc");
+    let dir = make_addon_dir(tmp.path(), folder, &[&dash, &generic, &underscore]);
+    assert_eq!(find_toc_file(&dir), Some(dir.join(&underscore)));
+    std::fs::remove_file(dir.join(underscore)).unwrap();
+    assert_eq!(find_toc_file(&dir), Some(dir.join(dash)));
 }
