@@ -149,53 +149,64 @@ pub fn is_modifier_key_down(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// Pinned Blizzard_FrameXML/Bindings_Standard.xml:1776-1797 and
-// Bindings_Camelot.xml:1533-1552. The selected XML reloads these on addon load.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+// The rows that the stock bindings file of every client has. The selected file replaces the rows
+// when the addon loads; Wrath reads its `FrameXML/Bindings.xml` for the key bindings only.
 const SHARED_MODIFIED_CLICKS: &[(&str, &str)] = &[
     ("SELFCAST", "ALT"),
     ("FOCUSCAST", "NONE"),
-    ("MOUSEOVERCAST", "NONE"),
     ("AUTOLOOTTOGGLE", "SHIFT"),
     ("MAILAUTOLOOTTOGGLE", "SHIFT"),
     ("STICKYCAMERA", "CTRL"),
     ("CHATLINK", "SHIFT-BUTTON1"),
     ("DRESSUP", "CTRL-BUTTON1"),
-    ("EXPANDITEM", "SHIFT-BUTTON2"),
     ("SPLITSTACK", "SHIFT"),
     ("PICKUPACTION", "SHIFT"),
-    ("PICKUPITEM", "SHIFT"),
     ("COMPAREITEMS", "SHIFT"),
     ("OPENALLBAGS", "SHIFT"),
     ("QUESTWATCHTOGGLE", "SHIFT"),
-    ("RECIPEWATCHTOGGLE", "SHIFT"),
     ("TOKENWATCHTOGGLE", "SHIFT"),
     ("SHOWITEMFLYOUT", "ALT"),
     ("SHOWMULTICASTFLYOUT", "ALT"),
 ];
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn stock_modified_clicks() -> std::collections::HashMap<String, String> {
-    let housing: &[(&str, &str)] = if cfg!(feature = "retail-12-1-5") {
-        &[
+/// The rows that only a part of the clients has.
+fn client_modified_clicks() -> &'static [(&'static str, &'static str)] {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => &[
+            ("MOUSEOVERCAST", "NONE"),
+            ("EXPANDITEM", "SHIFT-BUTTON2"),
+            ("PICKUPITEM", "SHIFT"),
+            ("RECIPEWATCHTOGGLE", "SHIFT"),
             ("HOUSINGINVERTINCLUDECHILDREN", "SHIFT"),
             ("HOUSINGEXTRAINCREMENT", "SHIFT"),
             ("TRANSFORMMANIPULATORSNAP", "SHIFT"),
-        ]
-    } else {
-        &[]
-    };
+        ],
+        ClientProfile::WowForever => &[
+            ("MOUSEOVERCAST", "NONE"),
+            ("EXPANDITEM", "SHIFT-BUTTON2"),
+            ("PICKUPITEM", "SHIFT"),
+            ("RECIPEWATCHTOGGLE", "SHIFT"),
+        ],
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary => {
+            &[("EXPANDITEM", "SHIFT-BUTTON2"), ("PICKUPITEM", "SHIFT")]
+        }
+        ClientProfile::Wrath => &[("SOCKETITEM", "SHIFT-BUTTON2")],
+    }
+}
+
+pub(crate) fn stock_modified_clicks() -> std::collections::HashMap<String, String> {
     let has_expand = crate::client_profile::ACTIVE.has_expandable_tooltips();
     let expand = has_expand.then_some(&("EXPANDTOOLTIP", "SHIFT"));
     SHARED_MODIFIED_CLICKS
         .iter()
-        .chain(housing)
+        .chain(client_modified_clicks())
         .chain(expand)
         .map(|(action, binding)| (action.to_string(), binding.to_string()))
         .collect()
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// An unknown action gives nil on Retail and PTR (VERIFIED, 70688); "NONE" elsewhere is INFERRED.
 fn get_modified_click(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::create_string;
     let action = match crate::lua_bridge::stack_val(state, 1) {
@@ -203,17 +214,17 @@ fn get_modified_click(state: &mut LuaState) -> LuaResult<u32> {
         Val::Str(_) => String::from_stack(state, 1)?,
         _ => return Err(rilua::runtime_error("Usage: GetModifiedClick(\"action\")")),
     };
-    let binding = modified_click_binding(state, &action)?;
+    let binding = borrow_state(state)?.modified_clicks.get(&action).cloned();
     let value = match binding {
         Some(binding) => create_string(state, &binding),
-        None if cfg!(feature = "client-wowforever") => create_string(state, "NONE"),
-        None => Val::Nil,
+        None if crate::client_profile::ACTIVE.uses_retail_model() => Val::Nil,
+        None => create_string(state, "NONE"),
     };
     state.push(value);
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// The error for an unknown action is VERIFIED on Retail, INFERRED on the other clients.
 fn set_modified_click(state: &mut LuaState) -> LuaResult<u32> {
     let action = match crate::lua_bridge::stack_val(state, 1) {
         Val::Num(value) => value.to_string(),
@@ -231,18 +242,6 @@ fn set_modified_click(state: &mut LuaState) -> LuaResult<u32> {
     };
     *current = binding;
     Ok(0)
-}
-
-fn modified_click_binding(state: &mut LuaState, action: &str) -> LuaResult<Option<String>> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    return Ok(borrow_state(state)?.modified_clicks.get(action).cloned());
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    {
-        use crate::lua_api::methods::{table_get, table_get_static, val_to_string};
-        let table = table_get_static(state, Val::Table(state.global), "__wow_modified_clicks");
-        let binding = table_get(state, table, action);
-        Ok(val_to_string(state, binding))
-    }
 }
 
 /// The keys of the named action, or any modifier without a name. VERIFIED on Mists (clean room
@@ -298,16 +297,15 @@ fn matches_modified_click(
         .mouse_buttons
         .script_button
         .filter(|_| uses_click_button_in_bindings());
-    Ok(
-        modified_click_binding(state, action)?.is_some_and(|binding| {
-            if let Some(button) = button {
-                return binding
-                    .split('-')
-                    .all(|part| binding_part_matches(part, button, &modifier_down));
-            }
-            holds_a_modifier(keys, &binding)
-        }),
-    )
+    let binding = borrow_state(state)?.modified_clicks.get(action).cloned();
+    Ok(binding.is_some_and(|binding| {
+        if let Some(button) = button {
+            return binding
+                .split('-')
+                .all(|part| binding_part_matches(part, button, &modifier_down));
+        }
+        holds_a_modifier(keys, &binding)
+    }))
 }
 
 fn binding_part_matches(
@@ -353,11 +351,6 @@ pub(crate) fn click_script_button(state: &LuaState, script: &str, args: &[Val]) 
 fn register_modern_modifiers(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "MakeModifiers", make_modifiers)?;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        {
-            LuaApiMut::register_function(lua, "GetModifiedClick", get_modified_click)?;
-            LuaApiMut::register_function(lua, "SetModifiedClick", set_modified_click)?;
-        }
         // Retail/Forever InputDocumentation declare byte-identical meta-side blocks.
         LuaApiMut::register_function(lua, "IsLeftMetaKeyDown", is_left_meta_key_down)?;
         LuaApiMut::register_function(lua, "IsRightMetaKeyDown", is_right_meta_key_down)?;
@@ -382,6 +375,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, g, "IsMetaKeyDown", is_meta_key_down)?;
     table_set_rust_fn_static(state, g, "IsModifierKeyDown", is_modifier_key_down)?;
     table_set_rust_fn_static(state, g, "IsModifiedClick", is_modified_click)?;
+    table_set_rust_fn_static(state, g, "GetModifiedClick", get_modified_click)?;
+    table_set_rust_fn_static(state, g, "SetModifiedClick", set_modified_click)?;
     table_set_rust_fn_static(state, g, "GetStringFromModifiers", modifier_string)?;
     Ok(())
 }

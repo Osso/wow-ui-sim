@@ -1320,7 +1320,6 @@ pub struct SimState {
     pub live_event_clicks: Vec<crate::c_api::c_live_event::LiveEventClick>,
     pub timerunning_season_seconds_remaining: u64,
     pub modifier_keys: ModifierKeys,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub modified_clicks: HashMap<String, String>,
     pub pressed_keys: HashSet<String>,
     pub mouse_buttons: MouseButtons,

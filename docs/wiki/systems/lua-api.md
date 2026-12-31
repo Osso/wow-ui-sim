@@ -262,10 +262,6 @@ Message history stores access ID, line ID and extraData separately. Wrath Scroll
 
 Animation transform attachment before template application stores independent Translation/Scale/origin configuration and one degree/radian Rotation angle. Shared motion application/restoration resolves the target and applies Translation through existing presentation offsets, alongside existing Path handling. [Animation transforms](../../specs/animation-transforms.md) owns XML, lifecycle, interpolation/restoration policy and proof limits; Scale/Rotation visual effects remain unmodeled. Existing Path/VertexColor proof is not new transform credit. See [[layout-system]] and [[xml-template-system]].
 
-### Remaining container default shapes
-
-On Mists, Era, Anniversary and Wrath, `src/lua_api/workarounds/temporary/container_default_shapes.rs` retains only absent-member defaults for `IsContainerFiltered` (false) and `IsBattlePayItem` (false); retire each default when its owning model supplies that query. Pickup, split, use and quest metadata no longer belong to this workaround. Its default-shape/callability tests are preservation controls, not proof of supplied-state behavior. The owning [split/use](../../specs/container-split-use.md), [quest metadata](../../specs/container-item-quest-metadata.md), and [cursor transfer](../../specs/cursor-item-transfer.md) contracts own their separate evidence.
-
 ## Supplied query models and NONE Path — source only
 
 The [integrated checkpoint](../investigations/integrated-source-and-factory-proof-2026-10-09.md#executed-staged-queries-and-new-producers) owns executed baseline and current verification status. C API contracts: [availability/reason](../../specs/cooldown-viewer-availability.md), [transfer activity](../../specs/currency-transfer-activity.md), [catalog icon](../../specs/zone-ability-icon.md), [complete ButtonHeader snapshots](../../specs/ui-widget-button-header.md), [independent assisted identity/slots](../../specs/assisted-action-input.md), [modeled frequency](../../specs/profiler-clock-frequency.md), [global transcription](../../specs/voice-transcribing-input.md), and [supplied ping kits](../../specs/ping-texture-kit-input.md). Their implementations live under `src/c_api/`; specs distinguish explicit inputs, catalog lookup and simulator policies from native evidence.
@@ -877,7 +873,6 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [Container quest metadata](../../specs/container-item-quest-metadata.md) — membership authority and bounded receipts
 - [Message-frame access history](../../specs/message-frame-access-history.md) — Wrath history/transfer boundary and receipts
 - [Animation transforms](../../specs/animation-transforms.md) — supplied Lua/XML configuration, Translation motion and receipts
-- [container_default_shapes.rs](../../../src/lua_api/workarounds/temporary/container_default_shapes.rs) — residual no-state defaults
 
 - [Supplied item cooldowns](../../specs/item-cooldowns.md) — supplied-pair producer, bounded archived Retail/Mists GREEN, historical RED and pending corrected-fixture/current-HEAD/PTR acceptance.
 

@@ -38,8 +38,6 @@ pub(crate) mod chat_voice_button_surface;
 pub(crate) mod click_bindings_defaults;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod configuration_warnings_defaults;
-#[cfg(not(feature = "client-wowforever"))]
-pub(crate) mod container_default_shapes;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod container_frame_token_tracker;
 pub(crate) mod cpp_mixin_stubs;
@@ -79,8 +77,6 @@ pub(crate) mod map_exploration_pin;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod merchant_raid_defaults;
 #[cfg(not(modern_retail_api))]
-pub(crate) mod modified_click_defaults;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod mount_journal_dynamic_flight_popup;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod paging_controls_page_text;
@@ -114,8 +110,6 @@ pub(crate) mod shared_character_services_defaults;
 pub(crate) mod shared_xml_anim_mixins;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod spell_metadata_defaults;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod spell_target_defaults;
 pub(crate) mod startup_namespace_defaults;
 #[cfg(not(any(
     feature = "client-wrath",

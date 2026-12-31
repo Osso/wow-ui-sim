@@ -1057,48 +1057,17 @@ fn install_modified_click_defaults(
     env: &LoaderEnv<'_>,
     elements: Vec<crate::xml::XmlElement>,
 ) -> crate::Result<()> {
+    let bindings = elements.into_iter().filter_map(|element| {
+        let crate::xml::XmlElement::ModifiedClick(click) = element else {
+            return None;
+        };
+        let binding = click.default.unwrap_or_else(|| "NONE".to_owned());
+        Some((click.action?, binding))
+    });
     env.with_state(|state| {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        {
-            let bindings = elements.into_iter().filter_map(|element| {
-                let crate::xml::XmlElement::ModifiedClick(click) = element else {
-                    return None;
-                };
-                Some((
-                    click.action?,
-                    click.default.unwrap_or_else(|| "NONE".to_owned()),
-                ))
-            });
-            crate::lua_api::methods::borrow_state_mut(state)?.modified_clicks = bindings.collect();
-            Ok(())
-        }
-        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-        install_legacy_modified_click_defaults(state, elements)
+        crate::lua_api::methods::borrow_state_mut(state)?.modified_clicks = bindings.collect();
+        Ok(())
     })
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn install_legacy_modified_click_defaults(
-    state: &mut rilua::vm::state::LuaState,
-    elements: Vec<crate::xml::XmlElement>,
-) -> crate::Result<()> {
-    use crate::lua_api::methods::{create_string, create_table, table_set};
-    let table = create_table(state);
-    for element in elements {
-        if let crate::xml::XmlElement::ModifiedClick(click) = element
-            && let Some(action) = click.action
-        {
-            let value = create_string(state, click.default.as_deref().unwrap_or("NONE"));
-            table_set(state, table, &action, value);
-        }
-    }
-    table_set(
-        state,
-        Val::Table(state.global),
-        "__wow_modified_clicks",
-        table,
-    );
-    Ok(())
 }
 
 fn load_profile_game_bindings(

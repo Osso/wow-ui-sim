@@ -244,7 +244,6 @@ fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Re
 #[cfg(not(modern_retail_api))]
 fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::configuration_warnings_defaults::apply_bootstrap(lua)?;
-    temporary::container_default_shapes::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -296,7 +295,6 @@ fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 #[cfg(not(modern_retail_api))]
 fn apply_inventory_and_spell_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::spell_metadata_defaults::apply_bootstrap(lua)?;
-    temporary::spell_target_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -304,8 +302,6 @@ fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(modern_retail_api))]
     temporary::kiosk_namespace_defaults::apply_bootstrap(lua)?;
     temporary::legacy_talent_skill_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
-    temporary::modified_click_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 

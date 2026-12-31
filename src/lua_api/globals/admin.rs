@@ -363,7 +363,7 @@ fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBui
 
 fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = crate::c_api::c_spell_book::register_level_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::target_spell::register_admin(builder)?;
     let builder = if crate::client_profile::ACTIVE.shares_retail_12_api() {
         crate::lua_api::globals::real::quest_spell_target::register_admin(builder)?

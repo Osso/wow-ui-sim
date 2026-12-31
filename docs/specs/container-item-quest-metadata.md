@@ -38,8 +38,6 @@ Backing model: `src/c_api/container_quest.rs`.
 - `src/c_api/item_spell/c_container.rs` — C_Container registration hook.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — host-facing map/default.
 - `src/lua_api/globals/real/container_legacy.rs` — Wrath positional projection.
-- `src/lua_api/workarounds/temporary/container_default_shapes.rs` — quest entry retired;
-  [remaining workaround boundary](../wiki/systems/lua-api.md#remaining-container-default-shapes) owns residual no-state helpers.
 - `src/lua_api/sim_substates/quest_log.rs`, `src/lua_api/globals/quest_verbs.rs` —
   existing membership authority and transitions; unchanged by this feature.
 

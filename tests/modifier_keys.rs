@@ -161,20 +161,25 @@ fn modified_click_queries_use_replacement_state() {
     assert_eq!(after, "ALT");
 }
 
-/// `Bindings_Standard.xml` of PTR and Forever has this action, the one of Retail does not.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// The stock bindings file of PTR and Forever has `EXPANDTOOLTIP`; only the one of Wrath has
+/// `SOCKETITEM`, and it has no `EXPANDITEM`.
 #[test]
-fn the_expand_key_of_tooltips_has_its_stock_binding() {
+fn an_action_has_a_binding_only_on_the_clients_that_define_it() {
     let env = WowLuaEnv::new().unwrap();
-    let binding: Option<String> = env
-        .eval("return GetModifiedClick('EXPANDTOOLTIP')")
-        .unwrap();
-    let expected = if cfg!(feature = "client-retail") {
-        None
-    } else {
-        Some("SHIFT")
-    };
-    assert_eq!(binding.as_deref(), expected);
+    let wrath = cfg!(feature = "client-wrath");
+    let expand_tooltip = cfg!(any(feature = "client-ptr", feature = "client-wowforever"));
+    for (action, stock, defined) in [
+        ("EXPANDTOOLTIP", "SHIFT", expand_tooltip),
+        ("EXPANDITEM", "SHIFT-BUTTON2", !wrath),
+        ("SOCKETITEM", "SHIFT-BUTTON2", wrath),
+    ] {
+        let binding: Option<String> = env
+            .eval(&format!("return GetModifiedClick('{action}')"))
+            .unwrap();
+        let unknown = (!cfg!(feature = "retail-12-1-5")).then_some("NONE");
+        let expected = if defined { Some(stock) } else { unknown };
+        assert_eq!(binding.as_deref(), expected, "{action}");
+    }
 }
 
 /// Clean room answer 540, 4.
@@ -222,7 +227,6 @@ fn is_modified_click_follows_any_non_meta_modifier() {
     );
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn modified_click_setter_validates_catalog_and_returns_no_values() {
     let env = WowLuaEnv::new().unwrap();

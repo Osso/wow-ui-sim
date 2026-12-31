@@ -1048,7 +1048,6 @@ macro_rules! build_empty_sim_state {
             live_event_clicks: Vec::new(),
             timerunning_season_seconds_remaining: 0,
             modifier_keys: ModifierKeys::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             modified_clicks: crate::lua_api::globals::real::modifier_keys::stock_modified_clicks(),
             pressed_keys: HashSet::new(),
             game_rules: Default::default(),
