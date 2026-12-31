@@ -97,6 +97,8 @@ const RULES: &[Rule] = &[
     #[cfg(not(modern_retail_api))]
     always("C_CharacterServices.HasRequiredBoostForClassTrial"),
     always("C_CharacterServices.HasRequiredBoostForUnrevoke"),
+    #[cfg(feature = "client-wowforever")]
+    always("C_CharacterServices.IsRealmlessRealmSelectionEnabled"),
     always("C_CharacterServices.SetAutomaticBoost"),
     always("C_CharacterServices.SetAutomaticBoostCharacter"),
     always("C_Club.CreateClub"),
@@ -141,6 +143,10 @@ const RULES: &[Rule] = &[
     always("C_Ping.SendMacroPing"),
     #[cfg(not(feature = "client-wowforever"))]
     always("C_Ping.TogglePingListener"),
+    #[cfg(modern_retail_api)]
+    always("C_PetInfo.PetAssistMode"),
+    #[cfg(modern_retail_api)]
+    always("C_PvP.JoinRatedBGBlitz"),
     always("C_ReportSystem.SendReport"),
     always("CameraOrSelectOrMoveStart"),
     always("CameraOrSelectOrMoveStop"),
@@ -161,7 +167,11 @@ const RULES: &[Rule] = &[
     always("ForceQuit"),
     always("GuildControlSetRank"),
     always("GuildControlSetRankFlag"),
+    #[cfg(modern_retail_api)]
+    always("JoinArena"),
     always("JoinRatedBattlefield"),
+    #[cfg(modern_retail_api)]
+    always("JoinRatedSoloShuffle"),
     #[cfg(feature = "client-mists")]
     always("JoinWorldPVPQueue"),
     always("LaunchURL"),
@@ -222,7 +232,6 @@ const RULES: &[Rule] = &[
     always("TogglePetAutocast"),
     always("UseAction"),
     always("UseInventoryItem"),
-    always("UseWorldMapActionButtonSpellOnQuest"),
     // INFERRED from `C_Item.UseItemByName`. Only Wrath registers this global; the
     // other clients alias the member, which is in this list.
     #[cfg(feature = "client-wrath")]
@@ -304,6 +313,8 @@ const RULES: &[Rule] = &[
     Rule::new("DeleteCursorItem", Kind::InputScope).inside(),
     Rule::new("DoCountdown", Kind::Policy),
     Rule::new("SendChatMessage", Kind::Policy),
+    // It asks before it reads its argument.
+    Rule::new("UseWorldMapActionButtonSpellOnQuest", Kind::InputScope).inside(),
 ];
 
 const SECURECALL_ORIGIN: &str = "__sim_protected_securecall_origin";

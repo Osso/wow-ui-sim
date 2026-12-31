@@ -42,6 +42,18 @@ fn assert_blocked(env: &WowLuaEnv, code: &str, function: &str) {
     assert_eq!(addon(env, code), (0, report), "{code}");
 }
 
+/// Refused without arguments, at all times.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn assert_forbidden(env: &WowLuaEnv, namespace: &str, name: &str) {
+    let report = format!("ADDON_ACTION_FORBIDDEN|KindAddon|{name}()");
+    let code = format!("return {namespace}{name}()");
+    assert_eq!(addon(env, &code), (0, report), "{code}");
+}
+
 fn assert_no_report(env: &WowLuaEnv, code: &str) {
     assert_eq!(addon(env, code).1, "", "{code}");
 }
@@ -235,11 +247,50 @@ fn nobody_changes_the_specialization_in_combat() {
 fn the_housing_cart_actions_refuse_addon_code_before_their_arguments() {
     let env = env_in_combat(false);
     for action in ["AddToCart", "ClearCart", "RemoveFromCart", "ViewInStore"] {
-        let name = format!("HousingMarketAction{action}");
-        let report = format!("ADDON_ACTION_FORBIDDEN|KindAddon|{name}()");
-        let code = format!("return C_HousingCatalog.{name}()");
-        assert_eq!(addon(&env, &code), (0, report));
+        assert_forbidden(
+            &env,
+            "C_HousingCatalog.",
+            &format!("HousingMarketAction{action}"),
+        );
     }
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn addon_code_does_not_join_a_rated_queue_or_command_the_pet() {
+    let env = env_in_combat(false);
+    for (namespace, name) in [
+        ("", "JoinArena"),
+        ("", "JoinRatedSoloShuffle"),
+        ("C_PvP.", "JoinRatedBGBlitz"),
+        ("C_PetInfo.", "PetAssistMode"),
+    ] {
+        assert_forbidden(&env, namespace, name);
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn addon_code_does_not_read_the_realm_selection() {
+    let env = env_in_combat(false);
+    let name = "IsRealmlessRealmSelectionEnabled";
+    assert_forbidden(&env, "C_CharacterServices.", name);
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_spell_of_the_world_map_button_needs_an_input() {
+    let env = env_in_combat(false);
+    let name = "UseWorldMapActionButtonSpellOnQuest";
+    assert_blocked(&env, &format!("return {name}()"), name);
 }
 
 #[test]
