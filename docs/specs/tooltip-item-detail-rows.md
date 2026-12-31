@@ -1,6 +1,6 @@
 # Binding, unique, durability, class, level and description rows of an item tooltip
 
-VERIFIED names the source. All other rules are INFERRED from public item tooltips and wait for the answers to the clean room questions 585 to 590.
+VERIFIED names the source. All other rules are INFERRED from public item tooltips and wait for the answers to the clean room questions 585 to 590. When they come, the "Soulbound" row and `C_Item.IsBound` must read one bound state.
 
 ## Data
 
@@ -13,7 +13,7 @@ VERIFIED names the source. All other rules are INFERRED from public item tooltip
 - [ ] Binding, below the item level: the string of the `ItemBind` value (VERIFIED names: `Enum.ItemBind`). The values 0, 5 and 6 have no row.
 - [ ] An owned item that binds when picked up, and a worn item that binds when equipped, are "Soulbound". The simulator has no bound state, and `C_Item.IsBound` still gives false.
 - [ ] Unique, below the binding, one row: `MaxCount` 1, `MaxCount` above 1, limit category, unique-equipped flag, in this order. The largest number (2147483647) is no limit.
-- [ ] Below the sockets: durability, classes, required level.
+- [ ] Durability, classes, required level, in this order (VERIFIED on Retail and Mists, answer 310, C). On Retail, PTR and Forever they stand behind the effects, on the other clients between the sockets and the effects. In both, the remaining cooldown stands behind them. INFERRED for PTR, Forever, Wrath, Era and Anniversary.
 - [ ] Durability: the supplied values of an owned item, else the full value of the table. Without both there is no row, thus none on Retail, PTR and Forever.
 - [ ] Classes: the names in the mask that this client has, separated by a comma. A mask with all classes gives no row. The row is red when the class of the player is not in it.
 - [ ] Required level: from level 2, red when the player is below it.

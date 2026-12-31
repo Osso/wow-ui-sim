@@ -28,7 +28,7 @@ VERIFIED means the static evidence of clean room answers 309, 310, 312, 313 and 
 
 ### Place on the clients
 
-VERIFIED: Retail shows the effects before durability and requirements, Mists after them. In both, the remaining cooldown is after the requirements. The simulator has no line of durability, requirement or flavour yet, so this difference has no effect now. A lane that adds these lines must keep it.
+VERIFIED: Retail shows the effects before durability and requirements, Mists after them. In both, the remaining cooldown is after the requirements. The rows: [item detail rows](tooltip-item-detail-rows.md).
 
 ## Amounts
 

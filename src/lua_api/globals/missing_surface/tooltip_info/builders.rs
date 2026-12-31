@@ -1254,10 +1254,7 @@ fn populate_item_tooltip_lines(
     push_value_lines(state, tooltip, values, &mut next_index);
     push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
     append_socket_lines(state, tooltip, item_id, sockets);
-    let requirements = append_requirement_lines(state, tooltip, item_id, item, owned);
-    report_line_error(state, requirements);
-    next_index = super::spell::tooltip_line_count(state, lines) + 1;
-    push_effect_and_cooldown_lines(state, lines, item_id, item, owned, &mut next_index);
+    append_effects_and_requirements(state, tooltip, item_id, item, owned);
     append_description_line(state, tooltip, item_id);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
@@ -1316,21 +1313,34 @@ fn push_value_lines(
     }
 }
 
-fn push_effect_and_cooldown_lines(
+/// VERIFIED (clean room answers 310, C and 378, b): Retail, PTR and Forever have the effects before
+/// the requirements, Mists has them after. INFERRED: Wrath, Era and Anniversary do as Mists.
+fn append_effects_and_requirements(
     state: &mut LuaState,
-    lines: Val,
+    tooltip: Val,
     item_id: u32,
     item: &items::ItemInfo,
     owned: Option<&OwnedPresentation>,
-    next_index: &mut i64,
 ) {
+    let lines = table_get(state, tooltip, "lines");
+    let effects_first = crate::client_profile::ACTIVE.shares_retail_12_api();
+    if !effects_first {
+        let requirements = append_requirement_lines(state, tooltip, item_id, item, owned);
+        report_line_error(state, requirements);
+    }
+    let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
     let charges_left = owned.map(|owned| owned.charges_left);
     let added_spells =
-        push_item_effect_lines(state, lines, item_id, item, charges_left, next_index);
-    if let Some(left) = owned.and_then(|owned| owned.cooldown_left_ms) {
-        push_remaining_cooldown_line(state, lines, left, next_index);
+        push_item_effect_lines(state, lines, item_id, item, charges_left, &mut next_index);
+    if effects_first {
+        let requirements = append_requirement_lines(state, tooltip, item_id, item, owned);
+        report_line_error(state, requirements);
+        next_index = super::spell::tooltip_line_count(state, lines) + 1;
     }
-    push_spell_tooltips_of_effects(state, lines, &added_spells, next_index);
+    if let Some(left) = owned.and_then(|owned| owned.cooldown_left_ms) {
+        push_remaining_cooldown_line(state, lines, left, &mut next_index);
+    }
+    push_spell_tooltips_of_effects(state, lines, &added_spells, &mut next_index);
 }
 
 pub(super) fn push_plain_line(state: &mut LuaState, lines: Val, index: i64, text: &str) {

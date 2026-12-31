@@ -161,3 +161,16 @@ fn the_description_is_quoted_behind_the_unique_row() {
     assert!(place("Unique").unwrap() < description, "{rows:?}");
     assert!(rows[description].ends_with('"'), "{rows:?}");
 }
+
+#[test]
+fn the_effects_stand_before_the_requirements_only_on_the_modern_clients() {
+    let rows = item_rows(&tooltip_env(1, 90), HEALTHSTONE);
+    let place = |start: &str| rows.iter().position(|row| row.starts_with(start));
+    let (effect, level) = (place("Use: ").unwrap(), place("Requires Level").unwrap());
+    let effects_first = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    assert_eq!(effect < level, effects_first, "{rows:?}");
+}
