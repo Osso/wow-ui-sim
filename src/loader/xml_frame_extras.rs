@@ -197,14 +197,11 @@ fn set_cooldown_xml_values(
     type Flag = fn(&crate::xml::FrameXml) -> Option<bool>;
     // One `DerefMut` chain: the fields are then borrowed one by one.
     let cooldown = &mut ***widget;
-    let flags: [(&mut bool, Flag); 6] = [
+    let flags: [(&mut bool, Flag); 5] = [
         (&mut cooldown.cooldown_draw_bling, |f| f.draw_bling),
         (&mut cooldown.cooldown_draw_swipe, |f| f.draw_swipe),
         (&mut cooldown.cooldown_draw_edge, |f| f.draw_edge),
         (&mut cooldown.cooldown_reverse, |f| f.reverse),
-        (&mut cooldown.cooldown_use_circular_edge, |f| {
-            f.use_circular_edge
-        }),
         (&mut cooldown.cooldown_hide_countdown, |f| {
             f.hide_countdown_numbers
         }),
@@ -213,6 +210,12 @@ fn set_cooldown_xml_values(
         if let Some(value) = nearest_first.iter().find_map(|source| read(source)) {
             *field = value;
         }
+    }
+    if let Some(circular) = nearest_first
+        .iter()
+        .find_map(|source| source.use_circular_edge)
+    {
+        widget.cooldown_edge_scale = crate::widget::cooldown_state::edge_scale(circular);
     }
     if let Some(degrees) = nearest_first.iter().find_map(|source| source.rotation) {
         widget.rotation = degrees.to_radians();

@@ -5,7 +5,7 @@ mod affine;
 pub mod clamp_geometry;
 mod click_registration;
 mod cooldown_layer;
-mod cooldown_state;
+pub(crate) mod cooldown_state;
 pub(crate) mod editbox;
 mod editbox_history;
 mod font_properties;

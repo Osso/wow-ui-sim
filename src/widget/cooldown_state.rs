@@ -32,11 +32,9 @@ pub struct CooldownState {
     pub cooldown_display_duration_ms: f64,
     /// Cooldown modRate value from SetCooldown* APIs.
     pub cooldown_mod_rate: f64,
-    /// Edge highlight scale factor.
+    /// The size of the whole edge texture, in frame sizes; `SetUseCircularEdge` selects a value.
     pub cooldown_edge_scale: f64,
-    /// Whether edge rendering should use a circular clip.
-    pub cooldown_use_circular_edge: bool,
-    /// Threshold in seconds at which countdown text switches to abbreviated output.
+    /// Below this number of seconds, the countdown text has minutes and seconds.
     pub cooldown_countdown_abbrev_threshold_seconds: f64,
     /// Stored milliseconds-display threshold in seconds; no rendering behavior modeled.
     pub cooldown_countdown_milliseconds_threshold_seconds: f64,
@@ -56,6 +54,15 @@ pub struct CooldownState {
     pub cooldown_formatted_countdown_text: Option<String>,
     /// Whether cooldown is paused.
     pub cooldown_paused: bool,
+}
+
+/// The edge scale that `SetUseCircularEdge` sets (clean-room answer 650).
+pub(crate) fn edge_scale(circular: bool) -> f64 {
+    if circular {
+        1.0
+    } else {
+        f64::from(std::f32::consts::SQRT_2)
+    }
 }
 
 impl Default for CooldownState {
@@ -82,9 +89,8 @@ impl CooldownState {
             cooldown_bling_end: None,
             cooldown_display_duration_ms: 0.0,
             cooldown_mod_rate: 1.0,
-            cooldown_edge_scale: 1.0,
-            cooldown_use_circular_edge: false,
-            cooldown_countdown_abbrev_threshold_seconds: 0.0,
+            cooldown_edge_scale: edge_scale(false),
+            cooldown_countdown_abbrev_threshold_seconds: 120.0,
             cooldown_countdown_milliseconds_threshold_seconds: 0.0,
             cooldown_min_countdown_duration_ms: 2000.0,
             cooldown_use_aura_display_time: false,
