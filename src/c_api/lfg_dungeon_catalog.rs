@@ -1,4 +1,5 @@
-//! `C_LFGInfo.GetDungeonInfo`: a supplied row, else the row of the client table.
+//! `C_LFGInfo.GetDungeonInfo`: a supplied row, else the row of the group finder.
+use crate::lua_api::globals::missing_surface::encounter_journal::journal_instance_for_map;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table_with_fields,
 };
@@ -27,9 +28,36 @@ struct InteractionCatalogInput {
     dungeons: BTreeMap<u32, DungeonInfo>,
 }
 
+fn finder_row(sim: &SimState, id: u32) -> Option<DungeonInfo> {
+    let row = sim
+        .lfd_dungeons
+        .iter()
+        .find(|row| u32::try_from(row.dungeon_id) == Ok(id))?;
+    Some(DungeonInfo {
+        name: row.name.clone(),
+        icon_id: row.icon_file_id,
+        link: journal_link(row),
+    })
+}
+
+/// `LevelUpDisplay.lua:365`: the link is nil without a Dungeon Journal entry.
+/// INFERRED: it is a link to the overview of the instance at the difficulty of the row.
+fn journal_link(row: &LfdDungeonInfo) -> Option<String> {
+    const INSTANCE_PAGE: u32 = 0;
+    let instance = journal_instance_for_map(row.map_id)?;
+    Some(format!(
+        "|cff66bbff|Hjournal:{INSTANCE_PAGE}:{instance}:{}|h[{}]|h|r",
+        row.difficulty, row.name
+    ))
+}
+
 pub(crate) fn dungeon_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let row = find_dungeon(&*borrow_state(state)?, id);
+    let row = {
+        let sim = borrow_state(state)?;
+        let supplied = sim.lfg_dungeon_catalog.dungeons.get(&id).cloned();
+        supplied.or_else(|| finder_row(&sim, id))
+    };
     let Some(row) = row else {
         return Ok(0);
     };
@@ -48,20 +76,6 @@ pub(crate) fn dungeon_info(state: &mut LuaState) -> LuaResult<u32> {
     );
     state.push(table);
     Ok(1)
-}
-
-/// The table has no journal link, so a row of the table has none.
-fn find_dungeon(sim: &SimState, id: u32) -> Option<DungeonInfo> {
-    if let Some(row) = sim.lfg_dungeon_catalog.dungeons.get(&id) {
-        return Some(row.clone());
-    }
-    let is_row = |row: &&LfdDungeonInfo| u32::try_from(row.dungeon_id) == Ok(id);
-    let row = sim.lfd_dungeons.iter().find(is_row)?;
-    Some(DungeonInfo {
-        name: row.name.clone(),
-        icon_id: row.icon_file_id.unsigned_abs(),
-        link: None,
-    })
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
