@@ -608,6 +608,7 @@ fn test_spell_is_spell_passive() {
     assert!(!passive);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_spell_get_override_spell() {
     let env = env();
