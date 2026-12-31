@@ -160,7 +160,6 @@ ClearFailedTalentIDs # not-yet: wowless 71427 only
 CloseGuildRoster # not-yet: wowless 71427 only
 CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
-DeclineName # not-yet
 DeleteGMTicket # not-yet: wowless 71427 only
 DeleteRaidProfile # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
@@ -221,7 +220,6 @@ GetModifiedClickAction # not-yet: wowless 71427 only
 GetMonitorAspectRatio # not-yet: wowless 71427 only
 GetNumBattlefieldVehicles # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
-GetNumDeclensionSets # not-yet
 GetNumFlexRaidDungeons # not-yet: wowless 71427 only
 GetNumGuildTradeSkill # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
