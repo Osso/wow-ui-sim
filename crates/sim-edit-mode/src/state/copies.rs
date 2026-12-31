@@ -71,7 +71,7 @@ impl EditModeCacheState {
             .collect()
     }
 
-    fn replace_rows_of_kind(&mut self, character: bool, rows: Vec<LayoutRow>) {
+    pub(super) fn replace_rows_of_kind(&mut self, character: bool, rows: Vec<LayoutRow>) {
         self.layouts
             .retain(|row| is_character_row(row) != character);
         self.layouts.extend(rows);
