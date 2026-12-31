@@ -156,8 +156,8 @@ mod mists {
             &classic_env(),
             r#"
             A_Admin.SetManualClock(100)
-            A_Admin.SetPlayerLevel(90)
-            local id = assert(GetRFDungeonInfo(1))
+            local id, _, _, _, _, level = GetRFDungeonInfo(1)
+            A_Admin.SetPlayerLevel(level)
             PVEFrame_ToggleFrame('GroupFinderFrame', RaidFinderFrame)
             RaidFinderQueueFrame_SetRaid(id)
             local button = RaidFinderFrameFindRaidButton
@@ -179,7 +179,9 @@ mod mists {
             &classic_env(),
             r#"
             local lfg = C_LFGList
-            assert(lfg.CreateListing({activityIDs = {lfg.GetAvailableActivities()[1]}}))
+            local raids = 3
+            assert(lfg.CreateListing({activityIDs = {lfg.GetAvailableActivities(raids)[1]}}))
+            LFGListApplicationViewer_UpdateInfo(LFGListFrame.ApplicationViewer)
             A_Admin.SetLfgApplicants([[
                 [{"applicantID":41,"displayOrderID":1,"applicationStatus":"applied","members":[
                     {"name":"Aster","class":"PALADIN","localizedClass":"Paladin","level":90,"itemLevel":480,"tank":true,"assignedRole":"TANK"}]},
