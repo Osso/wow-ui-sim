@@ -295,7 +295,9 @@ fn second_character_in_world() -> (tempfile::TempDir, WowLuaEnv) {
         state.glue_login.characters.push(second);
     }
     env.set_reload_loader(|env, _| {
-        let in_game = env.state().borrow().screen_kind == ScreenKind::Game;
+        let screen = env.state().borrow().screen_kind;
+        env.set_screen_mode(screen);
+        let in_game = screen == ScreenKind::Game;
         env.state().borrow_mut().in_world = in_game;
         env.state().borrow_mut().is_logged_in = in_game;
         log_logout_events(env)

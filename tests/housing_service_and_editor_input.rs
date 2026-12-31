@@ -538,6 +538,16 @@ const PLOT_EVENTS: &str = r#"
     end
 "#;
 
+/// `GetNeighborhoodMapData` makes its positions with the stock `CreateVector2D`.
+fn plot_env() -> WowLuaEnv {
+    let env = housing_env();
+    let vector = crate::common::blizzard_ui_dir().join("Blizzard_SharedXML/Vector2D.lua");
+    let source = std::fs::read_to_string(vector).expect("read the stock Vector2D.lua");
+    run(&env, &source);
+    run(&env, PLOT_EVENTS);
+    env
+}
+
 fn owned_plots(env: &WowLuaEnv) -> Vec<(i32, Option<String>)> {
     let sim = env.state().borrow();
     let houses = sim.housing.owned_houses.iter();
@@ -548,8 +558,7 @@ fn owned_plots(env: &WowLuaEnv) -> Vec<(i32, Option<String>)> {
 
 #[test]
 fn a_purchase_changes_the_plot_only_with_the_reply() {
-    let env = housing_env();
-    run(&env, PLOT_EVENTS);
+    let env = plot_env();
     run(
         &env,
         r#"
@@ -581,8 +590,7 @@ fn a_purchase_changes_the_plot_only_with_the_reply() {
 
 #[test]
 fn a_move_takes_the_house_to_the_open_plot_and_pays_the_refund() {
-    let env = housing_env();
-    run(&env, PLOT_EVENTS);
+    let env = plot_env();
     run(
         &env,
         r#"
@@ -614,8 +622,7 @@ fn a_move_takes_the_house_to_the_open_plot_and_pays_the_refund() {
 
 #[test]
 fn a_refused_purchase_reports_zero_and_changes_nothing() {
-    let env = housing_env();
-    run(&env, PLOT_EVENTS);
+    let env = plot_env();
     run(
         &env,
         r#"
@@ -662,8 +669,7 @@ fn a_refused_purchase_reports_zero_and_changes_nothing() {
 
 #[test]
 fn a_plot_request_needs_the_service_and_a_cornerstone() {
-    let env = housing_env();
-    run(&env, PLOT_EVENTS);
+    let env = plot_env();
     run(
         &env,
         r#"

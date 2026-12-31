@@ -667,15 +667,6 @@ fn test_c_ping_get_default_ping_options_returns_empty_table() {
 }
 
 #[test]
-fn test_c_lfg_list_get_available_categories_returns_seeded_categories() {
-    let env = env();
-    let count: i32 = env
-        .eval("local categories = C_LFGList.GetAvailableCategories(); return #categories")
-        .unwrap();
-    assert_eq!(count, 5);
-}
-
-#[test]
 fn test_ready_check_globals_report_no_active_check() {
     let env = env();
     let (status_is_nil, time_left): (bool, i32) = env

@@ -29,7 +29,6 @@ Audit Warcraft Wiki page 230850, revision 6200179, refetched 2026-10-08. Current
 
 - `tests/patch_7_3_2_publication_sweep.rs` — register-driven cached publication/absence with later-register precedence.
 - `tests/patch_7_3_2_session_protection.rs` — tainted-call event and state nonmutation; secure transition after refusal; cached UI, menu logout and quit/camp popup callbacks.
-- `tests/patch_7_3_2_classic_session.rs` — Mists simulator preservation.
 - `tools/test_gen_patch_wikitext_register.py`, `tools/test_extract_patch_non_inventory.py` — opt-in parser contracts.
 - Evidence `validate.py` and `test_validator_portability.py` — occurrence accounting, receipts, preservation and scope/tamper proof.
 

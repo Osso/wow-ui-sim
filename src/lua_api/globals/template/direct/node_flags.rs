@@ -69,9 +69,6 @@ fn set_layout_flags(state: &mut SimState, frame_id: u64, node: &FrameXml) {
     if let Some(ignores) = node.ignore_children_for_bounds {
         frame.ignoring_children_for_bounds = ignores;
     }
-    if let Some(fixed) = node.fixed_frame_strata {
-        frame.has_fixed_frame_strata = fixed;
-    }
 }
 
 /// Each list replaces the earlier one, as `RegisterForDrag` and `SetPassThroughButtons` do.

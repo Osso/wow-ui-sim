@@ -42,6 +42,7 @@ pub(crate) fn load_whole_game_ui(env: &WowLuaEnv) -> Vec<String> {
             StartupAddonLoadKind::Full,
         ));
     }
+    crate::common::blizzard_addon_harness::register_load_with_followers(env, &ui);
     for addon in discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game) {
         warnings.extend(load_and_dispatch_startup_addon(
             env,
