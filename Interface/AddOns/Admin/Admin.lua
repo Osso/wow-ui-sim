@@ -169,8 +169,8 @@ local HELP = {
     { "/aa debuff <spellId>",               "Remove buff by spell ID" },
     { "/aa clearbuffs",                     "Clear all buffs" },
     { "--- Zone / Instance ---" },
-    { "/aa zone <name> <id>",               "Set zone" },
-    { "/aa subzone <name>",                 "Set sub-zone" },
+    { "/aa zone <area id> | <name> <id>",   "Set zone" },
+    { "/aa subzone <area id or name>",      "Set sub-zone" },
     { "/aa instance <name> <type> <difficulty> <maxPlayers>", "Set instance info" },
     { "/aa ininstance [on|off]",            "Toggle in-instance flag" },
     { "--- Economy ---" },
@@ -531,18 +531,24 @@ end
 -- Zone / Instance
 
 handlers["zone"] = function(args)
+    local area = tonumber(args[1])
     local name = args[1]
     local id   = tonumber(args[2])
-    if not name or not id then return Err("Usage: /aa zone <name> <id>") end
-    A_Admin.SetZone(name, id)
-    Confirm("Zone: " .. Val(name) .. " (id " .. Val(id) .. ")")
+    if area then
+        A_Admin.SetZone(area)
+    elseif name and id then
+        A_Admin.SetZone(name, id)
+    else
+        return Err("Usage: /aa zone <area id> or /aa zone <name> <id>")
+    end
+    Confirm("Zone: " .. Val(GetZoneText()))
 end
 
 handlers["subzone"] = function(args)
     local name = args[1]
-    if not name then return Err("Usage: /aa subzone <name>") end
-    A_Admin.SetSubZone(name)
-    Confirm("Sub-zone: " .. Val(name))
+    if not name then return Err("Usage: /aa subzone <area id or name>") end
+    A_Admin.SetSubZone(tonumber(name) or name)
+    Confirm("Sub-zone: " .. Val(GetSubZoneText()))
 end
 
 handlers["instance"] = function(args)

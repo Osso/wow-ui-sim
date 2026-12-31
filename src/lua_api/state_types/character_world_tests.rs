@@ -36,14 +36,6 @@ fn seeded_world_populates_collections_and_seed_fields() {
     assert_eq!(!world.heirlooms.is_empty(), has_journal_items);
     assert!(!world.premade_listings.is_empty());
     assert_eq!(world.collected_heirlooms.len(), world.heirlooms.len());
-    assert_eq!(
-        world.zone_id,
-        if crate::client_profile::ACTIVE.starts_in_elwynn_forest() {
-            12
-        } else {
-            1519
-        }
-    );
     assert_eq!(world.pvp_type, "contested");
     assert!(world.guild_can_speak_in_chat);
     assert_seeded_guild_event_log(&world);

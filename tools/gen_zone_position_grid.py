@@ -44,9 +44,12 @@ class Source:
         data = self.fetch(name, f"https://wago.tools/db2/{name}/csv?build={self.build}")
         return list(csv.DictReader(io.StringIO(data.decode("utf-8"))))
 
-    def grid(self, file_id):
+    def file(self, file_id):
         url = f"https://wago.tools/api/casc/{file_id}?version={self.build}"
-        return parse_grid(self.fetch(f"grid {file_id}", url))
+        return self.fetch(f"file {file_id}", url)
+
+    def grid(self, file_id):
+        return parse_grid(self.file(file_id))
 
 
 def parse_grid(data):

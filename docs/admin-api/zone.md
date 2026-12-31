@@ -4,18 +4,21 @@
 
 Sets the shared game clock. Hour must be an integer from 0 to 23; minute must be an integer from 0 to 59. `A_Admin.SetGameTime(nil)` clears the clock to unknown. Invalid inputs raise an error. `GetGameTime()` and, where available, `GetLocalGameTime()` return the supplied time, or `-1, -1` when unknown.
 
-### A_Admin.SetZone(name, zoneId)
+### A_Admin.SetZone(areaId) / A_Admin.SetZone(name, zoneId)
 
-Sets the current zone name and ID.
+Sets the current zone. An `AreaTable` ID alone takes the name from the client data; the ID of a subzone also sets its parent zone and the subzone. A name with an ID is used as it is and clears the subzone. An unknown area ID raises an error.
 
+- **areaId** `number` -- `AreaTable` ID (e.g., `1637`)
 - **name** `string` -- Zone name (e.g., `"Orgrimmar"`, `"Stormwind City"`)
 - **zoneId** `number` -- Zone area ID
 - **Affects:** `GetZoneText()`, `GetCurrentMapAreaID()`
 - **Fires:** `ZONE_CHANGED_NEW_AREA` synchronously after the new zone state is stored.
 - **Example:**
 ```lua
-A_Admin.SetZone("Orgrimmar", 1637)
+A_Admin.SetZone(1637)
 print(GetZoneText())    -- "Orgrimmar"
+A_Admin.SetZone("My Zone", 1637)
+print(GetZoneText())    -- "My Zone"
 ```
 
 ### A_Admin.SetPlayerMap(uiMapID)
@@ -31,13 +34,14 @@ A_Admin.SetPlayerMap(84)
 print(C_Map.GetBestMapForUnit("player"))    -- 84
 ```
 
-### A_Admin.SetSubZone(name)
+### A_Admin.SetSubZone(areaId) / A_Admin.SetSubZone(name)
 
-Sets the current sub-zone name (interior area within a zone).
+Sets the current sub-zone (interior area within a zone). An `AreaTable` ID takes the name and the parent zone from the client data. A name keeps the zone.
 
+- **areaId** `number` -- `AreaTable` ID (e.g., `87` for Goldshire in Elwynn Forest)
 - **name** `string` -- Sub-zone name (e.g., `"The Valley of Strength"`)
-- **Affects:** `GetSubZoneText()`
-- **Fires:** `ZONE_CHANGED` synchronously after the new sub-zone state is stored. The original Minimap listener refreshes its persistent caption; no manual event dispatch is needed.
+- **Affects:** `GetSubZoneText()`; with an ID also `GetZoneText()`
+- **Fires:** `ZONE_CHANGED`, or `ZONE_CHANGED_NEW_AREA` when an ID changes the zone, synchronously after the new sub-zone state is stored. The original Minimap listener refreshes its persistent caption; no manual event dispatch is needed.
 - **Example:**
 ```lua
 A_Admin.SetSubZone("The Valley of Strength")

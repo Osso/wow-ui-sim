@@ -9,6 +9,7 @@ include!("../tests/common/profile_fixtures.rs");
 pub mod addon_enable_state;
 pub mod addon_tests;
 pub mod app_icon_render;
+mod areas;
 pub mod asset_resolver_config;
 pub mod atlas;
 pub(crate) use sim_data_profile::atlas_data;
@@ -146,7 +147,6 @@ pub mod widget;
 ))]
 pub mod wrath;
 pub mod xml;
-pub use sim_data::zones;
 
 pub use error::{Error, Result};
 

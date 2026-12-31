@@ -305,13 +305,25 @@ pub(crate) const DEFAULT_PLAYER_MAP_ID: i32 = if cfg!(feature = "client-wowforev
     2248 // Isle of Dorn
 };
 
-/// Start position on the default map. In Elwynn Forest: Goldshire (INFERRED from the example quests).
+/// Start position on the default map: Goldshire (INFERRED from the example quests), Sentinel
+/// Hill or The Forgegrounds in Dornogal. `tools/gen_areas.py` has the same positions.
 pub(crate) const DEFAULT_PLAYER_MAP_POSITION: (f64, f64) =
     if crate::client_profile::ACTIVE.starts_in_elwynn_forest() {
         (0.42, 0.65)
+    } else if cfg!(feature = "client-wowforever") {
+        (0.533, 0.493)
+    } else if cfg!(feature = "retail-12-1-5") {
+        (0.497, 0.472)
     } else {
         (0.5, 0.5)
     };
+
+/// The world map and the world position of the start position.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn start_world_position() -> Option<(i32, (f32, f32))> {
+    let position = assignment_choice::single(DEFAULT_PLAYER_MAP_POSITION);
+    world_position::on_world_map(DEFAULT_PLAYER_MAP_ID, position)
+}
 const DEFAULT_MAP_ART_BACKGROUND_ATLAS: &str = "AdventureMap_TileBg";
 const MAP_DETAILS_HASH_FIELDS: usize = 5;
 

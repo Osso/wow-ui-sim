@@ -36,7 +36,6 @@ mod gen_traits;
 mod gen_traits_emit;
 mod gen_traits_load;
 mod gen_ui_maps;
-mod gen_zones;
 mod global_slot_coverage;
 mod startup_intern_stats;
 
@@ -287,8 +286,6 @@ enum GenerateTarget {
     Manifest,
     /// Generate crates/sim-data/data/traits.rs from Trait* CSVs
     Traits,
-    /// Generate crates/sim-data/data/zones.rs from AreaTable CSV
-    Zones,
     /// Generate crates/sim-data/data/ui_maps.rs and Retail and PTR UiMapAssignment data
     UiMaps,
     /// Generate Retail and Forever UiMap.HelpTextPosition data from the pinned UiMap CSVs
@@ -407,7 +404,6 @@ fn run_generator(target: GenerateTarget) {
         GenerateTarget::GlobalColors => gen_global_colors::run(),
         GenerateTarget::Manifest => gen_manifest::run(),
         GenerateTarget::Traits => gen_traits::run(),
-        GenerateTarget::Zones => gen_zones::run(),
         GenerateTarget::UiMaps => gen_ui_maps::run(),
         GenerateTarget::UiMapHelpTextPositions => gen_ui_maps::run_help_text_positions(),
         GenerateTarget::UiMapAssignments => gen_ui_maps::run_assignments(),

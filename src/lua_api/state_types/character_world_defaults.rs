@@ -16,34 +16,12 @@ struct GuildEventSeed {
     hour: i32,
 }
 
-struct StartZone {
-    zone_name: &'static str,
-    /// `AreaTable` ID.
-    zone_id: i32,
-    sub_zone_name: &'static str,
-}
-
-/// The zone of `DEFAULT_PLAYER_MAP_ID` where the client has that map.
-const START_ZONE: StartZone = if crate::client_profile::ACTIVE.starts_in_elwynn_forest() {
-    StartZone {
-        zone_name: "Elwynn Forest",
-        zone_id: 12,
-        sub_zone_name: "Goldshire",
-    }
-} else {
-    StartZone {
-        zone_name: "Stormwind City",
-        zone_id: 1519,
-        sub_zone_name: "Trade District",
-    }
-};
-
 /// Build the sim's seeded default `WorldState` — the start zone,
 /// "Heroes of Azeroth" guild (except Wrath), populated collections. `WorldState::default`
 /// still returns a fully zero/empty state (the derived `Default`); this
 /// function is what `SimState::Default` reaches for.
 pub fn seeded_world_state() -> WorldState {
-    let start = START_ZONE;
+    let start = crate::areas::start_place();
     let mut ws = WorldState {
         zone_name: start.zone_name.into(),
         zone_id: start.zone_id,

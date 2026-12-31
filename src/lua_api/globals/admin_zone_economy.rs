@@ -16,15 +16,31 @@ use rilua::{LuaResult, Val, runtime_error};
 // ── Zone ──────────────────────────────────────────────────────────────────────
 
 pub(super) fn set_zone(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    let id = i32::from_stack(state, 2)?;
-    {
-        let mut st = borrow_state_mut(state)?;
-        st.world.zone_name = name;
-        st.world.zone_id = id;
+    if let Val::Num(_) = stack_val(state, 1) {
+        enter_area(state)?;
+    } else {
+        let zone_name = String::from_stack(state, 1)?;
+        let zone_id = i32::from_stack(state, 2)?;
+        let world = &mut borrow_state_mut(state)?.world;
+        world.zone_name = zone_name;
+        world.zone_id = zone_id;
+        world.sub_zone_name.clear();
     }
     dispatch_event_now(state, "ZONE_CHANGED_NEW_AREA", &[])?;
     Ok(0)
+}
+
+/// Moves the player to the `AreaTable` ID in argument 1. Gives whether the zone changed.
+fn enter_area(state: &mut LuaState) -> LuaResult<bool> {
+    let id = i32::from_stack(state, 1)?;
+    let place = crate::areas::place(id)
+        .ok_or_else(|| runtime_error(format!("no area with the AreaTable ID {id}")))?;
+    let world = &mut borrow_state_mut(state)?.world;
+    let is_new_zone = world.zone_id != place.zone_id;
+    world.zone_id = place.zone_id;
+    world.zone_name = place.zone_name.into();
+    world.sub_zone_name = place.sub_zone_name.into();
+    Ok(is_new_zone)
 }
 
 /// The map that `C_Map.GetBestMapForUnit("player")` gives.
@@ -35,9 +51,19 @@ pub(super) fn set_player_map(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn set_sub_zone(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    borrow_state_mut(state)?.world.sub_zone_name = name;
-    dispatch_event_now(state, "ZONE_CHANGED", &[])?;
+    let is_new_zone = if let Val::Num(_) = stack_val(state, 1) {
+        enter_area(state)?
+    } else {
+        let name = String::from_stack(state, 1)?;
+        borrow_state_mut(state)?.world.sub_zone_name = name;
+        false
+    };
+    let event = if is_new_zone {
+        "ZONE_CHANGED_NEW_AREA"
+    } else {
+        "ZONE_CHANGED"
+    };
+    dispatch_event_now(state, event, &[])?;
     Ok(0)
 }
 

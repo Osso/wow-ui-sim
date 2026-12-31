@@ -21,7 +21,7 @@
 //! `world.instance_name`, and `world.in_instance`. PvP zone metadata sits on
 //! `world.pvp_type`, `world.is_sub_zone_pvp`, and `world.pvp_faction_name`
 //! (defaults `"contested"` / false / None). Admin API
-//! `A_Admin.SetZone(name, id)` / `SetSubZone(name)` / `SetInstanceInfo(...)`
+//! `A_Admin.SetZone(...)` / `SetSubZone(...)` / `SetInstanceInfo(...)`
 //! / `SetZonePVP(pvpType, isSubZonePvp, factionName)` drive the values.
 
 use crate::lua_api::methods::{borrow_state, create_string, create_table};

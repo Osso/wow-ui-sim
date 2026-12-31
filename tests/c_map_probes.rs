@@ -65,6 +65,10 @@ const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
 /// Seeded player position on `DEFAULT_MAP`.
 const START: (f64, f64) = if wow_ui_sim::client_profile::ACTIVE.starts_in_elwynn_forest() {
     (0.42, 0.65)
+} else if cfg!(feature = "client-wowforever") {
+    (0.533, 0.493)
+} else if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    (0.497, 0.472)
 } else {
     (0.5, 0.5)
 };
@@ -593,7 +597,7 @@ fn assert_player_position_component(actual: f64, expected: f64) {
 }
 
 #[test]
-fn get_player_map_position_returns_default_center() {
+fn get_player_map_position_returns_the_start_position() {
     let env = env();
     let (x, y): (f64, f64) = env
         .eval(

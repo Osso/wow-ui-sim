@@ -102,7 +102,9 @@ const MINIMAP_TRANSITIONS: &str = r#"
         assert(MinimapZoneText:GetText() == expected,
             'expected ' .. expected .. ', got ' .. tostring(MinimapZoneText:GetText()))
     end
-    A_Admin.SetSubZone('')
+    caption(GetZoneText() == 'Westfall' and 'Sentinel Hill' or 'The Forgegrounds')
+    A_Admin.SetSubZone('Old Town')
+    caption('Old Town')
     for _, zone in ipairs({{'Dalaran', 4395}, {'Orgrimmar', 1637}}) do
         A_Admin.SetZone(zone[1], zone[2])
         caption(zone[1])

@@ -26,8 +26,7 @@ pub(super) fn get_world_pos_from_map_pos(state: &mut LuaState) -> LuaResult<u32>
     let ui_map = read_id(state, 1, WORLD_POS_USAGE)?;
     let point = read_position(state, 2, WORLD_POS_USAGE)?;
     let is_known = map_link(&*borrow_state(state)?, ui_map).is_some();
-    let converted = is_known.then(|| row_at(ui_map, point)).flatten();
-    let result = converted.and_then(|row| Some((world_map(row)?, world_position(row, point))));
+    let result = is_known.then(|| on_world_map(ui_map, point)).flatten();
     push_result(state, result)
 }
 
@@ -95,6 +94,12 @@ pub(super) fn row_at(ui_map: i32, point: Point) -> Option<&'static Assignment> {
                 .cmp(&is_outside(b))
                 .then_with(|| distance(a).total_cmp(&distance(b)))
         })
+}
+
+/// The world map and the world position of a position on a UI map.
+pub(super) fn on_world_map(ui_map: i32, point: Point) -> Option<(i32, Point)> {
+    let row = row_at(ui_map, point)?;
+    Some((world_map(row)?, world_position(row, point)))
 }
 
 fn has_ui_area(row: &Assignment) -> bool {

@@ -1,0 +1,82 @@
+{
+  "generator": "tools/gen_areas.py",
+  "clients": {
+    "era": {
+      "build": "1.15.9.70003",
+      "sources": {
+        "AreaTable": {
+          "url": "https://wago.tools/db2/AreaTable/csv?build=1.15.9.70003",
+          "sha256": "2d7dbadd2f9dc005cd2b8139b50db18bb26cecb61ee2551edcc755d63e01ec41"
+        },
+        "file 775971": {
+          "url": "https://wago.tools/api/casc/775971?version=1.15.9.70003",
+          "sha256": "5793ee9e3a9d7c89dee59156996e4b8e56eaf3f741a1f8b99d861b3539f153d3"
+        },
+        "file 777832": {
+          "url": "https://wago.tools/api/casc/777832?version=1.15.9.70003",
+          "sha256": "c2a2105284a2a11fd47a80aea96cda7cad4fae6bf75eb4a7afead28dd3e95059"
+        }
+      }
+    },
+    "wowforever": {
+      "build": "1.60.1.70707",
+      "sources": {
+        "AreaTable": {
+          "url": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.70707",
+          "sha256": "e7ccbde2cd084329ff0cccaa5af7f33facc42079d410bb1d2569dc9bce10a379"
+        },
+        "file 775971": {
+          "url": "https://wago.tools/api/casc/775971?version=1.60.1.70707",
+          "sha256": "160452dec4c2b0ae4cbe7468ce52fee91ac7ec521d2cb0f28e955def0d087137"
+        },
+        "file 777442": {
+          "url": "https://wago.tools/api/casc/777442?version=1.60.1.70707",
+          "sha256": "61c7a7840dd805e27a551821167e782439a3538a3a7fb596c70e67cc55e2d610"
+        }
+      }
+    },
+    "mists": {
+      "build": "5.5.4.70268",
+      "sources": {
+        "AreaTable": {
+          "url": "https://wago.tools/db2/AreaTable/csv?build=5.5.4.70268",
+          "sha256": "6d4c2746f0bd5b49aa5b7635b60707b00f8de31f7fad57cd59c008dcd1adda80"
+        },
+        "file 775971": {
+          "url": "https://wago.tools/api/casc/775971?version=5.5.4.70268",
+          "sha256": "f05812dc25e6321ff7ffcefdfbdb15ec12ab0a05c224be1dd90ceb1469db573f"
+        },
+        "file 777832": {
+          "url": "https://wago.tools/api/casc/777832?version=5.5.4.70268",
+          "sha256": "ffd13b6e2b3ca576fba278866a6cb384971009ce7f97d1ca4280fdf06797c390"
+        }
+      }
+    },
+    "retail": {
+      "build": "12.1.5.70783",
+      "sources": {
+        "AreaTable": {
+          "url": "https://wago.tools/db2/AreaTable/csv?build=12.1.5.70783",
+          "sha256": "04a5e83ae631226a9e14ebe78d657f5aad9941c66a612f1faa6920dfd397fa2c"
+        },
+        "file 4540695": {
+          "url": "https://wago.tools/api/casc/4540695?version=12.1.5.70783",
+          "sha256": "036dc94b115c8a6653d34c885e78a5a3ec287e3518a3fafc9d8b5c189e883c64"
+        },
+        "file 4947740": {
+          "url": "https://wago.tools/api/casc/4947740?version=12.1.5.70783",
+          "sha256": "a9f7b6557473788124174269ba7a3ba35837d4fb3a2ac807d4094eb98b5a09ba"
+        }
+      }
+    },
+    "wrath": {
+      "build": "3.4.3.54261",
+      "sources": {
+        "AreaTable": {
+          "url": "https://wago.tools/db2/AreaTable/csv?build=3.4.3.54261",
+          "sha256": "a2297c89375e55042cc593586b0e842828797c6b3cfffbee582646ab5ffcc0ec"
+        }
+      }
+    }
+  }
+}

@@ -14,12 +14,16 @@ fn zone_text(env: &WowLuaEnv) -> (String, String, String, String) {
 
 #[test]
 fn defaults_match_sim_seed_state() {
-    // The four zone probes reflect the seeded start zone out of the box.
+    // The four zone probes name the area at the start position of the player.
     let (start_zone, start_sub_zone) =
         if wow_ui_sim::client_profile::ACTIVE.starts_in_elwynn_forest() {
             ("Elwynn Forest", "Goldshire")
-        } else {
+        } else if cfg!(feature = "client-wowforever") {
+            ("Westfall", "Sentinel Hill")
+        } else if cfg!(feature = "client-wrath") {
             ("Stormwind City", "Trade District")
+        } else {
+            ("Dornogal", "The Forgegrounds")
         };
     let env = WowLuaEnv::new().unwrap();
     let (zone, sub, mini, real) = zone_text(&env);
@@ -42,6 +46,45 @@ fn set_zone_updates_zone_and_real_zone() {
     assert_eq!(sub, "");
     assert_eq!(mini, "Durotar", "minimap falls back to zone when sub empty");
     assert_eq!(real, "Durotar", "not in instance → real matches zone");
+}
+
+#[test]
+fn a_new_zone_has_no_subzone() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"A_Admin.SetSubZone("Old Town") A_Admin.SetZone("Durotar", 14)"#)
+        .unwrap();
+    let (zone, sub, mini, _) = zone_text(&env);
+    assert_eq!((&*zone, &*sub, &*mini), ("Durotar", "", "Durotar"));
+}
+
+#[test]
+fn an_area_id_gives_the_names_and_the_zone() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        ZoneEvents = {}
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("ZONE_CHANGED")
+        watcher:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+        watcher:SetScript("OnEvent", function(_, event) table.insert(ZoneEvents, event) end)
+        A_Admin.SetZone(40)
+        "#,
+    )
+    .unwrap();
+    let (zone, sub, _, _) = zone_text(&env);
+    assert_eq!((&*zone, &*sub), ("Westfall", ""));
+    env.exec("A_Admin.SetSubZone(108)").unwrap();
+    let (zone, sub, _, _) = zone_text(&env);
+    assert_eq!((&*zone, &*sub), ("Westfall", "Sentinel Hill"));
+    env.exec("A_Admin.SetSubZone(87)").unwrap();
+    let (zone, sub, _, _) = zone_text(&env);
+    assert_eq!((&*zone, &*sub), ("Elwynn Forest", "Goldshire"));
+    let events: String = env.eval(r#"return table.concat(ZoneEvents, " ")"#).unwrap();
+    assert_eq!(
+        events,
+        "ZONE_CHANGED_NEW_AREA ZONE_CHANGED ZONE_CHANGED_NEW_AREA"
+    );
+    assert!(env.exec("A_Admin.SetZone(999999)").is_err());
 }
 
 #[test]

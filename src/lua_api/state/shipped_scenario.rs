@@ -107,9 +107,6 @@ impl SimState {
         self.level_idle_party();
         self.player.xp = 4_800;
         self.player.xp_max = 23_200;
-        self.world.zone_name = "Westfall".into();
-        self.world.zone_id = 40; // 70707 AreaTable.csv
-        self.world.sub_zone_name = "Sentinel Hill".into();
         self.quest_log_selected_map_id = Some(1436.0); // 70707 UiMap.csv
         self.talents.seed_camelot_primary_config();
         self.skill_info.lines = vec![forever_defense_line(level * 5)];

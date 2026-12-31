@@ -1,0 +1,1375 @@
+1	0	0	Dun Morogh
+2	40	1	Longshore
+3	0	0	Badlands
+4	0	0	Blasted Lands
+7	33	1	Blackwater Cove
+8	0	0	Swamp of Sorrows
+9	12	1	Northshire Valley
+10	0	0	Duskwood
+11	0	0	Wetlands
+12	0	0	Elwynn Forest
+13	10	1	The World Tree
+14	0	0	Durotar
+15	0	0	Dustwallow Marsh
+16	0	0	Azshara
+17	0	0	The Barrens
+18	12	1	Crystal Lake
+19	33	1	Zul'Gurub
+20	40	1	Moonbrook
+21	0	0	Kul Tiras
+22	0	0	Programmer Isle
+23	12	1	Northshire River
+24	12	1	Northshire Abbey
+25	0	0	Blackrock Mountain
+26	40	1	Lighthouse
+28	0	0	Western Plaguelands
+30	0	0	Nine
+32	10	1	The Cemetary
+33	0	0	Stranglethorn Vale
+34	12	1	Echo Ridge Mine
+35	33	1	Booty Bay
+36	0	0	Alterac Mountains
+37	33	1	Lake Nazferiti
+38	0	0	Loch Modan
+40	0	0	Westfall
+41	0	0	Deadwind Pass
+42	10	1	Darkshire
+43	33	1	Wild Shore
+44	0	0	Redridge Mountains
+45	0	0	Arathi Highlands
+46	0	0	Burning Steppes
+47	0	0	The Hinterlands
+49	22	1	Dead Man's Hole
+51	0	0	Searing Gorge
+53	12	1	Thieves Camp
+54	12	1	Jasperlode Mine
+55	12	1	Valley of Heroes UNUSED
+56	12	1	Heroes' Vigil
+57	12	1	Fargodeep Mine
+59	12	1	Northshire Vineyards
+60	12	1	Forest's Edge
+61	12	1	Thunder Falls
+62	12	1	Brackwell Pumpkin Patch
+63	12	1	The Stonefield Farm
+64	12	1	The Maclure Vineyards
+65	0	0	***On Map Dungeon***
+66	0	0	***On Map Dungeon***
+67	0	0	***On Map Dungeon***
+68	44	1	Lake Everstill
+69	44	1	Lakeshire
+70	44	1	Stonewatch
+71	44	1	Stonewatch Falls
+72	4	1	The Dark Portal
+73	4	1	The Tainted Scar
+74	8	1	Pool of Tears
+75	8	1	Stonard
+76	8	1	Fallow Sanctuary
+77	1	1	Anvilmar
+80	12	1	Stormwind Mountains
+81	22	1	Jeff NE Quadrant Changed
+82	22	1	Jeff NW Quadrant
+83	22	1	Jeff SE Quadrant
+84	22	1	Jeff SW Quadrant
+85	0	0	Tirisfal Glades
+86	12	1	Stone Cairn Lake
+87	12	1	Goldshire
+88	12	1	Eastvale Logging Camp
+89	12	1	Mirror Lake Orchard
+91	12	1	Tower of Azora
+92	12	1	Mirror Lake
+93	10	1	Vul'Gol Ogre Mound
+94	10	1	Raven Hill
+95	44	1	Redridge Canyons
+96	44	1	Tower of Ilgalar
+97	44	1	Alther's Mill
+98	44	1	Rethban Caverns
+99	33	1	Rebel Camp
+100	33	1	Nesingwary's Expedition
+101	33	1	Kurzen's Compound
+102	33	1	Ruins of Zul'Kunda
+103	33	1	Ruins of Zul'Mamwe
+104	33	1	The Vile Reef
+105	33	1	Mosh'Ogg Ogre Mound
+106	33	1	The Stockpile
+107	40	1	Saldean's Farm
+108	40	1	Sentinel Hill
+109	40	1	Furlbrow's Pumpkin Farm
+111	40	1	Jangolode Mine
+113	40	1	Gold Coast Quarry
+115	40	1	Westfall Lighthouse
+116	8	1	Misty Valley
+117	33	1	Grom'gol Base Camp
+118	11	1	Whelgar's Excavation Site
+120	12	1	Westbrook Garrison
+121	10	1	Tranquil Gardens Cemetery
+122	33	1	Zuuldaia Ruins
+123	33	1	Bal'lal Ruins
+125	33	1	Kal'ai Ruins
+126	33	1	Tkashi Ruins
+127	33	1	Balia'mah Ruins
+128	33	1	Ziata'jai Ruins
+129	33	1	Mizjah Ruins
+130	0	0	Silverpine Forest
+131	1	1	Kharanos
+132	1	1	Coldridge Valley
+133	1	1	Gnomeregan
+134	1	1	Gol'Bolar Quarry
+135	1	1	Frostmane Hold
+136	1	1	The Grizzled Den
+137	1	1	Brewnall Village
+138	1	1	Misty Pine Refuge
+139	0	0	Eastern Plaguelands
+141	0	0	Teldrassil
+142	38	1	Ironband's Excavation Site
+143	38	1	Mo'grosh Stronghold
+144	38	1	Thelsamar
+145	38	1	Algaz Gate
+146	38	1	Stonewrought Dam
+147	38	1	The Farstrider Lodge
+148	0	0	Darkshore
+149	38	1	Silver Stream Mine
+150	11	1	Menethil Harbor
+151	0	0	Designer Island
+152	85	1	The Bulwark
+153	85	1	Ruins of Lordaeron
+154	85	1	Deathknell
+155	85	1	Night Web's Hollow
+156	85	1	Solliden Farmstead
+157	85	1	Agamand Mills
+158	85	1	Agamand Family Crypt
+159	85	1	Brill
+160	85	1	Whispering Gardens
+161	85	1	Terrace of Repose
+162	85	1	Brightwater Lake
+163	85	1	Gunther's Retreat
+164	85	1	Garren's Haunt
+165	85	1	Balnir Farmstead
+166	85	1	Cold Hearth Manor
+167	85	1	Crusader Outpost
+168	85	1	The North Coast
+169	85	1	Whispering Shore
+170	0	0	Lordamere Lake
+172	130	1	Fenris Isle
+173	85	1	Faol's Rest
+186	141	1	Dolanaar
+187	141	1	Darnassus UNUSED
+188	141	1	Shadowglen
+189	1	1	Steelgrill's Depot
+190	28	1	Hearthglen
+192	28	1	Northridge Lumber Camp
+193	28	1	Ruins of Andorhal
+195	28	1	School of Necromancy
+196	28	1	Uther's Tomb
+197	28	1	Sorrow Hill
+198	28	1	The Weeping Cave
+199	28	1	Felstone Field
+200	28	1	Dalson's Tears
+201	28	1	Gahrron's Withering
+202	28	1	The Writhing Haunt
+203	28	1	Mardenholde Keep
+204	130	1	Pyrewood Village
+205	11	1	Dun Modr
+206	0	0	Westfall
+207	0	0	The Great Sea
+208	0	0	Unused Ironcladcove
+209	0	0	Shadowfang Keep
+210	0	0	***On Map Dungeon***
+211	1	1	Iceflow Lake
+212	1	1	Helm's Bed Lake
+213	130	1	Deep Elem Mine
+214	0	0	The Great Sea
+215	0	0	Mulgore
+219	40	1	Alexston Farmstead
+220	215	1	Red Cloud Mesa
+221	215	1	Camp Narache
+222	215	1	Bloodhoof Village
+223	215	1	Stonebull Lake
+224	215	1	Ravaged Caravan
+225	215	1	Red Rocks
+226	130	1	The Skittering Dark
+227	130	1	Valgan's Field
+228	130	1	The Sepulcher
+229	130	1	Olsen's Farthing
+230	130	1	The Greymane Wall
+231	130	1	Beren's Peril
+232	130	1	The Dawning Isles
+233	130	1	Ambermill
+235	130	1	Fenris Keep
+236	130	1	Shadowfang Keep
+237	130	1	The Decrepit Ferry
+238	130	1	Malden's Orchard
+239	130	1	The Ivar Patch
+240	130	1	The Dead Field
+241	10	1	The Rotting Orchard
+242	10	1	Brightwood Grove
+243	10	1	Forlorn Rowe
+244	10	1	The Whipple Estate
+245	10	1	The Yorgen Farmstead
+246	51	1	The Cauldron
+247	51	1	Grimesilt Dig Site
+249	46	1	Dreadmaul Rock
+250	46	1	Ruins of Thaurissan
+251	46	1	Flame Crest
+252	46	1	Blackrock Stronghold
+253	46	1	The Pillar of Ash
+254	46	1	Blackrock Mountain
+255	46	1	Altar of Storms
+256	141	1	Aldrassil
+257	141	1	Shadowthread Cave
+258	141	1	Fel Rock
+259	141	1	Lake Al'Ameth
+260	141	1	Starbreeze Village
+261	141	1	Gnarlpine Hold
+262	141	1	Ban'ethil Barrow Den
+263	141	1	The Cleft
+264	141	1	The Oracle Glade
+265	141	1	Wellspring River
+266	141	1	Wellspring Lake
+267	0	0	Hillsbrad Foothills
+268	0	0	Azshara Crater
+269	0	0	Dun Algaz
+271	267	1	Southshore
+272	267	1	Tarren Mill
+275	267	1	Durnholde Keep
+276	0	0	UNUSED Stonewrought Pass
+277	36	1	The Foothill Caverns
+278	36	1	Lordamere Internment Camp
+279	36	0	Dalaran
+280	36	1	Strahnbrad
+281	36	1	Ruins of Alterac
+282	36	1	Crushridge Hold
+283	36	1	Slaughter Hollow
+284	36	1	The Uplands
+285	267	1	Southpoint Tower
+286	267	1	Hillsbrad Fields
+287	267	1	Hillsbrad
+288	267	1	Azurelode Mine
+289	267	1	Nethander Stead
+290	267	1	Dun Garok
+293	0	0	Thoradin's Wall
+294	267	1	Eastern Strand
+295	267	1	Western Strand
+296	0	0	South Seas UNUSED
+297	33	1	Jaguero Isle
+298	11	1	Baradin Bay
+299	11	1	Menethil Bay
+300	8	1	Misty Reed Strand
+301	33	1	The Savage Coast
+302	33	1	The Crystal Shore
+303	33	1	Shell Beach
+305	130	1	North Tide's Run
+306	130	1	South Tide's Run
+307	47	1	The Overlook Cliffs
+308	0	0	The Forbidding Sea
+309	11	1	Ironbeard's Tomb
+310	33	1	Crystalvein Mine
+311	33	1	Ruins of Aboraz
+312	33	1	Janeiro's Point
+313	45	1	Northfold Manor
+314	45	1	Go'Shek Farm
+315	45	1	Dabyrie's Farmstead
+316	45	1	Boulderfist Hall
+317	45	1	Witherbark Village
+318	45	1	Drywhisker Gorge
+320	45	1	Refuge Pointe
+321	45	1	Hammerfall
+322	45	1	Blackwater Shipwrecks
+323	45	1	O'Breen's Camp
+324	45	1	Stromgarde Keep
+325	45	1	The Tower of Arathor
+326	45	1	The Sanctum
+327	45	1	Faldir's Cove
+328	45	1	The Drowned Reef
+330	0	0	Thandol Span
+331	0	0	Ashenvale
+332	0	0	The Great Sea
+333	45	1	Circle of East Binding
+334	45	1	Circle of West Binding
+335	45	1	Circle of Inner Binding
+336	45	1	Circle of Outer Binding
+337	3	1	Apocryphan's Rest
+338	3	1	Angor Fortress
+339	3	1	Lethlor Ravine
+340	3	1	Kargath
+341	3	1	Camp Kosh
+342	3	1	Camp Boff
+343	3	1	Camp Wurg
+344	3	1	Camp Cagg
+345	3	1	Agmond's End
+346	3	1	Hammertoe's Digsite
+347	3	1	Dustbelch Grotto
+348	47	1	Aerie Peak
+349	47	1	Wildhammer Keep
+350	47	1	Quel'Danil Lodge
+351	47	1	Skulk Rock
+352	47	1	Zun'watha
+353	47	1	Shadra'Alor
+354	47	1	Jintha'Alor
+355	47	1	The Altar of Zul
+356	47	1	Seradane
+357	0	0	Feralas
+358	215	1	Brambleblade Ravine
+359	17	1	Bael Modan
+360	215	1	The Venture Co. Mine
+361	0	0	Felwood
+362	14	1	Razor Hill
+363	14	1	Valley of Trials
+364	14	1	The Den
+365	14	1	Burning Blade Coven
+366	14	1	Kolkar Crag
+367	14	1	Sen'jin Village
+368	14	1	Echo Isles
+369	14	1	Thunder Ridge
+370	14	1	Drygulch Ravine
+371	14	1	Dustwind Cave
+372	14	1	Tiragarde Keep
+373	14	1	Scuttle Coast
+374	14	1	Bladefist Bay
+375	14	1	Deadeye Shore
+377	0	0	Southfury River
+378	17	1	Camp Taurajo
+379	17	1	Far Watch Post
+380	17	1	The Crossroads
+381	17	1	Boulder Lode Mine
+382	17	1	The Sludge Fen
+383	17	1	The Dry Hills
+384	17	1	Dreadmist Peak
+385	17	1	Northwatch Hold
+386	17	1	The Forgotten Pools
+387	17	1	Lushwater Oasis
+388	17	1	The Stagnant Oasis
+390	17	1	Field of Giants
+391	17	1	The Merchant Coast
+392	17	1	Ratchet
+393	14	1	Darkspear Strand
+394	0	0	Darrowmere Lake UNUSED
+395	394	1	Caer Darrow UNUSED
+396	215	1	Winterhoof Water Well
+397	215	1	Thunderhorn Water Well
+398	215	1	Wildmane Water Well
+399	215	1	Skyline Ridge
+400	0	0	Thousand Needles
+401	17	1	The Tidus Stair
+403	15	1	Shady Rest Inn
+404	215	1	Bael'dun Digsite
+405	0	0	Desolace
+406	0	0	Stonetalon Mountains
+407	14	1	Orgrimmar UNUSED
+408	0	0	Gillijim's Isle
+409	0	0	Island of Doctor Lapidis
+410	14	1	Razorwind Canyon
+411	331	1	Bathran's Haunt
+412	331	1	The Ruins of Ordil'Aran
+413	331	1	Maestra's Post
+414	331	1	The Zoram Strand
+415	331	1	Astranaar
+416	331	1	The Shrine of Aessina
+417	331	1	Fire Scar Shrine
+418	331	1	The Ruins of Stardust
+419	331	1	The Howling Vale
+420	331	1	Silverwind Refuge
+421	331	1	Mystral Lake
+422	331	1	Fallen Sky Lake
+424	331	1	Iris Lake
+425	331	1	Moonwell
+426	331	1	Raynewood Retreat
+427	331	1	The Shady Nook
+428	331	1	Night Run
+429	331	1	Xavian
+430	331	1	Satyrnaar
+431	331	1	Splintertree Post
+432	331	1	The Dor'Danil Barrow Den
+433	331	1	Falfarren River
+434	331	1	Felfire Hill
+435	331	1	Demon Fall Canyon
+436	331	1	Demon Fall Ridge
+437	331	1	Warsong Lumber Camp
+438	331	1	Bough Shadow
+439	400	1	The Shimmering Flats
+440	0	0	Tanaris
+441	331	1	Lake Falathim
+442	148	1	Auberdine
+443	148	1	Ruins of Mathystra
+444	148	1	Tower of Althalaxx
+445	148	1	Cliffspring Falls
+446	148	1	Bashal'Aran
+447	148	1	Ameth'Aran
+448	148	1	Grove of the Ancients
+449	148	1	The Master's Glaive
+450	148	1	Remtravel's Excavation
+452	148	1	Mist's Edge
+453	148	1	The Long Wash
+454	148	1	Wildbend River
+455	148	1	Blackwood Den
+456	148	1	Cliffspring River
+457	0	0	The Veiled Sea
+458	17	1	Gold Road
+459	85	1	Scarlet Watch Post
+460	406	1	Sun Rock Retreat
+461	406	1	Windshear Crag
+463	406	1	Cragpool Lake
+464	406	1	Mirkfallon Lake
+465	406	1	The Charred Vale
+466	406	1	Valley of the Bloodfuries
+467	406	1	Stonetalon Peak
+468	406	1	The Talon Den
+469	406	1	Greatwood Vale
+470	215	1	Thunder Bluff UNUSED
+471	215	1	Brave Wind Mesa
+472	215	1	Fire Stone Mesa
+473	215	1	Mantle Rock
+474	215	1	Galak Camp
+475	215	1	Spirit RiseUNUSED
+476	215	1	Elder RiseUNUSED
+477	33	1	Ruins of Jubuwal
+478	141	1	Pools of Arlithrien
+479	400	1	The Rustmaul Dig Site
+480	400	1	Camp E'thok
+481	400	1	Splithoof Crag
+482	400	1	Highperch
+483	400	1	The Screeching Canyon
+484	400	1	Freewind Post
+485	400	1	The Great Lift
+486	400	1	Galak Hold
+487	400	1	Roguefeather Den
+488	400	1	The Weathered Nook
+489	357	1	Thalanaar
+490	0	0	Un'Goro Crater
+491	0	0	Razorfen Kraul
+492	10	1	Raven Hill Cemetery
+493	0	0	Moonglade
+495	0	0	DELETE ME
+496	15	1	Brackenwall Village
+497	15	1	Swamplight Manor
+498	15	1	Bloodfen Burrow
+499	15	1	Darkmist Cavern
+500	15	1	Moggle Point
+501	15	1	Beezil's Wreck
+502	15	1	Witch Hill
+503	15	1	Sentry Point
+504	15	1	North Point Tower
+505	15	1	West Point Tower
+506	15	1	Lost Point
+507	15	1	Bluefen
+508	15	1	Stonemaul Ruins
+509	15	1	The Den of Flame
+510	15	1	The Dragonmurk
+511	15	1	Wyrmbog
+512	15	1	Onyxia's Lair UNUSED
+513	15	1	Theramore Isle
+514	15	1	Foothold Citadel
+515	15	1	Ironclad Prison
+516	15	1	Dustwallow Bay
+517	15	1	Tidefury Cove
+518	15	1	Dreadmurk Shore
+536	10	1	Addle's Stead
+537	490	1	Fire Plume Ridge
+538	490	1	Lakkari Tar Pits
+539	490	1	Terror Run
+540	490	1	The Slithering Scar
+541	490	1	Marshal's Refuge
+542	490	1	Fungal Rock
+543	490	1	Golakka Hot Springs
+556	38	1	The Loch
+576	10	1	Beggar's Haunt
+596	405	1	Kodo Graveyard
+597	405	1	Ghost Walker Post
+598	405	1	Sar'theris Strand
+599	405	1	Thunder Axe Fortress
+600	405	1	Bolgan's Hole
+602	405	1	Mannoroc Coven
+603	405	1	Sargeron
+604	405	1	Magram Village
+606	405	1	Gelkis Village
+607	405	1	Valley of Spears
+608	405	1	Nijel's Point
+609	405	1	Kolkar Village
+616	0	0	Mount Hyjal
+618	0	0	Winterspring
+636	406	1	Blackwolf River
+637	215	1	Kodo Rock
+638	14	1	Hidden Path
+639	14	1	Spirit Rock
+640	14	1	Shrine of the Dormant Flame
+656	493	1	Lake Elune'ara
+657	8	1	The Harborage
+676	0	0	Outland
+696	141	1	Craftsmen's Terrace UNUSED
+697	141	1	Tradesmen's Terrace UNUSED
+698	141	1	The Temple Gardens UNUSED
+699	141	1	Temple of Elune UNUSED
+700	141	1	Cenarion Enclave UNUSED
+701	141	1	Warrior's Terrace UNUSED
+702	141	1	Rut'theran Village
+716	1	1	Ironband's Compound
+717	0	0	The Stockade
+718	0	0	Wailing Caverns
+719	0	0	Blackfathom Deeps
+720	17	1	Fray Island
+721	0	0	Gnomeregan
+722	0	0	Razorfen Downs
+736	141	1	Ban'ethil Hollow
+796	0	0	Scarlet Monastery
+797	12	1	Jerod's Landing
+798	12	1	Ridgepoint Tower
+799	10	1	The Darkened Bank
+800	1	1	Coldridge Pass
+801	1	1	Chill Breeze Valley
+802	1	1	Shimmer Ridge
+803	1	1	Amberstill Ranch
+804	1	1	The Tundrid Hills
+805	1	1	South Gate Pass
+806	1	1	South Gate Outpost
+807	1	1	North Gate Pass
+808	1	1	North Gate Outpost
+809	1	1	Gates of Ironforge
+810	85	1	Stillwater Pond
+811	85	1	Nightmare Vale
+812	85	1	Venomweb Vale
+813	28	1	The Bulwark
+814	14	1	Southfury River
+815	17	1	Southfury River
+816	14	1	Razormane Grounds
+817	14	1	Skull Rock
+818	215	1	Palemane Rock
+819	215	1	Windfury Ridge
+820	215	1	The Golden Plains
+821	215	1	The Rolling Plains
+836	11	1	Dun Algaz
+837	38	1	Dun Algaz
+838	38	1	North Gate Pass
+839	38	1	South Gate Pass
+856	10	1	Twilight Grove
+876	0	0	GM Island
+877	17	1	Delete ME
+878	16	1	Southfury River
+879	331	1	Southfury River
+880	45	1	Thandol Span
+881	11	1	Thandol Span
+896	267	1	Purgation Isle
+916	40	1	The Jansen Stead
+917	40	1	The Dead Acre
+918	40	1	The Molsen Farm
+919	40	1	Stendel's Pond
+920	40	1	The Dagger Hills
+921	40	1	Demont's Place
+922	40	1	The Dust Plains
+923	38	1	Stonesplinter Valley
+924	38	1	Valley of Kings
+925	38	1	Algaz Station
+926	130	1	Bucklebree Farm
+927	130	1	The Shining Strand
+928	130	1	North Tide's Hollow
+936	38	1	Grizzlepaw Ridge
+956	0	0	The Verdant Fields
+976	440	1	Gadgetzan
+977	440	1	Steamwheedle Port
+978	440	1	Zul'Farrak
+979	440	1	Sandsorrow Watch
+980	440	1	Thistleshrub Valley
+981	440	1	The Gaping Chasm
+982	440	1	The Noxious Lair
+983	440	1	Dunemaul Compound
+984	440	1	Eastmoon Ruins
+985	440	1	Waterspring Field
+986	440	1	Zalashji's Den
+987	440	1	Land's End Beach
+988	440	1	Wavestrider Beach
+989	440	1	Uldum
+990	440	1	Valley of the Watchers
+991	440	1	Gunstan's Post
+992	440	1	Southmoon Ruins
+996	44	1	Render's Camp
+997	44	1	Render's Valley
+998	44	1	Render's Rock
+999	44	1	Stonewatch Tower
+1000	44	1	Galardell Valley
+1001	44	1	Lakeridge Highway
+1002	44	1	Three Corners
+1016	11	1	Direforge Hill
+1017	11	1	Raptor Ridge
+1018	11	1	Black Channel Marsh
+1019	139	1	The Green Belt
+1020	11	1	Mosshide Fen
+1021	11	1	Thelgen Rock
+1022	11	1	Bluegill Marsh
+1023	11	1	Saltspray Glen
+1024	11	1	Sundown Marsh
+1025	11	1	The Green Belt
+1036	11	1	Angerfang Encampment
+1037	11	1	Grim Batol
+1038	11	1	Dragonmaw Gates
+1039	11	1	The Lost Fleet
+1056	267	1	Darrow Hill
+1057	267	1	Thoradin's Wall
+1076	406	1	Webwinder Path
+1097	10	1	The Hushed Bank
+1098	10	1	Manor Mistmantle
+1099	357	1	Camp Mojache
+1100	357	1	Grimtotem Compound
+1101	357	1	The Writhing Deep
+1102	357	1	Wildwind Lake
+1103	357	1	Gordunni Outpost
+1104	357	1	Mok'Gordun
+1105	357	1	Feral Scar Vale
+1106	357	1	Frayfeather Highlands
+1107	357	1	Idlewind Lake
+1108	357	1	The Forgotten Coast
+1109	357	1	East Pillar
+1110	357	1	West Pillar
+1111	357	1	Dream Bough
+1112	357	1	Jademir Lake
+1113	357	1	Oneiros
+1114	357	1	Ruins of Ravenwind
+1115	357	1	Rage Scar Hold
+1116	357	1	Feathermoon Stronghold
+1117	357	1	Ruins of Solarsal
+1118	357	1	Lower Wilds UNUSED
+1119	357	1	The Twin Colossals
+1120	357	1	Sardor Isle
+1121	357	1	Isle of Dread
+1136	357	1	High Wilderness
+1137	357	1	Lower Wilds
+1156	17	1	Southern Barrens
+1157	17	1	Southern Gold Road
+1176	0	0	Zul'Farrak
+1196	0	0	UNUSEDAlcaz Island
+1216	16	1	Blackmaw Hold
+1217	16	1	Vanndir Encampment
+1218	16	1	TESTAzshara
+1219	16	1	Legashi Encampment
+1220	16	1	Thalassian Base Camp
+1221	16	1	Ruins of Eldarath
+1222	16	1	Hetaera's Clutch
+1223	16	1	Temple of Zin-Malor
+1224	16	1	Bear's Head
+1225	16	1	Ursolan
+1226	16	1	Temple of Arkkoran
+1227	16	1	Bay of Storms
+1228	16	1	The Shattered Strand
+1229	16	1	Tower of Eldara
+1230	16	1	Jagged Reef
+1231	16	1	Southridge Beach
+1232	16	1	Ravencrest Monument
+1233	16	1	Forlorn Ridge
+1234	16	1	Lake Mennar
+1235	16	1	Shadowsong Shrine
+1236	16	1	Haldarr Encampment
+1237	16	1	Valormok
+1256	16	1	The Ruined Reaches
+1276	331	1	The Talondeep Path
+1277	406	1	The Talondeep Path
+1296	14	1	Rocktusk Farm
+1297	14	1	Jaggedswine Farm
+1316	17	1	Razorfen Downs
+1336	440	1	Lost Rigger Cove
+1337	0	0	Uldaman
+1338	130	1	Lordamere Lake
+1339	36	1	Lordamere Lake
+1357	36	1	Gallows' Corner
+1377	0	0	Silithus
+1397	0	0	Emerald Forest
+1417	0	0	Sunken Temple
+1437	4	1	Dreadmaul Hold
+1438	4	1	Nethergarde Keep
+1439	4	1	Dreadmaul Post
+1440	4	1	Serpent's Coil
+1441	4	1	Altar of Storms
+1442	51	1	Firewatch Ridge
+1443	51	1	The Slag Pit
+1444	51	1	The Sea of Cinders
+1445	51	1	Blackrock Mountain
+1446	51	1	Thorium Point
+1457	4	1	Garrison Armory
+1477	0	0	The Temple of Atal'Hakkar
+1497	0	0	Undercity
+1517	3	1	Uldaman
+1518	40	1	Not Used Deadmines
+1519	0	0	Stormwind City
+1537	0	0	Ironforge
+1557	400	1	Splithoof Hold
+1577	33	1	The Cape of Stranglethorn
+1578	33	1	Southern Savage Coast
+1579	0	0	Unused The Deadmines 002
+1580	1579	1	Unused Ironclad Cove 003
+1581	0	0	The Deadmines
+1582	1581	1	Ironclad Cove
+1583	0	0	Blackrock Spire
+1584	0	0	Blackrock Depths
+1597	17	1	Raptor Grounds UNUSED
+1598	17	1	Grol'dom Farm UNUSED
+1599	17	1	Mor'shan Base Camp
+1600	17	1	Honor's Stand UNUSED
+1601	17	1	Blackthorn Ridge UNUSED
+1602	17	1	Bramblescar UNUSED
+1603	17	1	Agama'gor UNUSED
+1617	1519	1	Valley of Heroes
+1637	0	0	Orgrimmar
+1638	0	0	Thunder Bluff
+1639	1638	1	Elder Rise
+1640	1638	1	Spirit Rise
+1641	1638	1	Hunter Rise
+1657	0	0	Darnassus
+1658	1657	1	Cenarion Enclave
+1659	1657	1	Craftsmen's Terrace
+1660	1657	1	Warrior's Terrace
+1661	1657	1	The Temple Gardens
+1662	1657	1	Tradesmen's Terrace
+1677	36	1	Gavin's Naze
+1678	36	1	Sofera's Naze
+1679	36	1	Corrahn's Dagger
+1680	36	1	The Headland
+1681	36	1	Misty Shore
+1682	36	1	Dandred's Fold
+1683	36	1	Growless Cave
+1684	36	1	Chillwind Point
+1697	17	1	Raptor Grounds
+1698	17	1	Bramblescar
+1699	17	1	Thorn Hill
+1700	17	1	Agama'gor
+1701	17	1	Blackthorn Ridge
+1702	17	1	Honor's Stand
+1703	17	1	The Mor'shan Rampart
+1704	17	1	Grol'dom Farm
+1717	17	1	Razorfen Kraul
+1718	17	1	The Great Lift
+1737	33	1	Mistvale Valley
+1738	33	1	Nek'mani Wellspring
+1739	33	1	Bloodsail Compound
+1740	33	1	Venture Co. Base Camp
+1741	33	1	Gurubashi Arena
+1742	33	1	Spirit Den
+1757	33	1	The Crimson Veil
+1758	33	1	The Riptide
+1759	33	1	The Damsel's Luck
+1760	33	1	Venture Co. Operations Center
+1761	361	1	Deadwood Village
+1762	361	1	Felpaw Village
+1763	361	1	Jaedenar
+1764	361	1	Bloodvenom River
+1765	361	1	Bloodvenom Falls
+1766	361	1	Shatter Scar Vale
+1767	361	1	Irontree Woods
+1768	361	1	Irontree Cavern
+1769	361	1	Timbermaw Hold
+1770	361	1	Shadow Hold
+1771	361	1	Shrine of the Deceiver
+1777	8	1	Itharius's Cave
+1778	8	1	Sorrowmurk
+1779	8	1	Draenil'dur Village
+1780	8	1	Splinterspear Junction
+1797	8	1	Stagalbog
+1798	8	1	The Shifting Mire
+1817	8	1	Stagalbog Cave
+1837	45	1	Witherbark Caverns
+1857	45	1	Thoradin's Wall
+1858	45	1	Boulder'gor
+1877	3	1	Valley of Fangs
+1878	3	1	The Dustbowl
+1879	3	1	Mirage Flats
+1880	47	1	Featherbeard's Hovel
+1881	47	1	Shindigger's Camp
+1882	47	1	Plaguemist Ravine
+1883	47	1	Valorwind Lake
+1884	47	1	Agol'watha
+1885	47	1	Hiri'watha
+1886	47	1	The Creeping Ruin
+1887	47	1	Bogen's Ledge
+1897	3	1	The Maker's Terrace
+1898	3	1	Dustwind Gulch
+1917	47	1	Shaol'watha
+1937	440	1	Noonshade Ruins
+1938	440	1	Broken Pillar
+1939	440	1	Abyssal Sands
+1940	440	1	Southbreak Shore
+1941	0	0	Caverns of Time
+1942	490	1	The Marshlands
+1943	490	1	Ironstone Plateau
+1957	51	1	Blackchar Cave
+1958	51	1	Tanner Camp
+1959	51	1	Dustfire Valley
+1977	0	0	Zul'Gurub
+1978	8	1	Misty Reed Post
+1997	361	1	Bloodvenom Post 
+1998	361	1	Talonbranch Glade 
+2017	0	0	Stratholme
+2037	0	0	UNUSEDShadowfang Keep 003
+2057	0	0	Scholomance
+2077	148	1	Twilight Vale
+2078	148	1	Twilight Shore
+2079	15	1	Alcaz Island
+2097	400	1	Darkcloud Pinnacle
+2098	10	1	Dawning Wood Catacombs
+2099	44	1	Stonewatch Keep
+2100	0	0	Maraudon
+2101	38	1	Stoutlager Inn
+2102	1	1	Thunderbrew Distillery
+2103	11	1	Menethil Keep
+2104	11	1	Deepwater Tavern
+2117	85	1	Shadow Grave
+2118	85	1	Brill Town Hall
+2119	85	1	Gallows' End Tavern
+2137	215	1	The Pools of VisionUNUSED
+2138	17	1	Dreadmist Den
+2157	17	1	Bael'dun Keep
+2158	15	1	Emberstrife's Den
+2159	0	0	Onyxia's Lair
+2160	406	1	Windshear Mine
+2161	10	1	Roland's Doom
+2177	33	1	Battle Ring
+2197	1638	1	The Pools of Vision
+2198	405	1	Shadowbreak Ravine
+2217	405	1	Broken Spear Village
+2237	400	1	Whitereach Post
+2238	400	1	Gornia
+2239	400	1	Zane's Eye Crater
+2240	400	1	Mirage Raceway
+2241	618	1	Frostsaber Rock
+2242	618	1	The Hidden Grove
+2243	618	1	Timbermaw Post
+2244	618	1	Winterfall Village
+2245	618	1	Mazthoril
+2246	618	1	Frostfire Hot Springs
+2247	618	1	Ice Thistle Hills
+2248	618	1	Dun Mandarr
+2249	618	1	Frostwhisper Gorge
+2250	618	1	Owl Wing Thicket
+2251	618	1	Lake Kel'Theril
+2252	618	1	The Ruins of Kel'Theril
+2253	618	1	Starfall Village
+2254	618	1	Ban'Thallow Barrow Den
+2255	618	1	Everlook
+2256	618	1	Darkwhisper Gorge
+2257	0	0	Deeprun Tram
+2258	139	1	The Fungal Vale
+2259	139	1	UNUSEDThe Marris Stead
+2260	139	1	The Marris Stead
+2261	139	1	The Undercroft
+2262	139	1	Darrowshire
+2263	139	1	Crown Guard Tower
+2264	139	1	Corin's Crossing
+2265	139	1	Scarlet Base Camp
+2266	139	1	Tyr's Hand
+2267	139	1	The Scarlet Basilica
+2268	139	1	Light's Hope Chapel
+2269	139	1	Browman Mill
+2270	139	1	The Noxious Glade
+2271	139	1	Eastwall Tower
+2272	139	1	Northdale
+2273	139	1	Zul'Mashar
+2274	139	1	Mazra'Alor
+2275	139	1	Northpass Tower
+2276	139	1	Quel'Lithien Lodge
+2277	139	1	Plaguewood
+2278	139	1	Scourgehold
+2279	139	1	Stratholme
+2280	0	0	UNUSED Stratholme
+2297	28	1	Darrowmere Lake
+2298	28	1	Caer Darrow
+2299	139	1	Darrowmere Lake
+2300	440	1	Caverns of Time
+2301	331	1	Thistlefur Village
+2302	15	1	The Quagmire
+2303	400	1	Windbreak Canyon
+2317	440	1	South Seas
+2318	15	1	The Great Sea
+2319	17	1	The Great Sea
+2320	14	1	The Great Sea
+2321	16	1	The Great Sea
+2322	141	1	The Veiled Sea
+2323	357	1	The Veiled Sea
+2324	405	1	The Veiled Sea
+2325	331	1	The Veiled Sea
+2326	148	1	The Veiled Sea
+2337	14	1	Razor Hill Barracks
+2338	33	1	South Seas
+2339	33	1	The Great Sea
+2357	331	1	Bloodtooth Camp
+2358	331	1	Forest Song
+2359	331	1	Greenpaw Village
+2360	331	1	Silverwing Outpost
+2361	493	1	Nighthaven
+2362	493	1	Shrine of Remulos
+2363	493	1	Stormrage Barrow Dens
+2364	40	1	The Great Sea
+2365	11	1	The Great Sea
+2366	0	0	The Black Morass
+2367	0	0	Old Hillsbrad Foothills
+2368	2367	1	Tarren Mill
+2369	2367	1	Southshore
+2370	2367	1	Durnholde Keep
+2371	2367	1	Dun Garok
+2372	2367	1	Hillsbrad Fields
+2373	2367	1	Eastern Strand
+2374	2367	1	Nethander Stead
+2375	2367	1	Darrow Hill
+2376	2367	1	Southpoint Tower
+2377	2367	1	Thoradin's Wall
+2378	2367	1	Western Strand
+2379	2367	1	Azurelode Mine
+2397	267	1	The Great Sea
+2398	130	1	The Great Sea
+2399	85	1	The Great Sea
+2400	47	1	The Forbidding Sea
+2401	45	1	The Forbidding Sea
+2402	11	1	The Forbidding Sea
+2403	8	1	The Forbidding Sea
+2404	405	1	Tethris Aran
+2405	405	1	Ethel Rethor
+2406	405	1	Ranazjar Isle
+2407	405	1	Kormek's Hut
+2408	405	1	Shadowprey Village
+2417	46	1	Blackrock Pass
+2418	46	1	Morgan's Vigil
+2419	46	1	Slither Rock
+2420	46	1	Terror Wing Path
+2421	46	1	Draco'dar
+2437	0	0	Ragefire Chasm
+2457	331	1	Nightsong Woods
+2477	1377	1	The Veiled Sea
+2478	361	1	Morlos'Aran
+2479	361	1	Emerald Sanctuary
+2480	361	1	Jadefire Glen
+2481	361	1	Ruins of Constellas
+2497	16	1	Bitter Reaches
+2517	4	1	Rise of the Defiler
+2518	357	1	Lariss Pavilion
+2519	357	1	Woodpaw Hills
+2520	357	1	Woodpaw Den
+2521	357	1	Verdantis River
+2522	357	1	Ruins of Isildien
+2537	406	1	Grimtotem Post
+2538	406	1	Camp Aparaje
+2539	406	1	Malaka'jin
+2540	406	1	Boulderslide Ravine
+2541	406	1	Sishir Canyon
+2557	0	0	Dire Maul
+2558	41	1	Deadwind Ravine
+2559	41	1	Diamondhead River
+2560	41	1	Ariden's Camp
+2561	41	1	The Vice
+2562	41	1	Karazhan
+2563	41	1	Morgan's Plot
+2577	357	1	Dire Maul
+2597	0	0	Alterac Valley
+2617	405	1	Scrabblescrew's Camp
+2618	361	1	Jadefire Run
+2619	139	1	Thondroril River
+2620	28	1	Thondroril River
+2621	139	1	Lake Mereldar
+2622	139	1	Pestilent Scar
+2623	139	1	The Infectis Scar
+2624	139	1	Blackwood Lake
+2625	139	1	Eastwall Gate
+2626	139	1	Terrorweb Tunnel
+2627	139	1	Terrordale
+2637	331	1	Kargathia Keep
+2657	16651	1	Valley of Bones
+2677	0	0	Blackwing Lair
+2697	41	1	Deadman's Crossing
+2717	0	0	Molten Core
+2737	1377	1	The Scarab Wall
+2738	1377	1	Southwind Village
+2739	1377	1	Twilight Base Camp
+2740	1377	1	The Crystal Vale
+2741	1377	1	The Scarab Dais
+2742	1377	1	Hive'Ashi
+2743	1377	1	Hive'Zora
+2744	1377	1	Hive'Regal
+2757	17	1	Shrine of the Fallen Warrior
+2777	267	1	UNUSED Alterac Valley
+2797	331	1	Blackfathom Deeps
+2817	0	0	***On Map Dungeon***
+2837	41	1	The Master's Cellar
+2838	51	1	Stonewrought Pass
+2839	36	1	Alterac Valley
+2857	440	1	The Rumble Cage
+2877	22	1	Chunk Test
+2897	331	1	Zoram'gar Outpost
+2917	0	0	Hall of Legends
+2918	0	0	Champions' Hall
+2937	41	1	Grosh'gok Compound
+2938	41	1	Sleeping Gorge
+2957	2597	1	Irondeep Mine
+2958	2597	1	Stonehearth Outpost
+2959	2597	1	Dun Baldar
+2960	2597	1	Icewing Pass
+2961	2597	1	Frostwolf Village
+2962	2597	1	Tower Point
+2963	2597	1	Coldtooth Mine
+2964	2597	1	Winterax Hold
+2977	2597	1	Iceblood Garrison
+2978	2597	1	Frostwolf Keep
+2979	14	1	Tor'kren Farm
+3017	2597	1	Frost Dagger Pass
+3037	400	1	Ironstone Camp
+3038	400	1	Weazel's Crater
+3039	400	1	Tahonda Ruins
+3057	2597	1	Field of Strife
+3058	2597	1	Icewing Cavern
+3077	1377	1	Valor's Rest
+3097	1377	1	The Swarming Pillar
+3098	1377	1	Twilight Post
+3099	1377	1	Twilight Outpost
+3100	1377	1	Ravaged Twilight Camp
+3117	357	1	Shalzaru's Lair
+3137	16	1	Talrendis Point
+3138	16	1	Rethress Sanctum
+3139	618	1	Moon Horror Den
+3140	16	1	Scalebeard's Cave
+3157	406	1	Boulderslide Cavern
+3177	331	1	Warsong Labor Camp
+3197	28	1	Chillwind Camp
+3217	357	1	The Maul
+3237	2557	1	The Maul UNUSED
+3257	1377	1	Bones of Grakkarond
+3277	0	0	Warsong Gulch
+3297	2597	1	Frostwolf Graveyard
+3298	2597	1	Frostwolf Pass
+3299	2597	1	Dun Baldar Pass
+3300	2597	1	Iceblood Graveyard
+3301	2597	1	Snowfall Graveyard
+3302	2597	1	Stonehearth Graveyard
+3303	2597	1	Stormpike Graveyard
+3304	2597	1	Icewing Bunker
+3305	2597	1	Stonehearth Bunker
+3306	2597	1	Wildpaw Ridge
+3317	47	1	Revantusk Village
+3318	2597	1	Rock of Durotan
+3319	331	1	Silverwing Grove
+3320	3277	1	Warsong Lumber Mill
+3321	3277	1	Silverwing Hold
+3337	2597	1	Wildpaw Cavern
+3338	2597	1	The Veiled Cleft
+3357	33	1	Yojamba Isle
+3358	0	0	Arathi Basin
+3377	1977	1	The Coil
+3378	1977	1	Altar of Hir'eek
+3379	1977	1	Shadra'zaar
+3380	1977	1	Hakkari Grounds
+3381	1977	1	Naze of Shirvallah
+3382	1977	1	Temple of Bethekk
+3383	1977	1	The Bloodfire Pit
+3384	1977	1	Altar of the Blood God
+3397	1977	1	Zanza's Rise
+3398	1977	1	Edge of Madness
+3417	3358	1	Trollbane Hall
+3418	3358	1	Defiler's Den
+3419	1977	1	Pagle's Pointe
+3420	3358	1	Farm
+3421	3358	1	Blacksmith
+3422	3358	1	Lumber Mill
+3423	3358	1	Gold Mine
+3424	3358	1	Stables
+3425	1377	1	Cenarion Hold
+3426	1377	1	Staghelm Point
+3427	1377	1	Bronzebeard Encampment
+3428	0	0	Ahn'Qiraj
+3429	0	0	Ruins of Ahn'Qiraj
+3446	1377	1	Twilight's Run
+3447	1377	1	Ortell's Hideout
+3448	3429	1	Scarab Terrace
+3449	3429	1	General's Terrace
+3450	3429	1	The Reservoir
+3451	3429	1	The Hatchery
+3452	3429	1	The Comb
+3453	3429	1	Watchers' Terrace
+3454	1377	1	Ruins of Ahn'Qiraj
+3456	0	0	Naxxramas
+3459	0	0	City
+3478	0	0	Gates of Ahn'Qiraj
+3486	36	1	Ravenholdt Manor
+13649	0	0	Test Dungeon
+15159	51	1	The Searing Basin
+15475	0	0	Demon Fall Canyon
+15531	0	0	The Tainted Scar
+15532	0	0	Storm Cliffs
+15540	15475	1	Demon Fall Barrow
+15793	0	0	Elsewhen
+15809	0	0	Felwood
+15810	15809	1	Bloodvenom Post 
+15811	15809	1	Bloodvenom Falls
+15812	15809	1	Bloodvenom River
+15813	15809	1	Jaedenar
+15814	15809	1	Shatter Scar Vale
+15815	15809	1	Ruins of Constellas
+15816	16362	1	Grove of the Ancients
+15817	16362	1	Wildbend River
+15818	16362	1	Twilight Shore
+15819	16362	1	Twilight Vale
+15820	16362	1	The Master's Glaive
+15821	16362	1	Ameth'Aran
+15822	16362	1	Blackwood Den
+15825	0	0	The Crystal Vale
+15828	0	0	The Burning of Andorhal
+15938	0	0	Starfall Village
+16003	0	0	Azshara
+16004	0	0	Mount Hyjal
+16005	618	1	Darkwhisper Gorge
+16006	16169	1	Xavian
+16007	16169	1	Satyrnaar
+16008	16169	1	Bough Shadow
+16009	16169	1	Forest Song
+16010	16169	1	Warsong Lumber Camp
+16011	16169	1	Southfury River
+16012	16169	1	Nightsong Woods
+16013	16169	1	Shadowsong Shrine
+16014	16003	1	Southfury River
+16015	16169	1	Haldarr Encampment
+16016	16169	1	Talrendis Point
+16017	0	0	Desolace
+16018	0	0	Feralas
+16019	16018	1	The Maul
+16020	16018	1	Valley of Bones
+16021	16018	1	Gelkis Village
+16022	16018	1	Mannoroc Coven
+16023	16018	1	Dream Bough
+16024	16018	1	Jademir Lake
+16025	16018	1	Ruins of Ravenwind
+16026	16018	1	The Twin Colossals
+16027	16018	1	Oneiros
+16028	0	0	Eastern Plaguelands
+16029	0	0	The Hinterlands
+16030	16029	1	Lake Mereldar
+16031	16029	1	The Undercroft
+16032	16029	1	Scarlet Base Camp
+16033	16029	1	Darrowshire
+16034	16029	1	The Creeping Ruin
+16035	16029	1	The Forbidding Sea
+16036	16029	1	Skulk Rock
+16037	16029	1	Seradane
+16038	16029	1	The Overlook Cliffs
+16039	16029	1	Agol'watha
+16040	16029	1	Shaol'watha
+16041	16029	1	Valorwind Lake
+16074	0	0	Karazhan Crypts
+16076	0	0	Temple of Ahn'Qiraj
+16113	0	0	Redridge Mountains
+16114	0	0	Deadwind Pass
+16115	0	0	Blasted Lands
+16116	0	0	Swamp of Sorrows
+16117	0	0	Stranglethorn Vale
+16118	0	0	Elwynn Forest
+16119	0	0	Duskwood
+16120	16113	1	Lakeridge Highway
+16121	16113	1	Three Corners
+16122	16114	1	Deadman's Crossing
+16123	16114	1	Sleeping Gorge
+16124	16114	1	The Vice
+16125	16114	1	Morgan's Plot
+16126	16114	1	Karazhan
+16127	16114	1	Ariden's Camp
+16128	16114	1	Deadwind Ravine
+16129	16117	1	Zul'Gurub
+16130	16118	1	Ridgepoint Tower
+16131	16118	1	Eastvale Logging Camp
+16132	16119	1	Beggar's Haunt
+16133	16119	1	Tranquil Gardens Cemetery
+16134	16119	1	Darkshire
+16135	16119	1	Brightwood Grove
+16136	16119	1	Manor Mistmantle
+16137	16119	1	The Darkened Bank
+16138	16116	1	Misty Valley
+16139	16116	1	Itharius's Cave
+16140	16116	1	Splinterspear Junction
+16141	16115	1	Altar of Storms
+16142	16115	1	The Tainted Scar
+16143	16115	1	Dreadmaul Hold
+16144	0	0	Elwynn Forest (Blue Whelpling Inn Prototype)
+16147	0	0	Elwynn Forest
+16148	0	0	Duskwood
+16149	0	0	Westfall
+16150	16148	1	Jerod's Landing
+16151	16148	1	Forest's Edge
+16152	16148	1	The Stonefield Farm
+16153	16148	1	The Maclure Vineyards
+16154	16148	1	Tower of Azora
+16155	16148	1	Fargodeep Mine
+16156	16148	1	Brackwell Pumpkin Patch
+16157	16148	1	The Hushed Bank
+16158	16148	1	The Darkened Bank
+16159	16148	1	Addle's Stead
+16160	16148	1	Twilight Grove
+16161	16148	1	Darkshire
+16162	16148	1	Raven Hill Cemetery
+16163	16148	1	The Yorgen Farmstead
+16164	16148	1	Vul'Gol Ogre Mound
+16165	16148	1	Forlorn Rowe
+16166	16148	1	Brightwood Grove
+16167	16148	1	The Rotting Orchard
+16168	16148	1	Raven Hill
+16169	0	0	Ashenvale
+16234	16	1	Legashi Stronghold
+16236	0	0	Scarlet Enclave
+16295	0	0	The Scarab Dais
+16335	139	1	New Avalon
+16361	139	1	The Forbidding Sea
+16362	0	0	Shadow Hold
+16369	16236	1	Prison
+16370	16236	1	Tyr's Hand
+16371	16236	1	New Avalon
+16372	16236	1	The Forbidding Expanse
+16373	16236	1	Mine
+16374	16236	1	Arcane Sanctum
+16394	0	0	Naxxramas
+16508	0	0	Burning Steppes
+16509	0	0	Stormwind City
+16510	0	0	Elwynn Forest
+16511	16509	1	Valley of Heroes
+16512	16508	1	Draco'dar
+16513	16508	1	Blackrock Mountain
+16514	16510	1	Echo Ridge Mine
+16515	16510	1	Tower of Azora
+16516	16510	1	Heroes' Vigil
+16517	16510	1	Mirror Lake
+16518	16510	1	Mirror Lake Orchard
+16519	16510	1	Jasperlode Mine
+16520	16510	1	Northshire Vineyards
+16521	16510	1	Crystal Lake
+16522	16510	1	Stone Cairn Lake
+16523	16510	1	Northshire Valley
+16524	16510	1	Goldshire
+16532	0	0	Tyler's Test Map (Desolace)
+16537	16510	1	Northshire Valley - Camelot
+16544	0	0	City of Dalaran
+16558	16544	1	Dalaran
+16559	16544	1	Fel Grove
+16560	0	0	City of Dalaran
+16562	0	0	Hillsbrad Foothills
+16577	16	1	Thalassian Vanguard Camp
+16591	0	0	Riverglades
+16593	0	0	Zephras Isle
+16602	85	1	Bandarion Keep
+16603	0	0	Warsong Gulch
+16604	16603	1	Silverwing Hold
+16605	16603	1	Warsong Lumber Mill
+16606	0	0	Darkspear Islands
+16607	16606	1	Ruins
+16608	16606	1	Camp
+16609	16606	1	Shipwreck Cove
+16610	16606	1	Abandoned Tower
+16611	0	0	Ruins of Lordaeron
+16612	16611	1	King's Alley
+16614	16611	1	Lordaeron Graveyard
+16615	16611	1	Lordamere Overlook
+16616	85	1	Whispering Forest
+16617	16611	1	Market Street
+16622	16593	1	Thendal Grove
+16623	16593	1	Shen'dar Highlands
+16624	16593	1	Shen'dar Village
+16625	16593	1	Windsong Lake
+16626	16593	1	Gustberry Lowlands
+16628	16593	1	Valanaar Skydocks
+16629	16593	1	Shrine of Akir
+16630	16593	1	Rohashi Spires
+16631	16593	1	Shadowgale Forest
+16632	0	0	Half-Pint Tavern
+16635	16593	1	Thendal Village
+16636	16593	1	Falaath Village
+16637	490	1	Stomping Grounds
+16638	16593	1	Valanaar
+16650	16532	1	Tyler's Test Subzone (Desolace)
+16651	0	0	Shen'dralas
+16653	0	0	Battle for Gilneas
+16654	16653	1	Lighthouse
+16655	16653	1	Waterworks
+16656	16653	1	Mines
+16657	16653	1	Horde Landing
+16658	16653	1	Gilnean Stronghold
+16659	16653	1	The Overlook
+16660	16653	1	Gilnean Coast
+16661	16653	1	Beneath the Double Rainbow
+16662	0	0	Stormr's Test Map
+16663	16593	1	Windfield Orchard
+16672	16593	1	Shriekling Den
+16673	16593	1	Thendal Cave
+16674	16593	1	Bandit Hideout
+16675	16651	1	Magram Front
+16676	16651	1	Outcast Hideaway
+16677	16651	1	Bristleback Retreat
+16678	16651	1	Evenshade's Overlook
+16679	16593	1	Sanctum of Storms
+16685	16591	1	Twilight's Shroud
+16720	16593	1	Nightclaw Cavern
+16723	16591	1	Sunnyglade
+16724	16591	1	Farholde Keep
+16725	16591	1	Wheeler's Grange
+16726	16591	1	Bolder'ok
+16727	16591	1	Powderfuse Port
+16728	16591	1	Eastwind Shore
+16729	16591	1	Terral's Watch
+16731	16591	1	Windstead
+16732	0	0	Excavation Site: Wetlands
+16734	16591	1	Elbrim's Farm
+16735	16591	1	Meadowsbrook
+16736	16591	1	Turner's Logging Camp
+16737	16591	1	Bristle Hills
+16739	46	1	Poacher's Den
+16740	47	1	Martsirt
+16741	1	1	Ironforge Submarine Facility
+16742	16651	1	Forlorn Gardens
+16743	16591	1	Rog'mar
+16744	16591	1	Southern Watch
+16756	0	0	Ruins of Gilneas
+16757	16756	1	Gilneas City
+16758	16756	1	Northern Headlands
+16759	16756	1	Dreadwatch Outpost
+16760	16756	1	Rutsak's Guard
+16761	16756	1	Emberstone Village
+16762	16756	1	Emberstone Mine
+16763	16756	1	Tempest's Reach
+16764	16756	1	The Blackwald
+16765	16756	1	Hayward Fishery
+16772	0	0	Unused
+16820	16591	1	The Forbidding Sea
+16833	16593	1	Ruins of Ban'aethal
+16848	616	1	Elderwild
+16849	616	1	Summit of Eternity
+16853	616	1	Tainted Foothills
+16866	616	1	Dae'gun
+16867	616	1	Shrine of Aviana
+16868	616	1	Mourning's Rest
+16876	0	0	Whelgar's Excavation Site
+16877	16732	1	Lost Marsh
+16878	16732	1	Stalker's Thicket
+16879	16732	1	Site of the Guardian
+16880	16732	1	Lost Dig Site
+16881	85	1	Shadowvale
+16916	493	1	Stormrage Barrow Dens
+16919	0	0	The Hall of Thanes
+16941	0	0	Crafting
+16985	490	1	The Shaper's Terrace
+16986	490	1	Pillar of Assimilation
+16988	16593	1	Rise of Spirits
+17044	215	1	Gloomrise
+17045	215	1	Skywatcher Plateau
+17050	616	1	Felblood Scar
+17052	400	1	Scalding Ridge
+17065	0	0	Gilneas
+17066	0	0	Shark-Infested Waters
+17144	616	1	Malorne's Retreat
+17145	616	1	Cradle of Tranquility
+17191	0	0	Manor Mistmantle
+17203	1519	1	Stormwind Harbor
+17221	16593	1	Skywall
+17223	215	1	Camp Gev'rek
+17674	16593	1	West Pylon Watchtower
+17675	16593	1	East Pylon Watchtower
+17676	16593	1	Windsong Standing Stones
+17677	16593	1	Overlook Standing Stones
+17678	16593	1	Thendal Standing Stones
+17684	16593	1	Fairweather Stables
+17707	36	1	Old Dalaran Ruins
+17716	11	1	Dragonmaw Retreat
+17732	11	1	Excavation Site: Wetlands
+17738	11	1	The Drunken Dwarf
+17780	16591	1	Krol'dok Stronghold
+17803	0	0	Blackrock Depths
+17804	0	0	Blackrock Spire
+17808	16591	1	Ashwood's Fall
+17809	16591	1	Forlorn Pit
+17824	279	1	The Eventide
+17845	16597	1	Dreambound Pinnacle
+17847	16591	1	Twilight Hollow
+17852	0	0	Hyjal Crater
+17853	33	1	Sunken Hollow
