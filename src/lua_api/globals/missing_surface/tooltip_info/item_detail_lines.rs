@@ -252,6 +252,18 @@ pub(super) fn condition_color(state: &mut LuaState, is_met: bool) -> (f64, f64, 
     }
 }
 
+/// INFERRED: the position, the green, and that a container with a lock has no row; the simulator does
+/// not know whether a lock was opened.
+pub(super) fn append_open_hint(state: &mut LuaState, tooltip: Val, item_id: u32) -> LuaResult<()> {
+    if !item_details(item_id).opens() {
+        return Ok(());
+    }
+    let text = required_text(state, "ITEM_OPENABLE")?;
+    let green = client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0));
+    append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(green));
+    Ok(())
+}
+
 /// The description in quotes and in gold.
 pub(super) fn append_description_line(state: &mut LuaState, tooltip: Val, item_id: u32) {
     let description = item_details(item_id).description;

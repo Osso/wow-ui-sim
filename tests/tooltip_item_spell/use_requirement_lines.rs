@@ -16,6 +16,8 @@ const GNOMISH_ALARM_O_BOT: u32 = 18654;
 const MANNA_BISCUIT: u32 = 13724;
 const ARGENT_DAWN: u32 = 529;
 const BLOODVINE_VEST: u32 = 19682;
+const SACK_OF_COINS: u32 = 5335;
+const BRONZE_LOCKBOX: u32 = 4632;
 const WIZARD_OIL: u32 = 2628;
 
 const LEATHERWORKING: i32 = 165;
@@ -242,4 +244,12 @@ fn a_worn_weapon_shows_its_temporary_enchantment_with_the_time() {
     let values = "'Brilliant Wizard Oil', 10";
     let row = text(&env, "ITEM_ENCHANT_TIME_LEFT_MIN", values);
     assert_met(&rows_of(&env, worn), &row);
+}
+
+#[test]
+fn only_a_container_without_a_lock_says_that_it_opens() {
+    let env = tooltip_env(1, 90);
+    let row = text(&env, "ITEM_OPENABLE", "");
+    assert_met(&item_rows(&env, SACK_OF_COINS), &row);
+    assert!(!has(&item_rows(&env, BRONZE_LOCKBOX), &row));
 }

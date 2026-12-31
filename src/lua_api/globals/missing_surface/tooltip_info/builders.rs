@@ -4,7 +4,7 @@ use super::super::{
 };
 use super::enchantment_line::{append_enchantment_lines, append_temporary_enchant_line};
 use super::item_detail_lines::{
-    append_description_line, append_possession_lines, append_requirement_lines,
+    append_description_line, append_open_hint, append_possession_lines, append_requirement_lines,
 };
 use super::item_effect_lines::{
     push_item_effect_lines, push_remaining_cooldown_line, push_spell_tooltips_of_effects,
@@ -1286,6 +1286,8 @@ fn populate_item_tooltip_lines(
     append_socket_lines(state, tooltip, item_id, &source.sockets(item));
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
     append_description_line(state, tooltip, item_id);
+    let open_hint = append_open_hint(state, tooltip, item_id);
+    report_line_error(state, open_hint);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;

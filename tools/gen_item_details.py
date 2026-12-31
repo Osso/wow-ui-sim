@@ -25,13 +25,15 @@ from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 # description length, `FLAGS`.
 RECORD = struct.Struct("<3I4H")
 ALL_CLASSES = -1
-# Column and mask of each flag; the first one is bit 0 of the record.
+# Column and mask of each flag; the first one is bit 0 of the record. The bit behind them is `OPENS`.
 FLAGS = (
     ("Flags_0", 0x2),  # conjured
     ("StartQuestID", 0xFFFFFFFF),  # begins a quest
     ("Flags_0", 0x8000000),  # binds to the account
     ("Flags_1", 0x20000),  # with the flag before it: to the Battle.net account
 )
+# `Flags_0`: the item has loot, and a right click opens it.
+HAS_LOOT = 0x4
 DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 
 
@@ -44,7 +46,9 @@ def class_mask(row):
 
 
 def flags(row):
-    return sum(1 << bit for bit, (name, mask) in enumerate(FLAGS) if int(row[name]) & mask)
+    found = sum(1 << bit for bit, (name, mask) in enumerate(FLAGS) if int(row[name]) & mask)
+    opens = int(row["Flags_0"]) & HAS_LOOT and not int(row["LockID"])
+    return found | (1 << len(FLAGS) if opens else 0)
 
 
 def details(row):
