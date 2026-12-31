@@ -1,0 +1,2171 @@
+130	17056:1	Light Feather
+131	17057:1	Shiny Fish Scales
+491	5517:1	Tiny Bronze Key
+546	17058:1	Fish Oil
+691	6265:1	Soul Shard
+693	6265:1	Soul Shard
+697	6265:1	Soul Shard
+698	6265:1	Soul Shard
+712	6265:1	Soul Shard
+713	6265:1	Soul Shard
+818	4470:1	Simple Wood
+857	5518:1	Tiny Iron Key
+898	878:1	Fist-sized Spinneret
+1098	6265:1	Soul Shard
+1122	5565:1	Infernal Stone
+1706	17056:1	Light Feather
+1856	5140:1	Flash Powder
+1857	5140:1	Flash Powder
+2094	5530:1	Blinding Powder
+2149	2318:2 2320:1	Light Leather|Coarse Thread
+2152	2318:1	Light Leather
+2153	2318:4 2320:1	Light Leather|Coarse Thread
+2156	2318:8 2320:2	Light Leather|Coarse Thread
+2157	2318:6 2320:2	Light Leather|Coarse Thread
+2158	2318:7 2320:2	Light Leather|Coarse Thread
+2159	2318:10 2321:2	Light Leather|Fine Thread
+2160	2318:8 2320:4	Light Leather|Coarse Thread
+2161	2318:8 2320:5	Light Leather|Coarse Thread
+2162	2318:5 2320:2	Light Leather|Coarse Thread
+2163	2318:8 2320:2 2324:1	Light Leather|Coarse Thread|Bleach
+2164	4231:1 2318:4 2320:2	Cured Light Hide|Light Leather|Coarse Thread
+2165	2319:4 2320:1	Medium Leather|Coarse Thread
+2166	2319:10 4231:2 2321:2	Medium Leather|Cured Light Hide|Fine Thread
+2167	2319:4 2321:2 4340:1	Medium Leather|Fine Thread|Gray Dye
+2168	2319:8 2321:1 4340:1	Medium Leather|Fine Thread|Gray Dye
+2169	2319:6 2321:1 4340:1	Medium Leather|Fine Thread|Gray Dye
+2329	2449:1 765:1 3371:1	Earthroot|Silverleaf|Empty Vial
+2330	2447:1 765:1 3371:1	Peacebloom|Silverleaf|Empty Vial
+2331	785:1 765:1 3371:1	Mageroyal|Silverleaf|Empty Vial
+2332	785:2 2447:1 3371:1	Mageroyal|Peacebloom|Empty Vial
+2333	3355:1 2452:1 3372:1	Wild Steelbloom|Swiftthistle|Leaded Vial
+2334	2449:2 2447:1 3371:1	Earthroot|Peacebloom|Empty Vial
+2335	2452:1 2450:1 3371:1	Swiftthistle|Briarthorn|Empty Vial
+2336	2449:2 785:2 3371:1	Earthroot|Mageroyal|Empty Vial
+2337	118:1 2450:1	Minor Healing Potion|Briarthorn
+2362	6265:1	Soul Shard
+2385	2996:1 2320:1	Bolt of Linen Cloth|Coarse Thread
+2386	2996:3 2320:1 2318:1	Bolt of Linen Cloth|Coarse Thread|Light Leather
+2387	2996:1 2320:1	Bolt of Linen Cloth|Coarse Thread
+2389	2996:3 2320:2 2604:2	Bolt of Linen Cloth|Coarse Thread|Red Dye
+2392	2996:2 2320:1 2604:1	Bolt of Linen Cloth|Coarse Thread|Red Dye
+2393	2996:1 2320:1 2324:1	Bolt of Linen Cloth|Coarse Thread|Bleach
+2394	2996:2 2320:1 6260:1	Bolt of Linen Cloth|Coarse Thread|Blue Dye
+2395	2996:4 2318:1 2321:1	Bolt of Linen Cloth|Light Leather|Fine Thread
+2396	2996:3 2321:1 2605:1	Bolt of Linen Cloth|Fine Thread|Green Dye
+2397	2996:2 2320:3	Bolt of Linen Cloth|Coarse Thread
+2399	2997:2 2321:2 2605:1	Bolt of Woolen Cloth|Fine Thread|Green Dye
+2401	2997:4 2321:2 2318:2	Bolt of Woolen Cloth|Fine Thread|Light Leather
+2402	2997:1 2321:1	Bolt of Woolen Cloth|Fine Thread
+2403	2997:4 2321:3 4340:1	Bolt of Woolen Cloth|Fine Thread|Gray Dye
+2406	2997:2 2321:1 4340:1	Bolt of Woolen Cloth|Fine Thread|Gray Dye
+2538	2672:1	Stringy Wolf Meat
+2539	2672:1 2678:1	Stringy Wolf Meat|Mild Spices
+2540	769:1	Chunk of Boar Meat
+2541	2673:1	Coyote Meat
+2542	723:1 2678:1	Goretusk Liver|Mild Spices
+2543	729:1 730:1 731:1	Stringy Vulture Meat|Murloc Eye|Goretusk Snout
+2544	2674:1 2678:1	Crawler Meat|Mild Spices
+2545	2675:1 2678:1	Crawler Claw|Mild Spices
+2546	2677:1 2678:1	Boar Ribs|Mild Spices
+2547	1081:1 1080:1	Crisp Spider Meat|Tough Condor Meat
+2548	2677:2 2692:1	Boar Ribs|Hot Spices
+2549	1015:2 2665:1	Lean Wolf Flank|Stormwind Seasoning Herbs
+2585	5140:1	Flash Powder
+2657	2770:1	Copper Ore
+2658	2775:1	Silver Ore
+2659	2840:1 3576:1	Copper Bar|Tin Bar
+2660	2835:1	Rough Stone
+2661	2840:6	Copper Bar
+2662	2840:4	Copper Bar
+2663	2840:2	Copper Bar
+2664	2840:10 3470:3	Copper Bar|Rough Grinding Stone
+2665	2836:1	Coarse Stone
+2666	2840:10	Copper Bar
+2667	2840:12 1210:1 3470:2	Copper Bar|Shadowgem|Rough Grinding Stone
+2668	2841:6	Bronze Bar
+2670	2841:7	Bronze Bar
+2671	2841:4	Bronze Bar
+2672	2841:5 3478:2	Bronze Bar|Coarse Grinding Stone
+2673	2841:10 2842:2 3478:2 1705:1	Bronze Bar|Silver Bar|Coarse Grinding Stone|Lesser Moonstone
+2674	2838:1	Heavy Stone
+2675	2841:20 1206:2 1705:2 5500:2 2842:4	Bronze Bar|Moss Agate|Lesser Moonstone|Iridescent Pearl|Silver Bar
+2737	2840:6 2880:1 2589:2	Copper Bar|Weak Flux|Linen Cloth
+2738	2840:6 2880:1 2589:2	Copper Bar|Weak Flux|Linen Cloth
+2739	2840:6 2880:1 2589:2	Copper Bar|Weak Flux|Linen Cloth
+2740	2841:6 2880:4 2319:1	Bronze Bar|Weak Flux|Medium Leather
+2741	2841:7 2880:4 2319:1	Bronze Bar|Weak Flux|Medium Leather
+2742	2841:5 2880:4 2319:2	Bronze Bar|Weak Flux|Medium Leather
+2795	2886:1 2894:1	Crag Boar Rib|Rhapsody Malt
+2835	5173:1 3372:1	Deathweed|Leaded Vial
+2837	5173:2 3372:1	Deathweed|Leaded Vial
+2838	2930:1	Essence of Pain
+2840	2931:1 3372:1	Deprecated Maiden's Anguish|Leaded Vial
+2841	2932:1	Torment Vine
+2881	2934:3	Ruined Leather Scraps
+2963	2589:2	Linen Cloth
+2964	2592:3	Wool Cloth
+3011	5026:1	Fire Tar
+3115	2835:1 2589:1	Rough Stone|Linen Cloth
+3116	2836:1 2592:1	Coarse Stone|Wool Cloth
+3117	2838:1 2592:1	Heavy Stone|Wool Cloth
+3170	2447:1 2449:2 3371:1	Peacebloom|Earthroot|Empty Vial
+3171	785:1 2450:2 3371:1	Mageroyal|Briarthorn|Empty Vial
+3172	785:3 3355:1 3371:1	Mageroyal|Wild Steelbloom|Empty Vial
+3173	785:1 3820:1 3371:1	Mageroyal|Stranglekelp|Empty Vial
+3174	1288:1 2453:1 3372:1	Large Venom Sac|Bruiseweed|Leaded Vial
+3175	8839:2 8845:1 8925:1	Blindweed|Ghost Mushroom|Crystal Vial
+3176	2453:2 2450:2 3372:1	Bruiseweed|Briarthorn|Leaded Vial
+3177	3355:1 3820:1 3372:1	Wild Steelbloom|Stranglekelp|Leaded Vial
+3188	2449:1 3356:1 3372:1	Earthroot|Kingsblood|Leaded Vial
+3230	2452:1 765:1 3371:1	Swiftthistle|Silverleaf|Empty Vial
+3275	2589:1	Linen Cloth
+3276	2589:2	Linen Cloth
+3277	2592:1	Wool Cloth
+3278	2592:2	Wool Cloth
+3292	2840:14 2880:2 818:2 2319:2	Copper Bar|Weak Flux|Tigerseye|Medium Leather
+3293	2840:12 2880:2 774:2 3470:2 2318:2	Copper Bar|Weak Flux|Malachite|Rough Grinding Stone|Light Leather
+3294	2840:10 2880:2 2842:2 3470:2 2318:2	Copper Bar|Weak Flux|Silver Bar|Rough Grinding Stone|Light Leather
+3295	2841:4 3466:1 2459:1 1210:2 3478:2 2319:2	Bronze Bar|Strong Flux|Swiftness Potion|Shadowgem|Coarse Grinding Stone|Medium Leather
+3296	2841:8 3466:1 1206:1 1210:1 3478:2 2319:2	Bronze Bar|Strong Flux|Moss Agate|Shadowgem|Coarse Grinding Stone|Medium Leather
+3297	3575:6 3466:2 3391:1 1705:2 3478:2 2319:2	Iron Bar|Strong Flux|Elixir of Ogre's Strength|Lesser Moonstone|Coarse Grinding Stone|Medium Leather
+3304	2771:1	Tin Ore
+3307	2772:1	Iron Ore
+3308	2776:1	Gold Ore
+3319	2840:8	Copper Bar
+3320	2835:2	Rough Stone
+3321	2840:8 774:1 3470:2	Copper Bar|Malachite|Rough Grinding Stone
+3323	2840:8 3470:2	Copper Bar|Rough Grinding Stone
+3324	2840:8 2321:2 3470:3	Copper Bar|Fine Thread|Rough Grinding Stone
+3325	2840:8 818:1 774:1	Copper Bar|Tigerseye|Malachite
+3326	2836:2	Coarse Stone
+3328	2841:5 1210:1 3478:1	Bronze Bar|Shadowgem|Coarse Grinding Stone
+3330	2841:8 2842:2 3478:2	Bronze Bar|Silver Bar|Coarse Grinding Stone
+3331	2841:6 2842:1 3478:2	Bronze Bar|Silver Bar|Coarse Grinding Stone
+3333	2841:8 2842:1 3478:2	Bronze Bar|Silver Bar|Coarse Grinding Stone
+3334	3575:4 1705:2 3478:2 2605:1	Iron Bar|Lesser Moonstone|Coarse Grinding Stone|Green Dye
+3336	3575:4 5498:2 3478:2 2605:1	Iron Bar|Small Lustrous Pearl|Coarse Grinding Stone|Green Dye
+3337	2838:3	Heavy Stone
+3370	2924:1 2678:1	Crocolisk Meat|Mild Spices
+3371	3173:1 3172:1 3174:1	Bear Meat|Boar Intestines|Spider Ichor
+3372	1468:2 2692:1	Murloc Fin|Hot Spices
+3373	3667:1 2692:1	Tender Crocolisk Meat|Hot Spices
+3376	3685:1 2692:1	Raptor Egg|Hot Spices
+3377	2251:2 2692:1	Gooey Spider Leg|Hot Spices
+3397	3730:1 2692:1	Big Bear Meat|Hot Spices
+3398	3731:1 2692:1	Lion Meat|Hot Spices
+3399	3731:2 3713:1	Lion Meat|Soothing Spices
+3400	3712:1 3713:1	Turtle Meat|Soothing Spices
+3420	2930:1 3371:1	Essence of Pain|Empty Vial
+3421	8923:3 8925:1	Essence of Agony|Crystal Vial
+3447	2453:1 2450:1 3372:1	Bruiseweed|Briarthorn|Leaded Vial
+3448	3818:1 3355:1 3372:1	Fadeleaf|Wild Steelbloom|Leaded Vial
+3449	3818:4 3369:4 3372:1	Fadeleaf|Grave Moss|Leaded Vial
+3450	3355:1 3821:1 3372:1	Wild Steelbloom|Goldthorn|Leaded Vial
+3451	3357:1 2453:1 3372:1	Liferoot|Bruiseweed|Leaded Vial
+3452	3820:1 3356:1 3372:1	Stranglekelp|Kingsblood|Leaded Vial
+3453	3358:1 3818:1 3372:1	Khadgar's Whisker|Fadeleaf|Leaded Vial
+3454	3358:4 3819:2 3372:1	Khadgar's Whisker|Wintersbite|Leaded Vial
+3491	2841:6 2880:4 3470:2 818:1 2319:1	Bronze Bar|Weak Flux|Rough Grinding Stone|Tigerseye|Medium Leather
+3492	3575:6 3466:2 3486:1 1705:2 4234:3	Iron Bar|Strong Flux|Heavy Grinding Stone|Lesser Moonstone|Heavy Leather
+3493	3575:8 3466:2 3486:2 1529:2 4234:3	Iron Bar|Strong Flux|Heavy Grinding Stone|Jade|Heavy Leather
+3494	3575:8 3466:2 3486:1 2842:4 4234:2	Iron Bar|Strong Flux|Heavy Grinding Stone|Silver Bar|Heavy Leather
+3495	3575:10 3577:4 1705:2 3466:2 4234:2 3486:2	Iron Bar|Gold Bar|Lesser Moonstone|Strong Flux|Heavy Leather|Heavy Grinding Stone
+3496	3859:8 3466:2 3486:2 1705:3 4234:3	Steel Bar|Strong Flux|Heavy Grinding Stone|Lesser Moonstone|Heavy Leather
+3497	3859:8 3466:2 3486:2 1529:2 3829:1 4234:4	Steel Bar|Strong Flux|Heavy Grinding Stone|Jade|Frost Oil|Heavy Leather
+3498	3575:14 3466:2 3486:2 3577:4 4234:2	Iron Bar|Strong Flux|Heavy Grinding Stone|Gold Bar|Heavy Leather
+3500	3859:10 3466:2 3486:3 3864:2 3824:1 4234:3	Steel Bar|Strong Flux|Heavy Grinding Stone|Citrine|Shadow Oil|Heavy Leather
+3501	3575:6 2605:1	Iron Bar|Green Dye
+3502	3575:12 3864:1 2605:1	Iron Bar|Citrine|Green Dye
+3503	3859:8 3577:2 3486:2	Steel Bar|Gold Bar|Heavy Grinding Stone
+3504	3575:7 3486:1 2605:1	Iron Bar|Heavy Grinding Stone|Green Dye
+3505	3859:6 3577:2 3486:1	Steel Bar|Gold Bar|Heavy Grinding Stone
+3506	3575:8 3486:1 2605:1	Iron Bar|Heavy Grinding Stone|Green Dye
+3507	3575:10 3577:2 3486:1	Iron Bar|Gold Bar|Heavy Grinding Stone
+3508	3575:20 3486:4 1529:2 1206:2 4255:1	Iron Bar|Heavy Grinding Stone|Jade|Moss Agate|Green Leather Armor
+3511	3859:12 3577:2 3486:4 1529:2	Steel Bar|Gold Bar|Heavy Grinding Stone|Jade
+3513	3859:8 3864:1 1705:1 3486:2	Steel Bar|Citrine|Lesser Moonstone|Heavy Grinding Stone
+3515	3859:10 3577:4 3486:4 3864:1	Steel Bar|Gold Bar|Heavy Grinding Stone|Citrine
+3561	17031:1	Rune of Teleportation
+3562	17031:1	Rune of Teleportation
+3563	17031:1	Rune of Teleportation
+3565	17031:1	Rune of Teleportation
+3566	17031:1	Rune of Teleportation
+3567	17031:1	Rune of Teleportation
+3569	3575:1 3857:1	Iron Bar|Coal
+3753	2318:6 2320:1	Light Leather|Coarse Thread
+3755	2996:3 2320:3	Bolt of Linen Cloth|Coarse Thread
+3756	2318:3 2320:2	Light Leather|Coarse Thread
+3757	2997:3 2321:1	Bolt of Woolen Cloth|Fine Thread
+3758	2997:4 2605:1 2321:1	Bolt of Woolen Cloth|Green Dye|Fine Thread
+3759	4231:1 2318:6 2320:2	Cured Light Hide|Light Leather|Coarse Thread
+3760	4234:5 2321:2	Heavy Leather|Fine Thread
+3761	4231:3 2318:6 2320:4	Cured Light Hide|Light Leather|Coarse Thread
+3762	4243:1 4231:2 2320:2	Fine Leather Tunic|Cured Light Hide|Coarse Thread
+3763	2318:6 2320:2	Light Leather|Coarse Thread
+3764	2319:14 2321:4	Medium Leather|Fine Thread
+3765	2312:1 4233:1 2321:1 4340:1	Fine Leather Gloves|Cured Medium Hide|Fine Thread|Gray Dye
+3766	4246:1 4233:1 2321:2 4340:1	Fine Leather Belt|Cured Medium Hide|Fine Thread|Gray Dye
+3767	2319:8 3383:1 2321:2	Medium Leather|Elixir of Wisdom|Fine Thread
+3768	4233:1 2319:4 2321:1	Cured Medium Hide|Medium Leather|Fine Thread
+3769	2319:12 3390:1 4340:1 2321:2	Medium Leather|Elixir of Lesser Agility|Gray Dye|Fine Thread
+3770	2319:4 4233:2 3389:2 3182:2 2321:2	Medium Leather|Cured Medium Hide|Elixir of Defense|Spider's Silk|Fine Thread
+3771	4234:6 5637:2 2321:1	Heavy Leather|Large Fang|Fine Thread
+3772	4234:9 2605:2 2321:4	Heavy Leather|Green Dye|Fine Thread
+3773	4236:2 4234:12 3824:1 2321:2	Cured Heavy Hide|Heavy Leather|Shadow Oil|Fine Thread
+3774	4236:1 4234:5 2321:1 2605:1 7071:1	Cured Heavy Hide|Heavy Leather|Fine Thread|Green Dye|Iron Buckle
+3775	4236:2 4234:4 2321:1 7071:1	Cured Heavy Hide|Heavy Leather|Fine Thread|Iron Buckle
+3776	4236:2 4234:6 2605:1 2321:1	Cured Heavy Hide|Heavy Leather|Green Dye|Fine Thread
+3777	4234:6 4236:2 4291:1	Heavy Leather|Cured Heavy Hide|Silken Thread
+3778	4236:4 5500:2 1529:2 3864:1 2321:1	Cured Heavy Hide|Iridescent Pearl|Jade|Citrine|Fine Thread
+3779	4234:6 4236:2 4096:2 5633:1 4291:1 7071:1	Heavy Leather|Cured Heavy Hide|Coarse Gorilla Hair|Great Rage Potion|Silken Thread|Iron Buckle
+3780	4234:5 2321:1	Heavy Leather|Fine Thread
+3813	4305:3 4234:2 2321:3	Bolt of Silk Cloth|Heavy Leather|Fine Thread
+3816	783:1 4289:1	Light Hide|Salt
+3817	4232:1 4289:1	Medium Hide|Salt
+3818	4235:1 4289:3	Heavy Hide|Salt
+3839	4306:4	Silk Cloth
+3840	2996:2 2320:1	Bolt of Linen Cloth|Coarse Thread
+3841	2996:3 2320:2 2605:1	Bolt of Linen Cloth|Coarse Thread|Green Dye
+3842	2996:4 2321:2	Bolt of Linen Cloth|Fine Thread
+3843	2997:3 2321:1	Bolt of Woolen Cloth|Fine Thread
+3844	2997:3 2321:2 5498:2	Bolt of Woolen Cloth|Fine Thread|Small Lustrous Pearl
+3845	2996:5 2318:2 2321:1	Bolt of Linen Cloth|Light Leather|Fine Thread
+3847	2997:4 2318:2 2321:1 2604:2	Bolt of Woolen Cloth|Light Leather|Fine Thread|Red Dye
+3848	2997:3 2321:2	Bolt of Woolen Cloth|Fine Thread
+3849	2997:6 2319:2 2321:2	Bolt of Woolen Cloth|Medium Leather|Fine Thread
+3850	2997:5 2321:4	Bolt of Woolen Cloth|Fine Thread
+3851	2997:6 5500:1 2321:3	Bolt of Woolen Cloth|Iridescent Pearl|Fine Thread
+3852	2997:4 2321:3 3383:1	Bolt of Woolen Cloth|Fine Thread|Elixir of Wisdom
+3854	4305:3 4234:2 6260:2 2321:2	Bolt of Silk Cloth|Heavy Leather|Blue Dye|Fine Thread
+3855	4305:2 2319:4 3182:4 5500:2	Bolt of Silk Cloth|Medium Leather|Spider's Silk|Iridescent Pearl
+3856	4305:3 3182:1 2321:2	Bolt of Silk Cloth|Spider's Silk|Fine Thread
+3857	4305:3 2321:2 4337:2	Bolt of Silk Cloth|Fine Thread|Thick Spider's Silk
+3858	4305:4 4291:1 3824:1	Bolt of Silk Cloth|Silken Thread|Shadow Oil
+3859	4305:5 6260:4	Bolt of Silk Cloth|Blue Dye
+3860	4305:4 4291:1 4337:2	Bolt of Silk Cloth|Silken Thread|Thick Spider's Silk
+3861	4305:4 3827:1 4291:1	Bolt of Silk Cloth|Mana Potion|Silken Thread
+3862	4339:3 4291:2 3829:1 4337:2	Bolt of Mageweave|Silken Thread|Frost Oil|Thick Spider's Silk
+3863	4305:4 4337:2 7071:1	Bolt of Silk Cloth|Thick Spider's Silk|Iron Buckle
+3864	4339:4 4234:4 3864:1 7071:1 4291:1	Bolt of Mageweave|Heavy Leather|Citrine|Iron Buckle|Silken Thread
+3865	4338:5	Mageweave Cloth
+3866	2997:3 2604:2 2321:1	Bolt of Woolen Cloth|Red Dye|Fine Thread
+3868	2997:4 5500:1 2321:4 2324:2	Bolt of Woolen Cloth|Iridescent Pearl|Fine Thread|Bleach
+3869	4305:1 4341:1 2321:1	Bolt of Silk Cloth|Yellow Dye|Fine Thread
+3870	4305:2 4340:2 2321:1	Bolt of Silk Cloth|Gray Dye|Fine Thread
+3871	4305:3 2324:2 2321:1	Bolt of Silk Cloth|Bleach|Fine Thread
+3872	4305:4 4342:1 4291:1	Bolt of Silk Cloth|Purple Dye|Silken Thread
+3873	4305:5 2325:1 4291:1	Bolt of Silk Cloth|Black Dye|Silken Thread
+3914	2996:2 2320:1	Bolt of Linen Cloth|Coarse Thread
+3915	2996:1 2320:1	Bolt of Linen Cloth|Coarse Thread
+3918	2835:1	Rough Stone
+3919	4357:2 2589:1	Rough Blasting Powder|Linen Cloth
+3920	4357:1 2840:1	Rough Blasting Powder|Copper Bar
+3921	4357:2 2840:1	Rough Blasting Powder|Copper Bar
+3922	2840:1	Copper Bar
+3923	2840:1 4359:1 4357:2 2589:1	Copper Bar|Handful of Copper Bolts|Rough Blasting Powder|Linen Cloth
+3924	2840:2 2880:1	Copper Bar|Weak Flux
+3925	4361:1 4359:1 4399:1	Copper Tube|Handful of Copper Bolts|Wooden Stock
+3926	4359:2 2840:1 2589:2	Handful of Copper Bolts|Copper Bar|Linen Cloth
+3928	4363:1 4359:1 2840:1 774:2	Copper Modulator|Handful of Copper Bolts|Copper Bar|Malachite
+3929	2836:1	Coarse Stone
+3930	4364:1 2840:1	Coarse Blasting Powder|Copper Bar
+3931	4364:3 2589:1	Coarse Blasting Powder|Linen Cloth
+3932	4363:1 4359:2 2841:1 2592:1	Copper Modulator|Handful of Copper Bolts|Bronze Bar|Wool Cloth
+3933	4364:2 4363:1 2318:1 159:1	Coarse Blasting Powder|Copper Modulator|Light Leather|Refreshing Spring Water
+3934	2318:6 818:2	Light Leather|Tigerseye
+3936	4361:2 4359:4 4399:1 2319:2	Copper Tube|Handful of Copper Bolts|Wooden Stock|Medium Leather
+3937	2840:3 4364:4 4404:1	Copper Bar|Coarse Blasting Powder|Silver Contact
+3938	2841:2 2880:1	Bronze Bar|Weak Flux
+3939	4371:2 4359:2 4400:1 1206:3	Bronze Tube|Handful of Copper Bolts|Heavy Stock|Moss Agate
+3940	2319:4 1210:2	Medium Leather|Shadowgem
+3941	4364:4 2841:2 4404:1 2592:1	Coarse Blasting Powder|Bronze Bar|Silver Contact|Wool Cloth
+3942	2841:2 2592:1	Bronze Bar|Wool Cloth
+3944	4375:1 4402:1	Whirring Bronze Gizmo|Small Flame Sac
+3945	2838:1	Heavy Stone
+3946	4377:2 2592:1	Heavy Blasting Powder|Wool Cloth
+3947	4377:1 2841:1	Heavy Blasting Powder|Bronze Bar
+3949	4371:2 4375:2 4400:1 2842:3	Bronze Tube|Whirring Bronze Gizmo|Heavy Stock|Silver Bar
+3950	4377:2 2841:3 4404:1	Heavy Blasting Powder|Bronze Bar|Silver Contact
+3952	4371:1 4375:2 2319:2 1206:1	Bronze Tube|Whirring Bronze Gizmo|Medium Leather|Moss Agate
+3953	2841:2 2319:1 2592:1	Bronze Bar|Medium Leather|Wool Cloth
+3954	4371:3 4375:3 4400:1 1705:2	Bronze Tube|Whirring Bronze Gizmo|Heavy Stock|Lesser Moonstone
+3955	4382:1 4375:1 4377:2 2592:2	Bronze Framework|Whirring Bronze Gizmo|Heavy Blasting Powder|Wool Cloth
+3956	2319:4 1206:2 4368:1	Medium Leather|Moss Agate|Flying Tiger Goggles
+3957	4375:1 3829:1	Whirring Bronze Gizmo|Frost Oil
+3958	3575:2	Iron Bar
+3959	4375:3 4306:2 1529:1 4371:1	Whirring Bronze Gizmo|Silk Cloth|Jade|Bronze Tube
+3960	4371:4 4387:1 4377:4 2319:4	Bronze Tube|Iron Strut|Heavy Blasting Powder|Medium Leather
+3961	3575:1 10558:1	Iron Bar|Gold Power Core
+3962	3575:1 4377:1 4306:1	Iron Bar|Heavy Blasting Powder|Silk Cloth
+3963	4387:2 4382:1 4389:2 4234:4	Iron Strut|Bronze Framework|Gyrochronatom|Heavy Leather
+3964	4377:2 3575:1	Heavy Blasting Powder|Iron Bar
+3965	4387:1 4382:1 4389:1 4234:4	Iron Strut|Bronze Framework|Gyrochronatom|Heavy Leather
+3966	4234:6 3864:2	Heavy Leather|Citrine
+3967	3575:3 4377:3 4404:1	Iron Bar|Heavy Blasting Powder|Silver Contact
+3968	4377:3 3575:2 4389:1	Heavy Blasting Powder|Iron Bar|Gyrochronatom
+3969	4382:1 4387:4 4389:4 3864:2 7191:1	Bronze Framework|Iron Strut|Gyrochronatom|Citrine|Fused Wiring
+3971	4389:4 1529:2 1705:2 3864:2 7191:1	Gyrochronatom|Jade|Lesser Moonstone|Citrine|Fused Wiring
+3972	10505:2 4234:2 159:1	Solid Blasting Powder|Heavy Leather|Refreshing Spring Water
+3973	2842:1	Silver Bar
+3977	4361:1 774:1 4359:1	Copper Tube|Malachite|Handful of Copper Bolts
+3978	4371:1 1206:1	Bronze Tube|Moss Agate
+3979	4371:1 1529:1 3864:1	Bronze Tube|Jade|Citrine
+4094	3404:1 2692:1	Buzzard Wing|Hot Spices
+4096	4461:6 4234:4 2321:2	Raptor Hide|Heavy Leather|Fine Thread
+4097	4461:4 4234:4 2321:2	Raptor Hide|Heavy Leather|Fine Thread
+4508	3164:1 2447:1 3371:1	Discolored Worg Heart|Peacebloom|Empty Vial
+4942	3858:1 3821:1 3372:1	Mithril Ore|Goldthorn|Leaded Vial
+4960	878:1	Fist-sized Spinneret
+5169	2589:1	Linen Cloth
+5244	5082:3 2318:4 2320:1	Thin Kodo Leather|Light Leather|Coarse Thread
+5264	2589:1	Linen Cloth
+5265	2589:1	Linen Cloth
+5266	2592:1	Wool Cloth
+5267	2589:1	Linen Cloth
+5268	2592:1	Wool Cloth
+5668	2589:1	Linen Cloth
+5669	2589:1	Linen Cloth
+5699	6265:1	Soul Shard
+5763	2928:1 2930:1 3371:1	Dust of Decay|Essence of Pain|Empty Vial
+6201	6265:1	Soul Shard
+6202	6265:1	Soul Shard
+6310	12220:5	Intact Elemental Bracer
+6353	6265:1	Soul Shard
+6366	6265:1	Soul Shard
+6412	5465:1	Small Spider Leg
+6413	5466:1	Scorpid Stinger
+6414	5467:1 2678:1	Kodo Meat|Mild Spices
+6415	5468:1 2678:1	Soft Frenzy Flesh|Mild Spices
+6416	5469:1 4536:1	Strider Meat|Shiny Red Apple
+6417	5051:1	Dig Rat
+6418	5470:1 2692:1	Thunder Lizard Tail|Hot Spices
+6419	5471:1 2678:4	Stag Meat|Mild Spices
+6441	2841:2 4364:2	Bronze Bar|Coarse Blasting Powder
+6458	4371:2 4375:2 4363:1 1206:1	Bronze Tube|Whirring Bronze Gizmo|Copper Modulator|Moss Agate
+6470	2841:1	Bronze Bar
+6471	3575:1	Iron Bar
+6499	5503:1 159:1	Clam Meat|Refreshing Spring Water
+6500	5504:1 2692:1	Tangy Clam Meat|Hot Spices
+6501	5503:1 1179:1 2678:1	Clam Meat|Ice Cold Milk|Mild Spices
+6510	3818:1	Fadeleaf
+6517	2841:6 3466:1 5498:2 3478:2	Bronze Bar|Strong Flux|Small Lustrous Pearl|Coarse Grinding Stone
+6518	2841:10 3466:1 5500:1 3478:2 2319:2	Bronze Bar|Strong Flux|Iridescent Pearl|Coarse Grinding Stone|Medium Leather
+6521	2997:3 2321:2 5498:1	Bolt of Woolen Cloth|Fine Thread|Small Lustrous Pearl
+6617	5635:1 2450:1 3371:1	Sharp Claw|Briarthorn|Empty Vial
+6618	5637:1 3356:1 3372:1	Large Fang|Kingsblood|Leaded Vial
+6619	5636:1 3356:1 3372:1	Delicate Feather|Kingsblood|Leaded Vial
+6624	6370:2 3820:1 3372:1	Blackmouth Oil|Stranglekelp|Leaded Vial
+6651	1288:1 3372:1	Large Venom Sac|Leaded Vial
+6661	4234:14 2321:2 7071:1	Heavy Leather|Fine Thread|Iron Buckle
+6685	5026:1	Fire Tar
+6686	2996:4 2321:1 2604:1	Bolt of Linen Cloth|Fine Thread|Red Dye
+6688	2997:4 2604:1 2321:1	Bolt of Woolen Cloth|Red Dye|Fine Thread
+6690	4305:2 2321:2 3182:2	Bolt of Silk Cloth|Fine Thread|Spider's Silk
+6692	4305:4 2321:2 3182:2	Bolt of Silk Cloth|Fine Thread|Spider's Silk
+6693	4305:4 4234:3 2321:3 2605:1	Bolt of Silk Cloth|Heavy Leather|Fine Thread|Green Dye
+6695	4305:5 2325:1 2321:4	Bolt of Silk Cloth|Black Dye|Fine Thread
+6702	5784:8 2318:6 2321:1	Slimy Murloc Scale|Light Leather|Fine Thread
+6703	5784:12 4231:1 2318:8 2321:1	Slimy Murloc Scale|Cured Light Hide|Light Leather|Fine Thread
+6704	5785:12 4236:1 4234:10 2321:3	Thick Murloc Scale|Cured Heavy Hide|Heavy Leather|Fine Thread
+6705	5785:16 4236:1 4234:14 4291:1	Thick Murloc Scale|Cured Heavy Hide|Heavy Leather|Silken Thread
+6979	5026:1	Fire Tar
+6980	5026:1	Fire Tar
+6985	5024:1	Frost Vial
+7126	2318:3 2320:1	Light Leather|Coarse Thread
+7133	2319:8 2997:1 2321:1	Medium Leather|Bolt of Woolen Cloth|Fine Thread
+7135	2319:12 4340:1 2321:1	Medium Leather|Gray Dye|Fine Thread
+7147	4234:12 4305:2 2321:2	Heavy Leather|Bolt of Silk Cloth|Fine Thread
+7149	4234:10 2321:2 1206:1	Heavy Leather|Fine Thread|Moss Agate
+7151	4234:8 4236:1 2321:2	Heavy Leather|Cured Heavy Hide|Fine Thread
+7153	4234:14 4305:2 4291:2	Heavy Leather|Bolt of Silk Cloth|Silken Thread
+7156	4234:4 4236:1 4291:1	Heavy Leather|Cured Heavy Hide|Silken Thread
+7179	3820:1 6370:2 3371:1	Stranglekelp|Blackmouth Oil|Empty Vial
+7181	3357:1 3356:1 3372:1	Liferoot|Kingsblood|Leaded Vial
+7183	765:2 3371:1	Silverleaf|Empty Vial
+7213	4655:1 2692:1	Giant Clam Meat|Hot Spices
+7221	3575:6 3478:4	Iron Bar|Coarse Grinding Stone
+7222	3575:4 3478:2 1705:1	Iron Bar|Coarse Grinding Stone|Lesser Moonstone
+7223	3859:5 3486:2	Steel Bar|Heavy Grinding Stone
+7224	3859:8 3486:2 4234:4	Steel Bar|Heavy Grinding Stone|Heavy Leather
+7255	2453:1 2452:1 3371:1	Bruiseweed|Swiftthistle|Empty Vial
+7256	3369:1 3356:1 3372:1	Grave Moss|Kingsblood|Leaded Vial
+7257	4402:1 6371:1 3372:1	Small Flame Sac|Fire Oil|Leaded Vial
+7258	3819:1 3821:1 3372:1	Wintersbite|Goldthorn|Leaded Vial
+7259	3357:1 3820:1 3372:1	Liferoot|Stranglekelp|Leaded Vial
+7359	4470:1	Simple Wood
+7408	2840:12 2880:2 2318:2	Copper Bar|Weak Flux|Light Leather
+7418	10940:1	Strange Dust
+7420	10940:1	Strange Dust
+7421	6217:1 10940:1 10938:1	Copper Rod|Strange Dust|Lesser Magic Essence
+7426	10940:2 10938:1	Strange Dust|Lesser Magic Essence
+7428	10938:1 10940:1	Lesser Magic Essence|Strange Dust
+7430	2840:6	Copper Bar
+7434	2449:1 765:1	Earthroot|Silverleaf
+7439	2449:2	Earthroot
+7443	10938:1	Lesser Magic Essence
+7448	2447:1 765:1	Peacebloom|Silverleaf
+7451	765:2	Silverleaf
+7454	10940:1 10938:2	Strange Dust|Lesser Magic Essence
+7457	10940:3	Strange Dust
+7623	2996:3 2320:1	Bolt of Linen Cloth|Coarse Thread
+7624	2996:3 2320:1 2324:1	Bolt of Linen Cloth|Coarse Thread|Bleach
+7629	2996:3 2320:1 2604:1	Bolt of Linen Cloth|Coarse Thread|Red Dye
+7630	2996:3 2320:1 6260:1	Bolt of Linen Cloth|Coarse Thread|Blue Dye
+7633	2996:4 2320:2 6260:2	Bolt of Linen Cloth|Coarse Thread|Blue Dye
+7636	2997:3 2321:2 2605:1	Bolt of Woolen Cloth|Fine Thread|Green Dye
+7639	2997:4 2321:2 6260:2	Bolt of Woolen Cloth|Fine Thread|Blue Dye
+7643	2997:5 2321:3 2604:3	Bolt of Woolen Cloth|Fine Thread|Red Dye
+7745	10940:4 10978:1	Strange Dust|Small Glimmering Shard
+7748	10940:2 10938:2	Strange Dust|Lesser Magic Essence
+7751	6291:1	Raw Brilliant Smallfish
+7752	6303:1	Raw Slitherskin Mackerel
+7753	6289:1	Raw Longjaw Mud Snapper
+7754	6317:1 2678:1	Raw Loch Frenzy|Mild Spices
+7755	6308:1	Raw Bristle Whisker Catfish
+7766	10938:2	Lesser Magic Essence
+7769	785:2	Mageroyal
+7771	10940:3 10939:1	Strange Dust|Greater Magic Essence
+7776	10939:1 10938:1	Greater Magic Essence|Lesser Magic Essence
+7779	10940:2 10939:1	Strange Dust|Greater Magic Essence
+7782	10940:5	Strange Dust
+7786	10940:4 10939:2	Strange Dust|Greater Magic Essence
+7788	10940:2 10939:1 10978:1	Strange Dust|Greater Magic Essence|Small Glimmering Shard
+7793	10939:3	Greater Magic Essence
+7795	6338:1 10940:6 10939:3 1210:1	Silver Rod|Strange Dust|Greater Magic Essence|Shadowgem
+7817	2841:6 3470:6	Bronze Bar|Rough Grinding Stone
+7818	2842:1 3470:2	Silver Bar|Rough Grinding Stone
+7827	6361:1	Raw Rainbow Fin Albacore
+7828	6362:1	Raw Rockscale Cod
+7836	6358:2 3371:1	Oily Blackmouth|Empty Vial
+7837	6359:2 3371:1	Firefin Snapper|Empty Vial
+7841	2452:1 6370:1 3371:1	Swiftthistle|Blackmouth Oil|Empty Vial
+7845	6371:2 3356:1 3372:1	Fire Oil|Kingsblood|Leaded Vial
+7853	2450:2	Briarthorn
+7855	2453:2	Bruiseweed
+7857	10940:4 10998:1	Strange Dust|Lesser Astral Essence
+7859	10998:2	Lesser Astral Essence
+7861	6371:1 10998:1	Fire Oil|Lesser Astral Essence
+7863	10940:8	Strange Dust
+7865	3355:2	Wild Steelbloom
+7867	10940:6 10998:2	Strange Dust|Lesser Astral Essence
+7892	2997:4 6260:2 4340:1 2321:1	Bolt of Woolen Cloth|Blue Dye|Gray Dye|Fine Thread
+7893	2997:4 2605:2 4340:1 2321:1	Bolt of Woolen Cloth|Green Dye|Gray Dye|Fine Thread
+7928	4306:1	Silk Cloth
+7929	4306:2	Silk Cloth
+7934	1475:1	Small Venom Sac
+7935	1288:1	Large Venom Sac
+7953	6470:8 4231:1 2321:1	Deviate Scale|Cured Light Hide|Fine Thread
+7954	6471:2 6470:6 2321:2	Perfect Deviate Scale|Deviate Scale|Fine Thread
+7955	6471:10 6470:10 2321:2	Perfect Deviate Scale|Deviate Scale|Fine Thread
+8238	6522:1 2678:1	Deviate Fish|Mild Spices
+8240	6522:1 2449:1 3371:1	Deviate Fish|Earthroot|Empty Vial
+8243	4611:1 4377:1 4306:1	Blue Pearl|Heavy Blasting Powder|Silk Cloth
+8296	2770:10	Copper Ore
+8322	2318:6 4231:1 2320:4 5498:1	Light Leather|Cured Light Hide|Coarse Thread|Small Lustrous Pearl
+8332	6714:1	Ez-Thro Dynamite
+8334	2841:1 4359:2 2880:1	Bronze Bar|Handful of Copper Bolts|Weak Flux
+8339	4364:4 2592:1	Coarse Blasting Powder|Wool Cloth
+8366	2840:12 774:2 3470:2	Copper Bar|Malachite|Rough Grinding Stone
+8367	2840:16 818:2 3470:3	Copper Bar|Tigerseye|Rough Grinding Stone
+8368	2841:8 1210:3 3478:4	Bronze Bar|Shadowgem|Coarse Grinding Stone
+8465	2996:2 2320:1 6260:1 2324:1	Bolt of Linen Cloth|Coarse Thread|Blue Dye|Bleach
+8467	2997:3 2324:4 2321:1	Bolt of Woolen Cloth|Bleach|Fine Thread
+8483	4305:3 2324:2 4291:1	Bolt of Silk Cloth|Bleach|Silken Thread
+8489	4305:3 2604:2 4291:1	Bolt of Silk Cloth|Red Dye|Silken Thread
+8604	6889:1 2678:1	Small Egg|Mild Spices
+8607	3173:1	Bear Meat
+8681	2928:1 3371:1	Dust of Decay|Empty Vial
+8687	2928:3 3372:1	Dust of Decay|Leaded Vial
+8691	8924:1 3372:1	Dust of Deterioration|Leaded Vial
+8694	2928:4 2930:4 3372:1	Dust of Decay|Essence of Pain|Leaded Vial
+8722	6265:1	Soul Shard
+8758	4305:4 6260:2 2321:3	Bolt of Silk Cloth|Blue Dye|Fine Thread
+8760	4305:2 6260:2 2321:1	Bolt of Silk Cloth|Blue Dye|Fine Thread
+8762	4305:3 2321:2	Bolt of Silk Cloth|Fine Thread
+8764	4305:3 7067:1 2321:2	Bolt of Silk Cloth|Elemental Earth|Fine Thread
+8766	4305:4 7070:1 6260:2 2321:2 7071:1	Bolt of Silk Cloth|Elemental Water|Blue Dye|Fine Thread|Iron Buckle
+8768	3575:1	Iron Bar
+8770	4339:2 7067:2 7070:2 7068:2 7069:2 4291:2	Bolt of Mageweave|Elemental Earth|Elemental Water|Elemental Fire|Elemental Air|Silken Thread
+8772	4305:4 7071:1 2604:2 4291:1	Bolt of Silk Cloth|Iron Buckle|Red Dye|Silken Thread
+8774	4305:5 4291:2	Bolt of Silk Cloth|Silken Thread
+8776	2996:1 2320:1	Bolt of Linen Cloth|Coarse Thread
+8778	4305:3 2319:2 6048:1 2321:2	Bolt of Silk Cloth|Medium Leather|Shadow Protection Potion|Fine Thread
+8780	4305:3 4234:2 6048:2 2321:2	Bolt of Silk Cloth|Heavy Leather|Shadow Protection Potion|Fine Thread
+8782	4305:3 4234:2 929:4 2321:1	Bolt of Silk Cloth|Heavy Leather|Healing Potion|Fine Thread
+8784	4305:5 2605:2 4291:1	Bolt of Silk Cloth|Green Dye|Silken Thread
+8786	4305:3 6260:2 2321:2	Bolt of Silk Cloth|Blue Dye|Fine Thread
+8789	4305:5 2604:2 6371:2 4291:1	Bolt of Silk Cloth|Red Dye|Fire Oil|Silken Thread
+8791	4305:4 2604:2 2321:2	Bolt of Silk Cloth|Red Dye|Fine Thread
+8793	4305:5 6371:2 2604:2 4291:2	Bolt of Silk Cloth|Fire Oil|Red Dye|Silken Thread
+8795	4305:6 7072:2 6260:2 4291:2	Bolt of Silk Cloth|Naga Scale|Blue Dye|Silken Thread
+8797	4305:5 7067:4 4234:4 7071:1 4291:2	Bolt of Silk Cloth|Elemental Earth|Heavy Leather|Iron Buckle|Silken Thread
+8799	4305:4 2604:2 4291:2	Bolt of Silk Cloth|Red Dye|Silken Thread
+8802	4305:8 7068:4 3827:2 2604:4 4291:1	Bolt of Silk Cloth|Elemental Fire|Mana Potion|Red Dye|Silken Thread
+8804	4305:6 7068:2 6371:2 4304:2 2604:4 4291:2	Bolt of Silk Cloth|Elemental Fire|Fire Oil|Thick Leather|Red Dye|Silken Thread
+8880	2840:6 2880:1 3470:1 2318:1	Copper Bar|Weak Flux|Rough Grinding Stone|Light Leather
+8895	10026:1 10559:2 4234:4 9061:2 10560:1	Black Mageweave Boots|Mithril Tube|Heavy Leather|Goblin Rocket Fuel|Unstable Trigger
+8897	7189:1	Goblin Rocket Boots
+8994	6265:1	Soul Shard
+9055	7273:9	Witherbark Totem Stick
+9058	2318:2 2320:1	Light Leather|Coarse Thread
+9059	2318:2 2320:3	Light Leather|Coarse Thread
+9060	2318:4 2320:2	Light Leather|Coarse Thread
+9062	2318:3 2320:4	Light Leather|Coarse Thread
+9064	2318:5 2320:5	Light Leather|Coarse Thread
+9065	2318:6 2320:4	Light Leather|Coarse Thread
+9068	2318:10 4231:1 2321:1	Light Leather|Cured Light Hide|Fine Thread
+9070	7286:12 2319:4 2321:1	Black Whelp Scale|Medium Leather|Fine Thread
+9072	7287:6 2319:4 2321:1	Red Whelp Scale|Medium Leather|Fine Thread
+9074	2457:1 2319:6 2321:1	Elixir of Minor Agility|Medium Leather|Fine Thread
+9145	2319:8 5116:4 2321:2	Medium Leather|Long Tail Feather|Fine Thread
+9146	2319:8 3356:4 2321:2	Medium Leather|Kingsblood|Fine Thread
+9147	2319:6 7067:1 2321:2	Medium Leather|Elemental Earth|Fine Thread
+9148	2319:10 5373:2 2321:2	Medium Leather|Lucky Charm|Fine Thread
+9149	2319:12 7067:2 2997:2 2321:2	Medium Leather|Elemental Earth|Bolt of Woolen Cloth|Fine Thread
+9193	4234:8 2321:2	Heavy Leather|Fine Thread
+9194	4234:8 2321:2	Heavy Leather|Fine Thread
+9195	4234:10 2325:1 2321:2	Heavy Leather|Black Dye|Fine Thread
+9196	4234:10 3824:1 2321:2	Heavy Leather|Shadow Oil|Fine Thread
+9197	7392:4 4234:10 2321:2	Green Whelp Scale|Heavy Leather|Fine Thread
+9198	4234:6 7067:2 7070:2 2321:2	Heavy Leather|Elemental Earth|Elemental Water|Fine Thread
+9201	4234:16 2325:1 4291:2	Heavy Leather|Black Dye|Silken Thread
+9202	7392:6 4234:8 4291:2	Green Whelp Scale|Heavy Leather|Silken Thread
+9206	4234:10 4305:2 2325:2 7071:1	Heavy Leather|Bolt of Silk Cloth|Black Dye|Iron Buckle
+9207	4234:8 7428:2 3824:1 4291:2	Heavy Leather|Shadowcat Hide|Shadow Oil|Silken Thread
+9208	4234:10 2459:2 4337:2 4291:1	Heavy Leather|Swiftness Potion|Thick Spider's Silk|Silken Thread
+9269	2841:6 4375:1 814:2 818:1 774:1	Bronze Bar|Whirring Bronze Gizmo|Flask of Oil|Tigerseye|Malachite
+9271	2841:2 6530:1 4364:1	Bronze Bar|Nightcrawlers|Coarse Blasting Powder
+9273	3575:6 4375:2 814:2 4306:2 1210:2 7191:1	Iron Bar|Whirring Bronze Gizmo|Flask of Oil|Silk Cloth|Shadowgem|Fused Wiring
+9513	2452:1 159:1	Swiftthistle|Refreshing Spring Water
+9594	7741:1	The Shaft of Tsol
+9595	7740:1	Gni'kiv Medallion
+9811	3575:8 5635:4 1210:2 3486:2	Iron Bar|Sharp Claw|Shadowgem|Heavy Grinding Stone
+9813	3575:20 3486:4	Iron Bar|Heavy Grinding Stone
+9814	3575:10 5637:2 5635:2	Iron Bar|Large Fang|Sharp Claw
+9818	3575:12 5637:4 818:4 3486:2	Iron Bar|Large Fang|Tigerseye|Heavy Grinding Stone
+9820	3575:14 3486:3 5637:2	Iron Bar|Heavy Grinding Stone|Large Fang
+9916	3859:16 3486:3	Steel Bar|Heavy Grinding Stone
+9918	7912:1	Solid Stone
+9920	7912:4	Solid Stone
+9921	7912:1 4306:1	Solid Stone|Silk Cloth
+9926	3860:8 4234:6	Mithril Bar|Heavy Leather
+9928	3860:6 4338:4	Mithril Bar|Mageweave Cloth
+9931	3860:12	Mithril Bar
+9933	3860:10 1705:2	Mithril Bar|Lesser Moonstone
+9935	3859:14 7966:1	Steel Bar|Solid Grinding Stone
+9937	3860:8 3864:2	Mithril Bar|Citrine
+9939	3860:4 6037:2 7966:4	Mithril Bar|Truesilver Bar|Solid Grinding Stone
+9942	3860:8 4234:6 4338:4	Mithril Bar|Heavy Leather|Mageweave Cloth
+9945	3860:12 6037:1 7966:1 7909:1	Mithril Bar|Truesilver Bar|Solid Grinding Stone|Aquamarine
+9950	3860:10 4338:6 6037:1 7966:1	Mithril Bar|Mageweave Cloth|Truesilver Bar|Solid Grinding Stone
+9952	3860:12 6037:1 4304:6	Mithril Bar|Truesilver Bar|Thick Leather
+9954	3860:10 6037:8 7909:3 3864:3 5966:1 7966:2	Mithril Bar|Truesilver Bar|Aquamarine|Citrine|Guardian Gloves|Solid Grinding Stone
+9957	3860:12 7067:1	Mithril Bar|Elemental Earth
+9959	3860:16	Mithril Bar
+9961	3860:10 4338:6	Mithril Bar|Mageweave Cloth
+9964	3860:4 7966:3	Mithril Bar|Solid Grinding Stone
+9966	3860:14 4304:4 3864:4	Mithril Bar|Thick Leather|Citrine
+9968	3860:14 4304:4	Mithril Bar|Thick Leather
+9970	3860:14 7909:1	Mithril Bar|Aquamarine
+9972	3860:16 6037:6 7077:1 7966:1	Mithril Bar|Truesilver Bar|Heart of Fire|Solid Grinding Stone
+9974	3860:12 6037:24 7910:4 7971:4 7966:2	Mithril Bar|Truesilver Bar|Star Ruby|Black Pearl|Solid Grinding Stone
+9976	7970:1	E.C.A.C.
+9979	3860:14 6037:2 4304:4 7966:1 7909:1	Mithril Bar|Truesilver Bar|Thick Leather|Solid Grinding Stone|Aquamarine
+9980	3860:16 6037:2 7971:1 7966:1	Mithril Bar|Truesilver Bar|Black Pearl|Solid Grinding Stone
+9983	2840:10 2880:2 3470:1 2318:1	Copper Bar|Weak Flux|Rough Grinding Stone|Light Leather
+9985	2841:8 3466:1 2319:1	Bronze Bar|Strong Flux|Medium Leather
+9986	2841:12 3466:2 2319:2	Bronze Bar|Strong Flux|Medium Leather
+9987	2841:14 3466:1 2319:2	Bronze Bar|Strong Flux|Medium Leather
+9993	3860:12 3864:2 7966:1 4234:4	Mithril Bar|Citrine|Solid Grinding Stone|Heavy Leather
+9995	3860:16 7909:2 7966:1 4304:4	Mithril Bar|Aquamarine|Solid Grinding Stone|Thick Leather
+9997	3860:14 6037:4 7966:1 4304:2	Mithril Bar|Truesilver Bar|Solid Grinding Stone|Thick Leather
+10001	3860:16 7971:1 1210:4 7966:1 4304:2	Mithril Bar|Black Pearl|Shadowgem|Solid Grinding Stone|Thick Leather
+10003	3860:24 7075:4 6037:6 3864:5 1529:5 7966:4 4304:4	Mithril Bar|Core of Earth|Truesilver Bar|Citrine|Jade|Solid Grinding Stone|Thick Leather
+10005	3860:14 7909:1 1705:2 1206:2 7966:1 4338:2	Mithril Bar|Aquamarine|Lesser Moonstone|Moss Agate|Solid Grinding Stone|Mageweave Cloth
+10007	3860:28 7081:6 6037:8 3823:2 7909:6 7966:4 4304:2	Mithril Bar|Breath of Wind|Truesilver Bar|Lesser Invisibility Potion|Aquamarine|Solid Grinding Stone|Thick Leather
+10009	3860:18 7075:2 7966:1 4304:4	Mithril Bar|Core of Earth|Solid Grinding Stone|Thick Leather
+10011	3860:28 7972:10 6037:10 7966:6 4304:6	Mithril Bar|Ichor of Undeath|Truesilver Bar|Solid Grinding Stone|Thick Leather
+10013	3860:12 6037:6 7910:2 7966:1 4304:2	Mithril Bar|Truesilver Bar|Star Ruby|Solid Grinding Stone|Thick Leather
+10015	3860:30 6037:16 7910:6 7081:4 7966:8 4304:6	Mithril Bar|Truesilver Bar|Star Ruby|Breath of Wind|Solid Grinding Stone|Thick Leather
+10059	17032:1	Rune of Portals
+10097	3858:1	Mithril Ore
+10098	7911:1	Truesilver Ore
+10165	8147:1	Tiny Copper Key
+10166	8148:1	Tiny Silver Key
+10482	8169:1 8150:1	Thick Hide|Deeprock Salt
+10487	4304:5 4291:1	Thick Leather|Silken Thread
+10490	4234:12 4236:2 4291:2	Heavy Leather|Cured Heavy Hide|Silken Thread
+10499	4304:7 4291:2	Thick Leather|Silken Thread
+10507	4304:5 4291:2	Thick Leather|Silken Thread
+10509	4304:6 8167:8 8343:1	Thick Leather|Turtle Scale|Heavy Silken Thread
+10511	4304:6 8167:12 8343:1	Thick Leather|Turtle Scale|Heavy Silken Thread
+10516	4304:8 4338:6 4291:3	Thick Leather|Mageweave Cloth|Silken Thread
+10518	4304:8 8167:12 8343:1	Thick Leather|Turtle Scale|Heavy Silken Thread
+10520	4304:10 8151:4 8343:1	Thick Leather|Flask of Mojo|Heavy Silken Thread
+10525	4304:12 8154:12 4291:4	Thick Leather|Scorpid Scale|Silken Thread
+10529	4304:10 8153:1 8172:1	Thick Leather|Wildvine|Cured Thick Hide
+10531	4304:8 8151:6 8343:1	Thick Leather|Flask of Mojo|Heavy Silken Thread
+10533	4304:10 8154:4 4291:2	Thick Leather|Scorpid Scale|Silken Thread
+10542	4304:6 8154:8 4291:2	Thick Leather|Scorpid Scale|Silken Thread
+10544	4304:12 8153:2 8172:1	Thick Leather|Wildvine|Cured Thick Hide
+10546	4304:10 8153:2 8172:1	Thick Leather|Wildvine|Cured Thick Hide
+10548	4304:14 4291:4	Thick Leather|Silken Thread
+10550	4304:12 4291:4	Thick Leather|Silken Thread
+10552	4304:14 8167:24 8343:1	Thick Leather|Turtle Scale|Heavy Silken Thread
+10554	4304:12 8154:12 4291:6	Thick Leather|Scorpid Scale|Silken Thread
+10556	4304:14 8167:28 8343:1	Thick Leather|Turtle Scale|Heavy Silken Thread
+10558	4304:16 8343:2	Thick Leather|Heavy Silken Thread
+10560	4304:10 8152:6 8343:2	Thick Leather|Flask of Big Mojo|Heavy Silken Thread
+10562	4304:14 8152:4 8343:2	Thick Leather|Flask of Big Mojo|Heavy Silken Thread
+10564	4304:12 8154:16 8343:2	Thick Leather|Scorpid Scale|Heavy Silken Thread
+10566	4304:14 8153:4 8172:2	Thick Leather|Wildvine|Cured Thick Hide
+10568	4304:14 8154:8 8343:2	Thick Leather|Scorpid Scale|Heavy Silken Thread
+10570	4304:10 8154:20 8343:2	Thick Leather|Scorpid Scale|Heavy Silken Thread
+10572	4304:16 8153:6 8172:2	Thick Leather|Wildvine|Cured Thick Hide
+10574	4304:16 8153:6 8172:2	Thick Leather|Wildvine|Cured Thick Hide
+10619	4304:24 8165:12 8343:4 8172:2	Thick Leather|Worn Dragonscale|Heavy Silken Thread|Cured Thick Hide
+10621	4304:18 8368:2 8146:8 8343:4 8172:2	Thick Leather|Thick Wolfhide|Wicked Claw|Heavy Silken Thread|Cured Thick Hide
+10630	4304:20 7079:8 7075:2 8172:1 8343:4	Thick Leather|Globe of Water|Core of Earth|Cured Thick Hide|Heavy Silken Thread
+10632	4304:40 7077:8 7075:4 8172:2 8343:4	Thick Leather|Heart of Fire|Core of Earth|Cured Thick Hide|Heavy Silken Thread
+10647	4304:40 8168:40 7971:2 8172:4 8343:4	Thick Leather|Jet Black Feather|Black Pearl|Cured Thick Hide|Heavy Silken Thread
+10650	4304:40 8165:30 8343:4 8172:4	Thick Leather|Worn Dragonscale|Heavy Silken Thread|Cured Thick Hide
+10840	4338:1	Mageweave Cloth
+10841	4338:2	Mageweave Cloth
+10844	8150:4	Deeprock Salt
+11017	6265:1	Soul Shard
+11341	8924:2 8925:1	Dust of Deterioration|Crystal Vial
+11342	8924:3 8925:1	Dust of Deterioration|Crystal Vial
+11343	8924:4 8925:1	Dust of Deterioration|Crystal Vial
+11357	5173:3 8925:1	Deathweed|Crystal Vial
+11358	5173:5 8925:1	Deathweed|Crystal Vial
+11400	8924:2 8923:2 8925:1	Dust of Deterioration|Essence of Agony|Crystal Vial
+11416	17032:1	Rune of Portals
+11417	17032:1	Rune of Portals
+11418	17032:1	Rune of Portals
+11419	17032:1	Rune of Portals
+11420	17032:1	Rune of Portals
+11438	9251:1 9252:1 9253:1	Upper Map Fragment|Lower Map Fragment|Middle Map Fragment
+11447	6370:1 3357:1 3372:1	Blackmouth Oil|Liferoot|Leaded Vial
+11448	3358:1 3821:1 3372:1	Khadgar's Whisker|Goldthorn|Leaded Vial
+11449	3820:1 3821:1 3372:1	Stranglekelp|Goldthorn|Leaded Vial
+11450	3355:1 3821:1 3372:1	Wild Steelbloom|Goldthorn|Leaded Vial
+11451	4625:1 3821:1 8925:1	Firebloom|Goldthorn|Crystal Vial
+11452	7067:1 3821:1 8925:1	Elemental Earth|Goldthorn|Crystal Vial
+11453	3358:1 8831:1 8925:1	Khadgar's Whisker|Purple Lotus|Crystal Vial
+11454	3860:5 3577:1 6037:1	Mithril Bar|Gold Bar|Truesilver Bar
+11456	4625:1 9260:1 3372:1	Firebloom|Volatile Rum|Leaded Vial
+11457	8838:1 3358:1 8925:1	Sungrass|Khadgar's Whisker|Crystal Vial
+11458	8153:1 8831:1 8925:1	Wildvine|Purple Lotus|Crystal Vial
+11459	3575:4 9262:1 8831:4 4625:4	Iron Bar|Black Vitriol|Purple Lotus|Firebloom
+11460	8836:1 8925:1	Arthas' Tears|Crystal Vial
+11461	8839:1 3821:1 8925:1	Blindweed|Goldthorn|Crystal Vial
+11464	8845:1 8838:1 8925:1	Ghost Mushroom|Sungrass|Crystal Vial
+11465	8839:1 3358:1 8925:1	Blindweed|Khadgar's Whisker|Crystal Vial
+11466	8836:1 8839:1 8925:1	Arthas' Tears|Blindweed|Crystal Vial
+11467	8838:1 3821:1 8925:1	Sungrass|Goldthorn|Crystal Vial
+11468	8831:3 8925:1	Purple Lotus|Crystal Vial
+11472	8838:1 8846:1 8925:1	Sungrass|Gromsblood|Crystal Vial
+11473	8845:2 4342:1 8925:1	Ghost Mushroom|Purple Dye|Crystal Vial
+11476	8845:3 8925:1	Ghost Mushroom|Crystal Vial
+11477	8846:1 8845:1 8925:1	Gromsblood|Ghost Mushroom|Crystal Vial
+11478	8846:2 8925:1	Gromsblood|Crystal Vial
+11479	3575:1	Iron Bar
+11480	3860:1	Mithril Bar
+11512	9279:1	White Punch Card
+11525	9280:1	Yellow Punch Card
+11528	9282:1	Blue Punch Card
+11537	9258:1 9256:1 9255:1 9257:1	Byltan Essence|Imbel Essence|Lahassa Essence|Samha Essence
+11545	9281:1	Red Punch Card
+11643	3859:10 3577:4 3486:4 3864:1	Steel Bar|Gold Bar|Heavy Grinding Stone|Citrine
+11654	9379:1	Sang'thraze the Deflector
+11725	6265:1	Soul Shard
+11726	6265:1	Soul Shard
+11729	6265:1	Soul Shard
+11730	6265:1	Soul Shard
+11923	9719:1 3859:4 3466:4 7068:2 3486:2	Broken Blade of Heroes|Steel Bar|Strong Flux|Elemental Fire|Heavy Grinding Stone
+12044	2996:1 2320:1	Bolt of Linen Cloth|Coarse Thread
+12045	2996:2 2318:1 2320:1	Bolt of Linen Cloth|Light Leather|Coarse Thread
+12046	2996:4 2321:1	Bolt of Linen Cloth|Fine Thread
+12047	2997:5 2604:3 2321:1	Bolt of Woolen Cloth|Red Dye|Fine Thread
+12048	4339:2 4291:3	Bolt of Mageweave|Silken Thread
+12049	4339:2 4291:3	Bolt of Mageweave|Silken Thread
+12050	4339:3 8343:1	Bolt of Mageweave|Heavy Silken Thread
+12052	4339:3 10285:2 8343:1	Bolt of Mageweave|Shadow Silk|Heavy Silken Thread
+12053	4339:2 8343:2	Bolt of Mageweave|Heavy Silken Thread
+12055	4339:3 10285:2 8343:1	Bolt of Mageweave|Shadow Silk|Heavy Silken Thread
+12056	4339:3 2604:2 8343:1	Bolt of Mageweave|Red Dye|Heavy Silken Thread
+12059	4339:1 2324:1 8343:1	Bolt of Mageweave|Bleach|Heavy Silken Thread
+12060	4339:3 2604:2 8343:1	Bolt of Mageweave|Red Dye|Heavy Silken Thread
+12061	4339:1 6261:1 8343:1	Bolt of Mageweave|Orange Dye|Heavy Silken Thread
+12062	4339:4 7079:2 8343:2	Bolt of Mageweave|Globe of Water|Heavy Silken Thread
+12063	4339:3 7079:2 8343:2	Bolt of Mageweave|Globe of Water|Heavy Silken Thread
+12064	4339:2 6261:2 8343:1	Bolt of Mageweave|Orange Dye|Heavy Silken Thread
+12065	4339:4 4291:2	Bolt of Mageweave|Silken Thread
+12066	4339:3 2604:2 8343:2	Bolt of Mageweave|Red Dye|Heavy Silken Thread
+12067	4339:4 8153:4 10286:2 8343:2	Bolt of Mageweave|Wildvine|Heart of the Wild|Heavy Silken Thread
+12068	4339:5 7079:3 8343:2	Bolt of Mageweave|Globe of Water|Heavy Silken Thread
+12069	4339:5 7077:2 8343:2	Bolt of Mageweave|Heart of Fire|Heavy Silken Thread
+12070	4339:6 8153:6 10286:2 8343:2	Bolt of Mageweave|Wildvine|Heart of the Wild|Heavy Silken Thread
+12071	4339:5 10285:5 8343:2	Bolt of Mageweave|Shadow Silk|Heavy Silken Thread
+12072	4339:3 8343:2	Bolt of Mageweave|Heavy Silken Thread
+12073	4339:3 8343:2 4304:2	Bolt of Mageweave|Heavy Silken Thread|Thick Leather
+12074	4339:3 8343:2	Bolt of Mageweave|Heavy Silken Thread
+12075	4339:2 4342:2 8343:2	Bolt of Mageweave|Purple Dye|Heavy Silken Thread
+12076	4339:5 10285:4 8343:2	Bolt of Mageweave|Shadow Silk|Heavy Silken Thread
+12077	4339:3 2325:1 8343:1 2324:1	Bolt of Mageweave|Black Dye|Heavy Silken Thread|Bleach
+12078	4339:4 2604:2 8343:3	Bolt of Mageweave|Red Dye|Heavy Silken Thread
+12079	4339:4 2604:2 8343:2	Bolt of Mageweave|Red Dye|Heavy Silken Thread
+12080	4339:3 10290:1 8343:1	Bolt of Mageweave|Pink Dye|Heavy Silken Thread
+12081	4339:3 4589:6 8343:2	Bolt of Mageweave|Long Elegant Feather|Heavy Silken Thread
+12082	4339:6 10285:6 8343:3 4304:2	Bolt of Mageweave|Shadow Silk|Heavy Silken Thread|Thick Leather
+12083	4339:4 7079:4 8343:2	Bolt of Mageweave|Globe of Water|Heavy Silken Thread
+12084	4339:4 2604:2 8343:2	Bolt of Mageweave|Red Dye|Heavy Silken Thread
+12085	4339:4 8343:2	Bolt of Mageweave|Heavy Silken Thread
+12086	4339:2 10285:8 8343:2	Bolt of Mageweave|Shadow Silk|Heavy Silken Thread
+12087	4339:5 7079:6 8343:3	Bolt of Mageweave|Globe of Water|Heavy Silken Thread
+12088	4339:5 7077:1 8343:3 4304:2	Bolt of Mageweave|Heart of Fire|Heavy Silken Thread|Thick Leather
+12089	4339:4 8343:3	Bolt of Mageweave|Heavy Silken Thread
+12090	4339:6 7079:6 8343:3 4304:2	Bolt of Mageweave|Globe of Water|Heavy Silken Thread|Thick Leather
+12091	4339:5 8343:3 2324:1	Bolt of Mageweave|Heavy Silken Thread|Bleach
+12092	4339:8 8153:4 10286:2 8343:3 6037:1 1529:1	Bolt of Mageweave|Wildvine|Heart of the Wild|Heavy Silken Thread|Truesilver Bar|Jade
+12093	4339:5 8343:3	Bolt of Mageweave|Heavy Silken Thread
+12259	2841:12 2842:4 3478:2	Bronze Bar|Silver Bar|Coarse Grinding Stone
+12260	2840:4	Copper Bar
+12332	7970:1	E.C.A.C.
+12551	5024:1	Frost Vial
+12584	3577:1	Gold Bar
+12585	7912:2	Solid Stone
+12586	10505:1 4306:1	Solid Blasting Powder|Silk Cloth
+12587	4234:6 3864:2	Heavy Leather|Citrine
+12589	3860:3	Mithril Bar
+12590	3859:4	Steel Bar
+12591	3860:1 4338:1 10505:1	Mithril Bar|Mageweave Cloth|Solid Blasting Powder
+12594	4385:1 3864:2 7068:2 4234:4	Green Tinted Goggles|Citrine|Elemental Fire|Heavy Leather
+12595	10559:1 10560:1 4400:1 3860:4 7068:2	Mithril Tube|Unstable Trigger|Heavy Stock|Mithril Bar|Elemental Fire
+12596	3860:1 10505:1	Mithril Bar|Solid Blasting Powder
+12597	10559:1 7909:2 4304:2	Mithril Tube|Aquamarine|Thick Leather
+12599	3860:3	Mithril Bar
+12603	10561:1 10560:1 10505:1	Mithril Casing|Unstable Trigger|Solid Blasting Powder
+12607	4304:4 7909:2 10592:1	Thick Leather|Aquamarine|Catseye Elixir
+12609	3821:1 3818:1 3372:1	Goldthorn|Fadeleaf|Leaded Vial
+12614	10559:2 10560:1 4400:1 3860:6 3864:2	Mithril Tube|Unstable Trigger|Heavy Stock|Mithril Bar|Citrine
+12615	4304:4 7910:2	Thick Leather|Star Ruby
+12616	4339:4 10285:2 10560:1 10505:4	Bolt of Mageweave|Shadow Silk|Unstable Trigger|Solid Blasting Powder
+12617	3860:8 10561:1 6037:1 818:4 774:4	Mithril Bar|Mithril Casing|Truesilver Bar|Tigerseye|Malachite
+12618	4304:6 7910:2	Thick Leather|Star Ruby
+12619	10561:2 10560:1 10505:2	Mithril Casing|Unstable Trigger|Solid Blasting Powder
+12620	10559:1 7910:1 6037:2	Mithril Tube|Star Ruby|Truesilver Bar
+12621	3860:2 10505:2	Mithril Bar|Solid Blasting Powder
+12622	4304:8 1529:3 7909:3 10286:2 8153:2	Thick Leather|Jade|Aquamarine|Heart of the Wild|Wildvine
+12624	3860:14 7077:4 6037:4 9060:2 9061:2 7910:2	Mithril Bar|Heart of Fire|Truesilver Bar|Inlaid Mithril Cylinder|Goblin Rocket Fuel|Star Ruby
+12715	10648:1 10647:1	Blank Parchment|Engineer's Ink
+12716	10559:2 3860:4 10505:5 10558:1 7068:1	Mithril Tube|Mithril Bar|Solid Blasting Powder|Gold Power Core|Elemental Fire
+12717	3860:8 3864:1 7067:4	Mithril Bar|Citrine|Elemental Earth
+12718	3860:8 3864:1 7068:4	Mithril Bar|Citrine|Elemental Fire
+12719	3030:100 10505:2 3860:2	Razor Arrow|Solid Blasting Powder|Mithril Bar
+12720	10561:1 10505:2 10558:1 3860:2	Mithril Casing|Solid Blasting Powder|Gold Power Core|Mithril Bar
+12722	10561:1 3860:2 4389:1 10560:1	Mithril Casing|Mithril Bar|Gyrochronatom|Unstable Trigger
+12735	10465:1 10663:1	Egg of Hakkar|Essence of Hakkar
+12746	6265:1	Soul Shard
+12754	10561:1 9061:1 10507:6 10560:1	Mithril Casing|Goblin Rocket Fuel|Solid Dynamite|Unstable Trigger
+12755	10561:2 10505:4 6037:6 10560:1 4407:2	Mithril Casing|Solid Blasting Powder|Truesilver Bar|Unstable Trigger|Accurate Scope
+12758	10543:1 9061:4 3860:4 10560:1	Goblin Construction Helmet|Goblin Rocket Fuel|Mithril Bar|Unstable Trigger
+12759	10559:2 10560:1 12808:1 7972:4 9060:1	Mithril Tube|Unstable Trigger|Essence of Undeath|Ichor of Undeath|Inlaid Mithril Cylinder
+12760	4338:1 10505:3 10560:1	Mageweave Cloth|Solid Blasting Powder|Unstable Trigger
+12890	6265:1	Soul Shard
+12895	10648:1 10647:1	Blank Parchment|Engineer's Ink
+12897	10500:1 10559:1 10558:2 8151:2 4234:2	Fire Goggles|Mithril Tube|Gold Power Core|Flask of Mojo|Heavy Leather
+12899	10559:1 10560:1 3860:4 8151:4 1529:2	Mithril Tube|Unstable Trigger|Mithril Bar|Flask of Mojo|Jade
+12900	10559:1 10560:1 3860:4	Mithril Tube|Unstable Trigger|Mithril Bar
+12902	10559:1 10285:2 4337:4 10505:2 3860:4	Mithril Tube|Shadow Silk|Thick Spider's Silk|Solid Blasting Powder|Mithril Bar
+12903	7387:1 3860:4 6037:2 10560:1 7909:2	Dusky Belt|Mithril Bar|Truesilver Bar|Unstable Trigger|Aquamarine
+12904	10561:1 3860:2 4389:1 10560:1	Mithril Casing|Mithril Bar|Gyrochronatom|Unstable Trigger
+12905	10026:1 10559:2 4234:4 10505:8 4389:4	Black Mageweave Boots|Mithril Tube|Heavy Leather|Solid Blasting Powder|Gyrochronatom
+12906	10561:1 6037:6 3860:6 9060:2 10558:1 1529:2	Mithril Casing|Truesilver Bar|Mithril Bar|Inlaid Mithril Cylinder|Gold Power Core|Jade
+12907	3860:10 6037:4 10558:1 7910:2 4338:4	Mithril Bar|Truesilver Bar|Gold Power Core|Star Ruby|Mageweave Cloth
+12908	10559:2 9061:4 3860:6 6037:6 10560:1	Mithril Tube|Goblin Rocket Fuel|Mithril Bar|Truesilver Bar|Unstable Trigger
+13028	3821:1 159:1	Goldthorn|Refreshing Spring Water
+13220	2930:1 5173:1 3372:1	Essence of Pain|Deathweed|Leaded Vial
+13228	2930:1 5173:2 3372:1	Essence of Pain|Deathweed|Leaded Vial
+13229	8923:1 5173:2 8925:1	Essence of Agony|Deathweed|Crystal Vial
+13230	8923:2 5173:2 8925:1	Essence of Agony|Deathweed|Crystal Vial
+13239	10505:2	Solid Blasting Powder
+13240	10577:1 3860:1 10505:3	Goblin Mortar|Mithril Bar|Solid Blasting Powder
+13361	10938:2	Lesser Magic Essence
+13378	10998:1 10940:2	Lesser Astral Essence|Strange Dust
+13380	10998:1 10940:6	Lesser Astral Essence|Strange Dust
+13399	11018:2 11022:1	Un'Goro Soil|Packet of Tharlendris Seeds
+13419	10998:1	Lesser Astral Essence
+13421	10940:6 10978:1	Strange Dust|Small Glimmering Shard
+13464	10998:1 10940:1 10978:1	Lesser Astral Essence|Strange Dust|Small Glimmering Shard
+13485	10998:2 10940:4	Lesser Astral Essence|Strange Dust
+13497	10998:2	Lesser Astral Essence
+13501	11083:2	Soul Dust
+13503	11083:2 11084:1	Soul Dust|Large Glimmering Shard
+13522	11082:1 6048:1	Greater Astral Essence|Shadow Protection Potion
+13529	11083:3 11084:1	Soul Dust|Large Glimmering Shard
+13536	11083:2	Soul Dust
+13538	10940:2 11082:1 11084:1	Strange Dust|Greater Astral Essence|Large Glimmering Shard
+13607	11082:1 10998:2	Greater Astral Essence|Lesser Astral Essence
+13612	11083:1 2772:3	Soul Dust|Iron Ore
+13617	11083:1 3356:3	Soul Dust|Kingsblood
+13620	11083:1 6370:3	Soul Dust|Blackmouth Oil
+13622	11082:2	Greater Astral Essence
+13626	11082:1 11083:1 11084:1	Greater Astral Essence|Soul Dust|Large Glimmering Shard
+13628	11128:1 5500:1 11082:2 11083:2	Golden Rod|Iridescent Pearl|Greater Astral Essence|Soul Dust
+13631	11134:1 11083:1	Lesser Mystic Essence|Soul Dust
+13632	11134:2	Lesser Mystic Essence
+13635	11138:1 11083:3	Small Glowing Shard|Soul Dust
+13637	11083:1 11134:1	Soul Dust|Lesser Mystic Essence
+13640	11083:3	Soul Dust
+13642	11134:1	Lesser Mystic Essence
+13644	11083:4	Soul Dust
+13646	11134:1 11083:2	Lesser Mystic Essence|Soul Dust
+13648	11083:6	Soul Dust
+13653	11134:1 5637:2 11138:1	Lesser Mystic Essence|Large Fang|Small Glowing Shard
+13655	11134:1 7067:1 11138:1	Lesser Mystic Essence|Elemental Earth|Small Glowing Shard
+13657	11134:1 7068:1	Lesser Mystic Essence|Elemental Fire
+13659	11135:1 11137:1	Greater Mystic Essence|Vision Dust
+13661	11137:1	Vision Dust
+13663	11135:1	Greater Mystic Essence
+13687	11135:1 11134:2	Greater Mystic Essence|Lesser Mystic Essence
+13689	11135:2 11137:2 11139:1	Greater Mystic Essence|Vision Dust|Large Glowing Shard
+13693	11135:2 11139:1	Greater Mystic Essence|Large Glowing Shard
+13695	11137:4 11139:1	Vision Dust|Large Glowing Shard
+13698	11137:1 7392:3	Vision Dust|Green Whelp Scale
+13700	11135:2 11137:2 11139:1	Greater Mystic Essence|Vision Dust|Large Glowing Shard
+13702	11144:1 7971:1 11135:2 11137:2	Truesilver Rod|Black Pearl|Greater Mystic Essence|Vision Dust
+13714	11148:5	Samophlange Manual Page
+13739	11174:2	Lesser Nether Essence
+13746	11137:3	Vision Dust
+13794	11174:1	Lesser Nether Essence
+13815	11174:1 11137:1	Lesser Nether Essence|Vision Dust
+13817	11137:5	Vision Dust
+13822	11174:2	Lesser Nether Essence
+13836	11137:5	Vision Dust
+13841	11137:3 6037:3	Vision Dust|Truesilver Bar
+13846	11174:3 11137:1	Lesser Nether Essence|Vision Dust
+13858	11137:6	Vision Dust
+13868	11137:3 8838:3	Vision Dust|Sungrass
+13882	11174:2	Lesser Nether Essence
+13887	11174:2 11137:3	Lesser Nether Essence|Vision Dust
+13890	11177:1 7909:1 11174:1	Small Radiant Shard|Aquamarine|Lesser Nether Essence
+13898	11177:4 7078:1	Small Radiant Shard|Essence of Fire
+13905	11175:1 11176:2	Greater Nether Essence|Dream Dust
+13909	11172:11 11173:1	Silvery Claws|Irontree Heart
+13915	11177:1 11176:2 9224:1	Small Radiant Shard|Dream Dust|Elixir of Demonslaying
+13917	11175:1 11174:2	Greater Nether Essence|Lesser Nether Essence
+13931	11175:1 11176:2	Greater Nether Essence|Dream Dust
+13933	11178:1 3829:1	Large Radiant Shard|Frost Oil
+13935	11175:2	Greater Nether Essence
+13937	11178:2 11176:2	Large Radiant Shard|Dream Dust
+13939	11176:2 11175:1	Dream Dust|Greater Nether Essence
+13941	11178:1 11176:3 11175:2	Large Radiant Shard|Dream Dust|Greater Nether Essence
+13943	11178:2 11175:2	Large Radiant Shard|Greater Nether Essence
+13945	11176:5	Dream Dust
+13947	11178:2 11176:3	Large Radiant Shard|Dream Dust
+13948	11178:2 8153:2	Large Radiant Shard|Wildvine
+14199	11147:1 11148:4	Samophlange Manual Cover|Samophlange Manual Page
+14293	4470:1 10938:1	Simple Wood|Lesser Magic Essence
+14379	3577:1 3478:2	Gold Bar|Coarse Grinding Stone
+14380	6037:1 3486:1	Truesilver Bar|Heavy Grinding Stone
+14807	4470:1 10939:1	Simple Wood|Greater Magic Essence
+14809	11291:1 11134:1 11083:1	Star Wood|Lesser Mystic Essence|Soul Dust
+14810	11291:1 11135:1 11137:1	Star Wood|Greater Mystic Essence|Vision Dust
+14847	11177:2 7077:1 11174:1	Small Radiant Shard|Heart of Fire|Lesser Nether Essence
+14891	11370:8	Dark Iron Ore
+14930	4304:12 8172:1 8949:1 4291:4	Thick Leather|Cured Thick Hide|Elixir of Agility|Silken Thread
+14932	4304:10 8172:1 8951:1 4291:6	Thick Leather|Cured Thick Hide|Elixir of Greater Defense|Silken Thread
+15255	3860:1 4338:1 10505:1	Mithril Bar|Mageweave Cloth|Solid Blasting Powder
+15292	11371:18 7077:4	Dark Iron Bar|Heart of Fire
+15293	11371:10 7077:2	Dark Iron Bar|Heart of Fire
+15294	11371:26 7077:4	Dark Iron Bar|Heart of Fire
+15295	11371:6 7077:1	Dark Iron Bar|Heart of Fire
+15296	11371:20 7077:8	Dark Iron Bar|Heart of Fire
+15303	11616:5 11613:1	DEBUG Samophlange Manual Page|DEBUG Samophlange Manual Cover
+15304	11613:1 11616:5	DEBUG Samophlange Manual Cover|DEBUG Samophlange Manual Page
+15596	11382:1 7078:1 14343:3	Blood of the Mountain|Essence of Fire|Small Brilliant Shard
+15628	4394:1 7077:1 7191:1 3860:6	Big Iron Bomb|Heart of Fire|Fused Wiring|Mithril Bar
+15633	7075:1 4389:2 7191:1 3860:2 6037:1	Core of Earth|Gyrochronatom|Fused Wiring|Mithril Bar|Truesilver Bar
+15833	8831:3 8925:1	Purple Lotus|Crystal Vial
+15853	1015:1 2678:1	Lean Wolf Flank|Mild Spices
+15855	12184:1 2692:1	Raptor Flesh|Hot Spices
+15856	12203:1 2692:1	Red Wolf Meat|Hot Spices
+15861	12202:1 159:1 4536:2	Tiger Meat|Refreshing Spring Water|Shiny Red Apple
+15863	12037:1 2692:1	Mystery Meat|Hot Spices
+15865	12037:1 2596:1	Mystery Meat|Skin of Dwarven Stout
+15906	12037:1 4402:1 2692:1	Mystery Meat|Small Flame Sac|Hot Spices
+15910	12204:2 3713:1 159:1	Heavy Kodo Meat|Soothing Spices|Refreshing Spring Water
+15915	12206:1 2692:2	Tender Crab Meat|Hot Spices
+15933	12207:1 3713:2	Giant Egg|Soothing Spices
+15935	12223:1 2678:1	Meaty Bat Wing|Mild Spices
+15972	3859:10 3466:2 1206:1 7067:1 4234:1	Steel Bar|Strong Flux|Moss Agate|Elemental Earth|Heavy Leather
+15973	3859:10 3577:4 7068:2 4234:2	Steel Bar|Gold Bar|Elemental Fire|Heavy Leather
+16072	12341:1 12342:1 12343:1	Blackwood Fruit Sample|Blackwood Grain Sample|Blackwood Nut Sample
+16153	10620:1	Thorium Ore
+16195	12442:1 12440:6	Charm Pouch (DND)|Magic Knucklebone (DND)
+16447	12533:1	Roughshod Pike
+16633	6265:2	Soul Shard
+16639	12365:4	Dense Stone
+16640	12365:1 14047:1	Dense Stone|Runecloth
+16641	12365:1	Dense Stone
+16642	12359:16 12361:1 11188:4	Thorium Bar|Blue Sapphire|Yellow Power Crystal
+16643	12359:12 11186:4	Thorium Bar|Red Power Crystal
+16644	12359:12 11184:4	Thorium Bar|Blue Power Crystal
+16645	12359:10 7077:2	Thorium Bar|Heart of Fire
+16646	12359:24 8170:6 3864:2	Thorium Bar|Rugged Leather|Citrine
+16647	12359:22 8170:6 7909:1	Thorium Bar|Rugged Leather|Aquamarine
+16648	12359:18 7077:2 7910:1	Thorium Bar|Heart of Fire|Star Ruby
+16649	12359:20 7910:1	Thorium Bar|Star Ruby
+16650	12359:40 12655:2 12803:4 8153:4 12364:1	Thorium Bar|Enchanted Thorium Bar|Living Essence|Wildvine|Huge Emerald
+16651	12359:4 12644:4 7076:2	Thorium Bar|Dense Grinding Stone|Essence of Earth
+16652	12359:20 8170:8 11185:4	Thorium Bar|Rugged Leather|Green Power Crystal
+16653	12359:24 7910:1 11188:4	Thorium Bar|Star Ruby|Yellow Power Crystal
+16654	12359:18 7077:4	Thorium Bar|Heart of Fire
+16655	12359:20 12655:6 7078:2 7910:4	Thorium Bar|Enchanted Thorium Bar|Essence of Fire|Star Ruby
+16656	12359:14 7077:4	Thorium Bar|Heart of Fire
+16657	12359:34 7910:1 7909:1	Thorium Bar|Star Ruby|Aquamarine
+16658	12359:34 7910:2	Thorium Bar|Star Ruby
+16659	12359:18 7077:4	Thorium Bar|Heart of Fire
+16660	12359:20 12360:4 12364:2 7080:2	Thorium Bar|Arcanite Bar|Huge Emerald|Essence of Water
+16661	12359:20 12655:4 7080:4 12361:4	Thorium Bar|Enchanted Thorium Bar|Essence of Water|Blue Sapphire
+16662	12359:26 11186:4	Thorium Bar|Red Power Crystal
+16663	12359:40 7910:2	Thorium Bar|Star Ruby
+16664	12359:20 12360:2 3577:6	Thorium Bar|Arcanite Bar|Gold Bar
+16665	12359:20 12360:2 2842:10	Thorium Bar|Arcanite Bar|Silver Bar
+16667	12359:40 12662:10 12361:4 7910:4	Thorium Bar|Demonic Rune|Blue Sapphire|Star Ruby
+16724	12359:20 12655:4 6037:6 3577:6 12800:2	Thorium Bar|Enchanted Thorium Bar|Truesilver Bar|Gold Bar|Azerothian Diamond
+16725	12359:20 7077:4	Thorium Bar|Heart of Fire
+16726	12359:30 12360:2 6037:2 12364:1	Thorium Bar|Arcanite Bar|Truesilver Bar|Huge Emerald
+16728	12359:40 12655:4 8168:60 12799:6 12364:2	Thorium Bar|Enchanted Thorium Bar|Jet Black Feather|Large Opal|Huge Emerald
+16729	12359:80 12360:12 8146:40 12361:10 12800:4	Thorium Bar|Arcanite Bar|Wicked Claw|Blue Sapphire|Azerothian Diamond
+16730	12359:44 7910:2	Thorium Bar|Star Ruby
+16731	12359:40 12360:2 7910:1	Thorium Bar|Arcanite Bar|Star Ruby
+16732	12359:40 12360:2 7910:1	Thorium Bar|Arcanite Bar|Star Ruby
+16741	12360:15 12655:20 7076:10 12361:4 12799:4	Arcanite Bar|Enchanted Thorium Bar|Essence of Earth|Blue Sapphire|Large Opal
+16742	12360:6 12655:16 7076:6 12799:2 12800:1	Arcanite Bar|Enchanted Thorium Bar|Essence of Earth|Large Opal|Azerothian Diamond
+16744	12360:10 12655:20 7080:6 12361:2 12364:1	Arcanite Bar|Enchanted Thorium Bar|Essence of Water|Blue Sapphire|Huge Emerald
+16745	12360:8 12655:24 7076:4 7080:4 12364:2 12800:2	Arcanite Bar|Enchanted Thorium Bar|Essence of Earth|Essence of Water|Huge Emerald|Azerothian Diamond
+16746	12360:30 12655:30 12364:6 12800:6	Arcanite Bar|Enchanted Thorium Bar|Huge Emerald|Azerothian Diamond
+16781	12721:1	Good Luck Half-Charm
+16960	12359:16 12644:2 8170:4	Thorium Bar|Dense Grinding Stone|Rugged Leather
+16965	12359:30 12803:6 8153:6 12799:6 12644:2 8170:8	Thorium Bar|Living Essence|Wildvine|Large Opal|Dense Grinding Stone|Rugged Leather
+16967	12359:30 3577:4 6037:2 12361:2 8170:4	Thorium Bar|Gold Bar|Truesilver Bar|Blue Sapphire|Rugged Leather
+16969	12359:20 12799:2 12644:2 8170:4	Thorium Bar|Large Opal|Dense Grinding Stone|Rugged Leather
+16970	12359:30 12655:4 7910:4 12361:4 12644:2 8170:4	Thorium Bar|Enchanted Thorium Bar|Star Ruby|Blue Sapphire|Dense Grinding Stone|Rugged Leather
+16971	12359:40 12644:6 8170:6	Thorium Bar|Dense Grinding Stone|Rugged Leather
+16973	12359:20 12655:6 12364:2 12804:4 8170:4	Thorium Bar|Enchanted Thorium Bar|Huge Emerald|Powerful Mojo|Rugged Leather
+16978	12655:10 7078:4 7077:4 12800:2 12644:2	Enchanted Thorium Bar|Essence of Fire|Heart of Fire|Azerothian Diamond|Dense Grinding Stone
+16980	12359:30 12799:2 12644:2 8170:4	Thorium Bar|Large Opal|Dense Grinding Stone|Rugged Leather
+16983	12655:6 12360:2 12804:4 12799:2 12361:2 12364:1	Enchanted Thorium Bar|Arcanite Bar|Powerful Mojo|Large Opal|Blue Sapphire|Huge Emerald
+16984	12359:30 7077:4 7910:4 8170:4	Thorium Bar|Heart of Fire|Star Ruby|Rugged Leather
+16985	12359:40 12360:2 12662:16 12808:8 12361:2 12644:2 8170:4	Thorium Bar|Arcanite Bar|Demonic Rune|Essence of Undeath|Blue Sapphire|Dense Grinding Stone|Rugged Leather
+16986	12655:10 12360:10 12662:8 7910:10 12644:2	Enchanted Thorium Bar|Arcanite Bar|Demonic Rune|Star Ruby|Dense Grinding Stone
+16987	12655:20 12804:20 12364:2 12800:2 12644:2	Enchanted Thorium Bar|Powerful Mojo|Huge Emerald|Azerothian Diamond|Dense Grinding Stone
+16988	12359:50 12360:15 12809:4 12810:6 7076:10	Thorium Bar|Arcanite Bar|Guardian Stone|Enchanted Leather|Essence of Earth
+16990	12360:15 12800:8 12811:1 12799:4 12810:8 12644:2	Arcanite Bar|Azerothian Diamond|Righteous Orb|Large Opal|Enchanted Leather|Dense Grinding Stone
+16991	12359:40 12360:12 12808:10 12364:8 12644:2 12810:4	Thorium Bar|Arcanite Bar|Essence of Undeath|Huge Emerald|Dense Grinding Stone|Enchanted Leather
+16992	12360:18 12361:8 12800:8 7080:4 12644:2 12810:4	Arcanite Bar|Blue Sapphire|Azerothian Diamond|Essence of Water|Dense Grinding Stone|Enchanted Leather
+16993	12655:20 12364:8 12799:8 7076:6 12810:4	Enchanted Thorium Bar|Huge Emerald|Large Opal|Essence of Earth|Enchanted Leather
+16994	12360:20 12810:6 12644:2	Arcanite Bar|Enchanted Leather|Dense Grinding Stone
+16995	12360:10 12655:10 12810:2 7910:6 12800:6 12799:6 12644:4	Arcanite Bar|Enchanted Thorium Bar|Enchanted Leather|Star Ruby|Azerothian Diamond|Large Opal|Dense Grinding Stone
+17133	12886:1 12887:1 12888:1	Pamela's Doll's Head|Pamela's Doll's Left Side|Pamela's Doll's Right Side
+17180	12359:1 11176:3	Thorium Bar|Dream Dust
+17181	8170:1 16202:1	Rugged Leather|Lesser Eternal Essence
+17187	12359:1 12363:1	Thorium Bar|Arcane Crystal
+17271	13157:1	Fetid Skull
+17527	5637:1 3356:1 3372:1	Large Fang|Kingsblood|Leaded Vial
+17551	13422:1 3372:1	Stonescale Eel|Leaded Vial
+17552	8846:3 8925:1	Gromsblood|Crystal Vial
+17553	8838:2 8839:2 8925:1	Sungrass|Blindweed|Crystal Vial
+17554	13423:2 8838:1 8925:1	Stonescale Oil|Sungrass|Crystal Vial
+17555	13463:1 13466:2 8925:1	Dreamfoil|Plaguebloom|Crystal Vial
+17556	13464:2 13465:1 8925:1	Golden Sansam|Mountain Silversage|Crystal Vial
+17557	8846:2 13466:2 8925:1	Gromsblood|Plaguebloom|Crystal Vial
+17559	7082:1	Essence of Air
+17560	7078:1	Essence of Fire
+17561	7076:1	Essence of Earth
+17562	7080:1	Essence of Water
+17563	12808:1	Essence of Undeath
+17564	7080:1	Essence of Water
+17565	12803:1	Living Essence
+17566	7076:1	Essence of Earth
+17570	13423:3 10620:1 8925:1	Stonescale Oil|Thorium Ore|Crystal Vial
+17571	13465:2 13466:2 8925:1	Mountain Silversage|Plaguebloom|Crystal Vial
+17572	13467:2 13466:2 8925:1	Icecap|Plaguebloom|Crystal Vial
+17573	13463:3 13465:1 8925:1	Dreamfoil|Mountain Silversage|Crystal Vial
+17574	7068:1 13463:1 8925:1	Elemental Fire|Dreamfoil|Crystal Vial
+17575	7070:1 13463:1 8925:1	Elemental Water|Dreamfoil|Crystal Vial
+17576	7067:1 13463:1 8925:1	Elemental Earth|Dreamfoil|Crystal Vial
+17577	11176:1 13463:1 8925:1	Dream Dust|Dreamfoil|Crystal Vial
+17578	3824:1 13463:1 8925:1	Shadow Oil|Dreamfoil|Crystal Vial
+17579	7069:1 13463:1 8925:1	Elemental Air|Dreamfoil|Crystal Vial
+17580	13463:3 13467:2 8925:1	Dreamfoil|Icecap|Crystal Vial
+17632	7078:8 7076:8 7082:8 7080:8 12803:8 9262:2 13468:4	Essence of Fire|Essence of Earth|Essence of Air|Essence of Water|Living Essence|Black Vitriol|Black Lotus
+17634	13423:30 13465:10 13468:1 8925:1	Stonescale Oil|Mountain Silversage|Black Lotus|Crystal Vial
+17635	8846:30 13423:10 13468:1 8925:1	Gromsblood|Stonescale Oil|Black Lotus|Crystal Vial
+17636	13463:30 13467:10 13468:1 8925:1	Dreamfoil|Icecap|Black Lotus|Crystal Vial
+17637	13463:30 13465:10 13468:1 8925:1	Dreamfoil|Mountain Silversage|Black Lotus|Crystal Vial
+17638	13467:30 13465:10 13468:1 8925:1	Icecap|Mountain Silversage|Black Lotus|Crystal Vial
+17727	6265:1	Soul Shard
+17728	6265:1	Soul Shard
+17877	6265:1	Soul Shard
+17924	6265:1	Soul Shard
+17951	6265:1	Soul Shard
+17952	6265:1	Soul Shard
+17953	6265:1	Soul Shard
+18238	4603:1	Raw Spotted Yellowtail
+18239	13754:1 3713:1	Raw Glossy Mightfish|Soothing Spices
+18240	13755:1 3713:1	Winter Squid|Soothing Spices
+18241	13758:1	Raw Redgill
+18242	13756:1 2692:2	Raw Summer Bass|Hot Spices
+18243	13759:1 159:1	Raw Nightfin Snapper|Refreshing Spring Water
+18244	13760:1	Raw Sunscale Salmon
+18245	13888:1 159:1	Darkclaw Lobster|Refreshing Spring Water
+18246	13893:1 2692:1 3713:1	Large Raw Mightfish|Hot Spices|Soothing Spices
+18247	13889:1 3713:1	Raw Whitescale Salmon|Soothing Spices
+18401	14047:5	Runecloth
+18402	14048:3 14341:1	Bolt of Runecloth|Rune Thread
+18403	14048:5 7079:2 14341:1	Bolt of Runecloth|Globe of Water|Rune Thread
+18404	14048:5 7079:2 14341:1	Bolt of Runecloth|Globe of Water|Rune Thread
+18405	14048:5 8170:2 14341:1	Bolt of Runecloth|Rugged Leather|Rune Thread
+18406	14048:5 14227:1 14341:1	Bolt of Runecloth|Ironweb Spider Silk|Rune Thread
+18407	14048:5 14227:1 14341:1	Bolt of Runecloth|Ironweb Spider Silk|Rune Thread
+18408	14048:5 7077:3 14341:1	Bolt of Runecloth|Heart of Fire|Rune Thread
+18409	14048:4 14227:1 14341:1	Bolt of Runecloth|Ironweb Spider Silk|Rune Thread
+18410	14048:3 9210:2 14227:1 14341:1	Bolt of Runecloth|Ghost Dye|Ironweb Spider Silk|Rune Thread
+18411	14048:3 7080:1 14341:1	Bolt of Runecloth|Essence of Water|Rune Thread
+18412	14048:4 7077:3 14341:1	Bolt of Runecloth|Heart of Fire|Rune Thread
+18413	14048:4 9210:2 14227:1 14341:1	Bolt of Runecloth|Ghost Dye|Ironweb Spider Silk|Rune Thread
+18414	14048:5 3577:2 14341:1	Bolt of Runecloth|Gold Bar|Rune Thread
+18415	14048:4 3577:2 14341:1	Bolt of Runecloth|Gold Bar|Rune Thread
+18416	14048:6 9210:4 14227:1 14341:1	Bolt of Runecloth|Ghost Dye|Ironweb Spider Silk|Rune Thread
+18417	14048:4 8170:4 14341:1	Bolt of Runecloth|Rugged Leather|Rune Thread
+18418	14048:5 7078:1 14341:1	Bolt of Runecloth|Essence of Fire|Rune Thread
+18419	14048:5 14256:4 14341:1	Bolt of Runecloth|Felcloth|Rune Thread
+18420	14048:4 3577:2 14341:1	Bolt of Runecloth|Gold Bar|Rune Thread
+18421	14048:6 11176:1 14341:1	Bolt of Runecloth|Dream Dust|Rune Thread
+18422	14048:6 7078:4 7077:4 7068:4 14341:1	Bolt of Runecloth|Essence of Fire|Heart of Fire|Elemental Fire|Rune Thread
+18423	14048:4 14227:2 8170:4 14341:1	Bolt of Runecloth|Ironweb Spider Silk|Rugged Leather|Rune Thread
+18424	14048:6 7080:1 14341:1	Bolt of Runecloth|Essence of Water|Rune Thread
+18434	14048:6 7078:1 14341:1	Bolt of Runecloth|Essence of Fire|Rune Thread
+18436	14048:10 14256:12 12808:4 7080:4 14341:1	Bolt of Runecloth|Felcloth|Essence of Undeath|Essence of Water|Rune Thread
+18437	14048:6 14256:4 8170:4 14341:1	Bolt of Runecloth|Felcloth|Rugged Leather|Rune Thread
+18438	14048:6 14227:2 14341:1	Bolt of Runecloth|Ironweb Spider Silk|Rune Thread
+18439	14048:6 3577:4 14227:1 14341:1	Bolt of Runecloth|Gold Bar|Ironweb Spider Silk|Rune Thread
+18440	14048:6 14342:4 14341:1	Bolt of Runecloth|Mooncloth|Rune Thread
+18441	14048:6 9210:4 14341:1	Bolt of Runecloth|Ghost Dye|Rune Thread
+18442	14048:5 14256:4 14341:1	Bolt of Runecloth|Felcloth|Rune Thread
+18444	14048:4 14227:2 14341:1	Bolt of Runecloth|Ironweb Spider Silk|Rune Thread
+18445	14048:4 14342:1 14341:1	Bolt of Runecloth|Mooncloth|Rune Thread
+18446	14048:8 11176:2 14341:1	Bolt of Runecloth|Dream Dust|Rune Thread
+18447	14048:6 14342:4 14341:1	Bolt of Runecloth|Mooncloth|Rune Thread
+18448	14048:5 14342:5 14341:1	Bolt of Runecloth|Mooncloth|Rune Thread
+18449	14048:7 14227:2 8170:4 14341:1	Bolt of Runecloth|Ironweb Spider Silk|Rugged Leather|Rune Thread
+18450	14048:6 11176:4 7910:1 14341:1	Bolt of Runecloth|Dream Dust|Star Ruby|Rune Thread
+18451	14048:8 14256:8 12662:4 14341:2	Bolt of Runecloth|Felcloth|Demonic Rune|Rune Thread
+18452	14048:4 14342:6 12800:1 12810:2 14341:2	Bolt of Runecloth|Mooncloth|Azerothian Diamond|Enchanted Leather|Rune Thread
+18453	14048:7 14256:6 12662:4 8170:4 14341:2	Bolt of Runecloth|Felcloth|Demonic Rune|Rugged Leather|Rune Thread
+18454	14048:10 14342:10 9210:10 13926:6 12364:6 12810:8 14341:2	Bolt of Runecloth|Mooncloth|Ghost Dye|Golden Pearl|Huge Emerald|Enchanted Leather|Rune Thread
+18455	14048:8 14342:12 14344:2 17012:2 14341:2	Bolt of Runecloth|Mooncloth|Large Brilliant Shard|Core Leather|Rune Thread
+18456	14048:12 14342:10 12811:4 13926:4 9210:10 14341:2	Bolt of Runecloth|Mooncloth|Righteous Orb|Golden Pearl|Ghost Dye|Rune Thread
+18457	14048:12 7078:10 7082:10 7076:10 7080:10 14341:2	Bolt of Runecloth|Essence of Fire|Essence of Air|Essence of Earth|Essence of Water|Rune Thread
+18458	14048:12 12662:20 14256:40 7078:12 12808:12 14341:2	Bolt of Runecloth|Demonic Rune|Felcloth|Essence of Fire|Essence of Undeath|Rune Thread
+18540	16583:1	Demonic Figurine
+18560	14256:2	Felcloth
+18629	14047:1	Runecloth
+18630	14047:2	Runecloth
+18711	12359:2	Thorium Bar
+18802	5024:1	Frost Vial
+18867	6265:1	Soul Shard
+18868	6265:1	Soul Shard
+18869	6265:1	Soul Shard
+18870	6265:1	Soul Shard
+18871	6265:1	Soul Shard
+18887	9320:20	Witherbark Skull
+18976	5232:1	Minor Soulstone
+19029	15447:7	Living Rot
+19047	8171:1 15409:1	Rugged Hide|Refined Deeprock Salt
+19048	8170:4 15408:4 14341:1	Rugged Leather|Heavy Scorpid Scale|Rune Thread
+19049	8170:8 2325:1 14341:1	Rugged Leather|Black Dye|Rune Thread
+19050	8170:20 15412:25 14341:2	Rugged Leather|Green Dragonscale|Rune Thread
+19051	8170:6 15408:6 14341:1	Rugged Leather|Heavy Scorpid Scale|Rune Thread
+19052	8170:8 2325:1 14341:1	Rugged Leather|Black Dye|Rune Thread
+19053	8170:6 15423:6 14341:1	Rugged Leather|Chimera Leather|Rune Thread
+19054	8170:40 15414:30 14341:1	Rugged Leather|Red Dragonscale|Rune Thread
+19055	8170:10 14047:6 14341:1	Rugged Leather|Runecloth|Rune Thread
+19058	8170:5	Rugged Leather
+19059	8170:6 7078:1 7075:1 14341:1	Rugged Leather|Essence of Fire|Core of Earth|Rune Thread
+19060	8170:20 15412:25 14341:1	Rugged Leather|Green Dragonscale|Rune Thread
+19061	8170:12 12803:4 14341:1	Rugged Leather|Living Essence|Rune Thread
+19062	8170:24 15420:80 1529:2 14341:1	Rugged Leather|Ironfeather|Jade|Rune Thread
+19063	8170:4 15423:8 14341:1	Rugged Leather|Chimera Leather|Rune Thread
+19064	8170:6 15408:8 14341:1	Rugged Leather|Heavy Scorpid Scale|Rune Thread
+19065	8170:6 7971:1 14047:6 14341:1	Rugged Leather|Black Pearl|Runecloth|Rune Thread
+19066	8170:4 15422:6 14341:1	Rugged Leather|Frostsaber Leather|Rune Thread
+19067	8170:16 7080:2 7082:2 14341:1	Rugged Leather|Essence of Water|Essence of Air|Rune Thread
+19068	8170:28 15419:12 14341:1	Rugged Leather|Warbear Leather|Rune Thread
+19070	8170:6 15408:8 14341:1	Rugged Leather|Heavy Scorpid Scale|Rune Thread
+19071	8170:12 2325:1 14341:1	Rugged Leather|Black Dye|Rune Thread
+19072	8170:12 14047:10 14341:1	Rugged Leather|Runecloth|Rune Thread
+19073	8170:8 15423:8 14341:1	Rugged Leather|Chimera Leather|Rune Thread
+19074	8170:6 15422:8 14341:1	Rugged Leather|Frostsaber Leather|Rune Thread
+19075	8170:8 15408:12 14341:1	Rugged Leather|Heavy Scorpid Scale|Rune Thread
+19076	8170:8 7078:1 7076:1 14341:1	Rugged Leather|Essence of Fire|Essence of Earth|Rune Thread
+19077	8170:28 15415:30 15407:1 14341:1	Rugged Leather|Blue Dragonscale|Cured Rugged Hide|Rune Thread
+19078	8170:16 12803:6 15407:1 14341:1	Rugged Leather|Living Essence|Cured Rugged Hide|Rune Thread
+19079	8170:16 7080:3 7082:3 15407:1 14341:1	Rugged Leather|Essence of Water|Essence of Air|Cured Rugged Hide|Rune Thread
+19080	8170:24 15419:14 14341:1	Rugged Leather|Warbear Leather|Rune Thread
+19081	8170:10 15423:10 14341:1	Rugged Leather|Chimera Leather|Rune Thread
+19082	8170:14 14047:10 14341:1	Rugged Leather|Runecloth|Rune Thread
+19083	8170:16 15407:1 2325:3 14341:1	Rugged Leather|Cured Rugged Hide|Black Dye|Rune Thread
+19084	8170:30 15417:8 14341:1	Rugged Leather|Devilsaur Leather|Rune Thread
+19085	8170:40 15416:60 15407:1 14341:2	Rugged Leather|Black Dragonscale|Cured Rugged Hide|Rune Thread
+19086	8170:40 15420:120 1529:1 15407:1 14341:1	Rugged Leather|Ironfeather|Jade|Cured Rugged Hide|Rune Thread
+19087	8170:6 15422:10 14341:1	Rugged Leather|Frostsaber Leather|Rune Thread
+19088	8170:8 15408:12 15407:1 14341:1	Rugged Leather|Heavy Scorpid Scale|Cured Rugged Hide|Rune Thread
+19089	8170:28 15415:30 12810:2 15407:1 14341:1	Rugged Leather|Blue Dragonscale|Enchanted Leather|Cured Rugged Hide|Rune Thread
+19090	8170:12 7080:3 7082:3 12810:2 14341:1	Rugged Leather|Essence of Water|Essence of Air|Enchanted Leather|Rune Thread
+19091	8170:18 14047:12 12810:2 14341:1	Rugged Leather|Runecloth|Enchanted Leather|Rune Thread
+19092	8170:14 2325:2 14341:2	Rugged Leather|Black Dye|Rune Thread
+19093	15410:1 14044:1 14341:1	Scale of Onyxia|Cindercloth Cloak|Rune Thread
+19094	8170:44 15416:45 12810:2 15407:1 14341:1	Rugged Leather|Black Dragonscale|Enchanted Leather|Cured Rugged Hide|Rune Thread
+19095	8170:16 12803:8 14342:2 15407:1 14341:2	Rugged Leather|Living Essence|Mooncloth|Cured Rugged Hide|Rune Thread
+19097	8170:30 15417:14 15407:1 14341:1	Rugged Leather|Devilsaur Leather|Cured Rugged Hide|Rune Thread
+19098	8170:20 15407:2 14256:6 2325:4 14341:2	Rugged Leather|Cured Rugged Hide|Felcloth|Black Dye|Rune Thread
+19100	8170:14 15408:14 15407:1 14341:2	Rugged Leather|Heavy Scorpid Scale|Cured Rugged Hide|Rune Thread
+19101	8170:10 7078:1 7076:1 14341:2	Rugged Leather|Essence of Fire|Essence of Earth|Rune Thread
+19102	8170:22 12810:4 14047:16 15407:1 14341:2	Rugged Leather|Enchanted Leather|Runecloth|Cured Rugged Hide|Rune Thread
+19103	8170:16 12810:4 14047:18 15407:1 14341:2	Rugged Leather|Enchanted Leather|Runecloth|Cured Rugged Hide|Rune Thread
+19104	8170:12 15422:12 15407:1 14341:2	Rugged Leather|Frostsaber Leather|Cured Rugged Hide|Rune Thread
+19106	8170:40 15410:12 15416:60 14341:2	Rugged Leather|Scale of Onyxia|Black Dragonscale|Rune Thread
+19107	8170:40 15416:60 12810:4 15407:1 14341:2	Rugged Leather|Black Dragonscale|Enchanted Leather|Cured Rugged Hide|Rune Thread
+19435	14048:6 14342:4 7971:2 14341:1	Bolt of Runecloth|Mooncloth|Black Pearl|Rune Thread
+19566	8150:1	Deeprock Salt
+19567	10561:1 12359:6 10558:1 10560:4	Mithril Casing|Thorium Bar|Gold Power Core|Unstable Trigger
+19666	2842:1 3470:1	Silver Bar|Rough Grinding Stone
+19667	3577:1 3486:1	Gold Bar|Heavy Grinding Stone
+19668	6037:1 7966:1	Truesilver Bar|Solid Grinding Stone
+19669	12360:1 12644:1	Arcanite Bar|Dense Grinding Stone
+19720	15882:1	Half Pendant of Aquatic Endurance
+19752	17033:1	Symbol of Divinity
+19788	12365:2	Dense Stone
+19790	15994:1 12359:3 15992:3 14047:3	Thorium Widget|Thorium Bar|Dense Blasting Powder|Runecloth
+19791	12359:3 14047:1	Thorium Bar|Runecloth
+19792	10559:2 10561:2 15994:2 12359:4 10546:1	Mithril Tube|Mithril Casing|Thorium Widget|Thorium Bar|Deadly Scope
+19793	12803:1 15994:4 10558:1 8170:1	Living Essence|Thorium Widget|Gold Power Core|Rugged Leather
+19794	10502:1 7910:4 12810:2 14047:8	Spellpower Goggles Xtreme|Star Ruby|Enchanted Leather|Runecloth
+19795	12359:6	Thorium Bar
+19796	16000:2 11371:6 10546:2 12361:2 12799:2 8170:4	Thorium Tube|Dark Iron Bar|Deadly Scope|Blue Sapphire|Large Opal|Rugged Leather
+19799	15994:2 11371:1 15992:3 14047:3	Thorium Widget|Dark Iron Bar|Dense Blasting Powder|Runecloth
+19800	12359:2 15992:1	Thorium Bar|Dense Blasting Powder
+19814	10561:1 16000:1 15994:2 6037:1 8170:2 14047:4	Mithril Casing|Thorium Tube|Thorium Widget|Truesilver Bar|Rugged Leather|Runecloth
+19815	12360:1 14227:1	Arcanite Bar|Ironweb Spider Silk
+19819	16006:2 10558:1 15994:1 12799:1	Delicate Arcanite Converter|Gold Power Core|Thorium Widget|Large Opal
+19825	10500:1 12364:2 12810:4	Fire Goggles|Huge Emerald|Enchanted Leather
+19830	10576:1 16006:8 12655:10 15994:6 10558:4 12810:6	Mithril Mechanical Dragonling|Delicate Arcanite Converter|Enchanted Thorium Bar|Thorium Widget|Gold Power Core|Enchanted Leather
+19831	16006:1 12359:3 14047:1	Delicate Arcanite Converter|Thorium Bar|Runecloth
+19833	12360:10 16000:2 7078:2 7076:2 12800:2 12810:2	Arcanite Bar|Thorium Tube|Essence of Fire|Essence of Earth|Azerothian Diamond|Enchanted Leather
+20008	16202:3	Lesser Eternal Essence
+20009	16202:3 11176:10	Lesser Eternal Essence|Dream Dust
+20010	16204:6 16203:6	Illusion Dust|Greater Eternal Essence
+20011	16204:15	Illusion Dust
+20012	16202:3 16204:3	Lesser Eternal Essence|Illusion Dust
+20013	16203:4 16204:4	Greater Eternal Essence|Illusion Dust
+20014	16202:2 7077:1 7075:1 7079:1 7081:1 7972:1	Lesser Eternal Essence|Heart of Fire|Core of Earth|Globe of Water|Breath of Wind|Ichor of Undeath
+20015	16204:8	Illusion Dust
+20016	16203:2 16204:4	Greater Eternal Essence|Illusion Dust
+20017	11176:10	Dream Dust
+20020	11176:10	Dream Dust
+20023	16203:8	Greater Eternal Essence
+20024	16203:2 16202:1	Greater Eternal Essence|Lesser Eternal Essence
+20025	14344:4 16204:15 16203:10	Large Brilliant Shard|Illusion Dust|Greater Eternal Essence
+20026	16204:6 14343:1	Illusion Dust|Small Brilliant Shard
+20028	16203:3 14343:1	Greater Eternal Essence|Small Brilliant Shard
+20029	14343:4 7080:1 7082:1 13467:1	Small Brilliant Shard|Essence of Water|Essence of Air|Icecap
+20030	14344:4 16204:10	Large Brilliant Shard|Illusion Dust
+20031	14344:2 16203:10	Large Brilliant Shard|Greater Eternal Essence
+20032	14344:6 12808:6 12803:6	Large Brilliant Shard|Essence of Undeath|Living Essence
+20033	14344:4 12808:4	Large Brilliant Shard|Essence of Undeath
+20034	14344:4 12811:2	Large Brilliant Shard|Righteous Orb
+20035	16203:12 14344:2	Greater Eternal Essence|Large Brilliant Shard
+20036	16203:12 14344:2	Greater Eternal Essence|Large Brilliant Shard
+20039	16202:2	Lesser Eternal Essence
+20051	16206:1 13926:1 16204:10 16203:4 14343:4 14344:2	Arcanite Rod|Golden Pearl|Illusion Dust|Greater Eternal Essence|Small Brilliant Shard|Large Brilliant Shard
+20201	12360:3 12644:1	Arcanite Bar|Dense Grinding Stone
+20484	17034:1	Maple Seed
+20529	16645:1 16646:1 16647:1 16648:1	Shredder Operating Manual - Page 1|Shredder Operating Manual - Page 2|Shredder Operating Manual - Page 3|Shredder Operating Manual - Page 4
+20530	16649:1 16650:1 16651:1 16652:1	Shredder Operating Manual - Page 5|Shredder Operating Manual - Page 6|Shredder Operating Manual - Page 7|Shredder Operating Manual - Page 8
+20531	16653:1 16654:1 16655:1 16656:1	Shredder Operating Manual - Page 9|Shredder Operating Manual - Page 10|Shredder Operating Manual - Page 11|Shredder Operating Manual - Page 12
+20608	17030:1	Ankh
+20626	7974:2 2692:1 1179:1	Zesty Clam Meat|Hot Spices|Ice Cold Milk
+20648	2318:4	Light Leather
+20649	2319:5	Medium Leather
+20650	4234:6	Heavy Leather
+20688	5026:1	Fire Tar
+20739	17035:1	Stranglethorn Seed
+20742	17036:1	Ashwood Seed
+20747	17037:1	Hornbeam Seed
+20748	17038:1	Ironwood Seed
+20752	6265:1	Soul Shard
+20755	6265:1	Soul Shard
+20756	6265:1	Soul Shard
+20757	6265:1	Soul Shard
+20848	14048:12 17010:4 17011:4 12810:6 14341:2	Bolt of Runecloth|Fiery Core|Lava Core|Enchanted Leather|Rune Thread
+20849	14048:8 17010:6 7078:4 12810:2 14341:2	Bolt of Runecloth|Fiery Core|Essence of Fire|Enchanted Leather|Rune Thread
+20853	17012:20 17010:6 17011:2 14341:2	Core Leather|Fiery Core|Lava Core|Rune Thread
+20854	17012:15 17010:3 17011:6 14341:2	Core Leather|Fiery Core|Lava Core|Rune Thread
+20855	12810:6 15416:30 17010:4 17011:3 14341:2	Enchanted Leather|Black Dragonscale|Fiery Core|Lava Core|Rune Thread
+20872	11371:6 17010:3 17011:3	Dark Iron Bar|Fiery Core|Lava Core
+20873	11371:16 17010:4 17011:5	Dark Iron Bar|Fiery Core|Lava Core
+20874	11371:4 17010:2 17011:2	Dark Iron Bar|Fiery Core|Lava Core
+20876	11371:16 17010:4 17011:6	Dark Iron Bar|Fiery Core|Lava Core
+20890	11371:16 17010:12 11382:2 12810:2	Dark Iron Bar|Fiery Core|Blood of the Mountain|Enchanted Leather
+20897	11371:18 17011:12 11382:2 12810:2	Dark Iron Bar|Lava Core|Blood of the Mountain|Enchanted Leather
+20916	8365:1	Raw Mithril Head Trout
+21029	7866:1	Empty Thaumaturgy Vessel
+21143	6889:1 17194:1	Small Egg|Holiday Spices
+21144	6889:1 1179:1 17196:1 17194:1	Small Egg|Ice Cold Milk|Holiday Spirits|Holiday Spices
+21160	17193:1 17204:1	Sulfuron Hammer|Eye of Sulfuras
+21161	17203:8 11371:20 12360:50 7078:25 11382:10 17011:10 17010:10	Sulfuron Ingot|Dark Iron Bar|Arcanite Bar|Essence of Fire|Blood of the Mountain|Lava Core|Fiery Core
+21167	17202:1	Snowball
+21169	17030:1	Ankh
+21175	12205:2	White Spider Meat
+21562	17028:1	Holy Candle
+21564	17029:1	Sacred Candle
+21848	17202:1	Snowball
+21849	17021:1	Wild Berries
+21850	17026:1	Wild Thornroot
+21913	3859:10 3829:1 7070:2 7069:2 4234:2	Steel Bar|Frost Oil|Elemental Water|Elemental Air|Heavy Leather
+21923	3819:2 3358:1 3372:1	Wintersbite|Khadgar's Whisker|Leaded Vial
+21931	11135:3 11137:3 11139:1 3819:2	Greater Mystic Essence|Vision Dust|Large Glowing Shard|Wintersbite
+21935	159:1	Refreshing Spring Water
+21940	3860:8 4389:4 17202:4 3829:1	Mithril Bar|Gyrochronatom|Snowball|Frost Oil
+21943	4234:8 7067:4 4291:1	Heavy Leather|Elemental Earth|Silken Thread
+21945	4305:5 2605:4 4291:1	Bolt of Silk Cloth|Green Dye|Silken Thread
+21957	17761:1 17762:1 17763:1 17764:1 17765:1 17757:1	Gem of the First Khan|Gem of the Second Khan|Gem of the Third Khan|Gem of the Fourth Khan|Gem of the Fifth Khan|Amulet of Spirits
+22270	17033:1	Symbol of Divinity
+22331	4304:6	Thick Leather
+22430	15410:1	Scale of Onyxia
+22434	17967:1 16204:2 16203:2	Refined Scale of Onyxia|Illusion Dust|Greater Eternal Essence
+22480	12208:1 3713:1	Tender Wolf Meat|Soothing Spices
+22704	12359:12 8170:4 7191:1 7067:2 7068:1	Thorium Bar|Rugged Leather|Fused Wiring|Elemental Earth|Elemental Fire
+22711	4304:6 7428:8 7971:2 4236:2 1210:4 8343:1	Thick Leather|Shadowcat Hide|Black Pearl|Cured Heavy Hide|Shadowgem|Heavy Silken Thread
+22727	17012:3 14341:2	Core Leather|Rune Thread
+22732	10286:1 13464:4 13463:4 18256:1	Heart of the Wild|Golden Sansam|Dreamfoil|Imbued Vial
+22749	14344:4 16203:12 7078:4 7080:4 7082:4 13926:2	Large Brilliant Shard|Greater Eternal Essence|Essence of Fire|Essence of Water|Essence of Air|Golden Pearl
+22750	14344:4 16203:8 12803:6 7080:6 12811:1	Large Brilliant Shard|Greater Eternal Essence|Living Essence|Essence of Water|Righteous Orb
+22757	7067:2 12365:3	Elemental Earth|Dense Stone
+22759	14342:6 17010:8 7078:2 12810:6 14341:4	Mooncloth|Fiery Core|Essence of Fire|Enchanted Leather|Rune Thread
+22761	18255:1 3713:1	Runn Tum Tuber|Soothing Spices
+22793	17011:2 7076:2 16006:4 11371:6 16000:1	Lava Core|Essence of Earth|Delicate Arcanite Converter|Dark Iron Bar|Thorium Tube
+22795	17010:4 17011:2 12360:6 16006:2 16000:2	Fiery Core|Lava Core|Arcanite Bar|Delicate Arcanite Converter|Thorium Tube
+22797	12360:6 16006:2 7082:8 12803:12 7076:8	Arcanite Bar|Delicate Arcanite Converter|Essence of Air|Living Essence|Essence of Earth
+22808	7972:1 8831:2 8925:1	Ichor of Undeath|Purple Lotus|Crystal Vial
+22813	14048:2 8170:4 18240:1 14341:1	Bolt of Runecloth|Rugged Leather|Ogre Tannin|Rune Thread
+22815	8170:4 14048:2 18240:1 14341:1	Rugged Leather|Bolt of Runecloth|Ogre Tannin|Rune Thread
+22866	14048:16 9210:10 14342:10 7080:12 7078:12 14344:6 14341:6	Bolt of Runecloth|Ghost Dye|Mooncloth|Essence of Water|Essence of Fire|Large Brilliant Shard|Rune Thread
+22867	14048:12 14256:20 12662:6 12808:8 14341:2	Bolt of Runecloth|Felcloth|Demonic Rune|Essence of Undeath|Rune Thread
+22868	14048:12 7078:10 7910:2 14341:2	Bolt of Runecloth|Essence of Fire|Star Ruby|Rune Thread
+22869	14048:12 14342:6 13926:2 14341:2	Bolt of Runecloth|Mooncloth|Golden Pearl|Rune Thread
+22870	14048:12 12809:4 12360:1 14341:2	Bolt of Runecloth|Guardian Stone|Arcanite Bar|Rune Thread
+22902	14048:6 14342:4 13926:2 14341:2	Bolt of Runecloth|Mooncloth|Golden Pearl|Rune Thread
+22921	8170:12 12804:12 15407:2 14341:4	Rugged Leather|Powerful Mojo|Cured Rugged Hide|Rune Thread
+22922	8170:12 7082:6 11754:4 15407:2 14341:4	Rugged Leather|Essence of Air|Black Diamond|Cured Rugged Hide|Rune Thread
+22923	8170:12 18512:8 15420:60 15407:4 14341:4	Rugged Leather|Larval Acid|Ironfeather|Cured Rugged Hide|Rune Thread
+22926	8170:30 12607:12 15416:30 15414:30 15407:5 14341:8	Rugged Leather|Brilliant Chromatic Scale|Black Dragonscale|Red Dragonscale|Cured Rugged Hide|Rune Thread
+22927	8170:30 12803:12 7080:10 18512:8 15407:3 14341:8	Rugged Leather|Living Essence|Essence of Water|Larval Acid|Cured Rugged Hide|Rune Thread
+22928	8170:30 7082:12 12753:4 12809:8 15407:4 14341:8	Rugged Leather|Essence of Air|Skin of Shadow|Guardian Stone|Cured Rugged Hide|Rune Thread
+22949	18501:1	Felvine Shard
+22967	18562:1 12360:10 17010:1 18567:3	Elementium Ore|Arcanite Bar|Fiery Core|Elemental Flux
+22989	18582:1	The Twin Blades of Azzinoth
+22990	18584:1 18583:1	Warglaive of Azzinoth (Left)|Warglaive of Azzinoth (Right)
+22991	18582:1	The Twin Blades of Azzinoth
+23001	6714:1	Ez-Thro Dynamite
+23028	17020:1	Arcane Powder
+23058	6265:1	Soul Shard
+23061	6265:1	Soul Shard
+23062	6265:1	Soul Shard
+23066	4377:1 4234:1	Heavy Blasting Powder|Heavy Leather
+23067	4377:1 4234:1	Heavy Blasting Powder|Heavy Leather
+23068	4377:1 4234:1	Heavy Blasting Powder|Heavy Leather
+23069	10505:1 4338:2	Solid Blasting Powder|Mageweave Cloth
+23070	15992:2 14047:3	Dense Blasting Powder|Runecloth
+23071	6037:2 7067:2 7069:1	Truesilver Bar|Elemental Earth|Elemental Air
+23077	15994:6 18631:2 12361:2 7078:4 3829:2 13467:4	Thorium Widget|Truesilver Transformer|Blue Sapphire|Essence of Fire|Frost Oil|Icecap
+23078	15994:2 18631:2 7191:2 14227:2 7910:2	Thorium Widget|Truesilver Transformer|Fused Wiring|Ironweb Spider Silk|Star Ruby
+23079	16000:2 18631:1 14047:2	Thorium Tube|Truesilver Transformer|Runecloth
+23080	15994:2 15992:3 8170:2 159:1	Thorium Widget|Dense Blasting Powder|Rugged Leather|Refreshing Spring Water
+23081	11371:4 18631:3 7080:6 7910:4 12800:2	Dark Iron Bar|Truesilver Transformer|Essence of Water|Star Ruby|Azerothian Diamond
+23082	11371:8 18631:4 12803:6 12808:4 12800:2 12799:2	Dark Iron Bar|Truesilver Transformer|Living Essence|Essence of Undeath|Azerothian Diamond|Large Opal
+23096	12359:4 15994:2 8170:4 7910:1 7191:1	Thorium Bar|Thorium Widget|Rugged Leather|Star Ruby|Fused Wiring
+23129	10561:1 15994:2 10558:1 10560:1 3864:1	Mithril Casing|Thorium Widget|Gold Power Core|Unstable Trigger|Citrine
+23151	18659:1 18646:1 18665:1	Splinter of Nordrassil|The Eye of Divinity|The Eye of Shadow
+23190	4234:2 2321:1	Heavy Leather|Fine Thread
+23192	18707:1 18724:1	Ancient Rune Etched Stave|Enchanted Black Dragon Sinew
+23193	18713:1	Rhok'delar, Longbow of the Ancient Keepers
+23194	18715:1	Lok'delar, Stave of the Ancient Keepers
+23231	18779:1 18780:1	Bottom Half of Advanced Armorsmithing: Volume I|Top Half of Advanced Armorsmithing: Volume I
+23232	18781:1 18782:1	Bottom Half of Advanced Armorsmithing: Volume II|Top Half of Advanced Armorsmithing: Volume II
+23233	18783:1 18784:1	Bottom Half of Advanced Armorsmithing: Volume III|Top Half of Advanced Armorsmithing: Volume III
+23399	4234:8 4236:2 5498:4 4461:1 5637:4	Heavy Leather|Cured Heavy Hide|Small Lustrous Pearl|Raptor Hide|Large Fang
+23486	3860:10 18631:1 7077:4 7910:2 10586:1	Mithril Bar|Truesilver Transformer|Heart of Fire|Star Ruby|The Big One
+23489	3860:12 18631:2 7075:4 7079:2 7909:4 9060:1	Mithril Bar|Truesilver Transformer|Core of Earth|Globe of Water|Aquamarine|Inlaid Mithril Cylinder
+23507	15992:2 14047:2 8150:1	Dense Blasting Powder|Runecloth|Deeprock Salt
+23628	12359:12 7076:3 12803:3	Thorium Bar|Essence of Earth|Living Essence
+23629	12360:4 7076:6 12803:6	Arcanite Bar|Essence of Earth|Living Essence
+23632	12359:8 6037:6 12811:1	Thorium Bar|Truesilver Bar|Righteous Orb
+23633	12360:2 6037:10 12811:1	Arcanite Bar|Truesilver Bar|Righteous Orb
+23636	17011:4 17010:2 11371:4	Lava Core|Fiery Core|Dark Iron Bar
+23637	17011:3 17010:5 17012:4 11371:4 11382:2	Lava Core|Fiery Core|Core Leather|Dark Iron Bar|Blood of the Mountain
+23638	17011:3 17010:6 12360:12 11382:1 11371:4	Lava Core|Fiery Core|Arcanite Bar|Blood of the Mountain|Dark Iron Bar
+23639	17011:5 17010:2 12360:16 11371:6	Lava Core|Fiery Core|Arcanite Bar|Dark Iron Bar
+23650	17011:4 17010:7 12360:12 11371:8 12800:4	Lava Core|Fiery Core|Arcanite Bar|Dark Iron Bar|Azerothian Diamond
+23652	17011:6 17010:6 12360:10 11371:6 12809:12	Lava Core|Fiery Core|Arcanite Bar|Dark Iron Bar|Guardian Stone
+23653	17011:8 17010:5 12360:10 11371:12 12364:4	Lava Core|Fiery Core|Arcanite Bar|Dark Iron Bar|Huge Emerald
+23662	14048:8 7076:3 12803:3 14227:2	Bolt of Runecloth|Essence of Earth|Living Essence|Ironweb Spider Silk
+23663	14342:5 7076:5 12803:5 14227:2	Mooncloth|Essence of Earth|Living Essence|Ironweb Spider Silk
+23664	14048:6 12810:4 13926:2 12809:2 14227:2	Bolt of Runecloth|Enchanted Leather|Golden Pearl|Guardian Stone|Ironweb Spider Silk
+23665	14342:5 12809:2 14227:2	Mooncloth|Guardian Stone|Ironweb Spider Silk
+23666	14342:10 17010:2 17011:3 7078:6 14227:4	Mooncloth|Fiery Core|Lava Core|Essence of Fire|Ironweb Spider Silk
+23667	14342:8 17010:5 17011:3 7078:10 14227:4	Mooncloth|Fiery Core|Lava Core|Essence of Fire|Ironweb Spider Silk
+23677	19227:1 19230:1 19231:1 19232:1 19233:1 19234:1 19235:1 19236:1	Ace of Beasts|Two of Beasts|Three of Beasts|Four of Beasts|Five of Beasts|Six of Beasts|Seven of Beasts|Eight of Beasts
+23678	19258:1 19259:1 19260:1 19261:1 19262:1 19263:1 19264:1 19265:1	Ace of Warlords|Two of Warlords|Three of Warlords|Four of Warlords|Five of Warlords|Six of Warlords|Seven of Warlords|Eight of Warlords
+23679	19268:1 19269:1 19270:1 19271:1 19272:1 19273:1 19274:1 19275:1	Ace of Elementals|Two of Elementals|Three of Elementals|Four of Elementals|Five of Elementals|Six of Elementals|Seven of Elementals|Eight of Elementals
+23680	19276:1 19278:1 19279:1 19280:1 19281:1 19282:1 19283:1 19284:1	Ace of Portals|Two of Portals|Three of Portals|Four of Portals|Five of Portals|Six of Portals|Seven of Portals|Eight of Portals
+23683	17030:1	Ankh
+23703	8170:30 12804:2 12803:4 15407:2 14341:2	Rugged Leather|Powerful Mojo|Living Essence|Cured Rugged Hide|Rune Thread
+23704	12810:8 12804:6 12803:6 15407:2 14227:2	Enchanted Leather|Powerful Mojo|Living Essence|Cured Rugged Hide|Ironweb Spider Silk
+23705	8170:30 12809:2 7080:4 15407:2 14341:2	Rugged Leather|Guardian Stone|Essence of Water|Cured Rugged Hide|Rune Thread
+23706	12810:8 12803:4 12809:4 15407:2 14341:2	Enchanted Leather|Living Essence|Guardian Stone|Cured Rugged Hide|Rune Thread
+23707	17011:5 15407:4 14227:4	Lava Core|Cured Rugged Hide|Ironweb Spider Silk
+23708	17010:5 17011:2 17012:4 12607:4 15407:4 14227:4	Fiery Core|Lava Core|Core Leather|Brilliant Chromatic Scale|Cured Rugged Hide|Ironweb Spider Silk
+23709	17010:8 17012:12 12810:10 15407:4 14227:4	Fiery Core|Core Leather|Enchanted Leather|Cured Rugged Hide|Ironweb Spider Silk
+23710	17010:2 17011:7 7076:6 15407:4 14227:4	Fiery Core|Lava Core|Essence of Earth|Cured Rugged Hide|Ironweb Spider Silk
+23787	19441:1	Huge Venom Sac
+23799	14344:6 16203:6 16204:4 7076:2	Large Brilliant Shard|Greater Eternal Essence|Illusion Dust|Essence of Earth
+23800	14344:6 16203:6 16204:4 7082:2	Large Brilliant Shard|Greater Eternal Essence|Illusion Dust|Essence of Air
+23801	16204:16 16203:4 7080:2	Illusion Dust|Greater Eternal Essence|Essence of Water
+23802	14344:2 16204:20 16203:4 12803:6	Large Brilliant Shard|Illusion Dust|Greater Eternal Essence|Living Essence
+23803	14344:10 16203:8 16204:15	Large Brilliant Shard|Greater Eternal Essence|Illusion Dust
+23804	14344:15 16203:12 16204:20	Large Brilliant Shard|Greater Eternal Essence|Illusion Dust
+24091	14342:3 19726:5 12804:4 14048:4 14227:2	Mooncloth|Bloodvine|Powerful Mojo|Bolt of Runecloth|Ironweb Spider Silk
+24092	14342:4 19726:4 12804:4 14048:4 14227:2	Mooncloth|Bloodvine|Powerful Mojo|Bolt of Runecloth|Ironweb Spider Silk
+24093	14342:3 19726:3 12810:4 14048:4 14227:4	Mooncloth|Bloodvine|Enchanted Leather|Bolt of Runecloth|Ironweb Spider Silk
+24121	19767:14 15407:5 12803:4 14341:4	Primal Bat Leather|Cured Rugged Hide|Living Essence|Rune Thread
+24122	19767:10 15407:4 12803:4 14341:3	Primal Bat Leather|Cured Rugged Hide|Living Essence|Rune Thread
+24123	19767:8 15407:3 12803:4 14341:3	Primal Bat Leather|Cured Rugged Hide|Living Essence|Rune Thread
+24124	19768:35 19726:2 15407:3 14341:3	Primal Tiger Leather|Bloodvine|Cured Rugged Hide|Rune Thread
+24125	19768:25 19726:2 15407:3 14341:3	Primal Tiger Leather|Bloodvine|Cured Rugged Hide|Rune Thread
+24136	12359:20 19774:10 19726:2 7910:2	Thorium Bar|Souldarite|Bloodvine|Star Ruby
+24137	12359:16 19774:8 19726:2 7910:1	Thorium Bar|Souldarite|Bloodvine|Star Ruby
+24138	12359:12 19774:6 19726:2 12810:4	Thorium Bar|Souldarite|Bloodvine|Enchanted Leather
+24139	12359:20 19774:14 12799:2	Thorium Bar|Souldarite|Large Opal
+24140	12359:18 19774:12 12799:2	Thorium Bar|Souldarite|Large Opal
+24141	12359:16 19774:10 12799:1	Thorium Bar|Souldarite|Large Opal
+24245	19881:5	Channeler's Head
+24263	3826:1	Mighty Troll's Blood Potion
+24266	12938:1 19943:1 12804:6 13468:1	Blood of Heroes|Massive Mojo|Powerful Mojo|Black Lotus
+24279	19939:1 19940:1 19941:1 19942:1	Gri'lek's Blood|Renataki's Tooth|Wushoolay's Mane|Hazza'rah's Dream Thread
+24280	19939:1 19940:1 19941:1 19942:1	Gri'lek's Blood|Renataki's Tooth|Wushoolay's Mane|Hazza'rah's Dream Thread
+24281	19939:1 19940:1 19941:1 19942:1	Gri'lek's Blood|Renataki's Tooth|Wushoolay's Mane|Hazza'rah's Dream Thread
+24282	19939:1 19940:1 19941:1 19942:1	Gri'lek's Blood|Renataki's Tooth|Wushoolay's Mane|Hazza'rah's Dream Thread
+24284	19939:1 19940:1 19941:1 19942:1	Gri'lek's Blood|Renataki's Tooth|Wushoolay's Mane|Hazza'rah's Dream Thread
+24285	19939:1 19940:1 19941:1 19942:1	Gri'lek's Blood|Renataki's Tooth|Wushoolay's Mane|Hazza'rah's Dream Thread
+24288	19939:1 19940:1 19941:1 19942:1	Gri'lek's Blood|Renataki's Tooth|Wushoolay's Mane|Hazza'rah's Dream Thread
+24289	19939:1 19940:1 19941:1 19942:1	Gri'lek's Blood|Renataki's Tooth|Wushoolay's Mane|Hazza'rah's Dream Thread
+24290	19939:1 19940:1 19941:1 19942:1	Gri'lek's Blood|Renataki's Tooth|Wushoolay's Mane|Hazza'rah's Dream Thread
+24325	19975:5	Zulian Mudskunk
+24356	19726:4 19774:5 16006:2 12804:8 12810:4	Bloodvine|Souldarite|Delicate Arcanite Converter|Powerful Mojo|Enchanted Leather
+24357	19726:5 19774:5 16006:1 12804:8 12810:4	Bloodvine|Souldarite|Delicate Arcanite Converter|Powerful Mojo|Enchanted Leather
+24365	13463:1 13466:2 8925:1	Dreamfoil|Plaguebloom|Crystal Vial
+24366	13463:2 13464:1 8925:1	Dreamfoil|Golden Sansam|Crystal Vial
+24367	13467:2 13465:2 10286:2 8925:1	Icecap|Mountain Silversage|Heart of the Wild|Crystal Vial
+24368	8846:1 13466:2 8925:1	Gromsblood|Plaguebloom|Crystal Vial
+24399	17011:3 17010:3 17012:4 11371:6	Lava Core|Fiery Core|Core Leather|Dark Iron Bar
+24418	3667:2 3713:1	Tender Crocolisk Meat|Soothing Spices
+24654	8170:28 15415:36 15407:2 14341:2	Rugged Leather|Blue Dragonscale|Cured Rugged Hide|Rune Thread
+24655	8170:20 15412:30 15407:1 14341:2	Rugged Leather|Green Dragonscale|Cured Rugged Hide|Rune Thread
+24670	5565:1	Infernal Stone
+24703	12810:12 20381:6 12803:4 15407:4 14227:6	Enchanted Leather|Dreamscale|Living Essence|Cured Rugged Hide|Ironweb Spider Silk
+24734	20406:1 20408:1 20407:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe
+24744	20406:1 20408:1 20407:1 20416:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Crest of Beckoning: Fire
+24756	20406:1 20408:1 20407:1 20418:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Crest of Beckoning: Thunder
+24758	20406:1 20408:1 20407:1 20419:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Crest of Beckoning: Stone
+24760	20406:1 20408:1 20407:1 20420:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Crest of Beckoning: Water
+24763	20406:1 20408:1 20407:1 20422:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station
+24765	20406:1 20408:1 20407:1 20422:1 20432:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Signet of Beckoning: Fire
+24768	20406:1 20408:1 20407:1 20422:1 20433:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Signet of Beckoning: Thunder
+24770	20406:1 20408:1 20407:1 20422:1 20435:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Signet of Beckoning: Stone
+24772	20406:1 20408:1 20407:1 20422:1 20436:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Signet of Beckoning: Water
+24783	20406:1 20408:1 20407:1 20422:1 20432:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Signet of Beckoning: Fire
+24784	20406:1 20408:1 20407:1 20422:1 20451:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Twilight Cultist Ring of Lordship
+24786	20406:1 20408:1 20407:1 20422:1 20451:1 20447:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Twilight Cultist Ring of Lordship|Scepter of Beckoning: Fire
+24788	20406:1 20408:1 20407:1 20422:1 20451:1 20448:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Twilight Cultist Ring of Lordship|Scepter of Beckoning: Thunder
+24789	20406:1 20408:1 20407:1 20422:1 20451:1 20449:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Twilight Cultist Ring of Lordship|Scepter of Beckoning: Stone
+24790	20406:1 20408:1 20407:1 20422:1 20451:1 20450:1	Twilight Cultist Mantle|Twilight Cultist Cowl|Twilight Cultist Robe|Twilight Cultist Medallion of Station|Twilight Cultist Ring of Lordship|Scepter of Beckoning: Water
+24801	20424:1 3713:1	Sandworm Meat|Soothing Spices
+24846	20500:1 20498:20 7078:2	Light Silithid Carapace|Silithid Chitin|Essence of Fire
+24847	20500:2 20498:30 7078:2 15407:1	Light Silithid Carapace|Silithid Chitin|Essence of Fire|Cured Rugged Hide
+24848	20500:3 20498:40 7078:2 15407:2	Light Silithid Carapace|Silithid Chitin|Essence of Fire|Cured Rugged Hide
+24849	20501:1 20498:20 18512:2	Heavy Silithid Carapace|Silithid Chitin|Larval Acid
+24850	20501:2 20498:30 18512:2 15407:1	Heavy Silithid Carapace|Silithid Chitin|Larval Acid|Cured Rugged Hide
+24851	20501:3 20498:40 18512:2 15407:2	Heavy Silithid Carapace|Silithid Chitin|Larval Acid|Cured Rugged Hide
+24874	8170:1 4625:1	Rugged Leather|Firebloom
+24885	8170:1 7069:1	Rugged Leather|Elemental Air
+24887	8170:1 12365:1	Rugged Leather|Dense Stone
+24888	8170:1 4791:1	Rugged Leather|Enchanted Water
+24889	20520:1 4625:5	Dark Rune|Firebloom
+24890	20520:1 7069:5	Dark Rune|Elemental Air
+24891	20520:1 12365:5	Dark Rune|Dense Stone
+24892	20520:1 4791:5	Dark Rune|Enchanted Water
+24895	11144:1 4625:20	Truesilver Rod|Firebloom
+24896	11144:1 7069:20	Truesilver Rod|Elemental Air
+24897	11144:1 12365:20	Truesilver Rod|Dense Stone
+24898	11144:1 4791:20	Truesilver Rod|Enchanted Water
+24901	14048:6 20520:8 14256:6 14227:2	Bolt of Runecloth|Dark Rune|Felcloth|Ironweb Spider Silk
+24902	14048:2 20520:6 14256:2 12810:2 14227:2	Bolt of Runecloth|Dark Rune|Felcloth|Enchanted Leather|Ironweb Spider Silk
+24903	14048:4 20520:6 14256:4 12810:2 14227:2	Bolt of Runecloth|Dark Rune|Felcloth|Enchanted Leather|Ironweb Spider Silk
+24912	12359:12 20520:6 6037:6 12810:2	Thorium Bar|Dark Rune|Truesilver Bar|Enchanted Leather
+24913	12359:16 20520:8 6037:8 11754:1	Thorium Bar|Dark Rune|Truesilver Bar|Black Diamond
+24914	12359:20 20520:10 6037:10	Thorium Bar|Dark Rune|Truesilver Bar
+24940	2319:8 7286:8 4231:1 2321:2	Medium Leather|Black Whelp Scale|Cured Light Hide|Fine Thread
+24991	20606:1 20608:1	Amber Voodoo Feather|Green Voodoo Feather
+25072	20725:4 14344:6 18512:8	Nexus Crystal|Large Brilliant Shard|Larval Acid
+25073	20725:3 14344:10 12808:6	Nexus Crystal|Large Brilliant Shard|Essence of Undeath
+25074	20725:3 14344:10 7080:4	Nexus Crystal|Large Brilliant Shard|Essence of Water
+25078	20725:2 14344:10 7078:4	Nexus Crystal|Large Brilliant Shard|Essence of Fire
+25079	20725:3 14344:8 12811:1	Nexus Crystal|Large Brilliant Shard|Righteous Orb
+25080	20725:3 14344:8 7082:4	Nexus Crystal|Large Brilliant Shard|Essence of Air
+25081	20725:3 14344:8 7078:4	Nexus Crystal|Large Brilliant Shard|Essence of Fire
+25082	20725:2 14344:8 12803:4	Nexus Crystal|Large Brilliant Shard|Living Essence
+25083	20725:3 14344:8 13468:2	Nexus Crystal|Large Brilliant Shard|Black Lotus
+25084	20725:4 14344:6 11754:2	Nexus Crystal|Large Brilliant Shard|Black Diamond
+25085	4470:1	Simple Wood
+25086	20725:3 14344:8 12809:8	Nexus Crystal|Large Brilliant Shard|Guardian Stone
+25124	10940:2 17034:1 3371:1	Strange Dust|Maple Seed|Empty Vial
+25125	11083:3 17034:2 3372:1	Soul Dust|Maple Seed|Leaded Vial
+25126	11137:3 17035:2 3372:1	Vision Dust|Stranglethorn Seed|Leaded Vial
+25127	11176:3 8831:2 8925:1	Dream Dust|Purple Lotus|Crystal Vial
+25128	16204:3 4625:2 8925:1	Illusion Dust|Firebloom|Crystal Vial
+25129	14344:2 4625:3 18256:1	Large Brilliant Shard|Firebloom|Imbued Vial
+25130	14344:2 8831:3 18256:1	Large Brilliant Shard|Purple Lotus|Imbued Vial
+25146	7077:1	Heart of Fire
+25347	5173:7 8925:1	Deathweed|Crystal Vial
+25659	2692:1 9061:1 8150:1 21024:1	Hot Spices|Goblin Rocket Fuel|Deeprock Salt|Chimaerok Tenderloin
+25662	13759:1 159:1	Raw Nightfin Snapper|Refreshing Spring Water
+25664	12207:1 3713:2	Giant Egg|Soothing Spices
+25688	21040:1	Narain's Robe
+25704	21071:1 2678:1	Raw Sagefish|Mild Spices
+25719	21103:1 21104:1 21105:1 21106:1 21107:1 21108:1 21109:1 21110:1	Draconic for Dummies|Draconic for Dummies|Draconic for Dummies|Draconic for Dummies|Draconic for Dummies|Draconic for Dummies|Draconic for Dummies|Draconic for Dummies
+25782	21177:1	Symbol of Kings
+25850	21171:1	Filled Festive Mug
+25890	21177:1	Symbol of Kings
+25894	21177:1	Symbol of Kings
+25895	21177:1	Symbol of Kings
+25898	21177:1	Symbol of Kings
+25899	21177:1	Symbol of Kings
+25916	21177:1	Symbol of Kings
+25918	21177:1	Symbol of Kings
+25919	21177:1	Symbol of Kings
+25920	21177:1	Symbol of Kings
+25954	21153:1 2692:1	Raw Greater Sagefish|Hot Spices
+26011	15407:1 15994:4 7079:2 18631:2 10558:1	Cured Rugged Hide|Thorium Widget|Globe of Water|Truesilver Transformer|Gold Power Core
+26045	17202:1	Snowball
+26085	14048:6 8170:4 7972:2 14341:1	Bolt of Runecloth|Rugged Leather|Ichor of Undeath|Rune Thread
+26086	14256:12 12810:6 20520:2 14227:4	Felcloth|Enchanted Leather|Dark Rune|Ironweb Spider Silk
+26087	14256:20 17012:16 19726:8 7078:4 14227:4	Felcloth|Core Leather|Bloodvine|Essence of Fire|Ironweb Spider Silk
+26265	7912:1	Solid Stone
+26277	6371:3 4625:3 8925:1	Fire Oil|Firebloom|Crystal Vial
+26279	12810:6 7080:4 7082:4 15407:2 14227:2	Enchanted Leather|Essence of Water|Essence of Air|Cured Rugged Hide|Ironweb Spider Silk
+26403	14048:4 4625:2 2604:2 14341:1	Bolt of Runecloth|Firebloom|Red Dye|Rune Thread
+26407	14048:4 4625:2 2604:2 14341:1	Bolt of Runecloth|Firebloom|Red Dye|Rune Thread
+26416	4364:1 2319:1	Coarse Blasting Powder|Medium Leather
+26417	4364:1 2319:1	Coarse Blasting Powder|Medium Leather
+26418	4364:1 2319:1	Coarse Blasting Powder|Medium Leather
+26420	4377:1 4234:1	Heavy Blasting Powder|Heavy Leather
+26421	4377:1 4234:1	Heavy Blasting Powder|Heavy Leather
+26422	4377:1 4234:1	Heavy Blasting Powder|Heavy Leather
+26423	10505:1 4304:1	Solid Blasting Powder|Thick Leather
+26424	10505:1 4304:1	Solid Blasting Powder|Thick Leather
+26425	10505:1 4304:1	Solid Blasting Powder|Thick Leather
+26426	15992:1 8170:1	Dense Blasting Powder|Rugged Leather
+26427	15992:1 8170:1	Dense Blasting Powder|Rugged Leather
+26428	15992:1 8170:1	Dense Blasting Powder|Rugged Leather
+26442	9060:1 9061:1 10560:1 10561:1	Inlaid Mithril Cylinder|Goblin Rocket Fuel|Unstable Trigger|Mithril Casing
+26443	9060:4 9061:4 18631:2 10561:1	Inlaid Mithril Cylinder|Goblin Rocket Fuel|Truesilver Transformer|Mithril Casing
+26529	17202:1	Snowball
+26533	17202:1	Snowball
+26536	17202:1	Snowball
+26680	21815:1	Love Token
+26898	21815:1	Love Token
+27057	18335:2	Pristine Black Diamond
+27058	18335:2	Pristine Black Diamond
+27059	18335:2	Pristine Black Diamond
+27098	14344:4 12808:4	Large Brilliant Shard|Essence of Undeath
+27100	14344:4 12808:4	Large Brilliant Shard|Essence of Undeath
+27106	14344:2 16203:10	Large Brilliant Shard|Greater Eternal Essence
+27146	22047:1 22046:1	Top Piece of Lord Valthalak's Amulet|Right Piece of Lord Valthalak's Amulet
+27433	9061:1	Goblin Rocket Fuel
+27565	6265:1	Soul Shard
+27585	22202:14 12655:4 7076:2	Small Obsidian Shard|Enchanted Thorium Bar|Essence of Earth
+27586	22203:8 22202:24 12655:8 7076:4	Large Obsidian Shard|Small Obsidian Shard|Enchanted Thorium Bar|Essence of Earth
+27587	22203:18 22202:40 12655:12 7076:10 12364:4	Large Obsidian Shard|Small Obsidian Shard|Enchanted Thorium Bar|Essence of Earth|Huge Emerald
+27588	22202:14 12810:4	Small Obsidian Shard|Enchanted Leather
+27589	22203:8 22202:24 12810:8 13512:1	Large Obsidian Shard|Small Obsidian Shard|Enchanted Leather|Flask of Supreme Power
+27590	22203:15 22202:36 12810:12 12809:10 12800:4	Large Obsidian Shard|Small Obsidian Shard|Enchanted Leather|Guardian Stone|Azerothian Diamond
+27617	5140:1	Flash Powder
+27658	4339:4 11137:4 8343:2	Bolt of Mageweave|Vision Dust|Heavy Silken Thread
+27659	14048:5 16203:2 14341:2	Bolt of Runecloth|Greater Eternal Essence|Rune Thread
+27660	14048:6 14344:4 12810:4 14227:4	Bolt of Runecloth|Large Brilliant Shard|Enchanted Leather|Ironweb Spider Silk
+27664	22284:1 22283:1 22285:1	Bundle of Cards|Sack of Homemade Bread|Stormwind Pledge Collection
+27665	22288:1 22286:1 22287:1	Case of Homebrew|Ironforge Pledge Collection|Parcel of Cards
+27666	22291:1 22290:1 22289:1	Box of Woodcrafts|Darnassus Pledge Collection|Stack of Cards
+27667	22133:1 22132:1 22131:1	Darnassus Gift Collection|Ironforge Gift Collection|Stormwind Gift Collection
+27668	22136:1 22135:1 22134:1	Orgrimmar Gift Collection|Thunder Bluff Gift Collection|Undercity Gift Collection
+27669	22292:1 22294:1 22293:1	Box of Fresh Pies|Orgrimmar Pledge Collection|Package of Cards
+27670	22296:1 22295:1 22297:1	Basket of Flowers|Satchel of Cards|Thunder Bluff Pledge Collection
+27671	22298:1 22299:1 22300:1	Book of Romantic Poems|Sheaf of Cards|Undercity Pledge Collection
+27681	17029:1	Sacred Candle
+27683	17029:1	Sacred Candle
+27700	22176:4	Homemade Bread
+27701	22143:4	Stormwind Guard's Card
+27702	22117:4	Pledge of Loyalty: Stormwind
+27703	22141:4	Ironforge Guard's Card
+27704	22119:4	Pledge of Loyalty: Ironforge
+27705	22176:9	Homemade Bread
+27706	22173:4	Dwarven Homebrew
+27707	22173:9	Dwarven Homebrew
+27708	21960:4	Handmade Woodcraft
+27709	22140:4	Sentinel's Card
+27710	22120:4	Pledge of Loyalty: Darnassus
+27711	22142:4	Grunt's Card
+27712	22175:4	Freshly Baked Pie
+27713	22123:4	Pledge of Loyalty: Orgrimmar
+27714	22177:4	Freshly Picked Flowers
+27715	22144:4	Bluffwatcher's Card
+27716	22122:4	Pledge of Loyalty: Thunder Bluff
+27717	22174:4	Romantic Poem
+27718	22145:4	Guardian's Moldy Card
+27719	22121:4	Pledge of Loyalty: Undercity
+27724	14048:5 8831:10 11040:8 14341:2	Bolt of Runecloth|Purple Lotus|Morrowgrain|Rune Thread
+27725	14048:6 14342:2 13468:1 14227:4	Bolt of Runecloth|Mooncloth|Black Lotus|Ironweb Spider Silk
+27738	22047:1 21984:1	Top Piece of Lord Valthalak's Amulet|Left Piece of Lord Valthalak's Amulet
+27739	21984:1 22046:1	Left Piece of Lord Valthalak's Amulet|Right Piece of Lord Valthalak's Amulet
+27740	17030:1	Ankh
+27829	12360:12 12655:20 7076:10 13510:2	Arcanite Bar|Enchanted Thorium Bar|Essence of Earth|Flask of the Titans
+27830	12360:15 11371:10 12808:20 20520:20 15417:10 12753:2	Arcanite Bar|Dark Iron Bar|Essence of Undeath|Dark Rune|Devilsaur Leather|Skin of Shadow
+27832	12360:12 20725:2 13512:2 12810:4	Arcanite Bar|Nexus Crystal|Flask of Supreme Power|Enchanted Leather
+27837	14344:10 16203:6 16204:14 7082:4	Large Brilliant Shard|Greater Eternal Essence|Illusion Dust|Essence of Air
+27986	17056:1	Light Feather
+28023	6265:1	Soul Shard
+28086	22484:3	Necrotic Rune
+28146	17032:1	Rune of Portals
+28205	22682:5 14048:4 7080:4 14227:4	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+28207	22682:7 14048:8 7080:6 14227:8	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+28208	22682:5 14048:4 7080:2 14227:4	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+28209	22682:4 14048:2 7080:2 14227:4	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+28210	19726:1 14342:2 12803:4 14227:4	Bloodvine|Mooncloth|Living Essence|Ironweb Spider Silk
+28219	22682:7 12810:16 7080:2 15407:4 14227:4	Frozen Rune|Enchanted Leather|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+28220	22682:5 12810:12 7080:2 15407:3 14227:4	Frozen Rune|Enchanted Leather|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+28221	22682:4 12810:12 7080:2 15407:2 14227:4	Frozen Rune|Enchanted Leather|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+28222	22682:7 15408:24 7080:2 15407:4 14227:4	Frozen Rune|Heavy Scorpid Scale|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+28223	22682:5 15408:16 7080:2 15407:3 14227:4	Frozen Rune|Heavy Scorpid Scale|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+28224	22682:4 15408:16 7080:2 15407:2 14227:4	Frozen Rune|Heavy Scorpid Scale|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+28242	22682:7 12359:16 12360:2 7080:4	Frozen Rune|Thorium Bar|Arcanite Bar|Essence of Water
+28243	22682:5 12359:12 12360:2 7080:2	Frozen Rune|Thorium Bar|Arcanite Bar|Essence of Water
+28244	22682:4 12359:12 12360:2 7080:2	Frozen Rune|Thorium Bar|Arcanite Bar|Essence of Water
+28250	22484:1	Necrotic Rune
+28324	22726:39	Splinter of Atiesh
+28327	15994:2 10561:1 10558:1	Thorium Widget|Mithril Casing|Gold Power Core
+28461	12655:12 19726:2 12360:2 12803:2	Enchanted Thorium Bar|Bloodvine|Arcanite Bar|Living Essence
+28462	12655:8 19726:1 12803:2	Enchanted Thorium Bar|Bloodvine|Living Essence
+28463	12655:6 12803:2	Enchanted Thorium Bar|Living Essence
+28472	12810:12 19726:2 12803:2 15407:2	Enchanted Leather|Bloodvine|Living Essence|Cured Rugged Hide
+28473	12810:6 18512:2 12803:2 15407:2	Enchanted Leather|Larval Acid|Living Essence|Cured Rugged Hide
+28474	12810:4 12803:2 15407:1	Enchanted Leather|Living Essence|Cured Rugged Hide
+28480	14048:4 19726:2 12803:2 14227:2	Bolt of Runecloth|Bloodvine|Living Essence|Ironweb Spider Silk
+28481	14048:4 14342:2 12803:2 14227:2	Bolt of Runecloth|Mooncloth|Living Essence|Ironweb Spider Silk
+28482	14048:2 12803:4 14227:2	Bolt of Runecloth|Living Essence|Ironweb Spider Silk
+29134	6265:1	Soul Shard
+29160	6265:1	Soul Shard
+30021	23567:1 14047:10	[PH] Silithus PvP Dust [DEP]|Runecloth
+30047	23567:1 8150:1	[PH] Silithus PvP Dust [DEP]|Deeprock Salt
+31315	22484:8	Necrotic Rune
+308395	172070:1	Customer Service Package
+367060	190308:1	Burning Torch
+367062	190308:1	Burning Torch
+367071	190308:1	Burning Torch
+369463	190307:1	Unlit Torch
+370289	191204:100	Lesser Deathstone
+398538	10938:1 10940:1	Lesser Magic Essence|Strange Dust
+398609	2930:1 3371:1	Essence of Pain|Empty Vial
+401681	211809:1	Comprehension Primer
+401699	203756:8	Azora Apprentice Notes: Page 1
+401847	203784:1 203785:1 203786:1 203787:1	Top-Right Map Piece|Top-Left Map Piece|Bottom-Right Map Piece|Bottom-Left Map Piece
+402308	211779:1	Comprehension Charm
+402311	211779:1	Comprehension Charm
+402319	204864:6	Azora Apprentice Notes
+406651	204688:1 204689:1 204690:1	Monster Hunter's First Rune Fragment|Monster Hunter's Second Rune Fragment|Monster Hunter's Third Rune Fragment
+407580	204905:1 204906:1 204907:1	Ominous Tome|Gnoll Blood|Wolf Jawbone
+411186	205961:1	Mulgore Bird Meat
+412428	206170:8	Windfury Cone
+412718	6291:1	Raw Brilliant Smallfish
+413651	206469:3	Prairie Flower
+416288	207109:1 207108:1 207107:1 207106:1	Top-Right Map Piece|Top-Left Map Piece|Bottom-Right Map Piece|Bottom-Left Map Piece
+416772	207590:1	Durotar Pig Meat
+417056	207731:1 207732:1 207733:1	Ominous Tome|Makrura Leg|Kul Tiran Skull
+417315	207974:1 204906:1 207973:1	Ominous Tome|Gnoll Blood|Hound Jawbone
+417434	208035:1 208036:1 208037:1 208038:1	Top-Right Map Piece|Top-Left Map Piece|Bottom-Right Map Piece|Bottom-Left Map Piece
+417750	208086:1	Forged Scarlet Memorandum
+418065	208139:1 204907:1 208140:1	Ominous Tome|Wolf Jawbone|Wendigo Blood
+418347	208183:6	Apothecary Notes
+418489	208192:1	Dun Morogh Pig Meat
+418600	208213:1 208215:1 208218:1 208219:1	Top-Right Map Piece|Top-Left Map Piece|Bottom-Right Map Piece|Bottom-Left Map Piece
+420794	211779:1	Comprehension Charm
+421197	208823:1	Offering Coin
+421262	208833:1	Malevolent Pie
+421295	208608:1	Teldrassil Bird Meat
+421406	208843:1	Battle Totem
+421425	208601:1 208602:1 208603:1 208604:1	Top-Right Map Piece|Top-Left Map Piece|Bottom-Right Map Piece|Bottom-Left Map Piece
+421436	208609:3	Glade Flower
+421596	211779:1	Comprehension Charm
+421599	208855:1	Rainbow Fin Albacore Chum
+422171	209027:1	Crab Treats
+422387	209043:1 209042:1 209041:1	Fertile Soil Sample|Fishy Bonemeal|Magic Pumpkin Seeds
+422477	209058:1 209056:1	Elemental Core|Spare Reaper Parts
+422478	209057:1	Prototype Engine
+422488	209059:1	Goretusk Haunch
+423549	11288:1 209841:1	Greater Magic Wand|Wild Magic Essence
+424641	4382:1 4375:2 4234:1	Bronze Framework|Whirring Bronze Gizmo|Heavy Leather
+425067	210186:1	Breaching Charge
+425094	210213:1 210212:1	Sister's Half-Key|Brother's Half-Key
+425497	210410:1	Freshwater Snapper Bait
+426182	210568:1	Decrepit Phylactery
+426359	211779:1	Comprehension Charm
+426607	3820:5 3372:1 3369:5 11083:1	Stranglekelp|Leaded Vial|Grave Moss|Soul Dust
+427020	2840:20	Copper Bar
+427061	2841:20 1206:2 1705:2 5500:2 2842:4	Bronze Bar|Moss Agate|Lesser Moonstone|Iridescent Pearl|Silver Bar
+427733	6265:1	Soul Shard
+428424	2997:6 814:2 2321:2	Bolt of Woolen Cloth|Flask of Oil|Fine Thread
+428837	2318:14	Light Leather
+428838	2447:20	Peacebloom
+428840	765:20	Silverleaf
+428842	118:20	Minor Healing Potion
+428843	2847:6	Copper Shortsword
+428844	3473:3	Runed Copper Pants
+428845	11287:2	Lesser Magic Wand
+428846	20744:2	Minor Wizard Oil
+428847	4360:12	Rough Copper Bomb
+428848	4362:3	Rough Boomstick
+428849	4237:5	Handstitched Leather Belt
+428850	2300:3	Embossed Leather Vest
+428851	4343:6	Brown Linen Pants
+428853	6238:4	Brown Linen Robe
+428855	6888:20	Herb Baked Egg
+428856	2680:20	Spiced Wolf Meat
+428857	6290:20	Brilliant Smallfish
+428858	2581:10	Heavy Linen Bandage
+429348	2870:1 211422:1	Shining Silver Breastplate|Shard of the Void
+429351	211422:1 4320:1	Shard of the Void|Spidersilk Boots
+429354	211422:1 4253:1	Shard of the Void|Toughened Leather Gloves
+429821	5026:1	Fire Tar
+429869	211422:1 4253:1	Shard of the Void|Toughened Leather Gloves
+430236	211779:1	Comprehension Charm
+430318	211800:1	Scroll of Reintegration
+430374	2841:12	Bronze Bar
+430375	2842:6	Silver Bar
+430376	2319:12	Medium Leather
+430377	783:5	Light Hide
+430378	2453:20	Bruiseweed
+430380	2452:20	Swiftthistle
+430383	3385:20	Lesser Mana Potion
+430385	6350:3	Rough Bronze Boots
+430387	15869:14	Silver Skeleton Key
+430388	6339:1	Runed Silver Rod
+430389	20745:2	Minor Mana Oil
+430393	4374:12	Small Bronze Bomb
+430394	5507:2	Ornate Spyglass
+430395	2316:2	Dark Leather Cloak
+430396	4251:2	Hillman's Shoulders
+430397	2863:1 10938:1	Coarse Sharpening Stone|Lesser Magic Essence
+430399	2587:4	Gray Woolen Shirt
+430401	5542:3	Pearl-clasped Cloak
+430402	21072:15	Smoked Sagefish
+430403	6890:20	Smoked Bear Meat
+430404	5527:8	Goblin Deviled Clams
+430405	3531:15	Heavy Wool Bandage
+430409	3372:1 10939:1 10940:5	Leaded Vial|Greater Magic Essence|Strange Dust
+430419	211779:1	Comprehension Charm
+430771	2835:10	Rough Stone
+430773	929:10	Healing Potion
+430776	6373:15	Elixir of Firepower
+431362	1210:4 9262:1 16583:1	Shadowgem|Black Vitriol|Demonic Figurine
+433780	211779:1	Comprehension Charm
+433883	213168:99	Copper Blood Coin
+433884	213169:99	Silver Blood Coin
+434744	211779:1	Comprehension Charm
+434814	213553:1 213552:1	Tear of Theradras|Tear of Theradras
+435185	213632:1 213633:1 213634:1	Partial Spell Notes|Partial Spell Notes|Partial Spell Notes
+435213	213701:10 213709:3 4291:1	Strong Harpy Feather|Cloud Serpent Fang|Silken Thread
+435481	11174:4 5637:2 11177:2	Lesser Nether Essence|Large Fang|Small Radiant Shard
+435610	213379:5 213369:1 213372:1 11137:10 4339:10	Hyperconductive Arcano-Filament|Faintly Glowing Leather|Insulating Gniodine|Vision Dust|Bolt of Mageweave
+435819	8172:1 213370:5	Cured Thick Hide|Irradiated Leather Scraps
+435827	4339:2 213378:5 8343:5	Bolt of Mageweave|Unstable Microfilament|Heavy Silken Thread
+435841	4305:3 1210:1 2321:1 4340:1	Bolt of Silk Cloth|Shadowgem|Fine Thread|Gray Dye
+435848	4305:4 4340:4 2321:1 6260:4	Bolt of Silk Cloth|Gray Dye|Fine Thread|Blue Dye
+435903	11177:1 11176:2	Small Radiant Shard|Dream Dust
+435904	213379:1 8172:5 4291:2 213369:5	Hyperconductive Arcano-Filament|Cured Thick Hide|Silken Thread|Faintly Glowing Leather
+435906	3860:25 213376:4 213379:2 213383:1	Mithril Bar|Low-Background Truesilver Plates|Hyperconductive Arcano-Filament|Polished Truesilver Gears
+435908	3860:25 213376:4 213379:1 213369:2	Mithril Bar|Low-Background Truesilver Plates|Hyperconductive Arcano-Filament|Faintly Glowing Leather
+435910	6037:1 213373:5	Truesilver Bar|Reflective Scrapmetal
+435912	3577:4	Gold Bar
+435913	3860:6	Mithril Bar
+435914	4235:5	Heavy Hide
+435915	4304:10	Thick Leather
+435916	3818:16	Fadeleaf
+435917	3358:10	Khadgar's Whisker
+435918	3819:8	Wintersbite
+435919	8831:8	Purple Lotus
+435920	1710:16	Greater Healing Potion
+435921	4623:20	Lesser Stoneshield Potion
+435922	8949:6	Elixir of Agility
+435923	8951:14	Elixir of Greater Defense
+435924	3855:2	Massive Iron Axe
+435925	3835:5	Green Iron Bracers
+435926	7919:3	Heavy Mithril Gauntlet
+435927	7966:5	Solid Grinding Stone
+435928	4391:2	Compact Harvest Reaper Kit
+435929	4394:8	Big Iron Bomb
+435930	10546:2	Deadly Scope
+435931	10508:2	Mithril Blunderbuss
+435932	2318:14	Light Leather
+435933	2318:14	Light Leather
+435934	5964:4	Barbaric Shoulders
+435935	5966:5	Guardian Gloves
+435936	8198:2	Turtle Scale Bracers
+435937	7387:4	Dusky Belt
+435938	7377:2	Frost Leather Cloak
+435939	2318:14	Light Leather
+435940	4334:3	Formal White Shirt
+435941	7062:4	Crimson Silk Pantaloons
+435942	4335:5	Rich Purple Silk Shirt
+435943	10008:3	White Bandit Mask
+435944	3729:10	Soothing Turtle Bisque
+435945	17222:5	Spider Sausage
+435946	6451:10	Heavy Silk Bandage
+435947	4594:40	Rockscale Cod
+435948	6371:7	Fire Oil
+435949	213376:1 5785:10 213369:5 213372:1	Low-Background Truesilver Plates|Thick Murloc Scale|Faintly Glowing Leather|Insulating Gniodine
+435951	213372:1 8172:5 213369:5 213379:1	Insulating Gniodine|Cured Thick Hide|Faintly Glowing Leather|Hyperconductive Arcano-Filament
+435953	213376:1 8172:5 213369:5 213372:1	Low-Background Truesilver Plates|Cured Thick Hide|Faintly Glowing Leather|Insulating Gniodine
+435956	6037:1 213381:5	Truesilver Bar|Pile of Tarnished Gears
+435958	213376:3 213383:5 213369:2 10561:2 4389:2 3860:15	Low-Background Truesilver Plates|Polished Truesilver Gears|Faintly Glowing Leather|Mithril Casing|Gyrochronatom|Mithril Bar
+435960	213383:3 213379:3 213369:1 3577:10	Polished Truesilver Gears|Hyperconductive Arcano-Filament|Faintly Glowing Leather|Gold Bar
+435964	10505:1 215430:1 3860:2	Solid Blasting Powder|Gnomeregan Fallout|Mithril Bar
+435966	10505:2 215430:1 3860:2	Solid Blasting Powder|Gnomeregan Fallout|Mithril Bar
+435969	3372:1 213371:5	Leaded Vial|Crate of Tainted Gniodine Solution
+435971	213371:1 2456:1 215430:3 8925:5	Crate of Tainted Gniodine Solution|Minor Rejuvenation Potion|Gnomeregan Fallout|Crystal Vial
+436545	216645:1	Mote of Darkness
+436751	213548:1	Scroll of Liminal Passage
+437169	6265:1	Soul Shard
+437311	6265:1	Soul Shard
+437707	211779:1	Comprehension Charm
+438938	211779:1	Comprehension Charm
+439085	4305:8 7068:4 3827:2 2604:4 4291:1	Bolt of Silk Cloth|Elemental Fire|Mana Potion|Red Dye|Silken Thread
+439086	4339:2 4291:3	Bolt of Mageweave|Silken Thread
+439088	4339:2 4291:3	Bolt of Mageweave|Silken Thread
+439091	4305:5 7067:4 4234:4 7071:1 4291:2	Bolt of Silk Cloth|Elemental Earth|Heavy Leather|Iron Buckle|Silken Thread
+439093	4305:5 6371:2 2604:2 4291:2	Bolt of Silk Cloth|Fire Oil|Red Dye|Silken Thread
+439094	4305:4 3827:1 4291:1	Bolt of Silk Cloth|Mana Potion|Silken Thread
+439097	4305:4 4291:1 4337:2	Bolt of Silk Cloth|Silken Thread|Thick Spider's Silk
+439098	4305:4 7071:1 2604:2 4291:1	Bolt of Silk Cloth|Iron Buckle|Red Dye|Silken Thread
+439100	4305:3 7067:1 2321:2	Bolt of Silk Cloth|Elemental Earth|Fine Thread
+439102	4305:3 2321:2 4337:2	Bolt of Silk Cloth|Fine Thread|Thick Spider's Silk
+439105	4304:8 8151:6 8343:1	Thick Leather|Flask of Mojo|Heavy Silken Thread
+439108	4304:10 8151:4 8343:1	Thick Leather|Flask of Mojo|Heavy Silken Thread
+439110	4234:6 4236:2 4291:1	Heavy Leather|Cured Heavy Hide|Silken Thread
+439112	4236:2 4234:4 2321:1 7071:1	Cured Heavy Hide|Heavy Leather|Fine Thread|Iron Buckle
+439114	4234:12 4305:2 2321:2	Heavy Leather|Bolt of Silk Cloth|Fine Thread
+439116	4304:6 8167:12 8343:1	Thick Leather|Turtle Scale|Heavy Silken Thread
+439118	4304:6 8167:8 8343:1	Thick Leather|Turtle Scale|Heavy Silken Thread
+439120	3859:10 3577:4 3486:4 3864:1	Steel Bar|Gold Bar|Heavy Grinding Stone|Citrine
+439122	3859:10 3577:4 3486:4 3864:1	Steel Bar|Gold Bar|Heavy Grinding Stone|Citrine
+439124	3859:12 3577:2 3486:4 1529:2	Steel Bar|Gold Bar|Heavy Grinding Stone|Jade
+439126	3859:8 3577:2 3486:2	Steel Bar|Gold Bar|Heavy Grinding Stone
+439128	3859:8 3466:2 3486:2 1705:3 4234:3	Steel Bar|Strong Flux|Heavy Grinding Stone|Lesser Moonstone|Heavy Leather
+439130	3859:6 3577:2 3486:1	Steel Bar|Gold Bar|Heavy Grinding Stone
+439132	3575:10 3577:2 3486:1	Iron Bar|Gold Bar|Heavy Grinding Stone
+439134	11291:1 11135:1 11137:1	Star Wood|Greater Mystic Essence|Vision Dust
+439156	11137:5	Vision Dust
+439500	8923:4 8925:1	Essence of Agony|Crystal Vial
+439503	8924:7 8925:1	Dust of Deterioration|Crystal Vial
+439505	8924:3 8925:1 8923:1	Dust of Deterioration|Crystal Vial|Essence of Agony
+439960	3356:1 3821:1 8925:1	Kingsblood|Goldthorn|Crystal Vial
+440236	7714:1	Hypnotic Blade
+440829	217721:1 217720:1	Offering of Bone|Offering of Flesh
+440830	217717:1 217719:1	Hollow Emblem|Blood Magic Essence
+445748	220375:1 220510:3	Fragment of Air|Elemental Essence
+446069	4537:1	Tel'Abim Banana
+446070	4601:1	Soft Banana Bread
+446074	7714:1	Hypnotic Blade
+446132	16766:16	Undermine Clam Chowder
+446133	13931:8	Nightfin Soup
+446134	8545:14	Heavy Mageweave Bandage
+446135	18045:12	Tender Wolf Steak
+446140	8838:15	Sungrass
+446141	13463:6	Dreamfoil
+446142	6037:12	Truesilver Bar
+446147	12359:16	Thorium Bar
+446153	8170:14	Rugged Leather
+446156	8169:8	Thick Hide
+446158	12655:4	Enchanted Thorium Bar
+446159	13443:6	Superior Mana Potion
+446162	13446:8	Major Healing Potion
+446163	10562:16	Hi-Explosive Bomb
+446164	15993:3	Thorium Grenade
+446165	15995:2	Thorium Rifle
+446166	7931:3	Mithril Coif
+446167	12406:5	Thorium Belt
+446168	7938:2	Truesilver Gauntlets
+446171	15564:12	Rugged Armor Kit
+446172	15084:6	Wicked Leather Bracers
+446173	15092:5	Runic Leather Bracers
+446174	10024:5	Black Mageweave Headband
+446176	13856:6	Runecloth Belt
+446177	10034:4	Tuxedo Shirt
+446179	221021:10 220688:1	Nightmare Seed|Inert Mantle of Nightmares
+446183	221021:10 220688:1 15423:8 8170:4	Nightmare Seed|Inert Mantle of Nightmares|Chimera Leather|Rugged Leather
+446185	221021:10 220688:1 15416:8 8170:8	Nightmare Seed|Inert Mantle of Nightmares|Black Dragonscale|Rugged Leather
+446186	221021:10 220688:1 15416:4 8170:10	Nightmare Seed|Inert Mantle of Nightmares|Black Dragonscale|Rugged Leather
+446188	221021:10 220688:1	Nightmare Seed|Inert Mantle of Nightmares
+446189	221021:10 220688:1 7080:1 8170:12	Nightmare Seed|Inert Mantle of Nightmares|Essence of Water|Rugged Leather
+446190	221021:10 220688:1 15412:8 8170:8	Nightmare Seed|Inert Mantle of Nightmares|Green Dragonscale|Rugged Leather
+446191	221021:10 220688:1	Nightmare Seed|Inert Mantle of Nightmares
+446192	221021:10 220688:1 15407:2 8170:6	Nightmare Seed|Inert Mantle of Nightmares|Cured Rugged Hide|Rugged Leather
+446193	221021:10 220688:1 14256:8 14048:8	Nightmare Seed|Inert Mantle of Nightmares|Felcloth|Bolt of Runecloth
+446194	221021:10 220688:1 12803:4 14048:10	Nightmare Seed|Inert Mantle of Nightmares|Living Essence|Bolt of Runecloth
+446195	221021:10 220688:1 14256:6 7080:1 14048:3	Nightmare Seed|Inert Mantle of Nightmares|Felcloth|Essence of Water|Bolt of Runecloth
+446226	221021:10 220688:1 8925:1	Nightmare Seed|Inert Mantle of Nightmares|Crystal Vial
+446236	221021:10 220688:1 220689:1 10558:2 15994:2	Nightmare Seed|Inert Mantle of Nightmares|Void-Powered Vambraces|Gold Power Core|Thorium Widget
+446237	221021:10 220688:1 220689:1 15992:3 7910:2	Nightmare Seed|Inert Mantle of Nightmares|Void-Powered Vambraces|Dense Blasting Powder|Star Ruby
+446238	221021:10 220688:1 220689:1 10558:2 16000:2	Nightmare Seed|Inert Mantle of Nightmares|Void-Powered Vambraces|Gold Power Core|Thorium Tube
+446243	11176:5	Dream Dust
+446363	221257:1 221256:1 221258:1 221259:1	Left Arm of the Obliterator|Right Arm of the Obliterator|Right Foot of the Obliterator|Left Foot of the Obliterator
+446384	221290:1 221291:1 221292:1 221293:1 221294:1 221295:1 221296:1 221297:1	Ace of Dunes|Two of Dunes|Three of Dunes|Four of Dunes|Five of Dunes|Six of Dunes|Seven of Dunes|Eight of Dunes
+446385	221298:1 221300:1 221301:1 221302:1 221303:1 221304:1 221305:1 221306:1	Ace of Nightmares|Two of Nightmares|Three of Nightmares|Four of Nightmares|Five of Nightmares|Six of Nightmares|Seven of Nightmares|Eight of Nightmares
+446386	221281:1 221282:1 221283:1 221284:1 221285:1 221286:1 221287:1 221288:1	Ace of Plagues|Two of Plagues|Three of Plagues|Four of Plagues|Five of Plagues|Six of Plagues|Seven of Plagues|Eight of Plagues
+446387	221271:1 221273:1 221274:1 221275:1 221276:1 221277:1 221278:1 221279:1	Ace of Wilds|Two of Wilds|Three of Wilds|Four of Wilds|Five of Wilds|Six of Wilds|Seven of Wilds|Eight of Wilds
+446454	221317:1 221318:1 221319:1 221320:1	Feralas Leycryst|Azshara Leycryst|Blackrock Leycryst|Hinterlands Leycryst
+446509	221326:1	Sacred Stag Heart
+446672	221364:99	Copper Massacre Coin
+446674	221365:99	Silver Massacre Coin
+446802	221353:1 220510:3	Fragment of Fire|Elemental Essence
+446803	221355:1 220510:3	Fragment of Earth|Elemental Essence
+446804	221354:1 220510:3	Fragment of Water|Elemental Essence
+446851	221021:5 8925:1 221312:5	Nightmare Seed|Crystal Vial|Flask of Atal'ai Mojo
+447051	221549:1	Wastewander Cipher
+447472	221019:3	Satyrweed Sample
+447537	221973:1 221972:1 221971:1	Dreamhunter Fang|Dreampyre Fire|Dreamsworn Horn
+447556	221975:1 221974:1	Broken Woodpaw Staff|Grimtotem Necklace
+448085	221021:10 220688:1 8925:1	Nightmare Seed|Inert Mantle of Nightmares|Crystal Vial
+448624	4470:1 10940:4	Simple Wood|Strange Dust
+450409	9379:1	Sang'thraze the Deflector
+451706	221021:10 220688:1 15412:5 8170:10	Nightmare Seed|Inert Mantle of Nightmares|Green Dragonscale|Rugged Leather
+454469	224806:1	Legion Portal Tuner
+456937	225938:1 225939:1 225940:1 225941:1	Torn Spell Notes|Torn Spell Notes|Torn Spell Notes|Torn Spell Notes
+457012	225942:1 20770:1	Tainted Boar Meat|Bubbling Green Ichor
+457021	225943:1	Rancid Hunk of Flesh
+457437	5140:1	Flash Powder
+458822	5173:5 8925:1 8923:5	Deathweed|Crystal Vial|Essence of Agony
+460460	17203:8 11371:20 12360:50 7078:25 11382:10 17011:10 17010:10	Sulfuron Ingot|Dark Iron Bar|Arcanite Bar|Essence of Fire|Blood of the Mountain|Lava Core|Fiery Core
+460462	227684:1 227728:1	Sulfuron Hammer|Eye of Sulfuras
+460923	211779:1	Comprehension Charm
+461237	227840:1	Implacable Blackguard
+461329	17056:1	Light Feather
+461645	8170:28 15415:30 12810:2 15407:1 14341:1	Rugged Leather|Blue Dragonscale|Enchanted Leather|Cured Rugged Hide|Rune Thread
+461647	12794:1 18262:10 12360:15	Masterwork Stormhammer|Elemental Sharpening Stone|Arcanite Bar
+461649	8170:20 15412:25 14341:1	Rugged Leather|Green Dragonscale|Rune Thread
+461651	12359:20 12655:6 7078:2 7910:4	Thorium Bar|Enchanted Thorium Bar|Essence of Fire|Star Ruby
+461653	8170:30 12607:12 15416:30 15414:30 15407:5 14341:8	Rugged Leather|Brilliant Chromatic Scale|Black Dragonscale|Red Dragonscale|Cured Rugged Hide|Rune Thread
+461655	8170:40 15416:60 15407:1 14341:2	Rugged Leather|Black Dragonscale|Cured Rugged Hide|Rune Thread
+461657	8170:40 15416:60 12810:4 15407:1 14341:2	Rugged Leather|Black Dragonscale|Enchanted Leather|Cured Rugged Hide|Rune Thread
+461659	8170:44 15416:45 12810:2 15407:1 14341:1	Rugged Leather|Black Dragonscale|Enchanted Leather|Cured Rugged Hide|Rune Thread
+461661	8170:8 7078:1 7076:1 14341:1	Rugged Leather|Essence of Fire|Essence of Earth|Rune Thread
+461663	8170:10 7078:1 7076:1 14341:2	Rugged Leather|Essence of Fire|Essence of Earth|Rune Thread
+461665	8170:6 7078:1 7075:1 14341:1	Rugged Leather|Essence of Fire|Core of Earth|Rune Thread
+461667	11371:20 7077:8	Dark Iron Bar|Heart of Fire
+461669	12790:1 18262:10	Arcanite Champion|Elemental Sharpening Stone
+461671	12360:15 12655:20 7076:10 12361:4 12799:4	Arcanite Bar|Enchanted Thorium Bar|Essence of Earth|Blue Sapphire|Large Opal
+461673	8170:28 15415:30 15407:1 14341:1	Rugged Leather|Blue Dragonscale|Cured Rugged Hide|Rune Thread
+461675	12784:1 18262:10	Arcanite Reaper|Elemental Sharpening Stone
+461677	8170:20 15412:25 14341:1	Rugged Leather|Green Dragonscale|Rune Thread
+461690	8170:30 7082:12 12753:4 12809:8 15407:4 14341:8	Rugged Leather|Essence of Air|Skin of Shadow|Guardian Stone|Cured Rugged Hide|Rune Thread
+461692	8170:4 14048:2 18240:1 14341:1	Rugged Leather|Bolt of Runecloth|Ogre Tannin|Rune Thread
+461706	8170:12 18512:8 15420:60 15407:4 14341:4	Rugged Leather|Larval Acid|Ironfeather|Cured Rugged Hide|Rune Thread
+461708	14048:6 14342:4 13926:2 14341:2	Bolt of Runecloth|Mooncloth|Golden Pearl|Rune Thread
+461710	17010:4 17011:2 12360:6 16006:2 16000:2	Fiery Core|Lava Core|Arcanite Bar|Delicate Arcanite Converter|Thorium Tube
+461712	12796:1 18262:10	Hammer of the Titans|Elemental Sharpening Stone
+461714	12359:40 12360:2 12662:16 12808:8 12361:2 12644:2 8170:4	Thorium Bar|Arcanite Bar|Demonic Rune|Essence of Undeath|Blue Sapphire|Dense Grinding Stone|Rugged Leather
+461716	12360:10 12655:10 12810:2 7910:6 12800:6 12799:6 12644:4	Arcanite Bar|Enchanted Thorium Bar|Enchanted Leather|Star Ruby|Azerothian Diamond|Large Opal|Dense Grinding Stone
+461718	12655:6 12360:2 12804:4 12799:2 12361:2 12364:1	Enchanted Thorium Bar|Arcanite Bar|Powerful Mojo|Large Opal|Blue Sapphire|Huge Emerald
+461720	8170:20 15412:25 14341:2	Rugged Leather|Green Dragonscale|Rune Thread
+461722	8170:30 15417:8 14341:1 7078:8	Rugged Leather|Devilsaur Leather|Rune Thread|Essence of Fire
+461724	8170:30 15417:20 15407:1 14341:1 7078:10	Rugged Leather|Devilsaur Leather|Cured Rugged Hide|Rune Thread|Essence of Fire
+461727	14048:5 8170:2 14341:1 15407:1	Bolt of Runecloth|Rugged Leather|Rune Thread|Cured Rugged Hide
+461730	12797:1 18262:10	Frostguard|Elemental Sharpening Stone
+461733	12359:20 12655:6 12364:2 12804:4 8170:4	Thorium Bar|Enchanted Thorium Bar|Huge Emerald|Powerful Mojo|Rugged Leather
+461735	12360:30 12655:30 12364:6 12800:6	Arcanite Bar|Enchanted Thorium Bar|Huge Emerald|Azerothian Diamond
+461737	12359:20 12655:4 7080:4 12361:4	Thorium Bar|Enchanted Thorium Bar|Essence of Water|Blue Sapphire
+461739	12359:40 12655:4 8168:60 12799:6 12364:2	Thorium Bar|Enchanted Thorium Bar|Jet Black Feather|Large Opal|Huge Emerald
+461743	12360:12 20725:2 13512:2 12810:4	Arcanite Bar|Nexus Crystal|Flask of Supreme Power|Enchanted Leather
+461747	14048:6 14342:4 14341:1	Bolt of Runecloth|Mooncloth|Rune Thread
+461750	14048:4 14342:6 12800:1 12810:2 14341:2	Bolt of Runecloth|Mooncloth|Azerothian Diamond|Enchanted Leather|Rune Thread
+461752	14048:6 14342:4 14341:1	Bolt of Runecloth|Mooncloth|Rune Thread
+461754	8170:12 12804:12 15407:2 14341:4	Rugged Leather|Powerful Mojo|Cured Rugged Hide|Rune Thread
+462227	8170:28 15415:36 15407:2 14341:2	Rugged Leather|Blue Dragonscale|Cured Rugged Hide|Rune Thread
+462282	14048:16 9210:10 14342:10 7080:12 7078:12 14344:6 14341:6	Bolt of Runecloth|Ghost Dye|Mooncloth|Essence of Water|Essence of Fire|Large Brilliant Shard|Rune Thread
+462623	228659:1 18724:1	Ancient Rune Etched Stave|Enchanted Black Dragon Sinew
+463008	228749:1 18646:1 18665:1	Splinter of Nordrassil|The Eye of Divinity|The Eye of Shadow
+463556	228323:99	Copper Slaughter Coin
+463557	228325:99	Silver Slaughter Coin
+463866	16204:1	Illusion Dust
+463869	16204:2 4625:1 8925:1	Illusion Dust|Firebloom|Crystal Vial
+463871	14344:4 16203:12 7078:4 7080:4 7076:1 12811:1	Large Brilliant Shard|Greater Eternal Essence|Essence of Fire|Essence of Water|Essence of Earth|Righteous Orb
+463972	14048:8 14342:12 14344:2 17012:2 14341:2	Bolt of Runecloth|Mooncloth|Large Brilliant Shard|Core Leather|Rune Thread
+467763	211779:1	Comprehension Charm
+467782	211779:1	Comprehension Charm
+467790	230908:1 230948:1 230984:1	Imbued Essence of Fire|Imbued Essence of Frost|Incomplete Staff of Order
+468125	230903:1 230909:1	Scroll: Essence of Fire|Depleted Essence of Fire
+468225	211779:1	Comprehension Charm
+468552	231516:1 231515:1 231514:1 231513:1	Hazza'rah's Dream Thread|Wushoolay's Mane|Renataki's Tooth|Gri'lek's Blood
+468555	231516:1 231515:1 231514:1 231513:1	Hazza'rah's Dream Thread|Wushoolay's Mane|Renataki's Tooth|Gri'lek's Blood
+468556	231516:1 231515:1 231514:1 231513:1	Hazza'rah's Dream Thread|Wushoolay's Mane|Renataki's Tooth|Gri'lek's Blood
+468557	231516:1 231515:1 231514:1 231513:1	Hazza'rah's Dream Thread|Wushoolay's Mane|Renataki's Tooth|Gri'lek's Blood
+468558	231516:1 231515:1 231514:1 231513:1	Hazza'rah's Dream Thread|Wushoolay's Mane|Renataki's Tooth|Gri'lek's Blood
+468559	231516:1 231515:1 231514:1 231513:1	Hazza'rah's Dream Thread|Wushoolay's Mane|Renataki's Tooth|Gri'lek's Blood
+468560	231516:1 231515:1 231514:1 231513:1	Hazza'rah's Dream Thread|Wushoolay's Mane|Renataki's Tooth|Gri'lek's Blood
+468562	231516:1 231515:1 231514:1 231513:1	Hazza'rah's Dream Thread|Wushoolay's Mane|Renataki's Tooth|Gri'lek's Blood
+468563	231516:1 231515:1 231514:1 231513:1	Hazza'rah's Dream Thread|Wushoolay's Mane|Renataki's Tooth|Gri'lek's Blood
+468638	230947:1 230949:1	Scroll: Essence of Frost|Depleted Essence of Frost
+468778	19931:1	Gurubashi Mojo Madness
+468836	231722:1	Depleted Scythe of Chaos
+468837	231793:1	Depleted Scythe of Chaos (Mischief)
+468838	231794:1	Depleted Scythe of Chaos (Void)
+468839	231795:1	Depleted Scythe of Chaos (Enthralling)
+468840	231796:1	Depleted Scythe of Chaos (Devouring)
+469128	231843:1 231844:1 231845:1	First Sigil Fragment|Second Sigil Fragment|Third Sigil Fragment
+470108	13506:1	Flask of Petrification
+470349	14530:2	Heavy Runecloth Bandage
+470359	13888:1 227813:1	Darkclaw Lobster|Drinkable Stratholme Holy Water
+470370	13758:1	Raw Redgill
+471400	8151:3 8152:3 14344:2 18256:1	Flask of Mojo|Flask of Big Mojo|Large Brilliant Shard|Imbued Vial
+1213481	12360:15 234003:3 12810:4 8146:10 234006:4	Arcanite Bar|Obsidian-Infused Thorium Bar|Enchanted Leather|Wicked Claw|Monstrous Silithid Chitin
+1213484	12360:15 234003:3 12810:4 8146:10 234006:4	Arcanite Bar|Obsidian-Infused Thorium Bar|Enchanted Leather|Wicked Claw|Monstrous Silithid Chitin
+1213490	12360:20 234003:4 12810:4 8146:10 234006:8	Arcanite Bar|Obsidian-Infused Thorium Bar|Enchanted Leather|Wicked Claw|Monstrous Silithid Chitin
+1213492	12360:40 234003:10 12810:8 234004:6 20873:4 20882:2	Arcanite Bar|Obsidian-Infused Thorium Bar|Enchanted Leather|Obsidian Grinding Stone|Alabaster Idol|Idol of War
+1213498	12360:40 234003:10 12810:8 234004:6 20872:4 20879:2	Arcanite Bar|Obsidian-Infused Thorium Bar|Enchanted Leather|Obsidian Grinding Stone|Vermillion Idol|Idol of Life
+1213500	12360:40 234003:10 234004:8 20873:4 20872:4 20875:2	Arcanite Bar|Obsidian-Infused Thorium Bar|Obsidian Grinding Stone|Alabaster Idol|Vermillion Idol|Idol of Night
+1213502	12360:30 234003:8 12810:5 234004:6 20871:3 20878:2	Arcanite Bar|Obsidian-Infused Thorium Bar|Enchanted Leather|Obsidian Grinding Stone|Obsidian Idol|Idol of Rebirth
+1213504	12360:30 234003:8 20725:3 234004:3 20871:3 20877:2	Arcanite Bar|Obsidian-Infused Thorium Bar|Nexus Crystal|Obsidian Grinding Stone|Obsidian Idol|Idol of the Sage
+1213506	12360:30 234003:8 234004:6 20872:3 20871:3 20874:2	Arcanite Bar|Obsidian-Infused Thorium Bar|Obsidian Grinding Stone|Vermillion Idol|Obsidian Idol|Idol of the Sun
+1213513	234007:5 14342:3 18251:1	Spiked Silithid Chitin|Mooncloth|Core Armor Kit
+1213519	234007:5 15407:3 18251:1	Spiked Silithid Chitin|Cured Rugged Hide|Core Armor Kit
+1213521	234007:15 12810:8 234009:8 15407:8	Spiked Silithid Chitin|Enchanted Leather|Bolt of Qiraji Silk|Cured Rugged Hide
+1213523	234007:15 12810:8 234009:8 15407:8	Spiked Silithid Chitin|Enchanted Leather|Bolt of Qiraji Silk|Cured Rugged Hide
+1213525	234007:22 12810:12 234009:12 15407:12	Spiked Silithid Chitin|Enchanted Leather|Bolt of Qiraji Silk|Cured Rugged Hide
+1213527	234009:15 14342:8 12810:8 14341:1	Bolt of Qiraji Silk|Mooncloth|Enchanted Leather|Rune Thread
+1213530	234009:15 14342:8 12810:8 14341:1	Bolt of Qiraji Silk|Mooncloth|Enchanted Leather|Rune Thread
+1213532	234009:25 14342:12 12810:12 14341:1	Bolt of Qiraji Silk|Mooncloth|Enchanted Leather|Rune Thread
+1213534	234009:9 234007:8 15407:4 12810:8 14341:1	Bolt of Qiraji Silk|Spiked Silithid Chitin|Cured Rugged Hide|Enchanted Leather|Rune Thread
+1213536	234009:9 234007:8 15407:4 12810:8 14341:1	Bolt of Qiraji Silk|Spiked Silithid Chitin|Cured Rugged Hide|Enchanted Leather|Rune Thread
+1213538	234009:9 234007:8 15407:4 12810:8 14341:1	Bolt of Qiraji Silk|Spiked Silithid Chitin|Cured Rugged Hide|Enchanted Leather|Rune Thread
+1213540	234009:9 234007:8 15407:4 12810:8 14341:1	Bolt of Qiraji Silk|Spiked Silithid Chitin|Cured Rugged Hide|Enchanted Leather|Rune Thread
+1213544	16203:1 234012:1 13511:1 8925:1	Greater Eternal Essence|Hive Thistle|Flask of Distilled Wisdom|Crystal Vial
+1213546	16203:1 234011:1 13512:1 8925:1	Greater Eternal Essence|Qiraji Stalker Venom|Flask of Supreme Power|Crystal Vial
+1213548	16203:1 234006:1 13510:1 8925:1	Greater Eternal Essence|Monstrous Silithid Chitin|Flask of the Titans|Crystal Vial
+1213552	16203:1 234010:1 13513:1 8925:1	Greater Eternal Essence|Ancient Sandworm Bile|Flask of Chromatic Resistance|Crystal Vial
+1213559	13465:2 234012:2 234011:1 8925:1	Mountain Silversage|Hive Thistle|Qiraji Stalker Venom|Crystal Vial
+1213563	13466:2 234012:2 234011:1 8925:1	Plaguebloom|Hive Thistle|Qiraji Stalker Venom|Crystal Vial
+1213565	13467:2 234012:2 234011:1 8925:1	Icecap|Hive Thistle|Qiraji Stalker Venom|Crystal Vial
+1213571	13463:2 234012:2 234011:1 8925:1	Dreamfoil|Hive Thistle|Qiraji Stalker Venom|Crystal Vial
+1213573	16006:1 20725:1 14047:1	Delicate Arcanite Converter|Nexus Crystal|Runecloth
+1213576	234011:1 234005:2 14047:1	Qiraji Stalker Venom|Obsidian Blasting Powder|Runecloth
+1213578	234005:3 234007:1 234008:1 12365:1	Obsidian Blasting Powder|Spiked Silithid Chitin|Qiraji Silk|Dense Stone
+1213586	234005:20 234012:30 234009:8 234011:8 234010:8 234007:8	Obsidian Blasting Powder|Hive Thistle|Bolt of Qiraji Silk|Qiraji Stalker Venom|Ancient Sandworm Bile|Spiked Silithid Chitin
+1213588	18168:1 234007:4 234003:8 234005:5	Force Reactive Disk|Spiked Silithid Chitin|Obsidian-Infused Thorium Bar|Obsidian Blasting Powder
+1213593	234006:10 234010:10 20725:6 234004:6 2452:20	Monstrous Silithid Chitin|Ancient Sandworm Bile|Nexus Crystal|Obsidian Grinding Stone|Swiftthistle
+1213595	234006:10 234010:10 20725:4 234003:10 234012:10	Monstrous Silithid Chitin|Ancient Sandworm Bile|Nexus Crystal|Obsidian-Infused Thorium Bar|Hive Thistle
+1213598	234007:10 234010:5 20725:4 234003:10 234011:10	Spiked Silithid Chitin|Ancient Sandworm Bile|Nexus Crystal|Obsidian-Infused Thorium Bar|Qiraji Stalker Venom
+1213600	234003:3 234005:6 14344:4 2459:3	Obsidian-Infused Thorium Bar|Obsidian Blasting Powder|Large Brilliant Shard|Swiftness Potion
+1213603	234007:10 234010:5 20725:6 234003:10 234012:10 234011:10	Spiked Silithid Chitin|Ancient Sandworm Bile|Nexus Crystal|Obsidian-Infused Thorium Bar|Hive Thistle|Qiraji Stalker Venom
+1213607	16203:1 14047:1	Greater Eternal Essence|Runecloth
+1213610	234011:3 234012:3 16204:2	Qiraji Stalker Venom|Hive Thistle|Illusion Dust
+1213616	20725:2 16204:8 16203:5 13458:10 234011:2 234010:2	Nexus Crystal|Illusion Dust|Greater Eternal Essence|Greater Nature Protection Potion|Qiraji Stalker Venom|Ancient Sandworm Bile
+1213622	20725:2 14344:5 13180:5 12735:2	Nexus Crystal|Large Brilliant Shard|Stratholme Holy Water|Frayed Abomination Stitching
+1213626	20725:2 14344:5 12753:2	Nexus Crystal|Large Brilliant Shard|Skin of Shadow
+1213628	20725:3 234008:10 234003:2 12810:4	Nexus Crystal|Qiraji Silk|Obsidian-Infused Thorium Bar|Enchanted Leather
+1213633	20725:3 234012:10 234003:2 12810:3	Nexus Crystal|Hive Thistle|Obsidian-Infused Thorium Bar|Enchanted Leather
+1213635	20725:2 234012:20 12810:3 234011:4 234010:4	Nexus Crystal|Hive Thistle|Enchanted Leather|Qiraji Stalker Venom|Ancient Sandworm Bile
+1213638	12655:2 22203:2	Enchanted Thorium Bar|Large Obsidian Shard
+1213643	22202:5	Small Obsidian Shard
+1213646	22202:2	Small Obsidian Shard
+1213709	12655:8 12803:4 19726:4	Enchanted Thorium Bar|Living Essence|Bloodvine
+1213711	12655:12 19726:4 12803:2	Enchanted Thorium Bar|Bloodvine|Living Essence
+1213715	12655:14 19726:8 12360:8 12803:4	Enchanted Thorium Bar|Bloodvine|Arcanite Bar|Living Essence
+1213717	20501:2 20498:20 18512:4 19726:4	Heavy Silithid Carapace|Silithid Chitin|Larval Acid|Bloodvine
+1213720	20501:4 20498:30 18512:4 15407:2 19726:6	Heavy Silithid Carapace|Silithid Chitin|Larval Acid|Cured Rugged Hide|Bloodvine
+1213723	20501:5 20498:40 18512:4 15407:4 19726:8	Heavy Silithid Carapace|Silithid Chitin|Larval Acid|Cured Rugged Hide|Bloodvine
+1213726	20500:2 20498:20 7078:2 19726:4	Light Silithid Carapace|Silithid Chitin|Essence of Fire|Bloodvine
+1213728	20500:3 20498:30 7078:2 15407:2 19726:6	Light Silithid Carapace|Silithid Chitin|Essence of Fire|Cured Rugged Hide|Bloodvine
+1213731	20500:4 20498:40 7078:2 15407:4 19726:8	Light Silithid Carapace|Silithid Chitin|Essence of Fire|Cured Rugged Hide|Bloodvine
+1213734	12810:6 12803:4 15407:2 19726:4	Enchanted Leather|Living Essence|Cured Rugged Hide|Bloodvine
+1213736	12810:6 18512:3 12803:4 15407:4 19726:6	Enchanted Leather|Larval Acid|Living Essence|Cured Rugged Hide|Bloodvine
+1213738	12810:14 19726:7 12803:4 15407:4	Enchanted Leather|Bloodvine|Living Essence|Cured Rugged Hide
+1213740	14048:4 12803:4 14227:4 19726:3	Bolt of Runecloth|Living Essence|Ironweb Spider Silk|Bloodvine
+1213742	14048:4 14342:4 12803:3 14227:3 19726:4	Bolt of Runecloth|Mooncloth|Living Essence|Ironweb Spider Silk|Bloodvine
+1213744	14048:4 19726:3 12803:2 14227:3 14342:4	Bolt of Runecloth|Bloodvine|Living Essence|Ironweb Spider Silk|Mooncloth
+1213746	22202:14 12655:4 7076:2 19726:4	Small Obsidian Shard|Enchanted Thorium Bar|Essence of Earth|Bloodvine
+1213748	22202:14 12810:6 19726:4	Small Obsidian Shard|Enchanted Leather|Bloodvine
+1213751	12810:12 20381:6 12803:4 15407:4 14227:6	Enchanted Leather|Dreamscale|Living Essence|Cured Rugged Hide|Ironweb Spider Silk
+1214137	12360:30 234003:8 234004:6 20871:3 20867:3 20876:2	Arcanite Bar|Obsidian-Infused Thorium Bar|Obsidian Grinding Stone|Obsidian Idol|Onyx Idol|Idol of Death
+1214145	12360:30 234003:8 20725:3 20868:3 20870:3 20881:2	Arcanite Bar|Obsidian-Infused Thorium Bar|Nexus Crystal|Lambent Idol|Jasper Idol|Idol of Strife
+1214168	5173:7 8925:1	Deathweed|Crystal Vial
+1214173	234008:5	Qiraji Silk
+1214257	22203:8 22202:24 12810:8 13512:1	Large Obsidian Shard|Small Obsidian Shard|Enchanted Leather|Flask of Supreme Power
+1214270	22203:8 22202:24 12655:8 7076:4	Large Obsidian Shard|Small Obsidian Shard|Enchanted Thorium Bar|Essence of Earth
+1214274	22203:15 22202:36 12810:12 12809:10 12800:4	Large Obsidian Shard|Small Obsidian Shard|Enchanted Leather|Guardian Stone|Azerothian Diamond
+1214303	12810:12 20381:6 12803:4 15407:4 14227:6	Enchanted Leather|Dreamscale|Living Essence|Cured Rugged Hide|Ironweb Spider Silk
+1214306	14048:30 20381:4 12803:4 14342:4 14227:6	Bolt of Runecloth|Dreamscale|Living Essence|Mooncloth|Ironweb Spider Silk
+1214307	14048:30 20381:5 12803:4 14342:4 14227:6	Bolt of Runecloth|Dreamscale|Living Essence|Mooncloth|Ironweb Spider Silk
+1214309	12360:20 12810:4 8146:8 20381:8 12803:4	Arcanite Bar|Enchanted Leather|Wicked Claw|Dreamscale|Living Essence
+1215507	22203:18 22202:40 12655:12 7076:10 12364:4	Large Obsidian Shard|Small Obsidian Shard|Enchanted Thorium Bar|Essence of Earth|Huge Emerald
+1216005	20725:3 234008:10 234003:2 12810:4	Nexus Crystal|Qiraji Silk|Obsidian-Infused Thorium Bar|Enchanted Leather
+1216007	20725:3 234008:10 234003:2 12810:4	Nexus Crystal|Qiraji Silk|Obsidian-Infused Thorium Bar|Enchanted Leather
+1216010	20725:3 234008:10 234003:2 12810:4	Nexus Crystal|Qiraji Silk|Obsidian-Infused Thorium Bar|Enchanted Leather
+1216014	20725:3 234012:10 234003:2 12810:3	Nexus Crystal|Hive Thistle|Obsidian-Infused Thorium Bar|Enchanted Leather
+1216016	20725:3 234012:10 234003:2 12810:3	Nexus Crystal|Hive Thistle|Obsidian-Infused Thorium Bar|Enchanted Leather
+1216018	20725:3 234012:10 234003:2 12810:3	Nexus Crystal|Hive Thistle|Obsidian-Infused Thorium Bar|Enchanted Leather
+1216020	20725:2 234012:20 12810:3 234011:4 234010:4	Nexus Crystal|Hive Thistle|Enchanted Leather|Qiraji Stalker Venom|Ancient Sandworm Bile
+1216022	20725:2 234012:20 12810:3 234011:4 234010:4	Nexus Crystal|Hive Thistle|Enchanted Leather|Qiraji Stalker Venom|Ancient Sandworm Bile
+1216024	20725:2 234012:20 12810:3 234011:4 234010:4	Nexus Crystal|Hive Thistle|Enchanted Leather|Qiraji Stalker Venom|Ancient Sandworm Bile
+1216026	235142:99	Blood-Caked Silver Coin
+1216027	233791:99	Blood-Caked Copper Coin
+1216287	19268:1 19269:1 19270:1 19271:1 19272:1 19273:1 19274:1 19275:1	Ace of Elementals|Two of Elementals|Three of Elementals|Four of Elementals|Five of Elementals|Six of Elementals|Seven of Elementals|Eight of Elementals
+1216291	19276:1 19278:1 19279:1 19280:1 19281:1 19282:1 19283:1 19284:1	Ace of Portals|Two of Portals|Three of Portals|Four of Portals|Five of Portals|Six of Portals|Seven of Portals|Eight of Portals
+1216294	19227:1 19230:1 19231:1 19232:1 19233:1 19234:1 19235:1 19236:1	Ace of Beasts|Two of Beasts|Three of Beasts|Four of Beasts|Five of Beasts|Six of Beasts|Seven of Beasts|Eight of Beasts
+1216296	19258:1 19259:1 19260:1 19261:1 19262:1 19263:1 19264:1 19265:1	Ace of Warlords|Two of Warlords|Three of Warlords|Four of Warlords|Five of Warlords|Six of Warlords|Seven of Warlords|Eight of Warlords
+1217189	14344:2 16204:20 16203:4 7080:2 7078:2 7082:2	Large Brilliant Shard|Illusion Dust|Greater Eternal Essence|Essence of Water|Essence of Fire|Essence of Air
+1217203	20725:2 16204:10 16203:2 7082:2	Nexus Crystal|Illusion Dust|Greater Eternal Essence|Essence of Air
+1217207	16000:1 12363:1 234003:1	Thorium Tube|Arcane Crystal|Obsidian-Infused Thorium Bar
+1219577	20725:2 16204:18 7082:2	Nexus Crystal|Illusion Dust|Essence of Air
+1219578	20725:2 16204:18 7080:2	Nexus Crystal|Illusion Dust|Essence of Water
+1219579	14344:6 16204:18 7082:1 7080:1	Large Brilliant Shard|Illusion Dust|Essence of Air|Essence of Water
+1219580	20725:3 16204:24 12938:1 8831:6	Nexus Crystal|Illusion Dust|Blood of Heroes|Purple Lotus
+1219581	14344:6 16204:18 7076:2	Large Brilliant Shard|Illusion Dust|Essence of Earth
+1219586	16203:7 16204:21 7078:2	Greater Eternal Essence|Illusion Dust|Essence of Fire
+1219587	16203:3 16204:9 7078:1	Greater Eternal Essence|Illusion Dust|Essence of Fire
+1220401	211779:3	Comprehension Charm
+1220437	20725:1	Nexus Crystal
+1220438	14344:1	Large Brilliant Shard
+1220439	16203:1	Greater Eternal Essence
+1220623	14344:5 16204:15 12938:1	Large Brilliant Shard|Illusion Dust|Blood of Heroes
+1220624	16203:3 16204:9 12808:12 8831:2	Greater Eternal Essence|Illusion Dust|Essence of Undeath|Purple Lotus
+1221012	8170:8 12800:2	Rugged Leather|Azerothian Diamond
+1223760	236656:7 14048:8 7080:6 14227:8	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+1223762	236656:5 14048:4 7080:2 14227:4	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+1223764	236656:5 14048:4 7080:4 14227:4	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+1223766	236656:4 14048:2 7080:2 14227:4	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+1223768	236656:7 14048:8 7080:6 14227:8	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+1223770	236656:5 14048:4 7080:4 14227:4	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+1223772	236656:4 14048:2 7080:2 14227:4	Frozen Rune|Bolt of Runecloth|Essence of Water|Ironweb Spider Silk
+1223774	236656:7 15408:24 7080:2 15407:4 14227:4	Frozen Rune|Heavy Scorpid Scale|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+1223776	236656:5 15408:16 7080:2 15407:3 14227:4	Frozen Rune|Heavy Scorpid Scale|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+1223778	236656:4 15408:16 7080:2 15407:2 14227:4	Frozen Rune|Heavy Scorpid Scale|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+1223780	236656:7 12810:16 7080:2 15407:4 14227:4	Frozen Rune|Enchanted Leather|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+1223782	236656:5 12810:12 7080:2 15407:3 14227:4	Frozen Rune|Enchanted Leather|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+1223784	236656:4 12810:12 7080:2 15407:2 14227:4	Frozen Rune|Enchanted Leather|Essence of Water|Cured Rugged Hide|Ironweb Spider Silk
+1223787	236656:7 12359:16 12360:2 7080:4	Frozen Rune|Thorium Bar|Arcanite Bar|Essence of Water
+1223789	236656:5 12359:12 12360:2 7080:2	Frozen Rune|Thorium Bar|Arcanite Bar|Essence of Water
+1223791	236656:4 12359:12 12360:2 7080:2	Frozen Rune|Thorium Bar|Arcanite Bar|Essence of Water
+1224588	236879:1	Mysterious Relic
+1224589	236880:1	Mysterious Relic
+1224590	236878:1	Mysterious Relic
+1224607	12938:1 12811:2 14048:12	Blood of Heroes|Righteous Orb|Bolt of Runecloth
+1224608	12811:1 14048:10	Righteous Orb|Bolt of Runecloth
+1224609	12938:1 12811:1 14048:12	Blood of Heroes|Righteous Orb|Bolt of Runecloth
+1224610	14048:8	Bolt of Runecloth
+1224611	12811:1 14048:10	Righteous Orb|Bolt of Runecloth
+1224612	12811:1 14048:10	Righteous Orb|Bolt of Runecloth
+1224613	12938:1 12811:1 14048:12	Blood of Heroes|Righteous Orb|Bolt of Runecloth
+1224614	12811:1 14048:10	Righteous Orb|Bolt of Runecloth
+1224615	12938:1 12811:2 8170:12	Blood of Heroes|Righteous Orb|Rugged Leather
+1224616	12811:1 8170:10	Righteous Orb|Rugged Leather
+1224617	12938:1 12811:1 8170:12	Blood of Heroes|Righteous Orb|Rugged Leather
+1224618	8170:8	Rugged Leather
+1224619	12811:1 8170:10	Righteous Orb|Rugged Leather
+1224620	12811:1 8170:10	Righteous Orb|Rugged Leather
+1224621	12938:1 12811:1 8170:12	Blood of Heroes|Righteous Orb|Rugged Leather
+1224622	12811:1 8170:10	Righteous Orb|Rugged Leather
+1224623	12938:1 12811:2 15408:12	Blood of Heroes|Righteous Orb|Heavy Scorpid Scale
+1224624	12811:1 15408:10	Righteous Orb|Heavy Scorpid Scale
+1224625	12938:1 12811:1 15408:12	Blood of Heroes|Righteous Orb|Heavy Scorpid Scale
+1224626	15408:8	Heavy Scorpid Scale
+1224627	12811:1 15408:10	Righteous Orb|Heavy Scorpid Scale
+1224628	12811:1 15408:10	Righteous Orb|Heavy Scorpid Scale
+1224629	12938:1 12811:1 15408:12	Blood of Heroes|Righteous Orb|Heavy Scorpid Scale
+1224630	12811:1 15408:10	Righteous Orb|Heavy Scorpid Scale
+1224631	12938:1 12811:2 12359:24	Blood of Heroes|Righteous Orb|Thorium Bar
+1224632	12811:1 12359:20	Righteous Orb|Thorium Bar
+1224633	12938:1 12811:1 12359:24	Blood of Heroes|Righteous Orb|Thorium Bar
+1224635	12359:16	Thorium Bar
+1224636	12811:1 12359:20	Righteous Orb|Thorium Bar
+1224637	12811:1 12359:20	Righteous Orb|Thorium Bar
+1224638	12938:1 12811:1 12359:20	Blood of Heroes|Righteous Orb|Thorium Bar
+1224639	12811:1 12359:20	Righteous Orb|Thorium Bar
+1224905	237024:1	Opera Ticket
+1225758	12202:2 239016:1	Tiger Meat|Holy Salts
+1225759	12203:2 239016:1	Red Wolf Meat|Holy Salts
+1225760	12207:2 239016:1	Giant Egg|Holy Salts
+1225762	4603:12 12184:4 6362:3 239017:1	Raw Spotted Yellowtail|Raptor Flesh|Raw Rockscale Cod|Exquisite Spices
+1225763	13888:12 3712:4 3404:3 239017:1	Darkclaw Lobster|Turtle Meat|Buzzard Wing|Exquisite Spices
+1226206	10561:1 10558:2	Mithril Casing|Gold Power Core
+1226207	238737:1 10560:1 15994:1	Tinkerbox|Unstable Trigger|Thorium Widget
+1226208	238737:1 10560:1 16000:1	Tinkerbox|Unstable Trigger|Thorium Tube
+1226209	238737:1 10560:1 4387:2	Tinkerbox|Unstable Trigger|Iron Strut
+1226210	238737:1 16006:1 15994:1	Tinkerbox|Delicate Arcanite Converter|Thorium Widget
+1226211	238737:1 16006:1 16000:1	Tinkerbox|Delicate Arcanite Converter|Thorium Tube
+1226212	238737:1 16006:1 4387:2	Tinkerbox|Delicate Arcanite Converter|Iron Strut
+1226213	16006:1 18631:2 10560:1 10561:2 10588:2 12811:1	Delicate Arcanite Converter|Truesilver Transformer|Unstable Trigger|Mithril Casing|Goblin Rocket Helmet|Righteous Orb
+1226689	12811:1 8170:24 15407:2	Righteous Orb|Rugged Leather|Cured Rugged Hide
+1226690	12811:1 15408:24 15407:2	Righteous Orb|Heavy Scorpid Scale|Cured Rugged Hide
+1226800	238960:1	Quartermaster's Crate
+1226808	13724:1	Enriched Manna Biscuit
+1227723	12811:1 14048:14 2604:8 14227:3	Righteous Orb|Bolt of Runecloth|Red Dye|Ironweb Spider Silk
+1227724	12938:1 14048:24 2604:4 12808:2 12811:2	Blood of Heroes|Bolt of Runecloth|Red Dye|Essence of Undeath|Righteous Orb
+1228025	12360:50 12800:8 234003:10 11382:20 12810:8 234004:25	Arcanite Bar|Azerothian Diamond|Obsidian-Infused Thorium Bar|Blood of the Mountain|Enchanted Leather|Obsidian Grinding Stone
+1228088	15994:1 10560:1 4382:1	Thorium Widget|Unstable Trigger|Bronze Framework
+1230671	239197:1 239010:1	Reforged Blade of the Ashbringer|Hilt of the Ashbringer
+1231128	14344:5 12811:2 20725:2 12938:1	Large Brilliant Shard|Righteous Orb|Nexus Crystal|Blood of Heroes
+1231139	14344:10 12811:4 20725:4 12938:1	Large Brilliant Shard|Righteous Orb|Nexus Crystal|Blood of Heroes
+1231164	14344:6 12811:3 20725:2 12938:1	Large Brilliant Shard|Righteous Orb|Nexus Crystal|Blood of Heroes
+1231583	241652:1 13466:2 8925:1	Discolored Beast Heart|Plaguebloom|Crystal Vial
+1231588	241654:1	Inert Ashbringer
+1231589	241653:1	Heated Blade
+1231617	241629:1	Scarlet Cannonball
+1232054	16204:15 12811:1	Illusion Dust|Righteous Orb
+1232077	16204:15 12811:1	Illusion Dust|Righteous Orb
+1232079	16204:15 12811:1	Illusion Dust|Righteous Orb
+1232172	14344:10 12811:6 20725:4 12938:1	Large Brilliant Shard|Righteous Orb|Nexus Crystal|Blood of Heroes
+1232176	16204:15 12811:1	Illusion Dust|Righteous Orb
+1232193	242366:1	Inescapable Fate
+1232349	242425:1	Torn Diary Page - Page 1
+1232351	242426:1	Torn Diary Page - Page 2
+1232352	242428:1	Torn Diary Page - Page 3
+1232353	242430:1	Torn Diary Page - Page 4
+1232355	242431:1	Torn Diary Page - Page 5
+1232356	242433:1	Torn Diary Page - Page 6
+1232438	242465:3	Jostled Chalice Fragment
+1234352	241629:1	Scarlet Cannonball
+1234598	7187:1 208196:1 208484:1 221191:1 243177:1	VanCleef's Boots|Moa'kin Band|Sunlight|Dreamstone|Ingenious Toy

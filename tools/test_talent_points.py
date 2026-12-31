@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from classic_db2 import Tables
+from classic_db2 import Tables, table_file
 from talent_points import changes, point_rows
 
 ROWS = """ID,TraitDefinitionID,EffectIndex,OperationType,CurveID
@@ -30,7 +30,7 @@ POINTS = """Pos_0,Pos_1,ID,CurveID,OrderIndex
 def read(rows=ROWS):
     with tempfile.TemporaryDirectory() as cache:
         for table, text in (("TraitDefinitionEffectPoints", rows), ("Curve", CURVES), ("CurvePoint", POINTS)):
-            (Path(cache) / f"retail-{table}.csv").write_text(text)
+            table_file(cache, "retail", table, "1").write_text(text)
         return list(point_rows(changes(Tables("retail", cache, "1"))))
 
 

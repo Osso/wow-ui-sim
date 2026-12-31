@@ -1,0 +1,11 @@
+{
+  "build": "12.1.7.70493",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_item_sets.py",
+  "csv_sha256": {
+    "ItemSet": "0ae48ff20e117ba0d4bc30d6934819b752785cca0d61cbb0b5812ed99bd19bc6",
+    "ItemSetSpell": "5f81a5ee83788a17314f610de58654363a1a285eef7843ab4a6da600a078903e"
+  },
+  "records": 1008,
+  "sha256": "b8fb6e4b109e01f86563643c9f133e0712d8131756ba809b5172e6b02b719d07"
+}

@@ -2,7 +2,7 @@
 """Generate the uniqueness rules of items and the spells that teach transmog sets.
 
 Usage: tools/gen_item_rules.py [--cache DIR] [CLIENT ...]
-Writes crates/sim-data-profile/data/item_rules_<client>.rs for Retail, PTR, Forever, Mists and Era.
+Writes crates/sim-data-profile/data/item_rules_<client>.rs for every client; Anniversary uses the file of Era.
 """
 
 import argparse
@@ -13,7 +13,8 @@ from classic_db2 import MAINLINE_BUILDS, Tables
 
 OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 UNIQUE_EQUIPPED = 0x80000  # ItemSparse.Flags_0
-CLIENTS = [*MAINLINE_BUILDS, "mists", "era"]
+LIMITS_EQUIPPED = 1  # ItemLimitCategory.Flags
+CLIENTS = [*MAINLINE_BUILDS, "mists", "era", "wrath"]
 LEARN_TRANSMOG_SET = "255"  # SpellEffect.Effect
 
 
@@ -27,10 +28,13 @@ def unique_items(tables):
 
 
 def limit_categories(tables):
-    return {
-        int(row["ID"]): f"{int(row['Quantity'])}, {json.dumps(row['Name_lang'], ensure_ascii=False)}"
-        for row in tables.rows("ItemLimitCategory")
-    }
+    return {int(row["ID"]): limit_category(row) for row in tables.rows("ItemLimitCategory")}
+
+
+def limit_category(row):
+    name = json.dumps(row["Name_lang"], ensure_ascii=False)
+    only_equipped = int(row["Flags"]) & LIMITS_EQUIPPED != 0
+    return f"{int(row['Quantity'])}, {name}, {str(only_equipped).lower()}"
 
 
 def transmog_set_spells(tables):
@@ -43,8 +47,8 @@ def transmog_set_spells(tables):
 TABLES = (
     ("UNIQUE_ITEMS", "(u32, u32, bool)", unique_items, ("ItemSparse", "ID"),
      "Item ID, `LimitCategory` and the unique-equipped flag, sorted by item ID."),
-    ("LIMIT_CATEGORIES", "(u32, i32, &str)", limit_categories, ("ItemLimitCategory", "ID"),
-     "Category ID, `Quantity` and name, sorted by ID."),
+    ("LIMIT_CATEGORIES", "(u32, i32, &str, bool)", limit_categories, ("ItemLimitCategory", "ID"),
+     "Category ID, `Quantity`, name and whether only equipped items count, sorted by ID."),
     ("TRANSMOG_SET_SPELLS", "(u32, i32)", transmog_set_spells, ("SpellEffect", "SpellID"),
      "Spell ID and the transmog set that it teaches, sorted by spell ID."),
 )

@@ -1,4 +1,4 @@
-//! The enchantments of the gems and the socket bonuses of the items. See `docs/specs/tooltip-item-sockets.md`;
+//! The texts of the enchantments, the gems and the socket bonuses of the items. See `docs/specs/tooltip-item-sockets.md`;
 //! `tools/gen_socket_texts.py` writes the files and has their layout.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -14,12 +14,6 @@ macro_rules! tables {
         const CONDITIONS: &[(u32, &[Condition])] =
             include!(concat!("../data/socket_texts/", $client, "-conditions.rs"));
     };
-    () => {
-        const TEXTS: &str = "";
-        const GEMS: &str = "";
-        const BONUSES: &str = "";
-        const CONDITIONS: &[(u32, &[Condition])] = &[];
-    };
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -28,13 +22,11 @@ tables!("retail");
 tables!("mists");
 #[cfg(feature = "client-wrath")]
 tables!("wrath");
-// Era, Anniversary and Forever have no gem.
-#[cfg(any(
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wowforever"
-))]
-tables!();
+// These clients have no gem.
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+tables!("era");
+#[cfg(feature = "client-wowforever")]
+tables!("wowforever");
 
 pub(crate) struct Gem {
     /// `GemProperties.Type`: a mask of socket colors.

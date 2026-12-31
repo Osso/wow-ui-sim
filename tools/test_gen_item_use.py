@@ -10,6 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gen_item_use
+from classic_db2 import table_file
 from gen_item_use import CLIENTS, OUTPUT, RECORD, effect_build, write_client
 
 ITEM_EFFECT = """ID,TriggerType,Charges,CoolDownMSec,CategoryCoolDownMSec,SpellCategoryID,SpellID
@@ -26,7 +27,7 @@ class ItemUseTest(unittest.TestCase):
     def test_a_file_has_the_use_effects_that_change_something(self):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
-            (folder / "era-ItemEffect.csv").write_text(ITEM_EFFECT)
+            table_file(folder, "era", "ItemEffect").write_text(ITEM_EFFECT)
             with mock.patch.object(gen_item_use, "OUTPUT", folder):
                 provenance = write_client("era", folder)
             records = list(RECORD.iter_unpack((folder / "era.bin").read_bytes()))

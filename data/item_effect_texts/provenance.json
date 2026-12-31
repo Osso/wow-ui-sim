@@ -1,6 +1,6 @@
 {
   "era": {
-    "auras": 2116,
+    "auras": 2203,
     "book spells left out": {
       "17206": "empty",
       "17208": "empty",
@@ -66,10 +66,11 @@
       "8875": "empty"
     },
     "build": "1.15.9.70003",
-    "effects of raw texts": 1734,
+    "effects of raw texts": 1811,
     "game tables": {},
     "learn items": 351,
     "sha256": {
+      "ItemSetSpell": "d1b424dc7cf7249b1d5b0035ca0d843ddc9cac117554fbc15e58c2fe979dd512",
       "ItemSparse": "eef48b88d1af6ea23872155819dc59342204b2f34c0b613df0405ef06f7a5145",
       "SkillLine": "34174f71609dc0d2236b34613bcc5b5d551c74e3f3a5a70994b825545c28baaf",
       "SkillLineAbility": "5bb0ddce9943379976192bbb3cd6a438db47fd1abc2f642d89de500de19a02b3",
@@ -87,14 +88,14 @@
       "SpellXDescriptionVariables": "4f59d9be48d98a22cd9527c1e2a982a403f5558b00bfa30d11bb4ffde5dbee0b"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6828,
+    "spells": 7429,
     "spells left out": {
       "empty": 317,
-      "no spell row": 344
+      "no spell row": 353
     }
   },
   "mists": {
-    "auras": 3785,
+    "auras": 3916,
     "book spells left out": {
       "19581": "empty",
       "20784": "empty",
@@ -104,7 +105,7 @@
       "93273": "empty"
     },
     "build": "5.5.4.70268",
-    "effects of raw texts": 2667,
+    "effects of raw texts": 2779,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -114,6 +115,7 @@
     },
     "learn items": 4452,
     "sha256": {
+      "ItemSetSpell": "5966335475cb1783b12dfdd5dd3ae7e8d9780b29d49f1efcb7619b1afae39e32",
       "ItemSparse": "2140e41dc7956e3904c44948fb4cdd5bd79985837bca944e8955763130ca65bf",
       "RandPropPoints": "417333b0680b4419a373d6f7bfb6f453a0e2abc20c803401ebcca36421080d48",
       "SkillLine": "6a0213cfc8a3ad069a7daeaa3e009c8ea9d199f6d76400dd7c585ff1c6d32779",
@@ -135,16 +137,16 @@
       "SpellXDescriptionVariables": "cbff1cb592f38eac01ba96105c6278036e928154852c9edb76e5fb5ad2cce2e1"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7966,
+    "spells": 9084,
     "spells left out": {
       "$w": 1,
-      "${expression}": 15,
+      "${expression}": 18,
       "empty": 339,
       "no spell row": 497
     }
   },
   "ptr": {
-    "auras": 9032,
+    "auras": 9291,
     "book spells left out": {
       "115043": "no spell row",
       "118347": "no spell row",
@@ -164,7 +166,7 @@
       "93273": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 16554,
+    "effects of raw texts": 16777,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -196,6 +198,7 @@
       "ExpectedStatMod": "46f7f8495882d5ea442d0c1674111a43d85ce09a77e8df53a0870b8393a2878a",
       "GarrAbility": "9c1954863e2bf4165ca75febfafa933802ae1ae6bc227985103c966c5b9c5d1c",
       "GarrAbilityEffect": "44de2ad7108d4a0531b2f5014a2d1c659c3588a6cbac165071a4a151844b356c",
+      "ItemSetSpell": "5f81a5ee83788a17314f610de58654363a1a285eef7843ab4a6da600a078903e",
       "ItemSparse": "bad68071204e905bebe3c48debe24ffe1a10b504a8bc2b9a678f92113e2bbedc",
       "RandPropPoints": "970a37886081b86dbc4a460481e2e1325f7f2bf6b5f39a557de2a40a5ebfd30a",
       "SkillLine": "883c81f20df80caf97c49264b6c80370a2049eaad5ff5f3de744ecaa2c79fb45",
@@ -221,16 +224,17 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 27608,
+    "spells": 29250,
     "spells left out": {
+      "$T": 1,
       "$l plural": 1,
       "$p": 1,
       "$u": 1,
       "$w": 7,
-      "${expression}": 79,
+      "${expression}": 85,
       "amount without a scaling class": 3,
-      "empty": 1989,
-      "no spell row": 833,
+      "empty": 1990,
+      "no spell row": 834,
       "other": 1,
       "reference to another text": 87,
       "value of the player": 1
@@ -238,7 +242,7 @@
     "talent points": 1449
   },
   "retail": {
-    "auras": 9006,
+    "auras": 9265,
     "book spells left out": {
       "115043": "no spell row",
       "118347": "no spell row",
@@ -258,7 +262,7 @@
       "93273": "empty"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 16532,
+    "effects of raw texts": 16755,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -290,6 +294,7 @@
       "ExpectedStatMod": "9b937c9b1ab4670c3109fd906b5f77dff77385a41778e6efe9edce1b1ac6a88d",
       "GarrAbility": "9c1954863e2bf4165ca75febfafa933802ae1ae6bc227985103c966c5b9c5d1c",
       "GarrAbilityEffect": "44de2ad7108d4a0531b2f5014a2d1c659c3588a6cbac165071a4a151844b356c",
+      "ItemSetSpell": "5f81a5ee83788a17314f610de58654363a1a285eef7843ab4a6da600a078903e",
       "ItemSparse": "f01d63a9a49686df5064042798ee768fdee67a9c42e5ce69299729d9ebbf6ab3",
       "RandPropPoints": "970a37886081b86dbc4a460481e2e1325f7f2bf6b5f39a557de2a40a5ebfd30a",
       "SkillLine": "fefa339fbbaec7de820efcc8650eab142fda67aebf47e3753dcb41aac54932ee",
@@ -315,16 +320,17 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 27388,
+    "spells": 29030,
     "spells left out": {
+      "$T": 1,
       "$l plural": 1,
       "$p": 1,
       "$u": 1,
       "$w": 7,
-      "${expression}": 79,
+      "${expression}": 85,
       "amount without a scaling class": 3,
-      "empty": 1988,
-      "no spell row": 826,
+      "empty": 1989,
+      "no spell row": 827,
       "other": 1,
       "reference to another text": 87,
       "value of the player": 1
@@ -332,7 +338,7 @@
     "talent points": 1399
   },
   "wowforever": {
-    "auras": 2510,
+    "auras": 2623,
     "book spells left out": {
       "1075": "$w",
       "1278934": "empty",
@@ -392,7 +398,7 @@
       "9910": "$w"
     },
     "build": "1.60.1.70532",
-    "effects of raw texts": 2960,
+    "effects of raw texts": 3059,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -404,6 +410,7 @@
       "CurvePoint": "cf3d53ab776153f0b4f6227e06d1cd174945ba821e239fe9099b4a115d0ec418",
       "ExpectedStat": "f8e8918417d6f852bd4e443d80c534db89b489915d7127de6d48d4c3d5d92848",
       "ExpectedStatMod": "328a0273f5993c84cfff3d93bccde2d040eaf1e4dd14b741516333439fd51a38",
+      "ItemSetSpell": "adbb74f770e08199e42b4b95f7e43d804d511c3dd925b11fbf18db641c849524",
       "ItemSparse": "98333a70d1a3f01489a3525cb8e8cdde14be5d1cab84c69bb43ef1ee6d87da8e",
       "SkillLine": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7",
       "SkillLineAbility": "df6018b459f851bdee27edfc74d2f45678177cba50aeed4bf12bc9d5fa4973e4",
@@ -425,16 +432,16 @@
       "TraitDefinitionEffectPoints": "4f4822d6bdc074f51429326a81403fd62b078fa90f8a7a6b969cadd26ee2b768"
     },
     "source": "https://wago.tools/db2",
-    "spells": 5658,
+    "spells": 6442,
     "spells left out": {
       "$w": 6,
       "empty": 379,
-      "no spell row": 376
+      "no spell row": 385
     },
     "talent points": 644
   },
   "wrath": {
-    "auras": 3378,
+    "auras": 3463,
     "book spells left out": {
       "17206": "empty",
       "17208": "empty",
@@ -523,10 +530,11 @@
       "8875": "empty"
     },
     "build": "3.4.3.54261",
-    "effects of raw texts": 2615,
+    "effects of raw texts": 2682,
     "game tables": {},
     "learn items": 3417,
     "sha256": {
+      "ItemSetSpell": "529148361868064da61e8337e3e96567ab57468a91659064262144237fc1ebb7",
       "ItemSparse": "612e2dcca51c2d988145cdac77cb399264ef371417a7bcfa821bed0d66ece491",
       "SkillLine": "6e4f1e6c556da70d0753c9cf20c2083c4dff71436a755e3f4144e06ef95ad9a3",
       "SkillLineAbility": "3337db3a1ad3f60eff8c0a065c145756745c29bd7a6ec0ec20d676c2d365b871",
@@ -544,7 +552,7 @@
       "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5"
     },
     "source": "https://wago.tools/db2",
-    "spells": 8321,
+    "spells": 9143,
     "spells left out": {
       "empty": 268,
       "no spell row": 373

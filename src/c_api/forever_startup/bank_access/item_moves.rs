@@ -5,6 +5,7 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use sim_data_profile::item_detail_table::item_details;
 use sim_inventory::{ACCOUNT_BANK_TYPE, CARRIED_BAG_IDS, CHARACTER_BANK_TYPE};
 use std::collections::BTreeSet;
 use {
@@ -166,7 +167,7 @@ fn bulk_eligible(sim: &SimState, bank: i32, id: u32, include_reagents: bool) -> 
         return false;
     };
     if bank == ACCOUNT_BANK_TYPE {
-        let account_bound = matches!(item.bonding, 7..=9); // ItemBind account modes.
+        let account_bound = item_details(id).binds_to_account();
         let reagent = item.item_class == Some(TRADEGOODS_ITEM_CLASS) || recipe_uses_item(id);
         return account_bound || (include_reagents && reagent);
     }

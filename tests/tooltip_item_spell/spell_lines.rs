@@ -520,3 +520,33 @@ fn test_set_spell_by_id_unknown_spell_is_noop() {
     let count: i32 = env.eval("return GameTooltip:NumLines()").unwrap();
     assert_eq!(count, 0, "Unknown spell should not add lines");
 }
+
+/// The spell has the subtext `Rank 2` in the tables of the client. The spells of Mists have no rank.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn a_spell_shows_its_subtext_on_request_and_on_a_button() {
+    let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
+    let is_modern = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    let spell = if is_modern { 231055 } else { 205 };
+    for (shows_subtext, expected) in [(true, "Rank 2"), (false, "")] {
+        let right: String = env
+            .eval(&format!(
+                "return C_TooltipInfo.GetSpellByID({spell}, false, {shows_subtext}).lines[1].rightText or ''"
+            ))
+            .unwrap();
+        assert_eq!(right, expected);
+    }
+    for mode in [0, 1] {
+        env.exec(&format!(
+            r#"
+            SetCVar("UberTooltips", "{mode}")
+            A_Admin.SetActionSlot(1, {spell})
+            local name = C_TooltipInfo.GetAction(1).lines[1]
+            assert(name.rightText == "Rank 2", tostring(name.rightText))
+            assert(math.abs(name.rightColor.r - DISABLED_FONT_COLOR.r) < 0.01, name.rightColor.r)
+            "#
+        ))
+        .unwrap();
+    }
+}

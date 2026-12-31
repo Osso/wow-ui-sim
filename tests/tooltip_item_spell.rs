@@ -51,8 +51,10 @@ fn test_set_item_by_id_populates_lines() {
     // Epic quality is purple (0.64, 0.21, 0.93)
     assert!((td.lines[0].left_color.0 - 0.64).abs() < 0.01);
     let level = wow_ui_sim::items::get_item(17193).unwrap().item_level;
-    assert_eq!(td.lines[1].left_text, format!("Item Level {level}"));
-    assert_eq!(td.lines[2].left_text, "Two-Hand");
+    let rows: Vec<_> = td.lines[1..].iter().map(|line| &line.left_text).collect();
+    let expected = crate::common::level_and_slot_rows(level, "Two-Hand");
+    // The binding stands between the level and the slot.
+    assert!(expected.iter().all(|row| rows.contains(&row)), "{rows:?}");
 }
 
 /// Sulfuron Hammer, Copper Chain Pants, Hearthstone and Band of Accuria.
@@ -320,17 +322,11 @@ fn test_set_unit_aura_populates_lines() {
 }
 
 #[test]
-fn test_set_unit_aura_colors_like_spell_tooltip() {
+fn test_set_unit_aura_colors_its_rows() {
     let env = env_with_owned_tooltip();
     crate::common::load_color_globals(&env);
-    // R81 Q4: remaining-time formula UNKNOWN; final display text is host input.
-    let id = env.state().borrow().player.buffs[0].aura_instance_id;
-    env.state()
-        .borrow_mut()
-        .aura_tooltip_inputs
-        .entry(id)
-        .or_default()
-        .remaining_text = Some("host aura time".into());
+    env.exec("A_Admin.ClearBuffs() A_Admin.AddBuff(21562, 'Aura', 135987, 3600, 0)")
+        .unwrap();
     env.exec(r#"GameTooltip:SetUnitAura("player", 1, "HELPFUL")"#)
         .unwrap();
 
@@ -344,34 +340,18 @@ fn test_set_unit_aura_colors_like_spell_tooltip() {
     let state = env.state().borrow();
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
-    let title = &td.lines[0];
-    let duration = td
-        .lines
-        .iter()
-        .find(|line| line.left_text == "host aura time")
-        .expect("unit aura tooltip should include the remaining duration");
-    let description = td
-        .lines
-        .last()
-        .expect("unit aura tooltip should include a description line");
-
-    assert_color_close(title.left_color, highlight, "unit aura title");
-    assert_color_close(duration.left_color, highlight, "unit aura duration");
-    assert_color_close(description.left_color, normal, "unit aura description");
-    drop(state);
-    env.state().borrow_mut().aura_tooltip_inputs.clear();
-    env.exec(r#"GameTooltip:SetUnitAura("player", 1, "HELPFUL")"#)
-        .unwrap();
+    let [title, description, duration] = &td.lines[..] else {
+        panic!("name, aura text and time: {} rows", td.lines.len());
+    };
     assert!(
-        !env.state()
-            .borrow()
-            .tooltips
-            .get(&gt_id)
-            .unwrap()
-            .lines
-            .iter()
-            .any(|line| line.left_text == "host aura time" || line.left_text == "1 hr")
+        duration.left_text.ends_with(" remaining"),
+        "{}",
+        duration.left_text
     );
+
+    assert_color_close(title.left_color, normal, "unit aura title");
+    assert_color_close(duration.left_color, normal, "unit aura duration");
+    assert_color_close(description.left_color, highlight, "unit aura description");
 }
 
 #[test]
@@ -922,6 +902,20 @@ fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous()
 
 #[path = "tooltip_item_spell/aura_lines.rs"]
 mod aura_lines;
+
+#[path = "tooltip_item_spell/enchantment_line.rs"]
+mod enchantment_line;
+#[path = "tooltip_item_spell/item_detail_lines.rs"]
+mod item_detail_lines;
+#[path = "tooltip_item_spell/item_set_lines.rs"]
+mod item_set_lines;
+#[path = "tooltip_item_spell/spell_requirements.rs"]
+mod spell_requirements;
+#[path = "tooltip_item_spell/use_requirement_lines.rs"]
+mod use_requirement_lines;
+
+#[path = "tooltip_item_spell/item_level_line.rs"]
+mod item_level_line;
 
 #[path = "tooltip_item_spell/spell_lines.rs"]
 mod spell_lines;

@@ -2,7 +2,9 @@
 //! Public presentation and secret identity are explicit simulator output policy.
 
 use super::c_spell::{read_public_spell_identifier_at, read_spell_identifier_value};
-use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell_identifier_options;
+use crate::lua_api::globals::missing_surface::tooltip_info::{
+    SpellQueryOptions, tooltip_for_spell_identifier_options,
+};
 use crate::lua_api::methods::{table_get_static, table_set_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::table_security::{
@@ -39,11 +41,8 @@ fn push_tooltip(
     let secret_selector = is_secret_value(state, stack_val(state, 1));
     let spell_id = read_spell_selector(state, api_name)?;
     // R81 Q1: dontOverride controls effective selection; isLink reaches cast context.
-    let dont_override = !is_mount && stack_val(state, 4).is_truthy();
-    let is_link = !is_mount && stack_val(state, 6).is_truthy();
-    let Some(tooltip) =
-        tooltip_for_spell_identifier_options(state, spell_id, is_mount, dont_override, is_link)
-    else {
+    let options = (!is_mount).then(|| SpellQueryOptions::from_arguments(state));
+    let Some(tooltip) = tooltip_for_spell_identifier_options(state, spell_id, options) else {
         return Ok(0);
     };
     // Root the DTO before identity wrappers allocate.

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from classic_db2 import Tables
+from classic_db2 import Tables, table_file
 from gen_spell_cast_rows import CURIO_LINE, HIDES_REPLACES, PASSIVE_LINE, UPGRADE_LINE, mainline_flags
 
 SPELL_MISC = """SpellID,DifficultyID,Attributes_0,Attributes_10,Attributes_13,Attributes_14,Attributes_15
@@ -33,8 +33,8 @@ SPELL_EFFECT = """SpellID,DifficultyID,EffectIndex,Effect,EffectItemType
 class PassiveLinesTest(unittest.TestCase):
     def test_a_passive_spell_has_one_line_or_none(self):
         with tempfile.TemporaryDirectory() as folder:
-            Path(folder, "retail-SpellMisc.csv").write_text(SPELL_MISC)
-            Path(folder, "retail-SpellEffect.csv").write_text(SPELL_EFFECT)
+            table_file(folder, "retail", "SpellMisc").write_text(SPELL_MISC)
+            table_file(folder, "retail", "SpellEffect").write_text(SPELL_EFFECT)
             flags = mainline_flags(Tables("retail", folder))
         self.assertEqual(
             flags,

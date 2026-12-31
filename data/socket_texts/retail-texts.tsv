@@ -1,3 +1,1101 @@
+13		Sharpened II
+14		Sharpened III
+15	SpellScaling.Item 1 25 0.0719999969 0 0	Reinforced (+{1} Armor)
+16	SpellScaling.Item 1 25 0.0719999969 0 0	Reinforced (+{1} Armor)
+17	SpellScaling.Item 1 25 0.10000000149 0 0	Reinforced (+{1} Armor)
+18	SpellScaling.Item 1 25 0.12999999523 0 0	Reinforced (+{1} Armor)
+19		Weighted I
+20		Weighted II
+21		Weighted III
+24	SpellScaling.Item 1 35 0.10000000149 0 0	+{1} Mana
+25		Shadow Oil
+26		Frost Oil
+30	SpellScaling.Item 1 25 0.07999999821 0 0	Scope (+{1} Damage)
+32	SpellScaling.Item 1 25 0.05999999866 0 0	Scope (+{1} Damage)
+33	SpellScaling.Item 1 25 0.10000000149 0 0	Scope (+{1} Damage)
+34	SpellScaling.Item 1 25 0.60000002384 0 0	Counterweight (+{1} Haste)
+36		Enchant: Fiery Blaze
+37		Steel Weapon Chain
+38		+5 Dodge
+40		Sharpened I
+41	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Health
+43		Iron Spike
+64		+3 Versatility
+66	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Stamina
+67		+1 Damage
+68		+1 Strength
+69		+2 Strength
+70		+3 Strength
+71		+1 Stamina
+72		+2 Stamina
+73		+3 Stamina
+74		+1 Agility
+75	SpellScaling.Gem1 1 25 0.40000000596 0 0	+{1} Agility
+76	SpellScaling.Gem1 1 25 0.60000002384 0 0	+{1} Agility
+77	SpellScaling.Item 25 123 0 0 0	+{1} Damage
+78	SpellScaling.Item 25 123 0 0 0	+{1} Damage
+79		+1 Intellect
+80		+2 Intellect
+81	SpellScaling.Gem3 1 27 0.30000001192 0 0	+{1} Intellect
+82		+1 Versatility
+83		+2 Versatility
+84		+3 Versatility
+85		+3 Armor
+86		+8 Armor
+87		+12 Armor
+89		+16 Armor
+90	SpellScaling.Gem3 1 27 0.40000000596 0 0	+{1} Agility
+91		+5 Agility
+92		+6 Agility
+93		+7 Agility
+94	SpellScaling.Gem3 1 27 0.40000000596 0 0	+{1} Intellect
+95		+5 Intellect
+96		+6 Intellect
+97		+7 Intellect
+98		+4 Versatility
+99		+5 Versatility
+100		+6 Versatility
+101		+7 Versatility
+102		+4 Stamina
+103		+5 Stamina
+104		+6 Stamina
+105		+7 Stamina
+106		+4 Strength
+107		+5 Strength
+108		+6 Strength
+109		+7 Strength
+110		+1 Dodge
+111		+2 Dodge
+112		+3 Dodge
+113		+4 Dodge
+114		+5 Dodge
+115		+6 Dodge
+116		+7 Dodge
+117	SpellScaling.Item 25 123 0 0 0	+{1} Damage
+118	SpellScaling.Item 25 123 0 0 0	+{1} Damage
+119	SpellScaling.Item 25 123 0 0 0	+{1} Damage
+120	SpellScaling.Item 25 123 0 0 0	+{1} Damage
+121		+20 Armor
+122		+24 Armor
+123		+28 Armor
+125		+1 Sword Skill
+126		+2 Sword Skill
+127		+3 Sword Skill
+128		+4 Sword Skill
+129		+5 Sword Skill
+130		+6 Sword Skill
+131		+7 Sword Skill
+132		+1 Two-Handed Sword Skill
+133		+2 Two-Handed Sword Skill
+134		+3 Two-Handed Sword Skill
+135		+4 Two-Handed Sword Skill
+136		+5 Two-Handed Sword Skill
+137		+6 Two-Handed Sword Skill
+138		+7 Two-Handed Sword Skill
+139		+1 Mace Skill
+140		+2 Mace Skill
+141		+3 Mace Skill
+142		+4 Mace Skill
+143		+5 Mace Skill
+144		+6 Mace Skill
+145		+7 Mace Skill
+146		+1 Two-Handed Mace Skill
+147		+2 Two-Handed Mace Skill
+148		+3 Two-Handed Mace Skill
+149		+4 Two-Handed Mace Skill
+150		+5 Two-Handed Mace Skill
+151		+6 Two-Handed Mace Skill
+152		+7 Two-Handed Mace Skill
+153		+1 Axe Skill
+154		+2 Axe Skill
+155		+3 Axe Skill
+156		+4 Axe Skill
+157		+5 Axe Skill
+158		+6 Ase Skill
+159		+7 Axe Skill
+160		+1 Two-Handed Axe Skill
+161		+2 Two-Handed Axe Skill
+162		+3 Two-Handed Axe Skill
+163		+4 Two-Handed Axe Skill
+164		+5 Two-Handed Axe Skill
+165		+6 Two-Handed Axe Skill
+166		+7 Two-Handed Axe Skill
+167		+1 Dagger Skill
+168		+2 Dagger Skill
+169		+3 Dagger Skill
+170		+4 Dagger Skill
+171		+5 Dagger Skill
+172		+6 Dagger Skill
+173		+7 Dagger Skill
+174		+1 Gun Skill
+175		+2 Gun Skill
+176		+3 Gun Skill
+177		+4 Gun Skill
+178		+5 Gun Skill
+179		+6 Gun Skill
+180		+7 Gun Skill
+181		+1 Bow Skill
+182		+2 Bow Skill
+183		+3 Bow Skill
+184		+4 Bow Skill
+185		+5 Bow Skill
+186		+6 Bow Skill
+187		+7 Bow Skill
+195		+14 Critical Strike
+196		+28 Critical Strike
+197		+42 Critical Strike
+198		+56 Critical Strike
+199		10% On Get Hit: Shadow Bolt (10 Damage)
+200		10% On Get Hit: Shadow Bolt (20 Damage)
+201		10% On Get Hit: Shadow Bolt (30 Damage)
+202		10% On Get Hit: Shadow Bolt (40 Damage)
+203		10% On Get Hit: Shadow Bolt (50 Damage)
+204		10% On Get Hit: Shadow Bolt (60 Damage)
+205		10% On Get Hit: Shadow Bolt (70 Damage)
+241	SpellScaling.Gem2 1 35 0.14499999583 0 0	+{1} Weapon Damage
+242	SpellScaling.Item 1 35 0.44999998808 0 0	+{1} Health
+243	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Versatility
+244		+4 Intellect
+245		+5 Armor
+246	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Mana
+247	SpellScaling.Item 1 35 0.07299999893 0 0	+{1} Agility
+248	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Strength
+250	SpellScaling.Gem2 1 35 0.07299999893 0 0	+{1}  Weapon Damage
+251		+1 Intellect
+252		+6 Versatility
+254	SpellScaling.Item 1 35 0.75 0 0	+{1} Health
+255	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Versatility
+257		+10 Armor
+263		Fishing Lure (+3 Fishing Skill)
+264		Fishing Lure (+5 Fishing Skill)
+265		Fishing Lure (+7 Fishing Skill)
+266		Fishing Lure (+9 Fishing Skill)
+303		Orb of Fire
+343		+8 Agility
+344		+32 Armor
+345		+40 Armor
+346		+36 Armor
+347		+44 Armor
+348		+48 Armor
+349		+9 Agility
+350		+8 Intellect
+351		+8 Versatility
+352		+8 Strength
+353		+8 Stamina
+354		+9 Intellect
+355		+9 Versatility
+356		+9 Stamina
+357		+9 Strength
+358		+10 Agility
+359		+10 Intellect
+360		+10 Versatility
+361		+10 Stamina
+362		+10 Strength
+363		+11 Agility
+364		+11 Intellect
+365		+11 Versatility
+366		+11 Stamina
+367		+11 Strength
+368		+12 Agility
+369	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Intellect
+370		+12 Versatility
+371		+12 Stamina
+372		+12 Strength
+383		+52 Armor
+384		+56 Armor
+385		+60 Armor
+386		+16 Armor
+387		+17 Armor
+388		+18 Armor
+389		+19 Armor
+403		+13 Agility
+404		+14 Agility
+405		+13 Intellect
+406		+14 Intellect
+407		+13 Versatility
+408		+14 Versatility
+409		+13 Stamina
+410		+13 Strength
+411		+14 Stamina
+412		+14 Strength
+423		+1 Spell Power
+424		+2 Spell Power
+425		Black Temple Dummy
+426		+5 Spell Power
+428		+7 Spell Power
+429		+8 Spell Power
+430		+9 Spell Power
+431		+11 Spell Power
+432		+12 Spell Power
+436		+70 Critical Strike
+440		+9 Spell Power
+441		+11 Spell Power
+442		+12 Spell Power
+463		Mithril Spike
+464		+4% Mount Speed
+483		Sharpened IV
+484		Weighted IV
+583		+1 Agility / +1 Versatility
+584		+1 Agility / +1 Intellect
+585		+1 Agility / +1 Stamina
+586		+1 Agility / +1 Strength
+587		+1 Intellect / +1 Versatility
+588		+1 Intellect / +1 Stamina
+589		+1 Intellect / +1 Strength
+590		+1 Versatility / +1 Stamina
+591		+1 Versatility / +1 Strength
+592		+1 Stamina / +1 Strength
+663	SpellScaling.Item 1 25 0.15000000596 0 0	Scope (+{1} Damage)
+664	SpellScaling.Item 1 25 0.20000000298 0 0	Scope (+{1} Damage)
+684		+15 Strength
+723	SpellScaling.Item 1 35 0.10000000149 0 0	+{1} Intellect
+724	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Stamina
+743		+2 Stealth
+744	SpellScaling.Item 1 35 0.1400000006 0 0	+{1} Armor
+763		+5 Shield Block
+783	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Armor
+803		Fiery Weapon
+805	SpellScaling.Gem2 1 35 0.28999999166 0 0	+{1} Weapon Damage
+823	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Strength
+843	SpellScaling.Item 1 35 0.60000002384 0 0	+{1} Mana
+844		+2 Mining
+845		+2 Herbalism
+846		+5 Fishing
+848	SpellScaling.Item 1 35 0.09000000358 0 0	+{1} Armor
+849	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Agility
+850	SpellScaling.Item 1 35 1.04999995232 0 0	+{1} Health
+851	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Versatility
+852	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Stamina
+856	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Strength
+857	SpellScaling.Item 1 35 0.89999997616 0 0	+{1} Mana
+863	SpellScaling.Item 1 35 0.16500000656 0 0	+{1} Parry
+865		+5 Skinning
+883		+15 Agility
+884	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Armor
+904	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Agility
+905	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Intellect
+906		+5 Mining
+907	SpellScaling.Item 1 35 0.28999999166 0 0	+{1} Versatility
+908	SpellScaling.Item 1 35 1.5 0 0	+{1} Health
+909		+5 Herbalism
+910	SpellScaling.Item 1 35 0.25 0.25 0	+{1} Agility and +{2} Dodge
+911		Minor Speed Increase
+912		Demonslaying
+913	SpellScaling.Item 1 35 1.22000002861 0 0	+{1} Mana
+923	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Dodge
+924	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Dodge
+925	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Dodge
+927	SpellScaling.Item 1 35 0.28999999166 0 0	+{1} Strength
+929	SpellScaling.Item 1 35 0.28999999166 0 0	+{1} Stamina
+930		+2% Mount Speed
+931	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Haste
+943	SpellScaling.Gem2 1 35 0.14499999583 0 0	+{1} Weapon Damage
+963	SpellScaling.Gem2 1 35 0.20000000298 0 0	+{1} Weapon Damage
+983		+16 Agility
+1003		Venomhide Poison
+1043		+16 Strength
+1044		+17 Strength
+1045		+18 Strength
+1046		+19 Strength
+1047		+20 Strength
+1048		+21 Strength
+1049		+22 Strength
+1050		+23 Strength
+1051		+24 Strength
+1052		+25 Strength
+1053		+26 Strength
+1054		+27 Strength
+1055		+28 Strength
+1056		+29 Strength
+1057		+30 Strength
+1058		+31 Strength
+1059		+32 Strength
+1060		+33 Strength
+1061		+34 Strength
+1062		+35 Strength
+1063		+36 Strength
+1064		+37 Strength
+1065		+38 Strength
+1066		+39 Strength
+1067		+40 Strength
+1068		+15 Stamina
+1069		+16 Stamina
+1070		+17 Stamina
+1071	SpellScaling.Item 1 35 0.41999998689 0 0	+{1} Stamina
+1072		+19 Stamina
+1073		+20 Stamina
+1074		+21 Stamina
+1075	SpellScaling.Item 1 35 0.25 0 0	+{1} Stamina
+1076		+23 Stamina
+1077		+24 Stamina
+1078		+25 Stamina
+1079		+26 Stamina
+1080		+27 Stamina
+1081		+28 Stamina
+1082		+29 Stamina
+1083		+30 Stamina
+1084		+31 Stamina
+1085		+32 Stamina
+1086		+33 Stamina
+1087		+34 Stamina
+1088		+35 Stamina
+1089		+36 Stamina
+1090		+37 Stamina
+1091		+38 Stamina
+1092		+39 Stamina
+1093		+40 Stamina
+1094		+17 Agility
+1095		+18 Agility
+1096		+19 Agility
+1097		+20 Agility
+1098		+21 Agility
+1099	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Agility
+1100		+23 Agility
+1101		+24 Agility
+1102		+25 Agility
+1103	SpellScaling.Item 1 35 0.25 0 0	+{1} Agility
+1104		+27 Agility
+1105		+28 Agility
+1106		+29 Agility
+1107		+30 Agility
+1108		+31 Agility
+1109		+32 Agility
+1110		+33 Agility
+1111		+34 Agility
+1112		+35 Agility
+1113		+36 Agility
+1114		+37 Agility
+1115		+38 Agility
+1116		+39 Agility
+1117		+40 Agility
+1118		+15 Intellect
+1119	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Intellect
+1120		+17 Intellect
+1121		+18 Intellect
+1122		+19 Intellect
+1123		+20 Intellect
+1124		+21 Intellect
+1125		+22 Intellect
+1126		+23 Intellect
+1127		+24 Intellect
+1128	SpellScaling.Item 1 35 0.25 0 0	+{1} Intellect
+1129		+26 Intellect
+1130		+27 Intellect
+1131		+28 Intellect
+1132		+29 Intellect
+1133		+30 Intellect
+1134		+31 Intellect
+1135		+32 Intellect
+1136		+33 Intellect
+1137		+34 Intellect
+1138		+35 Intellect
+1139		+36 Intellect
+1140		+37 Intellect
+1141		+38 Intellect
+1142		+39 Intellect
+1143		+40 Intellect
+1144		+15 Versatility
+1145		+16 Versatility
+1146		+17 Versatility
+1147	SpellScaling.Item 1 35 0.23000000417 0 0	+{1} Versatility
+1148		+19 Versatility
+1149		+20 Versatility
+1150		+21 Versatility
+1151		+22 Versatility
+1152		+23 Versatility
+1153		+24 Versatility
+1154		+25 Versatility
+1155		+26 Versatility
+1156		+27 Versatility
+1157		+28 Versatility
+1158		+29 Versatility
+1159		+30 Versatility
+1160		+31 Versatility
+1161		+32 Versatility
+1162		+33 Versatility
+1163		+34 Versatility
+1164		+36 Versatility
+1165		+37 Versatility
+1166		+38 Versatility
+1167		+39 Versatility
+1168		+40 Versatility
+1183		+35 Versatility
+1203		+41 Strength
+1204		+42 Strength
+1205		+43 Strength
+1206		+44 Strength
+1207		+45 Strength
+1208		+46 Strength
+1209		+41 Stamina
+1210		+42 Stamina
+1211		+43 Stamina
+1212		+44 Stamina
+1213		+45 Stamina
+1214		+46 Stamina
+1215		+41 Agility
+1216		+42 Agility
+1217		+43 Agility
+1218		+44 Agility
+1219		+45 Agility
+1220		+46 Agility
+1221		+41 Intellect
+1222		+42 Intellect
+1223		+43 Intellect
+1224		+44 Intellect
+1225		+45 Intellect
+1226		+46 Intellect
+1227		+41 Versatility
+1228		+42 Versatility
+1229		+43 Versatility
+1230		+44 Versatility
+1231		+45 Versatility
+1232		+46 Versatility
+1243		+1 Arcane Resistance
+1244		+2 Arcane Resistance
+1245		+3 Arcane Resistance
+1246		+4 Arcane Resistance
+1247		+5 Arcane Resistance
+1248		+6 Arcane Resistance
+1249		+7 Arcane Resistance
+1250		+8 Arcane Resistance
+1251		+9 Arcane Resistance
+1252		+10 Arcane Resistance
+1253		+11 Arcane Resistance
+1254		+12 Arcane Resistance
+1255		+13 Arcane Resistance
+1256		+14 Arcane Resistance
+1257	SpellScaling.Item 1 27 0.34999999404 0 0	+{1} Arcane Resistance
+1258		+16 Arcane Resistance
+1259		+17 Arcane Resistance
+1260		+18 Arcane Resistance
+1261		+19 Arcane Resistance
+1262	SpellScaling.Item 1 30 0.20000000298 0 0	+{1} Arcane Resistance
+1263		+21 Arcane Resistance
+1264		+22 Arcane Resistance
+1265		+23 Arcane Resistance
+1266		+24 Arcane Resistance
+1267		+25 Arcane Resistance
+1268		+26 Arcane Resistance
+1269		+27 Arcane Resistance
+1270		+28 Arcane Resistance
+1271		+29 Arcane Resistance
+1272		+30 Arcane Resistance
+1273		+31 Arcane Resistance
+1274		+32 Arcane Resistance
+1275		+33 Arcane Resistance
+1276		+34 Arcane Resistance
+1277		+35 Arcane Resistance
+1278		+36 Arcane Resistance
+1279		+37 Arcane Resistance
+1280		+38 Arcane Resistance
+1281		+39 Arcane Resistance
+1282		+40 Arcane Resistance
+1283		+41 Arcane Resistance
+1284		+42 Arcane Resistance
+1285		+43 Arcane Resistance
+1286		+44 Arcane Resistance
+1287		+45 Arcane Resistance
+1288		+46 Arcane Resistance
+1289		+1 Frost Resistance
+1290		+2 Frost Resistance
+1291		+3 Frost Resistance
+1292		+4 Frost Resistance
+1293		+5 Frost Resistance
+1294		+6 Frost Resistance
+1295		+7 Frost Resistance
+1296		+8 Frost Resistance
+1297		+9 Frost Resistance
+1298		+10 Frost Resistance
+1299		+11 Frost Resistance
+1300		+12 Frost Resistance
+1301		+13 Frost Resistance
+1302		+14 Frost Resistance
+1303		+15 Frost Resistance
+1304		+16 Frost Resistance
+1305		+17 Frost Resistance
+1306		+18 Frost Resistance
+1307		+19 Frost Resistance
+1308		+20 Frost Resistance
+1309		+21 Frost Resistance
+1310		+22 Frost Resistance
+1311		+23 Frost Resistance
+1312		+24 Frost Resistance
+1313		+25 Frost Resistance
+1314		+26 Frost Resistance
+1315		+27 Frost Resistance
+1316		+28 Frost Resistance
+1317		+29 Frost Resistance
+1318		+30 Frost Resistance
+1319		+31 Frost Resistance
+1320		+32 Frost Resistance
+1321		+33 Frost Resistance
+1322		+34 Frost Resistance
+1323		+35 Frost Resistance
+1324		+36 Frost Resistance
+1325		+37 Frost Resistance
+1326		+38 Frost Resistance
+1327		+39 Frost Resistance
+1328		+40 Frost Resistance
+1329		+41 Frost Resistance
+1330		+42 Frost Resistance
+1331		+43 Frost Resistance
+1332		+44 Frost Resistance
+1333		+45 Frost Resistance
+1334		+46 Frost Resistance
+1335		+1 Fire Resistance
+1336		+2 Fire Resistance
+1337		+3 Fire Resistance
+1338		+4 Fire Resistance
+1339		+5 Fire Resistance
+1340		+6 Fire Resistance
+1341	SpellScaling.Item 1 25 0.1400000006 0 0	+{1} Fire Resistance
+1342		+8 Fire Resistance
+1343		+9 Fire Resistance
+1344		+10 Fire Resistance
+1345		+11 Fire Resistance
+1346		+12 Fire Resistance
+1347		+13 Fire Resistance
+1348		+14 Fire Resistance
+1349		+15 Fire Resistance
+1350		+16 Fire Resistance
+1351		+17 Fire Resistance
+1352		+18 Fire Resistance
+1353		+19 Fire Resistance
+1354	SpellScaling.Item 1 30 0.20000000298 0 0	+{1} Fire Resistance
+1355		+21 Fire Resistance
+1356		+22 Fire Resistance
+1357		+23 Fire Resistance
+1358		+24 Fire Resistance
+1359		+25 Fire Resistance
+1360		+26 Fire Resistance
+1361		+27 Fire Resistance
+1362		+28 Fire Resistance
+1363		+29 Fire Resistance
+1364		+30 Fire Resistance
+1365		+31 Fire Resistance
+1366		+32 Fire Resistance
+1367		+33 Fire Resistance
+1368		+34 Fire Resistance
+1369		+35 Fire Resistance
+1370		+36 Fire Resistance
+1371		+37 Fire Resistance
+1372		+38 Fire Resistance
+1373		+39 Fire Resistance
+1374		+40 Fire Resistance
+1375		+41 Fire Resistance
+1376		+42 Fire Resistance
+1377		+43 Fire Resistance
+1378		+44 Fire Resistance
+1379		+45 Fire Resistance
+1380		+46 Fire Resistance
+1381		+1 Nature Resistance
+1382		+2 Nature Resistance
+1384		+4 Nature Resistance
+1385		+5 Nature Resistance
+1386		+6 Nature Resistance
+1387		+7 Nature Resistance
+1388		+8 Nature Resistance
+1389		+9 Nature Resistance
+1390		+10 Nature Resistance
+1391		+11 Nature Resistance
+1392		+12 Nature Resistance
+1393		+13 Nature Resistance
+1394		+14 Nature Resistance
+1395		+15 Nature Resistance
+1396		+16 Nature Resistance
+1397		+17 Nature Resistance
+1398		+18 Nature Resistance
+1399		+19 Nature Resistance
+1400	SpellScaling.Item 1 30 0.20000000298 0 0	+{1} Nature Resistance
+1401		+21 Nature Resistance
+1402		+22 Nature Resistance
+1403		+23 Nature Resistance
+1404		+24 Nature Resistance
+1405		+25 Nature Resistance
+1406		+26 Nature Resistance
+1407		+27 Nature Resistance
+1408		+28 Nature Resistance
+1409		+29 Nature Resistance
+1410		+30 Nature Resistance
+1411		+31 Nature Resistance
+1412		+32 Nature Resistance
+1413		+33 Nature Resistance
+1414		+34 Nature Resistance
+1415		+35 Nature Resistance
+1416		+36 Nature Resistance
+1417		+37 Nature Resistance
+1418		+38 Nature Resistance
+1419		+39 Nature Resistance
+1420		+40 Nature Resistance
+1421		+41 Nature Resistance
+1422		+42 Nature Resistance
+1423		+43 Nature Resistance
+1424		+44 Nature Resistance
+1425		+45 Nature Resistance
+1426		+46 Nature Resistance
+1427		+1 Shadow Resistance
+1428		+2 Shadow Resistance
+1429		+3 Shadow Resistance
+1430		+4 Shadow Resistance
+1431		+5 Shadow Resistance
+1432		+6 Shadow Resistance
+1433		+7 Shadow Resistance
+1434		+8 Shadow Resistance
+1435		+9 Shadow Resistance
+1436	SpellScaling.Item 1 25 0.25 0 0	+{1} Shadow Resistance
+1437		+11 Shadow Resistance
+1438		+12 Shadow Resistance
+1439		+13 Shadow Resistance
+1440		+14 Shadow Resistance
+1441	SpellScaling.Item 1 27 0.34999999404 0 0	+{1} Shadow Resistance
+1442		+16 Shadow Resistance
+1443		+17 Shadow Resistance
+1444		+18 Shadow Resistance
+1445		+19 Shadow Resistance
+1446	SpellScaling.Item 1 30 0.20000000298 0 0	+{1} Shadow Resistance
+1447		+21 Shadow Resistance
+1448		+22 Shadow Resistance
+1449		+23 Shadow Resistance
+1450		+24 Shadow Resistance
+1451		+25 Shadow Resistance
+1452		+26 Resist Shadow
+1453		+27 Shadow Resistance
+1454		+28 Shadow Resistance
+1455		+29 Shadow Resistance
+1456		+30 Shadow Resistance
+1457		+31 Shadow Resistance
+1458		+32 Shadow Resistance
+1459		+33 Shadow Resistance
+1460		+34 Shadow Resistance
+1461		+35 Shadow Resistance
+1462		+36 Shadow Resistance
+1463		+37 Shadow Resistance
+1464		+38 Shadow Resistance
+1465		+39 Shadow Resistance
+1466		+40 Shadow Resistance
+1467		+41 Shadow Resistance
+1468		+42 Shadow Resistance
+1469		+43 Shadow Resistance
+1470		+44 Shadow Resistance
+1471		+45 Shadow Resistance
+1472		+46 Shadow Resistance
+1483	SpellScaling.Item 1 25 3.02999997139 0 0	+{1} Mana
+1503	SpellScaling.Item 1 25 3.02999997139 0 0	+{1} Health
+1504	SpellScaling.Item 1 25 0.36000001431 0 0	+{1} Armor
+1505	SpellScaling.Item 1 25 0.6060000062 0 0	+{1} Fire Resistance
+1506	SpellScaling.Item 1 25 0.23999999464 0 0	+{1} Strength
+1507	SpellScaling.Item 1 25 0.23999999464 0 0	+{1} Stamina
+1508	SpellScaling.Item 1 25 0.23999999464 0 0	+{1} Agility
+1509	SpellScaling.Item 1 25 0.23999999464 0 0	+{1} Intellect
+1510	SpellScaling.Item 1 25 0.23999999464 0 0	+{1} Versatility
+1523	SpellScaling.Gem2 1 25 14.17000007629 2.33299994469 0	+{1} Mana and +{2} Fire Resistance
+1524	SpellScaling.Gem2 1 25 12.5 2.33299994469 0	+{1} Health and +{2} Fire Resistance
+1525	SpellScaling.Gem2 1 25 18.32999992371 2.33299994469 0	+{1} Armor and +{2} Fire Resistance
+1526	SpellScaling.Gem2 1 25 1.66600000858 2.33299994469 0	+{1} Strength and +{2} Fire Resistance
+1527	SpellScaling.Gem2 1 25 1.66600000858 2.33299994469 0	+{1} Stamina and +{2} Fire Resistance
+1528	SpellScaling.Gem2 1 25 1.66600000858 2.33299994469 0	+{1} Agility and +{2} Fire Resistance
+1529	SpellScaling.Gem2 1 25 1.66600000858 2.33299994469 0	+{1} Intellect and +{2} Fire Resistance
+1530	SpellScaling.Gem2 1 25 1.66600000858 2.33299994469 0	+{1} Versatility and +{2} Fire Resistance
+1531		+10 Strength and +10 Stamina
+1532	SpellScaling.Gem2 1 25 2.5 18.32999992371 2.5	+{1} Strength, +{2} Armor and +{3} Fire Resistance
+1543	SpellScaling.Gem2 1 25 2.5 16.67000007629 2.5	+{1} Intellect, +{2} Mana and +{3} Fire Resistance
+1563		+1 Attack Power
+1583		+2 Attack Power
+1584		+3 Attack Power
+1585		+4 Attack Power
+1586		+5 Attack Power
+1587		+6 Attack Power
+1588		+7 Attack Power
+1589		+8 Attack Power
+1590		+9 Attack Power
+1591		+10 Attack Power
+1592		+11 Attack Power
+1593		+12 Attack Power
+1594		+13 Attack Power
+1595		+14 Attack Power
+1596		+15 Attack Power
+1597	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Attack Power
+1598		+17 Attack Power
+1599		+18 Attack Power
+1600	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Attack Power
+1601		+16 Attack Power
+1602		+21 Attack Power
+1603	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Attack Power
+1604		+23 Attack Power
+1605		+24 Attack Power
+1606	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Attack Power
+1607		+26 Attack Power
+1608		+27 Attack Power
+1609		+28 Attack Power
+1610		+29 Attack Power
+1611		+30 Attack Power
+1612		+31 Attack Power
+1613		+32 Attack Power
+1614		+33 Attack Power
+1615		+34 Attack Power
+1616		+35 Attack Power
+1617		+36 Attack Power
+1618		+37 Attack Power
+1619		+38 Attack Power
+1620		+39 Attack Power
+1621		+40 Attack Power
+1622		+41 Attack Power
+1623		+42 Attack Power
+1624		+43 Attack Power
+1625		+44 Attack Power
+1626		+45 Attack Power
+1627		+46 Attack Power
+1643		Sharpened V
+1703		Weighted V
+1704		Thorium Spike
+1723		Omen of Clarity
+1743		MHTest02
+1763		Cold Blood
+1803		Firestone 1
+1823		Firestone 2
+1824		Firestone 3
+1825		Firestone 4
+1843	SpellScaling.Item 1 25 0.15000000596 0 0	Reinforced (+{1} Armor)
+1883	SpellScaling.Item 1 35 0.20000000298 0 0	+{1} Intellect
+1884	SpellScaling.Item 1 35 0.36000001431 0 0	+{1} Versatility
+1885	SpellScaling.Item 1 35 0.36000001431 0 0	+{1} Strength
+1886	SpellScaling.Item 1 35 0.36000001431 0 0	+{1} Stamina
+1887	SpellScaling.Item 1 35 0.28999999166 0 0	+{1} Agility
+1889	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Armor
+1890	SpellScaling.Item 1 35 0.30000001192 0.30000001192 0	+{1} Versatility and +{2} Stamina
+1893	SpellScaling.Item 1 35 3.02999997139 0 0	+{1} Mana
+1894		Icy Chill
+1896	SpellScaling.Gem2 1 35 1 0 0	+{1} Weapon Damage
+1897	SpellScaling.Gem2 1 35 0.35800001025 0 0	+{1} Weapon Damage
+1898		Lifestealing
+1899		Unholy Weapon
+1900		Crusader
+1901		+9 Intellect
+1903	SpellScaling.Item 1 35 0.28000000119 0 0	+{1} Versatility
+1904	SpellScaling.Item 1 35 0.28000000119 0 0	+{1} Intellect
+1943		+12 Dodge
+1944		+8 Dodge
+1945		+9 Dodge
+1946		+10 Dodge
+1947		+11 Dodge
+1948		+13 Dodge
+1949		+14 Dodge
+1950		+15 Dodge
+1951	SpellScaling.Item 1 35 0.20999999344 0 0	+{1} Dodge
+1952	SpellScaling.Item 1 35 0.28000000119 0 0	+{1} Dodge
+1953	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Dodge
+1954		+25 Dodge
+1955		+32 Dodge
+1956		+17 Dodge
+1957		+18 Dodge
+1958		+19 Dodge
+1959		+21 Dodge
+1960		+23 Dodge
+1961		+24 Dodge
+1962		+26 Dodge
+1963		+27 Dodge
+1964		+28 Dodge
+1965		+29 Dodge
+1966		+30 Dodge
+1967		+31 Dodge
+1968		+33 Dodge
+1969		+34 Dodge
+1970		+35 Dodge
+1971		+36 Dodge
+1972		+37 Dodge
+1973		+38 Dodge
+1983		+5 Block
+1984		+10 Block
+1985		+15 Block
+1986		+20 Block
+1987		Block Level 14
+1988		Block Level 15
+1989		Block Level 16
+1990		Block Level 17
+1991		Block Level 18
+1992		Block Level 19
+1993		Block Level 20
+1994		Block Level 21
+1995		Block Level 22
+1996		Block Level 23
+1997		Block Level 24
+1998		Block Level 25
+1999		Block Level 26
+2000		Block Level 27
+2001		Block Level 28
+2002		Block Level 29
+2003		Block Level 30
+2004		Block Level 31
+2005		Block Level 32
+2006		Block Level 33
+2007		Block Level 34
+2008		Block Level 35
+2009		Block Level 36
+2010		Block Level 37
+2011		Block Level 38
+2012		Block Level 39
+2013		Block Level 40
+2014		Block Level 41
+2015		Block Level 42
+2016		Block Level 43
+2017		Block Level 44
+2018		Block Level 45
+2019		Block Level 46
+2020		Block Level 47
+2021		Block Level 48
+2022		Block Level 49
+2023		Block Level 50
+2024		Block Level 51
+2025		Block Level 52
+2026		Block Level 53
+2027		Block Level 54
+2028		Block Level 55
+2029		Block Level 56
+2030		Block Level 57
+2031		Block Level 58
+2032		Block Level 59
+2033		Block Level 60
+2034		Block Level 61
+2035		Block Level 62
+2036		Block Level 63
+2037		Block Level 64
+2038		Block Level 65
+2039		Block Level 66
+2040		+1 Ranged Attack Power
+2041		+2 Ranged Attack Power
+2042		+3 Ranged Attack Power
+2043		+5 Ranged Attack Power
+2044		+6 Ranged Attack Power
+2045		+7 Ranged Attack Power
+2046		+8 Ranged Attack Power
+2047		+9 Ranged Attack Power
+2048		+11 Ranged Attack Power
+2049		+12 Ranged Attack Power
+2050		+13 Ranged Attack Power
+2051		+14 Ranged Attack Power
+2052		+15 Ranged Attack Power
+2053		+17 Ranged Attack Power
+2054		+18 Ranged Attack Power
+2055		+19 Ranged Attack Power
+2056		+20 Ranged Attack Power
+2057		+21 Ranged Attack Power
+2058		+23 Ranged Attack Power
+2059		+24 Ranged Attack Power
+2060		+25 Ranged Attack Power
+2061		+26 Ranged Attack Power
+2062		+27 Ranged Attack Power
+2063		+29 Ranged Attack Power
+2064		+30 Ranged Attack Power
+2065		+31 Ranged Attack Power
+2066		+32 Ranged Attack Power
+2067		+33 Ranged Attack Power
+2068		+35 Ranged Attack Power
+2069		+36 Ranged Attack Power
+2070		+37 Ranged Attack Power
+2071		+38 Ranged Attack Power
+2072		+39 Ranged Attack Power
+2073		+41 Ranged Attack Power
+2074		+42 Ranged Attack Power
+2075		+43 Ranged Attack Power
+2076		+44 Ranged Attack Power
+2077		+45 Ranged Attack Power
+2078		+12 Dodge
+2081		+4 Arcane Spell Damage
+2095		+24 Arcane Spell Damage
+2267		+53 Frost Spell Damage
+2277		+13 Nature Spell Damage
+2290		+31 Nature Spell Damage
+2307		+1 Spell Power
+2308		+2 Spell Power
+2309		+4 Spell Power
+2310		+5 Spell Power
+2312		+7 Spell Power
+2313		+8 Spell Power
+2314		+9 Spell Power
+2315		+11 Spell Power
+2316		+12 Spell Power
+2317		+13 Spell Power
+2318		+14 Spell Power
+2319		+15 Spell Power
+2320		+16 Spell Power
+2321		+18 Spell Power
+2322	SpellScaling.Item 1 35 0.34000000358 0 0	+{1} Spell Power
+2323		+20 Spell Power
+2324		+21 Spell Power
+2325		+22 Spell Power
+2326	SpellScaling.Item 1 35 0.25499999523 0 0	+{1} Spell Power
+2327		+25 Spell Power
+2328		+26 Spell Power
+2329		+27 Spell Power
+2330		+28 Spell Power
+2331		+29 Spell Power
+2332	SpellScaling.Item 1 35 0.28000000119 0 0	+{1} Spell Power
+2333		+32 Spell Power
+2334		+33 Spell Power
+2335		+34 Spell Power
+2336		+35 Spell Power
+2337		+36 Spell Power
+2338		+37 Spell Power
+2339		+39 Spell Power
+2340		+40 Spell Power
+2341		+41 Spell Power
+2342		+42 Spell Power
+2343		+43 Spell Power
+2344		+44 Spell Power
+2366		+2 mana every 5 sec.
+2367		+2 mana every 5 sec.
+2368		+2 mana every 5 sec.
+2369		+3 mana every 5 sec.
+2370		+3 mana every 5 sec.
+2371		+4 mana every 5 sec.
+2372		+4 mana every 5 sec.
+2373		+4 mana every 5 sec.
+2374		+5 mana every 5 sec.
+2375		+5 mana every 5 sec.
+2376		+6 mana every 5 sec.
+2377		+6 mana every 5 sec.
+2378		+6 mana every 5 sec.
+2379		+7 mana every 5 sec.
+2380		+7 mana every 5 sec.
+2381	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Versatility
+2382		+8 mana every 5 sec.
+2383		+8 mana every 5 sec.
+2384		+9 mana every 5 sec.
+2385		+9 mana every 5 sec.
+2386		+24 Versatility
+2387		+25 Versatility
+2388		+26 Versatility
+2389		+27 Versatility
+2390		+28 Versatility
+2391		+29 Versatility
+2392		+30 Versatility
+2393		+31 Versatility
+2394		+32 Versatility
+2395		+33 Versatility
+2396		+14 mana every 5 sec.
+2397		+14 mana every 5 sec.
+2398		+14 mana every 5 sec.
+2399		+15 mana every 5 sec.
+2400		+15 mana every 5 sec.
+2404		+1 health every 5 sec.
+2405		+1 health every 5 sec.
+2407		+2 health every 5 sec.
+2408		+2 health every 5 sec.
+2409		+2 health every 5 sec.
+2410		+3 health every 5 sec.
+2411		+3 health every 5 sec.
+2414		+4 health every 5 sec.
+2415		+4 health every 5 sec.
+2416		+4 health every 5 sec.
+2417		+4 health every 5 sec.
+2418		+5 health every 5 sec.
+2419		+5 health every 5 sec.
+2420		+5 health every 5 sec.
+2421		+5 health every 5 sec.
+2422		+6 health every 5 sec.
+2423		+6 health every 5 sec.
+2424		+6 health every 5 sec.
+2425		+6 health every 5 sec.
+2426		+7 health every 5 sec.
+2427		+7 health every 5 sec.
+2428		+7 health every 5 sec.
+2429		+7 health every 5 sec.
+2430		+8 health every 5 sec.
+2431		+8 health every 5 sec.
+2432		+8 health every 5 sec.
+2433		+8 health every 5 sec.
+2435		+9 health every 5 sec.
+2436		+9 health every 5 sec.
+2437		+9 health every 5 sec.
+2438		+10 health every 5 sec.
+2483	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Fire Resistance
+2484	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Frost Resistance
+2485	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Arcane Resistance
+2486	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Nature Resistance
+2487	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Shadow Resistance
+2503	SpellScaling.Item 1 25 0.15000000596 0 0	+{1} Dodge
+2504	SpellScaling.Item 1 35 0.92000001669 0 0	+{1} Spell Power
+2505	SpellScaling.Item 1 35 0.92000001669 0 0	+{1} Spell Power
+2506	SpellScaling.Item 25 21 0.90329998732 0 0	+{1} Melee Critical Strike
+2523	SpellScaling.Item 1 25 0.46000000834 0 0	+{1} Ranged Critical Strike
+2543	SpellScaling.Item 1 25 0.30000001192 0 0	+{1} Haste
+2544	SpellScaling.Item 1 25 0.25 0 0	+{1} Spell Power
+2545	SpellScaling.Item 1 25 0.36000001431 0 0	+{1} Dodge
+2563	SpellScaling.Item 1 35 0.44999998808 0 0	+{1} Strength
+2564	SpellScaling.Item 1 35 0.20999999344 0 0	+{1} Agility
+2565	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Versatility
+2566		+13 Spell Power
+2567	SpellScaling.Item 1 35 0.60000002384 0 0	+{1} Versatility
+2568	SpellScaling.Item 1 35 0.66000002623 0 0	+{1} Intellect
+2583	SpellScaling.Item 1 25 0.30000001192 0.30000001192 0.30000001192	+{1} Dodge +{2} Stamina +{3} Parry
+2584	SpellScaling.Item 1 25 0.30000001192 0.30000001192 1.66600000858	+{1} Dodge +{2} Stamina and +{3} Intellect
+2585		+14 Attack Power and +12 Dodge
+2586		+12 Ranged Attack Power/+10 Stamina/+10 Critical Strike
+2587	SpellScaling.Item 1 25 0.44999998808 0.40000000596 0	+{1} Spell Power and +{2} Intellect
+2588	SpellScaling.Item 1 25 0.55000001192 0.23999999464 0	+{1} Spell Power and +{2} Critical Strike
+2589	SpellScaling.Item 1 25 0.30000001192 0.55000001192 0	+{1} Spell Power and +{2} Stamina
+2590	SpellScaling.Item 1 25 0.30000001192 0.30000001192 0.30000001192	+{1} Intellect +{2} Stamina and +{3} Versatility
+2591	SpellScaling.Item 1 25 0.30000001192 0.36000001431 1.66600000858	+{2} Intellect +{3} Stamina +{1} Spell Power
+2603		+2 Fishing
+2604	SpellScaling.Item 1 25 0.44999998808 0 0	+{1} Spell Power
+2605	SpellScaling.Item 1 25 0.44999998808 0 0	+{1} Spell Power
+2606	SpellScaling.Item 1 25 0.44999998808 0 0	+{1} Attack Power
+2607		+12 Spell Power
+2608		+13 Spell Power
+2609		+15 Spell Power
+2610		+14 Spell Power
+2611		zzOLDBlank
+2612		+18 Spell Power
+2613		+2% Threat
+2617	SpellScaling.Item 1 35 0.20999999344 0 0	+{1} Spell Power
+2618		+15 Agility
+2621		2% Reduced Threat
+2622	SpellScaling.Item 1 35 0.23000000417 0 0	+{1} Dodge
+2623		Minor Wizard Oil
+2624		Minor Mana Oil
+2625		Lesser Mana Oil
+2626		Lesser Wizard Oil
+2627		Wizard Oil
+2628		Brilliant Wizard Oil
+2629		Brilliant Mana Oil
+2645		Firestone 5
+2646	SpellScaling.Item 1 35 0.75700002909 0 0	+{1} Agility
+2647	SpellScaling.Item 1 35 0.27000001073 0 0	+{1} Strength
+2648	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Dodge
+2649	SpellScaling.Item 1 35 0.28000000119 0 0	+{1} Stamina
+2650	SpellScaling.Item 1 35 0.23000000417 0 0	+{1} Spell Power
+2651		+12 Spell Power
+2652		+11 Spell Power
+2653	SpellScaling.Item 1 35 0.28000000119 0 0	+{1} Dodge
+2654	SpellScaling.Item 1 35 0.28000000119 0 0	+{1} Intellect
+2655	SpellScaling.Item 1 35 0.16500000656 0 0	+{1} Parry
+2656	SpellScaling.Item 1 35 0.11999999732 0.11999999732 0	+{1} Versatility and +{2} Stamina
+2657	SpellScaling.Item 1 35 0.18999999762 0 0	+{1} Agility
+2658	SpellScaling.Item 1 35 0.10000000149 0.10000000149 0	+{1} Haste and +{2} Critical Strike
+2659	SpellScaling.Item 1 35 2.79999995232 0 0	+{1} Health
+2660		+150 Mana
+2662	SpellScaling.Gem2 1 35 0.95999997854 0 0	+{1} Armor
+2665	SpellScaling.Item 1 27 0.81999999285 0 0	+{1} Versatility
+2666	SpellScaling.Item 1 35 0.69999998808 0 0	+{1} Intellect
+2667	SpellScaling.Item 1 35 0.81000000238 0 0	+{1} Attack Power
+2668	SpellScaling.Item 1 35 0.46000000834 0 0	+{1} Strength
+2669	SpellScaling.Item 1 35 0.92000001669 0 0	+{1} Spell Power
+2670	SpellScaling.Item 1 35 0.81999999285 0 0	+{1} Agility
+2673		Mongoose
+2674		Spellsurge
+2675		Battlemaster
+2676		Superior Mana Oil
+2677		Superior Mana Oil
+2678		Superior Wizard Oil
+2679	SpellScaling.Item 1 35 0.20000000298 0 0	+{1} Versatility
+2681	SpellScaling.Item 1 25 0.30000001192 0 0	+{1} Nature Resistance
+2682	SpellScaling.Item 1 25 0.30000001192 0 0	+{1} Frost Resistance
+2683	SpellScaling.Item 1 25 0.30000001192 0 0	+{1} Shadow Resistance
+2684		+100 Attack Power vs Undead
+2686		+8 Strength
+2687		+8 Agility
+2688		+8 Stamina
+2689	SpellScaling.Gem2 1 27 1 0 0	+{1} Versatility
 2690	SpellScaling.Gem1 1 27 1 0 0	+{1} Intellect
 2691	SpellScaling.Gem1 1 27 1 0 0	+{1} Strength
 2692	SpellScaling.Gem1 1 27 1 0 0	+{1} Intellect
@@ -10,6 +1108,9 @@
 2699	SpellScaling.Gem1 1 27 1 0 0	+{1} Versatility
 2700	SpellScaling.Gem1 1 27 1 0 0	+{1} Versatility
 2701	SpellScaling.Gem1 1 27 1 0 0	+{1} Versatility
+2702		+12 Agility (2 Red Gems)
+2703		+4 Agility per different colored gem
+2704		+12 Strength if 4 blue gems equipped
 2705	SpellScaling.Gem1 1 27 0.5 0.5 0	+{2} Haste and +{1} Intellect
 2706	SpellScaling.Gem1 1 27 0.5 0.5 0	+{1} Dodge and +{2} Stamina
 2707	SpellScaling.Gem1 1 27 0.5 0.5 0	+{2} Intellect and +{1} Versatility
@@ -17,6 +1118,19 @@
 2709	SpellScaling.Gem1 1 27 0.5 0.5 0	+{1} Intellect and +{2} Versatility
 2710	SpellScaling.Gem1 1 27 0.5 0.5 0	+{1} Agility and +{2} Stamina
 2711	SpellScaling.Gem1 1 27 0.5 0.5 0	+{1} Strength and +{2} Stamina
+2712		Sharpened VI
+2713		Sharpened VII
+2714		Felsteel Spike
+2715	SpellScaling.Item 1 25 0.47999998927 0.18000000715 0	+{1} Spell Power and +{2} Versatility
+2716	SpellScaling.Item 1 25 0.47999998927 0.30000001192 0	+{1} Stamina and +{2} Armor
+2717	SpellScaling.Item 1 25 0.40000000596 0.41999998689 0	+{1} Attack Power and +{2} Critical Strike
+2718		Lesser Rune of Warding
+2719		Lesser Ward of Shielding
+2720		Greater Ward of Shielding
+2721	SpellScaling.Item 1 25 0.44999998808 0.41999998689 0	+{1} Spell Power and +{2} Critical Strike
+2722	SpellScaling.Item 1 25 0.30000001192 0 0	Scope (+{1} Damage)
+2723	SpellScaling.Item 1 25 0.36000001431 0 0	Scope (+{1} Damage)
+2724	SpellScaling.Item 1 25 0.85000002384 0 0	Scope (+{1} Critical Strike)
 2725	SpellScaling.Gem2 1 27 1 0 0	+{1} Strength
 2726	SpellScaling.Gem2 1 27 1 0 0	+{1} Agility
 2727	SpellScaling.Gem2 1 27 1 0 0	+{1} Intellect
@@ -37,6 +1151,13 @@
 2742	SpellScaling.Gem2 1 27 0.5 0.5 0	+{1} Intellect and +{2} Haste
 2743	SpellScaling.Gem2 1 27 0.5 0.5 0	+{1} Dodge and +{2} Stamina
 2744	SpellScaling.Gem2 1 27 0.5 0.5 0	+{1} Intellect and +{2} Versatility
+2745	SpellScaling.Item 1 27 0.15999999642 0.15999999642 0	+{1} Spell Power and +{2} Stamina
+2746	SpellScaling.Item 1 27 0.15999999642 0.15999999642 0	+{1} Spell Power and +{2} Stamina
+2747	SpellScaling.Item 1 27 0.15999999642 0.15999999642 0	+{1} Spell Power and +{2} Stamina
+2748	SpellScaling.Item 1 27 0.15999999642 0.15999999642 0	+{1} Spell Power and +{2} Stamina
+2749		+12 Intellect
+2750		6 mana per 5 sec.
+2751		+14 Critical Strike
 2752	SpellScaling.Gem1 1 27 0.5 0.5 0	+{2} Critical Strike and +{1} Strength
 2753	SpellScaling.Gem2 1 27 0.5 0.5 0	+{1} Critical Strike and +{2} Strength
 2754	SpellScaling.Gem2 1 27 1 0 0	+{1} Parry
@@ -51,7 +1172,39 @@
 2763	SpellScaling.Gem2 1 27 0.5 0.5 0	+{1} Critical Strike and +{2} Versatility
 2764	SpellScaling.Gem2 1 27 1 0 0	+{1} Critical Strike
 2765	SpellScaling.Gem2 1 27 1 0 0	+{1} Versatility
+2766		+8 Intellect
+2767		+8 Critical Strike
+2768		+16 Spell Power
+2769		+11 Critical Strike
+2770		+7 Spell Power
+2771		+8 Critical Strike
+2772		+14 Critical Strike
+2773		+16 Critical Strike
+2774		+11 Intellect
+2775		+11 Critical Strike
+2776		+8 Versatility
+2777		+13 Versatility
+2778		+13 Versatility
+2779		+16 Versatility
+2780		+16 Versatility
+2781		+19 Stamina
 2782	SpellScaling.Gem2 1 32 0.25 0 0	+{1} Agility
+2783		+14 Critical Strike
+2784		+12 Critical Strike
+2785		+13 Critical Strike
+2786		+7 Critical Strike
+2787		+8 Critical Strike
+2788	SpellScaling.Gem2 1 27 1 0 0	+{1} Armor
+2789	SpellScaling.Gem3 1 27 1 0 0	+{1} Armor
+2790		ZZOLDLesser Rune of Warding
+2791		Greater Rune of Warding
+2792	SpellScaling.Item 1 27 0.11999999732 0 0	+{1} Stamina
+2793	SpellScaling.Item 1 27 0.18000000715 0 0	+{1} Dodge
+2794	SpellScaling.Item 1 27 0.18000000715 0 0	+{1} Versatility
+2795		Comfortable Insoles
+2796		+15 Dodge
+2797		+9 Dodge
+2801	SpellScaling.Gem2 1 27 1 0 0	+{1} Armor
 2827	SpellScaling.Gem2 1 27 1 0 0	+{1} Critical Strike and 1% Spell Reflect
 2828		Chance to Increase Spell Cast Speed
 2829	SpellScaling.Gem2 1 27 1 0 0	+{1} Critical Strike and Minor Run Speed Increase
@@ -61,25 +1214,115 @@
 2833	SpellScaling.Gem2 1 27 1 0 0	+{1} Dodge and Chance to Restore Health on Hit
 2834		+3 Melee Damage and Chance to Stun Target
 2835	SpellScaling.Gem2 1 27 1 0 0	+{1} Intellect and Chance to restore mana on spellcast
+2836		3 mana per 5 sec.
+2837		+7 Versatility
+2838		+7 Critical Strike
+2839		+14 Critical Strike
+2840		+21 Stamina
+2841	SpellScaling.Item 1 30 0.23999999464 0 0	+{1} Stamina
+2842		+8 Versatility
+2843		+8 Critical Strike
+2844		+8 Critical Strike
+2845		+11 Critical Strike
+2846		4 mana per 5 sec.
+2847		4 mana per 5 sec.
+2848		5 mana per 5 sec.
+2849		+7 Dodge
+2850		+13 Critical Strike
+2851		+19 Stamina
+2852		7 mana per 5 sec
+2853		8 mana per 5 sec
 2854		3 mana per 5 sec
+2855		5 mana per 5 sec.
+2856	SpellScaling.Gem2 1 27 1 0 0	+{1} Armor
+2857		+2 Critical Strike
+2858		+2 Critical Strike
+2859		+3 Armor
+2860		+3 Critical Strike
+2861		+3 Dodge
+2862		+3 Armor
+2863		+3 Intellect
+2864		+4 Critical Strike
+2865		+4 Versatility
+2866		+3 Versatility
+2867		+2 Armor
+2868		+6 Stamina
+2869		+4 Intellect
+2870		+3 Parry
 2871		+4 Dodge
+2872		+5 Spell Power
+2873		+4 Critical Strike
+2874		+4 Critical Strike
+2875		+3 Critical Strike
+2876		+3 Dodge
+2877		+4 Agility
+2878		+4 Armor
+2879		+3 Strength
+2880		+3 Critical Strike
+2881		+2 Versatility
+2882		+6 Stamina
+2883		+4 Stamina
+2884		+2 Critical Strike
+2885		+2 Critical Strike
+2886		+2 Critical Strike
+2887		+3 Critical Strike
+2889		+5 Spell Power
+2890		+4 Versatility
 2891	SpellScaling.Gem3 1 27 1 0 0	+{1} Armor
+2892		+4 Strength
+2893		+3 Agility
+2894		+7 Strength
+2895		+4 Stamina
 2896	SpellScaling.Gem2 1 30 1 0 0	+{1} Intellect
+2897		+3 Stamina, +4 Critical Strike
 2898		+3 Stamina and +4 Critical Strike
 2899		+3 Stamina and +4 Critical Strike
+2900		+4 Spell Power
+2901		+2 Spell Power
+2902		+2 Critical Strike
+2907		+2 Parry
+2908		+4 Critical Strike
+2909		+2 Critical Strike
+2910		+3 Spell Power
+2911		+10 Strength
 2912	SpellScaling.Gem3 25 27 1 0 0	+{1} Intellect
 2913	SpellScaling.Gem3 25 27 1 0 0	+{1} Critical Strike
 2914		+10 Critical Strike
+2915		+5 Strength, +5 Crit
 2916	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Critical Strike and +{2} Intellect
+2917		gem test enchantment
+2918		+3 Stamina, +4 Critical Strike
+2919		+7 Strength
 2921		+3 Stamina and +4 Critical Strike
+2922		+7 Strength
 2923		+3 Stamina and +4 Critical Strike
 2924	SpellScaling.Gem2 1 30 1 0 0	+{1} Intellect
+2925		+3 Stamina
+2926		+2 Dodge
+2927		+4 Strength
+2930	SpellScaling.Item 1 27 0.20000000298 0 0	+{1} Intellect
+2932		+4 Dodge
+2933	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Armor
+2934	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Critical Strike
+2935	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Critical Strike
+2936		+4 Attack Power
+2937	SpellScaling.Item 1 35 0.34000000358 0 0	+{1} Spell Power
+2938	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Primary Stat
+2939	SpellScaling.Item 1 35 0 0.15999999642 0	Minor Speed and +{2} Agility
+2940	SpellScaling.Item 1 35 0 0.23000000417 0	Minor Speed and +{2} Stamina
+2941		+2 Critical Strike
 2942	SpellScaling.Gem1 1 27 1 0 0	+{1} Critical Strike
 2943	SpellScaling.Gem2 1 30 1 0 0	+{1} Agility
 2944	SpellScaling.Gem2 1 30 1 0 0	+{1} Agility
 2945	SpellScaling.Gem3 25 27 1 0 0	+{1} Agility
 2946	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Agility and +{2} Critical Strike
+2949		+10 Agility
+2950		+10 Critical Strike
+2951		+4 Critical Strike
+2952		+4 Critical Strike
 2953	SpellScaling.Gem2 1 27 0.25 0 0	+{1} Spell Power
+2954		Weighted VI
+2955		Weighted VII
 2956	SpellScaling.Gem1 1 25 1 0 0	+{1} Strength
 2957	SpellScaling.Gem1 1 25 1 0 0	+{1} Agility
 2958	SpellScaling.Gem1 1 25 1 0 0	+{1} Intellect
@@ -96,8 +1339,49 @@
 2969	SpellScaling.Gem2 1 27 1 0 0	+{1} Critical Strike and Minor Run Speed Increase
 2970	SpellScaling.Gem2 1 27 1 0 0	+{1} Intellect and Minor Run Speed Increase
 2971	SpellScaling.Gem1 1 27 1 0 0	+{1} Agility
+2972		+4 Block
+2973		+3 Attack Power
+2974		+4 Spell Power
+2976		+2 Dodge
+2977	SpellScaling.Item 25 123 0.11999999732 0 0	+{1} Dodge
+2978	SpellScaling.Item 1 27 0.15000000596 0.10000000149 0	+{1} Dodge and +{2} Stamina
+2979	SpellScaling.Item 1 27 0.11999999732 0 0	+{1} Spell Power
+2980	SpellScaling.Item 1 27 0.15000000596 0.10000000149 0	+{1} Intellect and +{2} Versatility
+2981	SpellScaling.Item 1 27 0.11999999732 0 0	+{1} Spell Power
+2982	SpellScaling.Item 1 27 0.15000000596 0.10000000149 0	+{1} Spell Power and +{2} Critical Strike
+2983	SpellScaling.Item 1 27 0.11999999732 0 0	+{1} Attack Power
+2984	SpellScaling.Item 1 27 0.18000000715 0 0	+{1} Stamina
+2985	SpellScaling.Item 1 27 0.18000000715 0 0	+{1} Stamina
+2986	SpellScaling.Item 1 27 0.15000000596 0.10000000149 0	+{1} Attack Power and +{2} Critical Strike
+2987	SpellScaling.Item 1 27 0.18000000715 0 0	+{1} Stamina
+2988	SpellScaling.Item 1 27 0.18000000715 0 0	+{1} Stamina
+2989	SpellScaling.Item 1 27 0.18000000715 0 0	+{1} Stamina
+2990	SpellScaling.Item 1 27 0.11999999732 0 0	+{1} Dodge
+2991	SpellScaling.Item 1 27 0.10000000149 0.15000000596 0	+{2} Parry and +{1} Dodge
+2992	SpellScaling.Item 1 27 0.11999999732 0 0	+{1} Versatility
+2993	SpellScaling.Item 1 27 0.10000000149 0.15000000596 0	+{1} Intellect and +{2} Versatility
+2994	SpellScaling.Item 1 27 0.11999999732 0 0	+{1} Critical Strike
+2995	SpellScaling.Item 1 27 0.10000000149 0.15000000596 0	+{2} Critical Strike and +{1} Spell Power
+2996	SpellScaling.Item 1 27 0.11999999732 0 0	+{1} Critical Strike
+2997	SpellScaling.Item 1 27 0.10000000149 0.15000000596 0	+{2} Critical Strike and +{1} Attack Power
+2999	SpellScaling.Item 1 27 0.37999999523 0.40000000596 0	+{2} Parry and +{1} Dodge
+3000		+18 Stamina, +12 Dodge, and +12 Armor
+3001	SpellScaling.Item 1 27 0.37999999523 0.41999998689 0	+{1} Intellect and +{2} Versatility
+3002	SpellScaling.Item 1 27 0.5 0.33000001311 0	+{1} Spell Power and +{2} Critical Strike
+3003	SpellScaling.Item 1 27 0.40000000596 0.37999999523 0	+{1} Attack Power and +{2} Critical Strike
+3004	SpellScaling.Item 1 27 0.46000000834 0.41999998689 0	+{2} Stamina and +{1} Armor
+3005	SpellScaling.Item 1 27 0.46000000834 0 0	+{1} Nature Resistance
+3006	SpellScaling.Item 1 27 0.46000000834 0 0	+{1} Arcane Resistance
+3007	SpellScaling.Item 1 27 0.46000000834 0 0	+{1} Fire Resistance
+3008	SpellScaling.Item 1 27 0.46000000834 0 0	+{1} Frost Resistance
+3009	SpellScaling.Item 1 27 0.46000000834 0 0	+{1} Shadow Resistance
+3010	SpellScaling.Item 1 30 0.1400000006 0.09000000358 0	+{2} Attack Power and +{1} Critical Strike
+3011	SpellScaling.Item 1 30 0.1400000006 0.09000000358 0	+{1} Stamina and +{2} Agility
+3012	SpellScaling.Item 1 30 0.1400000006 0.10000000149 0	+{2} Attack Power and +{1} Critical Strike
+3013	SpellScaling.Item 1 30 0.1400000006 0.1400000006 0	+{1} Stamina and +{2} Agility
 3015		+2 Strength
 3016		+2 Intellect
+3017		+3 Block
 3045	SpellScaling.Gem3 25 50 0.5 0.5 0	+{1} Strength and +{2} Stamina
 3046	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Intellect and +{2} Haste
 3047	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Critical Strike and +{2} Stamina
@@ -112,6 +1396,7 @@
 3056	SpellScaling.Gem3 1 27 0.5 0.5 0	+{2} Parry and +{1} Dodge
 3057	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Strength and +{2} Critical Strike
 3058	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Critical Strike and +{2} Versatility
+3059		+5 Critical Strike and 2 mana per 5 sec.
 3060	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Dodge and +{2} Stamina
 3061	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Intellect and +{2} Critical Strike
 3062	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Critical Strike and +{2} Stamina
@@ -146,11 +1431,13 @@
 3091	SpellScaling.Gem3 1 27 0.5 0.5 0	+{2} Critical Strike and +{1} Versatility
 3092	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Critical Strike
 3094	SpellScaling.Gem2 1 27 0.5 0 0	+{1} Haste
+3096	SpellScaling.Item 1 27 0.40000000596 0.37999999523 0	+{1} Strength and +{2} Intellect
 3097	SpellScaling.Gem2 1 27 0.25 0 0	+{1} Versatility
 3098	SpellScaling.Gem2 1 27 0.25 0 0	+{1} Spell Power
 3099		+5 Intellect and +6 Stamina
 3100		+5 Intellect and +6 Stamina
 3101		+5 Strength and +6 Stamina
+3102		Poison
 3103	SpellScaling.Gem2 1 27 1 0 0	+{1} Strength
 3104	SpellScaling.Gem1 1 27 1 0 0	+{1} Critical Strike
 3105	SpellScaling.Gem2 1 27 1 0 0	+{1} Critical Strike
@@ -198,6 +1485,7 @@
 3147	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Intellect and +{2} Versatility
 3148	SpellScaling.Gem3 1 27 0.5 0.5 0	+{2} Critical Strike and +{1} Stamina
 3149	SpellScaling.Gem2 1 27 0.25 0 0	+{1} Agility
+3150	SpellScaling.Item 1 35 0.33000001311 0 0	+{1} Versatility
 3151	SpellScaling.Gem2 1 27 0.25 0 0	+{1} Spell Power
 3152	SpellScaling.Gem2 1 27 0.25 0 0	+{1} Critical Strike
 3153	SpellScaling.Gem2 1 27 0 0 0	+{1} Spell Power
@@ -212,16 +1500,22 @@
 3162		+12 Critical Strike and 5% Stun Resistance
 3163	SpellScaling.Gem2 1 27 1.5 0 0	+{1} Intellect and 5% Stun Resistance
 3164	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Stamina
+3197	SpellScaling.Gem3 1 27 1 0 0	+{1} Agility
 3198	SpellScaling.Gem2 1 30 0.3125 0 0	+{1} Spell Power
+3199		+170 Armor
+3200		+4 Versatility and +5 Spell Power
 3201	SpellScaling.Gem1 1 27 0.5 0.5 0	+{2} Intellect and +{1} Versatility
 3202	SpellScaling.Gem2 1 27 0.5 0.5 0	+{1} Intellect and +{2} Versatility
 3204	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Critical Strike
 3205	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Critical Strike
+3206	SpellScaling.Gem2 1 27 1 0 0	+{1} Agility
+3207	SpellScaling.Gem3 1 27 1 0 0	+{1} Strength
 3208	SpellScaling.Gem3 1 27 1 0 0	+{1} Agility
 3209	SpellScaling.Gem3 1 27 1 0 0	+{1} Agility
 3210	SpellScaling.Gem3 1 27 1 0 0	+{1} Intellect
 3211	SpellScaling.Gem3 1 27 1 0 0	+{1} Intellect
 3212	SpellScaling.Gem3 1 27 1 0 0	+{1} Stamina
+3213	SpellScaling.Gem3 1 27 1 0 0	+{1} Versatility
 3214	SpellScaling.Gem3 1 27 1 0 0	+{1} Versatility
 3215	SpellScaling.Gem3 1 27 1 0 0	+{1} Armor
 3216	SpellScaling.Gem3 1 27 1 0 0	+{1} Intellect
@@ -230,18 +1524,58 @@
 3219	SpellScaling.Gem3 1 27 1 0 0	+{1} Critical Strike
 3220	SpellScaling.Gem3 1 27 1 0 0	+{1} Critical Strike
 3221	SpellScaling.Gem3 1 27 1 0 0	+{1} Dodge
+3222	SpellScaling.Item 1 35 0.46999999881 0 0	+{1} Agility
+3223		Adamantite Weapon Chain
 3224	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Agility
+3225		Executioner
 3226	SpellScaling.Gem2 25 27 0.5 0.5 0	+{1} Armor and +{2} Stamina
+3227		+10 Critical Strike
+3228		+17 Attack Power
+3229	SpellScaling.Item 1 35 0.28000000119 0 0	+{1} Armor
+3230	SpellScaling.Item 1 30 0.20000000298 0 0	+{1} Frost Resistance
+3231	SpellScaling.Item 1 35 0.23000000417 0 0	+{1} Haste
+3232	SpellScaling.Item 1 35 0 0.22499999404 0	+{2} Stamina and Minor Speed Increase
+3233	SpellScaling.Item 1 35 2.79999995232 0 0	+{1} Mana
+3234	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Critical Strike
+3236	SpellScaling.Item 1 35 2.5 0 0	+{1} Health
+3238		Gatherer
+3239		Icebreaker Weapon
+3240		+23 Spell Power
+3241		Lifeward
+3243	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Primary Stat
+3244	SpellScaling.Item 1 35 0.09000000358 0.09000000358 0	+{1} Versatility and +{2} Stamina
+3245	SpellScaling.Item 1 35 0.20000000298 0 0	+{1} Armor
+3246	SpellScaling.Item 1 35 0.23000000417 0 0	+{1} Spell Power
+3248		+18 Haste
+3249	SpellScaling.Item 1 35 0.30000001192 0 0	+{1} Critical Strike
+3250		Icewalker
+3251		Giantslaying
+3253	SpellScaling.Item 1 35 0 0.10000000149 0	+2% Threat and +{2} Parry
+3255		+55 Spell Power
+3256	SpellScaling.Gem2 1 35 1.95000004768 0.80000001192 0	+{2} Agility and +{1} Armor
+3257		+54 Spell Power
+3258		+18 Spell Power
+3259		+22 Stamina
+3260	SpellScaling.Item 1 25 0.72000002861 0 0	+{1} Stamina
 3261	SpellScaling.Gem2 1 27 1 0 0	+{1} Critical Strike and 3% Increased Critical Effect
 3262	SpellScaling.Gem2 1 27 1 0 0	+{1} Stamina
 3263	SpellScaling.Gem2 1 27 0.5 0 0	+{1} Critical Strike
+3264		+150 Armor, -10% Speed
+3265		Blessed Weapon Coating
+3266		Righteous Weapon Coating
 3267	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Haste
 3268	SpellScaling.Gem2 1 27 1 0 0	+{1} Stamina
+3269		+3 Fishing
 3270	SpellScaling.Gem2 1 27 1 0 0	+{1} Haste
 3271	SpellScaling.Gem2 1 27 0.5 0.5 0	+{1} Intellect and +{2} Haste
 3272	SpellScaling.Gem2 1 27 0.5 0.5 0	+{2} Haste and +{1} Stamina
+3273		Deathfrost
 3274	SpellScaling.Gem2 1 27 1 0 0	+{1} Dodge and +1% Shield Block Value
 3275	SpellScaling.Gem2 1 27 1 0 0	+{1} Intellect and +2% Maximum Mana
+3276		+10 Attack Power
+3277		+12 Spell Power
+3278		+12 Spell Power
+3279		+3 Spell Power
 3280	SpellScaling.Gem2 1 27 0.5 0.5 0	+{1} Dodge and +{2} Stamina
 3281	SpellScaling.Gem3 1 27 1 0 0	+{1} Agility
 3282	SpellScaling.Gem3 1 27 1 0 0	+{1} Intellect
@@ -250,8 +1584,19 @@
 3285	SpellScaling.Gem3 1 27 0.5 0.5 0	+{2} Haste and +{1} Stamina
 3286	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Intellect and +{2} Haste
 3287	SpellScaling.Gem3 1 27 1 0 0	+{1} Haste
+3288		Test Riding Crop Enchant
+3289		+10% Mount Speed
+3290		Spring Loaded Cape Expander
+3291		Test On Use Charges
 3292	SpellScaling.Gem2 1 30 1 0 0	+{1} Agility
 3293	SpellScaling.Gem2 1 30 1 0 0	+{1} Stamina
+3294	SpellScaling.Item 1 35 0.25 0 0	+{1} Stamina
+3295		+16 Haste
+3296	SpellScaling.Item 1 35 0 0.10000000149 0	+{2} Versatility and 2% Reduced Threat
+3297	SpellScaling.Item 1 35 2.70000004768 0 0	+{1} Health
+3298		Exceptional Mana Oil
+3299		Exceptional Wizard Oil
+3300		+19 Spell Power
 3301	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Critical Strike
 3302	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Dodge
 3303		+8 Haste
@@ -266,14 +1611,34 @@
 3312	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Strength
 3313	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Agility
 3314	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Critical Strike
+3315		+3% Mount Speed
 3316	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Critical Strike
 3318	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Intellect and +{2} Versatility
+3319		Test Add Sockets Enchant
+3320		Test Skill Req Enchant
+3321		+150 Armor
+3322		Frozen Rune Weapon
+3324		+10 Critical Strike
+3325	SpellScaling.Item 1 30 0.1400000006 0.15999999642 0	+{1} Stamina and +{2} Agility
+3326	SpellScaling.Item 1 30 0.10000000149 0.15000000596 0	+{2} Attack Power and +{1} Critical Strike
+3327	SpellScaling.Item 1 30 0.54000002146 0.21999999881 0	+{1} Stamina and +{2} Agility
+3328	SpellScaling.Item 25 30 0.25999999046 0.15000000596 0	+{2} Attack Power and +{1} Critical Strike
+3329	SpellScaling.Item 1 27 0.18000000715 0 0	+{1} Stamina
+3330	SpellScaling.Item 1 27 0.18000000715 0 0	+{1} Stamina
+3331	SpellScaling.Item 1 32 0.25 0.125 0	+{1} Stamina and +{2} Agility
+3332	SpellScaling.Item 1 30 0.47999998927 0.34999999404 0	+{2} Attack Power and +{1} Critical Strike
+3333		QA Test Blank Purple Gem Enchant
+3334		Northrend Flight
 3335		+10 Agility
 3336		+10 Critical Strike
 3337		+5 Agility and +5 Critical Strike
 3338		+5 Intellect and +5 Critical Strike
 3339	SpellScaling.Gem3 25 27 1 0 0	+{1} Intellect
 3340		+10 Critical Strike
+3341		Frozen Rune Weapon 2
+3342		Frozen Rune Weapon 3
+3343		Frozen Rune Weapon 4
+3344		Frozen Rune Weapon 5
 3351	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Critical Strike
 3352	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Versatility
 3353	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Intellect
@@ -284,7 +1649,13 @@
 3358	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Dodge
 3359	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Parry
 3360	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Parry
+3361		+6 Block
 3362	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Haste
+3364		Empower Rune Weapon
+3366		Rune of Lichbane
+3367		Rune of Spellshattering
+3368		Rune of the Fallen Crusader
+3370		Rune of Razorice
 3371	SpellScaling.Gem1 1 30 1 0 0	+{1} Strength
 3374	SpellScaling.Gem1 1 30 1 0 0	+{1} Agility
 3375	SpellScaling.Gem1 1 30 1 0 0	+{1} Agility
@@ -348,6 +1719,7 @@
 3434	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Critical Strike and +{2} Versatility
 3435	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Critical Strike and +{2} Haste
 3436	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Armor and +{2} Versatility
+3437	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Haste and +{2} Versatility
 3438	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Intellect and +{2} Versatility
 3439	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Critical Strike and +{2} Versatility
 3440	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Critical Strike and +{2} Haste
@@ -498,9 +1870,29 @@
 3588	SpellScaling.Gem3 1 30 0.5 0.5 0	+{1} Critical Strike and +{2} Versatility
 3589	SpellScaling.Gem3 1 30 0.5 0.5 0	+{1} Critical Strike and +{2} Versatility
 3590	SpellScaling.Gem3 1 30 0.5 0.5 0	+{1} Haste and +{2} Versatility
+3591		Test +4 Intellect and +2 Versatility
+3595		Rune of Spellbreaking
 3596	SpellScaling.Gem2 1 30 0.3125 0 0	+{1} Spell Power
+3597		Master Firestone
+3599		Electromagnetic Pulse Generator
 3600	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Armor
+3601		Frag Belt
 3602	SpellScaling.Gem2 1 30 0.4375 0 0	+{1} Spell Power
+3605		Flexweave Underlay
+3607	SpellScaling.Item 1 27 0.92000001669 0 0	+{1} Ranged Haste
+3608	SpellScaling.Item 1 27 0.92000001669 0 0	+{1} Critical Strike
+3609		Firestone
+3610		Firestone
+3611		Greater Firestone
+3612		Major Firestone
+3613		Fel Firestone
+3614		Grand Firestone
+3615		Spellstone
+3616		Greater Spellstone
+3617		Major Spellstone
+3618		Master Spellstone
+3619		Demonic Spellstone
+3620		Grand Spellstone
 3621	SpellScaling.Gem2 1 30 1 0 0	+{1} Critical Strike and 3% Increased Critical Effect
 3622	SpellScaling.Gem2 1 30 1 0 0	+{1} Critical Strike and 1% Spell Reflect
 3623	SpellScaling.Gem2 1 30 1 0 0	+{1} Intellect and +2% Maximum Mana
@@ -509,6 +1901,7 @@
 3626	SpellScaling.Gem2 1 30 1 0 0	+{1} Intellect and 2% Reduced Threat
 3627	SpellScaling.Gem2 1 30 1 0 0	+{1} Intellect and Chance to restore mana on spellcast
 3628	SpellScaling.Gem2 1 30 1 0 0	+{1} Agility and 3% Increased Critical Effect
+3630	SpellScaling.Gem2 1 30 1 0 0	+{1} Dodge and Chance to Restore Health on Hit
 3631	SpellScaling.Gem2 1 30 1 0 0	+{1} Dodge and +1% Shield Block Value
 3632	SpellScaling.Gem2 1 30 1 0 0	+{1} Intellect and Minor Run Speed Increase
 3633	SpellScaling.Gem2 1 30 1 0 0	+{1} Versatility and 3% Increased Critical Effect
@@ -553,6 +1946,7 @@
 3673	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Intellect and +{2} Versatility
 3674	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Intellect and +{2} Versatility
 3675	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Intellect and +{2} Stamina
+3676		+7 Attack Power and +7 Critical Strike (OLD)
 3677	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Agility and +{2} Haste
 3678	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Agility and +{2} Haste
 3679	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Agility and +{2} Critical Strike
@@ -593,6 +1987,14 @@
 3714	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Haste and +{2} Versatility
 3715	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Critical Strike and +{2} Versatility
 3716	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Haste and +{2} Versatility
+3717		Socket Bracer
+3718	SpellScaling.Item 1 27 0.18000000715 0.11999999732 0	+{1} Spell Power and +{2} Versatility
+3719	SpellScaling.Item 1 27 0.18000000715 0.15999999642 0	+{1} Spell Power and +{2} Versatility
+3720	SpellScaling.Item 1 27 0.18000000715 0.15999999642 0	+{1} Spell Power and +{2} Stamina
+3721	SpellScaling.Item 1 27 0.21999999881 0.18000000715 0	+{1} Spell Power and +{2} Stamina
+3723		Socket Gloves
+3729		Socket Belt
+3731		Titanium Weapon Chain
 3732	SpellScaling.Gem3 1 30 1 0 0	+{1} Strength
 3733	SpellScaling.Gem3 1 30 1 0 0	+{1} Agility
 3734	SpellScaling.Gem3 1 30 1 0 0	+{1} Intellect
@@ -609,15 +2011,29 @@
 3745	SpellScaling.Gem3 1 30 1 0 0	+{1} Critical Strike
 3746	SpellScaling.Gem3 1 30 1 0 0	+{1} Haste
 3747	SpellScaling.Gem3 1 30 1 0 0	+{1} Versatility
+3748		Titanium Spike
 3751	SpellScaling.Gem2 1 27 0.75 0 0	+{1} Dodge
 3752	SpellScaling.Gem2 1 30 0.3125 0 0	+{1} Spell Power
 3753	SpellScaling.Gem2 1 30 0.5625 0 0	+{1} Spell Power
+3754	SpellScaling.Item 1 25 0.36000001431 0.30000001192 0.30000001192	+{1} Attack Power +{3} Stamina +{2} Critical Strike
+3755	SpellScaling.Item 1 25 0.41999998689 0.36000001431 0	+{1} Attack Power +{2} Dodge
 3764	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Attack Power
 3765	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Critical Strike
 3766	SpellScaling.Gem2 1 30 0.75 0 0	+{1} Stamina
 3767	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Agility and +{2} Critical Strike
+3775	SpellScaling.Item 1 30 0.28000000119 0.15999999642 0	+{1} Spell Power and +{2} Critical Strike
+3776	SpellScaling.Item 1 30 0.41999998689 0.15999999642 0	+{1} Attack Power and +{2} Critical Strike
+3777	SpellScaling.Item 1 30 0.21999999881 0.20000000298 0	+{2} Dodge and +{1} Stamina
 3778	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Haste
+3788	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Critical Strike
+3789		Berserking
+3790		Black Magic
 3792	SpellScaling.Gem3 1 30 1 0 0	+{1} Armor
+3793	SpellScaling.Item 1 30 0.11999999732 0.9375 0	+{1} Attack Power
+3794	SpellScaling.Item 1 30 0.11999999732 0.9375 0	+{1} Spell Power
+3795	SpellScaling.Item 1 30 0.47999998927 0.20000000298 0	+{1} Attack Power and +{2} Armor
+3796	SpellScaling.Item 1 30 0.25999999046 0.20000000298 0	+{1} Spell Power and +{2} Armor
+3797	SpellScaling.Item 1 30 0.25 0.18999999762 0	+{1} Spell Power and +{2} Armor
 3798	SpellScaling.Gem2 1 30 1.06299996376 0 0	+{1} Critical Strike and Minor Run Speed Increase
 3799	SpellScaling.Gem2 1 30 1.06299996376 0 0	+{1} Intellect and Minor Run Speed Increase
 3800	SpellScaling.Gem2 1 30 1.06299996376 0 0	+{1} Critical Strike and Fear Duration Reduced by 10%
@@ -626,8 +2042,57 @@
 3803	SpellScaling.Gem2 1 30 1.06299996376 0 0	+{1} Critical Strike and Reduces Snare/Root Duration by 10%
 3804	SpellScaling.Gem2 1 30 1.625 0 0	+{1} Stamina and Stun Duration Reduced by 10%
 3805	SpellScaling.Gem2 1 30 1.06299996376 0 0	+{1} Intellect and Stun Duration Reduced by 10%
+3806	SpellScaling.Item 1 30 0.15999999642 0.05999999866 0	+{1} Spell Power and +{2} Critical Strike
+3807	SpellScaling.Item 1 30 0.15999999642 0.05999999866 0	+{1} Intellect and +{2} Versatility
+3808	SpellScaling.Item 1 30 0.20000000298 0.07999999821 0	+{1} Attack Power and +{2} Critical Strike
+3809	SpellScaling.Item 1 30 0.20000000298 0.07999999821 0	+{1} Intellect and +{2} Versatility
+3810	SpellScaling.Item 1 30 0.20000000298 0.07999999821 0	+{1} Spell Power and +{2} Critical Strike
+3811	SpellScaling.Item 1 30 0.20000000298 0.07999999821 0	+{1} Dodge and +{2} Stamina
+3812	SpellScaling.Item 1 30 0.23999999464 0.28000000119 0	+{1} Frost Resistance and +{2} Stamina
+3813	SpellScaling.Item 1 30 0.23999999464 0.28000000119 0	+{1} Nature Resistance and +{2} Stamina
+3814	SpellScaling.Item 1 30 0.23999999464 0.28000000119 0	+{1} Shadow Resistance and +{2} Stamina
+3815	SpellScaling.Item 1 30 0.23999999464 0.28000000119 0	+{1} Arcane Resistance and +{2} Stamina
+3816	SpellScaling.Item 1 30 0.23999999464 0.28000000119 0	+{1} Fire Resistance and +{2} Stamina
+3817	SpellScaling.Item 1 30 0.25 0.18999999762 0	+{1} Attack Power and +{2} Critical Strike
+3818	SpellScaling.Item 1 30 0.25 0.18999999762 0	+{1} Stamina and +{2} Dodge
+3819	SpellScaling.Item 1 30 0.25 0.18999999762 0	+{1} Intellect and +{2} Versatility
+3820	SpellScaling.Item 1 30 0.25 0.18999999762 0	+{1} Intellect and +{2} Critical Strike
 3821	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Armor
+3822	SpellScaling.Item 1 30 0.1400000006 0.15999999642 0	+{1} Stamina and +{2} Agility
+3823	SpellScaling.Item 1 30 0.15999999642 0.10000000149 0	+{2} Attack Power and +{1} Critical Strike
+3824	SpellScaling.Item 1 35 0.15999999642 0 0	+{1} Attack Power
+3825	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Haste
+3826	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Critical Strike
+3827	SpellScaling.Item 1 35 1.04999995232 0 0	+{1} Attack Power
+3828	SpellScaling.Item 1 35 0.80000001192 0 0	+{1} Attack Power
+3829	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Attack Power
+3830	SpellScaling.Item 1 35 0.47999998927 0 0	+{1} Spell Power
+3831	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Haste
+3833	SpellScaling.Item 1 35 0.62000000477 0 0	+{1} Attack Power
+3834	SpellScaling.Item 1 35 0.62000000477 0 0	+{1} Spell Power
+3835	SpellScaling.Item 1 30 0.20000000298 0.15999999642 0	+{1} Attack Power and +{2} Critical Strike
+3836	SpellScaling.Item 1 30 0.21999999881 0.15999999642 0	+{1} Intellect and +{2} Versatility
+3837	SpellScaling.Item 1 30 0.15999999642 0.15999999642 0	+{2} Dodge and +{1} Stamina
+3838	SpellScaling.Item 1 30 0.28000000119 0.09000000358 0	+{1} Spell Power and +{2} Critical Strike
+3841		+23 Spell Power
+3842	SpellScaling.Item 1 30 0.28000000119 0.23000000417 0	+{1} Stamina and +{2} Armor
+3843	SpellScaling.Item 1 27 0.34999999404 0 0	Scope (+{1} Damage)
+3844	SpellScaling.Item 1 35 0.43999999762 0 0	+{1} Versatility
+3845	SpellScaling.Item 1 35 0.27000001073 0 0	+{1} Attack Power
+3846	SpellScaling.Item 1 35 0.46000000834 0 0	+{1} Spell Power
+3847		Rune of the Stoneskin Gargoyle
+3848		Socket Staff
+3849		Titanium Plating
+3850	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Stamina
+3851	SpellScaling.Item 1 35 0.47999998927 0 0	+{1} Stamina
+3852	SpellScaling.Item 1 30 0.28000000119 0.15999999642 0	+{1} Stamina and +{2} Armor
+3853	SpellScaling.Item 1 30 0.1400000006 0.15999999642 0	+{1} Armor and +{2} Stamina
+3854	SpellScaling.Item 1 35 0.77999997139 0 0	+{1} Spell Power
+3855	SpellScaling.Item 1 35 0.68000000715 0 0	+{1} Spell Power
+3856		+100 Agility
 3857	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Dodge
+3858	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Critical Strike
+3859		Springy Arachnoweave
 3861	SpellScaling.Gem3 1 30 1 0 0	+{1} Strength
 3862	SpellScaling.Gem3 1 30 1 0 0	+{1} Agility
 3863	SpellScaling.Gem3 1 30 1 0 0	+{1} Stamina
@@ -635,10 +2100,19 @@
 3865	SpellScaling.Gem3 1 30 1 0 0	+{1} Intellect
 3866	SpellScaling.Gem3 1 30 1 0 0	+{1} Intellect
 3867	SpellScaling.Gem3 1 30 1 0 0	+{1} Critical Strike
+3868		Fishing Lure (+9 Fishing Skill)
+3869		Blade Ward
+3870		Blood Draining
 3871	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Parry
+3872	SpellScaling.Item 1 30 0.47999998927 0.18999999762 0	+{1} Spell Power and +{2} Versatility
+3873	SpellScaling.Item 1 30 0.47999998927 0.28000000119 0	+{1} Spell Power and +{2} Stamina
+3875	SpellScaling.Item 1 30 0.15999999642 0.05999999866 0	+{1} Attack Power and +{2} Critical Strike
+3876	SpellScaling.Item 1 30 0.15999999642 0.05999999866 0	+{1} Dodge and +{2} Parry
 3877	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Attack Power
 3880	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Critical Strike
+3881	SpellScaling.Gem2 1 30 1 0 0	+{1} Versatility
 3882	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Critical Strike
+3884		+24 Stamina and +24 Agility
 3885	SpellScaling.Gem1 1 32 0.5 0.5 0	+{1} Mastery and +{2} Versatility
 3886	SpellScaling.Gem1 1 32 0.5 0.5 0	+{2} Mastery and +{1} Critical Strike
 3887	SpellScaling.Gem1 1 32 0.5 0.5 0	+{2} Mastery and +{1} Versatility
@@ -810,8 +2284,63 @@
 4055	SpellScaling.Gem2 1 32 1 0 0	+{1} Critical Strike and Reduces Snare/Root Duration by 10%
 4056	SpellScaling.Gem2 1 32 1 0 0	+{1} Critical Strike and Fear Duration Reduced by 10%
 4057	SpellScaling.Gem2 1 32 1 0 0	+{1} Intellect and Silence Duration Reduced by 10%
+4061	SpellScaling.Item 1 35 0.31000000238 0 0	+{1} Mastery
+4062	SpellScaling.Item 1 35 0.18899999559 0 0	+{1} Stamina and Minor Movement Speed
+4064	SpellScaling.Item 1 35 0.31000000238 0 0	+{1} Primary Stat
+4065	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Haste
+4066		Mending
+4067		Avalanche
+4068	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Haste
+4069	SpellScaling.Item 1 35 0.18999999762 0 0	+{1} Haste
+4070	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Stamina
+4071	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Critical Strike
+4072	SpellScaling.Item 1 35 0.18999999762 0 0	+{1} Intellect
+4073	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Stamina
+4074		Elemental Slayer
+4075	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Strength
+4076	SpellScaling.Item 1 35 0.18999999762 0 0	+{1} Agility
+4077	SpellScaling.Item 1 35 0.20000000298 0 0	+{1} Armor
+4082	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Haste
+4083		Hurricane
+4084		Heartsong
+4085	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Mastery
+4086	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Dodge
+4087	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Critical Strike
+4088	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Versatility
+4089	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Critical Strike
+4090	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Stamina
+4091	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Intellect
+4092	SpellScaling.Item 1 35 0.18999999762 0 0	+{1} Critical Strike
+4093	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Versatility
+4094	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Mastery
+4095	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Haste
+4096	SpellScaling.Item 1 35 0.18999999762 0 0	+{1} Intellect
+4097		Power Torrent
+4098		Windwalk
+4099		Landslide
+4100	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Critical Strike
+4101	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Critical Strike
+4103	SpellScaling.Item 1 35 0.27000001073 0 0	+{1} Stamina
+4104	SpellScaling.Item 1 35 0.15999999642 0 0	+{1} Mastery and Minor Movement Speed
+4105	SpellScaling.Item 1 35 0.15500000119 0 0	+{1} Agility and Minor Movement Speed
+4106	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Strength
+4107	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Mastery
+4108	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Haste
+4109	SpellScaling.Item 1 32 0.15999999642 0.1099999994 0	+{1} Intellect and +{2} Versatility
+4110	SpellScaling.Item 1 32 0.18000000715 0.10000000149 0	+{1} Intellect and +{2} Versatility
+4111	SpellScaling.Item 1 32 0.15999999642 0.15999999642 0	+{1} Intellect and +{2} Stamina
+4112	SpellScaling.Item 1 32 0.18000000715 0.15000000596 0	+{1} Intellect and +{2} Stamina
+4113	SpellScaling.Item 1 32 0.32760000229 0.27590000629 0	+{1} Intellect and +{2} Stamina
+4114	SpellScaling.Item 1 32 0.32760000229 0.18970000744 0	+{1} Intellect and +{2} Versatility
+4119		+50 Strength
+4120	SpellScaling.Item 1 32 0.1400000006 0 0	+{1} Stamina
+4121	SpellScaling.Item 1 32 0.15000000596 0 0	+{1} Stamina
+4122	SpellScaling.Item 1 32 0.18000000715 0.11999999732 0	+{2} Attack Power and +{1} Critical Strike
 4123	SpellScaling.Gem2 1 32 0.25 0 0	+{1} Mastery
+4124	SpellScaling.Item 1 32 0.15999999642 0.15999999642 0	+{1} Stamina and +{2} Agility
 4125	SpellScaling.Gem2 1 32 0.75 0 0	+{1} Versatility
+4126	SpellScaling.Item 1 32 0.10000000149 0.18000000715 0	+{2} Attack Power and +{1} Critical Strike
+4127	SpellScaling.Item 1 32 0.15000000596 0.18000000715 0	+{1} Stamina and +{2} Agility
 4128	SpellScaling.Gem2 1 32 0.75 0 0	+{1} Haste
 4129	SpellScaling.Gem2 1 32 0.5 0 0	+{1} Versatility
 4130	SpellScaling.Gem2 1 32 0.5 0 0	+{1} Critical Strike
@@ -845,6 +2374,8 @@
 4158	SpellScaling.Gem2 1 32 0.75 0 0	+{1} Strength
 4159	SpellScaling.Gem2 1 32 1.125 0 0	+{1} Stamina
 4160	SpellScaling.Gem2 1 32 0.25 0 0	+{1} Critical Strike
+4161		+20 Critical Strike
+4162		+30 Critical Strike
 4163	SpellScaling.Gem2 1 32 0.25 0 0	+{1} Haste
 4164	SpellScaling.Gem2 1 32 0.5 0 0	+{1} Haste
 4165	SpellScaling.Gem2 1 32 0.75 0 0	+{1} Haste
@@ -856,23 +2387,68 @@
 4171	SpellScaling.Gem2 1 32 5.19999980927 0 0	+{1} Parry
 4172	SpellScaling.Gem2 1 32 5.19999980927 0 0	+{1} Critical Strike
 4173	SpellScaling.Gem2 1 32 5.19999980927 0 0	+{1} Versatility
+4175		Gnomish X-Ray Scope
+4176	SpellScaling.Item 1 30 0.85000002384 0 0	+{1} Critical Strike
+4177	SpellScaling.Item 1 30 0.85000002384 0 0	+{1} Ranged Haste
+4178		+900 Armor
 4184	SpellScaling.Gem2 1 32 0.25 0 0	+{1} Armor
 4185	SpellScaling.Gem2 1 32 0.5 0 0	+{1} Armor
 4186	SpellScaling.Gem2 1 32 0.75 0 0	+{1} Armor
+4187		Invisibility Field
+4188		Grounded Plasma Shield
+4193	SpellScaling.Item 1 32 0.18000000715 0.09000000358 0	+{1} Agility and +{2} Mastery
+4194	SpellScaling.Item 1 32 0.18000000715 0.09000000358 0	+{1} Strength and +{2} Critical Strike
+4195	SpellScaling.Item 1 32 0.25999999046 0.09000000358 0	+{1} Stamina and +{2} Dodge
+4196	SpellScaling.Item 1 32 0.18000000715 0.09000000358 0	+{1} Intellect and +{2} Haste
+4197	SpellScaling.Item 1 32 0.18000000715 0.0700000003 0	+{1} Stamina and +{2} Dodge
+4198	SpellScaling.Item 1 32 0.20000000298 0.07999999821 0	+{1} Stamina and +{2} Dodge
+4199	SpellScaling.Item 1 32 0.18000000715 0.0700000003 0	+{1} Intellect and +{2} Haste
+4200	SpellScaling.Item 1 32 0.20000000298 0.07999999821 0	+{1} Intellect and +{2} Haste
+4201	SpellScaling.Item 1 32 0.18000000715 0.0700000003 0	+{1} Strength and +{2} Critical Strike
+4202	SpellScaling.Item 1 32 0.20000000298 0.07999999821 0	+{1} Strength and +{2} Critical Strike
+4203	SpellScaling.Item 1 32 0.10000000149 0.0700000003 0	+{1} Agility and +{2} Mastery
+4204	SpellScaling.Item 1 32 0.20000000298 0.07999999821 0	+{1} Agility and +{2} Mastery
+4205	SpellScaling.Item 1 32 0.18000000715 0.0700000003 0	+{1} Agility and +{2} Mastery
+4206	SpellScaling.Item 1 32 0.31000000238 0.11999999732 0	+{1} Stamina and +{2} Dodge
+4207	SpellScaling.Item 1 32 0.20000000298 0.11999999732 0	+{1} Intellect and +{2} Critical Strike
+4208	SpellScaling.Item 1 32 0.20000000298 0.11999999732 0	+{1} Strength and +{2} Mastery
+4209	SpellScaling.Item 1 32 0.20000000298 0.11999999732 0	+{1} Agility and +{2} Haste
 4211	SpellScaling.Gem2 1 32 0.25 0 0	+{1} Haste
 4212	SpellScaling.Gem2 1 25 0.875 0 0	+{1} Strength
 4213	SpellScaling.Gem2 1 25 0.875 0 0	+{1} Strength
+4214		Cardboard Assassin
+4215		Elementium Spike
+4216		Pyrium Spike
+4217		Pyrium Weapon Chain
+4222		Mind Amplification Dish
+4223		Nitro Boosts
+4225		Fishing Lure (+10 Fishing Skill)
+4227	SpellScaling.Item 1 35 1.0379999876 0 0	+{1} Agility
 4236	SpellScaling.Gem2 1 32 0.5 0.5 0	+{1} Intellect and +{2} Armor
 4237	SpellScaling.Gem2 1 32 0.5 0.5 0	+{1} Agility and +{2} Armor
 4238	SpellScaling.Gem2 1 32 0.5 0.5 0	+{1} Strength and +{2} Armor
 4239	SpellScaling.Gem2 1 32 1.29999995232 0 0	+{1} Armor
 4244	SpellScaling.Gem2 1 32 0.5 0.5 0	+{1} Armor and +{2} Versatility
+4245	SpellScaling.Item 1 32 0.20000000298 0.11999999732 0	+{1} Intellect and +{2} Armor
+4246	SpellScaling.Item 1 32 0.20000000298 0.11999999732 0	+{1} Agility and +{2} Armor
+4247	SpellScaling.Item 1 32 0.20000000298 0.11999999732 0	+{1} Strength and +{2} Armor
+4248	SpellScaling.Item 1 32 0.20000000298 0.07999999821 0	+{1} Intellect and +{2} Armor
+4249	SpellScaling.Item 1 32 0.20000000298 0.07999999821 0	+{1} Strength and +{2} Armor
+4250	SpellScaling.Item 1 32 0.20000000298 0.07999999821 0	+{1} Agility and +{2} Armor
 4251	SpellScaling.Gem2 1 32 1 0 0	+{1} Agility and 3% Increased Critical Effect
 4252	SpellScaling.Gem2 1 32 1 0 0	+{1} Strength and 3% Increased Critical Effect
 4253	SpellScaling.Gem2 1 32 1 0 0	+{1} Intellect and 3% Increased Critical Effect
+4256	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Strength
+4257	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Intellect
+4258	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Agility
+4259		+1 Fishing
 4262	SpellScaling.Gem2 1 32 0.75 0 0	+{1} Stamina
+4263		+20 Versatility
+4264		Fishing Lure (+7 Fishing Skill)
 4265	SpellScaling.Gem3 1 32 1 0 0	+{1} Intellect
 4266	SpellScaling.Gem3 1 32 1 0 0	+{1} Agility
+4267		Flintlocke's Woodchucker
+4270	SpellScaling.Item 1 32 0.15000000596 0.17000000179 0	+{1} Stamina and +{2} Dodge
 4273	SpellScaling.Gem3 1 32 1 0 0	+{1} Critical Strike
 4274	SpellScaling.Gem3 1 32 1 0 0	+{1} Versatility
 4275	SpellScaling.Gem3 1 32 1 0 0	+{1} Versatility
@@ -939,6 +2515,40 @@
 4336	SpellScaling.Gem3 1 32 1 0 0	+{1} Haste
 4337	SpellScaling.Gem3 1 32 1 0 0	+{1} Mastery
 4338	SpellScaling.Gem3 1 32 1 0 0	+{1} Armor
+4411	SpellScaling.Item 1 35 0.20999999344 0 0	+{1} Mastery
+4412	SpellScaling.Item 1 35 0.20999999344 0 0	+{1} Dodge
+4414	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Intellect
+4415	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Strength
+4416	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Agility
+4417	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Armor
+4418	SpellScaling.Item 1 35 0.37000000477 0 0	+{1} Versatility
+4419	SpellScaling.Gem2 1 35 1.75 0 0	+{1} All Stats
+4420	SpellScaling.Item 1 35 0.27000001073 0 0	+{1} Stamina
+4421	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Critical Strike
+4422	SpellScaling.Item 1 35 0.10000000149 0 0	+{1} Stamina
+4423	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Intellect
+4424	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Critical Strike
+4426	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Haste
+4427	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Critical Strike
+4428	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Agility & Minor Speed Increase
+4429	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Mastery & Minor Speed Increase
+4430	SpellScaling.Item 1 35 0.36000001431 0 0	+{1} Haste
+4431	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Haste
+4432	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Strength
+4433	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Mastery
+4434	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Intellect
+4435		+145 Stamina and +55 Dodge
+4436		+145 Stamina and +55 Agility
+4437		+95 Attack Power and +55 Critical Strike
+4438	SpellScaling.Item 1 30 0.18000000715 0.09000000358 0	+{1} Stamina and +{2} Dodge
+4439	SpellScaling.Item 1 30 0.20000000298 0.10000000149 0	+{1} Stamina and +{2} Agility
+4440	SpellScaling.Item 1 32 0.4742000103 0.8192999959 0	+{2} Attack Power and +{1} Critical Strike
+4441		Windsong
+4442		Jade Spirit
+4443		Elemental Force
+4444		Dancing Steel
+4445		Colossus
+4446		River's Song
 4453	SpellScaling.Gem1 1 35 1 0 0	+{1} Critical Strike
 4454	SpellScaling.Gem1 1 35 1 0 0	+{1} Versatility
 4455	SpellScaling.Gem1 1 35 1 0 0	+{1} Versatility
@@ -1137,6 +2747,7 @@
 4651	SpellScaling.Gem2 1 35 1 0 0	+{1} Armor
 4652	SpellScaling.Gem2 1 35 0.5 0.5 0	+{1} Haste and +{2} Stamina
 4653	SpellScaling.Gem2 1 35 1 0 0	+{1} Haste
+4654	SpellScaling.Gem2 1 35 1 0 0	+{1} Critical Strike
 4655	SpellScaling.Gem2 1 35 1 0 0	+{1} Intellect and +2% Maximum Mana
 4656	SpellScaling.Gem2 1 35 1 0 0	+{1} Agility and 3% Increased Critical Effect
 4657	SpellScaling.Gem2 1 35 1 0 0	+{1} Strength and 3% Increased Critical Effect
@@ -1151,6 +2762,7 @@
 4667	SpellScaling.Gem2 1 35 1 0 0	+{1} Stamina and 2% Increased Armor Value from Items
 4668	SpellScaling.Gem2 1 35 1 0 0	+{1} Dodge and +1% Shield Block Value
 4669	SpellScaling.Gem2 1 35 1 0 0	+{1} Stamina and Reduce Spell Damage Taken by 2%
+4671		+10 Strength +5 Parry +5 Critical Strike
 4672	SpellScaling.Gem3 1 32 0.5 0.5 0	+{1} Critical Strike and +{2} Armor
 4673	SpellScaling.Gem3 1 32 0.5 0.5 0	+{2} Versatility and +{1} Mastery
 4674	SpellScaling.Gem3 1 32 0.5 0.5 0	+{1} Agility and +{2} Armor
@@ -1166,6 +2778,48 @@
 4684	SpellScaling.Gem3 1 32 0.5 0.5 0	+{1} Versatility and +{2} Armor
 4685	SpellScaling.Gem3 1 32 0.5 0.5 0	+{1} Primary Stat and +{2} Armor
 4686	SpellScaling.Gem3 1 32 0.5 0.5 0	+{1} Intellect and +{2} Armor
+4687		+160 Agility
+4688		Samurai
+4699		Lord Blastington's Scope of Doom
+4700		Mirror Scope
+4701		+200 Strength
+4702		+400 Strength
+4719		Placeholder Shoulder Enchant
+4720	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Health
+4721	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Stamina
+4722	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Stamina
+4723	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Weapon Damage
+4724	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Agility
+4725	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Agility
+4726	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Versatility
+4727	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Versatility
+4728	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Versatility
+4729	SpellScaling.Item 1 35 0.09000000358 0 0	+{1} Intellect
+4730	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Stamina
+4731	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Stamina
+4732		+5 Fishing
+4733	SpellScaling.Item 1 35 0.10000000149 0 0	+{1} Armor
+4734	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Agility
+4735	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Versatility
+4736	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Versatility
+4737	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Stamina
+4738	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Stamina
+4739	SpellScaling.Item 1 35 0.15999999642 0 0	+{1} Strength
+4740	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Agility
+4741	SpellScaling.Item 1 35 0.20000000298 0 0	+{1} Versatility
+4742	SpellScaling.Item 1 35 0.20000000298 0 0	+{1} Strength
+4743	SpellScaling.Item 1 35 0.28999999166 0 0	+{1} Stamina
+4744	SpellScaling.Item 1 35 0.28999999166 0 0	+{1} Stamina
+4745	SpellScaling.Item 1 35 0.21500000358 0 0	+{1} Weapon Damage
+4746	SpellScaling.Item 1 35 0.33599999547 0 0	+{1} Weapon Damage
+4747	SpellScaling.Item 1 35 0.18999999762 0 0	+{1} Agility
+4748	SpellScaling.Item 1 35 0.18799999356 0 0	+{1} Agility
+4750		Spinal Healing Injector
+4803	SpellScaling.Item 1 35 0.23000000417 0.07999999821 0	+{1} Strength and +{2} Critical Strike
+4804	SpellScaling.Item 1 35 0.23000000417 0.07999999821 0	+{1} Agility and +{2} Critical Strike
+4805	SpellScaling.Item 1 35 0.23000000417 0.07999999821 0	+{1} Stamina and +{2} Dodge
+4806	SpellScaling.Item 1 35 0.23000000417 0.07999999821 0	+{1} Intellect and +{2} Critical Strike
+4808		Magic Weapon
 4810	SpellScaling.Gem2 1 35 1 0 0	+{1} Strength
 4811	SpellScaling.Gem2 1 35 1 0 0	+{1} Intellect
 4812	SpellScaling.Gem2 1 35 1 0 0	+{1} Agility
@@ -1178,6 +2832,11 @@
 4819	SpellScaling.Gem2 1 35 1 0 0	+{1} Dodge
 4820	SpellScaling.Gem2 1 35 1 0 0	+{1} Stamina
 4821	SpellScaling.Gem2 1 35 1 0 0	+{1} Versatility
+4822	SpellScaling.Item 1 35 0.27680000663 0.16019999981 0	+{1} Agility and +{2} Critical Strike
+4823	SpellScaling.Item 1 35 0.27680000663 0.16019999981 0	+{1} Strength and +{2} Critical Strike
+4824	SpellScaling.Item 1 35 0.41769999266 0.16019999981 0	+{1} Stamina and +{2} Dodge
+4825	SpellScaling.Item 1 35 0.08828569949 0.0700000003 0	+{1} Intellect and +{2} Critical Strike
+4826	SpellScaling.Item 1 35 0.08828569949 0.0700000003 0	+{1} Intellect and +{2} Versatility
 4827	SpellScaling.Gem2 1 35 0.375 0 0	+{1} Agility
 4828	SpellScaling.Gem2 1 35 0.75 0 0	+{1} Agility
 4829	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Agility
@@ -1192,6 +2851,7 @@
 4838	SpellScaling.Gem2 1 35 0.375 0 0	+{1} Critical Strike
 4839	SpellScaling.Gem2 1 35 0.375 0 0	+{1} Critical Strike
 4840	SpellScaling.Gem2 1 35 0.375 0 0	+{1} Critical Strike
+4841	SpellScaling.Gem2 1 35 0.375 0 0	+{1} Versatility
 4842	SpellScaling.Gem2 1 35 0.375 0 0	+{1} Versatility
 4843	SpellScaling.Gem2 1 35 0.75 0 0	+{1} Critical Strike
 4844	SpellScaling.Gem2 1 35 0.75 0 0	+{1} Critical Strike
@@ -1207,15 +2867,35 @@
 4854	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Stamina
 4855	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Critical Strike
 4856	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Critical Strike
+4857	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Haste
 4858	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Haste
+4859	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Critical Strike
 4860	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Intellect
 4861	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Mastery
 4862	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Critical Strike
 4863	SpellScaling.Gem2 25 35 1.125 0 0	+{1} Versatility
+4864	SpellScaling.Gem2 1 35 0.75 0 0	+{1} Versatility
 4865	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Versatility
 4866	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Critical Strike
 4867	SpellScaling.Gem2 1 35 1.68799996376 0 0	+{1} Stamina
 4868	SpellScaling.Gem2 1 35 1.125 0 0	+{1} Strength
+4869	SpellScaling.Item 1 35 0.1400000006 0 0	+{1} Stamina
+4870	SpellScaling.Item 1 35 0.24289999902 0.09713000059 0	+{1} Stamina and +{2} Dodge
+4871	SpellScaling.Item 1 35 0.16519999504 0.09713000059 0	+{1} Agility and +{2} Critical Strike
+4872	SpellScaling.Item 1 35 0.16519999504 0.09713000059 0	+{1} Strength and +{2} Critical Strike
+4880	SpellScaling.Item 1 35 0.27000001073 0.15000000596 0	+{1} Agility and +{2} Critical Strike
+4881	SpellScaling.Item 1 35 0.27000001073 0.15000000596 0	+{1} Strength and +{2} Critical Strike
+4882	SpellScaling.Item 1 35 0.40000000596 0.15000000596 0	+{1} Stamina and +{2} Dodge
+4883	SpellScaling.Item 1 32 0.31999999285 0.18999999762 0	+{1} Agility and +{2} Critical Strike
+4884	SpellScaling.Item 1 32 0.5 0.18999999762 0	+{1} Stamina and +{2} Dodge
+4885	SpellScaling.Item 1 32 0.33000001311 0.18999999762 0	+{1} Strength and +{2} Critical Strike
+4886	SpellScaling.Item 1 30 0.34000000358 0.21999999881 0.24439999461	+{1} Agility and +{2} Critical Strike
+4887	SpellScaling.Item 25 27 0.61110001802 0.24439999461 0.24439999461	+{1} Stamina and +{2} Dodge
+4888	SpellScaling.Item 1 30 0.34000000358 0.21999999881 0	+{1} Strength and +{2} Critical Strike
+4891		Pandaren Fishing Lure
+4895	SpellScaling.Item 1 35 0.08828569949 0.0700000003 0	+{1} Intellect and +{2} Critical Strike
+4896	SpellScaling.Item 1 35 0.07999999821 0.0700000003 0	+{1} Intellect and +{2} Versatility
+4897		Goblin Glider
 4899	SpellScaling.Gem2 1 35 3.75 0 0	+{1} Parry
 4900	SpellScaling.Gem2 1 35 3.75 0 0	+{1} Mastery
 4901	SpellScaling.Gem2 1 35 3.75 0 0	+{1} Haste
@@ -1224,6 +2904,19 @@
 4904	SpellScaling.Gem2 1 35 3.75 0 0	+{1} Critical Strike
 4905	SpellScaling.Gem2 1 35 3.75 0 0	+{1} Versatility
 4906	SpellScaling.Gem2 1 35 3.75 0 0	+{1} Dodge
+4907	SpellScaling.Item 1 35 0.18000000715 0.07999999821 0	+{1} Strength and +{2} Critical Strike
+4908	SpellScaling.Item 1 35 0.18000000715 0.07999999821 0	+{1} Agility and +{2} Critical Strike
+4909	SpellScaling.Item 1 35 0.18000000715 0.07999999821 0	+{1} Intellect and +{2} Critical Strike
+4910	SpellScaling.Item 1 35 0.18000000715 0.07999999821 0	+{1} Stamina and +{2} Dodge
+4911	SpellScaling.Item 25 35 0.30399999022 0.05799999833 0	+{1} Strength and +{2} Critical Strike
+4912	SpellScaling.Item 1 35 0.30000001192 0.07999999821 0	+{1} Stamina and +{2} Dodge
+4913	SpellScaling.Item 1 35 0.30000001192 0.07999999821 0	+{1} Strength and +{2} Critical Strike
+4914	SpellScaling.Item 1 35 0.30000001192 0.07999999821 0	+{1} Agility and +{2} Critical Strike
+4915	SpellScaling.Item 1 35 0.30000001192 0.07999999821 0	+{1} Intellect and +{2} Critical Strike
+4916	SpellScaling.Item 1 35 0.30000001192 0.07999999821 0	+{1} Versatility and +{2} Critical Strike
+4918		Living Steel Weapon Chain
+4919		Fishing Lure (+10 Fishing Skill)
+4920		+10 Maximum Health
 4921	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Haste and +{2} Critical Strike
 4922	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Parry and +{2} Stamina
 4923	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Strength and +{2} Critical Strike
@@ -1238,6 +2931,7 @@
 4932	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Critical Strike and +{2} Armor
 4933	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1}Versatility and +{2} Mastery
 4934	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Haste and +{2} Versatility
+4935	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Strength and +{2} Critical Strike
 4936	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Haste and +{2} Stamina
 4937	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Critical Strike and +{2} Stamina
 4938	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Haste and +{2} Critical Strike
@@ -1284,9 +2978,21 @@
 4989	SpellScaling.Gem2 1 35 0.5 0.5 0	+{1} Agility and +{2} Versatility
 4990	SpellScaling.Gem2 1 35 0.5 0.5 0	+{1} Agility and +{2} Versatility
 4991	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Agility and +{2} Versatility
+4992	SpellScaling.Item 1 35 0.16519999504 0 0	+{1} Strength (Scaling)
+4993	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Parry
+4994		Breath of the Agile Prince
 4996	SpellScaling.Gem2 1 35 3.125 0 0	+{1} Agility
 4997	SpellScaling.Gem2 1 35 3.125 0 0	+{1} Strength
 4998	SpellScaling.Gem2 1 35 3.125 0 0	+{1} Intellect
+5000		Watergliding Jets
+5001		Ghost Iron Spike
+5002		Socket Belt
+5003	SpellScaling.Item 1 35 0.08828569949 0.0700000003 0	+{1} Intellect and +{2} Critical Strike
+5004	SpellScaling.Item 1 35 0.08828569949 0.0700000003 0	+{1} Intellect and +{2} Versatility
+5011	SpellScaling.Gem2 1 35 3.43799996376 0 0	+{1} Agility
+5012	SpellScaling.Gem2 1 35 3.43799996376 0 0	+{1} Intellect
+5013	SpellScaling.Gem2 1 35 3.43799996376 0 0	+{1} Strength
+5015		Socket Sha-Touched Weapon
 5016	SpellScaling.Gem2 1 35 0.5 0.5 0	+{1} Strength and +{2} Armor
 5017	SpellScaling.Gem2 1 35 0.5 0.5 0	+{1} Agility and +{2} Armor
 5018	SpellScaling.Gem2 1 35 0.5 0.5 0	+{1} Intellect and +{2} Armor
@@ -1297,11 +3003,16 @@
 5025	SpellScaling.Gem1 1 35 0.5 0.5 0	+{1} Critical Strike and +{2} Dodge
 5026	SpellScaling.Gem2 1 35 0.5 0.5 0	+{1} Critical Strike and +{2} Dodge
 5027	SpellScaling.Gem3 1 35 0.5 0.5 0	+{1} Critical Strike and +{2} Dodge
+5029		Custom - Jaina - Crackling Lightning
 5030	SpellScaling.Gem2 1 35 0.75 0 0	+{1} Stamina and chance on being hit to gain 20% reduction to damage taken
 5031	SpellScaling.Gem2 1 35 0.75 0 0	+{1} Intellect and chance on beneficial spell to make your spells cost no mana for 4 sec.
 5032	SpellScaling.Gem2 1 35 0.75 0 0	+{1} Crit, and chance on melee or ranged hit to gain Capacitance
 5033	SpellScaling.Gem2 1 35 0.75 0 0	+{1} Crit, and chance on spell damage to gain 30% spell haste
 5034	SpellScaling.Gem2 1 35 0.75 0.75 0	+{1} Versatility and +{2} Armor
+5035	SpellScaling.Item 1 35 0.5827999711 0 0	+{1} Primary Stat, Disarm Duration Reduction
+5124		Spirit of Conquest
+5125		Bloody Dancing Steel
+5147	SpellScaling.Gem3 1 35 1 0 0	+{1} Agility
 5155	SpellScaling.Gem1 1 25 0.40000000596 0 0	+{1} Agility
 5156	SpellScaling.Gem1 1 25 0.60000002384 0 0	+{1} Agility
 5157	SpellScaling.Gem3 1 27 0.30000001192 0 0	+{1} Intellect
@@ -1319,14 +3030,19 @@
 5169	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Attack Power
 5170	SpellScaling.Gem2 1 27 0.5 0 0	+{1} Attack Power
 5171	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Attack Power
+5172	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Attack Power
 5173	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Attack Power
+5174	SpellScaling.Gem2 1 30 1 0 0	+{1} Attack Power
 5175	SpellScaling.Gem2 1 30 0.5625 0 0	+{1} Stamina
 5176	SpellScaling.Gem2 1 30 0.5625 0 0	+{1} Spell Power
 5177	SpellScaling.Gem2 1 32 0.75 0 0	+{1} Intellect
+5178	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Intellect
 5179	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Critical Strike
 5180	SpellScaling.Gem2 1 30 0.4375 0 0	+{1} Spell Power
 5181	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Critical Strike
 5182	SpellScaling.Gem2 1 35 0.0625 0 0	+{1} Agility
+5183	SpellScaling.Item 1 35 0.25 0 0	+{1} Spell Power
+5184	SpellScaling.Item 1 35 0.25 0 0	+{1} Spell Power
 5185	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Critical Strike
 5186	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Versatility
 5187	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Critical Strike
@@ -1365,6 +3081,7 @@
 5220	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Armor
 5221	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Strength
 5222	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Critical Strike
+5223	SpellScaling.Gem2 1 30 0.1875 0 0	+{1} Critical Strike
 5224		+2 Versatility
 5225	SpellScaling.Gem2 1 27 0.75 0 0	+{1} Stamina
 5226	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Stamina
@@ -1378,6 +3095,7 @@
 5234	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Versatility
 5235	SpellScaling.Gem2 1 27 0.5 0 0	+{1} Strength
 5236	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Strength
+5237	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Versatility
 5238	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Agility
 5239	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Stamina
 5240	SpellScaling.Gem2 1 27 0.5 0 0	+{1} Spell Power
@@ -1390,14 +3108,74 @@
 5247	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Strength
 5248	SpellScaling.Gem2 1 27 0.5 0 0	+{1} Attack Power
 5249	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Attack Power
+5250	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Strength
 5251	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Attack Power
 5252	SpellScaling.Gem2 1 30 0.125 0 0	+{1} Dodge
+5253	SpellScaling.Gem2 1 27 0.25 0 0	+{1} Strength
 5254	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Haste
+5255	SpellScaling.Item 1 35 0.30000001192 0 0	+{1} Attack Power
 5256	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Attack Power
+5257	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Attack Power
+5258	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Agility
+5259	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Agility
+5260	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Dodge
 5264	SpellScaling.Gem2 1 30 0.1875 0 0	+{1} Critical Strike
 5265	SpellScaling.Gem2 1 30 0.25 0 0	+{1} Critical Strike
 5266	SpellScaling.Gem2 1 27 0.5 0 0	+{1} Haste
 5267	SpellScaling.Gem2 1 27 0.75 0 0	+{1} Haste
+5269		Slaghammer
+5270		Living Clay Weapon
+5275		Oglethorpe's Missile Splitter
+5276		Megawatt Filament
+5281	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Critical Strike
+5284	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Critical Strike
+5285	SpellScaling.Item 1 35 0.05999999866 0 0	+{1} Critical Strike
+5286	SpellScaling.Gem2 1 35 9.375 0 0	+{1} Armor
+5287	SpellScaling.Gem2 1 35 13.13000011444 0 0	+{1} Armor
+5288	SpellScaling.Gem2 1 35 25 0 0	+{1} Armor
+5292	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Haste
+5293	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Mastery
+5294	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Haste
+5295	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Versatility
+5296	SpellScaling.Gem2 1 35 13.13000011444 0 0	+{1} Versatility
+5297	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Haste
+5298	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Haste
+5299	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Mastery
+5300	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Mastery
+5301	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Mastery
+5302	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Critical Strike
+5303	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Versatility
+5304	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Versatility
+5305	SpellScaling.Gem2 1 35 6.25 0 0	+{1} Versatility
+5306	SpellScaling.Gem2 1 35 5 0 0	+{1} Versatility
+5309	SpellScaling.Gem2 1 35 25 0 0	+{1} Armor & +10% Speed
+5310	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Critical Strike & +2% Speed
+5311	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Haste & +2% Speed
+5312	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Mastery & +2% Speed
+5313	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Critical Strike & +2% Speed
+5314	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Versatility & +2% Speed
+5315	SpellScaling.Gem2 1 35 25 0 0	+{1} Versatility & +10% Speed
+5316	SpellScaling.Gem2 1 35 17.5 0 0	+{1} Armor
+5317	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Critical Strike
+5318	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Haste
+5319	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Mastery
+5320	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Haste
+5321	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Versatility
+5322	SpellScaling.Gem2 1 35 17.5 0 0	+{1} Versatility
+5323	SpellScaling.Gem2 1 35 12.5 0 0	+{1} Armor
+5324	SpellScaling.Item 1 35 0.10000000149 0 0	+{1} Critical Strike
+5325	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Haste
+5326	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Mastery
+5327	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Mastery
+5328	SpellScaling.Item 1 35 0.08828569949 0 0	+{1} Versatility
+5329	SpellScaling.Gem2 1 35 8.75 0 0	+{1} Versatility
+5330		Mark of the Thunderlord
+5331		Mark of the Shattered Hand
+5332		Frostbrand Visual Only
+5334		Mark of the Frostwolf
+5335		Mark of Shadowmoon
+5336		Mark of Blackrock
+5337		Mark of Warsong
 5339	SpellScaling.Gem1 1 40 1 0 0	+{1} Critical Strike
 5340	SpellScaling.Gem1 1 40 1 0 0	+{1} Haste
 5342	SpellScaling.Gem1 1 40 1 0 0	+{1} Mastery
@@ -1410,6 +3188,36 @@
 5349	SpellScaling.Gem2 1 40 1 0 0	+{1} Haste
 5350	SpellScaling.Gem2 1 40 1 0 0	+{1} Versatility
 5351	SpellScaling.Gem2 1 40 1 0 0	+{1} Stamina
+5352		Glory of the Thunderlord
+5353		Glory of the Shadowmoon
+5354		Glory of the Blackrock
+5355		Glory of the Warsong
+5356		Glory of the Frostwolf
+5357		+4 Fishing
+5360		Hide Weapon Enchant
+5364		Poisoned
+5380		Butterflies
+5383		Hemet's Heartseeker
+5384		Mark of Bleeding Hollow
+5385		Hidden
+5386		Fishing Lure (+10 Fishing Skill)
+5387		Agility
+5388		Greater Spellpower
+5389		Striking
+5390		Battlemaster
+5391		Berserking
+5392		Blood Draining
+5393		Crusader
+5394		Flames of Ragnaros
+5395		Butterflies
+5396		Glorious Tyranny
+5397		Primal Victory
+5398		Earthliving
+5399		Frostbrand
+5400		Flametongue
+5401		Windfury
+5402		Rockbiter
+5404		Holy Infusion
 5413	SpellScaling.Gem3 1 40 1 0 0	+{1} Critical Strike
 5414	SpellScaling.Gem3 1 40 1 0 0	+{1} Haste
 5415	SpellScaling.Gem3 1 40 1 0 0	+{1} Mastery
@@ -1419,6 +3227,38 @@
 5419	SpellScaling.Gem2 1 40 1 0 0	+{1} Critical Strike
 5420	SpellScaling.Gem2 1 40 1 0 0	+{1} Haste
 5421	SpellScaling.Gem2 1 40 1 0 0	+{1} Mastery
+5423	SpellScaling.Item 1 35 0.08828999847 0 0	+{1} Critical Strike
+5424	SpellScaling.Item 1 35 0.08828999847 0 0	+{1} Haste
+5425	SpellScaling.Item 1 35 0.08828999847 0 0	+{1} Mastery
+5426	SpellScaling.Item 1 35 0.08828999847 0 0	+{1} Versatility
+5427	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Critical Strike
+5428	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Haste
+5429	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Mastery
+5430	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Versatility
+5431	SpellScaling.Item 1 35 0.08828999847 0 0	+{1} Strength
+5432	SpellScaling.Item 1 35 0.08828999847 0 0	+{1} Agility
+5433	SpellScaling.Item 1 35 0.08828999847 0 0	+{1} Intellect
+5434	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Strength
+5435	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Agility
+5436	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Intellect
+5437		Mark of the Claw
+5438		Mark of the Distant Army
+5439		Mark of the Hidden Satyr
+5440		Scavenging
+5441		Gemfinding
+5442		Harvester
+5443		Butchery
+5444		Legion Herbalism
+5445		Legion Mining
+5446		Legion Skinning
+5447		Legion Surveying
+5448		Winter's Grasp
+5449		Test - BF - Bonus Rank - Sharpened Edge
+5450		Rockbiter
+5452		Test - DW - Bonus Rank - Iron Relic
+5454		Test - DW - Bonus Rank - Blood Relic
+5455		Test - DW - Bonus Rank - Shadow Relic
+5456		Test - DW - Bonus Rank - Fel Relic
 5457		Val-Sharah Artifact Gem Holy
 5459	SpellScaling.Gem1 1 45 1 0 0	+{1} Critical Strike
 5460	SpellScaling.Gem1 1 45 1 0 0	+{1} Haste
@@ -1431,30 +3271,316 @@
 5467	SpellScaling.Gem2 1 45 1 0 0	+{1} Strength
 5468	SpellScaling.Gem2 1 45 1 0 0	+{1} Agility
 5469	SpellScaling.Gem2 1 45 1 0 0	+{1} Intellect
+5488		Owen Test Relic
+5489		Heart of the Inferno
+5493		Package 1 - Holy 1
+5494		Package 1 - Holy 2
+5495		Package 1 - Arcane 1
+5496		Package 1 - Arcane 2
+5497		Package 1 - Blood 1
+5498		Package 1 - Blood 2
+5499		Package 1 - Fel 1
+5500		Package 1 - Fel 2
+5501		Package 1 - Fire 1
+5502		Package 1 - Fire 2
+5503		Package 1 - Frost 1
+5504		Package 1 - Frost 2
+5505		Package 1 - Iron 1
+5506		Package 1 - Iron 2
+5507		Package 1 - Life 1
+5508		Package 1 - Life 2
+5509		Package 1 - Shadow 1
+5510		Package 1 - Shadow 2
 5511		Package 1 - Water 1
 5512		Package 1 - Water 2
+5513		Package 1 - Wind 1
+5514		Package 1 - Wind 2
+5515		Package 2 - Arcane 1
+5516		Package 2 - Blood 1
+5518		Package 2 - Fire 1
+5519		Package 2 - Frost 1
+5520		Package 2 - Holy 1
+5521		Package 2 - Iron 1
+5522		Package 2 - Life 1
+5523		Package 2 - Shadow 1
 5524		Package 2 - Water 1
+5525		Package 2 - Wind 1
+5526		Package 2 - Arcane 2
+5527		Package 2 - Blood 2
+5529		Package 2 - Fire 2
+5530		Package 2 - Frost 2
+5531		Package 2 - Holy 2
+5532		Package 2 - Iron 2
+5533		Package 2 - Life 2
+5534		Package 2 - Shadow 2
 5535		Package 2 - Water 2
+5536		Package 2 - Wind 2
+5537		Package 3 - Blood 1
+5538		Package 3 - Arcane 1
+5539		Package 3 - Fel 1
+5540		Package 3 - Fire 1
+5541		Package 3 - Frost 1
+5542		Package 3 - Holy 1
+5543		Package 3 - Iron 1
+5544		Package 3 - Life 1
+5545		Package 3 - Shadow 1
 5546		Package 3 - Water 1
+5547		Package 3 - Wind 1
+5548		Package 3 - Arcane 2
+5549		Package 3 - Blood 2
+5550		Package 3 - Fel 2
+5551		Package 3 - Fire 2
+5552		Package 3 - Frost 2
+5553		Package 3 - Holy 2
+5554		Package 3 - Iron 2
+5555		Package 3 - Life 2
+5556		Package 3 - Shadow 2
 5557		Package 3 - Water 2
+5558		Package 3 - Wind 2
+5564		Package 1 - Arcane 1
+5565		Package 1 - Arcane 2
+5566		Package 1 - Blood 1
+5567		Package 1 - Fel 1
+5568		Package 1 - Fire 1
+5569		Package 1 - Frost 1
+5570		Package 1 - Holy 1
+5571		Package 1 - Iron 1
+5572		Package 1 - Life 1
+5573		Package 1 - Shadow 1
 5574		Package 1 - Water 1
+5575		Package 1 - Wind 1
+5576		Package 1 - Blood 2
+5577		Package 1 - Fel 2
+5578		Package 1 - Fire 2
+5579		Package 1 - Frost 2
+5580		Package 1 - Holy 2
+5581		Package 1 - Iron 2
+5582		Package 1 - Life 2
+5583		Package 1 - Shadow 2
 5584		Package 1 - Water 2
+5585		Package 1 - Wind 2
+5586		Package 2 - Arcane 1
+5587		Package 2 - Blood 1
+5589		Package 2 - Fire 1
+5590		Package 2 - Frost 1
+5591		Package 2 - Holy 1
+5592		Package 2 - Iron 1
+5593		Package 2 - Life 1
+5594		Package 2 - Shadow 1
+5595		Package 2 - Water 1
+5596		Package 2 - Wind 1
+5597		Package 2 - Arcane 2
+5598		Package 2 - Blood 2
+5600		Package 2 - Fire 2
+5601		Package 2 - Frost 2
+5602		Package 2 - Holy 2
+5603		Package 2 - Iron 2
+5604		Package 2 - Life 2
+5605		Package 2 - Shadow 2
+5606		Package 2 - Water 2
+5607		Package 2 - Wind 2
+5608		Package 3 - Arcane 1
+5609		Package 3 - Blood 1
+5610		Package 3 - Fel 1
+5611		Package 3 - Fire 1
+5612		Package 3 - Frost 1
+5613		Package 3 - Holy 1
+5614		Package 3 - Iron 1
+5615		Package 3 - Life 1
+5616		Package 3 - Shadow 1
+5617		Package 3 - Water 1
+5618		Package 3 - Wind 1
+5619		Package 4 - Arcane 1
+5620		Package 4 - Blood 1
+5621		Package 4 - Fel 1
+5622		Package 4 - Fire 1
+5624		Package 4 - Holy 1
+5625		Package 4 - Iron 1
+5626		Package 4 - Life 1
+5627		Package 4 - Shadow 1
+5628		Package 4 - Water 1
+5629		Package 4 - Wind 1
+5632		Package 1 - Holy 1
+5633		Package 1 - Arcane 1
+5634		Package 1 - Blood 1
+5635		Package 1 - Fel 1
+5636		Package 1 - Fire 1
+5637		Package 1 - Frost 1
+5638		Package 1 - Iron 1
+5640		Package 1 - Life 1
+5641		Package 1 - Shadow 1
+5642		Package 1 - Water 1
+5643		Package 1 - Wind 1
+5644		Package 1 - Holy 2
+5645		Package 1 - Arcane 2
+5646		Package 1 - Blood 2
+5647		Package 1 - Fel 2
+5648		Package 1 - Fire 2
+5649		Package 1 - Frost 2
+5650		Package 1 - Iron 2
+5651		Package 1 - Life 2
+5652		Package 1 - Shadow 2
+5653		Package 1 - Water 2
+5654		Package 1 - Wind 2
+5655		Package 2 - Arcane 1
+5656		Package 2 - Arcane 2
+5657		Package 2 - Blood 1
+5658		Package 2 - Blood 2
+5659		Package 2 - Fel 1
+5660		Package 2 - Fel 2
+5661		Package 2 - Fire 1
+5662		Package 2 - Fire 2
+5663		Package 2 - Frost 1
+5664		Package 2 - Frost 2
+5665		Package 2 - Holy 1
+5666		Package 2 - Holy 2
+5667		Package 2 - Iron 1
+5668		Package 2 - Iron 2
+5669		Package 2 - Life 1
+5670		Package 2 - Life 2
+5671		Package 2 - Shadow 1
+5672		Package 2 - Shadow 2
 5673		Package 2 - Water 1
 5674		Package 2 - Water 2
+5675		Package 2 - Wind 1
+5676		Package 2 - Wind 2
+5677		Package 3 - Arcane 1
+5678		Package 3 - Arcane 2
+5679		Package 3 - Blood 1
+5680		Package 3 - Blood 2
+5681		Package 3 - Fel 1
+5682		Package 3 - Fel 2
+5683		Package 3 - Fire 1
+5684		Package 3 - Fire 2
+5685		Package 3 - Frost 1
+5686		Package 3 - Frost 2
+5687		Package 3 - Holy 1
+5688		Package 3 - Holy 2
+5689		Package 3 - Iron 1
+5690		Package 3 - Iron 2
+5691		Package 3 - Life 1
+5692		Package 3 - Life 2
+5693		Package 3 - Shadow 1
+5694		Package 3 - Shadow 2
+5695		Package 1 - Arcane 1
+5696		Package 1 - Blood 1
+5697		Package 1 - Fel 1
+5698		Package 1 - Fire 1
+5699		Package 1 - Frost 1
+5700		Package 1 - Iron 1
+5701		Package 1 - Life 1
+5702		Package 1 - Shadow 1
 5703		Package 1 - Water 1
+5704		Package 1 - Wind 1
+5705		Package 1 - Arcane 2
+5706		Package 1 - Blood 2
+5707		Package 1 - Fel 2
+5708		Package 1 - Fire 2
+5709		Package 1 - Frost 2
+5710		Package 1 - Iron 2
+5711		Package 1 - Life 2
+5712		Package 1 - Shadow 2
 5713		Package 1 - Water 2
+5714		Package 1 - Wind 2
+5715		Package 3 - Water 1
+5716		Package 3 - Water 2
+5717		Package 3 - Wind 1
+5718		Package 3 - Wind 2
+5719		Package 4 - Arcane 1
+5720		Package 4 - Blood 1
+5721		Package 4 - Fel 1
+5722		Package 4 - Fire 1
+5723		Package 4 - Frost 1
+5724		Package 4 - Holy 1
+5725		Package 4 - Iron 1
+5726		Package 4 - Life 1
+5727		Package 4 - Shadow 1
+5728		Package 4 - Water 1
+5729		Package 4 - Wind 1
+5730		Package 2 - Arcane 1
+5731		Package 2 - Blood 1
+5732		Package 2 - Fel 1
+5733		Package 2 - Fire 1
+5734		Package 2 - Frost 1
+5735		Package 2 - Iron 1
+5736		Package 2 - Life 1
+5737		Package 2 - Shadow 1
+5738		Package 2 - Holy 1
 5739		Package 2 - Water 1
+5740		Package 2 - Wind 1
+5741		Package 2 - Arcane 2
+5742		Package 2 - Blood 2
+5743		Package 2 - Fel 2
+5744		Package 2 - Fire 2
+5745		Package 2 - Frost 2
+5746		Package 2 - Holy 2
+5747		Package 2 - Iron 2
+5748		Package 2 - Life 2
+5749		Package 2 - Shadow 2
 5750		Package 2 - Water 2
+5751		Package 2 - Wind 2
+5753		Package 3 - Arcane 1
+5754		Package 3 - Blood 1
+5755		Package 3 - Fel 1
+5756		Package 3 - Fire 1
+5757		Package 3 - Frost 1
+5758		Package 3 - Holy 1
+5759		Package 3 - Iron 1
+5760		Package 3 - Life 1
+5761		Package 3 - Shadow 1
+5762		Package 3 - Water 1
+5763		Package 3 - Wind 1
+5764		Package 4 - Arcane 1
+5765		Package 4 - Blood 1
+5766		Package 4 - Fel 1
+5767		Package 4 - Fire 1
+5768		Package 4 - Frost 1
+5769		Package 4 - Holy 1
+5770		Package 4 - Iron 1
+5771		Package 4 - Life 1
+5772		Package 4 - Shadow 1
+5773		Package 4 - Water 1
+5774		Package 4 - Wind 1
+5775		Package 4 - Arcane 2
+5776		Package 4 - Blood 2
+5777		Package 4 - Fel 2
+5778		Package 4 - Fire 2
+5779		Package 4 - Frost 2
+5780		Package 4 - Holy 2
+5781		Package 4 - Iron 2
+5782		Package 4 - Life 2
+5783		Package 4 - Shadow 2
+5784		Package 4 - Water 2
+5785		Package 4 - Wind 2
+5786		Halls of Valor - Blood
+5787		Halls of Valor - Fire
+5788		Halls of Valor - Holy
+5789		Maw of Souls - Wind
+5790		Maw of Souls - Shadow
+5791		Maw of Souls - Water
+5792		Halls of Valor - Iron
+5793		Halls of Valor - Fel
+5794		Maw of Souls - Arcane
+5797		PVP Level Up - Arcane
+5798		PVP Level Up - Blood
 5799		PVP Level Up - Fel
+5800		PVP Level Up - Frost 1
+5801		PVP Level Up - Fire
+5802		PVP Level Up - Holy
+5803		PVP Level Up - Iron
 5804		PVP Level Up - Life
+5805		PVP Level Up - Shadow
+5806		PVP Level Up - Water
 5807		PVP Level Up - Wind
 5808	SpellScaling.Gem1 1 30 0.5 0.5 0	+{1} Haste and +{2} Mastery
+5809		Quest Reward Test - Frost 1
 5810		Archaeology - Arcane
 5811		Archaeology - Frost
 5812		Archaeology - Fire
 5813		Archaeology - Iron
 5814		Archaeology - Life
 5815		Archaeology - Shadow
+5817	SpellScaling.Gem2 1 45 2 0 0	+{1} Leech
 5822		Blacksmithing - Blood
 5823		Blacksmithing - Iron
 5824		Blacksmithing - Holy
@@ -1465,6 +3591,17 @@
 5830		Enchanting - Arcane
 5831		Inscription - Frost
 5832		Inscription - Life
+5834	SpellScaling.Gem1 1 45 4 0 0	+{1} Critical Strike
+5835	SpellScaling.Gem1 1 45 4 0 0	+{1} Versatility
+5836	SpellScaling.Gem1 1 45 4 0 0	+{1} Haste
+5837	SpellScaling.Gem1 1 45 4 0 0	+{1} Mastery
+5838	SpellScaling.Gem2 1 45 4 0 0	+{1} Critical Strike
+5839	SpellScaling.Gem2 1 45 4 0 0	+{1} Versatility
+5840	SpellScaling.Gem2 1 45 4 0 0	+{1} Haste
+5841	SpellScaling.Gem2 1 45 4 0 0	+{1} Mastery
+5843		Songs of Battle
+5844		Songs of Peace
+5845		Songs of the Legion
 5847		Relic Enhancement
 5848		Relic Enhancement
 5849		Relic Enhancement
@@ -1474,8 +3611,42 @@
 5853		Relic Enhancement
 5854		Relic Enhancement
 5855		Relic Enhancement
+5857		Fel-Infused Weapon
+5860		Test Transmog Enchant
+5861		Beastslayer
+5862		Titanguard
+5863		Coldlight
+5864		Netherflame
+5865		Sunfire
+5866		Soulfrost
+5867		Light of the Earth-Warder
+5868		Breath of Yu'lon
+5869		Rune of Razorice
+5870		Rune of the Fallen Crusader
+5871		Earthliving
+5872		Flametongue
+5873		Frostbrand
+5874		Rockbiter
+5875		Windfury
+5876		Nightmare
+5877		Chronos
+5881		Salvager
+5882		Manaseeker
+5883		Bloodhunter
+5884		Songs of the Horde
+5885		Songs of the Alliance
+5888		Netherdrift
+5889		Mark of the Heavy Hide
+5890		Mark of the Trained Soldier
+5891		Mark of the Ancient Priestess
 5892		Relic Enhancement
 5893		Relic Enhancement
+5895	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Mastery
+5896	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Versatility
+5897	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Haste
+5898	SpellScaling.Item 1 35 0.11772000045 0 0	+{1} Critical Strike
+5899		Boon of the Builder
+5900		Zookeeper
 5901		Relic Enhancement
 5902		Relic Enhancement
 5903		Relic Enhancement
@@ -1485,26 +3656,95 @@
 5907		Relic Enhancement
 5908		Relic Enhancement
 5909		Relic Enhancement
+5910		Relic Enhancement
+5912		Relic Enhancement
 5913		Relic Enhancement
+5914		Relic Enhancement
+5915		Relic Enhancement
+5916		Relic Enhancement
+5917		Relic Enhancement
+5918		Relic Enhancement
+5919		Relic Enhancement
+5920		Relic Enhancement
+5921		Relic Enhancement
+5922		Relic Enhancement
+5923		Relic Enhancement
+5924		Demonic Tyranny
 5925	SpellScaling.Gem3 1 45 1 0 0	+{1} Critical Strike
 5926	SpellScaling.Gem3 1 45 1 0 0	+{1} Haste
 5927	SpellScaling.Gem3 1 45 1 0 0	+{1} Mastery
 5928	SpellScaling.Gem3 1 45 1 0 0	+{1} Versatility
+5929		Steadfast
+5930		+6 Fishing
+5931		Lightbearer
+5932		Kul Tiran Herbalism
+5933		Kul Tiran Mining
+5934		Kul Tiran Skinning
+5935		Kul Tiran Surveying
+5936		Swift Hearthing
+5937		Kul Tiran Crafting
+5938	SpellScaling.Gem1 1 35 1 0 0	+{1} Critical Strike
+5939	SpellScaling.Gem1 1 35 1 0 0	+{1} Haste
+5940	SpellScaling.Gem1 1 35 1 0 0	+{1} Mastery
+5941	SpellScaling.Gem1 1 35 1 0 0	+{1} Versatility
+5942	SpellScaling.Gem2 1 35 1 0 0	+{1} Critical Strike
+5943	SpellScaling.Gem2 1 35 1 0 0	+{1} Haste
+5944	SpellScaling.Gem2 1 35 1 0 0	+{1} Mastery
+5945	SpellScaling.Gem2 1 35 1 0 0	+{1} Versatility
+5946		Coastal Surge
+5948		Siphoning
+5949		Torrent of Elements
+5950		Gale-Force Striking
+5952		Holographic Horror Projector
+5953		Personal Space Amplifier
 5954		+5% Swim Speed
+5955		Crow's Nest Scope
+5956		Monelite Scope of Alacrity
+5957		Incendiary Ammunition
+5958		Frost-Laced Ammunition
+5960		_JKL - Item Enchantment Test
+5962		Versatile Navigation
+5963		Quick Navigation
+5964		Masterful Navigation
+5965		Deadly Navigation
+5966		Stalwart Navigation
+5967		Miniaturized Plasma Shield
+5969		QA Enchant
+5970		Safe Hearthing
+5971		Cooled Hearthing
 6072	SpellScaling.Gem1 1 50 1 0 0	+{1} Critical Strike
 6073	SpellScaling.Gem2 1 50 1 0 0	+{1} Critical Strike
+6074	SpellScaling.Gem3 1 50 1 0 0	+{1} Critical Strike
 6075	SpellScaling.Gem1 1 50 1 0 0	+{1} Haste
 6076	SpellScaling.Gem2 1 50 1 0 0	+{1} Haste
+6077	SpellScaling.Gem3 1 50 1 0 0	+{1} Haste
 6078	SpellScaling.Gem1 1 50 1 0 0	+{1} Mastery
 6079	SpellScaling.Gem2 1 21 1 0 0	+{1} Mastery
+6080	SpellScaling.Gem3 1 50 1 0 0	+{1} Mastery
 6081	SpellScaling.Gem1 1 50 1 0 0	+{1} Versatility
 6082	SpellScaling.Gem2 1 50 1 0 0	+{1} Versatility
+6083	SpellScaling.Gem3 1 50 1 0 0	+{1} Versatility
 6084	SpellScaling.Gem2 1 50 1 0 0	+{1} Strength
 6085	SpellScaling.Gem2 1 50 1 0 0	+{1} Agility
 6086	SpellScaling.Gem2 1 50 1 0 0	+{1} Intellect
+6087		Resilient Spellthread
+6088		Discreet Spellthread
+6089		Feathery Spellthread
 6092	SpellScaling.Gem2 25 50 3 0 0	+{1} Speed
+6096		Dreadflame
+6100	SpellScaling.Item 25 50 1.29999995232 0 0	+{1} Critical Strike
+6101	SpellScaling.Item 25 50 1.29999995232 0 0	+{1} Haste
+6102	SpellScaling.Item 25 50 1.29999995232 0 0	+{1} Mastery
+6103	SpellScaling.Item 25 50 1.29999995232 0 0	+{1} Versatility
+6104		Equip: Gain Water Breathing
 6105		Equip: Gain Neural Silencer, making you immune to some annoyances.
+6106	SpellScaling.Item 25 50 0.91000002623 0.38999998569 0	+{1} Haste, +{2} Versatility
 6107		Equip: You may hack some creatures and constructs in Mechagon.
+6108	SpellScaling.Gem3 1 35 1.20000004768 0 0	+{1} Critical Strike
+6109	SpellScaling.Gem3 1 35 1.20000004768 0 0	+{1} Haste
+6110	SpellScaling.Gem3 1 35 1.20000004768 0 0	+{1} Mastery
+6111	SpellScaling.Gem3 1 35 1.20000004768 0 0	+{1} Versatility
+6112		Machinist's Brilliance
 6113		Equip: Increases Spare Parts found in Mechagon.
 6115		Equip: Your swim speed increases by 10% every 1 sec while in water, up to 100%.
 6116		Equip: Increases your lung capacity by 1000%.
@@ -1519,13 +3759,74 @@
 6125		Equip: Track nearby Mechanical creatures, showing their location on the minimap.
 6126		Equip: Reduces the potency of forced movement effects.
 6139		Use: Mind control target Mechanical creature.
+6144		Use: Create a stampede of Mechagnome automatons to trample your foes.
 6145		Equip: Your spells have a chance to redistribute your stats based on your equipped Logic Board.
 6147	SpellScaling.Gem2 25 50 2 0 0	+{1} Speed
+6148		Force Multiplier
+6149		Oceanic Restoration
+6150		Naga Hide
+6151		Empowers creatures formed from Mardivas's Arcane Coffer with the power of water.
+6152		Empowers creatures formed from Mardivas's Arcane Coffer with the power of fire.
+6153		Empowers creatures formed from Mardivas's Arcane Coffer with the power of earth.
 6154	SpellScaling.Item 25 50 0.55000001192 0.18299999833 0	+{1} Versatility, +{2} Random additional stat
 6155	SpellScaling.Item 25 50 0.55000001192 0.18299999833 0	+{1} Mastery, +{2} Random additional stat
 6156	SpellScaling.Item 25 50 0.55000001192 0.18299999833 0	+{1} Haste, +{2} Random additional stat
 6157	SpellScaling.Item 25 50 0.55000001192 0.18299999833 0	+{1} Critical Strike, +{2} Random additional stat
+6158		Stinging Sands
+6159		Enchant Visual Test - LIA
 6160		Soulbind Enhancement
+6161		Test Enchant
+6162		Wraithchill
+6163	SpellScaling.Gem1 1 35 1 0 0	+{1} Critical Strike
+6164	SpellScaling.Gem2 1 35 1 0 0	+{1} Critical Strike
+6165	SpellScaling.Gem1 1 35 1 0 0	+{1} Haste
+6166	SpellScaling.Gem2 1 35 1 0 0	+{1} Haste
+6167	SpellScaling.Gem1 1 35 1 0 0	+{1} Mastery
+6168	SpellScaling.Gem2 1 35 1 0 0	+{1} Mastery
+6169	SpellScaling.Gem1 1 35 1 0 0	+{1} Versatility
+6170	SpellScaling.Gem2 1 35 1 0 0	+{1} Versatility
+6174		Void Edge
+6184		Test Enchant - Shadow
+6185		Stinging Sands
+6186		9FX - Kyrian Covenant Weapon Enchant
+6188		Shadowcore Oil
+6190		Embalmer's Oil
+6192		Dimensional Shifter
+6193		Electro-Jump
+6194		Damage Retaliator
+6195		Infra-green Reflex Sight
+6196		Optical Target Embiggener
+6197		9FX - Generic - Revendreth - Weapon Enchant - High
+6198		Sharpened VIII
+6199		Weighted VIII
+6200		Sharpened IX
+6201		Weighted IX
+6202	SpellScaling.Gem2 1 35 1.25 1.875 0	+{1} Stamina & Minor Speed Increase
+6203	SpellScaling.Gem2 1 35 1.25 1.875 0	+{1} Stamina & +{2} Avoidance
+6204	SpellScaling.Gem2 1 35 1.25 1.875 0	+{1} Stamina & +{2} Leech
+6205		Shadowlands Gathering
+6206		9FX - Generic - Revendreth - Weapon Enchant - Low
+6207		Soul Treads
+6208	SpellScaling.Gem2 1 35 1.875 0 0	+{1} Stamina
+6209	SpellScaling.Gem1 1 35 0.83399999142 0 0	+{1} Strength
+6210	SpellScaling.Gem2 1 35 0.93999999762 0 0	+{1} Strength
+6211	SpellScaling.Gem2 1 35 0.9375 0 0	+{1} Agility
+6212	SpellScaling.Gem1 1 35 0.83399999142 0 0	+{1} Agility
+6213	SpellScaling.Gem2 1 35 1.55999994278 1.25 0	+{1} Armor & +{2} Primary Stat
+6214		Eternal Skirmish
+6216	SpellScaling.Gem1 1 35 1.66999995708 0 0	Primary Stats +{1}
+6217	SpellScaling.Gem2 1 35 1.25 0 0	+{1} Intellect & +6% Mana
+6219	SpellScaling.Gem1 1 35 0.83399999142 0 0	+{1} Intellect
+6220	SpellScaling.Gem2 1 35 0.93999999762 0 0	+{1} Intellect
+6222		Shaded Hearthing
+6223		Lightless Force
+6224	SpellScaling.Item 1 60 0.17000000179 0 0	Reinforced (+{1} Stamina)
+6225	SpellScaling.Item 1 60 0.34000000358 0 0	Reinforced (+{1} Stamina)
+6226		Eternal Grace
+6227		Ascended Vigor
+6228		Sinful Revelation
+6229		Celestial Guidance
+6230	SpellScaling.Gem2 1 35 1.875 0 0	Primary Stats +{1}
 6231	SpellScaling.Gem2 1 60 1 0 0	+{1} Versatility
 6232	SpellScaling.Gem2 1 60 1 0 0	+{1} Critical Strike
 6233	SpellScaling.Gem2 1 60 1 0 0	+{1} Mastery
@@ -1535,6 +3836,62 @@
 6237	SpellScaling.Gem1 1 60 1 0 0	+{1} Mastery
 6238	SpellScaling.Gem1 1 60 1 0 0	+{1} Haste
 6240		Restores 133 health every 10 sec for each Shadowlands gem you have socketed.
+6241		Rune of Sanguination
+6242		Rune of Spellwarding
+6243		Rune of Hysteria
+6244		Rune of Unending Thirst
+6245		Rune of the Apocalypse
+6246		Kali Test Enchant - Various
+6247		Test Enchant - All Weapons - Maw
+6248		Giggy Test Enchant - Various
+6252	SpellScaling.Item 1 60 0.25299999118 0 0	Reinforced (+{1} Stamina)
+6256		Devoted Spirit
+6257		Transcendent Soul
+6258		Sinwrath
+6259		Sinsedge
+6261		Undying Spirit
+6262		Unbreakable Resolve
+6263		Wild Soul
+6264		Hunt's Favor
+6265		Eternal Insight
+6266		Sinful Flame
+6267		Sinful Flame
+6272		Your helpful abilities send a Swarm of Locusts to protect your ally.
+6273		Your Swarm of Locusts now chains to up to 3 additional allies.
+6274		Swarm of Locusts casts automatically on a nearby ally every 60 seconds.
+6275		Swarm of Locusts has a 25% chance to cast twice when it casts.
+6276		When your allies with Swarm of Locusts are healed to full health, the Swarm damages a nearby enemy.
+6277		Your melee attacks have a chance to drain a Soul Fragment from your target.
+6278		Soul Fragments from Grim Harvest now stack up to 10 times.
+6279		Reaching 10 stacks unleashes Chaos Bane, dealing Shadow damage and granting you additional power.
+6280		Chaos Bane's damage is increased by 100%.
+6281		Chaos Bane explodes again when it expires.
+6282		Your Critical Hits have a chance to spill your enemy's blood on the ground, which you can absorb.
+6283		Your healing from Blood Patches is increased by 50%.
+6284		If 5 Blood Patches exist at once, they congeal into a Blood Beast.
+6285		When you drop below 50% health, your blood spills into 3 Blood Patches.
+6286		When your Blood Beast expires, heal for all their remaining health.
+6287		9.1 - Sylvanas Enchant - High
+6288		9.1 - Sylvanas Enchant - Low
+6300		|cff71d5ff|Hspell:30455|h[Ice Lance]|h|r
+6344		Unchained Fury
+6346		JDP - Test - Weapon Enchant
+6347		JDP Test Enchant - Various
+6349		9.2 Generic - Progenitor v2 - Weapon Enchant - High
+6350		9.2 Generic - Progenitor v2 - Weapon Enchant - Low
+6351		Cosmic Flow
+6378		Eternal Flux
+6379	SpellScaling.Item 1 70 0.20955899358 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6380	SpellScaling.Item 1 70 0.25367599726 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6381	SpellScaling.Item 1 70 0.29779401422 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6382	SpellScaling.Item 1 1 10 0 0	Razor Sharp: +{1} Finesse |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6383	SpellScaling.Item 1 1 13.65999984741 0 0	Razor Sharp: +{1} Finesse |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6384	SpellScaling.Item 1 1 16.65999984741 0 0	Razor Sharp: +{1} Finesse |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6385		10FX - Generic - Fire - Weapon Enchant - High
+6386		10FX - Generic - Wind - Weapon Enchant - High
+6389		10FX - Generic - Frost - Weapon Enchant - High
+6390		10FX - Generic - Earth - Weapon Enchant - High
+6391	SpellScaling.Gem1 1 62 1 0 0	+{1} Inspiration
 6392	SpellScaling.Item 1 70 0.03970589861 0.03970589861 0	+{1} Critical Strike and +{2} Haste
 6393	SpellScaling.Item 1 70 0.04852940142 0.04852940142 0	+{1} Critical Strike and +{2} Haste
 6394	SpellScaling.Item 1 70 0.05735290051 0.05735290051 0	+{1} Critical Strike and +{2} Haste
@@ -1622,7 +3979,208 @@
 6476	SpellScaling.Item 1 70 0.11691176891 0.10147059709 0	+{1} Primary Stat and +{2} Versatility
 6477	SpellScaling.Item 1 70 0.14117649198 0.12352942675 0	+{1} Primary Stat and +{2} Versatility
 6478	SpellScaling.Item 1 70 0.16544118524 0.14558826387 0	+{1} Primary Stat and +{2} Versatility
+6485	SpellScaling.Gem2 1 70 3 0 0	Speed increased by {1}
+6486	SpellScaling.Gem2 1 70 3.75 0 0	Speed increased by {1}
+6487	SpellScaling.Gem2 1 70 4.5 0 0	Speed increased by {1}
+6488	SpellScaling.Item 1 70 0.20200000703 0.27352899313 0	+{2} Agility/Strength & +{1} Stamina |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6489	SpellScaling.Item 1 70 0.24500000477 0.33308801055 0	+{2} Agility/Strength & +{1} Stamina |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6490	SpellScaling.Item 1 70 0.2879999876 0.39044100046 0	+{2} Agility/Strength & +{1} Stamina |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6491	SpellScaling.Item 1 70 0.16323499382 0 0	+{1} Agility/Strength |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6492	SpellScaling.Item 1 70 0.19852900505 0 0	+{1} Agility/Strength |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6493	SpellScaling.Item 1 70 0.23382399976 0 0	+{1} Agility/Strength |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6494	SpellScaling.Item 1 70 0.21838200092 0.27352899313 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6495	SpellScaling.Item 1 70 0.26470598578 0.33308801055 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6496	SpellScaling.Item 1 70 0.31102898717 0.39044100046 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6498		Earthliving
+6500	SpellScaling.Gem1 1 62 1 0 0	+{1} Haste
+6509	SpellScaling.Gem1 1 62 2 0 0	+{1} Haste
+6510	SpellScaling.Gem1 1 62 3 0 0	+{1} Haste
+6511		Padded
+6512		Buzzing Rune
+6513		Buzzing Rune
+6514		Buzzing Rune
+6515		Chirping Rune
+6516		Howling Rune
+6517		Howling Rune
+6518		Howling Rune
 6519		This device always malfunctions.
+6520		Gyroscopic Kaleidoscope |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6521		Gyroscopic Kaleidoscope |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6522		Gyroscopic Kaleidoscope |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6523		Projectile Propulsion Pinion |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6524		Projectile Propulsion Pinion |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6525		Projectile Propulsion Pinion |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6526		High Intensity Thermal Scanner |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6527		High Intensity Thermal Scanner |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6528		High Intensity Thermal Scanner |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6529		Completely Safe Rockets |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6530		Completely Safe Rockets |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6531		Completely Safe Rockets |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6532		Endless Stack of Needles |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6533		Endless Stack of Needles |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6534		Endless Stack of Needles |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6536	SpellScaling.Item 1 70 0.16323499382 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6537	SpellScaling.Item 1 70 0.19852900505 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6538	SpellScaling.Item 1 70 0.23382399976 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6539	SpellScaling.Item 1 70 0.27352899313 0.20200000703 0	+{1} Intellect & +{2} Stamina |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6540	SpellScaling.Item 1 70 0.33308801055 0.24500000477 0	+{1} Intellect & +{2} Stamina |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6541	SpellScaling.Item 1 70 0.39044100046 0.2879999876 0	+{1} Intellect & +{2} Stamina |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6542	SpellScaling.Item 1 70 0.27352899313 0 0	+{1} Intellect & +3% Mana |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6543	SpellScaling.Item 1 70 0.33308827877 0 0	+{1} Intellect & +4% Mana |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6544	SpellScaling.Item 1 70 0.39044100046 0 0	+{1} Intellect & +5% Mana |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6545	SpellScaling.Item 1 60 0.07720589638 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6546	SpellScaling.Item 1 60 0.09926470369 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6547	SpellScaling.Item 1 60 0.12132400274 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6548	SpellScaling.Item 1 60 0.14117600024 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6549	SpellScaling.Item 1 60 0.16102899611 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6550	SpellScaling.Item 1 60 0.18088200688 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6551	SpellScaling.Item 1 60 0.07720589638 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6552	SpellScaling.Item 1 60 0.09926470369 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6553	SpellScaling.Item 1 60 0.12132400274 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6554	SpellScaling.Item 1 60 0.14117600024 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6555	SpellScaling.Item 1 60 0.16102899611 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6556	SpellScaling.Item 1 60 0.18088200688 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6557	SpellScaling.Item 1 60 0.07720589638 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6558	SpellScaling.Item 1 60 0.09926470369 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6559	SpellScaling.Item 1 60 0.12132400274 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6560	SpellScaling.Item 1 60 0.14117600024 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6561	SpellScaling.Item 1 60 0.16102899611 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6562	SpellScaling.Item 1 60 0.18088200688 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6563	SpellScaling.Item 1 60 0.07720589638 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6564	SpellScaling.Item 1 60 0.09926470369 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6565	SpellScaling.Item 1 60 0.12132400274 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6566	SpellScaling.Item 1 60 0.14117600024 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6567	SpellScaling.Item 1 60 0.16102899611 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6568	SpellScaling.Item 1 60 0.18088200688 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6569	SpellScaling.Item 1 60 0.16544100642 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6570	SpellScaling.Item 1 60 0.22058826685 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6571	SpellScaling.Item 1 60 0.27573531866 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6572	SpellScaling.Item 1 60 0.33088201284 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6573	SpellScaling.Item 1 60 0.38602945209 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6574	SpellScaling.Item 1 60 0.44117701054 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6575	SpellScaling.Item 1 60 0.16544100642 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6576	SpellScaling.Item 1 60 0.22058826685 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6577	SpellScaling.Item 1 60 0.27573531866 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6578	SpellScaling.Item 1 60 0.33088201284 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6579	SpellScaling.Item 1 60 0.38602900505 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6580	SpellScaling.Item 1 60 0.44117701054 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6581	SpellScaling.Item 1 60 0.16544118524 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6582	SpellScaling.Item 1 60 0.22058799863 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6583	SpellScaling.Item 1 60 0.27573499084 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6584	SpellScaling.Item 1 60 0.33088237047 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6585	SpellScaling.Item 1 60 0.38602945209 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6586	SpellScaling.Item 1 60 0.44117701054 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6587	SpellScaling.Item 1 60 0.16544100642 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6588	SpellScaling.Item 1 60 0.22058799863 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6589	SpellScaling.Item 1 60 0.27573499084 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6590		Graceful Avoidance |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6591		Graceful Avoidance |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6592		Graceful Avoidance |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6593	SpellScaling.Item 1 60 0.16544100642 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6594	SpellScaling.Item 1 60 0.22058799863 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6595	SpellScaling.Item 1 60 0.27573531866 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6596		Regenerative Leech |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6597		Regenerative Leech |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6598		Regenerative Leech |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6599	SpellScaling.Item 1 60 0.16544100642 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6600	SpellScaling.Item 1 60 0.22058799863 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6601	SpellScaling.Item 1 60 0.27573531866 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6602		Homebound Speed |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6603		Homebound Speed |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6604		Homebound Speed |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6605		Plainsrunner's Breeze |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6606		Plainsrunner's Breeze |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6607		Plainsrunner's Breeze |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6608		Rider's Reassurance |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6609		Rider's Reassurance |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6610		Rider's Reassurance |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6611		Watcher's Loam |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6612		Watcher's Loam |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6613		Watcher's Loam |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6614		Accelerated Agility |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6615		Accelerated Agility |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6616		Accelerated Agility |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6617		Reserve of Intellect |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6618		Reserve of Intellect |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6619		Reserve of Intellect |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6620		Sustained Strength |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6621		Sustained Strength |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6622		Sustained Strength |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6623		Waking Stats |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6624		Waking Stats |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6625		Waking Stats |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6626		Burning Writ |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6627		Burning Writ |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6628		Burning Writ |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6629		Burning Devotion |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6630		Burning Devotion |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6631		Burning Devotion |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6632		Earthen Writ |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6633		Earthen Writ |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6634		Earthen Writ |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6635		Earthen Devotion |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6636		Earthen Devotion |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6637		Earthen Devotion |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6638		Sophic Writ |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6639		Sophic Writ |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6640		Sophic Writ |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6641		Sophic Devotion |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6642		Sophic Devotion |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6643		Sophic Devotion |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6644		Frozen Writ |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6645		Frozen Writ |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6646		Frozen Writ |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6647		Frozen Devotion |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6648		Frozen Devotion |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6649		Frozen Devotion |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6650		Wafting Writ |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6651		Wafting Writ |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6652		Wafting Writ |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6653		Wafting Devotion |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6654		Wafting Devotion |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6655		Wafting Devotion |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6656	SpellScaling.Item 1 1 16 0 0	+{1} Deftness |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6657	SpellScaling.Item 1 1 21.32999992371 0 0	+{1} Deftness |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6658	SpellScaling.Item 1 1 26.65999984741 0 0	+{1} Deftness |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6659	SpellScaling.Item 1 1 16 0 0	+{1} Finesse |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6660	SpellScaling.Item 1 1 21.32999992371 0 0	+{1} Finesse |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6661	SpellScaling.Item 1 1 26.65999984741 0 0	+{1} Finesse |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6662	SpellScaling.Item 1 1 16 0 0	+{1} Ingenuity |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6663	SpellScaling.Item 1 1 21.32999992371 0 0	+{1} Ingenuity |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6664	SpellScaling.Item 1 1 26.65999984741 0 0	+{1} Ingenuity |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6665	SpellScaling.Item 1 1 16 0 0	+{1} Perception |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6666	SpellScaling.Item 1 1 21.33300018311 0 0	+{1} Perception |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6667	SpellScaling.Item 1 1 26.65999984741 0 0	+{1} Perception |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6668	SpellScaling.Item 1 1 16 0 0	+{1} Resourcefulness |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6669	SpellScaling.Item 1 1 21.33300018311 0 0	+{1} Resourcefulness |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6670	SpellScaling.Item 1 1 26.65999984741 0 0	+{1} Resourcefulness |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6671		Illusory Adornment: Fire
+6672		Primal Mastery
+6673		Illusory Adornment: Fire
+6674		Illusory Adornment: Fire
+6675		Primal Air
+6676		Primal Earth
+6677		Primal Fire
+6678		Primal Frost
+6679		Illusory Adornment: Frost
+6680		Illusory Adornment: Frost
+6681		Illusory Adornment: Frost
+6682		Illusory Adornment: Air
+6683		Illusory Adornment: Air
+6684		Illusory Adornment: Air
+6685		Illusory Adornment: Earth
+6686		Illusory Adornment: Earth
+6687		Illusory Adornment: Earth
+6688		Illusory Adornment: Order
+6689		Illusory Adornment: Order
+6690		Illusory Adornment: Order
+6694		Chirping Rune
+6695		Chirping Rune
+6696	SpellScaling.Item 1 70 0.20955899358 0 0	Weighted: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6697	SpellScaling.Item 1 70 0.25367599726 0 0	Weighted: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6698	SpellScaling.Item 1 70 0.29779401422 0 0	Weighted: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6699		10.0 FX Testing - Enchant Visualt - Storm SK
+6721		10.0.5 - Generic - Storm - Weapon Enchant - High - SK
 6722		|C0040C040Wind Sculpted Stone
 6755		|C0040C040Storm Infused Stone
 6756		|C0040C040Echoing Thunder Stone
@@ -1647,10 +4205,76 @@
 6780		|C00E97DFFObscure Pastel Stone
 6782		|C00FF516CDesirous Blood Stone
 6784		|C00834FFFProphetic Twilight Stone
+6786		Primal Storm
+6818		10.1 FX Testing - Enchant Visualt - Shadow Flame SK
+6819		Illusory Adornment: Spores
+6820		Illusory Adornment: Spores
+6821		Illusory Adornment: Spores
+6822		Spore Tender |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6823		Spore Tender |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6824		Spore Tender |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6825		Shadowflame Wreathe |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6826		Shadowflame Wreathe |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6827		Shadowflame Wreathe |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6828	SpellScaling.Item 1 70 0.22499999404 0.08100000024 0	+{1} Primary Stat & +{2} Versatility |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6829	SpellScaling.Item 1 70 0.28299999237 0.0869999975 0	+{1} Primary Stat & +{2} Versatility |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6830	SpellScaling.Item 1 70 0.34200000763 0.09099999815 0	+{1} Primary Stat & +{2} Versatility |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6836		Shadow Flame
+6837		Hissing Rune
+6838		Hissing Rune
+6839		Hissing Rune
+6840		Shadowed Belt Clasp
+6841		Shadowed Belt Clasp
+6842		Shadowed Belt Clasp
+6903		10.1.5 FX Testing - Enchant Visualt - Bronze Infinite
+6904		Shadowed Belt Clasp|A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6905		Shadowed Belt Clasp|A:Professions-ChatIcon-Quality-Tier2:20:20|a
+6906		Shadowed Belt Clasp|A:Professions-ChatIcon-Quality-Tier1:20:20|a
+6907		Illusory Adornment: Dreams
+6908		Illusory Adornment: Dreams
+6909		Illusory Adornment: Dreams
+7001		Dreaming Devotion |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7002		Dreaming Devotion |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7003		Dreaming Devotion |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7009		10.2.0 FX Testing - Enchant Visualt - Emerald Dream
 7010	SpellScaling.Gem2 1 30 1 0 0	+{1} Intellect
+7032		Verdant Crush
+7052		|cnIQ4:Incandescent Essence|r
+7055		+Haste
+7060		+Critical Strike
+7061		+Mastery
+7062		+Leech
+7063		+Speed
+7064		+Health Regen
+7072		+++Critical Strike & +Stamina
+7073		+++Haste & +Stamina
+7074		+++Health Regen & +Stamina
+7075		+++Haste
+7076		+++Critical Strike
+7077		+++Mastery
 7078		+++Leech
 7079		+++Speed
+7080		+++Health Regen
 7081		++Haste
+7082		++Critical Strike
+7083		++Mastery
+7084		++Speed
+7085		++Leech
+7086		++Health Regen
+7100		Bronze Infinite
+7101		10.2.6 FX Testing - Enchant Visualt - Pirate
+7119		Opportunist
+7120		Sunstrider's Flourish
+7121		Fervor
+7122		Arcanist's Edge
+7136		Enkindle
+7137		Explosive Barrage
+7138		Wildfire
+7139		Meteor Storm
+7140		Incendiary Terror
+7142		Frost Armor
+7143		Rite of Sanctification
+7144		Rite of Adjuration
 7146	SpellScaling.Item 1 70 0.26028800011 0.08602730185 0	+{1} Critical Strike and +{2} Haste
 7147	SpellScaling.Item 1 70 0.29116898775 0.09705650061 0	+{1} Critical Strike and +{2} Haste
 7148	SpellScaling.Item 1 70 0.26028800011 0.08602730185 0	+{1} Critical Strike and +{2} Mastery
@@ -1725,15 +4349,276 @@
 7219	SpellScaling.Item 1 70 0.40000000596 0 0	+{1} Primary Stat and +2% Movement Speed per unique Algari gem color
 7220	SpellScaling.Item 1 70 0.40000000596 0 0	+{1} Primary Stat and +5% Damage Reduction when affected by Crowd Control
 7221	SpellScaling.Item 1 70 0.40000000596 0 0	+{1} Primary Stat and opponent's failed interrupt attempts grant Precognition
+7225		Mark of Arrogance
+7226		Quick Strike
+7227		Slay
+7228		Tinkmaster's Shield
+7229		Victory Fire
+7230		Blink
+7231		Heroic Leap
+7232		Roll
+7233		Sprint
+7234		+++Leech & +Stamina
+7235		+++Mastery & +Stamina
+7236		+++Speed & +Stamina
+7237		Hailstorm
+7238		Cold Front
+7239		Brittle
+7240		Memory of Vengeance
+7241		Searing Light
+7243		Oblivion Sphere
+7244		Thundering Orb
+7245		Lifestorm
+7246		Chi-Ji, the Red Crane
+7250		Morphing Elements
 7251	SpellScaling.Item 1 70 0.30000001192 0 0	+{1} Primary Stat
 7252	SpellScaling.Item 1 70 0.34999999404 0 0	+{1} Primary Stat
 7253	SpellScaling.Item 1 70 0.40000000596 0 0	+{1} Primary Stat
+7260		Max A Fx Testing enchants
+7276		Vindication
+7277		Warmth
+7278		Savior
+7279		Deliverance
+7280		Righteous Frenzy
+7281		Holy Martyr
+7282		Miner's Rune of Cyphering
+7283		Disengage
+7284		Trailblazer
+7285		Leap of Faith
+7286		Vanish
+7287		Stampeding Roar
+7288		Wild Charge
+7289		Pursuit of Justice
+7290		Door of Shadows
+7291		Spirit Walk
+7292		Spiritwalker's Grace
+7293		Dark Pact
+7294		Death's Advance
+7295		Soulshape
+7296		11GFX_VoidSkardyn_Enchant_Visual
+7297		Locus of Power
+7298		Lightning Rod
+7299		Static Charge
+7300		Windweaver
+7301		Storm Overload
+7302		Vampiric Aura
+7303		Grounding
+7304		Ankh of Reincarnation
+7305		Freedom
+7306		Brilliance
+7307		Tireless Spirit
+7308		Bloodthirsty Coral
+7309		Soul Tether
+7310		Ward of Salvation
+7311		Precipice of Madness
+7312		+Armor
+7313		++Armor
+7314		+++Armor & +Stamina
+7315		+++Armor
+7316		+Versatility
+7317		++Versatility
+7318		+++Versatility & +Stamina
+7319		+++Versatility
+7320		Test Enchant - Sha
+7322		Sha Corruption
+7323		10FX - Weapon Enchant - Sha - All Weapons
+7329	SpellScaling.Item 1 70 0.28675800562 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7330	SpellScaling.Item 1 70 0.3529329896 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7331	SpellScaling.Item 1 70 0.4191069901 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7332	SpellScaling.Item 1 70 0.48528200388 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7333	SpellScaling.Item 1 70 0.58454501629 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7334	SpellScaling.Item 1 70 0.69483602047 0 0	+{1} Critical Strike |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7335	SpellScaling.Item 1 70 0.28675800562 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7336	SpellScaling.Item 1 70 0.3529329896 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7337	SpellScaling.Item 1 70 0.4191069901 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7338	SpellScaling.Item 1 70 0.48528200388 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7339	SpellScaling.Item 1 70 0.58454501629 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7340	SpellScaling.Item 1 70 0.69483602047 0 0	+{1} Haste |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7341	SpellScaling.Item 1 70 0.28675800562 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7342	SpellScaling.Item 1 70 0.3529329896 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7343	SpellScaling.Item 1 70 0.4191069901 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7344	SpellScaling.Item 1 70 0.48528200388 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7345	SpellScaling.Item 1 70 0.58454501629 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7346	SpellScaling.Item 1 70 0.69483602047 0 0	+{1} Mastery |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7347	SpellScaling.Item 1 70 0.28675800562 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7348	SpellScaling.Item 1 70 0.3529329896 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7349	SpellScaling.Item 1 70 0.4191069901 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7350	SpellScaling.Item 1 70 0.48528200388 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7351	SpellScaling.Item 1 70 0.58454501629 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7352	SpellScaling.Item 1 70 0.69483602047 0 0	+{1} Versatility |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7353		Stormrider's Agility |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7354		Stormrider's Agility |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7355		Stormrider's Agility |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7356		Council's Intellect |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7357		Council's Intellect |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7358		Council's Intellect |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7359		Oathsworn's Strength |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7360		Oathsworn's Strength |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7361		Oathsworn's Strength |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7362		Crystalline Radiance |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7363		Crystalline Radiance |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7364		Crystalline Radiance |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7365	SpellScaling.Item 1 1 48.5 0 0	+{1} Deftness |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7366	SpellScaling.Item 1 1 64.5 0 0	+{1} Deftness |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7367	SpellScaling.Item 1 1 81 0 0	+{1} Deftness |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7368	SpellScaling.Item 1 1 48.5 0 0	+{1} Finesse |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7369	SpellScaling.Item 1 1 64.5 0 0	+{1} Finesse |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7370	SpellScaling.Item 1 1 81 0 0	+{1} Finesse |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7371	SpellScaling.Item 1 1 48.5 0 0	+{1} Ingenuity |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7372	SpellScaling.Item 1 1 64.5 0 0	+{1} Ingenuity |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7373	SpellScaling.Item 1 1 81 0 0	+{1} Ingenuity |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7374	SpellScaling.Item 1 1 48.5 0 0	+{1} Perception |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7375	SpellScaling.Item 1 1 64.5 0 0	+{1} Perception |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7376	SpellScaling.Item 1 1 81 0 0	+{1} Perception |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7377	SpellScaling.Item 1 1 48.55400085449 0 0	+{1} Resourcefulness |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7378	SpellScaling.Item 1 1 64.5 0 0	+{1} Resourcefulness |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7379	SpellScaling.Item 1 1 81 0 0	+{1} Resourcefulness |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7380	SpellScaling.Item 1 70 0.83821499348 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7381	SpellScaling.Item 1 70 1.20218002796 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7382	SpellScaling.Item 1 70 1.56614005566 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7383	SpellScaling.Item 1 70 1.67642998695 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7384	SpellScaling.Item 1 70 2.04039001465 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7385	SpellScaling.Item 1 70 2.40435004234 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7386	SpellScaling.Item 1 70 1.00150001049 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7387	SpellScaling.Item 1 70 1.10164999962 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7388	SpellScaling.Item 1 70 1.16841995716 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7389	SpellScaling.Item 1 70 1.26856994629 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7390	SpellScaling.Item 1 70 1.33534002304 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7391	SpellScaling.Item 1 70 1.43549001217 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7392	SpellScaling.Item 1 70 0.7720400095 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7393	SpellScaling.Item 1 70 1.10291004181 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7394	SpellScaling.Item 1 70 1.43378996849 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7395	SpellScaling.Item 1 70 1.544080019 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7396	SpellScaling.Item 1 70 1.87495005131 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7397	SpellScaling.Item 1 70 2.2058300972 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7398	SpellScaling.Item 1 70 0.4191069901 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7399	SpellScaling.Item 1 70 0.59557402134 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7400	SpellScaling.Item 1 70 0.78306901455 0 0	+{1} Avoidance |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7401		Chant of Winged Grace |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7402		Chant of Winged Grace |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7403		Chant of Winged Grace |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7404	SpellScaling.Item 1 70 0.33383399248 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7405	SpellScaling.Item 1 70 0.43398401141 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7406	SpellScaling.Item 1 70 0.50075101852 0 0	+{1} Leech |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7407		Chant of Leeching Fangs |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7408		Chant of Leeching Fangs |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7409		Chant of Leeching Fangs |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7410	SpellScaling.Item 1 70 0.18749499321 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7411	SpellScaling.Item 1 70 0.27572900057 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7412	SpellScaling.Item 1 70 0.3529329896 0 0	+{1} Speed |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7413		Chant of Burrowing Rapidity |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7414		Chant of Burrowing Rapidity |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7415		Chant of Burrowing Rapidity |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7416		Scout's March |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7417		Scout's March |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7418		Scout's March |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7419		Cavalry's March |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7420		Cavalry's March |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7421		Cavalry's March |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7422		Defender's March |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7423		Defender's March |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7424		Defender's March |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7425		Illusory Adornment: Crystal
+7426		Illusory Adornment: Crystal
+7427		Illusory Adornment: Crystal
+7428		Illusory Adornment: Radiance
+7429		Illusory Adornment: Radiance
+7430		Illusory Adornment: Radiance
+7431		Illusory Adornment: Runes
+7432		Illusory Adornment: Runes
+7433		Illusory Adornment: Runes
+7434		Illusory Adornment: Shadow
+7435		Illusory Adornment: Shadow
+7436		Illusory Adornment: Shadow
+7437		Council's Guile |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7438		Council's Guile |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7439		Council's Guile |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7440		Stormrider's Fury |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7441		Stormrider's Fury |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7442		Stormrider's Fury |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7443		Stonebound Artistry |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7444		Stonebound Artistry |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7445		Stonebound Artistry |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7446		Oathsworn's Tenacity |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7447		Oathsworn's Tenacity |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7448		Oathsworn's Tenacity |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7449		Authority of Air |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7450		Authority of Air |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7451		Authority of Air |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7452		Authority of Fiery Resolve |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7453		Authority of Fiery Resolve |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7454		Authority of Fiery Resolve |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7455		Authority of Storms |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7456		Authority of Storms |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7457		Authority of Storms |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7458		Authority of the Depths |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7459		Authority of the Depths |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7460		Authority of the Depths |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7461		Authority of Radiant Power |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7462		Authority of Radiant Power |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7463		Authority of Radiant Power |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7464		11.0.0 FX Testing - Enchant Visual - Holyfire
+7465		Funeral Pyre
+7466		Bulwark of the Black Ox
+7467		Bubbling Wax
+7468		Cursed Critical Strike |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7469		Cursed Critical Strike |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7470		Cursed Critical Strike |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7471		Cursed Haste |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7472		Cursed Haste |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7473		Cursed Haste |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7474		Cursed Versatility |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7475		Cursed Versatility |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7476		Cursed Versatility |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7477		Cursed Mastery |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7478		Cursed Mastery |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7479		Cursed Mastery |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7490		Fishing Lure (+0 Fishing Skill)
+7493		Algari Mana Oil |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7494		Algari Mana Oil |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7495		Algari Mana Oil |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7496		Oil of Deep Toxins |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7497		Oil of Deep Toxins |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7498		Oil of Deep Toxins |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7500		Oil of Beledar's Grace |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7501		Oil of Beledar's Grace |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7502		Oil of Beledar's Grace |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7503		Lightning Tether
+7504		Overclocked S.E.L.F.I.E. Camera
 7505		Earthen Delivery Drill
 7506		Heartseeking Health Injector
+7521		Holy Fire
 7522		Refurbished Alarm-O-Turret
 7523		Refurbished Plane Displacer
 7524		Refurbished Supercollide-O-Tron
 7525		Refurbished Shadowflame Rockets
+7526		Algari Weaverline
+7527		11.0.0 FX Testing - Enchant Visual - Goblin
+7528		Tidecaller's Guard
+7529	SpellScaling.Item 1 80 0.16975800693 0 0	+{1} Intellect & +3% Mana |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7530	SpellScaling.Item 1 80 0.20632199943 0 0	+{1} Intellect & +4% Mana |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7531	SpellScaling.Item 1 80 0.24288499355 0 0	+{1} Intellect & +5% Mana |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7532	SpellScaling.Item 1 80 0.17840400338 0.17840400338 0	+{1} Intellect & +{2} Stamina |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7533	SpellScaling.Item 1 80 0.20632199943 0.19848699868 0	+{1} Intellect & +{2} Stamina |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7534	SpellScaling.Item 1 80 0.24288499355 0.23374399543 0	+{1} Intellect & +{2} Stamina |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7535	SpellScaling.Item 1 80 0.11230199784 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7536	SpellScaling.Item 1 80 0.13711300492 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7537	SpellScaling.Item 1 80 0.17840400338 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7538		Dornogal Buckle|A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7539		Dornogal Buckle|A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7540		Dornogal Buckle A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7543	SpellScaling.Item 1 80 0.09793759882 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7544	SpellScaling.Item 1 80 0.11021199822 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7545	SpellScaling.Item 1 80 0.12248700112 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7546	SpellScaling.Item 1 1 30.5 0 0	Razor Sharp: +{1} Finesse |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7547	SpellScaling.Item 1 1 40.5 0 0	Razor Sharp: +{1} Finesse |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7548	SpellScaling.Item 1 1 50.5 0 0	Razor Sharp: +{1} Finesse |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7549	SpellScaling.Item 1 70 0.09793759882 0 0	Weighted: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7550	SpellScaling.Item 1 80 0.11021199822 0 0	Weighted: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7551	SpellScaling.Item 1 80 0.12248700112 0 0	Weighted: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7552		Sanctified Belt Clasp
+7553		Sanctified Belt Clasp
+7554		Sanctified Belt Clasp
 7556		Inscrutable Fragrance
 7557		Invigorating Fragrance
 7558		Robust Fragrance
@@ -1750,7 +4635,29 @@
 7583		|C00f58cbaLegendary Skipper's Citrine
 7584		|C003fc7ebSeabed Leviathan's Citrine
 7585		|C00fff569Roaring War-Queen's Citrine
+7587		Thunderstrike Ward
+7593	SpellScaling.Item 1 70 0.26706698537 0.20029999316 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7594	SpellScaling.Item 1 70 0.30045101047 0.23368400335 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7595	SpellScaling.Item 1 70 0.33383399248 0.26706698537 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7596	SpellScaling.Item 1 70 0.13353399932 0 0	+{1} Agility/Strength |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7597	SpellScaling.Item 1 70 0.16691699624 0 0	+{1} Agility/Strength |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7598	SpellScaling.Item 1 70 0.20029999316 0 0	+{1} Agility/Strength |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7599	SpellScaling.Item 1 70 0.20029999316 0.20029999316 0	+{2} Agility/Strength & +{1} Stamina |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7600	SpellScaling.Item 1 70 0.23368400335 0.23368400335 0	+{2} Agility/Strength & +{1} Stamina |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7601	SpellScaling.Item 1 70 0.26706698537 0.26706698537 0	+{2} Agility/Strength & +{1} Stamina |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7640		Jackpot
+7641		Arcane
+7652	SpellScaling.Item 1 70 0.20029999316 0.16691699624 0	+{2} Agility/Strength/Intellect & +{1} Stamina |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7653	SpellScaling.Item 1 70 0.23368400335 0.20029999316 0	+{2} Agility/Strength/Intellect & +{1} Stamina |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7654	SpellScaling.Item 1 70 0.26706698537 0.23368400335 0	+{2} Agility/Strength/Intellect & +{1} Stamina |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+7886		Flame-scarred Scales of the Earth-Warder
+7887		Val'kyrian Rebirth
+7888		Warbreaker's Revenge
+7890		Self-Conjuring Mana Gem
 7891		Treatise of the Council's Wisdom
+7892		Blessed Prayer Beads
+7893		Xenedar Gem Fragment
+7894		Rusting Chain of Ancient Hunger
 7895		Skrog Tooth
 7897		Energizing Fiber
 7898		Pure Energizing Fiber
@@ -1760,6 +4667,134 @@
 7902		Pure Chronomantic Fiber
 7903		Pure Dexterous Fiber
 7904		Dexterous Fiber
+7905	SpellScaling.Item 1 90 0.11443399638 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7906	SpellScaling.Item 1 90 0.07628899813 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7907	SpellScaling.Item 1 90 0.07628899813 0 0	Weighted: +{1} Attack Power |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7908	SpellScaling.Item 1 90 0.11443399638 0 0	Weighted: +{1} Attack Power |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7909	SpellScaling.Item 1 1 30.5 0 0	Razor Sharp: +{1} Finesse |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7910	SpellScaling.Item 1 1 40.5 0 0	Razor Sharp: +{1} Finesse |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7911		zzOldFelfuel Cell
+7912		Lesser Twilight Devastation
+7914		Greater Twilight Devastation
+7915		Lesser Echoing Void
+7917		Greater Echoing Void
+7918		12.0.0 FX Testing - Enchant Visualt - Tutorial TEST
+7922		Lesser Infinite Stars
+7924		Greater Infinite Stars
+7925		Lesser Gushing Wound
+7927		Greater Gushing Wound
+7928		Lesser Twisted Appendage
+7930		Greater Twisted Appendage
+7931		Lesser Void Ritual
+7933		Greater Void Ritual
+7934	SpellScaling.Item 1 80 0.95148998499 2.08137989044 0	+{1} Intellect & +{2} Stamina |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7935	SpellScaling.Item 1 80 1.21909999847 3.41942000389 0	+{1} Intellect & +{2} Stamina |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7936	SpellScaling.Item 1 80 0.95148998499 0 0	+{1} Intellect & +3% Mana |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7937	SpellScaling.Item 1 80 1.21909999847 0 0	+{1} Intellect & +4% Mana |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7938	SpellScaling.Item 1 80 0.47574499249 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7939	SpellScaling.Item 1 80 0.71361798048 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7948		[DNT] Enchant Template |A:Professions-ChatIcon-Quality-Tier1:20:20|a
+7949		[DNT] Enchant Template |A:Professions-ChatIcon-Quality-Tier2:20:20|a
+7956		Enchant Chest - Mark of Nalorakk |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7957		Enchant Chest - Mark of Nalorakk |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7958		Enchant Helm - Hex of Leeching |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7959		Enchant Helm - Hex of Leeching |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7960		Enchant Helm - Empowered Hex of Leeching |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7961		Enchant Helm - Empowered Hex of Leeching |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7962		Enchant Boots - Lynx's Dexterity |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7963		Enchant Boots - Lynx's Dexterity |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7964		Enchant Ring - Amani Mastery |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7965		Enchant Ring - Amani Mastery |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7966		Enchant Ring - Eyes of the Eagle |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7967		Enchant Ring - Eyes of the Eagle |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7968		Enchant Ring - Zul'jin's Mastery |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7969		Enchant Ring - Zul'jin's Mastery |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7970		Enchant Shoulders - Flight of the Eagle |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7971		Enchant Shoulders - Flight of the Eagle |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7972		Enchant Shoulders - Akil'zon's Swiftness |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7973		Enchant Shoulders - Akil'zon's Swiftness |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7974		Enchant Tool - Amani Perception |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7975		Enchant Tool - Amani Perception |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7976		Enchant Tool - Amani Resourcefulness |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7977		Enchant Tool - Amani Resourcefulness |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7978		Enchant Weapon - Strength of Halazzi |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7979		Enchant Weapon - Strength of Halazzi |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7980		Enchant Weapon - Jan'alai's Precision |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7981		Enchant Weapon - Jan'alai's Precision |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7982		Enchant Weapon - Berserker's Rage |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7983		Enchant Weapon - Berserker's Rage |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7984		Enchant Chest - Mark of the Rootwarden |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7985		Enchant Chest - Mark of the Rootwarden |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7986		Enchant Chest - Mark of the Worldsoul |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7987		Enchant Chest - Mark of the Worldsoul |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7988		Enchant Helm - Blessing of Speed |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7989		Enchant Helm - Blessing of Speed |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7990		Enchant Helm - Empowered Blessing of Speed |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7991		Enchant Helm - Empowered Blessing of Speed |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7992		Enchant Boots - Shaladrassil's Roots |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7993		Enchant Boots - Shaladrassil's Roots |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7994		Enchant Ring - Nature's Wrath |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7995		Enchant Ring - Nature's Wrath |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7996		Enchant Ring - Nature's Fury |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7997		Enchant Ring - Nature's Fury |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+7998		Enchant Shoulders - Nature's Grace |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+7999		Enchant Shoulders - Nature's Grace |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8000		Enchant Shoulders - Amirdrassil's Grace |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8001		Enchant Shoulders - Amirdrassil's Grace |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8002		Enchant Tool - Haranir Finesse |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8003		Enchant Tool - Haranir Finesse |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8004		Enchant Tool - Haranir Multicrafting |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8005		Enchant Tool - Haranir Multicrafting |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8006		Enchant Weapon - Worldsoul Cradle |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8007		Enchant Weapon - Worldsoul Cradle |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8008		Enchant Weapon - Worldsoul Aegis |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8009		Enchant Weapon - Worldsoul Aegis |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8010		Enchant Weapon - Worldsoul Tenacity |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8011		Enchant Weapon - Worldsoul Tenacity |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8012		Enchant Chest - Mark of the Magister |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8013		Enchant Chest - Mark of the Magister |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8014		Enchant Helm - Rune of Avoidance |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8015		Enchant Helm - Rune of Avoidance |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8016		Enchant Helm - Empowered Rune of Avoidance |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8017		Enchant Helm - Empowered Rune of Avoidance |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8018		Enchant Boots - Farstrider's Hunt |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8019		Enchant Boots - Farstrider's Hunt |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8020		Enchant Ring - Thalassian Haste |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8021		Enchant Ring - Thalassian Haste |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8022		Enchant Ring - Thalassian Versatility |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8023		Enchant Ring - Thalassian Versatility |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8024		Enchant Ring - Silvermoon's Alacrity |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8025		Enchant Ring - Silvermoon's Alacrity |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8026		Enchant Ring - Silvermoon's Tenacity |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8027		Enchant Ring - Silvermoon's Tenacity |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8028		Enchant Shoulders - Thalassian Recovery |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8029		Enchant Shoulders - Thalassian Recovery |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8030		Enchant Shoulders - Silvermoon's Mending |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8031		Enchant Shoulders - Silvermoon's Mending |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8032		Enchant Tool - Sin'dorei Deftness |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8033		Enchant Tool - Sin'dorei Deftness |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8034		Enchant Tool - Ren'dorei Ingenuity |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8035		Enchant Tool - Ren'dorei Ingenuity |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8036		Enchant Weapon - Flames of the Sin'dorei |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8037		Enchant Weapon - Flames of the Sin'dorei |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8038		Enchant Weapon - Acuity of the Ren'dorei |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8039		Enchant Weapon - Acuity of the Ren'dorei |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8040		Enchant Weapon - Arcane Mastery |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8041		Enchant Weapon - Arcane Mastery |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8042		Illusory Adornment - Blooming Light |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8043		Illusory Adornment - Blooming Light |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8044		Illusory Adornment - Nature's Embrace |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8045		Illusory Adornment - Nature's Embrace |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8046		Illusory Adornment - Voidtouched |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8047		Illusory Adornment - Voidtouched |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8051		Thalassian Phoenix Oil |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8052		Thalassian Phoenix Oil |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8053		Oil of Dawn |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8054		Oil of Dawn |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8055		Smuggler's Enchanted Edge |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8056		Smuggler's Enchanted Edge |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8058		11.2 - FX - Arcane - Enchants
+8063		12.0.0 - FX - Nature - Enchants
 8064		Pristine Xakal's Determination
 8066		Pristine Gleaming Iron Spike
 8067		Pristine Ettin Bone Fragment
@@ -1781,6 +4816,13 @@
 8083		Flawed Everchill Pearl
 8084		Flawed Rage of the Tides
 8085		Flawed Sundered Comet
+8086		Perfected Xakal's Determination
+8087		Perfected Gleaming Iron Spike
+8088		Perfected Ettin Bone Fragment
+8089		Perfected Gelmogg's Fractured Skull
+8090		Perfected Everchill Pearl
+8091		Perfected Rage of the Tides
+8092		Perfected Sundered Comet
 8094	SpellScaling.Item 1 80 0.35680899024 0 0	+{1} Versatility
 8095	SpellScaling.Item 1 80 0.3865430057 0 0	+{1} Versatility
 8096	SpellScaling.Item 1 80 0.44601100683 0 0	+{1} Versatility
@@ -1845,13 +4887,52 @@
 8155	SpellScaling.Item 1 80 0.35680899024 0.14867000282 0	+{1} Critical Strike & +{2} Versatility
 8156	SpellScaling.Item 1 80 0.41627699137 0.17840400338 0	+{1} Critical Strike & +{2} Versatility
 8157	SpellScaling.Item 1 80 0.47574499249 0.20813800395 0	+{1} Critical Strike & +{2} Versatility
+8158	SpellScaling.Item 1 80 2.08137989044 0.95148998499 0	+{2} Agility/Strength & +{1} Stamina |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8159	SpellScaling.Item 1 80 3.41942000389 1.21909999847 0	+{2} Agility/Strength & +{1} Stamina |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8160	SpellScaling.Item 1 80 0.47574499249 0 0	+{1} Agility/Strength |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8161	SpellScaling.Item 1 80 0.71361798048 0 0	+{1} Agility/Strength |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8162	SpellScaling.Item 1 80 0.47574499249 0.95148998499 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8163	SpellScaling.Item 1 80 0.80282002687 1.21909999847 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8246		Sha Corruption
+8549		Felshatter
 8551	SpellScaling.Item 1 80 0.77308601141 0 0	+{1} Primary Stat
 8552	SpellScaling.Item 1 80 0.95148998499 0 0	+{1} Primary Stat
+8553		Galaxy
 8554	SpellScaling.Item 25 80 0.53521299362 0.29734098911 0	+{1} Primary Stat and +{2} Armor
 8555	SpellScaling.Item 25 80 0.68388301134 0.3865430057 0	+{1} Primary Stat and +{2} Armor
 8556	SpellScaling.Item 1 80 0.68388301134 0 0	+{1} Primary Stat and +0.15% critical strike effectiveness per unique Midnight gem color
 8557	SpellScaling.Item 1 80 0.53521299362 0 0	+{1} Primary Stat and +0.15% critical strike effectiveness per unique Midnight gem color
 8558	SpellScaling.Item 1 80 0.68388301134 0 0	+{1} Primary Stat and +1% Maximum Mana per unique Midnight gem color
 8559	SpellScaling.Item 1 80 0.53521299362 0 0	+{1} Primary Stat and +1% Maximum Mana per unique Midnight gem color
+8575		Pristine Everchill Pearl
+8576		Intricate Everchill Pearl
+8577		Flawed Everchill Pearl
+8578		Perfected Everchill Pearl
+8608		Laced Zoomshots |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8609		Laced Zoomshots |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8610		Weighted Boomshots|A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8611		Weighted Boomshots|A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8612		Smuggler's Lynxeye |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8613		Smuggler's Lynxeye |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8614		Farstrider's Hawkeye |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8615		Farstrider's Hawkeye |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8638		Grand Line
+8646		JWA - Enchant - Test
+8649		Conjured Illusory Adornment - Blooming Light
+8650		Conjured Illusory Adornment - Nature's Embrace
+8651		Conjured Illusory Adornment - Voidtouched
+8674		Internal Testing Visual Enchant
+8675		Fishing Lure (+20 Fishing Skill)
+8679		12.0.7  FX Testing - Enchant Visual - Midsummer Fire
 8684	SpellScaling.Item 1 80 0.68388301134 0 0	+{1} Primary Stat and opponent's failed interrupt attempts grant Precognition
 8685	SpellScaling.Item 1 80 0.68388301134 0 0	+{1} Primary Stat and +5% Damage Reduction when affected by Crowd Control
+8688		Rite of the Hash'ey |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
+8689		Rite of the Hash'ey |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
+8697		Venomcoil
+8702		R0CKY
+8704		Summer Sun Blossom
+8705		[DNT] 12.1 Delves - Corrosive - ZGS TEST
+8727		|cnIQ4:Ancient Hash'ey Battle Art: Falco Strikes|r
+8728		|cnIQ4:Ancient Hash'ey Battle Art: Ursine's Ironhide|r
+8729		|cnIQ4:Ancient Hash'ey Battle Art: Heat Wave|r
+8730		|cnIQ4:Ancient Hash'ey Battle Art: Eye of the Lynx|r

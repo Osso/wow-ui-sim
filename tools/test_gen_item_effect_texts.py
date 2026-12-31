@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from classic_db2 import Tables
+from classic_db2 import Tables, table_file
 from gen_item_effect_texts import MARKED, OUTPUT, RAW_AMOUNT, TALENT_TOKEN, EffectText, read_rows, write_rows
 from raw_spell_texts import book_spells, shared_spells, trainer_spells
 from spell_amounts import can_have_power
@@ -202,7 +202,7 @@ $half=$?s7[${1/2}.1][${1}]"
 
 def effect_text(cache, client="retail"):
     for table, rows in CSV_FILES.items():
-        (Path(cache) / f"{client}-{table}.csv").write_text(rows)
+        table_file(cache, client, table, "1").write_text(rows)
     return EffectText(Tables(client, cache, "1"))
 
 
@@ -457,7 +457,7 @@ class TokenTest(unittest.TestCase):
     def test_the_factor_of_mas_is_the_first_coefficient_of_the_mastery_spell(self):
         """Clean room answer 461, 2: 36 has 1.5, 1 has none, and 0 is no spell."""
         with tempfile.TemporaryDirectory() as cache:
-            (Path(cache) / "retail-ChrSpecialization.csv").write_text("ID,MasterySpellID_0\n5,36\n6,1\n7,0\n")
+            table_file(cache, "retail", "ChrSpecialization", "1").write_text("ID,MasterySpellID_0\n5,36\n6,1\n7,0\n")
             text = effect_text(cache)
             text.keep_raw_amounts([(1, "$1u")])
             text.keep_mastery_factors()
@@ -667,7 +667,7 @@ class TokenTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as cache:
                 for table, rows in CSV_FILES.items():
                     if table not in ("SpellScaling", "ExpectedStatMod"):
-                        (Path(cache) / f"{client}-{table}.csv").write_text(rows)
+                        table_file(cache, client, table, "1").write_text(rows)
                 text = EffectText(Tables(client, cache, "1"))
                 self.assertEqual(text.certain_text(8)[0], "Burns for $#1s damage.")
                 rows = text.level_amounts.effect_rows

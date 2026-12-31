@@ -676,8 +676,9 @@ fn test_c_item_get_stack_count_rejects_non_locations() {
 }
 
 #[test]
-fn test_c_item_binding_probes_return_booleans_for_item_location() {
+fn test_c_item_binding_probes_give_false_for_an_empty_location() {
     let env = env();
+    env.state().borrow_mut().bag_items.clear();
     let (is_bound, is_bound_until_equip): (bool, bool) = env
         .eval("return C_Item.IsBound({ bagID = 0, slotIndex = 1 }), C_Item.IsBoundToAccountUntilEquip({ bagID = 0, slotIndex = 1 })")
         .unwrap();

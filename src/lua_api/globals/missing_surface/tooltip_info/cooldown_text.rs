@@ -2,10 +2,13 @@
 //! Items and toys have two units (A and B, `docs/specs/tooltip-item-use-line.md`). Spells have one
 //! unit with its own global string (C and D, `docs/specs/tooltip-spell-composition.md`).
 
+use super::builders::format_text;
+use super::item_detail_lines::required_text;
 use super::{format_global_numeric, global_text};
 use crate::client_profile::{ACTIVE, ClientProfile};
-use rilua::LuaResult;
+use crate::lua_api::methods::create_string;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 const SECONDS: &str = "SECONDS_ABBR";
 /// Milliseconds of each unit, and the global string of its text.
@@ -71,14 +74,30 @@ fn total_time_unit(seconds: f64, has_long_units: bool) -> (u32, &'static str) {
 
 /// The time that is left for a spell in one whole unit, rounded up.
 pub(super) fn time_left_text(state: &mut LuaState, name: &str, seconds: f64) -> LuaResult<String> {
-    // INFERRED: PTR and Forever do as Retail, the original clients as Mists.
-    let limits = if ACTIVE.shares_retail_12_api() {
+    let (count, unit) = time_left_unit(seconds, client_limits());
+    format_global_numeric(state, &format!("{name}{unit}"), f64::from(count))
+}
+
+/// The temporary enchantment `name` with the time that is left. VERIFIED (clean room answer 627): the
+/// unit follows the rule of `time_left_text`.
+pub(super) fn enchant_time_text(
+    state: &mut LuaState,
+    name: &str,
+    seconds: f64,
+) -> LuaResult<String> {
+    let (count, unit) = time_left_unit(seconds, client_limits());
+    let format = required_text(state, &format!("ITEM_ENCHANT_TIME_LEFT{unit}"))?;
+    let name = create_string(state, name);
+    format_text(state, &format, &[name, Val::Num(f64::from(count))])
+}
+
+/// INFERRED: PTR and Forever do as Retail, the original clients as Mists.
+fn client_limits() -> UnitLimits {
+    if ACTIVE.shares_retail_12_api() {
         RETAIL_LIMITS
     } else {
         MISTS_LIMITS
-    };
-    let (count, unit) = time_left_unit(seconds, limits);
-    format_global_numeric(state, &format!("{name}{unit}"), f64::from(count))
+    }
 }
 
 /// The last whole second that shows as hours, as minutes and as seconds.

@@ -1565,8 +1565,8 @@ fn private_aura_frame_id(env: &WowLuaEnv, parent: &str) -> u64 {
 }
 
 #[cfg(modern_retail_api)]
-/// The tooltip of the aura: its name, its time and a description, which comes back.
-fn private_aura_description(env: &WowLuaEnv, parent: &str, name: &str, duration: &str) -> String {
+/// The tooltip of the aura: its name, a description, which comes back, and the time that is left.
+fn private_aura_description(env: &WowLuaEnv, parent: &str, name: &str) -> String {
     let aura_id = private_aura_frame_id(env, parent);
     env.fire_script_handler(aura_id, "OnEnter", Vec::new())
         .expect("selected Blizzard private-aura OnEnter handler should run");
@@ -1580,11 +1580,12 @@ fn private_aura_description(env: &WowLuaEnv, parent: &str, name: &str, duration:
         .expect("private-aura tooltip data should be readable");
     assert_eq!(actual.0.as_deref(), Some("GetUnitPrivateAura"));
     assert_eq!(actual.1.as_deref(), Some(name));
-    assert_eq!(actual.2.as_deref(), Some(duration));
+    let time = actual.3.expect("the row with the time that is left");
+    assert!(time.ends_with(" remaining"), "{time}");
     env.fire_script_handler(aura_id, "OnLeave", Vec::new())
         .expect("selected Blizzard private-aura OnLeave handler should run");
     actual
-        .3
+        .2
         .filter(|text| !text.is_empty())
         .expect("selected Blizzard consumer should include the aura description")
 }
@@ -1605,16 +1606,6 @@ fn private_aura_tooltip_uses_the_selected_instance_data() {
     supply_private_auras(&env);
     {
         let mut state = env.state().borrow_mut();
-        state
-            .aura_tooltip_inputs
-            .entry(301)
-            .or_default()
-            .remaining_text = Some("29 sec".into());
-        state
-            .aura_tooltip_inputs
-            .entry(302)
-            .or_default()
-            .remaining_text = Some("59 sec".into());
         // Spells with an aura text: Devotion Aura and Arcane Intellect.
         let private = &mut state.private_aura_data;
         let listed = private.private_auras_by_unit.values_mut().flatten();
@@ -1628,9 +1619,8 @@ fn private_aura_tooltip_uses_the_selected_instance_data() {
         .expect("private aura anchors should initialize in the secure UI");
     wow_ui_sim::startup::process_pending_timers(&env);
     wow_ui_sim::startup::fire_one_on_update_tick(&env);
-    let first = private_aura_description(&env, "PrivateAuraAnchorParent1", "Private 301", "29 sec");
-    let second =
-        private_aura_description(&env, "PrivateAuraAnchorParent2", "Private 302", "59 sec");
+    let first = private_aura_description(&env, "PrivateAuraAnchorParent1", "Private 301");
+    let second = private_aura_description(&env, "PrivateAuraAnchorParent2", "Private 302");
     assert_ne!(first, second, "each instance has the text of its own spell");
 }
 

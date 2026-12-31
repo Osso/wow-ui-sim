@@ -45,8 +45,8 @@ This polarity selection and wrong-class empty policy are **inferred**, not nativ
 
 - [x] Preserve the existing meaningful helpful Aura/Buff content; Aura finds either polarity, Buff only helpful, Debuff only harmful using the explicit host instance IDs and `is_helpful` flag.
 - [x] Retain exact `player`-only lookup. Unsupported `target`, `party1`, and unknown tokens, and missing instance999, return fresh line-empty UnitAura DTOs under current inferred simulator miss policy. Do not expand unit coverage.
-- [x] Return exactly one public table with `type=Enum.TooltipDataType.UnitAura` and `lines`, without inventing ID/width fields. Matched records preserve three meaningful name/duration/description lines: SpellName title, SpellName `1 hr`, wrapped nonempty SpellDescription. Compare colors through public numeric RGBA, never color object/method identity.
-- [x] Preserve the shared builder's **hardcoded `1 hr` limitation**. Duration3600 fixtures deliberately avoid requiring a builder change; dynamic duration/native payload parity is not asserted. No parser, identifier-width, or tooltip-width policy change is requested.
+- [x] Return exactly one public table with `type=Enum.TooltipDataType.UnitAura` and `lines`, without inventing ID/width fields. Matched records preserve three meaningful [aura rows](tooltip-aura-lines.md): SpellName title, wrapped nonempty SpellDescription, the time that is left. Compare colors through public numeric RGBA, never color object/method identity.
+- [x] Native payload parity is not asserted. No parser, identifier-width, or tooltip-width policy change is requested.
 - [x] Queries are read-only over every fixture field. DTO/lines/line tables are fresh; mutating one result cannot affect another result or host inputs. Live host replacement/clear changes subsequent queries without changing old DTOs; separate environments remain isolated.
 
 ## How it works
@@ -62,7 +62,7 @@ This polarity selection and wrong-class empty policy are **inferred**, not nativ
 - `src/c_api/mod.rs`: epoch125 module gate.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs`: one registration into existing `ensure_namespace`; minimal crate-visible bridge uses existing player-only instance lookup, inferred polarity selection and unchanged builder. Lookup clones/relinquishes the model borrow before VM allocation; returned Val is pushed immediately. Old three registration entries are inverse-gated.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: old three callbacks and lookup import inverse-gated for earlier epochs/profiles; no active fallback.
-- `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: existing instance lookup and shared aura payload builder with hardcoded `1 hr`; preserve payload limitations.
+- `src/lua_api/globals/missing_surface/tooltip_info/aura_lines.rs`: shared aura payload builder.
 - `src/lua_api/game_data.rs`: existing `AuraInfo` fields; accessible through `lua_api::state::AuraInfo` for grouped integration fixtures.
 - `tests/tooltip_aura_instance_security.rs`: unchanged grouped tests through existing integration autodiscovery; no fixture/test edits or new Cargo target.
 

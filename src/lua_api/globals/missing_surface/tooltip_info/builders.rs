@@ -1,20 +1,29 @@
 use super::super::{
-    LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_BINDING, LINE_TYPE_ITEM_LEVEL, LINE_TYPE_ITEM_NAME,
-    LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM, set_table_array,
+    LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_NAME, LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM,
+    set_table_array,
+};
+use super::enchantment_line::{append_enchantment_lines, append_temporary_enchant_line};
+use super::item_detail_lines::{
+    append_description_line, append_open_hint, append_possession_lines, append_requirement_lines,
 };
 use super::item_effect_lines::{
     push_item_effect_lines, push_remaining_cooldown_line, push_spell_tooltips_of_effects,
 };
+use super::item_level_line::append_item_level_line;
+use super::item_set_lines::append_item_set_lines;
 use super::socket_lines::append_socket_lines;
+use crate::c_api::c_paper_doll_info::temporary_enchant;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::helpers::{item_class_name, item_subclass_name};
+use crate::c_api::item_spell::item_bound::{is_bound, is_bound_at};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
 use crate::c_api::item_spell::item_equip::{dual_wield, identity_at};
 use crate::c_api::item_spell::{equip_location_token, equipped_from_bag_item};
 use crate::c_api::item_spell::{item_link_for_id, item_link_for_parsed};
 use crate::c_api::socket_types::socket_rows;
+use crate::c_api::weapon_enchants::WeaponEnchant;
 use crate::client_profile::ACTIVE;
 use crate::item_values::{ValueLine, damage_and_armor_lines, item_values, resistance_lines};
 use crate::items;
@@ -26,6 +35,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
     registry_table_or_create, table_get, table_set, val_to_string,
 };
+use crate::lua_api::script_helpers::collect_lua_error;
 use crate::lua_api::state::{BagItem, EquippedItem, SimState};
 use crate::lua_bridge::stack_val;
 use crate::shown_item_types::{
@@ -694,34 +704,6 @@ pub(super) fn tooltip_detail_color(state: &mut LuaState) -> (f64, f64, f64) {
     client_color_or_fallback(state, b"HIGHLIGHT_FONT_COLOR", (1.0, 0.82, 0.0))
 }
 
-fn push_item_level_line(state: &mut LuaState, lines: Val, item: &items::ItemInfo) {
-    let item_level = format!("Item Level {}", item.item_level);
-    let detail_color = tooltip_detail_color(state);
-    push_tooltip_line(
-        state,
-        lines,
-        2,
-        LINE_TYPE_ITEM_LEVEL,
-        &item_level,
-        Some(detail_color),
-        false,
-    );
-}
-
-fn item_binding_text(state: &mut LuaState, bonding: u8) -> Option<String> {
-    if bonding != 1 {
-        return None;
-    }
-    let item_bind_key = state.gc.intern_string(b"ITEM_BIND_ON_PICKUP");
-    state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(item_bind_key, &state.gc.string_arena))
-        .and_then(|value| val_to_string(state, value))
-        .or_else(|| Some("Binds when picked up".to_string()))
-}
-
 /// The slot on the left and the armor or weapon type on the right, for example "Legs" and "Plate".
 /// Without a slot the type is the only text, on the left (clean room answer 544).
 fn push_item_equip_slot_line(
@@ -812,28 +794,6 @@ fn shown_item_type(item_id: u32, kind: items::ItemKind) -> Option<&'static str> 
     }
     let shown = shown_subclasses(ACTIVE, kind.class).contains(&kind.subclass);
     shown.then(|| item_subclass_name(i32::from(kind.class), i32::from(kind.subclass)))
-}
-
-fn push_item_binding_line(
-    state: &mut LuaState,
-    lines: Val,
-    next_index: &mut i64,
-    item: &items::ItemInfo,
-) {
-    let Some(binding) = item_binding_text(state, item.bonding) else {
-        return;
-    };
-    let detail_color = tooltip_detail_color(state);
-    push_tooltip_line(
-        state,
-        lines,
-        *next_index,
-        LINE_TYPE_ITEM_BINDING,
-        &binding,
-        Some(detail_color),
-        false,
-    );
-    *next_index += 1;
 }
 
 pub(super) fn global_string_or_fallback(
@@ -999,40 +959,66 @@ pub(crate) struct OwnedPresentation {
     /// Rows that the host supplied; they win over the sockets of the item.
     supplied_sockets: Vec<ItemSocketProjectionRow>,
     gems: [u32; 3],
+    /// Permanent enchantment, 0 without one.
+    enchantment: u32,
+    temporary_enchant: Option<WeaponEnchant>,
     pub level: Option<u32>,
     pub charges_left: u32,
     pub cooldown_left_ms: Option<u64>,
+    pub is_bound: bool,
+    /// Supplied current and maximum durability.
+    pub durability: Option<(u32, u32)>,
 }
 
 impl OwnedPresentation {
     pub(crate) fn of_bag_item(sim: &SimState, item: &BagItem) -> Self {
-        let gems = equipped_from_bag_item(item).gem_ids();
-        Self::of_item(sim, item.item_id, item.owned_identity, gems)
+        let worn = equipped_from_bag_item(item);
+        Self {
+            durability: item.durability,
+            ..Self::of_item(sim, item.item_id, item.owned_identity, Some(&worn))
+        }
     }
 
     pub(crate) fn at(sim: &SimState, item_id: u32, place: ItemSlot) -> Self {
-        let gems = match place {
-            ItemSlot::Bag(bag, slot) => sim
-                .bag_items
-                .get(&(bag, slot))
-                .map(|item| equipped_from_bag_item(item).gem_ids()),
-            ItemSlot::Equipment(slot) => sim
-                .player
-                .equipped_items
-                .get(&slot)
-                .map(EquippedItem::gem_ids),
+        let (worn, durability) = match place {
+            ItemSlot::Bag(bag, slot) => {
+                let item = sim.bag_items.get(&(bag, slot));
+                let worn = item.map(equipped_from_bag_item);
+                (worn, item.and_then(|item| item.durability))
+            }
+            ItemSlot::Equipment(slot) => {
+                let worn = sim.player.equipped_items.get(&slot).cloned();
+                (worn, sim.equipped_item_durability.get(&slot).copied())
+            }
         };
         let identity = identity_at(sim, place);
-        Self::of_item(sim, item_id, identity, gems.unwrap_or_default())
+        Self {
+            is_bound: is_bound_at(sim, place),
+            durability,
+            temporary_enchant: match place {
+                ItemSlot::Bag(..) => None,
+                ItemSlot::Equipment(slot) => temporary_enchant(sim, slot).cloned(),
+            },
+            ..Self::of_item(sim, item_id, identity, worn.as_ref())
+        }
     }
 
-    fn of_item(sim: &SimState, item_id: u32, identity: Option<u64>, gems: [u32; 3]) -> Self {
+    fn of_item(
+        sim: &SimState,
+        item_id: u32,
+        identity: Option<u64>,
+        worn: Option<&EquippedItem>,
+    ) -> Self {
         Self {
             supplied_sockets: sim.inventory().owned_socket_rows(identity).to_vec(),
-            gems,
+            gems: worn.map(EquippedItem::gem_ids).unwrap_or_default(),
+            enchantment: worn.map_or(0, EquippedItem::enchant_id),
+            temporary_enchant: None,
             level: crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity),
             charges_left: charges_left(sim, item_id, identity),
             cooldown_left_ms: item_cooldown_left_ms(sim, item_id),
+            is_bound: is_bound(sim, item_id, identity, false),
+            durability: None,
         }
     }
 
@@ -1124,7 +1110,22 @@ enum ItemSource<'a> {
     Link(&'a ParsedItemLink),
 }
 
-impl ItemSource<'_> {
+impl<'a> ItemSource<'a> {
+    fn owned(self) -> Option<&'a OwnedPresentation> {
+        match self {
+            ItemSource::Owned(owned) => Some(owned),
+            ItemSource::Catalog | ItemSource::Link(_) => None,
+        }
+    }
+
+    fn enchantment(self) -> u32 {
+        match self {
+            ItemSource::Catalog => 0,
+            ItemSource::Owned(owned) => owned.enchantment,
+            ItemSource::Link(link) => link.enchant_id,
+        }
+    }
+
     fn sockets(self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
         match self {
             ItemSource::Catalog => socket_rows(item, [0; 3]),
@@ -1141,16 +1142,14 @@ fn build_item_tooltip(
     request: Option<RetailSellPriceRequest>,
     source: ItemSource<'_>,
 ) -> Val {
-    let (owned, link) = match source {
-        ItemSource::Catalog => (None, None),
-        ItemSource::Owned(owned) => (Some(owned), None),
-        // The new link that the client builds.
-        ItemSource::Link(link) => (None, Some(item_link_for_parsed(item, link))),
+    // The new link that the client builds.
+    let link = match source {
+        ItemSource::Link(link) => Some(item_link_for_parsed(item, link)),
+        ItemSource::Catalog | ItemSource::Owned(_) => None,
     };
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);
     stamp_data_instance(state, tooltip);
-    let sockets = source.sockets(item);
-    populate_item_tooltip_lines(state, tooltip, item_id, item, &sockets, owned, request);
+    populate_item_tooltip_lines(state, tooltip, item_id, item, source, request);
     name_by_link(state, tooltip, item_id, link.as_deref());
     tooltip
 }
@@ -1265,27 +1264,55 @@ fn populate_item_tooltip_lines(
     tooltip: Val,
     item_id: u32,
     item: &items::ItemInfo,
-    sockets: &[ItemSocketProjectionRow],
-    owned: Option<&OwnedPresentation>,
+    source: ItemSource<'_>,
     sell_price_request: Option<RetailSellPriceRequest>,
 ) {
+    let owned = source.owned();
     let saved_top = state.top;
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     push_item_name_line(state, lines, item);
-    push_item_level_line(state, lines, item);
+    let leading = append_item_level_line(state, tooltip, item)
+        .and_then(|()| append_possession_lines(state, tooltip, item_id, item, owned));
+    report_line_error(state, leading);
 
-    let mut next_index = 3;
-    push_item_binding_line(state, lines, &mut next_index, item);
+    let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_item_equip_slot_line(state, tooltip, item_id, item, &mut next_index);
     let values = item_value_lines(state, item_id, item);
     push_value_lines(state, tooltip, values, &mut next_index);
     push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
-    append_socket_lines(state, tooltip, item_id, sockets);
+    append_enchantments(state, tooltip, source);
+    append_socket_lines(state, tooltip, item_id, &source.sockets(item));
+    append_effects_and_requirements(state, tooltip, item_id, item, owned);
+    append_closing_lines(state, tooltip, item_id);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
-    push_effect_and_cooldown_lines(state, lines, item_id, item, owned, &mut next_index);
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;
+}
+
+/// The permanent and the temporary enchantment.
+fn append_enchantments(state: &mut LuaState, tooltip: Val, source: ItemSource<'_>) {
+    let permanent = append_enchantment_lines(state, tooltip, source.enchantment());
+    report_line_error(state, permanent);
+    let owned = source.owned();
+    if let Some(enchant) = owned.and_then(|owned| owned.temporary_enchant.as_ref()) {
+        let temporary = append_temporary_enchant_line(state, tooltip, enchant);
+        report_line_error(state, temporary);
+    }
+}
+
+/// The description, and how the item opens.
+fn append_closing_lines(state: &mut LuaState, tooltip: Val, item_id: u32) {
+    append_description_line(state, tooltip, item_id);
+    let open_hint = append_open_hint(state, tooltip, item_id);
+    report_line_error(state, open_hint);
+}
+
+/// An error in one group of rows does not take the other rows away.
+fn report_line_error(state: &mut LuaState, result: LuaResult<()>) {
+    if let Err(error) = result {
+        collect_lua_error(state, &format!("item tooltip: {error}"));
+    }
 }
 
 fn push_stats_and_resistances(
@@ -1333,21 +1360,36 @@ fn push_value_lines(
     }
 }
 
-fn push_effect_and_cooldown_lines(
+/// VERIFIED (clean room answers 310, C and 378, b): Retail, PTR and Forever have the effects before
+/// the requirements, Mists has them after. INFERRED: Wrath, Era and Anniversary do as Mists.
+fn append_effects_and_requirements(
     state: &mut LuaState,
-    lines: Val,
+    tooltip: Val,
     item_id: u32,
     item: &items::ItemInfo,
     owned: Option<&OwnedPresentation>,
-    next_index: &mut i64,
 ) {
+    let lines = table_get(state, tooltip, "lines");
+    let effects_first = crate::client_profile::ACTIVE.shares_retail_12_api();
+    if !effects_first {
+        let requirements = append_requirement_lines(state, tooltip, item_id, item, owned);
+        report_line_error(state, requirements);
+    }
+    let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
     let charges_left = owned.map(|owned| owned.charges_left);
     let added_spells =
-        push_item_effect_lines(state, lines, item_id, item, charges_left, next_index);
-    if let Some(left) = owned.and_then(|owned| owned.cooldown_left_ms) {
-        push_remaining_cooldown_line(state, lines, left, next_index);
+        push_item_effect_lines(state, lines, item_id, item, charges_left, &mut next_index);
+    let set = append_item_set_lines(state, tooltip, item_id);
+    report_line_error(state, set);
+    if effects_first {
+        let requirements = append_requirement_lines(state, tooltip, item_id, item, owned);
+        report_line_error(state, requirements);
     }
-    push_spell_tooltips_of_effects(state, lines, &added_spells, next_index);
+    next_index = super::spell::tooltip_line_count(state, lines) + 1;
+    if let Some(left) = owned.and_then(|owned| owned.cooldown_left_ms) {
+        push_remaining_cooldown_line(state, lines, left, &mut next_index);
+    }
+    push_spell_tooltips_of_effects(state, lines, &added_spells, &mut next_index);
 }
 
 pub(super) fn push_plain_line(state: &mut LuaState, lines: Val, index: i64, text: &str) {

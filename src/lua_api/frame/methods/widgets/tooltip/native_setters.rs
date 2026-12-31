@@ -68,7 +68,9 @@ pub(super) fn set_spell_by_id(state: &mut LuaState, tooltip_id: u64) -> LuaResul
             "Invalid spell ID in {name}:SetSpellByID"
         )));
     };
-    let payload = c_tooltip_info_method(state, "GetSpellByID", &[Val::Num(spell_id)])?;
+    // The spell, `isPet` and `showSubtext`.
+    let arguments = [Val::Num(spell_id), stack_val(state, 3), stack_val(state, 4)];
+    let payload = c_tooltip_info_method(state, "GetSpellByID", &arguments)?;
     let known = has_rows(state, payload);
     if known {
         let shown = Some(spell_id as u32);

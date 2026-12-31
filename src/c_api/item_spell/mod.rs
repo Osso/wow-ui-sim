@@ -17,6 +17,7 @@ pub(crate) mod dressable_item;
 mod gem_link_field;
 pub(crate) mod helpers;
 mod item_attachments;
+pub(crate) mod item_bound;
 pub(crate) mod item_cast;
 pub(crate) mod item_charges;
 pub mod item_child;
@@ -43,6 +44,7 @@ pub mod item_spec;
 pub mod item_spec_derive;
 mod item_type;
 pub(crate) use item_type::equip_location_token;
+pub(crate) mod item_limits;
 #[cfg(not(feature = "client-wrath"))]
 mod item_rules;
 mod item_use;

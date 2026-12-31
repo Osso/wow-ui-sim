@@ -5,6 +5,7 @@
 use super::c_item::{DEFAULT_LINK_FIELDS, item_link_with_fields};
 #[cfg(modern_retail_api)]
 use super::item_effects::effects_of;
+use super::item_limits::uniqueness;
 use crate::lua_api::methods::{borrow_state, create_string};
 #[cfg(modern_retail_api)]
 use crate::lua_bridge::FromStack;
@@ -13,13 +14,10 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 #[cfg(modern_retail_api)]
 use sim_data_profile::item_rules::TRANSMOG_SET_SPELLS;
-use sim_data_profile::item_rules::{LIMIT_CATEGORIES, UNIQUE_ITEMS};
 
 /// `ItemEffect.TriggerType` of each item in the slots for equipable spells.
 #[cfg(modern_retail_api)]
 const EQUIPABLE_SPELL_TRIGGER: i32 = 9;
-
-type LimitCategory = (u32, i32, &'static str);
 
 pub(super) fn register(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     let functions: &[(&str, rilua::RustFn)] = &[
@@ -47,19 +45,6 @@ fn item_argument(state: &mut LuaState, function: &str) -> LuaResult<u32> {
         .ok_or_else(|| runtime_error(format!("C_Item.{function}: expected itemInfo")))
 }
 
-/// The unique-equipped flag and the limit category of the item.
-fn uniqueness(item: u32) -> (bool, Option<&'static LimitCategory>) {
-    let Ok(index) = UNIQUE_ITEMS.binary_search_by_key(&item, |row| row.0) else {
-        return (false, None);
-    };
-    let (_, category, unique) = UNIQUE_ITEMS[index];
-    let category = LIMIT_CATEGORIES
-        .binary_search_by_key(&category, |row| row.0)
-        .ok()
-        .map(|index| &LIMIT_CATEGORIES[index]);
-    (unique, category)
-}
-
 fn get_item_uniqueness(state: &mut LuaState) -> LuaResult<u32> {
     let item = item_argument(state, "GetItemUniqueness")?;
     if uniqueness(item) == (false, None) {
@@ -80,7 +65,7 @@ fn get_item_uniqueness_by_id(state: &mut LuaState) -> LuaResult<u32> {
     }
     let (unique, category) = uniqueness(item);
     state.push(Val::Bool(unique));
-    let Some(&(id, quantity, name)) = category else {
+    let Some(&(id, quantity, name, _)) = category else {
         state.push(Val::Nil);
         state.push(Val::Nil);
         state.push(Val::Nil);

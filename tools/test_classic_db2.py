@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from classic_db2 import SpellText, Tables
+from classic_db2 import SpellText, Tables, table_file
 
 CSV_FILES = {
     "Spell": """ID,Description_lang
@@ -31,7 +31,7 @@ class TokenTest(unittest.TestCase):
     def test_a_token_ends_after_its_index(self):
         with tempfile.TemporaryDirectory() as cache:
             for table, rows in CSV_FILES.items():
-                (Path(cache) / f"mists-{table}.csv").write_text(rows)
+                table_file(cache, "mists", table).write_text(rows)
             text = SpellText(Tables("mists", cache))
         self.assertEqual(text.description(1), "Roll 2d6 for 50% or 9s.")
         self.assertEqual(text.description(2), "Heals for $sp.")

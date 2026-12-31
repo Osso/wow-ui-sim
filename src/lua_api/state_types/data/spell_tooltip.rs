@@ -34,10 +34,9 @@ impl SpellTooltipInput {
     }
 }
 
-/// Aura duration composition is UNKNOWN (R81 Q4). Keyed by aura instance ID.
+/// What the server sends for the text of an aura. Keyed by aura instance ID.
 #[derive(Clone, Debug, Default)]
 pub struct AuraTooltipInput {
-    pub remaining_text: Option<String>,
     /// The amounts that the server sends, by effect. `None`: an aura of the simulator, whose calculated
     /// amounts take the place of the ones of a server.
     pub points: Option<Vec<f64>>,

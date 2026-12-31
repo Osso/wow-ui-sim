@@ -28,7 +28,7 @@ Exact342 can receive only arg1 NeverSecret-removal credit after acceptance. Arg2
 
 ### Current public payload convention — not secrecy proof
 
-- [x] A hit returns three existing builder lines: SpellName with the selected host name, SpellName `1 hr`, and wrapped nonempty SpellDescription. Public numeric RGBA channels are checked semantically, not by color-object identity. The fixture's duration/expiration3600 agrees with the retained **hardcoded `1 hr` builder limitation**; dynamic duration is not modeled by this slice.
+- [x] A hit returns three existing builder lines: SpellName with the selected host name, wrapped nonempty SpellDescription and the time that is left ([aura rows](tooltip-aura-lines.md)). Public numeric RGBA channels are checked semantically, not by color-object identity.
 - [x] DTO fields/keys are public under the **current simulator model convention only**. `RequiresUnitAuraAccess` and `SecretWhenUnitAuraRestricted` output behavior remain **UNMODELED**, not native secrecy or parity credit.
 
 ### Inferred domain, polarity and miss policies
@@ -60,7 +60,7 @@ Names deliberately differ despite shared spell IDs and reused cross-unit instanc
 - `src/c_api/c_tooltip_info_indexed_aura.rs` (renamed from `c_tooltip_info_unit_buff.rs` in B81) and `src/c_api/mod.rs`: shared indexed Buff/Debuff provider/declaration. B81 shares authentication, parsers and selection via existing `AuraFilter` and API-name parameters; Buff retains the same helpful default/polarity, helper lookup, filtering, validation, error context and unchanged DTO builder. Debuff alone excludes the helper's fabricated target fixture. Preservation is implemented, with refreshed Buff execution main-owned and pending at this producer checkpoint. All three original arguments pass `unwrap_secret` before type parsing or state lookup, with API/argument error context. Unit/filter require UTF-8 strings without coercion; index requires a finite integral i32 number. Nil filter defaults to HELPFUL; empty filter uses the existing helpful interpretation. Nonpositive indices miss before subtraction/casting. Visible helpful auras are further checked for helpful polarity and filter matches before 1-based selection; no new unit model or fixture.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs`: publishes the modern provider into the existing rooted namespace, groups related modern registrations, and exposes the renamed `tooltip_for_selected_indexed_aura` `Option<AuraInfo>` bridge to the unchanged builder.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: old GetUnitBuff provider and its registration remain only below `retail-12-0-5`; no other old provider changed.
-- `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: shared aura DTO builder and existing hardcoded duration line.
+- `src/lua_api/globals/missing_surface/tooltip_info/aura_lines.rs`: shared aura DTO builder.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: current line-empty UnitAura DTO shape.
 - `src/lua_api/globals/auras.rs`: unchanged `collect_visible_unit_auras` / `aura_matches_filter_string`, per-unit blocked state and PLAYER classification semantics; no aura producer changes authorized here.
 - `src/lua_api/game_data.rs`: existing `AuraInfo`, `PartyMember.buffs` and `PartyMember.debuffs` fields, re-exported through `lua_api::state`.

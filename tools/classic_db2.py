@@ -61,19 +61,28 @@ def race_mask(ability):
     return max(int(mask), 0)
 
 
+def table_file(cache, client, table, build=None):
+    """The file of a table in the cache. Two builds of a client can share one cache."""
+    return Path(cache) / f"{client}-{build or default_build(client)}-{table}.csv"
+
+
+def default_build(client):
+    return (BUILDS | MAINLINE_BUILDS)[client]
+
+
 class Tables:
     """CSV tables of one build, downloaded on first use."""
 
     def __init__(self, client, cache, build=None):
         self.client = client
-        self.build = build or (BUILDS | MAINLINE_BUILDS)[client]
+        self.build = build or default_build(client)
         self.cache = Path(cache)
         self.used = {}
         self._rows = {}
 
     def rows(self, table):
         if table not in self._rows:
-            path = self.cache / f"{self.client}-{table}.csv"
+            path = table_file(self.cache, self.client, table, self.build)
             if not path.exists():
                 url = f"https://wago.tools/db2/{table}/csv?build={self.build}"
                 request = urllib.request.Request(url, headers={"User-Agent": "wow-ui-sim"})

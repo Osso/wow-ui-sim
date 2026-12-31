@@ -18,6 +18,7 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] INFERRED (simulator catalog): `C_Spell.GetSpellLink` and the shared spell tooltip source recognize the same spells of the [client spell table](client-spell-table.md) as the guild perk identity getter. Retail GuildPerks.lua:41–46 uses the link on hover; the supplied Hasty Hearth and Mount Up rows must display their own tooltip titles. Native perk descriptions and exact effect amounts remain UNKNOWN. VERIFIED declarations: pinned Retail `Blizzard_APIDocumentationGenerated/SpellDocumentation.lua:408`, Forever `SpellDocumentation.lua:449`, and both `TooltipInfoDocumentation.lua:1045`.
 - [x] VERIFIED R81 Q1: GetSpellByID resolves an effective spell with override resolution enabled. A spell hyperlink keeps the parsed ID and passes a link context without suppressing cost or range.
 - [x] VERIFIED R81 Q1: ordinary detail rows follow replacement, Azerite annotation, cost/range, cast time and cooldown order. Replacement requires a nonzero override, a resolved name and no suppression; it is left-only, type 0, normal color, without wrapText.
+- [ ] [Tools, worn item, form and reagents](tooltip-spell-requirements.md) have their own rows after the cast row and before the description.
 - [x] VERIFIED R81 Q1/Q2: cost/range rows are highlighted type 0; empty buffers add no row on the screen. The data has [an entry for them](spell-tooltip-cost.md#range) on Retail, PTR and Forever. The places of the costs and the ranges are in [costs and range](spell-tooltip-cost.md).
 - [x] VERIFIED R81 Q3: apply the supplied mode, native SpellMisc attribute-group masks, alternate-header and first-effect skip conditions. Existing attributes_9 catalog provenance remains separate from R81's verified native mask.
 - [x] VERIFIED R81 Q2: positive final cast milliseconds select SPELL_CAST_TIME_SEC below 60000 and SPELL_CAST_TIME_MIN otherwise, formatted through the Blizzard global.
@@ -30,7 +31,9 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] A passive, trade skill or attack spell has no cast row. VERIFIED (answer 314, A). Only the client data gives this rule and that of the hidden cast text; a host does not supply their attribute bits.
 - [x] The cost of the rule above is the supplied cost text if there is one, else the amount from the client table that `C_Spell.GetSpellPowerCost` gives.
 - [ ] Without host texts the costs and the range come from the client tables ([costs and range](spell-tooltip-cost.md)).
-- [x] UNKNOWN helpers use neutral host inputs: final cost, ranges and final cast milliseconds. An absent input comes from the client tables ([cast times](spell-cast-times.md)). Aura remaining text is also already formatted and host-supplied by aura instance ID.
+- [ ] `GetSpellByID` and `SetSpellByID` show the subtext of the spell, for example `Rank 2`, on the right of the name when `showSubtext` is set. VERIFIED on Retail, PTR, Forever and Mists (clean room answer 584, also for the next point). The text has `DISABLED_FONT_COLOR`.
+- [ ] An action, macro or possession button shows the subtext for both values of `UberTooltips`; a spell book slot, a trainer and a link never do. INFERRED for possession and on Wrath, Era and Anniversary. UNKNOWN: pet actions.
+- [x] UNKNOWN helpers use neutral host inputs: final cost, ranges and final cast milliseconds. An absent input comes from the client tables ([cast times](spell-cast-times.md)). The time that is left of an aura comes from the clock ([aura rows](tooltip-aura-lines.md)).
 - [ ] INFERRED: a spell without a description in our data has no description row, and no text in its place. VERIFIED: no stock Lua file of a client compares a text with "No description available"; the one reader of the `SpellDescription` row type (`Blizzard_TalentButtonTierTrackTemplates.lua:33`) changes the row when it is present.
 - [ ] Each spell of the [client spell table](client-spell-table.md) has these rows.
 - [x] The unsupported fixed slot-to-key binding line is absent.
@@ -116,6 +119,6 @@ R81 cycle, VERIFIED simulator proof: five original-consumer tests reject the bas
 
 ## Out of scope
 
-UNKNOWN resource formulas, cast/live modifiers, aura remaining-time calculation, requirements, reward-path gates, exact later-row order and evaluated description templates. No 70448 DB2 mappings are introduced. Existing description behavior is unchanged by instruction. Full Azerite helper gates remain host-supplied.
+UNKNOWN resource formulas, cast/live modifiers, requirements, reward-path gates, exact later-row order and evaluated description templates. No 70448 DB2 mappings are introduced. Existing description behavior is unchanged by instruction. Full Azerite helper gates remain host-supplied.
 
 Evidence: `/home/osso/.local/state/wow-ui-sim/handoff/pr46-49-decomp-answers.md`, section R81, Q1–Q4. The selected Retail runtime cache stays at 70575; evidence for 70688 does not certify its serialized output.

@@ -9,77 +9,92 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 
 const BUFF_SECONDS: f64 = 3600.0;
 
-/// (spell, caster, the player can apply it)
-type Buff = (i32, &'static str, bool);
+/// `DispelType` 1 of `SpellCategories`.
+const MAGIC: Option<&str> = Some("Magic");
+
+/// (spell, caster, the player can apply it, dispel type)
+type Buff = (i32, &'static str, bool, Option<&'static str>);
 /// (spell, seconds, applications, dispel type)
 type Debuff = (i32, f64, i32, Option<&'static str>);
 
 /// The buffs of the player. The first one is also the buff of the seeded party.
 const BUFFS: [Buff; 6] = match ACTIVE {
     ClientProfile::Retail | ClientProfile::Ptr => [
-        (21562, "player", true),   // Power Word: Fortitude
-        (1459, "party2", true),    // Arcane Intellect
-        (1126, "party3", true),    // Mark of the Wild
-        (6673, "party1", true),    // Battle Shout
-        (381748, "party4", true),  // Blessing of the Bronze
-        (104280, "player", false), // Well Fed
+        (21562, "player", true, MAGIC),  // Power Word: Fortitude
+        (1459, "party2", true, MAGIC),   // Arcane Intellect
+        (1126, "party3", true, MAGIC),   // Mark of the Wild
+        (6673, "party1", true, None),    // Battle Shout
+        (381748, "party4", true, MAGIC), // Blessing of the Bronze
+        (104280, "player", false, None), // Well Fed
     ],
     ClientProfile::Mists => [
-        (21562, "player", true),   // Power Word: Fortitude
-        (1459, "party2", true),    // Arcane Brilliance
-        (1126, "party3", true),    // Mark of the Wild
-        (6673, "party1", true),    // Battle Shout
-        (19740, "party4", true),   // Blessing of Might
-        (104280, "player", false), // Well Fed
+        (21562, "player", true, MAGIC),  // Power Word: Fortitude
+        (1459, "party2", true, MAGIC),   // Arcane Brilliance
+        (1126, "party3", true, MAGIC),   // Mark of the Wild
+        (6673, "party1", true, None),    // Battle Shout
+        (19740, "party4", true, MAGIC),  // Blessing of Might
+        (104280, "player", false, None), // Well Fed
     ],
     ClientProfile::WowForever => [
-        (19740, "player", true),  // Blessing of Might, level 4
-        (19742, "party1", true),  // Blessing of Wisdom, level 14
-        (1459, "party4", true),   // Arcane Intellect, level 1
-        (6673, "party2", true),   // Battle Shout, level 1
-        (604, "party4", true),    // Dampen Magic, level 12
-        (19705, "player", false), // Well Fed
+        (19740, "player", true, MAGIC), // Blessing of Might, level 4
+        (19742, "party1", true, MAGIC), // Blessing of Wisdom, level 14
+        (1459, "party4", true, MAGIC),  // Arcane Intellect, level 1
+        (6673, "party2", true, None),   // Battle Shout, level 1
+        (604, "party4", true, MAGIC),   // Dampen Magic, level 12
+        (19705, "player", false, None), // Well Fed
     ],
     ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => [
-        (21562, "player", true),  // Prayer of Fortitude
-        (1459, "party2", true),   // Arcane Intellect
-        (1126, "party3", true),   // Mark of the Wild
-        (6673, "party1", true),   // Battle Shout
-        (19740, "party4", true),  // Blessing of Might
-        (19705, "player", false), // Well Fed
+        (21562, "player", true, MAGIC), // Prayer of Fortitude
+        (1459, "party2", true, MAGIC),  // Arcane Intellect
+        (1126, "party3", true, MAGIC),  // Mark of the Wild
+        (6673, "party1", true, None),   // Battle Shout
+        (19740, "party4", true, MAGIC), // Blessing of Might
+        (19705, "player", false, None), // Well Fed
     ],
 };
 
 /// The debuffs of a hostile target. The first one is also the debuff of the seeded party.
 const DEBUFFS: [Debuff; 2] = match ACTIVE {
     ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists => [
-        (113746, 15.0, 1, None),       // Mystic Touch, on Mists Weakened Armor
-        (589, 12.0, 2, Some("Magic")), // Shadow Word: Pain
+        (113746, 15.0, 1, None), // Mystic Touch, on Mists Weakened Armor
+        (589, 12.0, 2, MAGIC),   // Shadow Word: Pain
     ],
     // The durations of SpellDuration.
     ClientProfile::WowForever => [
-        (7386, 30.0, 1, None),           // Sunder Armor
-        (1130, 120.0, 1, Some("Magic")), // Hunter's Mark
+        (7386, 30.0, 1, None),   // Sunder Armor
+        (1130, 120.0, 1, MAGIC), // Hunter's Mark
     ],
     ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => [
-        (7386, 15.0, 1, None),         // Sunder Armor
-        (589, 12.0, 2, Some("Magic")), // Shadow Word: Pain
+        (7386, 15.0, 1, None), // Sunder Armor
+        (589, 12.0, 2, MAGIC), // Shadow Word: Pain
     ],
 };
 
 pub(super) fn buff_pool() -> Vec<PoolBuff> {
-    let buff = |&(spell_id, source, can_apply)| {
+    let buff = |&(spell_id, source, can_apply, dispel_type)| {
         let (name, icon) = client_spell(spell_id);
-        (name, spell_id, icon, BUFF_SECONDS, source, can_apply)
+        (
+            name,
+            spell_id,
+            icon,
+            BUFF_SECONDS,
+            source,
+            can_apply,
+            dispel_type,
+        )
     };
     BUFFS.iter().map(buff).collect()
 }
 
-/// (name, spell, icon) of the buff and of the debuff of the seeded party.
-pub(super) fn party_auras() -> [(&'static str, i32, i32); 2] {
-    [BUFFS[0].0, DEBUFFS[0].0].map(|spell_id| {
+/// (name, spell, icon, dispel type)
+pub(super) type PartyAura = (&'static str, i32, i32, Option<&'static str>);
+
+/// The buff and the debuff of the seeded party.
+pub(super) fn party_auras() -> [PartyAura; 2] {
+    let rows = [(BUFFS[0].0, BUFFS[0].3), (DEBUFFS[0].0, DEBUFFS[0].3)];
+    rows.map(|(spell_id, dispel_type)| {
         let (name, icon) = client_spell(spell_id);
-        (name, spell_id, icon)
+        (name, spell_id, icon, dispel_type)
     })
 }
 
@@ -126,13 +141,13 @@ mod tests {
         ];
         assert_eq!(pool, expected);
         let party = [
-            ("Blessing of Might", 19740, 135906),
-            ("Sunder Armor", 7386, 132363),
+            ("Blessing of Might", 19740, 135906, MAGIC),
+            ("Sunder Armor", 7386, 132363, None),
         ];
         assert_eq!(party_auras(), party);
         let target = [
             ("Sunder Armor", 132363, (7386, 30.0, 1, None)),
-            ("Hunter's Mark", 132212, (1130, 120.0, 1, Some("Magic"))),
+            ("Hunter's Mark", 132212, (1130, 120.0, 1, MAGIC)),
         ];
         assert_eq!(target_debuffs(), target);
     }

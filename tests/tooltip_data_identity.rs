@@ -46,7 +46,7 @@ fn tooltip_data_identity_item_accessor_returns_fresh_tables_per_call() {
             end
         end
         assert(first.lines[1].leftText == 'Hearthstone', 'item name line')
-        assert(first.lines[2].leftText == 'Item Level 1', 'item level line')
+        assert(first.lines[2].leftText == ITEM_BIND_ON_PICKUP, 'binding line')
     "#,
     )
     .unwrap();

@@ -5,7 +5,7 @@ mod settle;
 pub(crate) use settle::missing_requirement;
 pub(crate) use settle::{dual_wield, takes_both_hands};
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::c_api::container_purchase::PurchaseRecord;
 use crate::c_api::item_location::ItemSlot;
@@ -110,6 +110,8 @@ pub struct ItemEquipState {
     left_over_locks: HashMap<u64, (ItemSlot, i32)>,
     /// The used charges of each item that is not full, by identity.
     used_charges: HashMap<u64, u32>,
+    /// The items that were bound by equipping them, by identity. See `item_bound.rs`.
+    bound: HashSet<u64>,
     /// UI initialization enables pickup control (WM57 Q7).
     pub pickup_control_enabled: bool,
     /// Native enable marker for two-handed weapons in the off hand (WM67).
@@ -129,6 +131,7 @@ impl Default for ItemEquipState {
             staged: None,
             left_over_locks: HashMap::new(),
             used_charges: HashMap::new(),
+            bound: HashSet::new(),
             pickup_control_enabled: true,
             offhand_two_hand_marker: false,
         }
@@ -170,6 +173,14 @@ impl ItemEquipState {
     pub(super) fn refill_charges(&mut self, identity: u64) {
         self.used_charges.remove(&identity);
     }
+
+    pub(super) fn bind(&mut self, identity: u64) {
+        self.bound.insert(identity);
+    }
+
+    pub(super) fn was_bound(&self, identity: Option<u64>) -> bool {
+        identity.is_some_and(|id| self.bound.contains(&id))
+    }
 }
 
 /// The records of an identity that keep two stacks apart. INFERRED: the server decides this.
@@ -181,6 +192,7 @@ pub(crate) struct MergeRecords {
     battle_pay: bool,
     /// Our choice: stacks with different charges do not join. The rule of the server is UNKNOWN.
     used_charges: u32,
+    bound: bool,
 }
 
 /// An identity without a record equals no identity. A lock is not a record.
@@ -197,6 +209,7 @@ pub(crate) fn merge_records(sim: &SimState, identity: Option<u64>) -> MergeRecor
         refund: sim.purchase_inputs.records.get(&id).cloned(),
         battle_pay: sim.purchase_inputs.battle_pay.contains(&id),
         used_charges: sim.item_equip.used_charges(identity),
+        bound: sim.item_equip.was_bound(identity),
     }
 }
 
@@ -207,6 +220,7 @@ pub(crate) fn forget_stack(sim: &mut SimState, identity: Option<u64>) {
     };
     sim.item_equip.inputs.remove(&id);
     sim.item_equip.refill_charges(id);
+    sim.item_equip.bound.remove(&id);
     sim.owned_item_context.remove(&id);
     sim.purchase_inputs.records.remove(&id);
     sim.purchase_inputs.battle_pay.remove(&id);

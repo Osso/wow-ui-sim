@@ -45,13 +45,14 @@ fn forever_items_66_tooltips_match_join() {
         r#"
         local data = assert(C_TooltipInfo.GetItemByID(c.id), c.name)
         assert(data.id == c.id and data.lines[1].leftText == c.name, c.name .. ': identity')
-        local level = 'Item Level ' .. c.level
-        assert(data.lines[2].leftText == level, c.name .. ': level')
+        -- Only equippable items show their level.
+        for _, line in ipairs(data.lines) do
+            assert(line.type ~= Enum.TooltipDataLineType.ItemLevel, c.name .. ': level')
+        end
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         GameTooltip:SetItemByID(c.id)
         assert(GameTooltip:IsVisible() and GameTooltip:NumLines() >= 2, c.name .. ': visible')
         assert(GameTooltip:GetLeftLine(1):GetText() == c.name, c.name .. ': title')
-        assert(GameTooltip:GetLeftLine(2):GetText() == level, c.name .. ': visible level')
         GameTooltip:Hide()
     "#,
     );

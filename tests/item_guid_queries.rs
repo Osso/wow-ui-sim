@@ -161,8 +161,6 @@ fn tooltip_data_names_an_owned_item_by_guid_and_another_item_by_link() {
 fn forever_item_metadata_and_actions_read_owned_records() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(SETUP).unwrap();
-    env.state().borrow_mut().item_set_names =
-        [(91, "Set Alpha".into()), (92, "Set Beta".into())].into();
     // Forever has no keystone, so the test supplies one.
     let keystone = wow_ui_sim::items::ItemInfo {
         item_class: Some(5),
@@ -175,8 +173,7 @@ fn forever_item_metadata_and_actions_read_owned_records() {
         .insert(180653, keystone);
     env.exec(
         r#"
-        assert(C_Item.GetItemSetInfo(91) == 'Set Alpha')
-        assert(C_Item.GetItemSetInfo(92) == 'Set Beta')
+        assert(C_Item.GetItemSetInfo(201) == 'Arcanist Regalia')
         assert(not C_Item.IsItemKeystoneByID(6948))
         assert(C_Item.IsItemKeystoneByID(180653))
         local itemEvents = {}

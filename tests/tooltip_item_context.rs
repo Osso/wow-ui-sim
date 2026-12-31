@@ -106,8 +106,8 @@ const ASSERTIONS: &str = r#"
     end
     function ITCheck(level, ...)
         local data = ITData(C_TooltipInfo.GetItemByID(...))
-        -- R80 Q2: five item rows plus four explicitly supplied stat rows.
-        assert(data.id == 211995 and #data.lines == 9,
+        -- R80 Q2: five item rows, four explicitly supplied stat rows, then the class and the level.
+        assert(data.id == 211995 and #data.lines == 11,
             'item rows plus supplied stat rows: id='..tostring(data.id)..', count='..#data.lines)
         assert(data.lines[1].type == 22 and data.lines[1].leftText == "Entombed Seraph's Sabatons")
         assert(data.lines[2].type == 31 and data.lines[2].leftText == 'Item Level '..level)
@@ -456,15 +456,15 @@ fn default_no_map_is_meaningful_base_catalog_not_a_missing_provider() {
 }
 
 #[test]
-fn context_without_final_stat_inputs_preserves_only_five_item_rows() {
+fn context_without_final_stat_inputs_preserves_only_the_item_rows() {
     let env = seeded_env();
     env.state().borrow_mut().item_tooltip_inputs.clear();
     env.exec(
         r#"
-        -- R80 Q2: 9 becomes 5 only because the four unsupplied stat rows are omitted.
+        -- R80 Q2: 11 becomes 7 only because the four unsupplied stat rows are omitted.
         for _,data in ipairs({C_TooltipInfo.GetItemByID(211995),
             C_TooltipInfo.GetItemByID(211995,nil,1)}) do
-            assert(#data.lines == 5)
+            assert(#data.lines == 7)
             assert(data.lines[1].leftText == "Entombed Seraph's Sabatons")
             assert(data.lines[3].leftText == ITEM_BIND_ON_PICKUP)
             assert(data.lines[4].leftText == 'Feet')

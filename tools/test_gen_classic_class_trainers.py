@@ -10,6 +10,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import gen_classic_class_trainers as generator
+from classic_db2 import table_file
 
 COLUMNS = {
     "SkillLine": "ID DisplayName_lang CategoryID",
@@ -54,7 +55,7 @@ def table_rows():
 
 def write_tables(cache):
     for table, rows in table_rows().items():
-        with open(cache / f"era-{table}.csv", "w", newline="") as file:
+        with open(table_file(cache, "era", table), "w", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(COLUMNS[table].split())
             writer.writerows(rows)

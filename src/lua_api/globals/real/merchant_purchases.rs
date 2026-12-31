@@ -21,6 +21,7 @@ use crate::c_api::cursor_hold;
 use crate::c_api::item_count::is_carried_container;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::cursor_slot_compatibility::empty_slot_accepts;
+use crate::c_api::item_spell::item_bound::is_bound;
 use crate::c_api::item_spell::item_equip::ensure_identity;
 use crate::c_api::item_spell::{ChangedSlots, publish_changes};
 use crate::lua_api::globals::state_backed_queries::{dispatch_event_now, dispatch_inventory_full};
@@ -522,6 +523,7 @@ fn sale_value(sim: &SimState, item: &BagItem) -> Option<(u32, u64)> {
 fn record_sale(sim: &mut SimState, item: BagItem, quantity: u32, price: u64, balance: i64) {
     use super::merchant_buyback::BuybackItem;
     sim.player.money = balance;
+    let is_bound = is_bound(sim, item.item_id, item.owned_identity, false);
     append_sale(
         sim,
         BuybackItem {
@@ -530,7 +532,7 @@ fn record_sale(sim: &mut SimState, item: BagItem, quantity: u32, price: u64, bal
             price,
             num_available: -1,
             is_usable: true,
-            is_bound: false,
+            is_bound,
             owned_item: Some(item),
         },
     );

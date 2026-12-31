@@ -299,6 +299,14 @@ impl SimState {
         (!is_freed).then_some(refusal)
     }
 
+    /// The names of the forms that the spell needs, and whether the player is in one of them. INFERRED: a spell that
+    /// the client also casts without a form does not name its forms.
+    pub(crate) fn shown_form_need(&self, spell_id: u32) -> Option<(&'static str, bool)> {
+        let needed = needed_forms(spell_id).filter(|needed| !needed.is_free_without_form)?;
+        let is_refused = matches!(self.form_refusal(spell_id), Some(FormRefusal::Needs(_)));
+        Some((needed.names, !is_refused))
+    }
+
     /// The refusal of a cast after the client had the chance to leave the form.
     pub(crate) fn blocking_form(&self, spell_id: u32) -> Option<FormRefusal> {
         self.form_refusal(spell_id)

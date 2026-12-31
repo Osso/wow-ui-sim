@@ -12,7 +12,7 @@
 
 ## Best-guess basis
 
-Retail `Blizzard_APIDocumentationGenerated/ItemDocumentation.lua:1016` declares two numeric returns and `MayReturnNothing`. WM36 and its follow-up for retail 12.1.5/70688 establish the lookup decisions and caller initialization. The normal-success `(0, 0)` pair is inferred; fragment publication is emulated, not observed on a live client. `tools/gen_item_rules.py` makes the data of each client from ItemSparse, ItemLimitCategory and SpellEffect. The classic clients have their own rows; Anniversary uses those of Era.
+Retail `Blizzard_APIDocumentationGenerated/ItemDocumentation.lua:1016` declares two numeric returns and `MayReturnNothing`. WM36 and its follow-up for retail 12.1.5/70688 establish the lookup decisions and caller initialization. The normal-success `(0, 0)` pair is inferred; fragment publication is emulated, not observed on a live client. `tools/gen_item_rules.py` makes the data of each client from ItemSparse, ItemLimitCategory and SpellEffect. The classic clients have their own rows; Anniversary uses those of Era. Wrath has the table for its tooltip only (`docs/specs/tooltip-item-detail-rows.md`).
 
 ## Known gaps
 
