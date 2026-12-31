@@ -771,6 +771,7 @@ fn update_screen_dimensions(state: &mut SimState, canvas: (f32, f32), physical: 
 }
 
 /// INFERRED: a requested resolution updates simulator display state and emits its display event.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn set_display_size_from_lua(
     lua_state: &mut rilua::vm::state::LuaState,
     width: f32,

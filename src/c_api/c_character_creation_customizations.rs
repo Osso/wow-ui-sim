@@ -16,7 +16,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string_bytes, create_table, table_set, table_set_static,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
-use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
+use rilua::{LuaResult, Val, vm::state::LuaState};
 
 /// Already-published host values. Their native conversions/shapes are UNKNOWN.
 #[derive(Clone, Debug)]

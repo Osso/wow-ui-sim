@@ -136,6 +136,7 @@ fn get_lfg_category_info_reflects_state_mutation() {
             5,
             LfgCategoryInfo {
                 name: "Scenarios".into(),
+                search_prompt: String::new(),
                 order: 3,
                 separate_recommended: false,
                 prefer_current_area: false,
@@ -162,6 +163,7 @@ fn get_lfg_category_info_returns_state_flags() {
             9,
             LfgCategoryInfo {
                 name: "Flagged".into(),
+                search_prompt: String::new(),
                 order: 9,
                 separate_recommended: true,
                 prefer_current_area: true,
