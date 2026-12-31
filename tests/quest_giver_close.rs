@@ -125,7 +125,8 @@ fn a_new_gossip_npc_is_not_a_quest_giver() {
     let env = greeting_env();
     env.exec("A_Admin.OpenQuestNpc(80003, 'Gossip offer') TakeEvents() CloseQuest()")
         .unwrap();
-    assert_events(&env, "", true);
+    assert_events(&env, "", false);
+    env.exec("assert(UnitExists('npc'))").unwrap();
 }
 
 #[test]
@@ -133,7 +134,8 @@ fn a_new_npc_closes_an_open_offer_before_its_own_event() {
     let env = greeting_env();
     select_offer(&env);
     env.exec("A_Admin.OpenQuestNpc(80003, 'Other')").unwrap();
-    assert_events(&env, &format!("{CLOSED} GOSSIP_SHOW"), true);
+    assert_events(&env, &format!("{CLOSED} GOSSIP_SHOW"), false);
+    env.exec("assert(UnitExists('npc'))").unwrap();
     assert!(env.state().borrow().pending_quest_offer.is_none());
 }
 
