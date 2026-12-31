@@ -372,8 +372,11 @@ fn forever_crafting_selection_displays_two_recipe_outputs() {
 const CRAFTING_SESSION_ROWS: &str = r#"
         -- Retail opens the newest expansion line that the character knows.
         local smithing, mining, listed = 164, 186, 2660
+        -- Forever lists Smelt Copper. The character of Retail knows no recipe of Mining.
+        local mined, minesRecipes = 2657, true
         if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
             smithing, mining, listed = 2907, 2916, 1229598
+            mined, minesRecipes = listed, false
         end
         local function open(skill, line, expected, hasRecipes)
             OpenProfessionUIToSkillLine(skill)
@@ -399,7 +402,7 @@ const CRAFTING_SESSION_ROWS: &str = r#"
             if hasRecipes then assert(p.SchematicForm:GetRecipeInfo() ~= nil) end
         end
         open(164, smithing, listed, true)
-        open(186, mining, listed, false)
+        open(186, mining, mined, minesRecipes)
         C_TradeSkillUI.CloseTradeSkill()
         assert(C_TradeSkillUI.GetBaseProfessionInfo().professionID == 0)
         assert(not ProfessionsFrame:IsShown())
@@ -481,6 +484,8 @@ const RECIPE_COUNT: i32 = if cfg!(any(feature = "client-retail", feature = "clie
     29 + 4
 } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
     22 + 4
+} else if cfg!(feature = "client-wrath") {
+    20 + 3
 } else {
     20 + 5
 };
