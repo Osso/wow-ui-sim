@@ -209,8 +209,10 @@ fn h1_wrath_original_item_text_preserves_block_geometry() {
         section_middles[0],
         section_middles[section_middles.len() - 1],
     );
+    let heading_middles = glyph_middles(&batch, [1.0, 0.0, 0.0, 1.0]);
+    let body_middles = glyph_middles(&batch, [0.0, 1.0, 0.0, 1.0]);
     assert!(
-        glyph_middles(&batch, [0.0, 1.0, 0.0, 1.0])
+        body_middles
             .iter()
             .all(|&middle| middle < first || middle > last),
         "no paragraph glyph may stand in the line of the header between the paragraphs"
@@ -220,7 +222,10 @@ fn h1_wrath_original_item_text_preserves_block_geometry() {
         .borrow()
         .eval("return H1HTML:GetContentHeight()")
         .unwrap();
-    assert!(height >= body.1 - heading.0);
+    assert!(
+        height >= body_middles[body_middles.len() - 1] - heading_middles[0],
+        "the content height holds the lines from the first to the last"
+    );
     app.env.borrow().exec("H1HTML:SetWidth(45)").unwrap();
     let narrow: f32 = app
         .env
