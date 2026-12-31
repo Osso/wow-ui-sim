@@ -8,6 +8,7 @@ This spec defines the profile-specific publication of `C_Timer` functions and th
 - [x] VERIFIED — Retail 12.1.5.70688 has no native `C_Timer.NewTimerID` entry. The simulator does not publish it on Retail. Evidence: `pr46-49-decomp-answers.md` §R88n.9. Runtime test: `tests/c_small_probes.rs`.
 - [x] INFERRED — Non-Retail profiles retain `C_Timer.NewTimerID` as simulator preservation; this is not a claim of native support. Cache scans found no reference in Retail, WoW Forever, Mists, or Wrath. Test: `tests/c_small_probes.rs`.
 - [x] INFERRED — Retail gets `CreateAndInitFromMixin` from `Blizzard_SharedXMLBase/Mixin.lua`, not a simulator bootstrap fallback. The pinned runtime-cache TOC lists `Mixin.lua` before dependent addons, and `Blizzard_AddOnPerformance.toc` depends on `Blizzard_SharedXML`; its Lua calls the factory. Runtime consumer test: `tests/blizzard_shared_xml_base_loads.rs`.
+- [ ] The argument that `C_Timer.NewTimer` and `C_Timer.NewTicker` give to the callback stays alive until the timer ends, also when a collection runs before the timer fires. Tests: `tests/timer_callback_container.rs`.
 
 ## How it works
 
