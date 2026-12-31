@@ -3,7 +3,7 @@
 //! Plain global wrappers stay in the Lua globals layer; their modeled C_Item
 //! implementation belongs to `c_api::item_spell`.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::global_colors::client_color_rgb;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{IntoStack, table_set_rust_fn_static};
