@@ -170,7 +170,7 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 - `PickupPlayerMoney(0)` returns before the setter. The setter's zero-amount branch (clear only when the mode is already Money, install nothing) is therefore not reached; the public wrapper's guards are UNKNOWN.
 - The Spell setter's supplied clear-notification control is not modelled; its clear always notifies.
 - PTR R29 establishes the `PickupAction`/`PlaceAction` event order above; callback re-entry and queued-event delivery timing remain unverified.
-- `CursorInfo` has no flyout variant, so its R29 cursor tuple does not have a modeled producer.
+- A flyout action goes to the cursor with mode 14 and returns to a slot on each client (mode and pickup: VERIFIED, answer 353). `GetCursorInfo` gives `("flyout", flyoutID)`, INFERRED.
 - Trade, mail and auction drops still release the cursor without the shared clear or its events.
 - `C_EquipmentSet.PickupEquipmentSet` accepts any ID: the wrapper guards are UNKNOWN. `PlaceAction` does not place currency cursors on action slots.
 - The simulator's pet book is an unordered set, so pet-book searches are misses: a spell only in the pet book projects slot 0 and `"spell"` instead of its pet slot and `"pet"`, and a category-1 pet action projects 0. Overrides are identity-only, so the override value is nil. Companion classification (the three-value `"companion"` tuple) is not modelled.

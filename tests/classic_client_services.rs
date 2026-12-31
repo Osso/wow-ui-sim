@@ -6,6 +6,7 @@ use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{SpellFlyoutInfo, SpellFlyoutSlot};
+use wow_ui_sim::lua_api::state_types::CollectionAction;
 
 fn run(env: &WowLuaEnv, lua: &str) {
     env.exec(lua).unwrap();
@@ -73,7 +74,9 @@ fn a_spell_glow_shows_on_the_button_of_its_flyout() {
             ..Default::default()
         };
         state.spell_flyouts.insert(10, flyout);
-        state.action_flyout_ids.insert(1, 10);
+        state
+            .action_collections
+            .insert(1, CollectionAction::Flyout(10));
     }
     run(
         &env,

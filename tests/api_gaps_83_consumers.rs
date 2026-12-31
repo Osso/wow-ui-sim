@@ -5,6 +5,7 @@ use wow_ui_sim::c_api::item_spell::item_equip::{
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, QuestRewardCurrency, SpellFlyoutInfo, SpellFlyoutSlot};
+use wow_ui_sim::lua_api::state_types::CollectionAction;
 
 fn seed_equip_item(env: &WowLuaEnv, slot: i32, id: u32) {
     env.state().borrow_mut().bag_items.insert(
@@ -181,7 +182,7 @@ fn interact_binding_routes_multiple_eligible_targets(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn action_bar_tutorial_finds_only_a_matching_flyout_spell(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
-    sim.action_flyout_ids.insert(1, 73);
+    sim.action_collections.insert(1, CollectionAction::Flyout(73));
     let slot = SpellFlyoutSlot { spell_id: 556, override_spell_id: 556, is_known: true, ..Default::default() };
     sim.spell_flyouts.insert(73, SpellFlyoutInfo { slots: vec![slot], ..Default::default() });
     drop(sim);

@@ -2,6 +2,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{SpellFlyoutInfo, SpellFlyoutSlot};
+use wow_ui_sim::lua_api::state_types::CollectionAction;
 
 const SCORE: &str = include_str!("fixtures/ui_fix_68/score.lua");
 const APPEARANCE: &str = include_str!("fixtures/ui_fix_68/appearance.lua");
@@ -77,7 +78,10 @@ fn three_source_custom_set_link_opens_dressing_room(env: &WowLuaEnv) {
 }
 
 fn check_tutorial_flyout(env: &WowLuaEnv, id: u32, first: u32, override_id: u32) {
-    env.state().borrow_mut().action_flyout_ids.insert(1, id);
+    env.state()
+        .borrow_mut()
+        .action_collections
+        .insert(1, CollectionAction::Flyout(id));
     let lookup = format!("TutorialHelper:GetActionButtonBySpellID({first})");
     let expected = format!("Error: No flyout found for ID={id}");
     let error = env.exec(&lookup).expect_err(&expected);

@@ -575,8 +575,6 @@ pub struct SimState {
     /// Host-supplied SpellLabel IDs keyed by spell; empty when no label records are supplied.
     pub spell_labels: HashMap<i32, HashSet<i32>>,
     pub action_bars: HashMap<u32, u32>,
-    /// Supplied flyout assignments for original Retail action-bar consumers.
-    pub action_flyout_ids: HashMap<u32, u32>,
     pub action_collections: HashMap<u32, crate::lua_api::state_types::CollectionAction>,
     /// Pending unique PTR cooldown refresh; multiple slot changes coalesce per update.
     #[cfg(feature = "client-ptr")]

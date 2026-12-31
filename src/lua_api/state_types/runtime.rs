@@ -46,6 +46,8 @@ pub enum CursorInfo {
     Currency { currency_id: i32 },
     /// Owned Battle Pet GUID, projected as native cursor mode 16.
     BattlePet { pet_id: String },
+    /// Native mode 14 (clean room answer 353).
+    Flyout { flyout_id: u32 },
     /// Stable source slot, distinct from a battle pet GUID.
     StablePet { slot: u32 },
     /// An item that the player does not hold, from `SetCursorVirtualItem`: a conduit of the
@@ -61,12 +63,16 @@ pub enum CollectionAction {
     Mount { mount_id: u32, spell_id: u32 },
     BattlePet(String),
     EquipmentSet(i32),
+    Flyout(u32),
 }
 
 impl CollectionAction {
     pub fn cursor(&self) -> CursorInfo {
         match self {
             Self::EquipmentSet(set_id) => CursorInfo::EquipmentSet { set_id: *set_id },
+            Self::Flyout(flyout_id) => CursorInfo::Flyout {
+                flyout_id: *flyout_id,
+            },
             Self::Item(item_id) | Self::Toy(item_id) => CursorInfo::ActionBar { item_id: *item_id },
             Self::Mount { mount_id, spell_id } => CursorInfo::Mount {
                 mount_id: *mount_id,

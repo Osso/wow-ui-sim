@@ -24,6 +24,7 @@ pub(crate) const MODE_MACRO: u8 = 7;
 pub(crate) const MODE_STABLE_PET: u8 = 9;
 pub(crate) const MODE_EQUIPMENT_SET: u8 = 12;
 pub(crate) const MODE_CURRENCY: u8 = 13;
+pub(crate) const MODE_FLYOUT: u8 = 14;
 pub(crate) const MODE_BATTLE_PET: u8 = 16;
 pub(crate) const MODE_MOUNT: u8 = 17;
 pub(crate) const MODE_OUTFIT: u8 = 21;
@@ -132,6 +133,7 @@ pub(crate) fn native_mode(cursor: &CursorInfo) -> Option<u8> {
         CursorInfo::Macro { .. } => Some(MODE_MACRO),
         CursorInfo::EquipmentSet { .. } => Some(MODE_EQUIPMENT_SET),
         CursorInfo::Currency { .. } => Some(MODE_CURRENCY),
+        CursorInfo::Flyout { .. } => Some(MODE_FLYOUT),
         CursorInfo::BattlePet { .. } => Some(MODE_BATTLE_PET),
         CursorInfo::StablePet { .. } => Some(MODE_STABLE_PET),
         CursorInfo::VirtualItem { mode, .. } => Some(*mode),

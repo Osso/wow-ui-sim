@@ -194,7 +194,6 @@ fn is_empty(sim: &SimState, slot: u32) -> bool {
     !(sim.action_bars.contains_key(&slot)
         || sim.action_outfits.contains_key(&slot)
         || sim.action_collections.contains_key(&slot)
-        || sim.action_flyout_ids.contains_key(&slot)
         || macro_at_action_slot(sim, slot).is_some())
 }
 

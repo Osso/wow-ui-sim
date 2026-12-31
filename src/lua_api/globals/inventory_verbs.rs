@@ -195,11 +195,6 @@ fn get_action_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_action_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_u32(state, 1);
-    if let Some(id) = slot.and_then(|slot| action_flyout_at_slot(state, slot)) {
-        push_cursor_kind_id(state, "flyout", id)?;
-        state.push(Val::Nil);
-        return Ok(3);
-    }
     let action = slot.and_then(|slot| action_cursor_at_slot(state, slot));
     if let (Some(slot), Some(CursorInfo::Macro { macro_index })) = (slot, &action) {
         return push_macro_action_info(state, slot, *macro_index);
@@ -220,14 +215,6 @@ fn push_macro_action_info(state: &mut LuaState, slot: u32, macro_index: u32) -> 
     Ok(3)
 }
 
-fn action_flyout_at_slot(state: &LuaState, slot: u32) -> Option<u32> {
-    borrow_state(state)
-        .ok()?
-        .action_flyout_ids
-        .get(&slot)
-        .copied()
-}
-
 fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> LuaResult<u32> {
     match action {
         Some(CursorInfo::TransmogOutfit { outfit_id }) => {
@@ -243,6 +230,7 @@ fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> LuaResu
         Some(CursorInfo::EquipmentSet { set_id }) => {
             push_cursor_kind_number(state, "equipmentset", f64::from(set_id))?
         }
+        Some(CursorInfo::Flyout { flyout_id }) => push_cursor_kind_id(state, "flyout", flyout_id)?,
         Some(CursorInfo::BattlePet { pet_id }) => return push_pet_action_info(state, &pet_id),
         _ => {
             state.push(Val::Nil);
@@ -417,6 +405,8 @@ fn push_shared_projection(state: &mut LuaState, cursor: CursorInfo) -> LuaResult
         CursorInfo::VirtualItem { .. } => Ok(0),
         // Retail-only producers, projected above.
         CursorInfo::EquipmentSet { .. } | CursorInfo::Currency { .. } => Ok(0),
+        // INFERRED: the values of `GetActionInfo`.
+        CursorInfo::Flyout { flyout_id } => push_cursor_kind_id(state, "flyout", flyout_id),
         CursorInfo::BattlePet { pet_id } => push_battle_pet_cursor(state, &pet_id),
         CursorInfo::StablePet { slot } => push_cursor_kind_id(state, "pet", slot),
         CursorInfo::Mount { mount_id, .. } => push_mount_cursor(state, mount_id),
@@ -634,11 +624,11 @@ fn assign_action_to_slot(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> 
 }
 
 fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAction> {
-    let holds_item = matches!(
+    let on_each_client = matches!(
         cursor,
-        CursorInfo::Item { .. } | CursorInfo::ActionBar { .. }
+        CursorInfo::Item { .. } | CursorInfo::ActionBar { .. } | CursorInfo::Flyout { .. }
     );
-    if !holds_item && !ACTIVE.shares_retail_12_api() {
+    if !on_each_client && !ACTIVE.shares_retail_12_api() {
         return None;
     }
     match cursor {
@@ -654,6 +644,7 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
             ..
         } => Some(CollectionAction::Item(*item_id)),
         CursorInfo::EquipmentSet { set_id } => equipment_set_action(sim, *set_id),
+        CursorInfo::Flyout { flyout_id } => Some(CollectionAction::Flyout(*flyout_id)),
         CursorInfo::BattlePet { pet_id } => Some(CollectionAction::BattlePet(pet_id.clone())),
         _ => None,
     }

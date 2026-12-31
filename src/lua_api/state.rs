@@ -508,7 +508,6 @@ macro_rules! build_empty_sim_state {
             mount_aura_changed: false,
             spell_labels: HashMap::new(),
             action_bars: $collections.action_bars,
-            action_flyout_ids: HashMap::new(),
             action_collections: HashMap::new(),
             #[cfg(feature = "client-ptr")]
             actionbar_cooldown_update_pending: false,
