@@ -7,39 +7,23 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn c_tooltip_info_recipe_items_give_the_output_and_the_reagent() {
     let env = WowLuaEnv::new().expect("should create WowLuaEnv");
-    let (result_name, result_level, reagent_name, reagent_level): (String, String, String, String) =
-        env.eval(
+    // Copper Bar has only its name before the rows of its own.
+    let rows = |result: &str, reagent: &str| -> (String, String, String) {
+        env.eval(&format!(
             r#"
-            local result = C_TooltipInfo.GetRecipeResultItem(2662)
-            local reagent = C_TooltipInfo.GetRecipeReagentItem(2662, 1)
-            return result.lines[1].leftText,
-                   result.lines[2].leftText,
-                   reagent.lines[1].leftText,
-                   reagent.lines[2].leftText
-            "#,
-        )
-        .unwrap();
-
-    let (
-        expected_result_name,
-        expected_result_level,
-        expected_reagent_name,
-        expected_reagent_level,
-    ): (String, String, String, String) = env
-        .eval(
-            r#"
-            local baselineResult = C_TooltipInfo.GetItemByID(2852)
-            local baselineReagent = C_TooltipInfo.GetItemByID(2840)
-            return baselineResult.lines[1].leftText,
-                   baselineResult.lines[2].leftText,
-                   baselineReagent.lines[1].leftText,
-                   baselineReagent.lines[2].leftText
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(result_name, expected_result_name);
-    assert_eq!(result_level, expected_result_level);
-    assert_eq!(reagent_name, expected_reagent_name);
-    assert_eq!(reagent_level, expected_reagent_level);
+            local result, reagent = {result}, {reagent}
+            return result.lines[1].leftText, result.lines[2].leftText, reagent.lines[1].leftText
+            "#
+        ))
+        .unwrap()
+    };
+    let recipe = rows(
+        "C_TooltipInfo.GetRecipeResultItem(2662)",
+        "C_TooltipInfo.GetRecipeReagentItem(2662, 1)",
+    );
+    let items = rows(
+        "C_TooltipInfo.GetItemByID(2852)",
+        "C_TooltipInfo.GetItemByID(2840)",
+    );
+    assert_eq!(recipe, items);
 }

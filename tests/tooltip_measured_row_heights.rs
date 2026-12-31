@@ -111,8 +111,8 @@ const ITEM_ROWS: &str = r#"
                 tostring(body) .. "/" .. tostring(bodySize) .. ", got " ..
                 tostring(later) .. "/" .. tostring(laterSize))
         end
-        assert(heights[3] > heights[2], "the Use description must wrap")
-        MTNear(GameTooltip:GetLeftLine(3):GetHeight(), heights[3], "stable wrapped height")
+        assert(heights[4] > heights[2], "the Use description must wrap")
+        MTNear(GameTooltip:GetLeftLine(4):GetHeight(), heights[4], "stable wrapped height")
     "#;
 
 #[test]

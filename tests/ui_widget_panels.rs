@@ -389,8 +389,8 @@ fn complete_record(order: usize, fields: Value) -> Value {
         "scriptedAnimationEffectID": 0
     });
     let target = record.as_object_mut().expect("record object");
-    // `IconAndText` has the field `state` in place of `shownState`.
-    if fields.get("state").is_none() {
+    // `IconAndText` has the field `state` in place of `shownState`; `SpellDisplay` has it in `spellInfo`.
+    if fields.get("state").is_none() && fields.get("spellInfo").is_none() {
         target.insert("shownState".into(), json!(1));
     }
     let Value::Object(fields) = fields else {
