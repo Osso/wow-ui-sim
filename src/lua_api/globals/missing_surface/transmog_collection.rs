@@ -352,7 +352,7 @@ fn get_num_transmog_sources(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_all_appearance_sources(state: &mut LuaState) -> LuaResult<u32> {
     let visual_id = i32::from_stack(state, 1)?;
-    let array = empty_array(state);
+    let array = create_table(state);
     let sources = transmog_appearances(state, Some(visual_id), None);
     for (index, source) in (1..).zip(sources) {
         set_table_array(state, array, index, Val::Num(f64::from(source.source_id)));
