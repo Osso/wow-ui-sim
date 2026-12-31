@@ -248,7 +248,7 @@ macro_rules! frame_defaults {
                 editbox_max_letters: 0,
                 editbox_max_bytes: 0,
                 editbox_multi_line: false,
-                editbox_auto_focus: false,
+                editbox_auto_focus: true,
                 editbox_numeric: false,
                 editbox_password: false,
                 editbox_blink_speed: 0.5,

@@ -260,3 +260,42 @@ fn id_is_not_inherited_from_templates() {
         "0,3,0,0,3",
     );
 }
+
+const AUTO_FOCUS_BOXES: &str = r#"
+<EditBox name="ZFocusOffTemplate" virtual="true" hidden="true" autoFocus="false"/>
+<EditBox name="ZFocusHiddenTemplate" virtual="true" hidden="true"/>
+<EditBox name="ZFocusShown" parent="UIParent"/>
+<EditBox name="ZFocusOff" parent="UIParent" inherits="ZFocusOffTemplate" hidden="false"/>
+<EditBox name="ZFocusOn" parent="UIParent" inherits="ZFocusOffTemplate" autoFocus="true"/>
+<EditBox name="ZFocusOnLoad" parent="UIParent" hidden="true">
+    <Scripts><OnLoad>self:SetAutoFocus(false)</OnLoad></Scripts>
+</EditBox>
+"#;
+
+#[test]
+fn auto_focus_follows_the_nodes_and_needs_a_show() {
+    let t = load_flags_xml("auto-focus", AUTO_FOCUS_BOXES);
+    t.env
+        .exec(
+            r#"
+            assert(ZFocusShown:IsAutoFocus() and not ZFocusShown:HasFocus())
+            assert(not ZFocusOff:IsAutoFocus() and not ZFocusOff:HasFocus())
+            ZFocusOnLoad:Show()
+            assert(not ZFocusOnLoad:HasFocus())
+            ZFocusOn:Show()
+            assert(ZFocusOn:HasFocus())
+            "#,
+        )
+        .unwrap();
+}
+
+/// The node that shows the box does so before its own `autoFocus` counts.
+#[test]
+fn a_node_that_shows_a_hidden_box_gives_it_the_focus() {
+    let boxes = r#"<EditBox name="ZFocusLate" parent="UIParent" inherits="ZFocusHiddenTemplate"
+        hidden="false" autoFocus="false"/>"#;
+    let t = load_flags_xml("auto-focus-late", &format!("{AUTO_FOCUS_BOXES}{boxes}"));
+    t.env
+        .exec("assert(ZFocusLate:HasFocus() and not ZFocusLate:IsAutoFocus())")
+        .unwrap();
+}

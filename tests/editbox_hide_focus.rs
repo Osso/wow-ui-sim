@@ -219,7 +219,7 @@ fn auto_focus_takes_focus_on_show_only_when_no_box_has_it() {
 }
 
 #[test]
-fn auto_focus_skips_a_box_that_its_on_show_hid() {
+fn auto_focus_comes_before_the_on_show_that_hides_the_box() {
     let events = scenario(
         r#"
         local box = Box('A')
@@ -232,7 +232,64 @@ fn auto_focus_skips_a_box_that_its_on_show_hid() {
         return TakeLog()
         "#,
     );
-    assert_eq!(events, "A:hide:false");
+    assert_eq!(events, "A:gained,A:lost:false,A:hide:false");
+}
+
+#[test]
+fn a_new_box_takes_the_focus_at_a_later_show_only() {
+    let result = scenario(
+        r#"
+        local parent = CreateFrame('Frame', nil, UIParent)
+        local first = CreateFrame('EditBox', nil, parent)
+        local second = CreateFrame('EditBox', nil, parent)
+        second:SetMultiLine(true)
+        assert(first:IsAutoFocus(), 'auto-focus is the default')
+        assert(not first:HasFocus() and not second:HasFocus(), 'creation gives no focus')
+        parent:Hide()
+        parent:Show()
+        assert(first:HasFocus() and not second:HasFocus(), 'the first child takes the focus')
+        first:SetAutoFocus(false)
+        parent:Hide()
+        parent:Show()
+        assert(second:HasFocus(), 'the next child takes the focus without a size')
+        return 'ok'
+        "#,
+    );
+    assert_eq!(result, "ok");
+}
+
+#[test]
+fn auto_focus_comes_before_on_show() {
+    let events = scenario(
+        r#"
+        local box = Box('A')
+        box:SetAutoFocus(true)
+        box:Hide()
+        TakeLog()
+        box:Show()
+        return TakeLog()
+        "#,
+    );
+    assert_eq!(events, "A:gained,A:show");
+}
+
+#[cfg(not(feature = "client-wrath"))] // The Wrath EditBox has no Disable.
+#[test]
+fn a_disabled_box_takes_no_focus() {
+    let result = scenario(
+        r#"
+        local box = Box('A')
+        box:Disable()
+        box:SetFocus()
+        assert(not box:HasFocus())
+        box:SetAutoFocus(true)
+        box:Hide()
+        box:Show()
+        assert(not box:HasFocus())
+        return 'ok'
+        "#,
+    );
+    assert_eq!(result, "ok");
 }
 
 #[test]

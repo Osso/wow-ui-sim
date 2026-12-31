@@ -39,6 +39,8 @@ Behaviour, the last explicit value wins (`true` or `false`):
 - [ ] `nonspacewrap` of a font string: as `SetNonSpaceWrap`.
 - [ ] `numeric`, `alphabeticOnly`, `countInvisibleLetters`, `visibleBytes` of an EditBox: as
   `SetNumeric`, `SetAlphabeticOnly`, `SetCountInvisibleLetters`, `SetVisibleTextByteLimit`.
+- [ ] `autoFocus` of an EditBox: as `SetAutoFocus`, after `hidden` of the same node
+  ([focus rules](editbox-focus-callbacks.md)).
 - [ ] `valueStep`, `obeyStepOnDrag` of a Slider: as `SetValueStep`, `SetObeyStepOnDrag`; the XML
   value moves to the step without a call of `OnValueChanged` (INFERRED).
 - [ ] `checked` of a CheckButton, `hyperlinkFormat` of a SimpleHTML, `useCircularEdge` of a Cooldown.

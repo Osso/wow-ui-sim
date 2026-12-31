@@ -18,7 +18,9 @@ VERIFIED on Retail 12.1.5.70688 and Mists 5.5.4.70631; INFERRED on PTR, Wrath, E
 - [x] A focused widget that stops being visible releases the focus: `Hide`, `SetShown(false)`, a hidden ancestor, or `SetParent` under a hidden frame. `OnEditFocusLost` fires once.
 - [x] `OnEditFocusLost` fires before `OnHide`; `HasFocus()` is false in both.
 - [x] `SetFocus()` on an invisible widget does nothing: no focus, no event, no later focus on `Show`.
-- [x] A shown `autoFocus` edit box takes the focus only when no widget has it. Nothing restores an earlier focus on `Show`.
+- [ ] An `autoFocus` edit box (the default) takes the focus when it becomes visible, by itself or with a parent, and only when no widget has it. `OnEditFocusGained` runs before the `OnShow` handlers of the change. The first child that can take the focus gets it; multi-line and zero size do not matter (clean room answer 628). Nothing restores an earlier focus on `Show`.
+- [ ] A box that is created or loaded shown takes no focus. An XML node that shows a box from a hidden template can give it the focus before its own `autoFocus="false"` counts.
+- [ ] A disabled box does not take the focus (VERIFIED on Retail, Forever and Mists).
 - [x] `SetParent(nil)` keeps the focus: `IsVisible()` and `HasFocus()` stay true.
 - [x] `SetUIVisibility` changes UIParent as `UIParent:Hide()` and `UIParent:Show()` do (clean room answer 546): the focus is released first, then the visible descendants run `OnHide` or `OnShow`, a child before its parent. A frame whose effective visibility does not change runs no script.
 

@@ -38,18 +38,16 @@ pub(super) fn set_focus(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Engine auto-focus when an autoFocus EditBox becomes visible. It takes the focus only
-/// when no widget has it. 12.1.0: skipped while the
-/// Shown secret aspect applies. INFERRED: the aspect counts on the box or any ancestor,
-/// matching the IsVisible readability rule; focus is taken after OnShow handlers run.
+/// when no widget has it. A new box that is shown at once does not become visible in this
+/// sense (answer 628). 12.1.0: skipped while the Shown secret aspect applies. INFERRED: the
+/// aspect counts on the box or any ancestor, matching the IsVisible readability rule.
 pub(crate) fn auto_focus_shown_editbox(state: &mut LuaState, id: u64) -> LuaResult<()> {
     let wants_focus = {
         let sim = borrow_state(state)?;
-        let Some(frame) = sim.widgets.get(id) else {
-            return Ok(());
-        };
-        frame.widget_type == WidgetType::EditBox
-            && frame.editbox_auto_focus
-            && sim.focused_frame_id.is_none()
+        sim.focused_frame_id.is_none()
+            && sim.widgets.get(id).is_some_and(|frame| {
+                frame.widget_type == WidgetType::EditBox && frame.editbox_auto_focus
+            })
             && !has_secret_shown_in_chain(&sim.widgets, id)
     };
     if wants_focus {
@@ -71,8 +69,14 @@ fn has_secret_shown_in_chain(widgets: &crate::widget::WidgetRegistry, id: u64) -
 
 fn acquire_editbox_focus(state: &mut LuaState, id: u64) -> LuaResult<()> {
     // A focus request for an invisible box does nothing: no focus, no event, no later
-    // focus on Show (VERIFIED on Retail and Mists, INFERRED on the other clients).
-    if !borrow_state(state)?.widgets.is_ancestor_visible(id) {
+    // focus on Show (VERIFIED on Retail and Mists, INFERRED on the other clients). The same
+    // for a disabled box (VERIFIED on Retail, Forever and Mists, answer 628).
+    let can_take_focus = {
+        let sim = borrow_state(state)?;
+        sim.widgets.is_ancestor_visible(id)
+            && sim.widgets.get(id).is_some_and(|frame| frame.is_enabled())
+    };
+    if !can_take_focus {
         return Ok(());
     }
     let old_focus = replace_editbox_focus(state, id)?;

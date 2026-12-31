@@ -6,7 +6,7 @@ use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
 use crate::lua_api::frame::methods::secret_origin::{require_shown_readable, unwrap_input};
-use crate::lua_api::frame::methods::widgets::release_invisible_focus;
+use crate::lua_api::frame::methods::widgets::{auto_focus_shown_editbox, release_invisible_focus};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_ref};
 use crate::lua_api::script_helpers::{
     ScriptRun, for_each_dispatch_script, get_scripts_for_dispatch, has_dispatch_script,
@@ -106,26 +106,21 @@ fn send_visibility(
 }
 
 /// Only a frame that has a function now gets an entry (answer 476, Q1c). An EditBox with
-/// auto-focus gets one too: the simulator gives the focus after the OnShow of the box.
+/// auto-focus takes a free focus here, before the queue runs (VERIFIED, answer 628).
 fn queue_handlers(state: &mut LuaState, frames: &[u64], shown: bool) -> LuaResult<()> {
     let handler_name = visibility_handler_name(shown);
     for &frame in frames {
-        if has_dispatch_script(state, frame, handler_name)
-            || (shown && is_auto_focus_editbox(state, frame)?)
-        {
+        if has_dispatch_script(state, frame, handler_name) {
             let entry = VisibilityEntry { frame, shown };
             borrow_state_mut(state)?.visibility_queue.push(entry);
         } else {
             report_failed_handler_if_marked(state, frame, handler_name);
         }
+        if shown {
+            auto_focus_shown_editbox(state, frame)?;
+        }
     }
     Ok(())
-}
-
-fn is_auto_focus_editbox(state: &LuaState, id: u64) -> LuaResult<bool> {
-    let sim = borrow_state(state)?;
-    let frame = sim.widgets.get(id);
-    Ok(frame.is_some_and(|f| f.widget_type == WidgetType::EditBox && f.editbox_auto_focus))
 }
 
 fn visibility_handler_name(shown: bool) -> &'static str {
@@ -151,11 +146,7 @@ fn run_visibility_queue(state: &mut LuaState) -> LuaResult<()> {
 
 /// No test of the present state: the entry runs also when its frame changed again (answer 476).
 fn run_visibility_entry(state: &mut LuaState, entry: VisibilityEntry) -> LuaResult<()> {
-    run_visibility_handlers(state, entry.frame, visibility_handler_name(entry.shown))?;
-    if entry.shown {
-        crate::lua_api::frame::methods::widgets::auto_focus_shown_editbox(state, entry.frame)?;
-    }
-    Ok(())
+    run_visibility_handlers(state, entry.frame, visibility_handler_name(entry.shown))
 }
 
 /// The shown children, then the raise of a toplevel frame that shows, then the frame.
@@ -290,7 +281,8 @@ fn read_show_hide_state(
 /// Era, Anniversary and Wrath.
 ///
 /// A show raises a frame that an earlier node made toplevel. `toplevel` of the same node comes
-/// too late for that (clean-room answer 395, section 3).
+/// too late for that (clean-room answer 395, section 3). `autoFocus` of the same node comes too
+/// late too: a hidden EditBox that a node shows can take the focus here (VERIFIED, answer 628).
 pub(crate) fn apply_xml_node_visibility(
     state: &mut LuaState,
     state_rc: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
@@ -305,6 +297,14 @@ pub(crate) fn apply_xml_node_visibility(
         send_visibility(state, is_visible, |sim, frames| {
             collect_children(sim, frame_id, is_visible, frames);
         })?;
+        if is_visible {
+            auto_focus_shown_editbox(state, frame_id)?;
+        }
+    }
+    if let Some(auto_focus) = node.auto_focus
+        && let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(frame_id)
+    {
+        frame.editbox_auto_focus = auto_focus;
     }
     if let Some(toplevel) = node.toplevel {
         borrow_state_mut(state)?.set_frame_toplevel(frame_id, toplevel);

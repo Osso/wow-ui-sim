@@ -278,6 +278,8 @@ pub struct FrameXml {
     /// Host reference for an XML-declared edit box.
     #[serde(rename = "@secureReferenceKey")]
     pub secure_reference_key: Option<String>,
+    #[serde(rename = "@autoFocus")]
+    pub auto_focus: Option<bool>,
     #[serde(rename = "@multiLine")]
     pub multi_line: Option<bool>,
     #[serde(rename = "@securityDisableSetText")]
