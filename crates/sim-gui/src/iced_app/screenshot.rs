@@ -95,6 +95,7 @@ impl App {
             )
         };
         batch.append(&self.build_overlay());
+        batch.append(&self.build_cursor_overlay());
         (batch, glyph_atlas)
     }
 }

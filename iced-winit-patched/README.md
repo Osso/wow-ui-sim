@@ -1,17 +1,11 @@
-# `iced_winit`
-[![Documentation](https://docs.rs/iced_winit/badge.svg)][documentation]
-[![Crates.io](https://img.shields.io/crates/v/iced_winit.svg)](https://crates.io/crates/iced_winit)
-[![License](https://img.shields.io/crates/l/iced_winit.svg)](https://github.com/iced-rs/iced/blob/master/LICENSE)
-[![Discord Server](https://img.shields.io/discord/628993209984614400?label=&labelColor=6A7EC2&logo=discord&logoColor=ffffff&color=7389D8)](https://discord.gg/3xZJ65GAhd)
+# iced_winit 0.14.0, modified
 
-`iced_winit` offers some convenient abstractions on top of [`iced_native`] to quickstart development when using [`winit`].
+Source: `iced_winit` 0.14.0 of crates.io (checksum `8b7dbedc47562d1de3b9707d939f678b88c382004b7ab5a18f7a7dd723162d75`). `git log -- iced-winit-patched` has the unmodified copy as its first commit.
 
-It exposes a renderer-agnostic `Application` trait that can be implemented and then run with a simple call. The use of this trait is optional. A `conversion` module is provided for users that decide to implement a custom event loop.
+Difference:
 
-<p align="center">
-  <img alt="The native target" src="../docs/graphs/native.png" width="80%">
-</p>
+- `src/pointer.rs` (new): `set_picture` sets a picture that a window shows while a widget asks for the hidden pointer.
+- `src/lib.rs`: `Control::SetPointer`, because only the event loop can make a custom cursor.
+- `src/window.rs`: `update_mouse` sends that control when the pointer changes.
 
-[documentation]: https://docs.rs/iced_winit
-[`iced_native`]: ../native
-[`winit`]: https://github.com/rust-windowing/winit
+Remove the copy when iced has a custom pointer.

@@ -77,6 +77,7 @@ directory.
 ## iced_wgpu and iced_winit
 
 - Files: `iced-wgpu-patched` and `iced-winit-patched`, modified copies of version 0.14.0.
+- Changed in `iced-winit-patched`: see its `README.md`.
 - Source: https://github.com/iced-rs/iced. License: MIT:
 
 ```text

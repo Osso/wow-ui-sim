@@ -318,7 +318,7 @@ mod tests {
                     talent_id,
                     pvp: false,
                 });
-            let overlay = app.build_overlay();
+            let overlay = app.build_cursor_overlay();
             assert_eq!(
                 overlay.texture_requests.len(),
                 2,
@@ -343,7 +343,7 @@ mod tests {
             state.cursor_item =
                 Some(wow_ui_sim::lua_api::state::CursorInfo::Spell { spell_id: 19750 });
         }
-        let overlay = app.build_overlay();
+        let overlay = app.build_cursor_overlay();
         assert_eq!(overlay.texture_requests.len(), 2, "spell icon plus pointer");
     }
 
@@ -353,7 +353,7 @@ mod tests {
         app.mouse_position = Some(Point::new(48.0, 48.0));
         app.env.borrow().state().borrow_mut().cursor_item =
             Some(wow_ui_sim::lua_api::state::CursorInfo::Spell { spell_id: 19750 });
-        let overlay = app.build_overlay();
+        let overlay = app.build_cursor_overlay();
         let (screenshot, _) = app.build_screenshot_batch(128, 128, None);
         let cursor_request = screenshot
             .texture_requests

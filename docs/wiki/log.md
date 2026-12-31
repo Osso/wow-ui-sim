@@ -4955,3 +4955,7 @@ Clean-room 227 shows that the `CENTER` rule of R88h93 was wrong. Updated [layout
 ## [2026-12-24] fix | Button highlight flags and template default points
 
 Clean-room 229: `LockHighlight` changes a button flag only, drawing depends on lock or hover, and a runtime font string template gives one point by `justifyH`. Updated [layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text), [button highlight](../specs/button-locked-highlight-rendering.md) and [texture template anchors](../specs/texture-template-anchors.md).
+
+## [2026-12-31] fix | The pointer of the system shows the picture of the game
+
+The scene no longer draws the pointer, thus a move waits for no frame. New page [pointer follows the scene](investigations/pointer-follows-the-scene.md), rules in [the pointer](../specs/cursor-overlay.md). Not compiled yet.

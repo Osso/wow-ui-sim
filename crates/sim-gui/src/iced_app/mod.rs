@@ -89,6 +89,8 @@ mod strata_emit;
 #[cfg(feature = "gui")]
 mod styles;
 #[cfg(feature = "gui")]
+mod system_pointer;
+#[cfg(feature = "gui")]
 mod tiling;
 #[cfg(feature = "gui")]
 pub mod tooltip;
@@ -164,6 +166,8 @@ fn perf_logging_enabled() -> bool {
 #[derive(Debug, Clone)]
 pub enum Message {
     InitialWindowSized,
+    /// Physical pixels of the window for one logical pixel.
+    WindowScale(f32),
     CloseRequested,
     FireEvent(String),
     Scroll(f32, f32),
