@@ -22,6 +22,7 @@
   "wt-global-api-C_Container.GetContainerItemDurability-30",
   "wt-global-api-C_Container.GetContainerItemGems-31",
   "wt-global-api-C_Container.GetContainerItemPurchaseCurrency-35",
+  "wt-global-api-C_Container.GetContainerItemPurchaseInfo-36",
   "wt-global-api-C_Container.GetContainerItemPurchaseItem-37",
   "wt-global-api-C_Container.GetInsertItemsLeftToRight-41",
   "wt-global-api-C_Container.IsBagSlotFlagEnabledOnOtherBankBags-43",
@@ -72,6 +73,7 @@
   "wt-global-api-CheckSpiritHealerDist-169",
   "wt-global-api-CloseGossip-171",
   "wt-global-api-ContainerIDToInventoryID-172",
+  "wt-global-api-ContainerRefundItemPurchase-173",
   "wt-global-api-DumpMovementCapture-150",
   "wt-global-api-ForceGossip-174",
   "wt-global-api-GetBagName-175",
@@ -81,6 +83,8 @@
   "wt-global-api-GetContainerItemID-182",
   "wt-global-api-GetContainerItemInfo-183",
   "wt-global-api-GetContainerItemLink-184",
+  "wt-global-api-GetContainerItemPurchaseInfo-186",
+  "wt-global-api-GetContainerItemPurchaseItem-187",
   "wt-global-api-GetContainerItemQuestInfo-188",
   "wt-global-api-GetContainerNumFreeSlots-189",
   "wt-global-api-GetContainerNumSlots-190",
@@ -110,5 +114,6 @@
   "wt-global-api-SplitContainerItem-225",
   "wt-global-api-TargetToggle-158",
   "wt-global-api-UnitIsInteractable-160",
-  "wt-global-api-UseContainerItem-226"
+  "wt-global-api-UseContainerItem-226",
+  "wt-global-api-VehicleAimRequestNormAngle-230"
 ]

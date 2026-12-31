@@ -1,6 +1,7 @@
 //! Wrath unit right-click menu actions change simulator state.
 #![cfg(feature = "client-wrath")]
 
+use crate::common::panel_fixtures::setup_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
@@ -128,7 +129,7 @@ fn invite_duel_and_pvp_toggle_are_visible() {
 
 #[test]
 fn guild_invite_dialog_joins_or_refuses() {
-    let env = env();
+    let env = setup_env();
     env.exec(
         r#"
         assert(IsPlayerInGuildFromGUID == nil, "3.3.5a does not have it")

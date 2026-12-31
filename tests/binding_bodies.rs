@@ -56,6 +56,8 @@ fn the_walk_key_changes_the_speed_of_the_player() {
         assert(GetUnitSpeed("player") < run)
         RunBinding("TOGGLERUN", "down")
         assert(GetUnitSpeed("player") == run)
+        local isWrath = select(4, GetBuildInfo()) == 30300
+        assert(select("#", GetUnitSpeed("player")) == (isWrath and 1 or 4))
         "#,
     )
     .expect("walk key");

@@ -9,6 +9,9 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 
+/// 3.3.5a gives the current speed only; patch 4.2 added the other three (warcraft.wiki.gg).
+const RETURNED_SPEEDS: usize = if cfg!(feature = "client-wrath") { 1 } else { 4 };
+
 fn get_unit_speed(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -17,14 +20,14 @@ fn get_unit_speed(state: &mut LuaState) -> LuaResult<u32> {
         .map(|_| {
             let speeds = &sim.player.movement_speeds;
             let current = current_speed(&sim.player.movement, speeds);
-            (current, speeds.run, speeds.flight, speeds.swim)
+            [current, speeds.run, speeds.flight, speeds.swim]
         })
-        .unwrap_or((0.0, 0.0, 0.0, 0.0));
+        .unwrap_or_default();
     drop(sim);
-    for speed in [speeds.0, speeds.1, speeds.2, speeds.3] {
-        push_stat_number(state, speed)?;
+    for speed in &speeds[..RETURNED_SPEEDS] {
+        push_stat_number(state, *speed)?;
     }
-    Ok(4)
+    Ok(RETURNED_SPEEDS as u32)
 }
 
 fn current_speed(movement: &MovementState, speeds: &MovementSpeeds) -> f64 {
