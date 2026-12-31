@@ -1,4 +1,3 @@
-use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -52,7 +51,6 @@ fn run_fixture(source: &str) -> Output {
     .expect("write fixture TOC");
     std::fs::write(tests.join(FILE), source).expect("write fixture tests");
     let data = root.path().join("data");
-    copy_current_cvars(&data);
     bounded_process::output(
         90,
         Command::new(env!("CARGO_BIN_EXE_wow-sim"))
@@ -65,29 +63,6 @@ fn run_fixture(source: &str) -> Output {
             .env("WOW_SIM_WTF_PATH", root.path().join("wtf")),
     )
     .expect("run bounded real run-tests command")
-}
-
-fn copy_current_cvars(data: &Path) {
-    let source = dirs::data_local_dir()
-        .expect("locate current CVar directory")
-        .join("wow-sim/cvars.json");
-    let mut options = std::fs::OpenOptions::new();
-    options.read(true);
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOATIME);
-    }
-    let mut file = match options.open(&source) {
-        Ok(file) => file,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
-        Err(error) => panic!("open current CVar file {}: {error}", source.display()),
-    };
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes).expect("read current CVars");
-    let storage = data.join("wow-sim");
-    std::fs::create_dir_all(&storage).expect("create child-only CVar directory");
-    std::fs::write(storage.join("cvars.json"), bytes).expect("copy current CVars byte-for-byte");
 }
 
 /// Prints one line: the bundled addons ran and are usable, the old addon did not
@@ -136,7 +111,6 @@ fn default_start_loads_bundled_addons_and_refuses_out_of_date_addon() {
     let third_party = root.path().join("AddOns");
     write_out_of_date_addon(&third_party);
     let data = root.path().join("data");
-    copy_current_cvars(&data);
     std::fs::create_dir_all(data.join("wtf")).unwrap();
     let output = default_start(&third_party, &data);
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -195,7 +169,6 @@ fn delay_dispatches_addon_timer_and_updates_before_exec_lua() {
         (None, "false", "false"),
     ] {
         let data = root.path().join(format!("data-{delay:?}"));
-        copy_current_cvars(&data);
         let mut command = Command::new(env!("CARGO_BIN_EXE_wow-sim"));
         command
             .args(["--no-saved-vars", "--addons-path"])

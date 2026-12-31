@@ -73,7 +73,11 @@ fn create_test_session_directory() -> TestSessionDirectory {
 /// Cargo writes un-uplifted executables (including every test harness) to
 /// `<profile>/deps/` (legacy layout) or `<profile>/build/<pkg>/<hash>/out/`
 /// (build-dir layout, Cargo 1.100). Uplifted binaries such as `<profile>/wow-sim` match neither.
+/// A copy in another directory keeps its name with the hash of Cargo.
 fn is_cargo_test_executable_path(path: &Path) -> bool {
+    if has_cargo_hash(path) {
+        return true;
+    }
     // Ancestor directory names: [parent, <hash>, <pkg>, build].
     let names: Vec<_> = path
         .ancestors()
@@ -85,6 +89,16 @@ fn is_cargo_test_executable_path(path: &Path) -> bool {
         names.get(index).copied().flatten() == Some(expected.as_ref())
     };
     name_is(0, "deps") || (name_is(0, "out") && name_is(3, "build"))
+}
+
+/// `integration-ccced392a4bbb7b9`: the 16 hexadecimal digits that Cargo adds to the name.
+fn has_cargo_hash(path: &Path) -> bool {
+    path.file_stem()
+        .and_then(|name| name.to_str())
+        .and_then(|name| name.rsplit_once('-'))
+        .is_some_and(|(_, hash)| {
+            hash.len() == 16 && hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+        })
 }
 
 #[derive(Debug, Clone)]
@@ -665,7 +679,6 @@ mod tests {
     fn spawn_default_test_session(probe: &str) -> usize {
         let temp = tempfile::tempdir().unwrap();
         let xdg = tempfile::tempdir().unwrap();
-        copy_session_cvars(xdg.path());
         let result = std::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -687,20 +700,12 @@ mod tests {
         std::fs::read_dir(temp.path()).unwrap().count()
     }
 
-    fn copy_session_cvars(xdg: &Path) {
-        let source = default_session_wtf_path().join("cvars.json");
-        if source.is_file() {
-            let target = xdg.join("wow-sim");
-            std::fs::create_dir(&target).unwrap();
-            std::fs::copy(source, target.join("cvars.json")).unwrap();
-        }
-    }
-
     #[test]
     fn cargo_test_executables_are_recognized_in_both_target_layouts() {
         for path in [
             "/t/slot-1/debug/deps/integration-ccced392a4bbb7b9",
             "/t/slot-1/debug/build/wow-ui-sim/ccced392a4bbb7b9/out/integration-ccced392a4bbb7b9",
+            "/sealed/retail/integration_02-ccced392a4bbb7b9",
         ] {
             assert!(is_cargo_test_executable_path(Path::new(path)), "{path}");
         }
@@ -708,6 +713,7 @@ mod tests {
             "/t/slot-1/debug/wow-sim",
             "/t/slot-1/debug/build/wow-ui-sim/ccced392a4bbb7b9/integration",
             "/usr/bin/wow-sim",
+            "/sealed/retail/wow-sim",
         ] {
             assert!(!is_cargo_test_executable_path(Path::new(path)), "{path}");
         }

@@ -300,7 +300,7 @@ Uses **Lua 5.1 semantics** on the `rilua` runtime.
 
 ### Running the Simulator
 
-- Sealed/standalone test executables, except the `wow_ui_sim_core` unit tests, outside Cargo's `deps/` or `build/<pkg>/<hash>/out/` do not receive automatic CVar isolation (`src/paths.rs::default_constructor_session_wtf_path`). A `wow-sim` that a test starts is no test executable: start it through `tests/common/bounded_process.rs`, which gives it a private data folder. Otherwise use a fresh child-only `XDG_DATA_HOME` containing a byte-exact copy of the **current** persisted `wow-sim/cvars.json`. Record the original's stat/hash before and after, including launcher exceptions; never reset or restore it.
+- Test executables start with default CVars in a private directory, also as a sealed copy, if they keep Cargo's name with the hash (`src/paths.rs::default_constructor_session_wtf_path`). A renamed copy without the hash is not isolated, except the `wow_ui_sim_core` unit tests. A `wow-sim` that a test starts is no test executable: start it through `tests/common/bounded_process.rs`, which gives it a private data folder. Otherwise use a fresh child-only `XDG_DATA_HOME` containing a byte-exact copy of the **current** persisted `wow-sim/cvars.json`. Record the original's stat/hash before and after, including launcher exceptions; never reset or restore it.
 
 **CRITICAL: Always compile separately from running.** Never use `cargo run` directly with a timeout — compilation alone can take 30s+ and the timeout kills the build mid-compile, wasting all progress. Always build first, then run:
 ```bash

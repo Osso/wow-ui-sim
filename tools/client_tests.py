@@ -9,7 +9,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import signal
 import subprocess
 import sys
@@ -91,12 +90,9 @@ def build(client):
 
 
 def data_folder(out):
-    """A data folder for the tests, with a copy of the CVars of the user."""
+    """An empty data folder: the tests start from the same settings on each machine."""
     folder = out / "data"
-    (folder / "wow-sim").mkdir(parents=True)
-    cvars = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "wow-sim/cvars.json"
-    if cvars.exists():
-        shutil.copy2(cvars, folder / "wow-sim")
+    folder.mkdir()
     return folder
 
 

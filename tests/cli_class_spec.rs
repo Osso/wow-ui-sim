@@ -1,19 +1,9 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
-
-fn isolated_data_dir(root: &Path) -> PathBuf {
-    let data = root.join("data");
-    if let Some(seed) = std::env::var_os("WOW_SIM_TEST_CVAR_SEED") {
-        let cvars = data.join("wow-sim");
-        std::fs::create_dir_all(&cvars).unwrap();
-        std::fs::copy(seed, cvars.join("cvars.json")).unwrap();
-    }
-    data
-}
 
 #[cfg(feature = "client-retail")]
 #[test]
@@ -24,7 +14,7 @@ fn cli_class_and_spec_are_visible_to_exec_lua() {
     ] {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir(root.path().join("wtf")).unwrap();
-        let data = isolated_data_dir(root.path());
+        let data = root.path().join("data");
         let output = bounded_process::output(
             90,
             Command::new(env!("CARGO_BIN_EXE_wow-sim"))
@@ -61,7 +51,7 @@ fn assert_monk_specialization(spec: &str, expected: &str) {
     }
     let root = tempfile::tempdir().unwrap();
     std::fs::create_dir(root.path().join("wtf")).unwrap();
-    let data = isolated_data_dir(root.path());
+    let data = root.path().join("data");
     let output = bounded_process::output(90, &mut monk_command(root.path(), &data, spec)).unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -141,7 +131,7 @@ fn spec_without_class_is_seeded_then_resolved_again_after_startup() {
             end
         end)
     "#).unwrap();
-    let data = isolated_data_dir(root.path());
+    let data = root.path().join("data");
     let output =bounded_process::output(
         90,
         Command::new(env!("CARGO_BIN_EXE_wow-sim"))
@@ -176,7 +166,7 @@ fn unknown_class_and_specialization_report_valid_choices() {
     ] {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir(root.path().join("wtf")).unwrap();
-        let data = isolated_data_dir(root.path());
+        let data = root.path().join("data");
         let output = bounded_process::output(
             90,
             Command::new(env!("CARGO_BIN_EXE_wow-sim"))
@@ -205,7 +195,7 @@ fn unknown_class_and_specialization_report_valid_choices() {
 fn numeric_class_and_spec_indices_are_visible_to_exec_lua() {
     let root = tempfile::tempdir().unwrap();
     std::fs::create_dir(root.path().join("wtf")).unwrap();
-    let data = isolated_data_dir(root.path());
+    let data = root.path().join("data");
     let output = bounded_process::output(
         90,
         Command::new(env!("CARGO_BIN_EXE_wow-sim"))
