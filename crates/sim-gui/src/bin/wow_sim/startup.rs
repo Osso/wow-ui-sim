@@ -364,6 +364,8 @@ mod tests {
             init_and_load(&args, ScreenKind::Game, session.path().to_path_buf())
                 .expect("real no-addons startup must load");
         assert!(saved_vars.is_some());
+        // The stock Wrath UI loads its combat log at PLAYER_LOGIN (`UIParent.lua:480-482`).
+        wow_ui_sim::startup::fire_startup_events(&env);
         assert!(
             env.eval::<bool>("return UIParent ~= nil and PlayerFrame ~= nil")
                 .unwrap()

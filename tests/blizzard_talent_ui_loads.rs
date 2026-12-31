@@ -102,14 +102,11 @@ fn flavor_subdirs_present_classic_subdir_absent() {
          talent-tree variant (referenced by no TOC body in our \
          checkout, kept only for source-archive completeness)"
     );
-    assert!(
-        !talent_ui_dir().join("Classic").exists(),
-        "Classic/ subdir must be ABSENT in the mainline-flavor sparse \
-         checkout — the Mists TOC body references \
-         Classic\\Blizzard_TalentUI_Shared.lua/.xml which would be \
-         pulled from the upstream classic-flavor source distribution \
-         (not mirrored here). Confirms the addon is unrunnable in our \
-         checkout regardless of TOC selection"
+    assert_eq!(
+        talent_ui_dir().join("Classic").is_dir(),
+        toc_layout::classic_cache(),
+        "Classic/ holds the shared files of the talent window, which only \
+         the classic clients ship; the Retail Mists TOC names them all the same"
     );
 }
 }
@@ -212,20 +209,31 @@ fn body_resolves_two_bootstraps_and_five_entries_with_normalized_slashes() {
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    let expected = vec![
-        "Blizzard_TalentUI_Bootstrap.lua".to_string(),
-        "Mists/Blizzard_TalentUI_Bootstrap.lua".to_string(),
-        "Classic/Blizzard_TalentUI_Shared.lua".to_string(),
-        "Classic/Blizzard_TalentUI_Shared.xml".to_string(),
-        "Mists/Blizzard_TalentUI.lua".to_string(),
-        "Mists/Blizzard_TalentUI.xml".to_string(),
-        "Classic/Localization.lua".to_string(),
-    ];
+    // The TOC of the classic clients has no bootstrap lines.
+    let bootstraps: &[&str] = if toc_layout::classic_cache() {
+        &[]
+    } else {
+        &[
+            "Blizzard_TalentUI_Bootstrap.lua",
+            "Mists/Blizzard_TalentUI_Bootstrap.lua",
+        ]
+    };
+    let expected = [
+        bootstraps,
+        &[
+            "Classic/Blizzard_TalentUI_Shared.lua",
+            "Classic/Blizzard_TalentUI_Shared.xml",
+            "Mists/Blizzard_TalentUI.lua",
+            "Mists/Blizzard_TalentUI.xml",
+            "Classic/Localization.lua",
+        ],
+    ]
+    .concat();
 
     assert_eq!(
         body, expected,
-        "Body must resolve to two bootstraps followed by five legacy source entries in declared \
-         order. Got: {body:?}"
+        "Body must resolve to the bootstraps of the active TOC followed by five legacy source \
+         entries in declared order. Got: {body:?}"
     );
 }
 }

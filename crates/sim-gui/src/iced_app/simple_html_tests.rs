@@ -157,6 +157,22 @@ fn rendered_html(app: &App) -> QuadBatch {
     batch
 }
 
+/// The vertical middle of each glyph with `color`, sorted from top to bottom.
+#[cfg(feature = "client-wrath")]
+fn glyph_middles(batch: &QuadBatch, color: [f32; 4]) -> Vec<f32> {
+    let mut middles: Vec<f32> = batch
+        .vertices
+        .chunks_exact(4)
+        .filter(|quad| {
+            quad[0].tex_index == crate::render::shader::GLYPH_ATLAS_TEX_INDEX
+                && quad[0].color == color
+        })
+        .map(|quad| quad.iter().map(|vertex| vertex.position[1]).sum::<f32>() / 4.0)
+        .collect();
+    middles.sort_by(f32::total_cmp);
+    middles
+}
+
 fn color_span(batch: &QuadBatch, color: [f32; 4]) -> (f32, f32) {
     let ys: Vec<_> = batch
         .vertices
@@ -186,13 +202,18 @@ fn h1_wrath_original_item_text_preserves_block_geometry() {
     let section = color_span(&batch, [0.0, 0.0, 1.0, 1.0]);
     assert!(heading.1 < body.0);
     assert!(section.0 > heading.1 && section.1 < body.1);
+    // A line is as high as its font size, so a descender ("p") may reach into the next line:
+    // the middle of a glyph tells its line.
+    let section_middles = glyph_middles(&batch, [0.0, 0.0, 1.0, 1.0]);
+    let (first, last) = (
+        section_middles[0],
+        section_middles[section_middles.len() - 1],
+    );
     assert!(
-        batch
-            .vertices
+        glyph_middles(&batch, [0.0, 1.0, 0.0, 1.0])
             .iter()
-            .filter(|v| v.color == [0.0, 1.0, 0.0, 1.0])
-            .all(|v| v.position[1] < section.0 || v.position[1] > section.1),
-        "both paragraph glyph rectangles must stay outside the intervening header"
+            .all(|&middle| middle < first || middle > last),
+        "no paragraph glyph may stand in the line of the header between the paragraphs"
     );
     let height: f32 = app
         .env
