@@ -400,7 +400,7 @@ fn a_joined_guild_has_the_player_as_member() {
         local name, rank = GetGuildRosterInfo(1)
         assert(name and Ambiguate(name, "none") == UnitName("player"), tostring(name))
         assert(GetGuildRosterInfo(2) == nil, "the roster of the old guild is gone")
-        assert(GetNumGuildMembers() == 1, "the roster has no other rows")
+        assert(GetNumGuildMembers() == 1, "the count of the roster rows")
         local club = C_Club and C_Club.GetGuildClubId and C_Club.GetGuildClubId()
         if club then
             local own = C_Club.GetMemberInfoForSelf(club)

@@ -1,22 +1,23 @@
 //! The flight masters of the client's own `TaxiNodes` and `TaxiPath` rows
 //! (`data/taxi_network`, `tools/gen_taxi_network.py`).
 //!
-//! INFERRED: every node of the player's faction on the taxi map is known; slots follow the
-//! node ID; the route has the lowest total fare, then the fewest hops; the fare is the sum
-//! of the hop costs without a discount.
+//! VERIFIED on Mists (answer 653), INFERRED for Era and Anniversary: slots follow the node
+//! ID; a direct path comes before the shortest total length over learned nodes; the fare is
+//! the sum of the hop costs. INFERRED: a node of the other faction is not on the map; a
+//! node is learned if the caller does not say otherwise; no reputation discount.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::str::FromStr;
 
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, runtime_error};
+use rilua::{LuaResult, Val, runtime_error};
 
 use super::{TaxiMapNode, WorldMapProjection, open_taxi_interaction};
 use crate::c_api::c_map::taxi_map_position;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 
 #[cfg(feature = "client-mists")]
 const NETWORK: &str = include_str!("../../../data/taxi_network/mists.tsv");
@@ -34,7 +35,6 @@ struct NetworkNode {
     id: u32,
     continent: i32,
     world: (f32, f32),
-    flight_map_offset: (f64, f64),
     flags: u8,
     name: &'static str,
 }
@@ -43,9 +43,11 @@ struct Hop {
     from: u32,
     to: u32,
     cost: u64,
+    /// Yards.
+    length: u64,
 }
 
-/// A network node on the taxi map, y from the bottom.
+/// A network node on the taxi map, y from the top.
 struct PlacedNode {
     node: NetworkNode,
     ui_map: i32,
@@ -59,10 +61,11 @@ struct Route {
     stops: Vec<u32>,
 }
 
-/// `A_Admin.OpenFlightMaster(nodeID)`: opens the taxi map of the flight master at a
-/// `TaxiNodes` row.
+/// `A_Admin.OpenFlightMaster(nodeID, unlearnedNodeIDs)`: opens the taxi map of the flight
+/// master at a `TaxiNodes` row. The optional array has the nodes the player does not know.
 pub(super) fn open_flight_master(state: &mut LuaState) -> LuaResult<u32> {
     let current = u32::from_stack(state, 1)?;
+    let unlearned = read_node_ids(state, 2)?;
     {
         let mut sim = borrow_state_mut(state)?;
         let placed = nodes_on_map_of(&sim, current).ok_or_else(|| {
@@ -71,10 +74,24 @@ pub(super) fn open_flight_master(state: &mut LuaState) -> LuaResult<u32> {
             ))
         })?;
         sim.taxi_map.ui_map_id = placed[0].ui_map;
-        sim.taxi_map.nodes = taxi_map_nodes(&placed, current);
+        sim.taxi_map.nodes = taxi_map_nodes(&placed, current, &unlearned);
     }
     open_taxi_interaction(state, TAXI_MAP_SYSTEM)?;
     Ok(0)
+}
+
+fn read_node_ids(state: &LuaState, position: i32) -> LuaResult<HashSet<u32>> {
+    let invalid = || runtime_error("A_Admin.OpenFlightMaster: expected an array of node IDs");
+    let table = match stack_val(state, position) {
+        Val::Nil => return Ok(HashSet::new()),
+        Val::Table(table) => state.gc.tables.get(table).ok_or_else(invalid)?,
+        _ => return Err(invalid()),
+    };
+    let ids = table.array_slice().iter().map(|value| match value {
+        Val::Num(id) => Ok(*id as u32),
+        _ => Err(invalid()),
+    });
+    ids.collect()
 }
 
 fn fields<const N: usize>(tag: &'static str) -> impl Iterator<Item = [&'static str; N]> {
@@ -91,23 +108,21 @@ fn number<T: FromStr>(text: &str) -> T {
 }
 
 fn network_nodes() -> impl Iterator<Item = NetworkNode> {
-    fields("N").map(
-        |[id, continent, x, y, offset_x, offset_y, flags, name]| NetworkNode {
-            id: number(id),
-            continent: number(continent),
-            world: (number(x), number(y)),
-            flight_map_offset: (number(offset_x), number(offset_y)),
-            flags: number(flags),
-            name,
-        },
-    )
+    fields("N").map(|[id, continent, x, y, flags, name]| NetworkNode {
+        id: number(id),
+        continent: number(continent),
+        world: (number(x), number(y)),
+        flags: number(flags),
+        name,
+    })
 }
 
 fn network_hops() -> impl Iterator<Item = Hop> {
-    fields("P").map(|[from, to, cost]| Hop {
+    fields("P").map(|[from, to, cost, length]| Hop {
         from: number(from),
         to: number(to),
         cost: number(cost),
+        length: number(length),
     })
 }
 
@@ -129,29 +144,36 @@ fn nodes_on_map_of(sim: &SimState, current: u32) -> Option<Vec<PlacedNode>> {
 
 fn place(sim: &SimState, node: NetworkNode) -> Option<PlacedNode> {
     let (ui_map, (x, y)) = taxi_map_position(sim, node.continent, node.world)?;
-    let (offset_x, offset_y) = node.flight_map_offset;
     Some(PlacedNode {
         ui_map,
-        x: f64::from(x) + offset_x,
-        y: 1.0 - f64::from(y) + offset_y,
+        x: f64::from(x),
+        y: f64::from(y),
         node,
     })
 }
 
-fn taxi_map_nodes(placed: &[PlacedNode], current: u32) -> Vec<TaxiMapNode> {
+fn taxi_map_nodes(
+    placed: &[PlacedNode],
+    current: u32,
+    unlearned: &HashSet<u32>,
+) -> Vec<TaxiMapNode> {
     let slots: HashMap<u32, u32> = (1..)
         .zip(placed)
         .map(|(slot, entry)| (entry.node.id, slot))
         .collect();
+    let is_usable = |id: &u32| *id == current || slots.contains_key(id) && !unlearned.contains(id);
     let hops: Vec<_> = network_hops()
-        .filter(|hop| slots.contains_key(&hop.from) && slots.contains_key(&hop.to))
+        .filter(|hop| is_usable(&hop.from) && is_usable(&hop.to))
         .collect();
-    let mut routes = cheapest_routes(&hops, current);
+    let mut routes = flight_routes(&hops, current);
     placed
         .iter()
         .map(|entry| {
             let id = entry.node.id;
-            taxi_map_node(entry, &slots, routes.remove(&id), id == current)
+            TaxiMapNode {
+                undiscovered: !is_usable(&id),
+                ..taxi_map_node(entry, &slots, routes.remove(&id), id == current)
+            }
         })
         .collect()
 }
@@ -216,19 +238,32 @@ fn path_faction(flags: u8) -> u8 {
     }
 }
 
-/// The route to each node that can be reached from `start`, `start` itself excluded.
-fn cheapest_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
+/// The route to each node that can be reached from `start`: the direct path, else the
+/// shortest route.
+fn flight_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
+    let mut routes = shortest_routes(hops, start);
+    for hop in hops.iter().filter(|hop| hop.from == start) {
+        let direct = Route {
+            cost: hop.cost,
+            stops: vec![start, hop.to],
+        };
+        routes.insert(hop.to, direct);
+    }
+    routes
+}
+
+fn shortest_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
     let mut routes = HashMap::new();
-    let mut open = BinaryHeap::from([Reverse((0, 1, vec![start]))]);
-    while let Some(Reverse((cost, length, stops))) = open.pop() {
-        let last = stops[length - 1];
+    let mut open = BinaryHeap::from([Reverse((0, vec![start], 0))]);
+    while let Some(Reverse((length, stops, cost))) = open.pop() {
+        let last = stops[stops.len() - 1];
         if routes.contains_key(&last) {
             continue;
         }
         for hop in hops.iter().filter(|hop| hop.from == last) {
             let mut next = stops.clone();
             next.push(hop.to);
-            open.push(Reverse((cost + hop.cost, length + 1, next)));
+            open.push(Reverse((length + hop.length, next, cost + hop.cost)));
         }
         routes.insert(last, Route { cost, stops });
     }
@@ -240,24 +275,29 @@ fn cheapest_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
 mod tests {
     use super::*;
 
-    fn hop(from: u32, to: u32, cost: u64) -> Hop {
-        Hop { from, to, cost }
+    fn hop(from: u32, to: u32, cost: u64, length: u64) -> Hop {
+        Hop {
+            from,
+            to,
+            cost,
+            length,
+        }
     }
 
     #[test]
-    fn route_has_the_lowest_fare_then_the_fewest_hops() {
+    fn route_is_direct_or_the_shortest() {
         let hops = [
-            hop(1, 2, 50),
-            hop(2, 3, 60),
-            hop(1, 3, 200),
-            hop(3, 4, 10),
-            hop(1, 5, 120),
-            hop(5, 4, 0),
-            hop(6, 1, 5),
+            hop(1, 2, 50, 10),
+            hop(2, 3, 60, 10),
+            hop(1, 3, 200, 90),
+            hop(3, 4, 10, 40),
+            hop(1, 5, 500, 20),
+            hop(5, 4, 5, 20),
+            hop(6, 1, 5, 1),
         ];
-        let routes = cheapest_routes(&hops, 1);
-        assert_eq!((routes[&3].cost, &routes[&3].stops), (110, &vec![1, 2, 3]));
-        assert_eq!((routes[&4].cost, &routes[&4].stops), (120, &vec![1, 5, 4]));
+        let routes = flight_routes(&hops, 1);
+        assert_eq!((routes[&3].cost, &routes[&3].stops), (200, &vec![1, 3]));
+        assert_eq!((routes[&4].cost, &routes[&4].stops), (505, &vec![1, 5, 4]));
         assert!(!routes.contains_key(&6) && !routes.contains_key(&1));
     }
 }

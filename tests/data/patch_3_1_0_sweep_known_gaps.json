@@ -40,9 +40,6 @@
   "wt-global-api-PickupEquipmentSet-92",
   "wt-global-api-PickupEquipmentSetByName-93",
   "wt-global-api-SaveEquipmentSet-95",
-  "wt-global-api-TargetDirectionEnemy-108",
-  "wt-global-api-TargetDirectionFinished-109",
-  "wt-global-api-TargetDirectionFriend-110",
   "wt-global-api-UnitIsTappedByAllThreatList-112",
   "wt-widgets-GameTooltip:SetGlyph-236"
 ]

@@ -337,10 +337,17 @@ fn a_voice_logout_ends_the_session_later() {
 #[test]
 fn a_spell_gives_the_changes_of_its_auras() {
     let env = WowLuaEnv::new().unwrap();
+    let (spell, amount) = if cfg!(feature = "client-wowforever") {
+        (4249, 70)
+    } else {
+        (23050, 500)
+    };
+    env.exec(&format!("HEALTH_SPELL, HEALTH = {spell}, {amount}"))
+        .unwrap();
     env.exec(
         r##"
-        local health, powers, stats = C_Spell.GetAuraStatChanges(23050)
-        assert(health == 500 and next(powers) == nil and stats == nil)
+        local health, powers, stats = C_Spell.GetAuraStatChanges(HEALTH_SPELL)
+        assert(health == HEALTH and next(powers) == nil and stats == nil)
         health, powers, stats = C_Spell.GetAuraStatChanges(1)
         assert(health == 0 and next(powers) == nil and stats == nil)
         "##,

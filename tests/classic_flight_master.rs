@@ -1,6 +1,6 @@
 //! The stock taxi window of Mists, Era and Anniversary over the client's own flight
-//! masters. The expected slots, fares and places come from the `TaxiNodes`, `TaxiPath` and
-//! `UiMapAssignment` rows.
+//! masters. The expected slots, fares and places come from the `TaxiNodes`, `TaxiPath`,
+//! `TaxiPathNode` and `UiMapAssignment` rows.
 #![cfg(classic_client_api)]
 
 use crate::common::{event_log, panel_fixtures};
@@ -19,9 +19,14 @@ const TAXI_MAP_1: i32 = 137029;
 
 /// A destination that takes more than one hop from Darkshore: slot, name, fare, route.
 const FAR: (u32, &str, u32, &str) = if cfg!(feature = "client-mists") {
-    (8, "Gadgetzan, Tanaris", 1170, "1>3 3>16 16>8")
+    (20, "Forest Song, Ashenvale", 1390, "1>23 23>19 19>20")
 } else {
-    (16, "Marshal's Refuge, Un'Goro Crater", 2190, "1>5 5>8 8>16")
+    (
+        16,
+        "Marshal's Refuge, Un'Goro Crater",
+        2590,
+        "1>9 9>15 15>16",
+    )
 };
 
 fn open_env() -> WowLuaEnv {
@@ -66,17 +71,23 @@ fn stock_window_shows_the_flight_masters_of_the_client() {
     run(
         &env,
         r#"
-        assert(NumTaxiNodes() == (TaxiFrame.InsetBg and 67 or 20), NumTaxiNodes())
+        assert(NumTaxiNodes() == (TaxiFrame.InsetBg and 69 or 20), NumTaxiNodes())
+        local names = {}
+        for slot = 1, NumTaxiNodes() do names[TaxiNodeName(slot)] = TaxiNodeGetType(slot) end
+        -- World map 530 has the Blood Elf lands; Mists shows them on this map.
+        assert(names["Shattered Sun Staging Area"] == (TaxiFrame.InsetBg and "REACHABLE" or nil))
+        assert(not names["Honor Hold, Hellfire Peninsula"])
         assert(TaxiNodeName(1) == "Stormwind, Elwynn" and TaxiNodeGetType(1) == "CURRENT")
         assert(TaxiNodeName(4) == "Ironforge, Dun Morogh" and TaxiNodeGetType(4) == "REACHABLE")
         assert(TaxiNodeCost(4) == 50 and TaxiIsDirectFlight(4))
         local x, y = TaxiNodePosition(4)
-        local expectedX, expectedY = .508, .5119
-        if TaxiFrame.InsetBg then expectedX, expectedY = .4662, .4065 end
+        local expectedX, expectedY = .508, .4881
+        if TaxiFrame.InsetBg then expectedX, expectedY = .4662, .5935 end
         assert(math.abs(x - expectedX) < .0001 and math.abs(y - expectedY) < .0001, x .. " " .. y)
         local point, map, corner, px, py = TaxiButton4:GetPoint(1)
         assert(TaxiButton4:IsVisible() and corner == "BOTTOMLEFT")
         assert(px == floor(x * TAXI_MAP_WIDTH + .5) and py == floor((1 - y) * TAXI_MAP_HEIGHT + .5))
+        assert(TaxiButton4:GetBottom() > TaxiButton1:GetTop(), "Ironforge is north of Stormwind")
         "#,
     );
 }
@@ -106,6 +117,28 @@ fn hover_shows_the_fare_and_each_hop_of_the_route() {
             assert(not GameTooltip:IsShown())
             "#
         ),
+    );
+}
+
+#[test]
+fn unlearned_node_is_distant_and_carries_no_route() {
+    let env = open_env();
+    run(
+        &env,
+        &format!("A_Admin.OpenFlightMaster({STORMWIND}, {{ 6 }})"),
+    );
+    run(
+        &env,
+        r#"
+        assert(TaxiNodeName(4) == "Ironforge, Dun Morogh" and TaxiNodeGetType(4) == "DISTANT")
+        assert(GetNumRoutes(4) == 0 and TaxiNodeName(5) == "Menethil Harbor, Wetlands")
+        -- Without Ironforge only Mists has another way to Menethil.
+        if TaxiFrame.InsetBg then
+            assert(TaxiNodeGetType(5) == "REACHABLE" and TaxiNodeCost(5) == 1170)
+        else
+            assert(TaxiNodeGetType(5) == "UNREACHABLE")
+        end
+        "#,
     );
 }
 

@@ -242,8 +242,8 @@ fn reachable_fare(nodes: &[TaxiMapNode], slot: u32) -> Option<i64> {
     i64::try_from(node.cost).ok()
 }
 
-// INFERRED R88h231: the stock pin makes the request without checking funds;
-// UIErrorsFrame consumes this event. The native trigger and payload are unknown.
+// VERIFIED (answer 653): the client checks the fare before the request and raises this error
+// itself. On Mists it reaches UI_ERROR_MESSAGE; INFERRED for the others.
 fn publish_taxi_fare_error(state: &mut LuaState) -> LuaResult<()> {
     let error = crate::c_api::global_val(state, "LE_GAME_ERR_TAXINOTENOUGHMONEY");
     let message = crate::c_api::global_val(state, "ERR_TAXINOTENOUGHMONEY");
@@ -372,11 +372,12 @@ fn read_fare(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<u64> {
     if !(0.0..=i64::MAX as f64).contains(&adjusted) {
         return Err(invalid_field("cost"));
     }
-    // R88h159: Retail uses f32 and the current mode (INFERRED: nearest-even).
-    // Forever uses f64 and rounds half ties away from zero.
+    // R88h159, answer 653: Retail and Mists use f32 and the current mode (INFERRED:
+    // nearest-even; the other Classic clients like Mists). Forever uses f64 and rounds half
+    // ties away from zero.
     let rounded = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr => (adjusted as f32).round_ties_even() as f64,
-        _ => adjusted.round(),
+        ClientProfile::WowForever => adjusted.round(),
+        _ => (adjusted as f32).round_ties_even() as f64,
     };
     Ok(rounded as u64)
 }
