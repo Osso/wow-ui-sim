@@ -42,7 +42,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
 };
 use crate::lua_api::state::SimState;
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -262,6 +262,25 @@ fn query_guild_news(state: &mut LuaState) -> LuaResult<u32> {
 /// at least the MOTD entry into the data provider.
 fn guild_news_sort(state: &mut LuaState) -> LuaResult<u32> {
     dispatch_event_now(state, "GUILD_NEWS_UPDATE", &[])?;
+    Ok(0)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetGuildRecipeLine", set_recipe_line)
+}
+
+/// `A_Admin.SetGuildRecipeLine(skillLineID, available)`: whether the guild has recipes of the line.
+#[cfg(not(feature = "client-wrath"))]
+fn set_recipe_line(state: &mut LuaState) -> LuaResult<u32> {
+    let skill_line_id = i32::from_stack(state, 1)?;
+    let is_available = bool::from_stack(state, 2)?;
+    let lines = &mut borrow_state_mut(state)?.crafting.guild_recipe_lines;
+    if is_available {
+        lines.insert(skill_line_id);
+    } else {
+        lines.remove(&skill_line_id);
+    }
     Ok(0)
 }
 
