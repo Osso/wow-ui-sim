@@ -191,6 +191,43 @@ fn an_unknown_addon_has_no_metadata() {
     .unwrap();
 }
 
+/// `AddonList.lua:450`: a group of the TOC replaces the name of the addon.
+#[test]
+fn a_toc_can_replace_the_group_of_its_addon() {
+    let root = tempfile::tempdir().unwrap();
+    let env = fixture_env(root.path());
+    let toc = "## Group: Suite\n## Category: Bags\n## Author: Me\n## IconAtlas: icon\n";
+    load_fixture_addon(&env, root.path(), "MetadataKept", toc);
+    let fields = &["Group", "group", "Category", "Author", "IconAtlas", "Title"];
+    assert_eq!(
+        metadata_rows(&env, "MetadataKept", fields),
+        expected_rows(
+            fields,
+            &["Suite", "Suite", "Bags", "Me", "icon", "MetadataKept"]
+        )
+    );
+}
+
+#[test]
+fn a_metadata_call_without_both_arguments_is_a_usage_error() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local get = C_AddOns.GetAddOnMetadata
+        local usage = "Usage: local value = C_AddOns.GetAddOnMetadata(name, variable)"
+        for _, call in ipairs({
+            function() get() end,
+            function() get("MetadataFixture") end,
+            function() get({}, "Title") end,
+        }) do
+            local ok, message = pcall(call)
+            assert(not ok and message:find(usage, 1, true), message)
+        end
+        "#,
+    )
+    .unwrap();
+}
+
 /// The previous scan iterated a `HashMap`, so case-variant duplicates such as
 /// `X-Case` and `x-case` returned whichever spelling the per-map random hash
 /// order visited first. The index resolves them like exact duplicates: the
