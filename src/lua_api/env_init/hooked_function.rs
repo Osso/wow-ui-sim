@@ -12,10 +12,8 @@ use rilua::{LuaResult, Val};
 /// The name of the closure: a test finds the replacement functions with it.
 const HOOKED_FUNCTION_NAME: &str = "HookedFunction";
 
-/// Build the replacement of `original` that also runs `hook`: a native function (INFERRED from
-/// Wowless: `CreateFrame` with the hook of `SmartNavigation.lua` is no Lua function), a new one
-/// for each hook (VERIFIED, answer 593). It keeps the source of the installer for a hook without
-/// its own.
+/// Build the replacement of `original` that also runs `hook`: a new native closure for each hook
+/// (VERIFIED, answers C3 and 593). It keeps the source of the installer for a hook without its own.
 pub(super) fn build_hooked_function(state: &mut LuaState) -> LuaResult<u32> {
     let installer = crate::lua_api::taint::current_stack_taint(state).map_or(Val::Nil, |taint| {
         Val::Str(state.gc.intern_string(taint.as_bytes()))
