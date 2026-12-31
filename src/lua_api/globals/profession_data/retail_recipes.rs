@@ -42,6 +42,7 @@ fn parse_recipe(row: &'static str) -> RecipeEntry {
         grey_rank: number(grey),
         skill_ups: number(ups),
         skill_line_id: recipe_line(number(skill_up_line)),
+        profession_line: BLACKSMITHING_LINE,
         category_id: number(category),
         item_level: i32::from(output.item_level),
         output_item_id,

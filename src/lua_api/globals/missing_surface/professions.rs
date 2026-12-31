@@ -321,7 +321,9 @@ fn c_trade_skill_ui_get_all_profession_trade_skill_lines(state: &mut LuaState) -
 }
 
 fn c_trade_skill_ui_get_all_recipe_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let recipe_ids = profession_data::get_all_recipe_ids();
+    let recipe_ids: Vec<i32> = profession_data::listed_recipes(&borrow_state(state)?.crafting)
+        .map(|recipe| recipe.recipe_id)
+        .collect();
     let table = id_table(state, &recipe_ids);
     state.push(table);
     Ok(1)
@@ -579,12 +581,12 @@ fn push_global_profession_info(
 }
 
 fn c_trade_skill_ui_get_num_recipes(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(profession_data::BLACKSMITHING_RECIPES.len() as f64));
+    state.push(Val::Num(profession_data::RECIPES.len() as f64));
     Ok(1)
 }
 
 fn c_trade_skill_ui_get_num_trade_skills(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(profession_data::BLACKSMITHING_RECIPES.len() as f64));
+    state.push(Val::Num(profession_data::RECIPES.len() as f64));
     Ok(1)
 }
 
@@ -602,16 +604,13 @@ fn profession_spellbook_position(
         return (0.0, 0);
     };
     let offset = spellbook_data::line_offset(lines, index as i32 + 1);
-    let items = if cfg!(not(feature = "client-wowforever")) {
-        line.spells
-            .iter()
-            .take_while(|entry| {
-                spellbook_data::profession_skill_line_for_spell(entry.spell_id).is_some()
-            })
-            .count()
-    } else {
-        line.spells.len()
-    };
+    let opens_window =
+        |spell: u32| spellbook_data::profession_skill_line_for_spell(spell).is_some();
+    let items = line
+        .spells
+        .iter()
+        .take_while(|entry| opens_window(entry.spell_id))
+        .count();
     (f64::from(offset), items)
 }
 

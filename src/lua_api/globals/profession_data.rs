@@ -66,6 +66,8 @@ pub struct RecipeEntry {
     /// The line whose rank decides the difficulty: the skill-up line of the ability if it has one,
     /// else its own line. VERIFIED on Retail (clean-room answer 150, item 4).
     pub skill_line_id: i32,
+    /// The line of the profession that has the recipe.
+    pub profession_line: i32,
     /// Row of `TradeSkillCategory`; zero without one.
     pub category_id: i32,
     pub item_level: i32,
@@ -74,7 +76,6 @@ pub struct RecipeEntry {
     pub reagents: Vec<ReagentSlot>,
 }
 
-/// The recipe catalogue has only recipes of this profession.
 const BLACKSMITHING_LINE: i32 = 164;
 
 pub static PROFESSIONS: &[ProfessionInfo] = &[
@@ -192,13 +193,13 @@ impl RecipeEntry {
     }
 
     pub fn is_in_line(&self, line: ProfessionLine) -> bool {
-        line.id == self.skill_line_id || line.id == BLACKSMITHING_LINE
+        line.id == self.skill_line_id || line.id == self.profession_line
     }
 }
 
-/// The recipes of the active client.
-pub static BLACKSMITHING_RECIPES: LazyLock<Vec<RecipeEntry>> =
-    LazyLock::new(client_recipes::recipes);
+/// The recipes of the active client: Blacksmithing first, then Mining. Retail and PTR have none of
+/// Mining.
+pub static RECIPES: LazyLock<Vec<RecipeEntry>> = LazyLock::new(client_recipes::recipes);
 
 pub fn get_profession(profession_id: i32) -> Option<&'static ProfessionInfo> {
     PROFESSIONS
@@ -211,9 +212,7 @@ pub fn get_profession_by_index(index: usize) -> Option<&'static ProfessionInfo> 
 }
 
 pub fn get_recipe(recipe_id: i32) -> Option<&'static RecipeEntry> {
-    BLACKSMITHING_RECIPES
-        .iter()
-        .find(|r| r.recipe_id == recipe_id)
+    RECIPES.iter().find(|r| r.recipe_id == recipe_id)
 }
 
 /// The modeled legacy recipe hyperlink, shared by the original recipe consumers.
@@ -229,13 +228,23 @@ pub(crate) fn recipe_chat_link(recipe: &RecipeEntry) -> String {
     )
 }
 
-/// The current recipe catalog contains only Blacksmithing entries.
 pub fn get_profession_for_recipe(recipe_id: i32) -> Option<&'static ProfessionInfo> {
-    get_recipe(recipe_id).and_then(|_| get_profession_by_index(0))
+    let line = get_recipe(recipe_id)?.profession_line;
+    PROFESSIONS
+        .iter()
+        .find(|profession| profession.skill_line_id == line)
 }
 
 pub fn get_all_recipe_ids() -> Vec<i32> {
-    BLACKSMITHING_RECIPES.iter().map(|r| r.recipe_id).collect()
+    RECIPES.iter().map(|r| r.recipe_id).collect()
+}
+
+/// The recipes of the open profession; all recipes while none is open (simulator rule).
+pub fn listed_recipes(crafting: &CraftingState) -> impl Iterator<Item = &'static RecipeEntry> {
+    let open = crafting.active_base_profession_id;
+    RECIPES
+        .iter()
+        .filter(move |recipe| open.is_none_or(|line| recipe.profession_line == line))
 }
 
 /// The character starts with the recipes of the table.
@@ -262,7 +271,7 @@ pub fn get_primary_category_ids(
     base: &'static ProfessionInfo,
 ) -> Vec<i32> {
     let profession = ProfessionLine::of_base(base);
-    let recipe_roots = BLACKSMITHING_RECIPES
+    let recipe_roots = RECIPES
         .iter()
         .filter(|recipe| recipe.is_in_line(profession))
         .filter_map(|recipe| root_category(recipe.category_id));
@@ -305,7 +314,7 @@ fn root_category(category_id: i32) -> Option<i32> {
 /// recipe's category, or of the category without one. "Learned" is [`is_recipe_known`].
 /// VERIFIED on Retail and Forever (clean-room answer 233, d), INFERRED on PTR.
 fn learned_recipe_lines(crafting: &CraftingState) -> HashSet<i32> {
-    BLACKSMITHING_RECIPES
+    RECIPES
         .iter()
         .filter(|recipe| is_recipe_known(crafting, recipe.recipe_id))
         .filter_map(|recipe| get_category(recipe.category_id))
@@ -349,7 +358,7 @@ pub fn get_category(category_id: i32) -> Option<&'static RecipeCategory> {
 /// first matching slot wins. Returns `&[]` for items with no declared
 /// dependents (the common case).
 pub fn find_reagent_dependents(item_id: u32) -> &'static [ReagentSlot] {
-    BLACKSMITHING_RECIPES
+    RECIPES
         .iter()
         .flat_map(|r| r.reagents.iter())
         .find(|slot| slot.item_id == item_id)

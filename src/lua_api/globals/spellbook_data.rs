@@ -134,30 +134,15 @@ static RETRIBUTION_SPELLS: &[SpellBookEntry] = &[
     passive(269569), // Zeal
 ];
 
-/// Blacksmithing profession spells.
-#[cfg(feature = "client-wowforever")]
-static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[
-    spell(2018), // Blacksmithing
-    spell(2657), // Smelt Copper
-];
-
-/// Mining profession spells.
-#[cfg(feature = "client-wowforever")]
-static MINING_SPELLS: &[SpellBookEntry] = &[
-    spell(2575),   // Mining
-    passive(2576), // Mining (passive)
-];
-
 // Pinned SkillLineAbility 12.1.5.70688: 2018 belongs to 164; all four mining
 // spells belong to 186. INFERRED: the two leading active abilities are the
 // profession-book actions, not the learned recipe or passive skill.
-#[cfg(not(feature = "client-wowforever"))]
 static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[spell(2018)];
 #[cfg(feature = "retail-12-1-5")]
 static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(2576), spell(2657)];
 /// Smelting (2656) opens the window. VERIFIED: 2575 has SpellEffect 33 (open lock) and a cast time.
 /// INFERRED: the first spell is the profession button.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(feature = "retail-12-1-5"))]
 static MINING_SPELLS: &[SpellBookEntry] = &[spell(2656), spell(2575), passive(2576), spell(2657)];
 
 #[cfg(feature = "retail-12-1-5")]
@@ -591,9 +576,8 @@ pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {
             feature = "client-anniversary"
         ))]
         7411..=7413 | 13920 => Some(333),
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        #[cfg(feature = "retail-12-1-5")]
         2575 => Some(186),
-        #[cfg(not(feature = "client-wowforever"))]
         2656 => Some(186),
         _ => None,
     }

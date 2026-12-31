@@ -1,12 +1,14 @@
-//! Blacksmithing recipes of Forever and the Classic clients, from the profession tables.
+//! Recipes of the professions of Forever and the Classic clients, from the profession tables.
 
-use super::{BLACKSMITHING_LINE, ReagentSlot, RecipeEntry};
+use super::{PROFESSIONS, ReagentSlot, RecipeEntry};
 use crate::c_api::profession_catalog;
 pub(super) use crate::c_api::profession_catalog::TABLE;
 
 /// The recipes that the character knows without a trainer.
 pub(super) fn recipes() -> Vec<RecipeEntry> {
-    profession_catalog::recipes(BLACKSMITHING_LINE as u32)
+    PROFESSIONS
+        .iter()
+        .flat_map(|profession| profession_catalog::recipes(profession.skill_line_id as u32))
         .filter(|recipe| !recipe.from_trainer)
         .map(recipe_from_catalog)
         .collect()
@@ -22,6 +24,7 @@ fn recipe_from_catalog(recipe: &profession_catalog::Recipe) -> RecipeEntry {
         grey_rank: recipe.grey as i32,
         skill_ups: recipe.skill_ups as i32,
         skill_line_id: recipe.skill_up_line.unwrap_or(recipe.skill_line) as i32,
+        profession_line: recipe.skill_line as i32,
         category_id: recipe.category as i32,
         item_level: 1,
         output_item_id: recipe.item,

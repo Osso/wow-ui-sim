@@ -160,18 +160,12 @@ def item_rows(tables, item_ids):
         yield "\t".join(["I", *map(str, fields)])
 
 
-def skill_lines(client):
-    """Forever has no recipes of Mining yet."""
-    return [line for line in SKILL_RANKS if client != "wowforever" or line != MINING]
-
-
 def profession_abilities(tables, wanted):
-    lines = skill_lines(tables.client)
     return sorted(
         (
             row
             for row in tables.rows("SkillLineAbility")
-            if int(row["SkillLine"]) in lines and wanted(row)
+            if int(row["SkillLine"]) in SKILL_RANKS and wanted(row)
         ),
         key=lambda row: (int(row["SkillLine"]), -int(row["TrivialSkillLineRankLow"]), int(row["Spell"])),
     )
@@ -196,7 +190,7 @@ def generate(client, cache):
     known = profession_abilities(tables, recipes.known)
     trainable = profession_abilities(tables, recipes.trainable)
     item_ids = used_items(recipes, known + trainable) | SCENARIO_ITEMS
-    body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in skill_lines(client)]
+    body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in SKILL_RANKS]
     body += item_rows(tables, item_ids)
     category_ids = [
         int(row["TradeSkillCategoryID"]) for row in known if int(row["SkillLine"]) == BLACKSMITHING

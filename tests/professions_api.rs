@@ -305,12 +305,13 @@ fn test_profession_info_exposes_spell_slots_for_professions_book_buttons() {
     assert!(num_spells_1 > 0);
     assert!(num_spells_2 > 0);
     assert_eq!(bs_spell_id, 2018);
-    // The Classic clients open the window with Smelting.
-    let is_modern = cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    ));
-    assert_eq!(mining_spell_id, if is_modern { 2575 } else { 2656 });
+    // Forever and the Classic clients open the window with Smelting.
+    let mining = if cfg!(feature = "retail-12-1-5") {
+        2575
+    } else {
+        2656
+    };
+    assert_eq!(mining_spell_id, mining);
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -516,16 +517,46 @@ fn test_is_trade_skill_ready() {
     assert!(ready);
 }
 
-/// The number of Blacksmithing recipes that the character knows.
+/// The number of recipes that the character knows, Blacksmithing and Mining. Retail and PTR have
+/// none of Mining.
 const RECIPE_COUNT: i32 = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
     34
 } else if cfg!(feature = "client-wowforever") {
-    29
+    29 + 4
 } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
-    22
+    22 + 4
 } else {
-    20
+    20 + 5
 };
+
+/// The open profession lists its own recipes only.
+#[cfg(all(
+    trade_skill_ui_api,
+    not(any(feature = "client-retail", feature = "client-ptr"))
+))]
+#[test]
+fn mining_lists_the_smelting_recipes_only() {
+    let env = env();
+    env.exec(
+        r#"
+        local trade = C_TradeSkillUI
+        local function listed(ids)
+            local set = {}
+            for _, id in ipairs(ids) do set[id] = true end
+            return set
+        end
+        assert(trade.OpenTradeSkill(186))
+        for _, ids in ipairs({ trade.GetAllRecipeIDs(), trade.GetFilteredRecipeIDs() }) do
+            local set = listed(ids)
+            assert(set[2657] and set[2659] and not set[2660], "Smelt Copper and Bronze, no stone")
+        end
+        assert(trade.OpenTradeSkill(164))
+        local set = listed(trade.GetFilteredRecipeIDs())
+        assert(set[2660] and not set[2657], "Blacksmithing")
+        "#,
+    )
+    .unwrap();
+}
 
 /// The category name of Rough Sharpening Stone, as a Lua value.
 const STONE_CATEGORY: &str = if cfg!(feature = "client-wowforever") {

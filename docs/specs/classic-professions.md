@@ -12,7 +12,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - [ ] Mists: the character is in the first tier: no recipe with Pandaria reagents. Rows return `numSkillUps` 1, `indentLevel` 0 and no rank bar. A profession without modeled recipes opens an empty list under its name. Mists never opens the craft window for enchanting; its CraftFrame globals are a separate legacy module. `GetCraftButtonToken` returns `USE` there, the value without an active craft (VERIFIED, answer 499).
 - [ ] List craft recipes without headers. Era and Anniversary have the filters by enchanted slot and by have materials (VERIFIED: wowless API list of 1.15.9); their CraftFrame has no control for them.
 - [ ] Show difficulty from the yellow and grey ranks, the craftable count from the bags, reagents, tools, links, cooldown (none) and tooltips.
-- [ ] Smelting (2656) opens the Mining window; Mining (2575) opens none (VERIFIED: `SpellEffect` 47 and 33). Smelting is the first spell of the profession in the book (INFERRED).
+- [ ] Smelting (2656) opens the Mining window; Mining (2575) opens none (VERIFIED: `SpellEffect` 47 and 33). Smelting is the first spell of the profession in the book, and the professions page shows only the spells that open a window (INFERRED). The same on Forever.
 - [ ] The default spell book of Wrath, Era and Anniversary lists Blacksmithing and Smelting in General while the character has the profession, and the stock buttons open the windows. The same list makes `IsSpellKnown` true (`PROFESSION_LINES`). Mining is not in the book (VERIFIED on Era: attribute 0x80 of `SpellMisc`; INFERRED on Wrath, whose row does not have it). Gap: Enchanting, whose window also opens, is not one of the two professions of the character. Test: `the_book_buttons_of_the_default_professions_open_their_windows`.
 - [ ] Opening the trade skill window sends `TRADE_SKILL_SHOW`, then `TRADE_SKILL_UPDATE`, so that an open window changes to the other profession (INFERRED).
 - [ ] Create one item with one cast of the recipe spell: the cast bar runs for its [cast time](spell-cast-times.md). When the cast is complete, use the reagents, add the product, and raise the rank by one for an orange recipe. `C_TradeSkillUI` and `GetProfessionInfo` read the same rank.
@@ -37,9 +37,9 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 ## Evidence
 
 - VERIFIED: the window calls and return orders (`Blizzard_TradeSkillUI` and `Blizzard_CraftUI` of each client).
-- VERIFIED: recipes, reagents, items and tools from the DB2 tables of Era 1.15.9.70003 (also Anniversary), Wrath 3.4.3.53788, Mists 5.5.4.70268 and Forever (`BUILDS` of `tools/classic_db2.py`; `tools/gen_classic_professions.py`). Forever uses only the catalog, for `C_TradeSkillUI`.
+- VERIFIED: recipes, reagents, items and tools from the DB2 tables of Era 1.15.9.70003 (also Anniversary), Wrath 3.4.3.53788, Mists 5.5.4.70268 and Forever (`BUILDS` of `tools/classic_db2.py`; `tools/gen_classic_professions.py`). Forever uses only the catalog, for `C_TradeSkillUI`: Mining has Smelt Copper, Tin, Bronze and Silver there (`SkillLineAbility` line 186, child line 2946).
 - INFERRED: the difficulty boundaries between yellow and grey, the header order and the skill gain of one point for each orange craft.
-- INFERRED: the trainer selection, skill requirement and price. Trainer lists are server data; the client tables do not have them.
+- INFERRED: the trainer selection, the skill requirement (yellow rank minus 30) and the price. Trainer lists are server data. VERIFIED: `SkillLineAbility.MinSkillLineRank` is 1 for all recipes of Blacksmithing, Enchanting and Mining in the four tables, except six Blacksmithing rows (40, 75, 95), so it does not give the requirement; `TrivialSkillLineRankLow` and `High` give only the yellow and grey ranks.
 - VERIFIED on Mists (clean room request 111): a missing tool item gives error 256 (`SPELL_FAILED_TOTEMS`), a missing tool category gives 51 (`SPELL_FAILED_S`). INFERRED: the text, and the item error on Era and Anniversary; its number there is UNKNOWN.
 - Gap: the recipe tables have only the tool items of `SpellTotems`, not its tool categories. Only the Era recipes name tool items, so the other three clients never report a missing tool.
 - UNKNOWN: native event order of a craft; whether Mists groups by `TradeSkillCategory`; whether a bag change alone sends `TRADE_SKILL_UPDATE`.
@@ -63,7 +63,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 
 - Class trainers ([classic-trainers.md](classic-trainers.md)), pet trainers, recipes from items, skill above 150, other professions, specializations.
 - The trainer greeting and the NPC name and portrait.
-- Recipes of Mining on Forever.
+- Recipes of Mining on Retail and PTR.
 - A target item for an enchantment: it only uses its reagents.
 - Spell focus objects: an anvil is always near.
 - The Skills tab, the profession entries of the spellbook and `GetProfessions`.

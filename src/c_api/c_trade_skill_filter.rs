@@ -163,7 +163,7 @@ fn filter_recipe_ids(sim: &SimState) -> LuaResult<Vec<i32>> {
     let filters = &sim.crafting.recipe_filters;
     let needle = sim.crafting.recipe_name_filter.to_lowercase();
     let mut ids = Vec::new();
-    for recipe in profession_data::BLACKSMITHING_RECIPES.iter() {
+    for recipe in profession_data::listed_recipes(&sim.crafting) {
         if !filters_show(&sim.crafting, recipe) || !recipe.name.to_lowercase().contains(&needle) {
             continue;
         }
@@ -321,7 +321,7 @@ fn set_source_type_mask(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED from the selected original Slots submenu: compact one-based
 /// indices over distinct equip locations, stable across other recipe filters.
 static FILTERABLE_INVENTORY_TYPES: LazyLock<Vec<u8>> = LazyLock::new(|| {
-    profession_data::BLACKSMITHING_RECIPES
+    profession_data::RECIPES
         .iter()
         .filter_map(recipe_inventory_type)
         .collect::<BTreeSet<_>>()
