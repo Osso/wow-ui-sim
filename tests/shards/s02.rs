@@ -660,6 +660,9 @@ mod mists_reagent_quality_consumer;
 #[path = "../model_scene_view_insets.rs"]
 mod model_scene_view_insets;
 
+#[path = "../modern_retail_functions.rs"]
+mod modern_retail_functions;
+
 #[path = "../mouse_probes.rs"]
 mod mouse_probes;
 
@@ -820,6 +823,12 @@ mod prefork_full_ui_nested;
 #[path = "../protected_attribute_enforcement.rs"]
 mod protected_attribute_enforcement;
 
+#[path = "../ptr_forever_functions.rs"]
+mod ptr_forever_functions;
+
+#[path = "../ptr_functions.rs"]
+mod ptr_functions;
+
 #[path = "../ptr_gamepad_event_startup.rs"]
 mod ptr_gamepad_event_startup;
 
@@ -839,14 +848,6 @@ mod ptr_quest_log_hover;
 #[path = "../ptr_quest_reward_currencies.rs"]
 mod ptr_quest_reward_currencies;
 
-#[path = "../ptr_forever_functions.rs"]
-mod ptr_forever_functions;
-
-#[path = "../ptr_functions.rs"]
-mod ptr_functions;
-
-#[path = "../modern_retail_functions.rs"]
-mod modern_retail_functions;
 #[path = "../ptr_regional_names.rs"]
 mod ptr_regional_names;
 

@@ -26,6 +26,16 @@ pub(crate) fn number_for_caller(state: &mut LuaState, value: f64, secret: bool) 
     Val::Num(value)
 }
 
+/// `SecretReturns`: the top `count` returns are secret for a caller that may not read secrets. The
+/// client gives secrets to secure callers too; a plain value lets the simulator's own code and
+/// tests calculate with it (`docs/specs/secret-returns.md`).
+pub(crate) fn finish_secret_returns(state: &mut LuaState, count: u32) -> u32 {
+    if cfg!(unit_secrecy_api) && !rilua::table_security::can_access_secrets(state) {
+        wrap_returns(state, count);
+    }
+    count
+}
+
 /// Wrap the top `count` returns when any of `units` has a secret identity.
 pub(crate) fn finish_identity_restricted(
     state: &mut LuaState,

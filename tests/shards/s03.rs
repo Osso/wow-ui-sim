@@ -787,6 +787,12 @@ mod scroll_widgets_minimal;
 #[path = "../seconds_formatter_native.rs"]
 mod seconds_formatter_native;
 
+#[path = "../secret_display_inputs.rs"]
+mod secret_display_inputs;
+
+#[path = "../secret_returns.rs"]
+mod secret_returns;
+
 #[path = "../secretwrap_taint_r12.rs"]
 mod secretwrap_taint_r12;
 

@@ -1,0 +1,64 @@
+//! Functions with `SecretReturns`: `docs/specs/secret-returns.md`.
+#![cfg(unit_secrecy_api)]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn run(script: &str) {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        function AsAddon(body)
+            debug.setobjecttaint(body, 'HealthAddon')
+            return body()
+        end
+        "#,
+    )
+    .unwrap();
+    env.exec(script).unwrap();
+}
+
+#[test]
+fn an_addon_gets_secret_health_and_secure_code_the_number() {
+    run(r#"
+        local calls = {
+            UnitHealth = 'player', UnitHealthMissing = 'player', UnitHealthPercent = 'player',
+            UnitPercentHealthFromGUID = UnitGUID('player'), UnitGetIncomingHeals = 'player',
+            UnitGetTotalAbsorbs = 'player', UnitGetTotalHealAbsorbs = 'player',
+        }
+        for name, argument in pairs(calls) do
+            local value = _G[name](argument)
+            assert(type(value) == 'number' and not issecretvalue(value), name)
+        end
+        assert(UnitHealth('player') > 0)
+        AsAddon(function()
+            for name, argument in pairs(calls) do
+                assert(issecretvalue(_G[name](argument)), name)
+            end
+            assert(UnitPercentHealthFromGUID('no such unit') == nil)
+        end)
+    "#);
+}
+
+#[test]
+fn an_addon_cannot_calculate_with_health() {
+    run(r#"
+        AsAddon(function()
+            assert(not pcall(function() return UnitHealth('player') + 1 end), 'add')
+            assert(not pcall(function() return UnitHealth('player') / 2 end), 'divide')
+            assert(not pcall(function() return UnitHealth('player') > 0 end), 'compare')
+            assert(pcall(function() return UnitHealthMax('player') + 1 end), 'maximum')
+        end)
+    "#);
+}
+
+#[test]
+fn an_addon_can_show_health_in_a_status_bar() {
+    run(r#"
+        local bar = CreateFrame('StatusBar')
+        AsAddon(function()
+            bar:SetMinMaxValues(0, UnitHealthMax('player'))
+            bar:SetValue(UnitHealth('player'))
+        end)
+        assert(bar:GetValue() == UnitHealth('player'))
+    "#);
+}

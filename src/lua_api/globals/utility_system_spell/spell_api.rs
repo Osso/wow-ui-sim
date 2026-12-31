@@ -2,6 +2,7 @@
 
 use crate::lua_api::globals::group_queries::{unit_exists_in_state, visible_party_member};
 use crate::lua_api::globals::real::texture_result::stored_path;
+use crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns;
 use crate::lua_api::globals::unit_stats::{is_secondary_power_type, secondary_power_max};
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
 use crate::lua_api::state_types::SecondaryPowerState;
@@ -158,11 +159,11 @@ fn unit_health(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "retail-12-0-7")]
     if crate::lua_api::unsupported_unit_inputs::is_unsupported(state, &unit)? {
         state.push(Val::Num(0.0));
-        return Ok(1);
+        return Ok(finish_secret_returns(state, 1));
     }
     let vitals = lookup_unit_vitals(state, &unit);
     state.push(Val::Num(vitals.health as f64));
-    Ok(1)
+    Ok(finish_secret_returns(state, 1))
 }
 
 fn unit_health_max(state: &mut LuaState) -> LuaResult<u32> {
@@ -187,7 +188,7 @@ fn unit_health_missing(state: &mut LuaState) -> LuaResult<u32> {
     // Prediction state is unmodeled; usePredicted shares the current-health view.
     let missing = vitals.health_max as f64 - vitals.health as f64;
     state.push(Val::Num(missing));
-    Ok(1)
+    Ok(finish_secret_returns(state, 1))
 }
 
 fn unit_health_percent(state: &mut LuaState) -> LuaResult<u32> {
@@ -201,7 +202,7 @@ fn unit_health_percent(state: &mut LuaState) -> LuaResult<u32> {
     // Prediction remains unmodeled; use current health.
     let result = evaluate_unit_percent(state, ratio, 3)?;
     state.push(result);
-    Ok(1)
+    Ok(finish_secret_returns(state, 1))
 }
 
 fn unit_power(state: &mut LuaState) -> LuaResult<u32> {
@@ -292,7 +293,7 @@ fn unit_percent_health_from_guid(state: &mut LuaState) -> LuaResult<u32> {
                 .then(|| f64::from(vitals.health) / f64::from(vitals.health_max))
         });
     state.push(percent.map_or(Val::Nil, Val::Num));
-    Ok(1)
+    Ok(finish_secret_returns(state, 1))
 }
 
 #[cfg(not(feature = "client-wrath"))]
@@ -428,17 +429,17 @@ fn unit_power_bar_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_get_incoming_heals(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
-    Ok(1)
+    Ok(finish_secret_returns(state, 1))
 }
 
 fn unit_get_total_absorbs(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
-    Ok(1)
+    Ok(finish_secret_returns(state, 1))
 }
 
 fn unit_get_total_heal_absorbs(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
-    Ok(1)
+    Ok(finish_secret_returns(state, 1))
 }
 
 fn unit_get_detailed_heal_prediction(state: &mut LuaState) -> LuaResult<u32> {
