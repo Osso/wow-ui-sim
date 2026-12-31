@@ -113,3 +113,45 @@ fn range_and_raid_target_are_secret_for_add_ons() {
         assert(not issecretvalue((UnitInRange('player'))))
     "#);
 }
+
+#[test]
+fn a_heal_prediction_calculator_with_unit_values_hides_them_from_add_ons() {
+    run(r#"
+        A_Admin.SetPlayerHealth(75000, 200000)
+        local calculator = CreateUnitHealPredictionCalculator()
+        calculator:SetPredictedValues({ health = 400, healthMax = 1000 })
+        AsAddon(function() assert(calculator:GetMissingHealth() == 600) end)
+        assert(not calculator:HasSecretValues())
+
+        UnitGetDetailedHealPrediction('player', nil, calculator)
+        assert(calculator:GetMissingHealth() == 125000)
+        AsAddon(function()
+            assert(calculator:HasSecretValues() == true)
+            assert(calculator:GetMaximumHealthMode() == 0)
+            assert(issecretvalue(calculator:GetCurrentHealth()))
+            assert(issecretvalue(calculator:GetMissingHealthPercent()))
+            assert(issecretvalue(calculator:GetPredictedValues().health))
+            assert(not pcall(function() return calculator:GetCurrentHealth() + 1 end))
+        end)
+        calculator:SetToDefaults()
+        assert(not calculator:HasSecretValues())
+    "#);
+}
+
+/// Spell 1283895 has the client flag "cast always secret".
+#[test]
+fn the_events_of_an_always_secret_cast_hide_the_spell() {
+    run(r#"
+        local seen = {}
+        local frame = CreateFrame('Frame')
+        frame:RegisterEvent('UNIT_SPELLCAST_CHANNEL_START')
+        frame:SetScript('OnEvent', function(_, _, unit, guid, spell, bar)
+            seen = { unit = unit, guid = issecretvalue(guid), spell = issecretvalue(spell),
+                bar = issecretvalue(bar) }
+        end)
+        A_Admin.StartChannel(1283895, 'Channel', '', 5)
+        assert(seen.unit == 'player' and seen.guid and seen.spell and not seen.bar)
+        A_Admin.StartChannel(15407, 'Channel', '', 5)
+        assert(seen.unit == 'player' and not seen.guid and not seen.spell)
+    "#);
+}

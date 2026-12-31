@@ -456,7 +456,12 @@ fn unit_get_detailed_heal_prediction(state: &mut LuaState) -> LuaResult<u32> {
     let vitals = lookup_unit_vitals(state, &unit);
     let predicted_values = heal_prediction_values_table(state, &vitals)?;
     set_calculator_field(state, calculator, "_predictedValues", predicted_values)?;
-    set_calculator_field(state, calculator, "_hasSecretValues", Val::Bool(false))?;
+    set_calculator_field(
+        state,
+        calculator,
+        "_hasSecretValues",
+        Val::Bool(cfg!(unit_secrecy_api)),
+    )?;
     Ok(0)
 }
 
@@ -560,13 +565,13 @@ fn push_unit_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<u32> {
 
 /// A cast of the player is public, except of a spell that the client flags always secret.
 #[cfg(modern_retail_api)]
-fn own_cast_is_secret(spell_id: u32) -> bool {
+pub(crate) fn own_cast_is_secret(spell_id: u32) -> bool {
     use crate::c_api::c_secrets::{ALWAYS_SECRET, classify_cast_secrecy};
     classify_cast_secrecy(spell_id) == ALWAYS_SECRET
 }
 
 #[cfg(not(modern_retail_api))]
-fn own_cast_is_secret(_spell_id: u32) -> bool {
+pub(crate) fn own_cast_is_secret(_spell_id: u32) -> bool {
     false
 }
 

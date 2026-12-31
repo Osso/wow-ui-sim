@@ -269,7 +269,7 @@ fn unit_detailed_heal_prediction_populates_calculator() {
     assert!(!incoming_clamped);
     assert_eq!(current_health, 75000);
     assert_eq!(maximum_health, 200000);
-    assert!(!has_secret_values);
+    assert_eq!(has_secret_values, cfg!(unit_secrecy_api));
 }
 
 #[test]

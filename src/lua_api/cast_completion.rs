@@ -54,10 +54,10 @@ pub(crate) fn fire_cast_complete_events(
     spell_id: u32,
 ) {
     let args = crate::lua_api::spellcast_events::build_player_cast_event_args(
+        env.rilua_mut().state_mut(),
         "UNIT_SPELLCAST_STOP",
         cast_id,
         spell_id,
-        |text| env.lua_string(text),
     );
     // A listener can collect garbage: the Lua stack keeps the strings for the second event.
     let saved_top = root_dispatch_values(env.rilua_mut().state_mut(), &[], &args);

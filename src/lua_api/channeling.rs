@@ -29,7 +29,7 @@ use super::globals::combat_verbs::can_stop_casting;
 use super::methods::{borrow_state, borrow_state_mut, create_string};
 use super::script_helpers::fire_named_event_state;
 use super::spellcast_events::{
-    build_player_cast_event_args, fire_player_cast_canceled, player_cast_args,
+    build_player_cast_event_args, cast_value, fire_player_cast_canceled, player_cast_args,
 };
 
 fn actor_guid(state: &LuaState) -> LuaResult<String> {
@@ -41,9 +41,7 @@ fn actor_guid(state: &LuaState) -> LuaResult<String> {
 /// each end of a channel. INFERRED on Era and Anniversary. Wrath has neither argument.
 fn emit_classic_stop(state: &mut LuaState, cast: &CastingState) {
     const EVENT: &str = "UNIT_SPELLCAST_CHANNEL_STOP";
-    let mut args = build_player_cast_event_args(EVENT, cast.cast_id, cast.spell_id, |text| {
-        create_string(state, text)
-    });
+    let mut args = build_player_cast_event_args(state, EVENT, cast.cast_id, cast.spell_id);
     if ACTIVE != ClientProfile::Wrath {
         args.insert(3, Val::Nil);
     }
@@ -60,16 +58,17 @@ fn emit_stop(state: &mut LuaState, cast: &CastingState, complete: bool) -> LuaRe
     } else {
         Some(actor_guid(state)?)
     };
-    let [unit, guid, spell, bar] =
-        player_cast_args(cast.cast_id, cast.spell_id, |s| create_string(state, s));
+    let [unit, guid, spell, bar] = player_cast_args(state, cast.cast_id, cast.spell_id);
     let interrupted_by = actor
         .as_deref()
         .map_or(Val::Nil, |s| create_string(state, s));
+    let interrupted_by = cast_value(state, cast.spell_id, interrupted_by);
     if cast.empower.is_some() {
+        let ended = cast_value(state, cast.spell_id, Val::Bool(complete));
         fire_named_event_state(
             state,
             "UNIT_SPELLCAST_EMPOWER_STOP",
-            &[unit, guid, spell, Val::Bool(complete), interrupted_by, bar],
+            &[unit, guid, spell, ended, interrupted_by, bar],
         );
     } else {
         fire_named_event_state(

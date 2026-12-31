@@ -101,7 +101,8 @@ pub(crate) fn unit_power_max_is_secret(
 }
 
 /// The rows of the client table `PowerType` with flag 0x10000 (Retail 70688, PTR 70668, Forever
-/// 70707). INFERRED: this flag is "never secret"; no row of the three builds is always secret.
+/// 70707): `NEVER_SECRET` in `PowerTypeFlags.dbdf` of WoWDBDefs, and the client reads this bit for
+/// the same class. No row of the three builds has `ALWAYS_SECRET`, 0x8000.
 pub(crate) fn power_type_is_never_secret(power_type: i32) -> bool {
     const COMBO_POINTS: i32 = 4;
     // Runes, soul shards, holy power, chi, arcane charges, essence.
@@ -172,7 +173,7 @@ fn wrap_returns(state: &mut LuaState, count: u32) {
 }
 
 /// Absent values (`nil`) stay absent; `MayReturnNothing` APIs keep their arity.
-fn secret_copy(state: &mut LuaState, value: Val) -> Val {
+pub(crate) fn secret_copy(state: &mut LuaState, value: Val) -> Val {
     match value {
         Val::Bool(flag) => wrap_host_secret_bool(state, flag),
         Val::Num(number) => wrap_host_secret_number(state, number),

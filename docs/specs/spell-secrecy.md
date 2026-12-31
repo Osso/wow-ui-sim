@@ -17,6 +17,9 @@ never secret. `C_Secrets` reports the flag, and the readers follow it. Retail, P
 - [ ] `ShouldUnitSpellCastBeSecret` follows the cast flag first, then the unit: false for the player
   and the units of the player. `UnitCastingInfo` and `UnitChannelInfo` of an always secret spell are
   secret for add-ons.
+- [ ] `UNIT_SPELLCAST_*` events of an always secret spell have a secret cast GUID, spell, target name,
+  interrupter and completion flag, for every handler. The cast bar ID is public (documentation:
+  `NeverSecret`). INFERRED: the unit is public.
 - [x] Spell identifiers are the ones of `C_Spell`; an unresolved one gives nil for auras. The native
   behavior for unknown identifiers is not verified.
 - [x] The namespace exists before the secure environments are copied; `AuraContainerUtil` of the
@@ -39,7 +42,6 @@ python3 tools/gen_spell_secrecy.py --input SpellMisc.csv --flags SpellAttributes
 
 - [ ] The same column flags spells with a cooldown that is always or never secret (93 never and 4
   always on Retail). `GetSpellCooldownSecrecy` and the cooldown readers do not use them.
-- [ ] `UNIT_SPELLCAST_*` events of an always secret spell have public values.
 - [ ] Which fields of a secret aura stay public is not known.
 
 ## Source and tests
