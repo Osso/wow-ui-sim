@@ -1042,6 +1042,8 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         c_quest_log::register(state)?;
         c_super_track::register(state)?;
     }
+    #[cfg(classic_client_api)]
+    c_super_track::register_classic_globals(state)?;
     Ok(())
 }
 

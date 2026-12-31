@@ -27,6 +27,9 @@ const RUN_EVERY_BINDING: &str = r#"
 #[test]
 fn every_binding_of_the_client_runs() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    // The communities window makes its table of seen applicants on this event.
+    env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("Blizzard_Communities")])
+        .expect("ADDON_LOADED");
 
     let (commands, failures): (i32, String) = env.eval(RUN_EVERY_BINDING).expect("bindings");
 
@@ -46,14 +49,16 @@ fn a_camera_binding_does_nothing() {
 fn the_walk_key_changes_the_speed_of_the_player() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
     env.exec(
-        r#"
+        r##"
         MoveForwardStart()
         local run = GetUnitSpeed("player")
         RunBinding("TOGGLERUN", "down")
         assert(GetUnitSpeed("player") < run)
         RunBinding("TOGGLERUN", "down")
         assert(GetUnitSpeed("player") == run)
-        "#,
+        local isWrath = select(4, GetBuildInfo()) == 30300
+        assert(select("#", GetUnitSpeed("player")) == (isWrath and 1 or 4))
+        "##,
     )
     .expect("walk key");
 }

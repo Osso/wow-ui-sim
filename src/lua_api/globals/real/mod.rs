@@ -413,7 +413,6 @@ pub mod unit_relationships;
 pub(crate) mod unit_roles;
 pub(crate) mod unit_roles_assignment;
 pub(crate) mod unit_secret_predicates;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod unit_speed;
 #[cfg(any(
     feature = "client-wowforever",

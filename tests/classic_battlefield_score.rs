@@ -40,6 +40,13 @@ const MATCH: &str = r#"
         end
         return table.concat(names, " ")
     end
+    -- A font string stores the chosen plural word of a `|4` code.
+    function AssertPlayerCount(expected)
+        local text = UIParent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        text:SetText(expected)
+        local shown = WorldStateScorePlayerCount:GetText()
+        assert(shown == text:GetText(), shown)
+    end
     function AssertRows(expected)
         assert(Rows() == expected, expected .. " expected, not " .. Rows())
     end
@@ -92,8 +99,7 @@ fn the_window_shows_players_columns_and_team_sizes() {
         assert(not WorldStateScoreButton2Column1Icon:IsShown(), "no capture, no icon")
         assert(WorldStateScoreButton1Column2Text:GetText() == "0")
         assert(WorldStateScoreButton2Column2Text:GetText() == "4")
-        assert(WorldStateScorePlayerCount:GetText()
-            == PLAYER_COUNT_ALLIANCE:format(1) .. " / " .. PLAYER_COUNT_HORDE:format(2))
+        AssertPlayerCount(PLAYER_COUNT_ALLIANCE:format(1) .. " / " .. PLAYER_COUNT_HORDE:format(2))
         "#,
     );
 }
@@ -124,12 +130,13 @@ fn the_tabs_select_a_faction() {
     }
 }
 
-/// The first click sorts from high to low, the second one from low to high.
+/// The first click sorts from high to low, the second one from low to high. VERIFIED (R88h174):
+/// a new list already sorts by killing blows from high to low, so that header starts with the other.
 #[test]
 fn the_column_headers_sort_the_players() {
     let env = env_in_battleground();
     for (header, first, second) in [
-        ("FrameKB", "Aster Zul Brakka", "Brakka Zul Aster"),
+        ("FrameKB", "Brakka Zul Aster", "Aster Zul Brakka"),
         ("FrameHonorGained", "Brakka Zul Aster", "Aster Zul Brakka"),
         ("Column2", "Aster Zul Brakka", "Brakka Zul Aster"),
     ] {
@@ -157,7 +164,7 @@ fn new_scores_and_the_winner_reach_the_open_window() {
         A_Admin.AdvanceTime(6) -- the window asks the server on each frame, at most each 5 s
         AssertRows("Zul")
         assert(WorldStateScoreWinnerFrameText:GetText() == VICTORY_TEXT0)
-        assert(WorldStateScorePlayerCount:GetText() == PLAYER_COUNT_HORDE:format(1))
+        AssertPlayerCount(PLAYER_COUNT_HORDE:format(1))
         "#,
     );
 }

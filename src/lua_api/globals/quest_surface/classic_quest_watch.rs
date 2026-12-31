@@ -5,6 +5,7 @@ use super::SurfaceFn;
 use super::handlers::{quest_title_for_id, quest_type_of, selected_quest_id};
 use super::legacy_globals::get_quest_log_leaderboard;
 use crate::c_api::c_quest_log::quest_at_log_index;
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::sim_substates::QuestLogState;
@@ -34,10 +35,12 @@ pub(super) fn quest_title(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetQuestTagInfo(questID)`: `tagID, tagName`, nothing for a quest without a tag. The world quest
-/// values that follow stay nil: no classic client has a world quest.
+/// `GetQuestTagInfo(questID)`: `tagID, tagName`, nothing for a quest without a tag or an unknown
+/// quest (VERIFIED on Mists, answer 551). The client gives five more values for some tag types:
+/// UNKNOWN which, and no classic client has a world quest.
 fn quest_tag(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_id = i32::from_stack(state, 1)?;
+    let usage = "Usage: GetQuestTagInfo(questID)";
+    let quest_id = read_usage_number(state, 1, NumberKind::Int32, usage)? as i32;
     let tag_id = quest_type_of(&borrow_state(state)?.quest_log_entries, quest_id);
     let Some((tag_id, name)) = tag_id.and_then(|id| Some((id, tag_name(id)?))) else {
         return Ok(0);

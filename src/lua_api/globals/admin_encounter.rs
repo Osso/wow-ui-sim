@@ -294,7 +294,7 @@ pub(super) fn add_loot_money(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Opens the loot window on the added slots. Auto loot takes all of them.
-#[cfg(feature = "client-wrath")]
+#[cfg(not(modern_retail_api))]
 pub(super) fn open_loot(state: &mut LuaState) -> LuaResult<u32> {
     let requested = Option::<bool>::from_stack(state, 1)?;
     let auto = match requested {

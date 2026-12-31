@@ -25,7 +25,18 @@ const PERF_TOOLTIP_HEADER: &str = "Performance Tooltip";
 type PerfStrataCache = [Option<Arc<QuadBatch>>; FrameStrata::COUNT];
 type PerfSnapshotCache = [Option<HashMap<u64, FrameQuadSnapshot>>; FrameStrata::COUNT];
 
+/// The shortest of five runs, so that other load on the machine does not decide.
+fn shortest_of_five(name: &str, measure: impl FnMut() -> Duration) -> Duration {
+    let runs: Vec<Duration> = std::iter::repeat_with(measure).take(5).collect();
+    eprintln!("{name} runs: {runs:.2?}");
+    runs.into_iter().min().expect("five runs")
+}
+
 pub fn measure_full_root_layout_pass(env: &WowLuaEnv) -> Duration {
+    shortest_of_five("full root layout", || time_full_root_layout_pass(env))
+}
+
+fn time_full_root_layout_pass(env: &WowLuaEnv) -> Duration {
     let ui_parent_id = {
         let state = env.state().borrow();
         state
@@ -44,6 +55,10 @@ pub fn measure_full_root_layout_pass(env: &WowLuaEnv) -> Duration {
 }
 
 pub fn measure_incremental_anchor_change_layout_pass(env: &WowLuaEnv) -> Duration {
+    shortest_of_five("incremental layout", || time_incremental_anchor_change(env))
+}
+
+fn time_incremental_anchor_change(env: &WowLuaEnv) -> Duration {
     let player_frame_id = find_player_frame_id(env);
     let original_anchors = snapshot_frame_anchors(env, player_frame_id);
 
@@ -56,15 +71,11 @@ pub fn measure_incremental_anchor_change_layout_pass(env: &WowLuaEnv) -> Duratio
     started.elapsed()
 }
 
-/// The shortest of five rebuilds, so that other load on the machine does not decide.
 /// The first rebuild also completes the layout that start-up left; it is not counted.
 pub fn measure_strata_bucket_rebuild(env: &WowLuaEnv) -> Duration {
     let first = time_strata_bucket_rebuild(env);
     eprintln!("first strata bucket rebuild, with the pending layout: {first:.2?}");
-    (0..5)
-        .map(|_| time_strata_bucket_rebuild(env))
-        .min()
-        .expect("five rebuilds")
+    shortest_of_five("strata bucket rebuild", || time_strata_bucket_rebuild(env))
 }
 
 fn time_strata_bucket_rebuild(env: &WowLuaEnv) -> Duration {
@@ -79,16 +90,12 @@ fn time_strata_bucket_rebuild(env: &WowLuaEnv) -> Duration {
     started.elapsed()
 }
 
-/// The shortest of five full builds, so that other load on the machine does not decide.
 /// Each build starts with empty fonts and glyphs. The first build also completes the layout
 /// that start-up left; it is not counted.
 pub fn measure_full_quad_batch_build(env: &WowLuaEnv) -> Duration {
     let first = time_full_quad_batch_build(env);
     eprintln!("first full quad batch build, with the pending layout: {first:.2?}");
-    (0..5)
-        .map(|_| time_full_quad_batch_build(env))
-        .min()
-        .expect("five builds")
+    shortest_of_five("full quad batch", || time_full_quad_batch_build(env))
 }
 
 fn time_full_quad_batch_build(env: &WowLuaEnv) -> Duration {
@@ -115,8 +122,15 @@ fn time_full_quad_batch_build(env: &WowLuaEnv) -> Duration {
     started.elapsed()
 }
 
+/// Each run fills new caches first, then times the rebuild of one changed texture.
 pub fn measure_dirty_tree_quad_rebuild(env: &WowLuaEnv) -> Duration {
     ensure_perf_dirty_texture_exists(env);
+    shortest_of_five("dirty-tree quad rebuild", || {
+        time_dirty_tree_quad_rebuild(env)
+    })
+}
+
+fn time_dirty_tree_quad_rebuild(env: &WowLuaEnv) -> Duration {
     let mut font_system = WowFontSystem::new();
     let mut glyph_atlas = GlyphAtlas::new();
     let mut strata_cache = empty_strata_cache();
@@ -171,8 +185,9 @@ pub fn measure_tooltip_collect_and_quad_emission(env: &WowLuaEnv) -> Duration {
     let mut font_system = WowFontSystem::new();
     update_seeded_perf_tooltip_sizes(env, &mut font_system);
 
-    let mut glyph_atlas = GlyphAtlas::new();
-    measure_seeded_perf_tooltip_quad_emission(env, &mut font_system, &mut glyph_atlas)
+    shortest_of_five("tooltip quad emission", || {
+        measure_seeded_perf_tooltip_quad_emission(env, &mut font_system, &mut GlyphAtlas::new())
+    })
 }
 
 fn update_seeded_perf_tooltip_sizes(env: &WowLuaEnv, font_system: &mut WowFontSystem) {
