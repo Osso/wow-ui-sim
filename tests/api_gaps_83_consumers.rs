@@ -4,8 +4,9 @@ use wow_ui_sim::c_api::item_spell::item_equip::{
     EquipConfirmation, EquipSource, OwnedItemEquipInputs, PendingEquip,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{BagItem, QuestRewardCurrency, SpellFlyoutInfo, SpellFlyoutSlot};
-use wow_ui_sim::lua_api::state_types::CollectionAction;
+use wow_ui_sim::lua_api::state::{
+    BagItem, CollectionAction, QuestRewardCurrency, SpellFlyoutInfo, SpellFlyoutSlot,
+};
 
 fn seed_equip_item(env: &WowLuaEnv, slot: i32, id: u32) {
     env.state().borrow_mut().bag_items.insert(

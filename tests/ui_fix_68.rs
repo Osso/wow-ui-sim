@@ -1,8 +1,7 @@
 #![cfg(feature = "client-retail")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{SpellFlyoutInfo, SpellFlyoutSlot};
-use wow_ui_sim::lua_api::state_types::CollectionAction;
+use wow_ui_sim::lua_api::state::{CollectionAction, SpellFlyoutInfo, SpellFlyoutSlot};
 
 const SCORE: &str = include_str!("fixtures/ui_fix_68/score.lua");
 const APPEARANCE: &str = include_str!("fixtures/ui_fix_68/appearance.lua");
