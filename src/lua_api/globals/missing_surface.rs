@@ -440,7 +440,6 @@ fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// UNKNOWN: the native results. `true` for both functions is the kept simulator answer.
 /// Clean-room answer 642, VERIFIED on Retail, Forever and Mists: no value for a file with an ID,
 /// an error for ID zero.
 #[cfg(not(feature = "client-wrath"))]
