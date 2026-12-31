@@ -21,16 +21,10 @@ class BaseMana(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gen_base_mana.class_rows(text)
 
-    def test_wrath_has_only_the_levels_61_to_80_of_the_classes_with_mana(self):
-        text = ",".join(f"(1,{level},9,0),(2,{level},9,{level * 10})" for level in range(1, 82))
-        self.assertEqual(gen_base_mana.wrath_rows(text), [(2, list(range(610, 810, 10)))])
-
-    def test_the_values_of_wrath_rise_from_level_60_on(self):
-        level_60 = {number: row[59] for number, row in committed("wowforever").items()}
-        for number, row in committed("wrath_61_80").items():
-            values = [level_60[number], *row]
-            self.assertEqual(len(row), 20)
-            self.assertEqual(values, sorted(set(values)))
+    def test_wrath_and_forever_have_the_same_values_from_level_11_to_60(self):
+        forever = committed("wowforever")
+        for number in (2, 3, 5, 7, 8, 9, 11):
+            self.assertEqual(committed("wrath")[number][10:60], forever[number][10:60])
 
     def test_the_committed_values(self):
         for client, number, level, value in (
@@ -41,8 +35,8 @@ class BaseMana(unittest.TestCase):
             ("mists", 5, 90, 300000),
             ("wowforever", 2, 60, 1512),
             ("wowforever", 8, 60, 1213),
-            ("wrath_61_80", 2, 20, 4394),
-            ("wrath_61_80", 9, 10, 2615),
+            ("wrath", 2, 80, 4394),
+            ("wrath", 9, 70, 2615),
         ):
             with self.subTest(client=client, number=number, level=level):
                 self.assertEqual(committed(client)[number][level - 1], value)

@@ -95,9 +95,8 @@ Item numbers are those of clean room answer 147.
 - [ ] The base mana comes from the table of the client by class and level. A class or level without a
   value has 0. `A_Admin.SetBaseMana(amount)` replaces it; without an argument the table applies again.
   INFERRED: the server of the client sends the values of these tables.
-- [ ] Era, Anniversary and Wrath up to level 60 use the table of Forever, Wrath from 61 to 80 the values
-  of AzerothCore (INFERRED; evidence in `data/base_mana/provenance.json`). Above level 80 Wrath has no
-  value, and the maximum mana replaces the base mana.
+- [ ] Wrath has its own table, `OCTBaseMPByClass` of 3.4.3.54261 (VERIFIED file). Era and Anniversary use the
+  table of Forever (INFERRED; evidence in `data/base_mana/provenance.json`).
 - [ ] On Retail and Forever `GetSpellPowerCost` leaves out a cost with a type below 0 or from 30 on, thus
   the health costs (VERIFIED, clean room answer 326; INFERRED on PTR). It has no class test: a Forever
   Warrior gets the combo points. INFERRED: a spell with only such costs (1454) gives nil. The other
@@ -132,7 +131,7 @@ Item numbers are those of clean room answer 147.
 - [ ] The charge functions raise no error for a negative or wrong-type argument. The native client does.
 - [ ] Mists multiplies the cost of a spell with a `SpellScaling` row by a factor of the cast time at a
   low level (VERIFIED, answer 323, A3). The simulator has no such factor.
-- [ ] The base mana of a Wrath Warlock at level 70 is 2615 in the source and 2871 in the wiki.
+- [ ] The base mana of a Wrath Warlock at level 70 is 2615 in the client table and 2871 in the wiki.
 - [ ] UNKNOWN: if `SPELL_UPDATE_USABLE` follows a change of the charges. The simulator does not send
   it; native it comes after `SPELL_UPDATE_COOLDOWN` in one drain.
 - [ ] `SPELL_UPDATE_COOLDOWN` never names a base spell. The direction of that value is UNKNOWN.

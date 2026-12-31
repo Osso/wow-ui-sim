@@ -595,7 +595,7 @@ pub(crate) const MEMBER_HEALTH: i32 = match ACTIVE {
 /// The power of a new party member. The maximum mana is the base mana of the client for class and
 /// level.
 pub(crate) fn member_pool(class_index: i32, level: i32, mana_percent: i32) -> PowerPool {
-    let mana = client_base_mana(class_index, level).unwrap_or(0);
+    let mana = client_base_mana(class_index, level);
     class_pool(class_index, (mana * mana_percent / 100, mana))
 }
 

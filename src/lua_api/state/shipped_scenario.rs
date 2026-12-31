@@ -172,8 +172,8 @@ impl SimState {
         self.player.xp_max = 0;
         self.player_xp.is_max_level = true;
         // A scenario choice, not native behavior: full mana without a bonus of equipment.
-        let base_mana = crate::base_mana::player_base_mana(self);
-        if let Some(amount) = base_mana.filter(|&amount| amount > 0) {
+        let amount = crate::base_mana::player_base_mana(self);
+        if amount > 0 {
             self.seed_full_mana_pool(amount);
         }
     }
