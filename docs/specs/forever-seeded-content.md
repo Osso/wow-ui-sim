@@ -15,6 +15,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - [ ] No heirlooms and no warband scenes: their client tables have no rows ([availability](collections-availability.md)).
 - [ ] Dungeon and raid difficulties come from the `MapDifficulty` table of 1.60.1.70707. Deadmines has difficulty 1 and no heroic difficulty; Molten Core has 9, 186 and 226.
 - [ ] No customer crafting orders: an order recipe and its category exist only when the recipe table of the client has the recipe.
+- [ ] No example map points: each of them has a map that must be in the map table of the client, on all clients. The points of the example events are on the maps 1339 (Warsong Gulch), 2335 (Cinderbrew Meadery) and 407 (Darkmoon Island).
 - [ ] The event scheduler has no events at the start and after `RequestEvents`. The demo events name points of interest of The War Within.
 
 ## How it works
@@ -31,6 +32,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - `src/lua_api/state_defaults.rs`: `default_transmog_appearances`.
 - `src/c_api/c_encounter_journal_difficulty.rs`: map difficulties.
 - `src/c_api/c_customer_order_favorites/customer_browse.rs`: order recipes and categories, with a unit test.
+- `src/lua_api/state/defaults/area_pois.rs`: map points, with a unit test.
 - `src/c_api/mount_filters.rs`: source type -1.
 
 ## Tests asserting this spec
@@ -44,4 +46,5 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 
 ## Known gaps
 
+- [ ] UNKNOWN: which of the 372 points of the `AreaPOI` table of 1.60.1.70707 the client shows. The simulator shows none.
 - [ ] UNKNOWN: which mounts, companions and titles a WoW Forever character can get. A table row does not prove it.

@@ -347,9 +347,8 @@ fn forever_original_poi_vignette_selection() {
 #[test]
 fn forever_original_poi_map_selection() {
     let env = startup();
-    let ids: Vec<_> = env.state().borrow().area_pois.keys().copied().take(2).collect();
-    assert_eq!(ids.len(), 2);
-    env.exec(&format!(r#"
+    crate::common::area_points::supply_area_points(&env);
+    env.exec(r#"
         local function click(id)
             local b = CreateFrame('Button', nil, UIParent, 'POIButtonTemplate')
             b:SetAreaPOIID(id)
@@ -357,8 +356,8 @@ fn forever_original_poi_map_selection() {
             local kind, selected = C_SuperTrack.GetSuperTrackedMapPin()
             assert(kind == Enum.SuperTrackingMapPinType.AreaPOI and selected == id)
         end
-        click({}); click({})
-    "#, ids[0], ids[1])).unwrap();
+        click(7000); click(7001)
+    "#).unwrap();
 }
 
 #[test]

@@ -4,7 +4,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::AreaPoiInfo;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    crate::common::area_points::supply_area_points(&env);
+    env
 }
 
 #[test]
