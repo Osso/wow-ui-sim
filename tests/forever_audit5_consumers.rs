@@ -443,14 +443,14 @@ const SPELLBOOK_GLYPHS: &str = r#"
         local icon = prompt.InputIcon1 and prompt.InputIcon1.NormalTexture
         if icon and icon:IsVisible() then
             local atlas = icon:GetAtlas()
-            if atlas == 'gamepad-xbox1-buttonb-normal' or atlas == 'gamepad-xbox1-dpadall-normal' then
+            if atlas == 'Gamepad-Xbox1-ButtonB-Normal' or atlas == 'Gamepad-Xbox1-DPadAll-Normal' then
                 assert(icon:GetTexture(), 'original glyph has a backing texture: ' .. atlas)
                 found[atlas] = C_Texture.GetAtlasInfo(atlas).leftTexCoord
             end
         end
     end
-    local back = assert(found['gamepad-xbox1-buttonb-normal'], 'Back prompt glyph')
-    local navigate = assert(found['gamepad-xbox1-dpadall-normal'], 'Navigate prompt glyph')
+    local back = assert(found['Gamepad-Xbox1-ButtonB-Normal'], 'Back prompt glyph')
+    local navigate = assert(found['Gamepad-Xbox1-DPadAll-Normal'], 'Navigate prompt glyph')
     assert(back ~= navigate, 'prompt glyphs select distinct UVs')
 "#;
 

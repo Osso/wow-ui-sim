@@ -37,8 +37,8 @@ fn instance_abandon_vote_frame_uses_supplied_vote_state() {
         assert_eq!(state.1, state.12);
         assert!(state.2, "local vote response should be shown");
         assert_eq!(state.3, state.11);
-        assert_eq!(state.4, "ui-lfg-roleicon-generic");
-        assert_eq!(state.5, "ui-lfg-roleicon-generic");
+        assert_eq!(state.4, "UI-LFG-RoleIcon-Generic");
+        assert_eq!(state.5, "UI-LFG-RoleIcon-Generic");
         assert_eq!(state.6, "UI-LFG-RoleIcon-Generic-Disabled");
         assert!(state.7, "vote timer popup should be shown");
         assert_eq!((state.8, state.9, state.10), (30.0, 18.0, 2.0));

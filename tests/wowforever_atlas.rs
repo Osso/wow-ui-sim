@@ -42,7 +42,7 @@ fn forever_minimap_cycle_resolves_element_geometry() {
     .unwrap();
     assert_eq!(
         wow_ui_sim::atlas::get_atlas_name_by_element_id(35224),
-        Some("ui-hud-minimap-frame-cycle")
+        Some("UI-HUD-Minimap-Frame-Cycle")
     );
 }
 

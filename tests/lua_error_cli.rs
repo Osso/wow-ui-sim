@@ -112,7 +112,7 @@ fn lua_error_cli_marks_callback_warnings_and_fails() {
         false,
         &format!("assert(LuaErrorCliLoaded); print('{PROOF}')"),
     );
-    let errors = lua_error_output::without_stock_entry(parse_errors(&output, true));
+    let errors = parse_errors(&output, true);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert_eq!(errors[0]["warning"].as_bool(), Some(true));
@@ -152,7 +152,7 @@ fn lua_error_cli_clean_addon_and_handled_errors_exit_successfully() {
     "#
         ),
     );
-    let errors = lua_error_output::without_stock_entry(parse_errors(&output, true));
+    let errors = parse_errors(&output, true);
     assert!(errors.is_empty(), "{errors:?}");
     lua_error_output::assert_no_lua_errors("clean addon", &output);
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -196,7 +196,7 @@ fn lua_error_cli_final_summary_includes_post_load_events_and_updates() {
         end)
         "#,
     );
-    let errors = lua_error_output::without_stock_entry(parse_errors(&output, false));
+    let errors = parse_errors(&output, false);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(errors.len(), 3, "{errors:?}");
     for marker in [

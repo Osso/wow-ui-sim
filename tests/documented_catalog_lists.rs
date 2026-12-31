@@ -31,6 +31,10 @@ fn each_atlas_element_has_its_id() {
         assert(firstID > 0 and firstID < C_Texture.GetAtlasElementID(last))
         assert(C_Texture.GetAtlasElementID(first:upper()) == firstID)
         assert(C_Texture.GetAtlasElementID("no-such-atlas") == 0)
+
+        local texture = CreateFrame("Frame"):CreateTexture()
+        texture:SetAtlas("checkbox-MINIMAL")
+        assert(texture:GetAtlas() == "checkbox-minimal", "the name of the client table")
     "#,
     )
     .expect("atlas elements");

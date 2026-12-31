@@ -772,7 +772,8 @@ pub fn fire_addon_loaded(env: &WowLuaEnv, addon_name: &str) {
 }
 
 /// The login events of `startup::fire_login_sequence` for a fixture that loads part of
-/// the UI. Next comes `fire_player_entering_world`.
+/// the UI. Next comes `fire_player_entering_world`. The order is that of the clients other than
+/// Mists, whose real start sends the layouts after it.
 pub fn fire_login_events(env: &WowLuaEnv) {
     fire_addon_loaded(env, "WoWUISim");
     let _ = env.fire_event("VARIABLES_LOADED");

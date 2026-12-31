@@ -46,7 +46,7 @@ fn original_tracker_manager_initializes_header_and_collapse_button() {
             local button = tracker.Header.MinimizeButton
             button:GetScript("OnClick")(button, "LeftButton")
             assert(tracker:IsCollapsed(), "original minimize click must collapse")
-            assert(button:GetNormalTexture():GetAtlas() == "ui-questtrackerbutton-expand-all")
+            assert(button:GetNormalTexture():GetAtlas() == "UI-QuestTrackerButton-Expand-All")
         "#).expect("original tracker manager and header consumers");
     }
 }

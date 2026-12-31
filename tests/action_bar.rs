@@ -227,8 +227,8 @@ fn test_main_action_bar_end_caps_visible_after_startup() {
     let (shown, left_atlas, right_atlas): (bool, String, String) = env.eval(&script).unwrap();
 
     assert!(shown, "MainActionBar.EndCaps should be shown after startup");
-    assert_eq!(left_atlas, "ui-hud-actionbar-gryphon-left");
-    assert_eq!(right_atlas, "ui-hud-actionbar-gryphon-right");
+    assert_eq!(left_atlas, "UI-HUD-ActionBar-Gryphon-Left");
+    assert_eq!(right_atlas, "UI-HUD-ActionBar-Gryphon-Right");
 }
 
 /// In the default position `Classic/MainActionBarOverrides.lua` shows `MainMenuBar`,

@@ -27,7 +27,7 @@ fn atlas_elements_and_geometry_select_the_same_client() {
     };
     assert_eq!(tab, expected);
 
-    let name = "ui-character-info-stat-stonebg3";
+    let name = "UI-Character-Info-Stat-StoneBG3";
     let geometry = get_atlas_info(name).map(|row| (row.info.width, row.info.height));
     let stone = (get_atlas_name_by_element_id(37737), geometry);
     if cfg!(feature = "client-wowforever") {
@@ -95,7 +95,7 @@ fn classic_atlas_rows_come_from_the_client_export() {
         Some((name, (row.width, row.height), rect))
     };
     let tooltip_corner = (
-        "tooltip-nineslice-cornertopleft",
+        "Tooltip-NineSlice-CornerTopLeft",
         (7.0, 7.0),
         [0.0625, 0.5, 0.515625, 0.625],
     );
@@ -109,7 +109,7 @@ fn classic_atlas_rows_come_from_the_client_export() {
     };
     assert_eq!(
         row(id).map(|(name, size, _)| (name, size)),
-        Some(("ui-frame-diamondmetal-header-cornerleft", (32.0, 39.0)))
+        Some(("UI-Frame-DiamondMetal-Header-CornerLeft", (32.0, 39.0)))
     );
 }
 

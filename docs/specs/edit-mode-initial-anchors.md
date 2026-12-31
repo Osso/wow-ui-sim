@@ -10,12 +10,14 @@ The vendor manager applies the active Edit Mode layout on `EDIT_MODE_LAYOUTS_UPD
 - [ ] A status tracking bar with a saved place stays shown there. The layout record has no `hidden` field for any system (VERIFIED native on Retail, Forever and Mists).
 - [ ] A change made in Edit Mode is live after save, exit and restart.
 - [ ] `UPDATE_SHAPESHIFT_FORMS` comes once after `PLAYER_ENTERING_WORLD`, only for a character with forms, and not after a UI reload.
-- [ ] Mists: no simulator step changes the stance bar. With the layouts before world entry, the vendor code gives padding 2 (width 94).
+- [ ] Mists: the first layouts come after `PLAYER_ENTERING_WORLD`. The start reports no Lua error, and the vendor code gives the stance bar the padding of the layout (width 104, flyout up).
 
 ## How it works
 
 - `src/startup.rs` sends the event; `src/lua_api/workarounds_editmode.rs` runs the vendor anchor broadcast again after a screen size change.
-- Mists login order (VERIFIED native): `EDIT_MODE_LAYOUTS_UPDATED`, `PLAYER_LOGIN`, `PLAYER_ENTERING_WORLD`. VERIFIED native (Mists, Retail): then `SPELLS_CHANGED` and `UPDATE_SHAPESHIFT_FORMS`, the latter only for a changed form list. INFERRED on the other clients. The simulator sends no login `SPELLS_CHANGED`. INFERRED: in this order a character in no form keeps padding 2; the native client also has a late layout event, after `PLAYER_ENTERING_WORLD`, which the simulator does not model.
+- Mists login order: `PLAYER_LOGIN`, `PLAYER_ENTERING_WORLD`, `EDIT_MODE_LAYOUTS_UPDATED`. VERIFIED native (clean room answer 594): this order when an account cache arrives after world entry; with both caches ready, the layouts come before `PLAYER_LOGIN`. UNKNOWN which is usual. INFERRED: the late one, because in the early order `StanceBarOverrides.lua:14` fails for a character with forms that is in no form. INFERRED: a UI reload keeps the caches and the early order, so that error can come there.
+- VERIFIED native (Mists, Retail): after `PLAYER_ENTERING_WORLD` come `SPELLS_CHANGED` and `UPDATE_SHAPESHIFT_FORMS`, the latter only for a changed form list. INFERRED on the other clients. The simulator sends no login `SPELLS_CHANGED`.
+- Gap: `C_EditMode.SetActiveLayout` in a Mists `PLAYER_LOGIN` or `PLAYER_ENTERING_WORLD` handler publishes at once; the native client waits for the caches.
 - [Edit Mode investigation](../wiki/investigations/editmode-layout.md), [layout system](../layout-system.md).
 
 ## Tests asserting this spec

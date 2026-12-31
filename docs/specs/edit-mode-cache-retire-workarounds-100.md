@@ -146,7 +146,8 @@ version.
   and Mists for the first event (item 66c); INFERRED on Era and Anniversary.
 - INFERRED: `in_world` becomes true before this event, because the native gate is open for it. So
   a `SetActiveLayout` inside its handlers publishes a second event with false.
-- World entry publishes the event before `PLAYER_LOGIN` on every client with Edit Mode. A UI reload
+- World entry publishes the event before `PLAYER_LOGIN` on every client with Edit Mode except the
+  first load of Mists ([order](edit-mode-initial-anchors.md)). A UI reload
   publishes it again with false and keeps the layouts and slots in memory; the files are not read
   again (VERIFIED item 62c; "not requested again" is Forever only). The order against
   `PLAYER_LOGIN` on the first load is VERIFIED on PTR (item 66c) and INFERRED elsewhere; only
