@@ -159,10 +159,7 @@ pub(crate) fn spent_charge_recovery(sim: &SimState, spell_id: u32) -> Option<(f6
 }
 
 pub(crate) fn cooldowns_are_restricted(sim: &SimState) -> bool {
-    cfg!(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    )) && sim.cooldowns_restricted
+    cfg!(modern_retail_api) && sim.cooldowns_restricted
 }
 
 /// Charge action/book selectors use AllowedWhenUntainted, not output policy.
@@ -205,11 +202,7 @@ pub(crate) fn push_action_charge_info(
 }
 
 fn push_charge_table(state: &mut LuaState, charge: SpellChargeState) -> LuaResult<u32> {
-    let restricted = {
-        let sim = borrow_state(state)?;
-        cooldowns_are_restricted(&sim)
-            || (ACTIVE == ClientProfile::WowForever && sim.cooldowns_restricted)
-    };
+    let restricted = cooldowns_are_restricted(&*borrow_state(state)?);
     let info = create_table_with_capacity(state, 6);
     // Keep the result reachable while host-secret wrappers allocate.
     state.push(info);

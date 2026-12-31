@@ -1,10 +1,11 @@
 # C_Secrets publication queries
 
-The 20 assigned Retail 12.0.0 queries describe the simulator's existing secrecy policies. Authoritative cached signatures live in `SecretPredicateAPIDocumentation.lua`; the requested `SecretsDocumentation.lua` does not exist. [Implementation and boundaries](../wiki/systems/secrets-publication-queries.md).
+The `C_Secrets` queries of Retail, PTR and Forever describe the simulator's existing secrecy policies. Authoritative cached signatures live in `SecretPredicateAPIDocumentation.lua`; the requested `SecretsDocumentation.lua` does not exist. [Implementation and boundaries](../wiki/systems/secrets-publication-queries.md).
 
 ## What it must do
 
 - [x] Publish all 20 assigned queries in the current Retail surface; registration is gated from the Retail 12.0.0 epoch. Historical-epoch execution was not separately tested.
+- [ ] Forever publishes the same queries: its `SecretPredicateAPIDocumentation.lua` (70707) is byte-identical to the one of Retail. Its cooldown, count, charge, stat and `UnitIsUnit` readers follow the same policies, which `UnitDocumentation.lua`, `SpellDocumentation.lua` and `ActionBarFrameDocumentation.lua` declare for both clients.
 - [x] Return public query results without changing caller taint; authenticate every selector under `AllowedWhenUntainted` before policy lookup.
 - [x] Describe aura access and spell exemptions using exactly the predicates used by `C_UnitAuras`.
 - [x] Describe spell/action/book cooldown outputs using the shared cooldown restriction and actual book-entry resolution.
@@ -27,6 +28,7 @@ The 20 assigned Retail 12.0.0 queries describe the simulator's existing secrecy 
 
 ## Tests asserting this spec
 
+- `tests/forever_aura_secrecy_predicate.rs`: the policies on Forever.
 - `tests/secrets_publication_queries.rs`: data-driven query/output agreement, live state transitions, never-secret aura exemption and selector authentication.
 - Four `patch_12_*` integration publication sweeps: exact known-gap reconciliation.
 

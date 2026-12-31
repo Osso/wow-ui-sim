@@ -221,28 +221,6 @@ C_PvP.GetPersonalRatedSoloShuffleSpecStats # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
-C_Secrets.CanCompareUnitTokens # not-yet
-C_Secrets.GetPowerTypeSecrecy # not-yet
-C_Secrets.GetSpellCastSecrecy # not-yet
-C_Secrets.GetSpellCooldownSecrecy # not-yet
-C_Secrets.ShouldActionCooldownBeSecret # not-yet
-C_Secrets.ShouldCooldownsBeSecret # not-yet
-C_Secrets.ShouldSpellAuraBeSecret # not-yet
-C_Secrets.ShouldSpellBookItemCooldownBeSecret # not-yet
-C_Secrets.ShouldSpellCooldownBeSecret # not-yet
-C_Secrets.ShouldTotemSlotBeSecret # not-yet
-C_Secrets.ShouldTotemSpellBeSecret # not-yet
-C_Secrets.ShouldUnitAuraIndexBeSecret # not-yet
-C_Secrets.ShouldUnitAuraInstanceBeSecret # not-yet
-C_Secrets.ShouldUnitAuraSlotBeSecret # not-yet
-C_Secrets.ShouldUnitComparisonBeSecret # not-yet
-C_Secrets.ShouldUnitHealthMaxBeSecret # not-yet
-C_Secrets.ShouldUnitPowerBeSecret # not-yet
-C_Secrets.ShouldUnitPowerMaxBeSecret # not-yet
-C_Secrets.ShouldUnitSpellCastBeSecret # not-yet
-C_Secrets.ShouldUnitStatsBeSecret # not-yet
-C_Secrets.ShouldUnitThreatStateBeSecret # not-yet
-C_Secrets.ShouldUnitThreatValuesBeSecret # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
 C_Soulbinds.GetTree # not-yet

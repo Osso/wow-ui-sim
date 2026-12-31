@@ -530,10 +530,7 @@ mod current {
     }
 }
 
-#[cfg(not(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-)))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn earlier_profiles_keep_public_spell_loc_payloads() {
     use wow_ui_sim::lua_api::{LossOfControlInfo, WowLuaEnv};

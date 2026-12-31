@@ -684,7 +684,7 @@ pub(crate) mod talent_spell;
 pub use talent_spell::spell_id_for_talent;
 pub(crate) mod aura_cancellation;
 pub(crate) mod unit_aura_access;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod unit_comparison;
 pub mod url_texture_inputs;
 #[cfg(any(
@@ -1092,11 +1092,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     c_intl::register(state)?;
     #[cfg(feature = "aura-containers")]
     c_aura_container_util::register(state)?;
-    #[cfg(any(
-        feature = "aura-containers",
-        feature = "retail-12-0-0",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(modern_retail_api)]
     c_secrets::register(state)?;
     Ok(())
 }
