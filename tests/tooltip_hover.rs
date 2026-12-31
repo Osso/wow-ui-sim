@@ -1455,10 +1455,8 @@ fn test_character_slot_hover_shows_inventory_tooltip() {
     let level = item.item_level;
     let rows: Vec<_> = td.lines[1..].iter().map(|line| &line.left_text).collect();
     let expected = crate::common::level_and_slot_rows(level, "Head");
-    assert!(
-        rows.iter().copied().take(expected.len()).eq(&expected),
-        "{rows:?}"
-    );
+    // The binding stands between the level and the slot.
+    assert!(expected.iter().all(|row| rows.contains(&row)), "{rows:?}");
 }
 
 #[cfg(modern_retail_api)]

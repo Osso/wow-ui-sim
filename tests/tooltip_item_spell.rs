@@ -53,10 +53,8 @@ fn test_set_item_by_id_populates_lines() {
     let level = wow_ui_sim::items::get_item(17193).unwrap().item_level;
     let rows: Vec<_> = td.lines[1..].iter().map(|line| &line.left_text).collect();
     let expected = crate::common::level_and_slot_rows(level, "Two-Hand");
-    assert!(
-        rows.iter().copied().take(expected.len()).eq(&expected),
-        "{rows:?}"
-    );
+    // The binding stands between the level and the slot.
+    assert!(expected.iter().all(|row| rows.contains(&row)), "{rows:?}");
 }
 
 /// Sulfuron Hammer, Copper Chain Pants, Hearthstone and Band of Accuria.
@@ -904,6 +902,9 @@ fn test_set_spell_by_id_replaces_armor_placeholder_for_shield_of_the_righteous()
 
 #[path = "tooltip_item_spell/aura_lines.rs"]
 mod aura_lines;
+
+#[path = "tooltip_item_spell/item_detail_lines.rs"]
+mod item_detail_lines;
 
 #[path = "tooltip_item_spell/item_level_line.rs"]
 mod item_level_line;

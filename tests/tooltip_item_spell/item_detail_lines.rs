@@ -1,0 +1,163 @@
+use super::*;
+
+const HEARTHSTONE: u32 = 6948;
+const THUNDERFURY: u32 = 19019;
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+)))]
+const ALCHEMIST_STONE: u32 = 13503;
+const HEALTHSTONE: u32 = 5509;
+const LIONHEART_HELM: u32 = 12640;
+#[cfg(not(feature = "client-wowforever"))]
+const ARCANIST_CROWN: u32 = 16795;
+
+const HAS_DURABILITY_COLUMN: bool = cfg!(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+));
+
+fn tooltip_env(class: i32, level: i32) -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
+    let mut sim = env.state().borrow_mut();
+    sim.player.class_index = class;
+    sim.player.level = level;
+    drop(sim);
+    env
+}
+
+/// The left texts of a tooltip; a red one begins with "!".
+fn rows_of(env: &WowLuaEnv, tooltip: &str) -> Vec<String> {
+    let text: String = env
+        .eval(&format!(
+            r#"
+            local rows = {{}}
+            for _, line in ipairs({tooltip}.lines) do
+                local red, green = line.leftColor.r, line.leftColor.g
+                local is_red = red > 0.9 and green < 0.2
+                rows[#rows + 1] = (is_red and "!" or "") .. line.leftText
+            end
+            return table.concat(rows, "\n")
+            "#
+        ))
+        .unwrap();
+    text.lines().map(str::to_string).collect()
+}
+
+fn item_rows(env: &WowLuaEnv, item: u32) -> Vec<String> {
+    rows_of(env, &format!("C_TooltipInfo.GetItemByID({item})"))
+}
+
+fn has(rows: &[String], row: &str) -> bool {
+    rows.iter().any(|shown| shown == row)
+}
+
+#[test]
+fn an_owned_item_is_soulbound_and_a_catalog_item_tells_when_it_binds() {
+    let env = tooltip_env(1, 90);
+    assert!(has(&item_rows(&env, HEARTHSTONE), "Binds when picked up"));
+    assert!(has(&item_rows(&env, LIONHEART_HELM), "Binds when equipped"));
+
+    let carried = rows_of(&env, "C_TooltipInfo.GetOwnedItemByID(6948)");
+    assert!(has(&carried, "Soulbound"), "{carried:?}");
+    env.exec("A_Admin.EquipItem(1, 12640)").unwrap();
+    let worn = rows_of(&env, "C_TooltipInfo.GetInventoryItem('player', 1)");
+    assert!(has(&worn, "Soulbound"), "{worn:?}");
+}
+
+#[test]
+fn the_unique_row_names_the_rule_of_the_item() {
+    let env = tooltip_env(1, 90);
+    assert!(has(&item_rows(&env, THUNDERFURY), "Unique"));
+    let healthstone = if cfg!(any(
+        feature = "client-era",
+        feature = "client-anniversary",
+        feature = "client-wowforever"
+    )) {
+        "Unique"
+    } else {
+        "Unique: Healthstone (1)"
+    };
+    assert!(has(&item_rows(&env, HEALTHSTONE), healthstone));
+    let helm = item_rows(&env, LIONHEART_HELM);
+    assert!(
+        !helm.iter().any(|row| row.starts_with("Unique")),
+        "{helm:?}"
+    );
+}
+
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+)))]
+#[test]
+fn a_limit_of_equipped_items_is_unique_equipped() {
+    let rows = item_rows(&tooltip_env(1, 90), ALCHEMIST_STONE);
+    let row = rows.iter().find(|row| row.starts_with("Unique"));
+    let row = row.expect("no unique row");
+    if cfg!(feature = "client-wowforever") {
+        assert_eq!(row, "Unique-Equipped");
+    } else {
+        assert!(
+            row.starts_with("Unique-Equipped: ") && row.ends_with(" (1)"),
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn a_missed_level_is_red_and_level_one_is_no_requirement() {
+    let item = wow_ui_sim::items::get_item(THUNDERFURY).unwrap();
+    let level = i32::from(item.required_level);
+    let row = format!("Requires Level {level}");
+    let below = tooltip_env(1, level - 1);
+    assert!(has(&item_rows(&below, THUNDERFURY), &format!("!{row}")));
+    assert!(has(&item_rows(&tooltip_env(1, level), THUNDERFURY), &row));
+    let hearthstone = item_rows(&below, HEARTHSTONE);
+    assert!(!hearthstone.iter().any(|row| row.contains("Requires Level")));
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn the_class_row_is_red_for_another_class() {
+    const WARRIOR: i32 = 1;
+    const MAGE: i32 = 8;
+    let (mage, warrior) = (tooltip_env(MAGE, 90), tooltip_env(WARRIOR, 90));
+    assert!(has(&item_rows(&mage, ARCANIST_CROWN), "Classes: Mage"));
+    assert!(has(&item_rows(&warrior, ARCANIST_CROWN), "!Classes: Mage"));
+    let helm = item_rows(&mage, LIONHEART_HELM);
+    assert!(!helm.iter().any(|row| row.contains("Classes")), "{helm:?}");
+}
+
+#[test]
+fn the_durability_is_full_without_a_supplied_value() {
+    let env = tooltip_env(1, 90);
+    let catalog = item_rows(&env, LIONHEART_HELM);
+    assert_eq!(has(&catalog, "Durability 100 / 100"), HAS_DURABILITY_COLUMN);
+
+    env.exec("A_Admin.EquipItem(1, 12640)").unwrap();
+    let mut sim = env.state().borrow_mut();
+    sim.equipped_item_durability.insert(1, (27, 83));
+    drop(sim);
+    let worn = rows_of(&env, "C_TooltipInfo.GetInventoryItem('player', 1)");
+    assert!(has(&worn, "Durability 27 / 83"), "{worn:?}");
+}
+
+#[cfg(not(any(
+    feature = "client-era",
+    feature = "client-anniversary",
+    feature = "client-wrath"
+)))]
+#[test]
+fn the_description_is_quoted_behind_the_unique_row() {
+    let rows = item_rows(&tooltip_env(1, 90), ALCHEMIST_STONE);
+    let place = |start: &str| rows.iter().position(|row| row.starts_with(start));
+    let description = place("\"Can be used for transmutations").expect("no description");
+    assert!(place("Unique").unwrap() < description, "{rows:?}");
+    assert!(rows[description].ends_with('"'), "{rows:?}");
+}

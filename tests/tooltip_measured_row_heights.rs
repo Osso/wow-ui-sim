@@ -89,7 +89,8 @@ const ITEM_ROWS: &str = r#"
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         assert(GameTooltip:SetItemByID(6948), "item data must reach the tooltip")
         GameTooltip:Show()
-        local expectedRows = 3
+        -- The name, the binding, the unique row and the effect.
+        local expectedRows = 4
         local reportRows = MTReportRows(GameTooltip, expectedRows)
         assert(GameTooltip:NumLines() == expectedRows + reportRows,
             "item 6948 lines on this profile: expected " .. tostring(expectedRows + reportRows) ..

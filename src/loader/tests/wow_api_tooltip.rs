@@ -191,7 +191,7 @@ fn test_c_tooltip_info_get_item_by_guid_returns_bag_item_tooltip_and_guid() {
                 and nameLine.leftText == "Hearthstone"
                 and bindingLine
                 and bindingLine.type == Enum.TooltipDataLineType.ItemBinding
-                and bindingLine.leftText == ITEM_BIND_ON_PICKUP
+                and bindingLine.leftText == ITEM_SOULBOUND
             "#,
         )
         .unwrap();
@@ -225,7 +225,7 @@ fn test_c_tooltip_info_get_owned_item_by_id_returns_owned_bag_item_tooltip() {
                 and nameLine.type == Enum.TooltipDataLineType.ItemName
                 and nameLine.leftText == "Hearthstone"
                 and bindingLine
-                and bindingLine.leftText == ITEM_BIND_ON_PICKUP
+                and bindingLine.leftText == ITEM_SOULBOUND
             "#,
         )
         .unwrap();
@@ -324,7 +324,7 @@ fn test_c_tooltip_info_get_upgrade_item_returns_selected_upgrade_item_tooltip() 
                 and nameLine.type == Enum.TooltipDataLineType.ItemName
                 and nameLine.leftText == "Hearthstone"
                 and bindingLine
-                and bindingLine.leftText == ITEM_BIND_ON_PICKUP
+                and bindingLine.leftText == ITEM_SOULBOUND
                 and emptyLine == nil
             "#,
         )

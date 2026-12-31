@@ -686,7 +686,7 @@ pub fn actor_display_info(env: &WowLuaEnv, actor: &str) -> Option<i32> {
     actor.model_state().model_appearance.display_info
 }
 
-/// The first rows below the name of an equippable item without a binding row.
+/// The level and the slot row of an equippable item; its binding and unique rows stand between them.
 /// Wrath shows the level only with its option `showItemLevel`, which is off by default.
 pub fn level_and_slot_rows(level: impl std::fmt::Display, slot: &str) -> Vec<String> {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
