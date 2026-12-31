@@ -189,7 +189,6 @@ GMSurveyQuestion # not-yet: wowless 71427 only
 GMSurveySubmit # not-yet: wowless 71427 only
 GetActiveArtifactByRace # not-yet: wowless 71427 only
 GetActiveLevel # not-yet: wowless 71427 only
-GetArchaeologyRaceInfoByID # not-yet: wowless 71427 only
 GetAvailableLevel # not-yet: wowless 71427 only
 GetBattlefieldMapIconScale # not-yet: wowless 71427 only
 GetBattlefieldTeamInfo # not-yet: wowless 71427 only

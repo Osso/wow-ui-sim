@@ -7,8 +7,9 @@
 //! - `GetArchaeologyInfo() → professionName: string`
 //! - `GetNumArchaeologyRaces() → number`
 //! - `GetArchaeologyRaceInfo(raceIndex: number, getCurrentArtifact: bool?) →
-//!   name: string, texture: number, raceItemID: number, currencyAmount: number,
-//!   projectAmount: number` (returns nothing for out-of-range indices)
+//!   name: string, texture: number?, raceItemID: number, currencyAmount: number,
+//!   projectAmount: number, currencyMax: number` (`"UNKNOWN", nil, 0, 0, 0, 0` for an unknown race)
+//! - `GetArchaeologyRaceInfoByID(researchBranchID)`, the same values
 //! - `GetNumArtifactsByRace(raceIndex: number) → number` (0 for out-of-range)
 //!
 //! Active-artifact surface (drives the artifact page):
@@ -54,10 +55,12 @@
 //! `Blizzard_ArchaeologyUI.lua:102` during `OnLoad` and `ArchaeologyFrame`
 //! becomes a half-initialized table.
 
+use crate::c_api::number_argument::truncated_integer;
 use crate::event::{Event, EventArg};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::SelectedArtifact;
-use crate::lua_bridge::FromStack;
+use crate::lua_api::state::{ArchaeologyRace, SelectedArtifact};
+use crate::lua_bridge::{FromStack, stack_val};
+use crate::stdlib_arguments::coerce_number;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -74,48 +77,56 @@ fn get_num_archaeology_races(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Race-row tuple pushed onto the Lua stack by `GetArchaeologyRaceInfo`.
-struct RaceRow {
-    name: String,
-    texture: u32,
-    race_item_id: u32,
-    currency_amount: i32,
-    project_amount: i32,
-}
+const RACE_VALUES: u32 = 6;
 
-fn race_row_for(state: &mut LuaState, race_index: i32) -> LuaResult<Option<RaceRow>> {
-    let sim = borrow_state(state)?;
-    let Some(race) = sim.archaeology.race_at(race_index) else {
-        return Ok(None);
+fn push_race_info(state: &mut LuaState, race: Option<ArchaeologyRace>) -> u32 {
+    let Some(race) = race else {
+        let unknown = create_string(state, "UNKNOWN");
+        state.push(unknown);
+        state.push(Val::Nil);
+        for _ in 2..RACE_VALUES {
+            state.push(Val::Num(0.0));
+        }
+        return RACE_VALUES;
     };
-    Ok(Some(RaceRow {
-        name: race.name.clone(),
-        texture: race.texture,
-        race_item_id: race.race_item_id,
-        currency_amount: race.currency_amount,
-        project_amount: race.project_amount,
-    }))
-}
-
-fn push_race_row(state: &mut LuaState, row: RaceRow) -> LuaResult<u32> {
-    let name_val = create_string(state, &row.name);
-    state.push(name_val);
-    state.push(Val::Num(row.texture as f64));
-    state.push(Val::Num(row.race_item_id as f64));
-    state.push(Val::Num(row.currency_amount as f64));
-    state.push(Val::Num(row.project_amount as f64));
-    Ok(5)
-}
-
-fn get_archaeology_race_info(state: &mut LuaState) -> LuaResult<u32> {
-    let race_index = i32::from_stack(state, 1)?;
-    // Arg 2 (`getCurrentArtifact: bool?`) selects an alternate set of returns
-    // for the artifact page; the race-summary surface ignores it. The
-    // active-artifact branch is filed as a separate priority entry.
-    match race_row_for(state, race_index)? {
-        Some(row) => push_race_row(state, row),
-        None => Ok(0),
+    let name = create_string(state, &race.name);
+    state.push(name);
+    state.push(match race.texture {
+        0 => Val::Nil,
+        texture => Val::Num(f64::from(texture)),
+    });
+    state.push(Val::Num(f64::from(race.race_item_id)));
+    for number in [race.currency_amount, race.project_amount, race.currency_max] {
+        state.push(Val::Num(f64::from(number)));
     }
+    RACE_VALUES
+}
+
+fn race_number(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
+    let value = stack_val(state, 1);
+    let number = coerce_number(state, value).ok_or_else(|| rilua::runtime_error(usage))?;
+    truncated_integer(number)
+}
+
+/// VERIFIED (answer 543) on the modern clients, INFERRED on Mists: both functions name their usage
+/// after `GetBranchInfo` and give the same six values, also for an unknown race.
+/// The second argument selects the other picture of the race; one picture is modeled.
+fn get_archaeology_race_info(state: &mut LuaState) -> LuaResult<u32> {
+    let index = race_number(state, "Usage: GetBranchInfo(index)")?;
+    let race = borrow_state(state)?.archaeology.race_at(index).cloned();
+    Ok(push_race_info(state, race))
+}
+
+fn get_archaeology_race_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let usage = "Usage: Script_GetBranchInfoByResearchBranchID(researchBranchID)";
+    let id = race_number(state, usage)?;
+    let race = borrow_state(state)?
+        .archaeology
+        .races
+        .iter()
+        .find(|race| i64::from(race.branch_id) == i64::from(id))
+        .cloned();
+    Ok(push_race_info(state, race))
 }
 
 fn get_num_artifacts_by_race(state: &mut LuaState) -> LuaResult<u32> {
@@ -419,6 +430,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetArchaeologyInfo", get_archaeology_info)?;
     LuaApiMut::register_function(lua, "GetNumArchaeologyRaces", get_num_archaeology_races)?;
     LuaApiMut::register_function(lua, "GetArchaeologyRaceInfo", get_archaeology_race_info)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetArchaeologyRaceInfoByID",
+        get_archaeology_race_info_by_id,
+    )?;
     LuaApiMut::register_function(lua, "GetNumArtifactsByRace", get_num_artifacts_by_race)?;
     LuaApiMut::register_function(lua, "GetSelectedArtifactInfo", get_selected_artifact_info)?;
     LuaApiMut::register_function(lua, "SetSelectedArtifact", set_selected_artifact)?;

@@ -181,7 +181,6 @@ GMSurveyQuestion # not-yet
 GMSurveySubmit # not-yet
 GetActiveArtifactByRace # not-yet
 GetActiveLevel # not-yet
-GetArchaeologyRaceInfoByID # not-yet
 GetAvailableLevel # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlegroundPoints # not-yet

@@ -120,6 +120,8 @@ fn seed_race_filter_history(env: &WowLuaEnv) {
 
 fn race_with_artifacts(name: &str, texture: u32, artifact_count: usize) -> ArchaeologyRace {
     ArchaeologyRace {
+        branch_id: 1,
+        currency_max: 200,
         name: name.to_string(),
         texture,
         race_item_id: 63127,
