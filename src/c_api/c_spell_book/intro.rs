@@ -13,7 +13,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 
 fn abort(state: &mut LuaState) -> LuaResult<u32> {
     let spell = u32::from_stack(state, 1)?;
-    drop_from_queue(&mut borrow_state_mut(state)?, spell);
+    drop_from_queue(&mut *borrow_state_mut(state)?, spell);
     Ok(0)
 }
 
@@ -25,7 +25,7 @@ fn complete(state: &mut LuaState) -> LuaResult<u32> {
             "spell intro requires a positive action slot",
         ));
     }
-    let written = take_spell_from_queue(&mut borrow_state_mut(state)?, spell, slot);
+    let written = take_spell_from_queue(&mut *borrow_state_mut(state)?, spell, slot);
     if written {
         publish_slot_changes(state, &[slot])?;
     }

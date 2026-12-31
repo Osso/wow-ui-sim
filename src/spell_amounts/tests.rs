@@ -307,6 +307,7 @@ mod forever {
                 let power = Power {
                     player: &unit,
                     has_modifiers,
+                    pet: None,
                 };
                 amount(key, 's', levels, power, None).expect("amount").0
             };

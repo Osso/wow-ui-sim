@@ -33,7 +33,6 @@ use crate::lua_api::script_helpers::{
     ScriptRun, for_each_dispatch_script, get_event_listeners, get_scripts_for_dispatch,
     run_script_entry_reporting,
 };
-#[cfg(not(feature = "client-wowforever"))]
 use crate::lua_api::state_types::{CursorInfo, EquipmentSet};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
