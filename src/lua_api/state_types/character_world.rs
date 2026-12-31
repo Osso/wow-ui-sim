@@ -320,7 +320,6 @@ impl MovementState {
 }
 
 /// Simulator-assumed speed capabilities, in yards per second.
-#[cfg(not(feature = "client-wrath"))]
 #[derive(Debug, Clone)]
 pub struct MovementSpeeds {
     pub walk: f64,
@@ -329,7 +328,6 @@ pub struct MovementSpeeds {
     pub swim: f64,
 }
 
-#[cfg(not(feature = "client-wrath"))]
 impl Default for MovementSpeeds {
     fn default() -> Self {
         Self {
@@ -432,7 +430,6 @@ pub struct PlayerState {
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,
     pub movement: MovementState,
-    #[cfg(not(feature = "client-wrath"))]
     pub movement_speeds: MovementSpeeds,
     /// Explicit player orientation in radians; unknown initially by simulator policy.
     pub facing: Option<f64>,
