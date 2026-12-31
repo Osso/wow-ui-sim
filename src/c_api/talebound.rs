@@ -3,16 +3,18 @@
 
 use super::crafting_input::{integer, read_array};
 use super::helpers::ensure_namespace;
+use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_num, table_set_static,
 };
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use crate::specializations;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
 use std::collections::BTreeMap;
 
-/// The first specialization of the class Traveler, which has no scribe class.
+/// The first specialization of the class Traveler: `Enum.ScribeClassID.None`.
 const NO_CLASS: i32 = 1492;
 
 /// A row of `ChrSpecialization` (12.1.7) of the class Traveler.
@@ -20,33 +22,28 @@ struct ScribeClass {
     id: i32,
     name: &'static str,
     description: &'static str,
-    /// INFERRED from the names of the art.
-    atlas: &'static str,
-    /// The three trees of trait system 42. INFERRED: their order.
-    tree_id: i32,
 }
 
-const SCRIBE_CLASSES: [ScribeClass; 3] = [
+const SCRIBE_CLASSES: [ScribeClass; 4] = [
+    ScribeClass {
+        id: NO_CLASS,
+        name: "Traveler",
+        description: "",
+    },
     ScribeClass {
         id: 1496,
         name: "Witch",
         description: "Wear a crown of moonlight and speak forgotten names. Nature bends to those who dance the crooked path.",
-        atlas: "talebound-vendor-scribe-background-witch",
-        tree_id: 1169,
     },
     ScribeClass {
         id: 1497,
         name: "Slayer",
         description: "Take up your rifle, your pistol, your blades. As the poets say: a hunter must hunt.",
-        atlas: "talebound-vendor-scribe-background-slayer",
-        tree_id: 1170,
     },
     ScribeClass {
         id: 1498,
         name: "Inquisitor",
         description: "Wield your words like weapons, and keep the cleansing fires tended. They will be needed in the dark.",
-        atlas: "talebound-vendor-scribe-background-inquisitor",
-        tree_id: 1171,
     },
 ];
 
@@ -66,14 +63,16 @@ struct TaleProgress {
 
 #[derive(Debug, Default)]
 pub struct TaleboundState {
-    /// `None` is the class without a scribe class.
+    /// `None` until the first change.
     scribe_class: Option<i32>,
+    /// The class of a request that the server did not answer yet.
+    requested_class: Option<i32>,
+    clear_requested: bool,
     experience: Experience,
     has_active_tale: bool,
     progress: Vec<TaleProgress>,
     stat_points: BTreeMap<i32, f64>,
     visual_kits: Vec<i32>,
-    /// Percent; negative when attackers hit the player less often.
     melee_hit_chance_taken: f64,
 }
 
@@ -110,45 +109,96 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-/// INFERRED: an ID without a scribe class gives nil, also `None`.
+/// VERIFIED (answer 646): each row of `ChrSpecialization` has an answer; the atlas and the tree are
+/// fixed for the Witch and the Slayer, and all other rows have those of the Inquisitor.
 fn class_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    let Some(class) = SCRIBE_CLASSES.iter().find(|class| class.id == id) else {
+    let Some((name, description)) = specialization_texts(id) else {
         state.push(Val::Nil);
         return Ok(1);
     };
+    let (art, tree_id) = match id {
+        1496 => ("Witch", 1167),
+        1497 => ("Slayer", 1171),
+        _ => ("Inquisitor", 1172),
+    };
+    let atlas = format!("Talebound-Vendor-Scribe-Background-{art}");
     let info = create_table(state);
     state.push(info);
     for (key, text) in [
-        ("className", class.name),
-        ("classDescription", class.description),
-        ("classTextureAtlasName", class.atlas),
+        ("className", name),
+        ("classDescription", description),
+        ("classTextureAtlasName", &atlas),
     ] {
         let text = create_string(state, text);
         table_set_static(state, info, key, text);
     }
-    table_set_static(state, info, "traitTreeID", number(class.tree_id));
+    table_set_static(state, info, "traitTreeID", number(tree_id));
     Ok(1)
+}
+
+fn specialization_texts(id: i32) -> Option<(&'static str, &'static str)> {
+    let scribe = SCRIBE_CLASSES.iter().find(|class| class.id == id);
+    scribe
+        .map(|class| (class.name, class.description))
+        .or_else(|| {
+            let spec = specializations::spec_by_id(u32::try_from(id).ok()?)?;
+            Some((spec.name, spec.description))
+        })
 }
 
 fn current_class(state: &mut LuaState) -> LuaResult<u32> {
-    let class = borrow_state(state)?.talebound.scribe_class;
-    state.push(number(class.unwrap_or(NO_CLASS)));
+    let class = scribe_class(&*borrow_state(state)?);
+    state.push(number(class));
     Ok(1)
 }
 
-/// The client casts the spell that activates the specialization. INFERRED: the simulator changes
-/// the class at once, and an unknown or equal class changes nothing.
+/// The value starts at 0 (VERIFIED). INFERRED: in WoW Hack it is the specialization of the player.
+fn scribe_class(sim: &SimState) -> i32 {
+    let start = if sim.game_rules.is_wowhack() {
+        NO_CLASS
+    } else {
+        0
+    };
+    sim.talebound.scribe_class.unwrap_or(start)
+}
+
+/// The client asks for a specialization change; the class changes with the answer. INFERRED: outside
+/// WoW Hack the server does not answer.
 fn set_current_class(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    let class = (id != NO_CLASS).then_some(id);
-    let is_known = class.is_none() || SCRIBE_CLASSES.iter().any(|class| class.id == id);
-    if !is_known || borrow_state(state)?.talebound.scribe_class == class {
-        return Ok(0);
+    if !SCRIBE_CLASSES.iter().any(|class| class.id == id) {
+        return Err(rilua::runtime_error(
+            "Usage: C_ScribeUI.SetCurrClassID(classID)",
+        ));
     }
-    borrow_state_mut(state)?.talebound.scribe_class = class;
-    dispatch_event_now(state, "SCRIBE_CLASS_CHANGED", &[number(id)])?;
+    let mut sim = borrow_state_mut(state)?;
+    if sim.game_rules.is_wowhack() && scribe_class(&sim) != id {
+        sim.talebound.requested_class = Some(id);
+    }
     Ok(0)
+}
+
+/// The answers of the server to the requests before this call.
+pub(super) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
+    let (class, cleared) = {
+        let mut sim = borrow_state_mut(state)?;
+        let talebound = &mut sim.talebound;
+        let class = talebound.requested_class.take();
+        talebound.scribe_class = class.or(talebound.scribe_class);
+        let cleared = std::mem::take(&mut talebound.clear_requested);
+        if cleared {
+            end_tale(talebound);
+        }
+        (class, cleared)
+    };
+    if let Some(class) = class {
+        dispatch_event_now(state, "SCRIBE_CLASS_CHANGED", &[number(class)])?;
+    }
+    if cleared {
+        dispatch_event_now(state, "TALE_RUN_CLEAR_RESULT", &[Val::Bool(true)])?;
+    }
+    Ok(())
 }
 
 fn current_level(state: &mut LuaState) -> LuaResult<u32> {
@@ -159,12 +209,27 @@ fn current_xp(state: &mut LuaState) -> LuaResult<u32> {
     push_experience(state, |experience| experience.current)
 }
 
+/// VERIFIED (answer 646): at least 1, and 1 at level 0.
 fn max_xp(state: &mut LuaState) -> LuaResult<u32> {
-    push_experience(state, |experience| experience.maximum)
+    push_experience(state, |experience| {
+        if experience.level > 0 {
+            experience.maximum.max(1)
+        } else {
+            1
+        }
+    })
 }
 
+/// Only WoW Hack uses the supplied values.
 fn push_experience(state: &mut LuaState, read: fn(&Experience) -> i32) -> LuaResult<u32> {
-    let value = read(&borrow_state(state)?.talebound.experience);
+    let value = {
+        let sim = borrow_state(state)?;
+        if sim.game_rules.is_wowhack() {
+            read(&sim.talebound.experience)
+        } else {
+            read(&Experience::default())
+        }
+    };
     state.push(number(value));
     Ok(1)
 }
@@ -175,16 +240,17 @@ fn has_active_tale(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// The API documentation names the event. INFERRED: a request without a run does not succeed.
+/// VERIFIED (answer 646): without a run nothing is sent, and the run stays until the server answers.
+/// INFERRED: the server ends it. The client also needs an open entrance, which is not modeled.
 fn clear_active_tale(state: &mut LuaState) -> LuaResult<u32> {
-    let success = end_tale(&mut borrow_state_mut(state)?.talebound);
-    dispatch_event_now(state, "TALE_RUN_CLEAR_RESULT", &[Val::Bool(success)])?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.talebound.clear_requested = sim.talebound.has_active_tale;
     Ok(0)
 }
 
-fn end_tale(talebound: &mut TaleboundState) -> bool {
+fn end_tale(talebound: &mut TaleboundState) {
     talebound.progress.clear();
-    std::mem::take(&mut talebound.has_active_tale)
+    talebound.has_active_tale = false;
 }
 
 fn active_progress(state: &mut LuaState) -> LuaResult<u32> {
@@ -206,7 +272,16 @@ fn active_progress(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn visual_kits(state: &mut LuaState) -> LuaResult<u32> {
-    let kits = borrow_state(state)?.talebound.visual_kits.clone();
+    let kits = {
+        let sim = borrow_state(state)?;
+        let shown = sim.game_rules.is_wowhack();
+        sim.talebound
+            .visual_kits
+            .iter()
+            .copied()
+            .filter(|_| shown)
+            .collect::<Vec<_>>()
+    };
     let list = create_table(state);
     state.push(list);
     let Val::Table(rows) = list else {
@@ -218,14 +293,17 @@ fn visual_kits(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The first effect point of the aura with that spell, as a whole number, only in WoW Hack.
 fn stat_points(state: &mut LuaState) -> LuaResult<u32> {
+    const LIMIT: f64 = 2_000_000_000.0;
     let spell_id = i32::from_stack(state, 1)?;
-    let points = borrow_state(state)?
-        .talebound
-        .stat_points
-        .get(&spell_id)
-        .copied();
-    state.push(Val::Num(points.unwrap_or(0.0)));
+    let points = {
+        let sim = borrow_state(state)?;
+        let points = sim.talebound.stat_points.get(&spell_id).copied();
+        points.filter(|_| sim.game_rules.is_wowhack())
+    };
+    let points = points.unwrap_or(0.0).clamp(-LIMIT, LIMIT).trunc();
+    state.push(Val::Num(points));
     Ok(1)
 }
 

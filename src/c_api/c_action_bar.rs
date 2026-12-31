@@ -101,12 +101,17 @@ impl SpellTypeRestriction {
     }
 }
 
-/// `C_ActionBar.GetSpellTypeRestrictionForAction(actionID)`. INFERRED: 0 outside WoW Hack.
+/// `C_ActionBar.GetSpellTypeRestrictionForAction(actionID)`, VERIFIED (answer 646): a slot above the bars
+/// has the restriction 0. INFERRED: the text of the error.
 #[cfg(feature = "client-ptr")]
 fn spell_type_restriction_for_action(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(action_id) = read_action_slot(state, &action_slot::TYPE_RESTRICTION)? else {
-        return Ok(0);
-    };
+    const NAME: &str = "GetSpellTypeRestrictionForAction";
+    const USAGE: &str =
+        "Usage: local restrictionType = C_ActionBar.GetSpellTypeRestrictionForAction(actionID)";
+    let action_id = read_number(state, 1, NAME, NumberKind::Uint32, USAGE)?.trunc() as u32;
+    if action_id == 0 {
+        return Err(rilua::runtime_error(USAGE));
+    }
     let restriction = SpellTypeRestriction::of_slot(action_id)
         .filter(|_| borrow_state(state).is_ok_and(|sim| sim.game_rules.is_wowhack()));
     let value = restriction.map_or(0, |restriction| restriction as i32);

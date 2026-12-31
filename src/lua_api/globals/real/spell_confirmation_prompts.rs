@@ -181,15 +181,19 @@ fn remove_prompt(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `C_Spell.GetConfirmationPromptHideOnEscape(spellID)`. INFERRED: each open prompt closes on Escape,
-/// as `Constants.SpellUIConsts.CONFIRMATION_PROMPT_HIDE_ON_ESCAPE` says for the dialogs.
+/// The spells whose first prompt effect keeps the prompt on Escape: `tools/gen_prompts_kept_on_escape.py`.
+#[cfg(feature = "client-ptr")]
+const KEPT_ON_ESCAPE: &str = include_str!("../../../../data/prompts_kept_on_escape.txt");
+
+/// `C_Spell.GetConfirmationPromptHideOnEscape(spellID)`, VERIFIED (answer 646): it reads the spell effects,
+/// not an open prompt, and a spell without a prompt effect gives true.
 #[cfg(feature = "client-ptr")]
 pub(crate) fn hides_on_escape(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = require_number(stack_val(state, 1), "spellID")?;
-    let is_open = borrow_state(state)?
-        .pending_spell_confirmation_prompts
-        .contains_key(&spell_key(spell_id));
-    state.push(Val::Bool(is_open));
+    let is_kept = KEPT_ON_ESCAPE
+        .lines()
+        .any(|line| line.parse() == Ok(spell_id));
+    state.push(Val::Bool(!is_kept));
     Ok(1)
 }
 

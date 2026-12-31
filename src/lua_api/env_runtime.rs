@@ -375,9 +375,7 @@ impl WowLuaEnv {
         let timer_fired = self.run_due_timer_callbacks()?;
         let fired = self.dispatch_timer_replies(timer_fired, replies)?;
         #[cfg(modern_retail_api)]
-        crate::c_api::c_housing::service_requests::deliver_replies(
-            self.lua.borrow_mut().state_mut(),
-        )?;
+        self.deliver_service_replies()?;
         if bank_purchase {
             let mut lua = self.lua.borrow_mut();
             crate::lua_api::globals::real::classic_bank::complete_purchase(lua.state_mut())?;
@@ -387,6 +385,15 @@ impl WowLuaEnv {
             return Ok(fired + 1);
         }
         Ok(fired)
+    }
+
+    #[cfg(modern_retail_api)]
+    fn deliver_service_replies(&self) -> Result<()> {
+        let mut lua = self.lua.borrow_mut();
+        crate::c_api::c_housing::service_requests::deliver_replies(lua.state_mut())?;
+        #[cfg(feature = "client-ptr")]
+        crate::c_api::ptr_functions::deliver_replies(lua.state_mut())?;
+        Ok(())
     }
 
     /// The two events of a lock reply, in their order (clean room answer 645).

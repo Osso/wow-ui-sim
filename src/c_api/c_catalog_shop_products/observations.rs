@@ -9,7 +9,7 @@ use serde::Deserialize;
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct CatalogObservations {
-    balances: HashMap<String, String>,
+    pub(super) balances: HashMap<String, String>,
     currency_offers: Vec<CurrencyOffer>,
     failure: Option<Failure>,
     availability_seconds: HashMap<i32, f64>,

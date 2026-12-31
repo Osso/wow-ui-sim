@@ -27,11 +27,6 @@ pub(crate) const DISPLAY_COUNT: SlotQuery = SlotQuery {
     name: "?",
     usage: "Usage: local displayCount = C_ActionBar.GetActionDisplayCount(actionID [, maxDisplayCount, replacementString])",
 };
-#[cfg(feature = "client-ptr")]
-pub(crate) const TYPE_RESTRICTION: SlotQuery = SlotQuery {
-    name: "GetSpellTypeRestrictionForAction",
-    usage: "Usage: local restrictionType = C_ActionBar.GetSpellTypeRestrictionForAction(actionID)",
-};
 pub(crate) const USE_COUNT: SlotQuery = SlotQuery {
     name: "GetActionUseCount",
     usage: "Usage: local count = C_ActionBar.GetActionUseCount(actionID)",

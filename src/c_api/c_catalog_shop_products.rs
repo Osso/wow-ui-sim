@@ -20,6 +20,8 @@ mod observations;
 mod ptr_purchase;
 pub use categories::CatalogShopCategoryInfo;
 pub use layout::{CatalogShopBundleChildInfo, CatalogShopSectionInfo};
+#[cfg(feature = "client-ptr")]
+pub(crate) use ptr_purchase::deliver_balances;
 
 /// Explicit per-environment inputs; no built-in storefront products.
 #[derive(Clone, Debug, Default)]
@@ -33,6 +35,8 @@ pub struct CatalogShopProducts {
     pub new_product_ids: Vec<i32>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     observations: observations::CatalogObservations,
+    #[cfg(feature = "client-ptr")]
+    balance_requests: ptr_purchase::BalanceRequests,
 }
 
 #[derive(Clone, Debug, Default)]
