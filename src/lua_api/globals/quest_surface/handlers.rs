@@ -18,6 +18,7 @@ use super::data::{WORLD_QUESTS, WorldQuest, authored_title};
 use crate::c_api::c_quest_log::{
     classify_quest_log_index, log_row_title, quest_at_log_index, quest_log_row,
 };
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::sim_substates::{QuestLogEntry, QuestLogState};
 
 pub fn find_world_quest(quest_id: i32) -> Option<&'static WorldQuest> {
@@ -205,9 +206,11 @@ pub(super) fn set_array_value(
     state.gc.barrier_back(table_ref);
 }
 
-/// The rows are those that `GetNumQuestLogEntries` counts.
+/// The rows are those that `GetNumQuestLogEntries` counts. VERIFIED on Mists (answer 551), INFERRED
+/// on Era and Anniversary: an index without a row also gives 17 values, with the quest ID 0.
 pub fn get_quest_log_title(state: &mut LuaState) -> LuaResult<u32> {
-    let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
+    let usage = "Usage: GetQuestLogTitle(index)";
+    let index = read_usage_number(state, 1, NumberKind::Int32, usage)? as i32;
     let (row, shows_quest_id) = {
         let sim = borrow_state(state)?;
         (
@@ -215,8 +218,7 @@ pub fn get_quest_log_title(state: &mut LuaState) -> LuaResult<u32> {
             sim.cvars.get_bool("displayQuestID"),
         )
     };
-    let Some(row) = row else { return Ok(0) };
-    push_legacy_quest_log_title(state, row, shows_quest_id)
+    push_legacy_quest_log_title(state, row.unwrap_or_default(), shows_quest_id)
 }
 
 fn legacy_log_row(log: &QuestLogState, index: i32) -> Option<LegacyQuestLogTitle> {
@@ -224,7 +226,7 @@ fn legacy_log_row(log: &QuestLogState, index: i32) -> Option<LegacyQuestLogTitle
     let Some(quest) = quest_at_log_index(log, index) else {
         let zone_header = index == log.campaign_headers.visible_count() as i32 + 1;
         return Some(LegacyQuestLogTitle {
-            title,
+            title: Some(title),
             is_header: true,
             is_collapsed: zone_header && log.quests_collapsed,
             // The stock map collapses a header that is not on the map
@@ -234,9 +236,9 @@ fn legacy_log_row(log: &QuestLogState, index: i32) -> Option<LegacyQuestLogTitle
         });
     };
     Some(LegacyQuestLogTitle {
-        title,
+        title: Some(title),
         level: quest.level,
-        quest_id: Some(quest.quest_id),
+        quest_id: quest.quest_id,
         is_complete: entry_is_complete(quest),
         is_on_map: true,
         ..LegacyQuestLogTitle::default()
@@ -245,9 +247,11 @@ fn legacy_log_row(log: &QuestLogState, index: i32) -> Option<LegacyQuestLogTitle
 
 #[derive(Default)]
 struct LegacyQuestLogTitle {
-    title: String,
+    /// INFERRED: nil without a row; the stock frames test it (`Wrath/QuestInfo.lua:132`).
+    title: Option<String>,
     level: i32,
-    quest_id: Option<i32>,
+    /// 0 on a header.
+    quest_id: i32,
     is_header: bool,
     is_collapsed: bool,
     is_complete: bool,
@@ -263,7 +267,9 @@ fn push_legacy_quest_log_title(
     row: LegacyQuestLogTitle,
     shows_quest_id: bool,
 ) -> LuaResult<u32> {
-    let title = create_string(state, &row.title);
+    let title = row
+        .title
+        .map_or(Val::Nil, |title| create_string(state, &title));
     state.push(title);
     state.push(Val::Num(row.level as f64));
     state.push(Val::Nil);
@@ -271,7 +277,7 @@ fn push_legacy_quest_log_title(
     state.push(Val::Bool(row.is_collapsed));
     push_legacy_completion_flag(state, row.is_complete);
     state.push(Val::Num(0.0));
-    push_optional_number(state, row.quest_id);
+    state.push(Val::Num(f64::from(row.quest_id)));
     state.push(Val::Bool(false));
     state.push(Val::Bool(shows_quest_id));
     state.push(Val::Bool(row.is_on_map));
@@ -282,13 +288,6 @@ fn push_legacy_quest_log_title(
     state.push(Val::Bool(false));
     state.push(Val::Bool(false));
     Ok(17)
-}
-
-fn push_optional_number(state: &mut LuaState, value: Option<i32>) {
-    match value {
-        Some(value) => state.push(Val::Num(value as f64)),
-        None => state.push(Val::Nil),
-    }
 }
 
 fn push_legacy_completion_flag(state: &mut LuaState, is_complete: bool) {

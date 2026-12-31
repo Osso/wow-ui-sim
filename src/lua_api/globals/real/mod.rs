@@ -409,7 +409,6 @@ pub mod unit_relationships;
 pub(crate) mod unit_roles;
 pub(crate) mod unit_roles_assignment;
 pub(crate) mod unit_secret_predicates;
-#[cfg(not(feature = "client-wrath"))]
 pub mod unit_speed;
 #[cfg(any(
     feature = "client-wowforever",

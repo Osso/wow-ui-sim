@@ -455,9 +455,9 @@ fn classic_clients_never_ask_for_the_boost_control_popup() {
 }
 
 /// The rows of the stock `MOVIE_LIST` keep their movies in `movieIDs`, and the stock
-/// `CinematicsFrame.lua` walks the row itself, so every movie counts as complete. Era shows no
-/// cinematics window for its one row.
-#[cfg(not(feature = "client-era"))]
+/// `CinematicsFrame.lua` walks the row itself, so every movie counts as complete. Era and
+/// Anniversary have one row, and the stock `GlueParent_ShowCinematicsScreen` opens no window for it.
+#[cfg(feature = "client-mists")]
 #[test]
 fn a_cinematic_button_plays_its_movie_without_a_download() {
     let env = boot(ScreenKind::Login, empty_roster);
