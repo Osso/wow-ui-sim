@@ -80,8 +80,15 @@ fn the_time_that_is_left_is_the_last_row_of_an_aura() {
     let env = WowLuaEnv::new().unwrap();
     env.publish_tooltip_getters_for_tests();
     env.exec("A_Admin.SetManualClock(100)").unwrap();
+    let counts_full_seconds = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    let after_half_a_second = if counts_full_seconds { 29 } else { 30 };
     for (duration, elapsed, global, count) in [
-        (30.0, 0.5, "SPELL_TIME_REMAINING_SEC", 30),
+        (30.0, 0.5, "SPELL_TIME_REMAINING_SEC", after_half_a_second),
+        (30.0, 31.0, "SPELL_TIME_REMAINING_SEC", 0),
         (30.0, 20.0, "SPELL_TIME_REMAINING_SEC", 10),
         (120.0, 0.0, "SPELL_TIME_REMAINING_MIN", 2),
         (7200.0, 0.0, "SPELL_TIME_REMAINING_HOURS", 2),
