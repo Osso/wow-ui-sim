@@ -54,13 +54,16 @@ fn mutate_path(
     update(&mut group.animations[index])
 }
 
+/// The order of a new point (wowless data).
+const NEW_POINT_ORDER: u32 = 99;
+
 /// CreateControlPoint([name [, templateName [, order]]]).
 fn create_control_point(state: &mut LuaState) -> LuaResult<u32> {
     let parent_id = frame_id_from_stack(state, 1)?;
     let name_raw = Option::<String>::from_stack(state, 2)?;
     let template = Option::<String>::from_stack(state, 3)?;
     let template = validate_optional_child_template(state, template.as_deref())?;
-    let order = Option::<u32>::from_stack(state, 4)?.unwrap_or(1);
+    let order = Option::<u32>::from_stack(state, 4)?.unwrap_or(NEW_POINT_ORDER);
     let name = super::super::font_strings::resolve_child_name(state, name_raw, parent_id);
     let child_id = allocate_control_point(state, parent_id, name.clone(), order)?;
     if let Some(name) = &name {

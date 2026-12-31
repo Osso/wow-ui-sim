@@ -242,7 +242,7 @@ impl Default for ModelSceneFogState {
     fn default() -> Self {
         Self {
             near: 0.0,
-            far: 0.0,
+            far: 1.0,
             color: Color::rgb(0.0, 0.0, 0.0),
         }
     }
@@ -261,7 +261,7 @@ pub struct ModelSceneState {
     pub fog: ModelSceneFogState,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerModelState {
     pub do_blend: bool,
     pub keep_model_on_hide: bool,
@@ -269,6 +269,19 @@ pub struct PlayerModelState {
     pub last_item: Option<String>,
     pub last_item_appearance: Option<String>,
     pub active_anim_kit: Option<i32>,
+}
+
+impl Default for PlayerModelState {
+    fn default() -> Self {
+        Self {
+            do_blend: true,
+            keep_model_on_hide: false,
+            last_unit: None,
+            last_item: None,
+            last_item_appearance: None,
+            active_anim_kit: None,
+        }
+    }
 }
 
 /// Lazily allocated state used only by model-family widget methods.

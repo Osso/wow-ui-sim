@@ -175,13 +175,13 @@ The registry estimate includes inline `Frame`/registry storage plus collection c
 
 Creates 4 child Textures (NormalTexture, PushedTexture, HighlightTexture, DisabledTexture) + 1 FontString (Text). All textures anchored TOPLEFT+BOTTOMRIGHT to fill button. Button has `mouse_enabled = true`.
 
-### Slider (lines 258-270)
+### EditBox
 
-Creates Low, High, Text FontStrings + ThumbTexture.
+Its text is a region without a key. A Slider has no default children ([values of a new object](specs/new-object-values.md)).
 
 ### GameTooltip (lines 249-255)
 
-Inserts tooltip data into `SimState.tooltips`. Sets strata to TOOLTIP.
+Inserts tooltip data into `SimState.tooltips`. The strata comes from the template.
 
 ### ItemButton (lines 305-362)
 

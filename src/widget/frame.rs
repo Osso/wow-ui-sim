@@ -790,15 +790,15 @@ impl Frame {
     /// The defaults that only one object type has.
     fn initialize_for_type(&mut self) {
         self.initialize_input_for_type();
-        if self.widget_type == WidgetType::GameTooltip {
-            self.frame_strata = FrameStrata::Tooltip;
-            self.has_fixed_frame_strata = true;
-        }
-        if self.widget_type == WidgetType::EditBox {
-            self.initialize_editbox();
-        }
-        if self.widget_type == WidgetType::FontString {
-            self.initialize_font_string();
+        match self.widget_type {
+            WidgetType::EditBox => self.initialize_editbox(),
+            WidgetType::FontString => self.initialize_font_string(),
+            WidgetType::ModelScene => {
+                let fog = &mut self.model_state_mut().model_scene_state.fog;
+                (fog.near, fog.far) = (10_000_000.0, 100_000_000.0);
+            }
+            WidgetType::Slider => self.slider_orientation = "VERTICAL".to_string(),
+            _ => {}
         }
     }
 

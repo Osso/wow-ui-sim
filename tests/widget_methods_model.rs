@@ -32,7 +32,7 @@ fn model_storage_defaults_do_not_allocate_until_non_default_mutation() {
         local left, right, top, bottom = frame:GetViewInsets()
         assert(scale == 1 and x == 0 and y == 0 and z == 0 and facing == 0)
         assert(displayInfo == 0 and fileID == 0 and alpha == 1)
-        assert(blend == false and keep == false)
+        assert(blend == true and keep == false)
         assert(left == 0 and right == 0 and top == 0 and bottom == 0)
         "#,
     )
