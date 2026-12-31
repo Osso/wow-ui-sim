@@ -106,7 +106,6 @@ pub(crate) mod shared_character_services_defaults;
 pub(crate) mod shared_xml_anim_mixins;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod spell_metadata_defaults;
-pub(crate) mod startup_namespace_defaults;
 #[cfg(not(any(
     feature = "client-wrath",
     feature = "retail-12-1-5",

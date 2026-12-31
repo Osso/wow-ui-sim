@@ -1097,7 +1097,7 @@ pub struct SimState {
     #[cfg(classic_client_api)]
     pub mists_combat_audio_voice_count: usize,
     /// Host-supplied visibility by `UIFrameType`; false when unset.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) managed_frame_visibility: [bool; 2],
     /// Host metadata keyed by game-error index; absent entries are unsupplied.
     #[cfg(any(
@@ -1453,7 +1453,7 @@ pub struct SimState {
     pub lfd_random_members: HashMap<i32, Vec<i32>>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) quest_session: crate::c_api::c_quest_session::QuestSession,
     pub photo_sharing_authorized: bool,
     pub photo_sharing_enabled: bool,

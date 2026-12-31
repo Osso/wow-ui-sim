@@ -190,7 +190,6 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_frame_manager::register(lua.state_mut())?;
     #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_sound::vocal_errors::register(lua.state_mut())?;

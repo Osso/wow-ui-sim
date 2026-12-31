@@ -127,7 +127,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = register_admin_maps_tooltips(builder)?;
     let builder = register_admin_social(builder)?;
     let builder = register_admin_encounter_services(builder)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_frame_manager::register_admin(builder)?;
     #[cfg(any(
         feature = "retail-12-1-5",
@@ -550,7 +550,7 @@ fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> 
         builder
     };
     let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_lobby_matchmaker_info::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_members::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_applicants::register_admin(builder)?;
@@ -1061,7 +1061,7 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::lfg_completion::register_admin(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let b = crate::c_api::c_quest_session::register_admin(b)?;
     let b = crate::c_api::c_quest_log::campaign_headers::register_admin(b)?;
     register_photo_sharing(b)

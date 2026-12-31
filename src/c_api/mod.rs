@@ -295,7 +295,7 @@ pub(crate) mod c_engraving;
 pub(crate) mod c_event_scheduler;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_expansion_trial;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
 pub(crate) mod c_friend_list_edit;
@@ -350,7 +350,7 @@ pub mod c_lfg_list_roles;
 pub mod c_lfg_list_search;
 #[cfg(feature = "rest-policy-flags")]
 mod c_limited_input;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod c_lobby_matchmaker_info;
 pub(crate) mod c_log;
 pub mod c_login;
@@ -434,7 +434,7 @@ pub mod c_quest_info_system;
 pub mod c_quest_log;
 pub(crate) mod c_quest_log_watches;
 pub mod c_quest_offer;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_quest_session;
 pub(crate) mod c_scrapping_machine;
 pub mod c_shared_character_services;
@@ -1137,7 +1137,7 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_ui::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_client_scene::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_quest_session::register(state)?;
     c_instance_leaver::register(state)?;
     permanent_shims::c_ui::register_c_ui(state)

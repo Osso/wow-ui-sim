@@ -2,6 +2,8 @@
 
 This spec covers host-supplied lobby queue observations and the original UI that reads them. See [mainline lobby queue capability](mainline-lobby-queue-capability.md) for the separate entry capability.
 
+Mists, Era and Anniversary have only `IsInQueue()` (VERIFIED, API lists of the clients); it reads the same state.
+
 ## Retail evidence
 
 - VERIFIED: Retail `LobbyMatchmakerInfoDocumentation.lua:61–68` declares `IsInQueue()` as a boolean. The mainline PVP UI TOC selects `Mainline/Blizzard_PVPUI.lua:2417–2433`, which displays Join or Leave according to the query. Forever excludes Camelot from the PVP UI TOC.

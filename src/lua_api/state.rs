@@ -841,7 +841,7 @@ macro_rules! build_empty_sim_state {
             mists_combat_audio_spec_settings: Default::default(),
             #[cfg(classic_client_api)]
             mists_combat_audio_voice_count: 0,
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             managed_frame_visibility: Default::default(),
             #[cfg(any(
                 feature = "retail-12-1-5",
@@ -1156,7 +1156,7 @@ macro_rules! build_empty_sim_state {
             lfd_random_members: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             active_client_scenes: HashSet::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             quest_session: Default::default(),
             photo_sharing_authorized: false,
             photo_sharing_enabled: false,
