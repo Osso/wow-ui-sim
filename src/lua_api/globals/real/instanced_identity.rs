@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use crate::lua_api::state::SimState;
 
 #[derive(Default)]
 pub struct InstanceIdentityContext {
@@ -23,7 +23,7 @@ pub(crate) fn identity_is_secret(sim: &SimState, unit: &str) -> bool {
     if sim.identity_secret_guids.contains(&guid) {
         return true;
     }
-    if guid == SEEDED_LOCAL_CHARACTER_GUID {
+    if guid == sim.player.guid {
         return false;
     }
     let exempt =

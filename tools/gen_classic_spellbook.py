@@ -143,14 +143,22 @@ class Catalog:
         return {int(talent[f"SpellRank_{i}"]) for talent in talents for i in range(9)}
 
     def talent_names_of(self, class_id):
-        """The names that a talent gives. Vanilla shares names between classes."""
-        if self.client != "era":
+        """The names that a talent gives. Vanilla shares names between classes, and Forever too:
+        Enrage is a warrior talent and a druid spell."""
+        if self.client not in ("era", "wowforever"):
             return self.talent_names
-        tabs = {
-            row["ID"] for row in self.tables.rows("TalentTab") if int(row["ClassMask"]) == 1 << (class_id - 1)
-        }
-        talents = [row for row in self.tables.rows("Talent") if row["TabID"] in tabs]
-        return {self.names.get(int(talent[f"SpellRank_{i}"])) for talent in talents for i in range(9)}
+        own, other = self.tab_talent_names(class_id)
+        return own if self.client == "era" else self.talent_names - (other - own)
+
+    def tab_talent_names(self, class_id):
+        """The names in the `TalentTab` rows of the class, and those in the other rows."""
+        class_of_tab = {row["ID"]: int(row["ClassMask"]) for row in self.tables.rows("TalentTab")}
+        own, other = set(), set()
+        for talent in self.tables.rows("Talent"):
+            is_own = class_of_tab.get(talent["TabID"]) == 1 << (class_id - 1)
+            names = own if is_own else other
+            names.update(self.names.get(int(talent[f"SpellRank_{i}"])) for i in range(9))
+        return own - {None}, other - {None}
 
     def attributes(self, spell):
         return int(self.text.misc[spell]["Attributes_0"])

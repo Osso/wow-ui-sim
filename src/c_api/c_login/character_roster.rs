@@ -75,9 +75,17 @@ fn shipped_characters(sim: &SimState) -> Vec<CharacterSlot> {
 }
 
 /// The program supplies the characters that a direct start of the character selection shows, so
-/// an offline login leads to the same list. Without a host, the list of a login is empty.
+/// an offline login and a logout lead to the same list. Without a host, the list of a login is
+/// empty. The accounts of the example friend made the list; they get GUIDs of their own, or the
+/// unit menu of the player would show a Battle.net friend.
 pub fn supply_shipped_characters(sim: &mut SimState) {
-    sim.glue_login.characters = shipped_characters(sim);
+    edit_roster(sim);
+    let accounts = sim.bnet_friends.iter_mut();
+    let accounts = accounts.flat_map(|friend| &mut friend.game_accounts);
+    for (number, account) in (0x100..).zip(accounts) {
+        account.wow_account_guid = format!("Player-1-{number:08X}");
+        account.player_guid = account.wow_account_guid.clone();
+    }
 }
 
 /// Whether a character of the roster has this name, ignoring case.
@@ -97,7 +105,7 @@ pub(crate) fn character_count(sim: &SimState) -> usize {
         .count()
 }
 
-/// Roster to mutate. The first creation or deletion makes the shown characters
+/// Roster to mutate. The first creation, deletion or world entry makes the shown characters
 /// the simulator's own list, so the change persists.
 pub(crate) fn edit_roster(sim: &mut SimState) -> &mut Vec<CharacterSlot> {
     if !sim.glue_login.roster_edited {

@@ -96,6 +96,8 @@ fn original_vanilla_creation_fields_restore_two_listing_comments() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
         env.exec(r#"
             assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder_VanillaStyle'))
+            -- Only a player with an authenticator can type a comment.
+            A_Admin.SetLfgAuthentication(true)
             local activity = C_LFGList.GetAvailableActivities()[1]
             LFGListingFrame:SetCategorySelection(C_LFGList.GetActivityInfoTable(activity).categoryID)
         "#).unwrap();

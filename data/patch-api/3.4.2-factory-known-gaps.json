@@ -26,6 +26,7 @@
   "wt-global-api-C_ChatInfo.GetChatLineSenderGUID-35",
   "wt-global-api-C_ChatInfo.GetChatLineSenderName-36",
   "wt-global-api-C_ChatInfo.IsChatLineCensored-38",
+  "wt-global-api-C_ChatInfo.UncensorChatLine-39",
   "wt-global-api-C_ConsoleScriptCollection.GetCollectionDataByID-40",
   "wt-global-api-C_ConsoleScriptCollection.GetCollectionDataByTag-41",
   "wt-global-api-C_ConsoleScriptCollection.GetElements-42",

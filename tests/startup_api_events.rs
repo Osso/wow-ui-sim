@@ -255,6 +255,8 @@ fn contribution_collector_appearance_follows_supplied_contribution() {
     assert!((color - 1.5).abs() < 1e-9);
 }
 
+// 3.3.5 has no `GetCurrentRegionName`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn region_helpers_return_us_region_defaults() {
     let env = env();

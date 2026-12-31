@@ -516,6 +516,8 @@ fn toggle_achievement_frame_opens_and_closes_achievement_panel() {
             return;
         }
 
+        // Stock 3.3.5 opens the panel only for a character with an achievement (`UIParent.lua:352`).
+        env.state().borrow_mut().world.earned_achievements.insert(6);
         assert_achievement_panel_toggles(&env);
     }
 }

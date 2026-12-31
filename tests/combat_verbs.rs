@@ -154,7 +154,8 @@ const USABLE_ITEM: ClientSpell = ClientSpell {
     millis: 0,
 };
 
-/// The time on Era and Anniversary changes with the level by an unknown formula: 0.
+/// The time on Era and Anniversary changes with the level (`data/cast_times/era-level.tsv`):
+/// 3 seconds at the start level.
 const RECIPE: ClientSpell = ClientSpell {
     id: 2660,
     name: "Rough Sharpening Stone",
@@ -165,7 +166,7 @@ const RECIPE: ClientSpell = ClientSpell {
     } else if cfg!(any(feature = "client-mists", feature = "client-wrath")) {
         1500
     } else {
-        0
+        3000
     },
 };
 
