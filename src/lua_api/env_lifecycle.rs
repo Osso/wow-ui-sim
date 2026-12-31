@@ -302,7 +302,7 @@ impl WowLuaEnv {
         Ok(())
     }
 
-    /// VERIFIED order for a Forever reload (answer 452). See
+    /// VERIFIED order on Retail, Mists and Forever (answer 621). See
     /// docs/specs/saved-variables-native-evidence.md#shutdown-evidence.
     fn fire_shared_shutdown(&self, closing_client: bool) -> Result<()> {
         let was_in_world = std::mem::take(&mut self.state.borrow_mut().in_world);

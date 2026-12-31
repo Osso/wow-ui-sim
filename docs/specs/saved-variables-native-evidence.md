@@ -14,9 +14,10 @@ aso on 2026-10-19, include conditional world departure, `PLAYER_LOGOUT`, then
 serialization after handlers finish, and account-before-character managed loading.
 These are existing static native findings; they do not establish Forever chronology.
 
-On Forever, a UI reload sends `PLAYER_LEAVING_WORLD`, `ADDONS_UNLOADING(false)`, then
-`PLAYER_LOGOUT`, VERIFIED (clean-room answer 452). INFERRED: the other clients except
-Wrath use the same order, and a normal close or Quit uses it with `closingClient` true.
+On Retail, Mists and Forever, a UI reload and a logout to character selection send
+`PLAYER_LEAVING_WORLD`, `ADDONS_UNLOADING(false)`, `PLAYER_LOGOUT` without arguments, then
+start the save, VERIFIED (clean-room answer 621). INFERRED: PTR, Era and Anniversary use the
+same order, and a normal close or Quit uses it with `closingClient` true.
 This is the simulator's [shutdown policy](session-finalization.md). Public event/loading-order documentation
 supports the inference but includes incomplete shutdown sourcing:
 [PLAYER_LOGOUT](https://warcraft.wiki.gg/wiki/Event:PLAYER_LOGOUT),

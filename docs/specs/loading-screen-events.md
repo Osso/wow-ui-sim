@@ -3,7 +3,7 @@
 `LOADING_SCREEN_ENABLED` and `LOADING_SCREEN_DISABLED` tell the UI that a loading screen
 starts and ends. Both events and `PLAYER_LEAVING_WORLD` have no arguments, VERIFIED.
 
-Source: clean-room answer 563 (Retail 12.1.5, Forever 1.60.1, Mists 5.5.4). PTR, Era,
+Source: clean-room answers 563 and 621 (Retail 12.1.5, Forever 1.60.1, Mists 5.5.4). PTR, Era,
 Anniversary and Wrath have the same rules, INFERRED.
 
 ## What it must do
@@ -16,7 +16,8 @@ Anniversary and Wrath have the same rules, INFERRED.
   VERIFIED. The old UI hears the first two events and the new UI hears the others, INFERRED.
 - [x] A reload before world entry sends neither `LOADING_SCREEN_ENABLED` nor
   `PLAYER_LEAVING_WORLD` (simulator policy).
-- [x] Logout: no loading screen event. The native behavior is UNKNOWN.
+- [x] Logout and exit: no loading screen event. VERIFIED: the logout sequence to character
+  selection has no `LOADING_SCREEN_ENABLED` step. The order at process exit is UNKNOWN.
 - [ ] Instance change: `LOADING_SCREEN_ENABLED` before `PLAYER_LEAVING_WORLD`, and
   `LOADING_SCREEN_DISABLED` after `PLAYER_ENTERING_WORLD`, INFERRED. The simulator has no
   instance change: `A_Admin.SetInstanceInfo` changes only the data.
