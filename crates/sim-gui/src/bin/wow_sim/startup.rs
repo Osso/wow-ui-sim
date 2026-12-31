@@ -393,20 +393,24 @@ mod tests {
     }
 
     /// The names of the characters in the list of the glue screens.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     fn listed_characters(env: &WowLuaEnv) -> String {
         env.eval(
             r#"local names = {}
             for index = 1, GetNumCharacters() do
-                local info = GetBasicCharacterInfo(GetCharacterGUID(index))
-                names[index] = info.name or info.characterName
+                if GetCharacterInfo then
+                    names[index] = GetCharacterInfo(index)
+                else
+                    local info = GetBasicCharacterInfo(GetCharacterGUID(index))
+                    names[index] = info.name or info.characterName
+                end
             end
             return table.concat(names, ",")"#,
         )
         .expect("character names")
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn an_offline_login_shows_the_characters_of_a_direct_start() {
         let session = tempfile::tempdir().unwrap();
@@ -438,15 +442,27 @@ mod tests {
             env.eval::<i32>("return GetCharacterSelection()").unwrap(),
             1
         );
-        assert_second_character_enters_as_listed(&mut env);
+        assert_character_enters_as_listed(&mut env, 1);
+
+        env.exec("ForceLogout()").unwrap();
+        assert!(env.service_headless_ui_transition(&mut None).unwrap());
+        wow_ui_sim::startup::run_extra_update_ticks(&env, 5);
+        assert_eq!(
+            env.eval::<String>("return GlueParent.currentScreen")
+                .unwrap(),
+            "charselect"
+        );
+        assert_eq!(listed_characters(&env), direct);
+        assert_character_enters_as_listed(&mut env, 0);
     }
 
     /// The level differs from the one of the player before the entry.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    fn assert_second_character_enters_as_listed(env: &mut WowLuaEnv) {
-        let row = env.state().borrow().glue_login.characters[1].clone();
+    #[cfg(not(feature = "client-wrath"))]
+    fn assert_character_enters_as_listed(env: &mut WowLuaEnv, index: usize) {
+        let row = env.state().borrow().glue_login.characters[index].clone();
         let row = row.record.expect("listed character").account;
-        env.exec("SelectCharacter(2) EnterWorld()").unwrap();
+        env.exec(&format!("SelectCharacter({}) EnterWorld()", index + 1))
+            .unwrap();
         assert!(env.service_headless_ui_transition(&mut None).unwrap());
         let player: (String, String, String, i32) = env
             .eval(
@@ -808,8 +824,8 @@ fn load_edit_mode_cache_and_initial_snapshot(
         // Only the SavedVariables manager can save changes; world entry supplies both.
         addon_loading::load_edit_mode_cache(env, saved_vars.as_ref().or(edit_mode_cache_vars))
     });
-    // Host entry retains the model already imported during the initial Glue boot.
-    if !env.is_host_world_entry_bootstrap() {
+    // World entry and logout retain the model already imported during the first boot.
+    if env.is_initial_bootstrap() {
         load_server_snapshot_state(env, saved_vars);
     }
 }

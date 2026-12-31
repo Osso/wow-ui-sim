@@ -11,7 +11,6 @@ pub(crate) mod unit_modifier_defaults;
 pub(crate) mod wrath_attack_action;
 pub(crate) mod wrath_minimap_ping_coordinates;
 
-pub(crate) mod session_exit_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_startup_defaults;
 
@@ -183,7 +182,6 @@ pub(crate) mod shared_character_services_defaults;
 pub(crate) mod shared_xml_anim_mixins;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod social_queue_defaults;
-pub(crate) mod social_service_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod spell_metadata_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

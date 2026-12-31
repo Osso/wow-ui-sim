@@ -10,6 +10,8 @@ The Retail Group Finder reads dungeon-specific cross-faction restrictions and a 
 - [ ] On Retail and Forever, `IsLFREnabled` returns the independently supplied Boolean without checking eligibility for an individual character. The Retail stock service is on; the Forever stock service is off. Both defaults are **INFERRED**. On Forever an enabled original slash command routes through the selected LFG presentation style, not the excluded Raid Finder panel.
 - [ ] On Retail, `CanPlayerUseScenarioFinder` returns the supplied Boolean and failure text; without input it returns false and an empty string. The view still selects the tab only in the Pandaria timerunning ruleset. This eligibility policy is **INFERRED**.
 
+- [x] `C_LFGInfo.IsLFDEnabled()` is true when the `LFGDungeons` rows of the client have a random dungeon queue: Retail, PTR and Mists. It is false on Era, Anniversary and Forever, which have none. The Classic `PVEFrame.lua:215` hides the Dungeon Finder button when it is false. The rule is **INFERRED**.
+
 ## Evidence and applicability
 
 - **VERIFIED declarations:** `LFGInfoDocumentation.lua:11,76,90,105,261` in both pins. The Forever Group Finder TOC excludes Camelot at line 10, so this contract does not publish the cross-faction and Scenario Finder methods for Forever.

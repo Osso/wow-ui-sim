@@ -2,6 +2,7 @@
 
 use super::env_convert::{FromRiluaResults, unpack_eval_results};
 use super::env_init::{init_builtin_frames, init_lua_state};
+use super::env_lifecycle::SessionEnd;
 use super::state::SimState;
 use crate::Result;
 use crate::font::WowFontSystem;
@@ -67,20 +68,21 @@ impl WowLuaAppData {
 pub struct WowLuaEnv {
     pub(crate) lua: Rc<RefCell<rilua::Lua>>,
     pub(crate) state: Rc<RefCell<SimState>>,
-    reload_loader: Option<Rc<ReloadLoader>>,
-    bootstrap_kind: BootstrapKind,
-    host_world_entry_identity: bool,
+    pub(super) reload_loader: Option<Rc<ReloadLoader>>,
+    pub(super) bootstrap_kind: BootstrapKind,
+    pub(super) host_world_entry_identity: bool,
     post_startup_exec_hook: RefCell<Option<Box<dyn FnOnce(&WowLuaEnv)>>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum BootstrapKind {
+pub(super) enum BootstrapKind {
     Initial,
     Reload,
     HostWorldEntry,
+    Logout,
 }
 
-type ReloadLoader =
+pub(super) type ReloadLoader =
     dyn Fn(&WowLuaEnv, &mut Option<crate::saved_variables::SavedVariablesManager>) -> Result<()>;
 
 impl Drop for WowLuaEnv {
@@ -233,9 +235,10 @@ impl WowLuaEnv {
         self.host_world_entry_identity
     }
 
-    /// Distinguish the host handover from initial input import and ReloadUI.
-    pub fn is_host_world_entry_bootstrap(&self) -> bool {
-        self.bootstrap_kind == BootstrapKind::HostWorldEntry
+    /// Whether the UI of the program start loads. World entry, logout and ReloadUI keep
+    /// the state of the simulator, so its input is not imported again.
+    pub fn is_initial_bootstrap(&self) -> bool {
+        self.bootstrap_kind == BootstrapKind::Initial
     }
 
     /// Service UI reconstruction after the owner has released all Lua borrows.
@@ -244,63 +247,10 @@ impl WowLuaEnv {
         &mut self,
         saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,
     ) -> Result<bool> {
-        if self.service_world_entry(saved_vars)? {
+        if self.service_world_entry(saved_vars)? || self.service_logout(saved_vars)? {
             return Ok(true);
         }
         self.service_reload(saved_vars)
-    }
-
-    /// Host transition; native login sequence UNKNOWN (R74).
-    /// VM reconstruction, owner cadence and identity precedence here are policy,
-    /// not a model of native Glue lifetime, loading events or login payloads.
-    fn service_world_entry(
-        &mut self,
-        saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,
-    ) -> Result<bool> {
-        if !self.state.borrow().glue_login.has_world_entry_request() {
-            return Ok(false);
-        }
-        if matches!(
-            self.state.borrow().session_lifecycle,
-            super::env_lifecycle::SessionLifecycle::Finished(_)
-        ) {
-            return Err(crate::Error::Other("session is already finalized".into()));
-        }
-        let loader = self.reload_loader.clone().ok_or_else(|| {
-            crate::Error::Other("host world entry requires a startup loader".into())
-        })?;
-        {
-            let mut state = self.state.borrow_mut();
-            let record = state
-                .glue_login
-                .take_world_entry_request()
-                .expect("owner checked the pending request without running Lua");
-            state.set_screen_kind(crate::screen::ScreenKind::Game);
-            state.become_character(record.account);
-            state.session_lifecycle = super::env_lifecycle::SessionLifecycle::Incomplete(
-                "host world entry reconstruction did not complete".into(),
-            );
-        }
-        self.bootstrap_kind = BootstrapKind::HostWorldEntry;
-        self.host_world_entry_identity = true;
-        if let Some(manager) = saved_vars {
-            manager.discard_lua_environment();
-        }
-        let result = (|| {
-            self.rebuild_lua_environment()?;
-            self.state.borrow_mut().session_lifecycle =
-                super::env_lifecycle::SessionLifecycle::Active;
-            loader(self, saved_vars)?;
-            self.load_saved_binding_sets();
-            self.ensure_ui_environment_usable()
-        })();
-        if let Err(error) = &result {
-            self.state.borrow_mut().session_lifecycle =
-                super::env_lifecycle::SessionLifecycle::Incomplete(format!(
-                    "host world entry reconstruction failed: {error}"
-                ));
-        }
-        result.map(|()| true)
     }
 
     /// Headless owners settle the same Game startup after servicing a transition.
@@ -387,18 +337,9 @@ impl WowLuaEnv {
         saved_vars: &mut Option<crate::saved_variables::SavedVariablesManager>,
     ) -> Result<()> {
         #[cfg(feature = "client-wrath")]
-        let mut layout_saved = false;
-        if self.is_ui_environment_usable() {
-            #[cfg(feature = "client-wrath")]
-            {
-                layout_saved = self.save_before_reload(saved_vars)?;
-            }
-            #[cfg(not(feature = "client-wrath"))]
-            self.save_before_reload(saved_vars)?;
-        } else if let Some(manager) = saved_vars {
-            self.collect_on_demand_addons(manager);
-            manager.discard_lua_environment();
-        }
+        let layout_saved = self.close_replaced_ui(saved_vars, SessionEnd::Reload)?;
+        #[cfg(not(feature = "client-wrath"))]
+        self.close_replaced_ui(saved_vars, SessionEnd::Reload)?;
         self.state.borrow_mut().session_lifecycle =
             super::env_lifecycle::SessionLifecycle::Incomplete(
                 "UI reconstruction did not complete".into(),
@@ -448,7 +389,7 @@ impl WowLuaEnv {
     }
 
     /// The saved binding sets come after the UI files (answer 189).
-    fn load_saved_binding_sets(&self) {
+    pub(super) fn load_saved_binding_sets(&self) {
         self.state.borrow_mut().keybindings.load_saved_sets();
     }
 
@@ -500,7 +441,7 @@ impl WowLuaEnv {
         Ok(reloaded)
     }
 
-    fn rebuild_lua_environment(&mut self) -> Result<()> {
+    pub(super) fn rebuild_lua_environment(&mut self) -> Result<()> {
         let font_system = self
             .lua
             .borrow()

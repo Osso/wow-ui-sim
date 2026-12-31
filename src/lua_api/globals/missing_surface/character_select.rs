@@ -284,12 +284,11 @@ fn seeded_character_slots(
 
 fn build_character_info_table(state: &mut LuaState, account: &BnetGameAccount) -> LuaResult<Val> {
     // Compose before allocating the result table: the Lua formatter can collect.
-    let full_name =
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-            Some(compose_forever_character_full_name(state, account)?)
-        } else {
-            None
-        };
+    let full_name = if lists_full_names() {
+        Some(compose_character_full_name(state, account)?)
+    } else {
+        None
+    };
     let table = create_table(state);
     set_character_info_strings(state, table, account);
     if let Some(full_name) = full_name {
@@ -302,12 +301,14 @@ fn build_character_info_table(state: &mut LuaState, account: &BnetGameAccount) -
     Ok(table)
 }
 
+/// PTR and Forever: their stock character list reads `fullName` and `characterName`.
+fn lists_full_names() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever)
+}
+
 fn set_character_info_strings(state: &mut LuaState, table: Val, account: &BnetGameAccount) {
-    let name_field = if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    let name_field = if lists_full_names() {
         "characterName"
     } else {
         "name"
@@ -322,7 +323,7 @@ fn set_character_info_strings(state: &mut LuaState, table: Val, account: &BnetGa
     set_string_field(state, table, "faction", &account.faction_name);
 }
 
-fn compose_forever_character_full_name(
+fn compose_character_full_name(
     state: &mut LuaState,
     account: &BnetGameAccount,
 ) -> LuaResult<String> {
@@ -347,7 +348,7 @@ fn compose_forever_character_full_name(
     let surname = create_string(state, &account.surname);
     let full_name = call_function_state(state, formatter, &[format, name, separator, surname])?;
     val_to_string(state, full_name)
-        .ok_or_else(|| rilua::runtime_error("Forever full-name formatter did not return a string"))
+        .ok_or_else(|| rilua::runtime_error("full-name formatter did not return a string"))
 }
 
 /// EMULATED only when the pinned GlobalStrings key is absent. WM100 establishes

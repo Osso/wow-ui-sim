@@ -31,7 +31,7 @@ fn host_world_entry_reuses_owner_loader_with_selected_identity() {
         loaded.set(loaded.get() + 1);
         assert_eq!(env.state().borrow().screen_kind, ScreenKind::Game);
         assert!(env.has_host_world_entry_identity());
-        assert!(env.is_host_world_entry_bootstrap());
+        assert!(!env.is_initial_bootstrap());
         assert_eq!(env.state().borrow().player.name, "Roster");
         assert_eq!(
             env.state().borrow().player.surname.as_deref(),
@@ -104,7 +104,7 @@ fn queue_two_host_entries(env: &WowLuaEnv) {
 fn assert_host_game_registration(env: &WowLuaEnv, expected_name: &str) {
     assert_eq!(env.state().borrow().screen_kind, ScreenKind::Game);
     assert!(env.has_host_world_entry_identity());
-    assert!(env.is_host_world_entry_bootstrap());
+    assert!(!env.is_initial_bootstrap());
     assert!(
         env.eval::<bool>(
             "return InGlue() == false and EnterWorld == nil and type(UnitName) == 'function'"
@@ -261,5 +261,93 @@ fn a_saved_none_removes_the_xml_default() {
     assert_eq!(
         keys_at_world_entry_and_after_reload("bind ALT-F9 NONE\nbind F10 MYACTION\n"),
         ["F10", "F10"]
+    );
+}
+
+/// The Game UI of the logout tests saves the events that it hears to `EventLog`.
+fn log_logout_events(env: &WowLuaEnv) -> crate::Result<()> {
+    env.exec(
+        r#"
+        EventLog = {}
+        local observer = CreateFrame('Frame')
+        observer:RegisterEvent('PLAYER_CAMPING')
+        observer:RegisterEvent('LOGOUT_CANCEL')
+        observer:SetScript('OnEvent', function(_, event) table.insert(EventLog, event) end)
+    "#,
+    )
+}
+
+fn heard_events(env: &WowLuaEnv) -> String {
+    env.eval("return table.concat(EventLog, ',')").unwrap()
+}
+
+/// `selected_glue_env` with a second character, which is in the world.
+fn second_character_in_world() -> (tempfile::TempDir, WowLuaEnv) {
+    let (session, mut env) = selected_glue_env();
+    {
+        let mut state = env.state().borrow_mut();
+        let mut second = state.glue_login.characters[0].clone();
+        let record = second.record.as_mut().unwrap();
+        record.account.character_name = "Second".into();
+        record.account.wow_account_guid = "Player-1-00000002".into();
+        second.character_id = "Player-1-00000002".into();
+        state.glue_login.characters.push(second);
+    }
+    env.set_reload_loader(|env, _| {
+        let in_game = env.state().borrow().screen_kind == ScreenKind::Game;
+        env.state().borrow_mut().in_world = in_game;
+        env.state().borrow_mut().is_logged_in = in_game;
+        log_logout_events(env)
+    });
+    env.exec("SelectCharacter(2); EnterWorld()").unwrap();
+    assert!(env.service_ui_transition(&mut None).unwrap());
+    (session, env)
+}
+
+#[test]
+fn a_rested_logout_returns_to_the_list_and_another_character_can_enter() {
+    let (_session, mut env) = second_character_in_world();
+    env.exec("A_Admin.SetResting(true)").unwrap();
+    env.state().borrow_mut().select_player_level(43);
+    env.exec("Logout()").unwrap();
+    assert!(env.state().borrow().is_logged_in);
+    assert!(env.service_ui_transition(&mut None).unwrap());
+    {
+        let state = env.state().borrow();
+        assert_eq!(state.screen_kind, ScreenKind::CharacterSelect);
+        assert!(!state.is_logged_in && !state.in_world);
+        let levels = state.glue_login.characters.iter();
+        let levels: Vec<_> = levels
+            .map(|slot| slot.record.as_ref().unwrap().account.character_level)
+            .collect();
+        assert_eq!(levels, [42, 43]);
+        assert_eq!(state.glue_login.saved_character_index, Some(1));
+    }
+    assert!(!env.service_ui_transition(&mut None).unwrap());
+    env.exec("SelectCharacter(1); EnterWorld()").unwrap();
+    assert!(env.service_ui_transition(&mut None).unwrap());
+    assert_eq!(env.state().borrow().player.name, "Roster");
+    assert_eq!(env.state().borrow().player.level, 42);
+}
+
+#[test]
+fn a_logout_waits_and_can_be_cancelled() {
+    let (_session, mut env) = second_character_in_world();
+    env.exec("A_Admin.SetResting(false); Logout(); Logout(); CancelLogout(); CancelLogout()")
+        .unwrap();
+    env.fire_on_update(30.0).unwrap();
+    assert!(!env.service_ui_transition(&mut None).unwrap());
+    env.exec("Logout()").unwrap();
+    env.fire_on_update(19.0).unwrap();
+    assert!(!env.service_ui_transition(&mut None).unwrap());
+    assert_eq!(
+        heard_events(&env),
+        "PLAYER_CAMPING,LOGOUT_CANCEL,PLAYER_CAMPING"
+    );
+    env.fire_on_update(1.5).unwrap();
+    assert!(env.service_ui_transition(&mut None).unwrap());
+    assert_eq!(
+        env.state().borrow().screen_kind,
+        ScreenKind::CharacterSelect
     );
 }

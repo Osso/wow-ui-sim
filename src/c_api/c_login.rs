@@ -24,7 +24,7 @@ mod classic_cached_credentials;
 pub mod ptr_state;
 mod realm_list;
 pub(crate) mod retail_lifecycle;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod submission;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod subregions;
@@ -120,6 +120,11 @@ impl LoginState {
         !self.world_entry_requests.is_empty()
     }
 
+    /// A new character selection asks for its list again.
+    pub(crate) fn forget_character_list_request(&mut self) {
+        self.retail_glue = Default::default();
+    }
+
     pub(crate) fn reset_connection(&mut self) {
         // Keep copied world-entry requests: the host transition resets connection
         // state before consuming subsequent queued requests. This is host policy.
@@ -149,17 +154,12 @@ pub fn register_c_login(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_Login")?;
     table_set_rust_fn_static(state, ns, "IsLoginReady", c_login_is_login_ready)?;
     table_set_rust_fn_static(state, ns, "GetState", c_login_get_state)?;
+    #[cfg(not(feature = "client-wrath"))]
+    submission::register(state, ns)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
-        table_set_rust_fn_static(state, ns, "Login", submission::login)?;
         crate::lua_api::globals::real::glue_connection::register(state)?;
         crate::lua_api::globals::real::glue_selection::register(state)?;
-        table_set_rust_fn_static(
-            state,
-            ns,
-            "GetLogonQueueInfo",
-            submission::get_logon_queue_info,
-        )?;
     }
     #[cfg(feature = "client-ptr")]
     register_ptr_glue_producers(state)?;

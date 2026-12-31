@@ -31,7 +31,7 @@ M3 replaces observed social/group/chat/guild gaps exposed by [factory removal](c
 - `src/lua_api/globals/real/guild_logo.rs` — existing legacy projection, retained.
 - `src/c_api/c_guild_info.rs` — typed tabard metadata and C query.
 - `src/c_api/c_social_restrictions.rs`, `src/c_api/c_party_info.rs`, `src/c_api/guild_bank_capability.rs` — social queries.
-- `src/lua_api/workarounds/temporary/social_service_defaults.rs` — the remaining Dungeon Finder default.
+- `src/c_api/c_lfg_info.rs` — `IsLFDEnabled` from the random queues of the client.
 - `src/lua_api/workarounds/temporary/startup_namespace_defaults.rs` — existing named empty-state defaults; do not replace real state with a factory.
 
 ## Tests asserting this spec

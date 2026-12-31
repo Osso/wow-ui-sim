@@ -3,6 +3,7 @@
 #![cfg(feature = "client-retail")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::globals::real::session_exit::LogoutState;
 
 pub(crate) fn assert_insecure_session_actions_blocked(env: &WowLuaEnv) {
     let mut observations = serde_json::Map::new();
@@ -39,7 +40,7 @@ pub(crate) fn assert_insecure_session_actions_blocked(env: &WowLuaEnv) {
             env.eval(&code).expect("probe insecure session action");
         assert_eq!(taint, "Patch732Addon", "probe must execute as addon code");
         let state = env.state().borrow();
-        let unchanged = state.is_logged_in && !state.simulator_exit_requested;
+        let unchanged = state.logout == LogoutState::None && !state.simulator_exit_requested;
         observations.insert(
             symbol.to_string(),
             serde_json::json!({"call_succeeded": allowed, "state_unchanged": unchanged,
@@ -70,7 +71,7 @@ fn patch_7_3_2_secure_session_actions_preserve_existing_transitions() {
         env.exec(&format!("assert(issecure()); {symbol}()"))
             .expect("secure session action");
         let state = env.state().borrow();
-        assert_eq!(state.is_logged_in, symbol != "Logout");
+        assert_eq!(state.logout != LogoutState::None, symbol == "Logout");
         assert_eq!(state.simulator_exit_requested, symbol == "Quit");
     }
 }
@@ -90,7 +91,7 @@ fn patch_7_3_2_cached_menu_logout_preserves_transition(env: &WowLuaEnv) {
         assert(logoutButton, 'logout button should exist')
         logoutButton:GetScript('OnClick')(logoutButton, 'LeftButton', false)
     "#).expect("secure Blizzard logout click should execute");
-    assert!(!env.state().borrow().is_logged_in);
+    assert_ne!(env.state().borrow().logout, LogoutState::None);
     assert!(!env.state().borrow().simulator_exit_requested);
 }
 }

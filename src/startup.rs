@@ -328,10 +328,9 @@ pub fn settle_headless_startup(env: &WowLuaEnv) {
     fire_one_on_update_tick(env);
     let _ = crate::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
     run_extra_update_ticks(env, 3);
-    // On Retail/PTR/Forever Login, this compatibility refresh would synthesize
-    // a character list before authentication and redirect the UI to create.
-    // Preserve the legacy profiles' existing refresh behavior.
-    if screen != ScreenKind::Login || !crate::c_api::game_mode_display::modern_profile() {
+    // On the login screen this compatibility refresh would synthesize a character
+    // list before authentication and redirect the UI to create.
+    if screen != ScreenKind::Login {
         refresh_character_select_screen(env);
     }
     run_extra_update_ticks(env, 2);
@@ -589,7 +588,8 @@ fn apply_glue_screen_visibility(env: &WowLuaEnv, screen: ScreenKind) {
     }
 }
 
-/// Fire TIME_PLAYED_MSG, PLAYER_ENTERING_WORLD and the late Edit Mode layouts of Mists.
+/// Fire TIME_PLAYED_MSG, PLAYER_ENTERING_WORLD, the late Edit Mode layouts of Mists
+/// and LOADING_SCREEN_DISABLED.
 fn fire_world_enter_sequence(env: &WowLuaEnv) {
     if has_chat_cache(env) {
         fire_chat_settings(env);
@@ -617,6 +617,8 @@ fn fire_world_enter_sequence(env: &WowLuaEnv) {
         publish_edit_mode_layouts(env);
     }
     finish_wrath_world_entry(env);
+    // docs/specs/loading-screen-events.md
+    fire_simple_event(env, "LOADING_SCREEN_DISABLED");
 }
 
 fn finish_wrath_world_entry(env: &WowLuaEnv) {

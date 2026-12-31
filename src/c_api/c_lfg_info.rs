@@ -319,6 +319,8 @@ fn register_access_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
             "IsGroupFinderEnabled",
             is_group_finder_enabled,
         )?;
+        // LFGInfoDocumentation.lua:156 (Classic), :237 (the others).
+        table_set_rust_fn_static(state, table_ref, "IsLFDEnabled", is_lfd_enabled)?;
     }
     table_set_rust_fn_static(
         state,
@@ -910,6 +912,13 @@ pub(crate) struct FinderAccess {
 fn can_player_use_group_finder(state: &mut LuaState) -> LuaResult<u32> {
     let decision = borrow_state(state)?.group_finder_access.clone();
     push_finder_decision(state, decision)
+}
+
+/// INFERRED: a client has the Dungeon Finder when its `LFGDungeons` table has a random queue.
+fn is_lfd_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.random_dungeons().next().is_some();
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 fn can_player_use_lfd(state: &mut LuaState) -> LuaResult<u32> {

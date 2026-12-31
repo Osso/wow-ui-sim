@@ -1,10 +1,11 @@
 //! Retail Glue login teardown and character-list completion state (R88aa).
 
-use super::character_roster::slots_for_sim;
+use super::character_roster::{resolve_saved_candidate, slots_for_sim};
 use super::{LIST_STEP, is_connected_to_wow};
 use crate::c_api::c_character_creation::classic_glue::{EventArg, LIST_EVENT, defer};
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set_static};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -94,6 +95,7 @@ fn get_character_list_update(state: &mut LuaState) -> LuaResult<u32> {
 /// a request and for the other clients.
 pub(crate) fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
     let count = slots_for_sim(&*borrow_state(state)?).len();
+    select_last_played(&mut *borrow_state_mut(state)?);
     send_character_list_request(&mut borrow_state_mut(state)?.glue_login);
     defer(state, "CHARACTER_LIST_RETRIEVING", Vec::new())?;
     let selected = vec![EventArg::SelectedCharacter];
@@ -101,6 +103,20 @@ pub(crate) fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
     defer(state, LIST_EVENT, vec![EventArg::Number(count as f64)])?;
     let succeeded = vec![EventArg::Bool(true)];
     defer(state, LIST_RESULT_EVENT, succeeded)
+}
+
+/// INFERRED: a Classic list starts at the character of the last world entry. The stock list of
+/// the other clients reads the `lastCharacterIndex` setting.
+fn select_last_played(sim: &mut SimState) {
+    let login = &mut sim.glue_login;
+    if !ACTIVE.has_classic_glue()
+        || login.selected_character_index >= 0
+        || login.saved_character_index.is_none()
+    {
+        return;
+    }
+    let row = resolve_saved_candidate(&login.characters, login.saved_character_index);
+    login.selected_character_index = row.map_or(-1, |row| row as i64);
 }
 
 pub(super) fn mark_character_list_pending(login: &mut LoginState) {
