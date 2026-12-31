@@ -511,6 +511,7 @@ fn duration_binding_assignment_supports_actual_custom_aura_button_duration_text(
                 env.exec(BINDING_FIXTURES).unwrap();
                 env.exec(
                     r#"
+                    local function channels(color) return color.r, color.g, color.b, color.a end
                     local formatter = C_StringUtil.CreateNumericRuleFormatter()
                     formatter:SetBreakpoints({{threshold=0, step=1, rounding=Enum.NumericRuleFormatRounding.Up, format='%.0f'}})
                     local originalLabel = CreateFrame('Frame'):CreateFontString()
@@ -537,9 +538,9 @@ fn duration_binding_assignment_supports_actual_custom_aura_button_duration_text(
                             assert(ownedBinding ~= source and ownedBinding:GetFontString() == stored)
                             assert(ownedBinding:GetUpdateInterval() == 0.25)
                             assert(ownedBinding:GetTextColorCurve() == curve)
-                            local r,g,b,a = curve:EvaluateUnpacked(30)
+                            local r,g,b,a = channels(curve:Evaluate(30))
                             assert(r == 1 and g == 1 and b == 1 and a == 1)
-                            r,g,b,a = curve:EvaluateUnpacked(60)
+                            r,g,b,a = channels(curve:Evaluate(60))
                             assert(r == 1 and math.abs(g - 0.82) < 0.00001 and b == 0 and a == 1)
                             ownedBinding:SetDuration(CreateBindingDuration(8.2))
                             ownedBinding:UpdateFontString()

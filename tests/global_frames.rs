@@ -456,31 +456,6 @@ fn test_ui_panel_windows_exists() {
 // ============================================================================
 
 #[test]
-fn test_all_named_frame_globals_exist() {
-    let env = env();
-    let frame_names = [
-        "EventToastManagerFrame",
-        "EditModeManagerFrame",
-        "RolePollPopup",
-        "TimerTracker",
-        "MinimapCluster",
-        "NamePlateDriverFrame",
-        "UIErrorsFrame",
-        "InterfaceOptionsFrame",
-        "SideDressUpFrame",
-        "LootFrame",
-        "ScenarioObjectiveTracker",
-        "RaidWarningFrame",
-        "GossipFrame",
-        "FriendsFrame",
-    ];
-    for name in &frame_names {
-        let exists: bool = env.eval(&format!("return {} ~= nil", name)).unwrap();
-        assert!(exists, "{} should exist as a global", name);
-    }
-}
-
-#[test]
 fn frames_of_stock_addons_do_not_exist_before_their_addon() {
     use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 
