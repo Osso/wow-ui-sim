@@ -51,6 +51,7 @@ ptr	wow_ui_sim_core	texture::tests::test_preloaded_talent_icons_are_cached	needs
 ptr	wow_ui_sim_core	texture::tests::test_preloaded_talent_textures_cover_active_class_atlas_entries	needs the pictures of the game client
 wrath	integration	stub_l_adventureguide_ownership::original_micromenu_preserves_adventureguide_is_available	this client has no such micro menu addon
 wrath	integration	lfg_panel_perf::lfg_panel_open_gui_latency_stays_under_budget	the key L does not show the panel that the test looks for; not a time limit
+wrath	wow_sim_unit	startup::tests::reload_ui_rebuilds_the_real_no_addons_startup	an add-on that loads on demand gets no saved variables (docs/specs/saved-variables.md); Blizzard_CombatLog is one on Wrath
 wrath	integration	class_icon_atlas_render::masked_circular_class_texture_keeps_background_visible_in_corners	needs the pictures of the game client
 wrath	integration	encounter_journal_creature_icons::magisters_terrace_boss_portraits_load_from_file_data_ids	needs the pictures of the game client
 wrath	integration	rendering_pipeline::layer1_load_minimal_scrollbar_atlas_texture	needs the pictures of the game client
