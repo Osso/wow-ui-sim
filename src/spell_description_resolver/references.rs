@@ -240,7 +240,7 @@ fn white_name(spell_id: u32) -> String {
 
 fn icon(reader: &Reader, spell_id: u32) -> String {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let spell_id = crate::c_api::c_spell::effective_player_spell(reader, spell_id);
+    let spell_id = crate::c_api::spell_overrides::replacement(reader, spell_id);
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     let _ = reader;
     format!("|T{}:24|t", get_spell_icon(spell_id).unwrap_or(NO_ICON))

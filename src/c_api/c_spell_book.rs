@@ -9,6 +9,7 @@ use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{bad_argument, read_untainted_signed32_argument};
 use crate::c_api::number_argument::{NumberKind, read_number};
+use crate::c_api::spell_overrides::{base_spells, replacement};
 use crate::lua_api::globals::{combat_verbs, spellbook_data};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
@@ -619,9 +620,10 @@ fn c_spell_book_get_spell_book_item_type(state: &mut LuaState) -> LuaResult<u32>
         state.push(Val::Nil);
         return Ok(1);
     };
+    let spell_id = replacement(&*borrow_state(state)?, entry.spell_id);
     state.push(Val::Num(spell_book_item_type(entry)));
     state.push(Val::Num(entry.spell_id as f64));
-    state.push(Val::Num(entry.spell_id as f64));
+    state.push(Val::Num(spell_id as f64));
     Ok(3)
 }
 
@@ -981,11 +983,7 @@ pub(crate) fn register_admin(
         let builder = supplemental::register_admin(builder)?;
         builder
             .set_function("SetSpellTradeSkillLink", set_spell_trade_skill_link)?
-            .set_function("SetSpellBookItemAutoCast", set_spell_book_item_auto_cast)?
-            .set_function(
-                "SetSpellBookOverrideObservation",
-                set_spell_book_override_observation,
-            )
+            .set_function("SetSpellBookItemAutoCast", set_spell_book_item_auto_cast)
     } else {
         Ok(builder)
     }
@@ -1005,33 +1003,6 @@ fn set_spell_trade_skill_link(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         sim.spell_trade_skill_links.remove(&id);
     }
-    Ok(0)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn set_spell_book_override_observation(state: &mut LuaState) -> LuaResult<u32> {
-    let read_id = |index| match stack_val(state, index) {
-        Val::Num(value)
-            if value.is_finite()
-                && value.fract() == 0.0
-                && (1.0..=f64::from(i32::MAX)).contains(&value) =>
-        {
-            Ok(value as i32)
-        }
-        _ => Err(rilua::runtime_error(
-            "A_Admin.SetSpellBookOverrideObservation: expected positive integer spell IDs",
-        )),
-    };
-    let base = read_id(1)?;
-    let result = read_id(2)?;
-    if !spell_exists(result as u32) {
-        return Err(rilua::runtime_error(
-            "A_Admin.SetSpellBookOverrideObservation: result is not in the spell catalog",
-        ));
-    }
-    crate::lua_api::methods::borrow_state_mut(state)?
-        .spellbook_override_observations
-        .insert(base, result);
     Ok(0)
 }
 
@@ -1214,14 +1185,8 @@ fn c_spell_book_find_spell_override_by_id(state: &mut LuaState) -> LuaResult<u32
         FIND_SPELL_OVERRIDE_USAGE,
     )?;
     // R88m.4: no override link preserves the parsed ID, then Spell membership
-    // determines one signed number or one nil. Supplied observations are not
-    // inferred from identifier aliases or the distinct C_Spell override query.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let spell_id = borrow_state(state)?
-        .spellbook_override_observations
-        .get(&spell_id)
-        .copied()
-        .unwrap_or(spell_id);
+    // determines one signed number or one nil.
+    let spell_id = replacement(&*borrow_state(state)?, spell_id as u32) as i32;
     state.push(if spell_exists(spell_id as u32) {
         Val::Num(f64::from(spell_id))
     } else {
@@ -1246,9 +1211,8 @@ fn c_spell_book_find_flyout_slot_by_spell_id(state: &mut LuaState) -> LuaResult<
 fn c_spell_book_find_base_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id =
         read_untainted_signed32_argument(state, 1, "FindBaseSpellByID", FIND_BASE_SPELL_USAGE)?;
-    // R88m.4: the no-link path retains the input before the final record test. The separate
-    // C_Spell BaseSpellRelationships fixture is not evidence for this resolver.
-    let base = overridden_spell(&*borrow_state(state)?, spell_id as u32);
+    // R88m.4: the no-link path retains the input before the final record test.
+    let base = base_spells(&*borrow_state(state)?, spell_id as u32).pop();
     let spell_id = base.map_or(spell_id, |base| base as i32);
     state.push(if spell_exists(spell_id as u32) {
         Val::Num(f64::from(spell_id))
@@ -1316,37 +1280,6 @@ pub(crate) fn is_castable_by_id(sim: &SimState, spell_id: u32) -> bool {
 fn pet_bar_has_spell(sim: &SimState, spell_id: u32) -> bool {
     let mut slots = sim.pet_actions.iter();
     sim.pet.is_present() && slots.any(|slot| slot.has_action && slot.spell_id == Some(spell_id))
-}
-
-/// The spell that `spell_id` overrides now. Of two supplied bases, the lower ID.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn overridden_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
-    let links = sim.spellbook_override_observations.iter();
-    links
-        .filter(|&(_, &result)| result as u32 == spell_id)
-        .map(|(&base, _)| base as u32)
-        .min()
-}
-
-/// These clients have no override state.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) fn overridden_spell(_sim: &SimState, _spell_id: u32) -> Option<u32> {
-    None
-}
-
-/// The spells below an override, from the nearest to the last base. Supplied links can form a
-/// ring; each spell comes once.
-fn base_spells(sim: &SimState, spell_id: u32) -> Vec<u32> {
-    let mut steps = vec![spell_id];
-    let mut current = spell_id;
-    while let Some(base) = overridden_spell(sim, current) {
-        if steps.contains(&base) {
-            break;
-        }
-        steps.push(base);
-        current = base;
-    }
-    steps.split_off(1)
 }
 
 /// The known gate of `C_Spell.IsSpellInRange` (VERIFIED on Retail and Mists, clean room answer
@@ -1631,13 +1564,14 @@ fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
 
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
     let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
-    let (name, _, icon_id) = spellbook_data::spell_metadata(entry.spell_id).unwrap_or_default();
+    let spell_id = replacement(&*borrow_state(state).ok()?, entry.spell_id);
+    let (name, _, icon_id) = spellbook_data::spell_metadata(spell_id).unwrap_or_default();
     let name_val = create_string_static(state, name);
     let sub_name_val = create_string_static(state, "");
 
     let info = create_table_with_capacity(state, SPELLBOOK_ITEM_INFO_HASH_FIELDS);
     table_set_static(state, info, "actionID", Val::Num(entry.spell_id as f64));
-    table_set_static(state, info, "spellID", Val::Num(entry.spell_id as f64));
+    table_set_static(state, info, "spellID", Val::Num(spell_id as f64));
     let item_type = Val::Num(spell_book_item_type(entry));
     table_set_static(state, info, "itemType", item_type);
     table_set_static(state, info, "name", name_val);

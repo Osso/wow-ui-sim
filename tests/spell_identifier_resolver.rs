@@ -28,7 +28,7 @@ fn a_name_goes_through_the_override_and_an_id_does_not() {
     paladin()
         .exec(
             r#"
-            A_Admin.SetSpellOverrideObservation(19750, 0, true, 0, 133)
+            A_Admin.SetSpellOverride(19750, 133)
             local link = "|cff71d5ff|Hspell:19750:0|h[Flash of Light]|h|r"
             for _, read in ipairs({
                 C_Spell.GetSpellIDForSpellIdentifier,

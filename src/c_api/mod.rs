@@ -599,6 +599,7 @@ pub mod reputation_model;
     feature = "client-wowforever"
 ))]
 pub(crate) mod secure_transfer;
+pub(crate) mod spell_overrides;
 #[cfg(modern_retail_api)]
 pub mod spell_reagent_inventory;
 pub mod store_catalog_model;

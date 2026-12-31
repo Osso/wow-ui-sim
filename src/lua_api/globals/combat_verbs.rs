@@ -1061,7 +1061,7 @@ fn dispatch_nonmacro_action_slot(
         let sim = borrow_state(state)?;
         (
             sim.action_collections.get(&slot).cloned(),
-            sim.action_bars.get(&slot).copied(),
+            crate::c_api::spell_overrides::slot_spell(&sim, slot),
         )
     };
     match collection {

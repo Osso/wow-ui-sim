@@ -81,6 +81,49 @@ pub(crate) fn learned_talent(sim: &crate::lua_api::SimState, spell_id: u32) -> O
     })
 }
 
+/// A committed talent whose spell replaces another one.
+#[cfg(modern_retail_api)]
+pub(crate) struct TalentOverride {
+    pub node_id: u32,
+    pub base: u32,
+    pub replacement: u32,
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn committed_overrides(
+    sim: &crate::lua_api::SimState,
+) -> impl Iterator<Item = TalentOverride> {
+    committed_talents(sim)
+        .filter(|talent| replaces_other_spell(talent.definition))
+        .map(|talent| TalentOverride {
+            node_id: talent.node_id,
+            base: talent.definition.overrides_spell_id,
+            replacement: talent.definition.spell_id,
+        })
+}
+
+/// Some talents name their own spell as the base, and two have no spell.
+#[cfg(modern_retail_api)]
+fn replaces_other_spell(definition: &crate::traits::TraitDefInfo) -> bool {
+    let base = definition.overrides_spell_id;
+    base != 0 && definition.spell_id != 0 && base != definition.spell_id
+}
+
+/// Whether a talent of the client replaces the spell or replaces another one with it. Most spells
+/// have no such talent; then no one reads the talents of the player.
+#[cfg(modern_retail_api)]
+pub(crate) fn is_in_override(spell_id: u32) -> bool {
+    static SPELLS: std::sync::LazyLock<std::collections::HashSet<u32>> =
+        std::sync::LazyLock::new(|| {
+            TRAIT_DEFINITION_DB
+                .values()
+                .filter(|definition| replaces_other_spell(definition))
+                .flat_map(|definition| [definition.overrides_spell_id, definition.spell_id])
+                .collect()
+        });
+    SPELLS.contains(&spell_id)
+}
+
 struct CommittedTalent {
     node_id: u32,
     definition: &'static crate::traits::TraitDefInfo,

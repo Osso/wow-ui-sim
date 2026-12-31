@@ -57,9 +57,8 @@ fn range_required(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_slot(state)?;
     let value = {
         let sim = borrow_state(state)?;
-        sim.action_bars
-            .get(&slot)
-            .and_then(|id| sim.action_spell_ranges.get(id))
+        super::spell_overrides::slot_spell(&sim, slot)
+            .and_then(|id| sim.action_spell_ranges.get(&id))
             .is_some_and(|range| range.has_range_requirements)
     };
     state.push(Val::Bool(value));

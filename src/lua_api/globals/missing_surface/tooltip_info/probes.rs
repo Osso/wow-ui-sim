@@ -76,7 +76,7 @@ pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         (
             sim.action_collections.get(&slot).cloned(),
-            sim.action_bars.get(&slot).copied(),
+            crate::c_api::spell_overrides::slot_spell(&sim, slot),
         )
     };
     if let Some(CollectionAction::EquipmentSet(id)) = collection

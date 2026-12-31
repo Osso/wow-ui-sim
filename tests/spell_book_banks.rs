@@ -91,8 +91,8 @@ fn an_override_is_in_the_book_through_its_base_spells() {
         local player, pet = Enum.SpellBookSpellBank.Player, Enum.SpellBookSpellBank.Pet
         local inBook, either = C_SpellBook.IsSpellInSpellBook, C_SpellBook.IsSpellKnownOrInSpellBook
         assert(inBook(133) == false)
-        A_Admin.SetSpellBookOverrideObservation(BOOK_SPELL, 133)
-        A_Admin.SetSpellBookOverrideObservation(133, 172)
+        A_Admin.SetSpellOverride(BOOK_SPELL, 133)
+        A_Admin.SetSpellOverride(133, 172)
         for _, query in ipairs({inBook, either}) do
             for _, override in ipairs({133, 172}) do
                 assert(query(override) == true and query(override, player, true) == true)
@@ -103,11 +103,11 @@ fn an_override_is_in_the_book_through_its_base_spells() {
         end
         assert(C_SpellBook.IsSpellKnown(133) == false)
         -- The pet bank goes to the base spells too.
-        A_Admin.SetSpellBookOverrideObservation(2649, 642)
+        A_Admin.SetSpellOverride(2649, 642)
         assert(inBook(642, pet) == true and inBook(642, pet, false) == false)
         assert(C_SpellBook.IsSpellKnown(642, pet) == false)
         -- A base spell does not get into the book through its override.
-        A_Admin.SetSpellBookOverrideObservation(686, BOOK_SPELL)
+        A_Admin.SetSpellOverride(686, BOOK_SPELL)
         assert(inBook(686) == false and either(686) == false)
         "#,
     )
@@ -151,7 +151,7 @@ fn a_known_base_spell_without_an_item_does_not_count() {
     env.state().borrow_mut().known_spells = [20473].into();
     env.exec(
         r#"
-        A_Admin.SetSpellBookOverrideObservation(20473, 133)
+        A_Admin.SetSpellOverride(20473, 133)
         assert(C_SpellBook.IsSpellKnownOrInSpellBook(20473) == true)
         assert(C_SpellBook.IsSpellInSpellBook(133) == false)
         assert(C_SpellBook.IsSpellKnownOrInSpellBook(133) == false)
@@ -246,8 +246,8 @@ fn find_base_spell_goes_one_step_up_from_an_override() {
         r#"
         local base = C_SpellBook.FindBaseSpellByID
         assert(base(133) == 133)
-        A_Admin.SetSpellBookOverrideObservation(BOOK_SPELL, 133)
-        A_Admin.SetSpellBookOverrideObservation(133, 172)
+        A_Admin.SetSpellOverride(BOOK_SPELL, 133)
+        A_Admin.SetSpellOverride(133, 172)
         assert(base(172) == 133 and base(133) == BOOK_SPELL)
         assert(base(BOOK_SPELL) == BOOK_SPELL)
         "#,
@@ -265,7 +265,7 @@ fn the_slot_of_an_override_is_the_slot_of_its_base_spell() {
         local slot = FindSpellBookSlotBySpellID(BOOK_SPELL)
         assert(type(slot) == 'number')
         assert(FindSpellBookSlotBySpellID(133) == nil)
-        A_Admin.SetSpellBookOverrideObservation(BOOK_SPELL, 133)
+        A_Admin.SetSpellOverride(BOOK_SPELL, 133)
         assert(FindSpellBookSlotBySpellID(133) == slot)
         assert(FindSpellBookSlotBySpellID(BOOK_SPELL) == slot)
         "#,

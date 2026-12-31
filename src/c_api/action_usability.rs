@@ -5,6 +5,7 @@ use crate::c_api::action_macros::is_collected_mount_spell;
 use crate::c_api::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::spell_affordability::lacks_power;
+use crate::c_api::spell_overrides::{is_replacement, replacement};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
@@ -84,29 +85,6 @@ fn knows(sim: &SimState, spell_id: u32) -> bool {
             .any(|spell| spell.spell_id == spell_id)
     };
     player_knows_spell(sim, spell_id) || is_collected_mount_spell(sim, spell_id) || pet_knows()
-}
-
-/// The spell that replaces `spell_id` now, else `spell_id`.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn replacement(sim: &SimState, spell_id: u32) -> u32 {
-    crate::c_api::c_spell::effective_player_spell(sim, spell_id)
-}
-
-/// Whether `spell_id` replaces a spell that the player knows.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn is_replacement(sim: &SimState, spell_id: u32) -> bool {
-    crate::c_api::c_spell::replaces_known_spell(sim, spell_id)
-}
-
-/// These clients have no spell replacement input in the simulator.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) fn replacement(_sim: &SimState, spell_id: u32) -> u32 {
-    spell_id
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) fn is_replacement(_sim: &SimState, _spell_id: u32) -> bool {
-    false
 }
 
 #[cfg(modern_retail_api)]

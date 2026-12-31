@@ -138,7 +138,7 @@ fn a_known_replacement_makes_the_action_of_an_unknown_spell_usable() {
         &env(),
         r#"
         expectNotKnown(133, 2, false)
-        A_Admin.SetSpellOverrideObservation(133, 0, true, 0, 853)
+        A_Admin.SetSpellOverride(133, 853)
         expectSpell(133, 2, true, false)
     "#,
     );

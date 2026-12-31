@@ -696,7 +696,7 @@ for _, row in ipairs({{5487,133,23},{768,172,41}}) do
         if select(4,GetShapeshiftFormInfo(i))==id then button=f end
     end
     assert(button and button:IsVisible(), "missing visible form button "..id.." forms="..GetNumShapeshiftForms())
-    A_Admin.SetSpellOverrideObservation(id,0,true,0,override)
+    A_Admin.SetSpellOverride(id, override)
     A_Admin.SetSpellCooldown(id,4)
     A_Admin.SetSpellCooldown(override,duration)
     local start=C_Spell.GetSpellCooldown(override).startTime

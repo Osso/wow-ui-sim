@@ -974,6 +974,9 @@ mod spell_identifier_resolver;
 #[path = "../spell_native_verified.rs"]
 mod spell_native_verified;
 
+#[path = "../spell_overrides.rs"]
+mod spell_overrides;
+
 #[path = "../spellbook_autocast_consumer.rs"]
 mod spellbook_autocast_consumer;
 

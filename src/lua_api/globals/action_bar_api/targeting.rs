@@ -6,7 +6,6 @@ use super::{push_bool, stack_slot};
 use crate::c_api::action_macros::{
     MacroTarget, macro_at_action_slot, resolve_slot_macro, target_without_macro,
 };
-use crate::c_api::action_usability::replacement;
 use crate::c_api::c_spell::{SpellTargeting, action_targeting, spell_targeting};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state;
@@ -62,7 +61,7 @@ fn answer(state: &LuaState, class: Option<SpellTargeting>, expected: SpellTarget
 fn slot_action(sim: &SimState, slot: Option<u32>) -> Option<Option<u32>> {
     let slot = slot.filter(|&slot| macro_at_action_slot(sim, slot).is_none())?;
     let target = target_without_macro(sim, slot)?;
-    Some(target.spell().map(|spell| replacement(sim, spell)))
+    Some(target.spell())
 }
 
 /// The current spell of the macro in the slot, if it is an attack.

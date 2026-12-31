@@ -710,9 +710,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(modern_retail_api)]
             spell_presentation: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            spell_override_observations: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            spellbook_override_observations: HashMap::new(),
+            supplied_spell_overrides: HashMap::new(),
             spell_tooltip_inputs: HashMap::new(),
             recipe_rank_tooltip_cache: Default::default(),
             aura_tooltip_inputs: HashMap::new(),

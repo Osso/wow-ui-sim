@@ -845,9 +845,8 @@ pub struct SimState {
     #[cfg(modern_retail_api)]
     pub(crate) spell_presentation: crate::c_api::c_spell::presentation::SpellPresentation,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub spell_override_observations: HashMap<crate::c_api::c_spell::SpellOverrideRequest, u32>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub spellbook_override_observations: HashMap<i32, i32>,
+    /// Base spell to replacing spell, as an aura gives it: see `spell_overrides`.
+    pub supplied_spell_overrides: HashMap<u32, u32>,
     pub spell_tooltip_inputs: HashMap<u32, crate::c_api::spell_tooltip::SpellTooltipInput>,
     pub recipe_rank_tooltip_cache: crate::c_api::recipe_rank_tooltip::RecipeRankTooltipCache,
     pub aura_tooltip_inputs: HashMap<i32, crate::c_api::spell_tooltip::AuraTooltipInput>,

@@ -19,10 +19,8 @@ pub(crate) fn get_action_loss_of_control_cooldown_info(state: &mut LuaState) -> 
 
 fn read_snapshot(state: &LuaState, slot: u32) -> LuaResult<(LossOfControlInfo, bool)> {
     let sim = borrow_state(state)?;
-    let info = sim
-        .action_bars
-        .get(&slot)
-        .and_then(|spell| sim.spell_loss_of_control.get(spell))
+    let info = super::spell_overrides::slot_spell(&sim, slot)
+        .and_then(|spell| sim.spell_loss_of_control.get(&spell))
         .cloned()
         .unwrap_or(LossOfControlInfo {
             start_time: 0.0,

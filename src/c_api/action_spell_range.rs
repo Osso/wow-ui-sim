@@ -1,8 +1,8 @@
 //! Supplied ranges of spells, and the range check of an action slot that reads them.
 //! See `docs/specs/action-range-check.md`.
 use crate::c_api::action_macros::{MacroTarget, resolve_slot_macro, target_without_macro};
-use crate::c_api::action_usability::replacement;
 use crate::c_api::item_spell::helpers::unit_is_reachable;
+use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::{SpellTargetType, spell_can_have, spell_target_type};
 use crate::lua_api::globals::real::modifier_keys::is_self_cast_key_down;

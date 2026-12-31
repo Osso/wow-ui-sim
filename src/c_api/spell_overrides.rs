@@ -1,0 +1,130 @@
+//! The spell that replaces another spell now. One rule for the names, `C_Spell.GetOverrideSpell`,
+//! `C_SpellBook.FindSpellOverrideByID`, the action slots and the spellbook. See
+//! `docs/specs/spell-overrides.md`. Only Retail, PTR and Forever have override state.
+
+use crate::lua_api::SimState;
+#[cfg(modern_retail_api)]
+use crate::lua_api::globals::{missing_surface::traits, spellbook_data::player_knows_spell};
+
+/// VERIFIED (`C_Spell.GetOverrideSpell`): the tenth step gives the original spell.
+#[cfg(modern_retail_api)]
+const STEP_LIMIT: usize = 10;
+
+/// The arguments of `C_Spell.GetOverrideSpell` after the spell.
+#[cfg(modern_retail_api)]
+pub(crate) struct OverrideQuery {
+    /// The talents belong to the active specialization only; a supplied override to each one.
+    pub is_active_spec: bool,
+    pub only_known: bool,
+    /// 0 for none.
+    pub ignored: u32,
+}
+
+/// VERIFIED on Retail, PTR and Forever (clean room answer 364): the step repeats, because the
+/// replacing spell can have a replacement too.
+#[cfg(modern_retail_api)]
+pub(crate) fn resolve(sim: &SimState, spell_id: u32, query: &OverrideQuery) -> u32 {
+    let mut current = spell_id;
+    for _ in 1..STEP_LIMIT {
+        match next_override(sim, current, query) {
+            Some(next) => current = next,
+            None => return current,
+        }
+    }
+    spell_id
+}
+
+/// A supplied override stands for one of an aura, which needs no known spell. The override of a
+/// talent needs a known base; the talent itself makes the replacing spell known (VERIFIED, answer
+/// 364). CHOSEN: the supplied one comes before a talent, and the lowest node wins between talents.
+#[cfg(modern_retail_api)]
+fn next_override(sim: &SimState, spell_id: u32, query: &OverrideQuery) -> Option<u32> {
+    let is_allowed = |id: &u32| *id != query.ignored;
+    let supplied = sim.supplied_spell_overrides.get(&spell_id).copied();
+    supplied.filter(is_allowed).or_else(|| {
+        let has_talents = query.is_active_spec && traits::is_in_override(spell_id);
+        if !has_talents || (query.only_known && !player_knows_spell(sim, spell_id)) {
+            return None;
+        }
+        let overrides = traits::committed_overrides(sim)
+            .filter(|found| found.base == spell_id && is_allowed(&found.replacement));
+        overrides
+            .min_by_key(|found| found.node_id)
+            .map(|found| found.replacement)
+    })
+}
+
+/// The spell that replaces `spell_id` for the player now, else `spell_id`.
+#[cfg(modern_retail_api)]
+pub(crate) fn replacement(sim: &SimState, spell_id: u32) -> u32 {
+    let query = OverrideQuery {
+        is_active_spec: true,
+        only_known: true,
+        ignored: 0,
+    };
+    resolve(sim, spell_id, &query)
+}
+
+#[cfg(not(modern_retail_api))]
+pub(crate) fn replacement(_sim: &SimState, spell_id: u32) -> u32 {
+    spell_id
+}
+
+/// Whether `spell_id` replaces a spell that the player knows.
+#[cfg(modern_retail_api)]
+pub(crate) fn is_replacement(sim: &SimState, spell_id: u32) -> bool {
+    base_spells(sim, spell_id)
+        .into_iter()
+        .any(|base| player_knows_spell(sim, base) && replacement(sim, base) == spell_id)
+}
+
+#[cfg(not(modern_retail_api))]
+pub(crate) fn is_replacement(_sim: &SimState, _spell_id: u32) -> bool {
+    false
+}
+
+/// The spell that `spell_id` overrides now. Of two supplied bases, the lower ID.
+#[cfg(modern_retail_api)]
+pub(crate) fn overridden_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
+    let supplied = sim.supplied_spell_overrides.iter();
+    let base = supplied
+        .filter(|&(_, &replacement)| replacement == spell_id)
+        .map(|(&base, _)| base)
+        .min();
+    base.or_else(|| {
+        if !traits::is_in_override(spell_id) {
+            return None;
+        }
+        traits::committed_overrides(sim)
+            .filter(|found| found.replacement == spell_id)
+            .min_by_key(|found| found.node_id)
+            .map(|found| found.base)
+    })
+}
+
+#[cfg(not(modern_retail_api))]
+pub(crate) fn overridden_spell(_sim: &SimState, _spell_id: u32) -> Option<u32> {
+    None
+}
+
+/// The spells below an override, from the nearest to the last base. Supplied links can form a
+/// ring; each spell comes once.
+pub(crate) fn base_spells(sim: &SimState, spell_id: u32) -> Vec<u32> {
+    let mut steps = vec![spell_id];
+    let mut current = spell_id;
+    while let Some(base) = overridden_spell(sim, current) {
+        if steps.contains(&base) {
+            break;
+        }
+        steps.push(base);
+        current = base;
+    }
+    steps.split_off(1)
+}
+
+/// The spell of an action slot. The slot keeps the base spell; each reader gets its replacement
+/// (VERIFIED on Retail, PTR and Forever, answer 364).
+pub(crate) fn slot_spell(sim: &SimState, slot: u32) -> Option<u32> {
+    let base = sim.action_bars.get(&slot).copied()?;
+    Some(replacement(sim, base))
+}

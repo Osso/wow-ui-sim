@@ -459,7 +459,7 @@ fn a_replaced_spell_uses_the_range_of_its_replacement() {
         &env,
         r#"
         range(133, "target", false)
-        A_Admin.SetSpellOverrideObservation(853, 0, true, 0, 133)
+        A_Admin.SetSpellOverride(853, 133)
         "#,
     );
     run(&env, "expectEvents('7:false:true')");

@@ -80,7 +80,7 @@ fn a_committed_talent_is_known_has_a_name_and_is_in_the_book() {
         check(SENTINEL, false, false, false)
         assert(C_Spell.GetSpellIDForSpellIdentifier("Sentinel") ~= SENTINEL)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
-        -- Not without overrides: this talent replaces another spell, a known gap.
+        -- It replaces Avenging Wrath, which the default character does not know.
         assert(C_SpellBook.IsSpellKnown(SENTINEL) and C_SpellBook.IsSpellInSpellBook(SENTINEL))
         assert(C_Spell.GetSpellIDForSpellIdentifier("Sentinel") == SENTINEL)
         A_Admin.SetSpec(3)
@@ -129,7 +129,7 @@ fn a_known_override_is_in_the_book_through_its_base_only() {
         A_Admin.LearnSpell(19750)
         A_Admin.LearnSpell(133)
         check(133, true, true, true)
-        A_Admin.SetSpellBookOverrideObservation(19750, 133)
+        A_Admin.SetSpellOverride(19750, 133)
         check(133, true, false, true)
     "#);
 }

@@ -1127,7 +1127,7 @@ mod unknown_spells {
         env_with_fireball_slot()
             .exec(
                 r#"
-                A_Admin.SetSpellOverrideObservation(19750, 0, true, 0, 133)
+                A_Admin.SetSpellOverride(19750, 133)
                 CastSpellByID(133)
                 assert(eventNames() == "", "an override has no book item: " .. eventNames())
                 UseAction(1)
