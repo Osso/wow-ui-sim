@@ -87,7 +87,8 @@ Static implementation and fixture tests are staged; execution remains pending. T
 - [ ] `WowFontSystem::new()` takes no arguments and returns a font system populated with at least the FRIZQT__ family.
 - [ ] When CASC is available, `Fonts\FRIZQT__.TTF`, `Fonts\ARIALN.TTF`, and `Fonts\frizqt___cyr.ttf` all resolve to a real CASC-loaded face.
 - [ ] When CASC path/FDID resolution misses a known core WoW font, the font loader falls back to the known CASC encoding key instead of shipping embedded font bytes.
-- [ ] When CASC is unavailable (feature off, `WOW_SIM_CASC=0`, or the WoW install missing), `Fonts\FRIZQT__.TTF` may fall back to a system font family so text remains shapeable. Tests that require real WoW font metrics must require CASC.
+- [ ] Without an install, fonts resolve read-only from `~/.cache/wow-ui-sim/fonts`, where an earlier run with an install wrote them; nothing is written. `WOW_SIM_CASC=0` keeps this cache off, as it does for textures.
+- [ ] When no game font is available (feature off, `WOW_SIM_CASC=0`, or no install and no cached font), `Fonts\FRIZQT__.TTF` may fall back to a system font family so text remains shapeable. Tests that require real WoW font metrics must require CASC.
 - [ ] An unknown font path (`Fonts\NONEXISTENT.TTF`) falls back to the FRIZQT__ family rather than returning `None`.
 
 ### Smoke verification
@@ -112,11 +113,11 @@ Static implementation and fixture tests are staged; execution remains pending. T
 - `src/blizzard_ui_sync/locale.rs` — explicit enUS root selection for CDN FDID and path reads; local FDID extraction retains asset-resolver's TACT-aware decoder.
 - Asset-resolver is pinned to published `a626003dd4d3dbd1f157181f017694c648c84ce8` for its enUS root-block filter and resolution-schema migration. Its transitive cascette revision is `027a1ac34c81b4ec23a0bfa36ea298f6642abe19`; direct simulator cascette pins remain unchanged. That dependency also carries keyring loading and missing-key chunk zero-fill behavior; no full encrypted-content acceptance is claimed. Unrelated lockfile package identities and dependency edges are preserved.
 
-- `src/asset_resolver_config.rs` — GUI resolution-cache and community-catalog preparation using the active install and product.
+- `src/asset_resolver_config.rs` — `casc_source`: install, cached files only, or disabled, for textures and fonts; GUI resolution-cache and community-catalog preparation using the active install and product.
 - `src/bin/wow_sim/gui_commands.rs` — GUI startup preparation before `run_iced_ui`
-- `src/texture/resolve.rs` — CASC tier for textures (`casc_source`, `casc_extract_root`, `try_casc_resolve`)
+- `src/texture/resolve.rs` — CASC tier for textures (`casc_extract_root`, `try_casc_resolve`)
 - `src/texture/cached_extract.rs` — read-only extract-cache lookup without an install
-- `src/render/font.rs` — CASC tier for fonts (`casc_enabled`, `try_casc_font_bytes`) and known core-font encoding-key fallback for CASC cache misses
+- `src/render/font.rs` — CASC tier for fonts (`try_casc_font_bytes`) and known core-font encoding-key fallback for CASC cache misses
 - `examples/casc_smoke.rs` — verification harness for textures + fonts
 - `Cargo.toml` — `casc` feature gate (`dep:asset-resolver`, `dep:cascette-client-storage`, `dep:cascette-crypto`), default-on
 - `Cargo.lock` — pins transitive `binrw`/`binrw_derive` 0.15.2 for the CASC dependency graph; the update fixes Rust E0365 private macro re-export warnings without changing the pinned CASC source revisions
@@ -134,6 +135,7 @@ Static implementation and fixture tests are staged; execution remains pending. T
 - `src/asset_resolver_config.rs::tests::gui_resolution_cache_preparation_uses_live_install` — `optional-tests`-gated live smoke; its Era run reported the missing selected encoding index as a test failure. A valid-install pass remains unverified.
 - `src/texture/cached_extract.rs::tests` — cached hit, miss without writes, and version order without an install
 - `tests/casc_loading.rs::extract_cache_serves_textures_without_an_install` — disabled, placeholder-install and no-install processes
+- `tests/casc_loading.rs::font_cache_serves_fonts_without_an_install` — disabled and no-install processes with a test-owned cache
 - `tests/casc_loading.rs` — integration tests for the CASC tier (skip when `/syncthing/World of Warcraft/Data` is missing or `WOW_SIM_CASC=0`)
 - `examples/casc_smoke.rs` — manual verifier for ad-hoc probes (not run by `cargo test`)
 - `src/render/font.rs::tests::resolves_friz_quadrata` — asserts FRIZQT__ resolves with or without CASC

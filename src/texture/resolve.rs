@@ -4,45 +4,7 @@ use std::path::{Path, PathBuf};
 use super::{TextureData, TextureManager, normalize_wow_path};
 
 #[cfg(feature = "casc")]
-use crate::asset_resolver_config::casc_asset_key;
-#[cfg(feature = "casc")]
-use std::sync::OnceLock;
-
-#[cfg(feature = "casc")]
-static CASC_SOURCE: OnceLock<CascSource> = OnceLock::new();
-
-/// Where the CASC tier reads textures in this process.
-#[cfg(feature = "casc")]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CascSource {
-    /// `WOW_SIM_CASC=0`: no install and no extract cache.
-    Disabled,
-    /// No install: files that an earlier run extracted, read-only.
-    ExtractCache,
-    Install,
-}
-
-#[cfg(feature = "casc")]
-impl CascSource {
-    fn select(opt_out: Option<&str>, install_found: impl FnOnce() -> bool) -> Self {
-        if opt_out == Some("0") {
-            Self::Disabled
-        } else if install_found() {
-            Self::Install
-        } else {
-            Self::ExtractCache
-        }
-    }
-}
-
-#[cfg(feature = "casc")]
-fn casc_source() -> CascSource {
-    *CASC_SOURCE.get_or_init(|| {
-        CascSource::select(std::env::var("WOW_SIM_CASC").ok().as_deref(), || {
-            asset_resolver::wow_install_path().is_some()
-        })
-    })
-}
+use crate::asset_resolver_config::{CascSource, casc_asset_key, casc_source};
 
 #[cfg(feature = "casc")]
 fn casc_extract_root() -> Option<PathBuf> {
@@ -525,23 +487,10 @@ impl TextureManager {
 
 #[cfg(test)]
 mod tests {
-    #[cfg(feature = "casc")]
-    use super::CascSource;
     use super::{extract_sub_region, persistent_sub_region_cache_path};
     use crate::texture::TextureData;
     use std::path::Path;
     use std::sync::Arc;
-
-    #[cfg(feature = "casc")]
-    #[test]
-    fn casc_source_uses_the_extract_cache_only_without_an_install() {
-        let select = |opt_out, install| CascSource::select(opt_out, || install);
-        assert_eq!(select(None, true), CascSource::Install);
-        assert_eq!(select(Some("1"), true), CascSource::Install);
-        assert_eq!(select(None, false), CascSource::ExtractCache);
-        assert_eq!(select(Some("0"), true), CascSource::Disabled);
-        assert_eq!(select(Some("0"), false), CascSource::Disabled);
-    }
 
     #[test]
     fn cropped_sub_region_bleeds_edge_rgb_only_into_fully_transparent_padding() {

@@ -361,3 +361,40 @@ fn extract_cache_serves_textures_without_an_install() {
     );
     assert_eq!(crops, 0, "crops of an unknown version are not persisted");
 }
+
+const CACHED_FONT_CASE: &str = "casc_loading::font_cache_serves_fonts_without_an_install";
+
+/// Run the child case with `ascii.ttf` as the only font in the cache.
+fn run_cached_font_case(casc: &str) {
+    let cache = tempfile::tempdir().unwrap();
+    let font = cache.path().join("wow-ui-sim/fonts/FRIZQT__.TTF");
+    std::fs::create_dir_all(font.parent().unwrap()).unwrap();
+    std::fs::write(&font, include_bytes!("fixtures/overhang_font/ascii.ttf")).unwrap();
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    command
+        .args(["--exact", CACHED_FONT_CASE, "--nocapture"])
+        .env("WOW_SIM_CACHED_FONT_FIXTURE", casc)
+        .env("WOW_SIM_CASC", casc)
+        .env("XDG_CACHE_HOME", cache.path())
+        .env("ASSET_RESOLVER_CACHE_DIR", cache.path().join("resolver"));
+    let output = bounded_process::output(90, &mut command).unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert_eq!(files_below(cache.path()), [font], "the cache is read-only");
+}
+
+#[test]
+fn font_cache_serves_fonts_without_an_install() {
+    if let Ok(casc) = std::env::var("WOW_SIM_CACHED_FONT_FIXTURE") {
+        let fonts = WowFontSystem::new();
+        let family = fonts.family_name(Some("Fonts\\FRIZQT__.TTF"));
+        assert_eq!(family == Some("Test Ascii"), casc == "1", "{family:?}");
+        return;
+    }
+    run_cached_font_case("0");
+    if asset_resolver::wow_install_path().is_some() {
+        eprintln!("skipping the no-install case: a WoW install was discovered");
+        return;
+    }
+    run_cached_font_case("1");
+}
