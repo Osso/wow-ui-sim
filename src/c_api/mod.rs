@@ -241,7 +241,6 @@ mod c_character_creation_trial_boost_data;
 mod c_character_creation_trial_boost_tests;
 pub mod c_character_services;
 pub mod c_chat_bubbles;
-#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_chat_info;
 pub mod c_chromie_time;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
