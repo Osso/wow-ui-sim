@@ -569,13 +569,17 @@ enum GuildInfoShape {
 }
 
 fn push_guild_info_values(state: &mut LuaState, shape: GuildInfoShape) -> LuaResult<u32> {
-    let (name, rank, num_members) = {
+    let (name, rank, third_value) = {
         let world = &borrow_state(state)?.world;
-        (
-            world.guild_name.clone(),
-            world.guild_rank.clone(),
-            world.guild_num_members,
-        )
+        let rank = world.guild_rank.clone();
+        let third_value = match shape {
+            // The rank index is zero-based: 0 is the guild master (`TabardFrame.lua:92`).
+            GuildInfoShape::Legacy => {
+                super::guild_verbs::rank_index_of_name(world, rank.as_deref().unwrap_or("")) - 1
+            }
+            GuildInfoShape::Namespace => world.guild_num_members,
+        };
+        (world.guild_name.clone(), rank, third_value)
     };
     let Some(name) = name else {
         return Ok(0);
@@ -589,11 +593,7 @@ fn push_guild_info_values(state: &mut LuaState, shape: GuildInfoShape) -> LuaRes
         }
         None => state.push(Val::Nil),
     }
-    let third_value = match shape {
-        GuildInfoShape::Legacy => 1.0,
-        GuildInfoShape::Namespace => num_members as f64,
-    };
-    state.push(Val::Num(third_value));
+    state.push(Val::Num(f64::from(third_value)));
     Ok(3)
 }
 

@@ -428,3 +428,39 @@ fn a_line_without_guild_recipes_opens_no_window() {
     )
     .unwrap();
 }
+
+/// Lua ranks are zero-based: 0 is the guild master.
+#[test]
+fn guild_info_gives_the_index_of_the_own_rank() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetGuildRanks({{name = "Leader", flags = {}}, {name = "Officer", flags = {}},
+            {name = "Member", flags = {}}})
+        for index, rank in ipairs({"Leader", "Officer", "Member"}) do
+            A_Admin.SetGuildInfo("Vault Keepers", rank, 1)
+            local _, name, rankIndex = GetGuildInfo("player")
+            assert(name == rank and rankIndex == index - 1, rank .. " " .. tostring(rankIndex))
+        end
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[test]
+fn shipped_guild_has_one_master_and_the_player_is_a_member() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        local expected = {{"Member", 2}, {"Guild Leader", 0}, {"Officer", 1}, {"Member", 2}}
+        for row, rank in ipairs(expected) do
+            local name, rankName, rankIndex = GetGuildRosterInfo(row)
+            assert(rankName == rank[1] and rankIndex == rank[2], name .. " " .. rankName)
+        end
+        assert(select(3, GetGuildInfo("player")) == 2 and not IsGuildLeader())
+        "#,
+    )
+    .unwrap();
+}
