@@ -14,10 +14,10 @@ const GROUPS: &[(&str, &str)] = &[
         for index = 1, 21 do flags[index] = index == 18 end
         A_Admin.SetGuildRanks({{name = "Leader", flags = {}}, {name = "Officer", flags = flags},
             {name = "Member", flags = {}}, {name = "Initiate", flags = {}}})
-        A_Admin.SetGuildRoster([[[
-            {"name": "Own", "guid": "Player-1-1", "rank_index": 2, "online": true},
-            {"name": "Leader", "guid": "Player-1-2", "rank_index": 1, "online": true},
-            {"name": "Low", "guid": "Player-1-3", "rank_index": 4, "online": true}]]])
+        A_Admin.SetGuildRoster([==[[
+            {"name": "Own", "guid": "Player-1-1", "rankIndex": 2, "online": true},
+            {"name": "Leader", "guid": "Player-1-2", "rankIndex": 1, "online": true},
+            {"name": "Low", "guid": "Player-1-3", "rankIndex": 4, "online": true}]]==])
         assert(IsInAuthenticatedRank() == true and GuildMasterAbsent() == false)
         A_Admin.SetCanReplaceGuildMaster(true)
         assert(GuildMasterAbsent() == true)
