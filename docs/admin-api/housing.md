@@ -99,7 +99,7 @@ The example is a synthetic scenario, not native catalog evidence. `itemID` is op
 
 ## Layout and expert precision snapshots (Retail and WoW Forever)
 
-- `A_Admin.SetHousingLayout(json)` replaces all layout observations. Optional keys: `room` (selected room GUID), `door` (`componentId`, `roomGuid`), `floorplan` (selected candidate room ID), `accessibleDrag` (true or false when dragging; omit when stopped), `budget` (optional record with nullable `maximum` and `spent`), `connections` (array of `[roomGUID, componentID, candidateRoomID]` triples). Room and door selections are mutually exclusive. Use `{}` to clear the snapshot.
+- `A_Admin.SetHousingLayout(json)` replaces all layout observations. Optional keys: `room` (selected room GUID), `door` (`componentId`, `roomGuid`), `floorplan` (selected candidate room ID), `accessibleDrag` (true or false when dragging; omit when stopped), `budget` (optional record with nullable `maximum` and `spent`), `connections` (array of `[roomGUID, componentID, candidateRoomID]` triples), `rooms` (Retail, PTR and Forever: array of rooms with `roomGuid`, `recordId`, and optional `connectionCount`, `placementCost` and `quarterTurns`; a removed room gives its cost back to `spent`). Room and door selections are mutually exclusive. Use `{}` to clear the snapshot.
 - `A_Admin.SetHousingPrecision(json)` replaces the active nullable submode `active` and the `restrictions` map from submode enum number to restriction enum number. An absent restriction has the documented `None` value. Use `{}` to clear the snapshot.
 
 These are INFERRED scenario observations, not a native placement solver. See [layout selection and precision contract](../specs/housing-layout-selection.md).

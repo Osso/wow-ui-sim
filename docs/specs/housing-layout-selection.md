@@ -13,6 +13,7 @@ Retail and WoW Forever expose room-layout observations and expert precision cont
 - [x] Selecting or deselecting the ordinary floorplan, stopping the drag, cancelling layout selection, or changing to an unrestricted expert submode updates subsequent queries. INFERRED transition policy and event publication follow the public event declarations.
 - [ ] VERIFIED (clean-room answer 578): `RemoveRoom(roomGUID)` and `RotateRoom(roomGUID, isLeft)` need the open layout and a known room, and only send a request. A room with fewer than two connections does not turn.
 - [ ] INFERRED: the service accepts each request, but keeps the base room. The reply takes the room out, ends its selection and gives `HOUSING_LAYOUT_ROOM_REMOVED`; a rotation turns the room by a quarter and gives `HOUSING_LAYOUT_ROOM_MOVED`. A refusal (`A_Admin.SetHousingServiceResult`) gives no event. UNKNOWN: the native reply events and their order.
+- [ ] A removed room gives its `placementCost` back to the spent placement budget.
 - [ ] VERIFIED (clean-room answer 578): `StartDrag` needs the open layout; `StopDrag` does not. Both change only the drag of the view, at once and without an event. INFERRED: this drag is separate from a dragged room. UNKNOWN: the native target test of `StartDrag`.
 - [ ] `IsBaseRoom(roomGUID)` is true for the supplied room whose `recordId` is the base room. INFERRED: false for an unknown room.
 
@@ -33,7 +34,6 @@ Retail and WoW Forever expose room-layout observations and expert precision cont
 
 ## Known gaps (current cycle)
 
-- [ ] A removed room does not lower the supplied placement budget.
 - [ ] Native cache acquisition, placement geometry, automatic restriction evaluation, native invalid-input handling and event ordering are not established.
 
 ## Out of scope

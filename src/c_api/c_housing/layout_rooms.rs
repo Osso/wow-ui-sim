@@ -27,6 +27,9 @@ pub struct LayoutRoom {
     pub record_id: Option<i32>,
     #[serde(default)]
     pub connection_count: u32,
+    /// What the room takes of the placement budget.
+    #[serde(default)]
+    pub placement_cost: u32,
     /// Clockwise, 0 to 3.
     #[serde(default)]
     pub quarter_turns: u8,
@@ -74,10 +77,13 @@ impl HousingState {
     }
 
     fn take_out_room(&mut self, guid: &str) {
-        let record = self.layout.room(guid).and_then(|room| room.record_id);
+        let Some(room) = self.layout.room(guid).cloned() else {
+            return;
+        };
+        self.layout.release_budget(room.placement_cost);
         self.layout.rooms.retain(|room| room.room_guid != guid);
         self.layout.connections.retain(|(room, _, _)| room != guid);
-        if let Some(record) = record {
+        if let Some(record) = room.record_id {
             self.base_room_floors.remove(&record);
         }
     }

@@ -804,9 +804,9 @@ fn layout_env() -> WowLuaEnv {
         r#"
         Listen("HOUSING_LAYOUT_ROOM_REMOVED", "HOUSING_LAYOUT_ROOM_MOVED",
             "HOUSING_LAYOUT_ROOM_SELECTION_CHANGED", "HOUSING_LAYOUT_DRAG_TARGET_CHANGED")
-        A_Admin.SetHousingLayout([[{"room":"Room-2","rooms":[
+        A_Admin.SetHousingLayout([[{"room":"Room-2","budget":{"maximum":20,"spent":12},"rooms":[
             {"roomGuid":"Room-1","recordId":11,"connectionCount":4},
-            {"roomGuid":"Room-2","recordId":12,"connectionCount":2},
+            {"roomGuid":"Room-2","recordId":12,"connectionCount":2,"placementCost":5},
             {"roomGuid":"Room-3","recordId":13,"connectionCount":1}]}]])
     "#,
     );
@@ -843,6 +843,7 @@ fn a_room_leaves_the_layout_with_the_reply() {
         C_HousingLayout.RemoveRoom("Room-9")
         assert(#Events == 0 and C_HousingLayout.HasSelectedRoom())
         assert(C_HousingLayout.GetNumActiveRooms() == 3)
+        assert(C_HousingLayout.GetSpentPlacementBudget() == 12)
     "#,
     );
     let sent = ["Room-2", "Room-1"].map(|room| LayoutRequest::RemoveRoom(room.into()));
@@ -856,6 +857,8 @@ fn a_room_leaves_the_layout_with_the_reply() {
         assert(Events[2][1] == "HOUSING_LAYOUT_ROOM_REMOVED" and #Events[2] == 1)
         assert(not C_HousingLayout.HasSelectedRoom())
         assert(C_HousingLayout.GetNumActiveRooms() == 2)
+        assert(C_HousingLayout.GetSpentPlacementBudget() == 7)
+        assert(C_HousingLayout.GetRoomPlacementBudget() == 20)
         assert(C_HousingLayout.IsBaseRoom("Room-1"))
     "#,
     );

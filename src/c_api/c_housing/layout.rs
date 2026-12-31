@@ -365,6 +365,16 @@ impl LayoutState {
         self.accessible_drag.is_some()
     }
 
+    pub(super) fn release_budget(&mut self, cost: u32) {
+        let spent = self
+            .budget
+            .as_mut()
+            .and_then(|budget| budget.spent.as_mut());
+        if let Some(spent) = spent {
+            *spent = spent.saturating_sub(cost);
+        }
+    }
+
     pub(super) fn selected_room(&self) -> Option<String> {
         self.room.clone()
     }
