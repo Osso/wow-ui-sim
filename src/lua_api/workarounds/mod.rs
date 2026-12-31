@@ -265,6 +265,7 @@ fn apply_core_foundation_frame_defaults(
     lua: &mut rilua::Lua,
     skip_chat_frame_placeholder: bool,
 ) -> crate::Result<()> {
+    #[cfg(not(modern_retail_api))]
     apply_core_foundation_addon_defaults(lua)?;
     apply_core_foundation_chat_defaults(lua, skip_chat_frame_placeholder)?;
     apply_core_foundation_journal_defaults(lua)?;
@@ -290,6 +291,7 @@ fn apply_core_foundation_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result
 }
 
 fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(modern_retail_api))]
     apply_core_foundation_tracking_defaults(lua)?;
     temporary::debug_environment_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -314,26 +316,20 @@ fn apply_core_foundation_chat_defaults(
     temporary::chat_window_defaults::apply_bootstrap(lua, skip_chat_frame_placeholder)
 }
 
+#[cfg(not(modern_retail_api))]
 fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::contribution_collector_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
     temporary::cooldown_viewer_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::configuration_warnings_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::container_default_shapes::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::super_track_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
+#[cfg(not(modern_retail_api))]
 fn apply_core_foundation_addon_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::addons_beta_policy_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::auto_complete_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::behavioral_messaging_defaults::apply_bootstrap(lua)?;
     Ok(())
 }

@@ -470,7 +470,7 @@ impl WowLuaEnv {
         call_args: &[Val],
     ) -> Val {
         let previous = self.enter_click_context(lua, handler_name, call_args);
-        let call = || {
+        let mut call = || {
             call_widget_handler_state(
                 lua.state_mut(),
                 &self.state,

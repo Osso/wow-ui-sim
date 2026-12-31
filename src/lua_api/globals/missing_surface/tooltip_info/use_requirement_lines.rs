@@ -21,7 +21,7 @@ pub(super) fn append_races_line(
     tooltip: Val,
     allowed: &AllowedRaces,
 ) -> LuaResult<()> {
-    let is_met = allows_player(&borrow_state(state)?, allowed);
+    let is_met = allows_player(&*borrow_state(state)?, allowed);
     let text = match allowed {
         AllowedRaces::Side { by_flag: true, .. } if is_met => return Ok(()),
         AllowedRaces::Side { faction, .. } => {
@@ -67,7 +67,7 @@ pub(super) fn append_ability_line(
     tooltip: Val,
     ability: &AbilityRequirement,
 ) -> LuaResult<()> {
-    let is_met = has_ability(&borrow_state(state)?, ability);
+    let is_met = has_ability(&*borrow_state(state)?, ability);
     let text = named_text(state, "ITEM_REQ_SKILL", ability.name, None)?;
     append_requirement(state, tooltip, &text, is_met);
     Ok(())
@@ -91,7 +91,7 @@ pub(super) fn append_skill_line(
     tooltip: Val,
     skill: &SkillRequirement,
 ) -> LuaResult<()> {
-    let is_met = has_skill(&borrow_state(state)?, skill);
+    let is_met = has_skill(&*borrow_state(state)?, skill);
     let text = skill_text(state, skill, ["ITEM_REQ_SKILL", "ITEM_MIN_SKILL"])?;
     append_requirement(state, tooltip, &text, is_met);
     Ok(())
@@ -164,7 +164,7 @@ pub(super) fn append_standing_line(
     tooltip: Val,
     needed: &StandingRequirement,
 ) -> LuaResult<()> {
-    let current = standing_with(&borrow_state(state)?, needed.faction);
+    let current = standing_with(&*borrow_state(state)?, needed.faction);
     let label = format!("FACTION_STANDING_LABEL{}", needed.standing);
     let label = required_text(state, &label)?;
     let format = required_text(state, "ITEM_REQ_REPUTATION")?;

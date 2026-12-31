@@ -373,18 +373,14 @@ pub(crate) fn default_forever_area_names() -> std::collections::HashMap<i32, Str
     .collect()
 }
 
-/// Mists, Era and Anniversary read the Retail names, as `GetAreaText` does (INFERRED: the
-/// same `AreaTable` IDs).
 #[cfg(not(any(feature = "client-wowforever", feature = "client-wrath")))]
 fn c_map_get_area_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(area_id) = read_optional_area_id(state)? else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let name = u32::try_from(area_id)
-        .ok()
-        .and_then(sim_data_profile::area_names_retail::get_area_name);
-    let value = name.map_or(Val::Nil, |name| create_string(state, name));
+    let value =
+        crate::areas::area_name(area_id).map_or(Val::Nil, |name| create_string(state, name));
     state.push(value);
     Ok(1)
 }

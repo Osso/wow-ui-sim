@@ -1,5 +1,7 @@
 use super::*;
 use crate::lua_api::WowLuaEnv;
+use crate::lua_api::globals::real::cursor_presentation::CUSTOM;
+use rilua::LuaApiMut;
 
 fn picture(env: &WowLuaEnv) -> CursorPicture {
     cursor_picture(&env.state().borrow(), 1.0).expect("a pointer")

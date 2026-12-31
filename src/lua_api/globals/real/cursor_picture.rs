@@ -3,7 +3,7 @@
 //! The window gives the picture to the system pointer; a screenshot draws it into the scene.
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
-use crate::lua_api::globals::real::cursor_presentation::{CUSTOM, ERROR_OFFSET};
+use crate::lua_api::globals::real::cursor_presentation::ERROR_OFFSET;
 use crate::lua_api::globals::real::macro_getters::resolved_macro_icon;
 use crate::lua_api::state::CursorInfo;
 

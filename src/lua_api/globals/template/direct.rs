@@ -703,7 +703,7 @@ fn apply_xml_value_range(
     state: &Rc<RefCell<SimState>>,
     frame_id: u64,
     frame: &FrameXml,
-    chain: &[crate::xml::TemplateEntry],
+    chain: &[std::sync::Arc<crate::xml::TemplateEntry>],
 ) {
     let minimum = frame
         .min_value
