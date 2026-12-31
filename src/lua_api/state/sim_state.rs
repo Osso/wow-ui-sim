@@ -358,11 +358,7 @@ pub struct SimState {
     pub wrath_unspent_talent_points: HashMap<u32, u32>,
     pub wrath_talent_tabs: HashMap<(u32, u32), WrathTalentTab>,
     pub wrath_talent_rows: HashMap<(u32, u32), Vec<WrathTalentRow>>,
-    #[cfg(any(
-        feature = "client-wrath",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ))]
+    #[cfg(not(modern_retail_api))]
     pub wrath_legacy: Box<crate::lua_api::globals::real::wrath_legacy_state::WrathLegacyState>,
     #[cfg(any(
         feature = "client-wrath",

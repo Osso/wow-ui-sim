@@ -211,11 +211,7 @@ pub(crate) mod legacy_guild_roster;
     feature = "client-anniversary"
 ))]
 pub(crate) mod legacy_reputation;
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(not(modern_retail_api))]
 pub mod legacy_skills;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_sound;
@@ -463,11 +459,7 @@ pub mod wrath_item_socketing;
 pub mod wrath_legacy;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_legacy_lfg;
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(not(modern_retail_api))]
 pub mod wrath_legacy_state;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_minimap_arrows;

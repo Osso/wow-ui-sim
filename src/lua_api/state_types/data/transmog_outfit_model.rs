@@ -34,7 +34,7 @@ pub struct OutfitContents {
 pub struct OutfitState {
     pub saved: HashMap<i64, OutfitContents>,
     pub pending_slots: BTreeMap<SlotKey, ViewedOutfitSlotInfo>,
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) sheathe_choices: HashMap<i64, Vec<SheatheChoice>>,
     pub pending_situations: BTreeMap<SituationKey, bool>,
     pub viewed_weapon_options: HashMap<i32, i32>,
@@ -57,7 +57,7 @@ impl Default for OutfitState {
         Self {
             saved: HashMap::new(),
             pending_slots: BTreeMap::new(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             sheathe_choices: HashMap::new(),
             pending_situations: BTreeMap::new(),
             viewed_weapon_options: HashMap::new(),
@@ -76,7 +76,7 @@ impl Default for OutfitState {
     }
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct SheatheChoice {

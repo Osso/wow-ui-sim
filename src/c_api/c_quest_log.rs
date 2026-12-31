@@ -21,7 +21,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub mod actions;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod callings;
 pub(crate) mod campaign_headers;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

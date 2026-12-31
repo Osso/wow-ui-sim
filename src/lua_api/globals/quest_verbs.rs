@@ -228,7 +228,7 @@ pub(crate) fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
 fn auto_accept_offer(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: the auto-accept bit of the quest flags in the open Wrath server projects.
     const QUEST_FLAG_AUTO_ACCEPT: u32 = 0x80000;
-    let value = offer_has_flag(&borrow_state(state)?, QUEST_FLAG_AUTO_ACCEPT);
+    let value = offer_has_flag(&*borrow_state(state)?, QUEST_FLAG_AUTO_ACCEPT);
     state.push(Val::Bool(value));
     Ok(1)
 }

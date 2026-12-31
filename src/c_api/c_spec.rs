@@ -131,6 +131,7 @@ fn register_c_specialization_info_profile_methods(
     ) {
         register_c_specialization_info_forever_methods(state, t_ref)?;
     }
+    #[cfg(any(modern_retail_api, vanilla_client_api))]
     register_c_specialization_info_talent_info(state, t_ref)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_c_specialization_info_pvp_selection_methods(state, t_ref)?;
@@ -167,6 +168,7 @@ fn register_c_specialization_info_forever_methods(
     forever_groups::register(state, t_ref)
 }
 
+#[cfg(any(modern_retail_api, vanilla_client_api))]
 fn register_c_specialization_info_talent_info(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
@@ -179,7 +181,7 @@ fn register_c_specialization_info_talent_info(
         let talent_info = super::legacy_talent_tiers::get_talent_info;
         table_set_rust_fn_static(state, t_ref, "GetTalentInfo", talent_info)?;
     }
-    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    #[cfg(vanilla_client_api)]
     table_set_rust_fn_static(
         state,
         t_ref,

@@ -236,11 +236,7 @@ macro_rules! build_empty_sim_state {
             wrath_unspent_talent_points: Default::default(),
             wrath_talent_tabs: Default::default(),
             wrath_talent_rows: Default::default(),
-            #[cfg(any(
-                feature = "client-wrath",
-                feature = "client-era",
-                feature = "client-anniversary"
-            ))]
+            #[cfg(not(modern_retail_api))]
             wrath_legacy: Default::default(),
             #[cfg(any(
                 feature = "client-wrath",
