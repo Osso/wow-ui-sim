@@ -2245,6 +2245,7 @@ impl SimState {
         let level = account.character_level;
         let player = &mut self.player;
         player.name = account.character_name;
+        player.guid = account.wow_account_guid;
         player.surname = (!account.surname.is_empty()).then_some(account.surname);
         player.realm_name = Some(account.realm_name);
         player.race_index = race.unwrap_or(player.race_index);

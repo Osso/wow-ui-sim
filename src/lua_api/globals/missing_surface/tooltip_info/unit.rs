@@ -4,9 +4,7 @@ use super::spell::tooltip_for_spell_id;
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
 use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set};
-use crate::lua_api::state::{
-    PartyMember, PlayerState, RACE_DATA, SEEDED_LOCAL_CHARACTER_GUID, SimState, TargetInfo,
-};
+use crate::lua_api::state::{PartyMember, PlayerState, RACE_DATA, SimState, TargetInfo};
 use rilua::vm::state::LuaState;
 use rilua::{LuaError, Val};
 
@@ -117,7 +115,7 @@ pub(super) fn unit_tooltip_info(state: &LuaState, unit: &str) -> Option<UnitTool
 pub(crate) fn unit_guid(state: &LuaState, unit: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
     match canonical_unit(&sim, unit) {
-        "player" => Some(SEEDED_LOCAL_CHARACTER_GUID.to_string()),
+        "player" => Some(sim.player.guid.clone()),
         "target" => sim
             .current_target
             .as_ref()

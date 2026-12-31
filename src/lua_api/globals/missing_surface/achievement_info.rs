@@ -544,7 +544,7 @@ fn get_achievement_link(state: &mut LuaState) -> LuaResult<u32> {
 
 fn build_achievement_link(sim: &crate::lua_api::SimState, id: i32) -> Option<String> {
     let info = sim.achievements.get(&id)?;
-    let guid = crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
+    let guid = &sim.player.guid;
     let (completed, month, day, year) = achievement_link_completion(sim, id, info.is_guild);
     Some(format!(
         "|cffffff00|Hachievement:{id}:{guid}:{completed}:{month}:{day}:{year}:0:0:0:0|h[{}]|h|r",

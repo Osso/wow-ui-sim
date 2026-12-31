@@ -1,7 +1,7 @@
 //! Minimal unit helpers still referenced outside the deleted mlua module.
 
 use super::unit_misc::{existing_guid_for_unit, party_index_for_guid};
-use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use crate::lua_api::state::SimState;
 use sim_input::TargetInfo;
 use std::sync::LazyLock;
 
@@ -86,7 +86,7 @@ fn selected_unit<'a>(sim: &'a SimState, token: &str) -> Option<&'a TargetInfo> {
 fn own_token(sim: &SimState, guid: &str) -> Option<&'static str> {
     static PARTY_TOKENS: LazyLock<[String; 40]> =
         LazyLock::new(|| std::array::from_fn(|index| format!("party{}", index + 1)));
-    if guid == SEEDED_LOCAL_CHARACTER_GUID {
+    if guid == sim.player.guid {
         return Some("player");
     }
     if !sim.party_group_active {

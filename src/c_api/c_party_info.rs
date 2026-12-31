@@ -723,7 +723,7 @@ fn c_party_info_is_guid_in_group(state: &mut LuaState) -> LuaResult<u32> {
         let is_member = {
             let sim = borrow_state(state)?;
             sim.party_group_active
-                && (guid == SEEDED_LOCAL_CHARACTER_GUID
+                && (guid == sim.player.guid
                     || crate::lua_api::globals::unit_misc::party_index_for_guid(&sim, &guid)
                         .is_some())
         };

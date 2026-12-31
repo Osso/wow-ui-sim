@@ -403,7 +403,7 @@ fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
-        guid: crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID.to_string(),
+        guid: st.player.guid.clone(),
         name: st.player.name.clone(),
         // INFERRED: the local player's name is already cached.
         name_cached: true,
