@@ -1,6 +1,7 @@
 //! EditBox presentation retained between dirty-state flushes.
 
 use super::{Color, Frame, TextJustify, TextOutline};
+use crate::render::editbox_layout::caret_on_adjacent_row;
 use crate::render::font::{LineRule, line_metrics, shadow_room};
 
 /// The color behind selected text before `SetHighlightColor` (answer 495).
@@ -170,7 +171,38 @@ fn editbox_display_offset(frame: &Frame, scalar: usize) -> usize {
         .map_or(text.len(), |(byte, _)| byte)
 }
 
+/// The letter of the text at the place `offset` of the drawn text.
+fn editbox_text_offset(frame: &Frame, offset: usize) -> usize {
+    if !frame.editbox_password {
+        return offset;
+    }
+    let text = frame.text.as_deref().unwrap_or_default();
+    text.char_indices()
+        .take_while(|(byte, _)| *byte < offset)
+        .count()
+}
+
 impl Frame {
+    /// Move the cursor to the drawn row above or below. It stays on the first and last row.
+    pub(crate) fn move_editbox_cursor_by_row(&mut self, backward: bool) {
+        let place = self
+            .editbox_presentation
+            .as_ref()
+            .filter(|presentation| {
+                presentation
+                    .input
+                    .as_ref()
+                    .is_some_and(|input| input.text == editbox_display_text(self))
+            })
+            .and_then(|presentation| {
+                caret_on_adjacent_row(presentation, editbox_display_cursor(self), backward)
+            });
+        if let Some(place) = place {
+            self.editbox_cursor_pos = editbox_text_offset(self, place) as i32;
+            self.mark_editbox_cursor_changed();
+        }
+    }
+
     /// The selected letters of the drawn text.
     pub fn drawn_editbox_selection(&self) -> Option<std::ops::Range<usize>> {
         let selected = self.editbox_selection()?;

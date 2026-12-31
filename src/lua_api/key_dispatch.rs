@@ -3,8 +3,8 @@
 //! The public entry point is `WowLuaEnv::send_key_press`. [`recipients`] sends
 //! a press to the focused EditBox, the keyboard frames and the binding handler.
 
+mod arrows;
 mod recipients;
-mod wrath;
 
 use std::ops::Range;
 
@@ -256,23 +256,6 @@ impl WowLuaEnv {
         };
         let mut lua = self.lua.borrow_mut();
         super::globals::keybindings::dispatch_key_binding(&mut lua, chord)
-    }
-
-    /// Arrow scripts receive the direction, not the modifier-prefixed binding key.
-    fn dispatch_editbox_arrow(&self, fid: u64, arrow: &str) -> Result<()> {
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-            return self.dispatch_wrath_editbox_arrow(fid, arrow);
-        }
-        let key_val = {
-            let mut lua = self.lua.borrow_mut();
-            create_string(lua.state_mut(), arrow)
-        };
-        self.fire_script_handler(fid, "OnArrowPressed", vec![key_val])?;
-        match arrow {
-            "LEFT" => self.editbox_move_cursor(fid, -1),
-            "RIGHT" => self.editbox_move_cursor(fid, 1),
-            _ => Ok(()),
-        }
     }
 
     // ── Handler-returns-truthy ────────────────────────────────────────────────

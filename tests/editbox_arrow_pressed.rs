@@ -4,6 +4,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::xml::{XmlElement, parse_xml_file};
 
+#[path = "editbox_arrow_pressed/rows.rs"]
+mod rows;
+
 fn focused_editbox() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
@@ -35,7 +38,7 @@ fn wrath_arrow_script_is_unknown() {
     .unwrap();
 }
 
-fn wrath_arrows_move_caret_and_lines() {
+fn wrath_arrows_move_the_caret() {
     let env = focused_editbox();
     for (key, cursor) in [("LEFT", 1), ("RIGHT", 2)] {
         env.send_key_press(key, None).unwrap();
@@ -45,17 +48,6 @@ fn wrath_arrows_move_caret_and_lines() {
             cursor
         );
     }
-    env.exec("arrowBox:SetMultiLine(true); arrowBox:SetText('aaaa\\naaaa\\naaaa'); arrowBox:SetCursorPosition(7)").unwrap();
-    for (key, cursor) in [("UP", 2), ("DOWN", 7), ("DOWN", 12)] {
-        env.send_key_press(key, None).unwrap();
-        assert_eq!(
-            env.eval::<i32>("return arrowBox:GetCursorPosition()")
-                .unwrap(),
-            cursor
-        );
-    }
-    env.exec("assert(arrowBox:GetText() == 'aaaa\\naaaa\\naaaa')")
-        .unwrap();
 }
 
 fn wrath_arrow_alt_mode_controls_engine_motion() {
@@ -154,7 +146,7 @@ fn editbox_arrow_pressed_accepts_set_hook_get_has_and_clearing() {
 #[test]
 fn editbox_arrow_pressed_dispatches_four_keys_and_preserves_cursor_editing() {
     if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-        return wrath_arrows_move_caret_and_lines();
+        return wrath_arrows_move_the_caret();
     }
     let env = focused_editbox();
     env.exec(
