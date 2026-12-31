@@ -5,6 +5,7 @@
 //! while sharing the same data source as the C API.
 
 use crate::c_api::c_spell::legacy_spell_argument;
+use crate::c_api::c_spell_book::shown_spell;
 use crate::lua_api::globals::action_bar_api::spell_cooldown_times;
 use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::globals::spellbook_data;
@@ -76,8 +77,8 @@ fn get_spell_book_item_name(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
 
-    let spell = spells::get_spell(entry.spell_id);
-    let name = spell.map_or("", |spell| spell.name);
+    let shown = shown_spell(state, entry)?;
+    let name = spells::get_spell(shown).map_or("", |spell| spell.name);
     let name = create_string(state, name);
     let sub_name = create_string(state, "");
     state.push(name);
@@ -127,7 +128,8 @@ fn get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let icon_id = spells::get_spell(entry.spell_id).map_or(0, |spell| spell.icon_file_data_id);
+    let shown = shown_spell(state, entry)?;
+    let icon_id = spells::get_spell(shown).map_or(0, |spell| spell.icon_file_data_id);
     state.push(Val::Num(icon_id as f64));
     Ok(1)
 }

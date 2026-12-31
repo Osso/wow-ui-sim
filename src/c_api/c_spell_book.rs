@@ -470,7 +470,7 @@ fn register_spell_book_item_actions(
         c_spell_book_is_spell_in_spell_book,
     )?;
     register_spell_book_auto_cast_actions(state, table_ref)?;
-    register_retail_spell_book_item_actions(state, table_ref)
+    register_spell_relation_queries(state, table_ref)
 }
 
 fn register_spell_book_auto_cast_actions(
@@ -494,12 +494,12 @@ fn register_spell_book_auto_cast_actions(
     Ok(())
 }
 
-fn register_retail_spell_book_item_actions(
+fn register_spell_relation_queries(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    // Forever SpellBookDocumentation.lua declares these three blocks byte-identically.
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    // SpellBookDocumentation.lua of every client except Wrath declares the three functions.
+    if cfg!(feature = "client-wrath") {
         return Ok(());
     }
     table_set_rust_fn_static(
@@ -562,16 +562,6 @@ fn register_spell_book_owned_state_queries(
         "HasPetSpells",
         crate::lua_api::globals::real::pet_spell_book::has_pet_spells,
     )?;
-    // R88m.4: no Retail-selected original consumer of this census-absent
-    // alias. Native publication outside the census remains UNKNOWN.
-    if !crate::client_profile::ACTIVE.uses_retail_model() {
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "GetOverrideSpell",
-            c_spell_book_get_override_spell,
-        )?;
-    }
     Ok(())
 }
 
@@ -585,8 +575,12 @@ fn register_spell_flyout_queries(
 }
 
 /// A row keeps its base spell. Its name, icon, cooldown and tooltip are those of the spell that
-/// replaces the base now (VERIFIED on Retail, PTR and Forever, answer 547).
-fn shown_spell(state: &LuaState, entry: &spellbook_data::SpellBookEntry) -> LuaResult<u32> {
+/// replaces the base now (VERIFIED on Retail, PTR and Forever, answer 547; on Mists the tooltip is
+/// VERIFIED, answer 638, the rest INFERRED).
+pub(super) fn shown_spell(
+    state: &LuaState,
+    entry: &spellbook_data::SpellBookEntry,
+) -> LuaResult<u32> {
     Ok(replacement(&*borrow_state(state)?, entry.spell_id))
 }
 
@@ -1234,12 +1228,6 @@ fn c_spell_book_get_spell_book_item_power_cost(state: &mut LuaState) -> LuaResul
     let spell_id = shown_spell(state, entry)?;
     let costs = super::c_spell::spell_power_costs_value(state, spell_id)?;
     state.push(costs);
-    Ok(1)
-}
-
-fn c_spell_book_get_override_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
-    state.push(Val::Num(spell_id as f64));
     Ok(1)
 }
 
