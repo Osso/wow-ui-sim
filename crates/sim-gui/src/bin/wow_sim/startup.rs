@@ -3,6 +3,7 @@ use std::error::Error;
 use std::rc::Rc;
 use std::time::Instant;
 
+use wow_ui_sim::c_api::c_login::character_roster;
 use wow_ui_sim::config::SimConfig;
 use wow_ui_sim::font::WowFontSystem;
 use wow_ui_sim::logging;
@@ -79,6 +80,9 @@ fn prepare_startup_env(
     #[cfg(feature = "gui")]
     if args.window_size.is_some() && args.session_wtf_path.is_some() {
         saved_var_config::configure_imported_ui_scale(env);
+    }
+    if screen == ScreenKind::Login {
+        character_roster::supply_shipped_characters(&mut env.state().borrow_mut());
     }
     env.set_screen_mode(screen);
     Ok(font_system)
@@ -384,6 +388,54 @@ mod tests {
             )),
         )
         .expect("ReloadUI must reuse real startup without third-party addons");
+    }
+
+    /// The names of the characters in the list of the glue screens.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    fn listed_characters(env: &WowLuaEnv) -> String {
+        env.eval(
+            r#"local names = {}
+            for index = 1, GetNumCharacters() do
+                local info = GetBasicCharacterInfo(GetCharacterGUID(index))
+                names[index] = info.name or info.characterName
+            end
+            return table.concat(names, ",")"#,
+        )
+        .expect("character names")
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[test]
+    fn an_offline_login_shows_the_characters_of_a_direct_start() {
+        let session = tempfile::tempdir().unwrap();
+        let start = |screen| {
+            let args = Args::try_parse_from(["wow-sim", "--no-addons", "--no-saved-vars"])
+                .expect("startup arguments");
+            let (env, _fonts, _saved_vars) =
+                init_and_load(&args, screen, session.path().to_path_buf())
+                    .expect("glue screen must load");
+            wow_ui_sim::startup::settle_headless_startup(&env);
+            env
+        };
+        let direct = listed_characters(&start(ScreenKind::CharacterSelect));
+        assert_eq!(direct.split(',').count(), 2, "{direct}");
+
+        let env = start(ScreenKind::Login);
+        env.exec(
+            r#"assert(GlueParent.currentScreen == "login", GlueParent.currentScreen)
+            local box = AccountLogin.UI.PasswordEditBox
+            box:SetText("any")
+            C_Login.Login("any", box)"#,
+        )
+        .expect("offline login");
+        wow_ui_sim::startup::run_extra_update_ticks(&env, 5);
+        let screen: String = env.eval("return GlueParent.currentScreen").unwrap();
+        assert_eq!(screen, "charselect");
+        assert_eq!(listed_characters(&env), direct);
+        assert_eq!(
+            env.eval::<i32>("return GetCharacterSelection()").unwrap(),
+            1
+        );
     }
 
     post_wrath_ui_fixture! {

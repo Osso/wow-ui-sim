@@ -55,6 +55,9 @@ no native charcreate event.
 - Login publishes CONNECTING synchronously. Later update ticks publish CONNECTED,
   then authenticated NONE, then the host roster count as `CHARACTER_LIST_UPDATE`.
   This ordering and update cadence are policy, not a native scheduling claim.
+- `wow-sim` started on the login screen supplies the characters that a direct start of
+  the character selection shows (`supply_shipped_characters`), so an offline login
+  leads to the same list.
 - `SimState.glue_login.characters` is the host-supplied roster, empty by default.
   It reuses the existing character-query record representation. Submitted login
   queries use this roster, never unrelated seeded Battle.net friends. Existing

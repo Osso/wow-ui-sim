@@ -60,6 +60,11 @@ pub(crate) fn slots_for_sim(sim: &SimState) -> Vec<CharacterSlot> {
     if sim.glue_login.submitted || host_login || sim.glue_login.roster_edited {
         return sim.glue_login.characters.clone();
     }
+    shipped_characters(sim)
+}
+
+/// The characters of the shipped scenario.
+fn shipped_characters(sim: &SimState) -> Vec<CharacterSlot> {
     sim.bnet_friends
         .iter()
         .flat_map(|friend| &friend.game_accounts)
@@ -67,6 +72,12 @@ pub(crate) fn slots_for_sim(sim: &SimState) -> Vec<CharacterSlot> {
         .cloned()
         .map(CharacterSlot::from)
         .collect()
+}
+
+/// The program supplies the characters that a direct start of the character selection shows, so
+/// an offline login leads to the same list. Without a host, the list of a login is empty.
+pub fn supply_shipped_characters(sim: &mut SimState) {
+    sim.glue_login.characters = shipped_characters(sim);
 }
 
 /// Whether a character of the roster has this name, ignoring case.
