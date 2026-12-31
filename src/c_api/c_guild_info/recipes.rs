@@ -6,11 +6,11 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(modern_retail_api)]
+    register_reply_globals(state)?;
     if !crate::client_profile::registers_retail_12_1_models() {
         return register_requests(state);
     }
-    #[cfg(modern_retail_api)]
-    register_reply_globals(state)?;
     use crate::c_api::register_namespace_function_from_r88y as publish;
     // Retail GuildInfoDocumentation.lua:237–263.
     publish(
