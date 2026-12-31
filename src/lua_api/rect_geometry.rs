@@ -103,7 +103,7 @@ fn clear_rect_valid(state: &mut LuaState, id: u64, usable: bool) -> LuaResult<()
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 fn note_resolver_visit(state: &LuaState) -> LuaResult<()> {
     let sim = borrow_state(state)?;
     let count = sim.geometry_resolver_visits.get();
@@ -111,14 +111,9 @@ fn note_resolver_visit(state: &LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(not(test))]
-fn note_resolver_visit(_state: &LuaState) -> LuaResult<()> {
-    Ok(())
-}
-
 fn has_pending_geometry_work(state: &LuaState, id: u64) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     {
         let count = sim.geometry_pending_scans.get();
         sim.geometry_pending_scans.set(count + 1);
@@ -138,6 +133,7 @@ fn resolve_anchor_targets(
     if let Some(result) = visited.get(&id) {
         return Ok(result.unwrap_or(false));
     }
+    #[cfg(any(test, feature = "test-support"))]
     note_resolver_visit(state)?;
     visited.insert(id, None);
     let (targets, has_layout_path) = anchor_targets(state, id)?;
@@ -159,7 +155,7 @@ fn resolve_anchor_targets(
 
 fn read_only_fresh_rect(state: &LuaState, id: u64) -> LuaResult<crate::LayoutRect> {
     let sim = borrow_state(state)?;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     sim.note_layout_computation();
     let mut cache = crate::layout::LayoutCache::default();
     let layout = crate::layout::compute_frame_rect_cached(

@@ -3,16 +3,8 @@
 //! A standalone environment for testing World of Warcraft addons outside the game.
 //! Embeds Lua 5.1 and implements the WoW widget API.
 
-// The `Sync` check of `WowUiPipeline` follows wgpu's recursive types past the default limit of 128:
-// `BindGroupLayout` -> `Global` -> `Hub` -> `Registry<CommandBuffer>`. Rust 1.102 warns (rust-lang/rust#159228).
-#![recursion_limit = "256"]
-
 #[cfg(test)]
 include!("../tests/common/profile_fixtures.rs");
-
-#[cfg(feature = "fast-build")]
-#[allow(unused_imports)]
-use iced_dynamic;
 
 pub mod addon_enable_state;
 pub mod addon_tests;
@@ -40,8 +32,6 @@ pub use sim_data::currencies;
 pub mod cvars;
 pub mod debug_helpers;
 pub mod dump;
-#[cfg(feature = "gui")]
-pub mod dump_texture;
 pub mod edit_mode_store;
 pub use sim_data::encounter_journal_data;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]

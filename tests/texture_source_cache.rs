@@ -407,13 +407,13 @@ fn run_casc_failure_parent(fixture: &Path) -> String {
 #[cfg(target_os = "linux")]
 mod directory_io {
     use super::*;
+    use sim_gui::render::load_texture_or_crop;
     use std::{
         ffi::CString,
         io::Read,
         os::fd::{AsRawFd, FromRawFd},
         os::unix::ffi::OsStrExt,
     };
-    use wow_ui_sim::render::load_texture_or_crop;
 
     // Observe actual directory opens through the kernel, not resolver internals.
     struct DirectoryObserver(fs::File);

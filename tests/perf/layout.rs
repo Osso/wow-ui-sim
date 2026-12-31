@@ -13,8 +13,8 @@ use sim_gui::iced_app::{
     DirtyStrataRebuildParams, RegistryQuadBatchParams, build_quad_batch_for_registry,
     rebuild_dirty_strata_batches_for_registry,
 };
+use sim_gui::render::{FrameQuadSnapshot, GlyphAtlas, QuadBatch, WowFontSystem};
 use wow_ui_sim::lua_api::{SimState, WowLuaEnv};
-use wow_ui_sim::render::{FrameQuadSnapshot, GlyphAtlas, QuadBatch, WowFontSystem};
 use wow_ui_sim::widget::{Anchor, FrameStrata};
 
 const PERF_SCREEN_SIZE: (f32, f32) = (1024.0, 768.0);

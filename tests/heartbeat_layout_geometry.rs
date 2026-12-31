@@ -7,9 +7,9 @@
 
 #[cfg(feature = "gui")]
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
-use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "gui")]
-use wow_ui_sim::render::texture::UI_SCALE;
+use sim_gui::render::texture::UI_SCALE;
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 const SCALE_HIDDEN_FIXTURE: &str = r#"
     local p = CreateFrame('Frame', 'ScaleHiddenParent', UIParent)

@@ -3,12 +3,12 @@
 //! and 219).
 
 use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use sim_gui::render::GlyphAtlas;
+use sim_gui::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use std::cell::RefCell;
 use std::rc::Rc;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::GlyphAtlas;
 use wow_ui_sim::render::font::WowFontSystem;
-use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 
 const HELPERS: &str = r#"
     Parent = CreateFrame("Frame", nil, UIParent)

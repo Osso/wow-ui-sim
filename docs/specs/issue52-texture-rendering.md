@@ -32,9 +32,9 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 
 ## Implementation inventory
 
-- `src/render/shader/quad.wgsl` — applies UI display RGB and image tint in the sRGB-target path, including unorm glyph samples.
-- `src/render/shader/pipeline.rs` — selects color transfer from the output texture format.
-- `src/render/headless_colour_tests.rs` — checks production GPU byte readback.
+- `crates/sim-gui/src/render/shader/quad.wgsl` — applies UI display RGB and image tint in the sRGB-target path, including unorm glyph samples.
+- `crates/sim-gui/src/render/shader/pipeline.rs` — selects color transfer from the output texture format.
+- `crates/sim-gui/src/render/headless_colour_tests.rs` — checks production GPU byte readback.
 - `src/iced_app/quad_builders_textures.rs` — applies image gradients and emits manual nine-slice quads.
 - `src/widget/frame.rs`, `src/widget/frame_defaults.rs` — store image dimensions for enabled file-texture slicing.
 - `src/lua_api/frame/methods/widgets/texture/atlas.rs`, `coords.rs`, `color.rs` — source-dimension cache and slice state.
@@ -47,7 +47,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 - `tests/texture_wrap_modes.rs` — wrap modes after `SetTexture` and `SetAtlas`.
 - `tests/texture_slice_state.rs` — slice getters after `SetTexCoord` and `SetAtlas`, and the coordinate range error.
 - `src/iced_app/issue52_render_tests.rs` — colour, image-gradient, slice-corner, tiled-edge/centre, changed-source-dimension and clear-slice headless PNG cases.
-- `src/render/headless_colour_tests.rs` — solid, image, half-alpha and additive GPU readback.
+- `crates/sim-gui/src/render/headless_colour_tests.rs` — solid, image, half-alpha and additive GPU readback.
 - `tests/gamepad_buttons.rs` — `SetScript`, `GetScript` and `HasScript` for Frame and Button, plus unsupported object types.
 - `tests/texture_methods_port.rs`, `tests/methods_texture/nine_slice.rs` — slice margin order, defaults, modes and clear behavior.
 

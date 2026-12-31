@@ -12,7 +12,7 @@ use image::RgbaImage;
 
 use super::shader::primitive::{LoadedTexture, load_texture_prefer_bc};
 use super::shader::{GpuBcTextureData, GpuTextureData, QuadBatch, WowUiPrimitive};
-use crate::texture::TextureManager;
+use wow_ui_sim::texture::TextureManager;
 
 const BYTES_PER_PIXEL: u32 = 4;
 const READ_BACK_ROW_ALIGNMENT: u32 = 256;
@@ -63,8 +63,9 @@ static GPU_DEVICE_LIFETIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// while another thread initializes/unloads an ICD. Test-created devices must
 /// use this same lock, not a separate test-local mutex.
 /// Hold the guard from before the instance is created until after all device
-/// resources are dropped. Retire when parallel GPU lifetimes no longer crash
-/// or deadlock on the affected loader/driver stack.
+/// resources are dropped. Tests that override BC support also hold this lock:
+/// atlas initialization writes the same flag. Reassess the device-lifetime
+/// lock when parallel GPU lifetimes no longer crash or deadlock.
 pub fn lock_gpu_device_lifetime() -> std::sync::MutexGuard<'static, ()> {
     GPU_DEVICE_LIFETIME
         .lock()
@@ -601,7 +602,7 @@ mod tests {
             iced::Rectangle::new(iced::Point::ORIGIN, iced::Size::new(16.0, 16.0)),
             path,
             [1.0, 1.0, 1.0, 1.0],
-            crate::BlendMode::Alpha,
+            wow_ui_sim::BlendMode::Alpha,
         );
         // black / white / white / black
         let rgba: Vec<u8> = [
@@ -661,7 +662,7 @@ mod tests {
             ),
             strip_path,
             [1.0, 1.0, 1.0, 1.0],
-            crate::BlendMode::Alpha,
+            wow_ui_sim::BlendMode::Alpha,
         );
         let neighbour = crate::render::shader::GpuTextureData {
             path: neighbour_path.to_string(),
@@ -720,7 +721,7 @@ mod tests {
                         iced::Rectangle::new(iced::Point::ORIGIN, iced::Size::new(8.0, 8.0)),
                         &path,
                         [1.0, 1.0, 1.0, 1.0],
-                        crate::BlendMode::Alpha,
+                        wow_ui_sim::BlendMode::Alpha,
                     );
                     let texture = crate::render::shader::GpuTextureData {
                         path,
@@ -795,7 +796,7 @@ mod sampler_tests;
 
 #[cfg(test)]
 #[path = "headless_mip_level_tests.rs"]
-mod mip_level_tests;
+pub(super) mod mip_level_tests;
 
 #[cfg(test)]
 #[path = "headless_atlas_edge_tests.rs"]

@@ -5,12 +5,12 @@ use super::test_support::rebuild_hittable_cache;
 use super::*;
 #[cfg(feature = "client-retail")]
 use crate::iced_app::simple_html_render::{atlas_grid, block_bounds, block_link_rects};
+#[cfg(feature = "client-retail")]
+use crate::render::glyph::SpanRect;
+use crate::render::{GlyphAtlas, QuadBatch, WowFontSystem};
 use iced::{Point, Rectangle, Size};
 #[cfg(feature = "client-retail")]
 use wow_ui_sim::lua_api::simple_html::layout::layout_document;
-#[cfg(feature = "client-retail")]
-use wow_ui_sim::render::glyph::SpanRect;
-use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 
 fn cached_source(profile: &str, relative: &str) -> String {
@@ -161,9 +161,7 @@ fn color_span(batch: &QuadBatch, color: [f32; 4]) -> (f32, f32) {
     let ys: Vec<_> = batch
         .vertices
         .iter()
-        .filter(|v| {
-            v.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX && v.color == color
-        })
+        .filter(|v| v.tex_index == crate::render::shader::GLYPH_ATLAS_TEX_INDEX && v.color == color)
         .map(|v| v.position[1])
         .collect();
     assert!(!ys.is_empty(), "missing configured block color {color:?}");
@@ -544,7 +542,7 @@ fn block_links(app: &App, index: usize) -> (Vec<SpanRect>, Rectangle, Rectangle,
     let mut fonts = app.font_system.borrow_mut();
     let grid = atlas_grid(&app.glyph_atlas.borrow(), scale);
     let layout = layout_document(widget, rect.width / scale, &mut fonts, grid);
-    let ui_scale = wow_ui_sim::render::texture::UI_SCALE;
+    let ui_scale = crate::render::texture::UI_SCALE;
     let screen = Rectangle::new(
         Point::new(rect.x * ui_scale, rect.y * ui_scale),
         Size::new(rect.width * ui_scale, rect.height * ui_scale),

@@ -1,5 +1,5 @@
 use super::*;
-use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use crate::render::shader::GLYPH_ATLAS_TEX_INDEX;
 
 /// What the SimpleHTML frame `page` draws for `html` after `style`.
 fn draw_styled(html: &str, style: &str) -> (QuadBatch, Option<f32>) {

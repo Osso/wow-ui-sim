@@ -4,18 +4,18 @@ use iced::{Point, Rectangle};
 
 use super::hyperlink_input::TextLayouts;
 use super::quad_builders::color_with_alpha;
-use wow_ui_sim::lua_api::message_frame::MessageFrameData;
-use wow_ui_sim::lua_api::simple_html::document::{Hyperlink, character_spans, hyperlinks};
-use wow_ui_sim::render::QuadBatch;
-use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height, message_slot_pitch};
-use wow_ui_sim::render::glyph::{
+use crate::render::QuadBatch;
+use crate::render::glyph::{
     GlyphAtlas, InlineTextRequest, InlineTextRun, SpanRect, StyledTextRequest,
     TextLayoutCacheRequest, TextStyle, emit_inline_markup_quads, emit_styled_text_quads,
     inline_markup_height, inline_text_span_rects, measure_text_height, styled_text_span_rects,
 };
+use crate::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use wow_ui_sim::lua_api::message_frame::MessageFrameData;
+use wow_ui_sim::lua_api::simple_html::document::{Hyperlink, character_spans, hyperlinks};
+use wow_ui_sim::render::font::{LineRule, WowFontSystem, line_height, message_slot_pitch};
 use wow_ui_sim::render::indented_wrap::indent_in_units;
 use wow_ui_sim::render::inline_markup::has_inline_icons;
-use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use wow_ui_sim::render::{choose_plural_words, strip_wow_markup};
 use wow_ui_sim::widget::{Frame, TextJustify};
 

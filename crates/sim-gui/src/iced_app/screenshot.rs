@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
+use crate::render::GlyphAtlas;
+use crate::render::headless::{render_scene_to_image, scene_viewport};
 use wow_ui_sim::lua_server::Response as LuaResponse;
-use wow_ui_sim::render::GlyphAtlas;
-use wow_ui_sim::render::headless::{render_scene_to_image, scene_viewport};
 
 use super::app::App;
 const CROP_FORMAT_EXAMPLE: &str = "700x150+400+650";
@@ -40,15 +40,11 @@ impl App {
             Err(e) => return LuaResponse::Error(e),
         };
 
-        let output_path = match wow_ui_sim::screenshot_output::save_screenshot(
-            &img,
-            Path::new(output),
-            png,
-            65.0,
-        ) {
-            Ok(path) => path,
-            Err(e) => return LuaResponse::Error(format!("Failed to save screenshot: {e}")),
-        };
+        let output_path =
+            match crate::screenshot_output::save_screenshot(&img, Path::new(output), png, 65.0) {
+                Ok(path) => path,
+                Err(e) => return LuaResponse::Error(format!("Failed to save screenshot: {e}")),
+            };
 
         LuaResponse::Output(format_screenshot_saved_message(
             &img,
@@ -64,7 +60,7 @@ impl App {
         width: u32,
         height: u32,
         filter: Option<&str>,
-    ) -> (wow_ui_sim::render::QuadBatch, GlyphAtlas) {
+    ) -> (crate::render::QuadBatch, GlyphAtlas) {
         let scene_size = self.fixed_canvas_size();
         let layout = scene_size.unwrap_or(iced::Size::new(width as f32, height as f32));
         let raster_scale = scene_size.map_or(1.0, |size| {

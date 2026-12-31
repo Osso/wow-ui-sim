@@ -7,7 +7,7 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::{BlendMode, QuadBatch};
+use crate::render::{BlendMode, QuadBatch};
 use wow_ui_sim::widget::{Color, Frame};
 
 use super::super::tiling::crop_path_for_subregion;

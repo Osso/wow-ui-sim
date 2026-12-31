@@ -1,12 +1,12 @@
 use super::*;
 use crate::iced_app::app::AppInit;
 use crate::iced_app::update_helpers::build_hit_grid;
+use crate::render::{GlyphAtlas, WowFontSystem};
 use iced::Size;
 use std::cell::RefCell;
 use std::rc::Rc;
 use tokio::sync::mpsc;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::texture::TextureManager;
 

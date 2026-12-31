@@ -39,7 +39,7 @@ are about real minimap state, real mask handling, and actual content overlays.
 | `src/iced_app/quad_builders.rs` | Dispatch: `WidgetType::Minimap => build_minimap_quads(...)` |
 | `src/lua_api/frame/methods/map_frames.rs` | Minimap methods: real zoom and texture state plus remaining blob stubs |
 | `src/lua_api/globals/global_frames.rs` | `Minimap` global registration |
-| `src/render/shader/quad.wgsl` | WGSL shader — current `FLAG_CIRCLE_CLIP` path |
+| `crates/sim-gui/src/render/shader/quad.wgsl` | WGSL shader — current `FLAG_CIRCLE_CLIP` path |
 | `Interface/BlizzardUI/Blizzard_Minimap/Mainline/Minimap.xml` | Blizzard minimap XML definition |
 
 ## How WoW Clips the Minimap to a Circle
@@ -96,7 +96,7 @@ build_minimap_quads(batch, bounds, frame)
 
 ### Shader Pipeline
 
-The WGSL shader (`src/render/shader/quad.wgsl`) processes quads with:
+The WGSL shader (`crates/sim-gui/src/render/shader/quad.wgsl`) processes quads with:
 - **Vertex attributes**: position, tex_coords, color, tex_index, flags
 - **tex_index**: `-1` = solid color, `0-3` = tiered texture atlas, `4` = glyph atlas
 - **flags**: blend mode (alpha or additive)

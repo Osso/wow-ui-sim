@@ -18,15 +18,15 @@ WoW UI RGB values must preserve their display-byte meaning on sRGB render target
 
 ## Implementation inventory
 
-- `src/render/shader/quad.wgsl` — converts display RGB and image modulation for sRGB outputs; uses unorm glyph RGB bytes without an extra transfer conversion.
-- `src/render/shader/pipeline.rs` — selects color transfer from the output format.
-- `src/render/headless_colour_tests.rs` — production shader pixel readback.
+- `crates/sim-gui/src/render/shader/quad.wgsl` — converts display RGB and image modulation for sRGB outputs; uses unorm glyph RGB bytes without an extra transfer conversion.
+- `crates/sim-gui/src/render/shader/pipeline.rs` — selects color transfer from the output format.
+- `crates/sim-gui/src/render/headless_colour_tests.rs` — production shader pixel readback.
 - `src/iced_app/issue52_render_tests.rs` — Lua texture state through headless PNG rendering.
 
 ## Tests asserting this spec
 
 - `src/iced_app/issue52_render_tests.rs::issue52_headless_colour_bytes_match_lua_inputs_and_image_tints`
-- `src/render/headless_colour_tests.rs::colour_readback_uses_display_byte_rgb_values` (opt-in GPU readback for solid, image, glyph, alpha and additive output)
+- `crates/sim-gui/src/render/headless_colour_tests.rs::colour_readback_uses_display_byte_rgb_values` (opt-in GPU readback for solid, image, glyph, alpha and additive output)
 
 ## Known gaps (current cycle)
 

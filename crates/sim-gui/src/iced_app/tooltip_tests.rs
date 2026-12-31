@@ -1,8 +1,8 @@
 use iced::{Point, Rectangle, Size};
 
 use super::*;
+use crate::render::{GlyphAtlas, QuadBatch, TextureRequest, WowFontSystem};
 use wow_ui_sim::lua_api::tooltip::{TooltipData, TooltipLine};
-use wow_ui_sim::render::{GlyphAtlas, QuadBatch, TextureRequest, WowFontSystem};
 use wow_ui_sim::tooltip_measure::{
     TOOLTIP_BODY_FONT_SIZE, TOOLTIP_CENTER_OVERLAP, TOOLTIP_HEADER_FONT_SIZE, TOOLTIP_LINE_SPACING,
     TOOLTIP_PADDING_H, TOOLTIP_PADDING_V, TooltipTextInsets, measure_tooltip, tooltip_nine_slice,

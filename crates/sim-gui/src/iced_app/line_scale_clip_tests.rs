@@ -3,10 +3,10 @@
 
 use super::render::{DirtyStrataRebuildParams, rebuild_dirty_strata_batches_for_registry};
 use super::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use crate::render::{QuadBatch, QuadVertex};
 use rustc_hash::FxHashSet;
 use std::collections::HashMap;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::{QuadBatch, QuadVertex};
 
 const SCREEN: (f32, f32) = (800.0, 600.0);
 /// The `LineRoot` rectangle: left, top, right, bottom.

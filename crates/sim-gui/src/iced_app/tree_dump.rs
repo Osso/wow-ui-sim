@@ -1,7 +1,7 @@
 //! Thin App wrappers over the unified dump module.
 
 use super::app::App;
-use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
+use crate::render::{QuadBatch, QuadVertex, TextureRequest};
 
 fn quad_bounds(batch: &QuadBatch, request: &TextureRequest) -> (f32, f32, f32, f32) {
     let start = request.vertex_start as usize;
@@ -170,9 +170,9 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::build_cached_quad_dump;
+    use crate::render::{BlendMode, QuadBatch};
     use iced::{Point, Rectangle, Size};
     use std::sync::Arc;
-    use wow_ui_sim::render::{BlendMode, QuadBatch};
 
     #[test]
     fn cached_quad_dump_includes_request_and_vertex_fields() {
@@ -186,7 +186,7 @@ mod tests {
         );
         batch
             .texture_requests
-            .push(wow_ui_sim::render::TextureRequest::new(
+            .push(crate::render::TextureRequest::new(
                 "Interface\\hud\\uigroupmanager@crop:test",
                 0,
                 4,

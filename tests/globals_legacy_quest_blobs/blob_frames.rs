@@ -12,7 +12,7 @@ fn build_strata_buckets(env: &WowLuaEnv) -> Vec<Vec<u64>> {
     state.strata_buckets.as_ref().unwrap().clone()
 }
 
-fn build_quads(env: &WowLuaEnv) -> wow_ui_sim::render::QuadBatch {
+fn build_quads(env: &WowLuaEnv) -> sim_gui::render::QuadBatch {
     let buckets = build_strata_buckets(env);
     let state = env.state().borrow();
     build_quad_batch_for_registry_with_quest_blobs(

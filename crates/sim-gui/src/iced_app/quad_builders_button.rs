@@ -2,9 +2,9 @@
 
 use iced::{Point, Rectangle, Size};
 
-use wow_ui_sim::render::glyph::{PreparedBufferTextRequest, emit_prepared_buffer_text_quads};
-use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
-use wow_ui_sim::render::{BlendMode, QuadBatch, ThreeSlicePathParams};
+use crate::render::glyph::{PreparedBufferTextRequest, emit_prepared_buffer_text_quads};
+use crate::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use crate::render::{BlendMode, QuadBatch, ThreeSlicePathParams};
 use wow_ui_sim::widget::{ButtonState, TextJustify, WidgetType};
 
 use super::textures::remap_atlas_crop;
@@ -370,7 +370,7 @@ pub(super) fn emit_button_quads_with_text(
     batch: &mut QuadBatch,
     text_ctx: &mut Option<(
         &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+        &mut crate::render::glyph::GlyphAtlas,
     )>,
     frame: &FrameQuadEmit<'_>,
 ) {
@@ -412,7 +412,7 @@ pub(super) fn emit_checkbutton_quads(
     batch: &mut QuadBatch,
     text_ctx: &mut Option<(
         &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+        &mut crate::render::glyph::GlyphAtlas,
     )>,
     frame: &FrameQuadEmit<'_>,
 ) {
@@ -461,7 +461,7 @@ pub(super) fn emit_editbox_with_text(
     f: &wow_ui_sim::widget::Frame,
     text_ctx: &mut Option<(
         &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+        &mut crate::render::glyph::GlyphAtlas,
     )>,
     alpha: f32,
 ) {
@@ -478,7 +478,7 @@ fn emit_editbox_presentation(
     f: &wow_ui_sim::widget::Frame,
     text_ctx: &mut Option<(
         &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+        &mut crate::render::glyph::GlyphAtlas,
     )>,
     alpha: f32,
 ) {
@@ -516,7 +516,7 @@ fn emit_editbox_selection(
     presentation: &wow_ui_sim::widget::EditBoxPresentation,
     text_ctx: &mut Option<(
         &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+        &mut crate::render::glyph::GlyphAtlas,
     )>,
     text_bounds: Rectangle,
     alpha: f32,
@@ -563,7 +563,7 @@ fn emit_editbox_text(
     presentation: &wow_ui_sim::widget::EditBoxPresentation,
     text_ctx: &mut Option<(
         &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut wow_ui_sim::render::glyph::GlyphAtlas,
+        &mut crate::render::glyph::GlyphAtlas,
     )>,
     text_bounds: Rectangle,
     alpha: f32,

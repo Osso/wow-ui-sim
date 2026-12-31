@@ -2,8 +2,8 @@
 
 use iced::Rectangle;
 
-use wow_ui_sim::render::shader::{FLAG_BORDER_SHIFT, FLAG_NEAREST};
-use wow_ui_sim::render::{QuadBatch, QuadVertex, TextureRequest};
+use crate::render::shader::{FLAG_BORDER_SHIFT, FLAG_NEAREST};
+use crate::render::{QuadBatch, QuadVertex, TextureRequest};
 use wow_ui_sim::texture::LEVELS_SUFFIX;
 use wow_ui_sim::widget::{TextureFilter, WrapMode};
 
@@ -159,9 +159,9 @@ fn file_crop(path: &str) -> Rectangle {
 #[cfg(test)]
 mod tests {
     use super::super::textures::build_texture_quads;
+    use crate::render::shader::{FLAG_BORDER_MASK, FLAG_BORDER_SHIFT, FLAG_NEAREST};
+    use crate::render::{QuadBatch, QuadVertex};
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::render::shader::{FLAG_BORDER_MASK, FLAG_BORDER_SHIFT, FLAG_NEAREST};
-    use wow_ui_sim::render::{QuadBatch, QuadVertex};
     use wow_ui_sim::widget::{Frame, TextureFilter, WidgetType, WrapMode};
 
     const SAMPLING_FLAGS: u32 = FLAG_NEAREST | FLAG_BORDER_MASK;

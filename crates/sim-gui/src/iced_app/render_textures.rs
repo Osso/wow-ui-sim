@@ -5,12 +5,12 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use wow_ui_sim::render::shader::primitive::{
+use crate::render::shader::primitive::{
     TextureLoadTelemetry, TextureRequestTracker, load_texture_or_crop,
     load_texture_prefer_bc_with_telemetry,
 };
-use wow_ui_sim::render::texture::UI_SCALE;
-use wow_ui_sim::render::{GpuBcTextureData, GpuTextureData, QuadBatch};
+use crate::render::texture::UI_SCALE;
+use crate::render::{GpuBcTextureData, GpuTextureData, QuadBatch};
 use wow_ui_sim::widget::{Frame, FrameStrata};
 
 use super::super::app::App;
@@ -643,7 +643,7 @@ fn load_pending_texture(
     telemetry: &mut TextureLoadBatchTelemetry,
     texture_requests: &mut TextureRequestTracker,
 ) {
-    use wow_ui_sim::render::shader::primitive::LoadedTexture;
+    use crate::render::shader::primitive::LoadedTexture;
 
     if texture_requests.needs_force_rgba_retry(path) {
         if let Some(data) = load_texture_or_crop(tex_mgr, path) {

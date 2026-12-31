@@ -8,8 +8,8 @@ use super::app::{INIT_DEBUG, INIT_ENV, INIT_EXEC_LUA, INIT_SAVED_VARS};
 use super::state::CanvasMessage;
 use super::update_helpers::build_hit_grid;
 use super::{App, DebugOptions, Message};
+use crate::render::texture::UI_SCALE;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::saved_variables::SavedVariablesManager;
 
 #[derive(Debug, Clone, Copy)]

@@ -2,8 +2,8 @@
 
 use iced::{Point, Rectangle, Size};
 
+use crate::render::{BlendMode, QuadBatch};
 use wow_ui_sim::atlas::{NineSliceAtlasInfo, NineSlicePiece};
-use wow_ui_sim::render::{BlendMode, QuadBatch};
 
 use super::tiling::{
     HorizTileStrip, VertTileStrip, crop_path_for_subregion, emit_horiz_tiles, emit_vert_tiles,

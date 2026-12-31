@@ -581,43 +581,6 @@ fn test_is_cached_reports_bc_preloaded_textures() {
     );
 }
 
-#[cfg(feature = "gui")]
-#[test]
-fn test_load_texture_prefer_bc_reuses_cached_bc_buffer() {
-    let mut mgr = TextureManager::new();
-    mgr.bc_cache.insert(
-        "cached-dxt".to_string(),
-        BcTextureResult {
-            width: 4,
-            height: 4,
-            bc_data: Arc::<[u8]>::from(vec![0xaa; 8]),
-            format: BcTextureFormat::Bc1,
-        },
-    );
-    let prev_bc_supported = crate::render::shader::atlas::set_bc_supported_for_tests(true);
-
-    let cached_ptr = mgr
-        .bc_cache
-        .get("cached-dxt")
-        .expect("cached BC data should exist")
-        .bc_data
-        .as_ptr();
-
-    let loaded = crate::render::shader::primitive::load_texture_prefer_bc(&mut mgr, "cached-dxt")
-        .expect("cached BC texture should load");
-    crate::render::shader::atlas::set_bc_supported_for_tests(prev_bc_supported);
-
-    let crate::render::shader::primitive::LoadedTexture::Bc(upload) = loaded else {
-        panic!("cached DXT texture should stay on the BC upload path");
-    };
-
-    assert_eq!(
-        upload.bc_data.as_ptr(),
-        cached_ptr,
-        "BC upload path should reuse cached compressed bytes instead of cloning them"
-    );
-}
-
 /// The trait talent panel and its `talents-` atlases; the Classic clients have another talent window.
 #[cfg(all(feature = "casc", modern_retail_api))]
 #[test]
