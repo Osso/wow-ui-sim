@@ -73,15 +73,16 @@ fn item(n: u32) -> Value {
 const CASES: &[Case] = &[
     case(
         "CaptureBar",
-        "w.tooltip .. '/' .. tostring(w.LeftBar:IsShown())",
+        "w.tooltip .. '/' .. math.floor(w.LeftBar:GetWidth() + 0.5)",
         |n| {
-            let center = [0, 50][n as usize - 1];
+            let center = 25 * n;
             let fields = json!({
                 "barValue": 60, "barMinValue": 0, "barMaxValue": 100, "neutralZoneSize": 0,
                 "neutralZoneCenter": center, "tooltip": format!("Capture {n}"),
                 "glowAnimType": 0, "fillDirectionType": 1, "tooltipLoc": 0
             });
-            (fields, format!("Capture {n}/{}", n == 2))
+            // The stock bar is 124 wide; its left part ends at the neutral zone.
+            (fields, format!("Capture {n}/{}", 31 * n))
         },
     ),
     case(
@@ -350,7 +351,7 @@ const CASES: &[Case] = &[
     ),
     case(
         "PreyHuntProgress",
-        "w.StateTexture:GetAtlas() .. '/' .. w.tooltip",
+        "w.StateTexture:GetAtlas():lower() .. '/' .. w.tooltip",
         |n| {
             let atlas = [
                 "ui-prey-targeticon-regular",
