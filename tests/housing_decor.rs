@@ -361,7 +361,7 @@ fn a_finished_placement_puts_the_new_decor_into_the_house() {
 }
 
 #[cfg(modern_retail_api)]
-const PLACE_LISTEN: &str = r#"
+const PLACE_LISTEN: &str = r##"
     Events = {}
     local frame = CreateFrame("Frame")
     for _, name in ipairs({ "HOUSING_DECOR_PLACE_SUCCESS", "HOUSING_DECOR_PLACE_FAILURE",
@@ -372,4 +372,4 @@ const PLACE_LISTEN: &str = r#"
     frame:SetScript("OnEvent", function(_, ...)
         Events[#Events + 1] = { n = select("#", ...), ... }
     end)
-"#;
+"##;

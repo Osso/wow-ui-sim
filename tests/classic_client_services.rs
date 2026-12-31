@@ -5,8 +5,7 @@
 use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{SpellFlyoutInfo, SpellFlyoutSlot};
-use wow_ui_sim::lua_api::state_types::CollectionAction;
+use wow_ui_sim::lua_api::state::{CollectionAction, SpellFlyoutInfo, SpellFlyoutSlot};
 
 fn run(env: &WowLuaEnv, lua: &str) {
     env.exec(lua).unwrap();
