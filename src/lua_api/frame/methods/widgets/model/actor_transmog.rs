@@ -19,6 +19,8 @@ pub(super) fn register(state: &mut LuaState, index: GcRef<Table>) -> LuaResult<(
         ("GetItemTransmogInfoList", get_preview_list),
         ("SetItemTransmogInfo", set_preview),
         ("UndressSlot", undress_slot),
+        ("Dress", dress),
+        ("DressPlayerSlot", dress_player_slot),
         ("SetSheathedCategory", set_sheathe_category),
     ];
     for &(name, function) in methods {
@@ -36,18 +38,11 @@ pub(super) fn dress_by_unit(state: &mut LuaState, actor: u64, unit: Option<&str>
     let sheathed = matches!(stack_val(state, 3), Val::Bool(true));
     let auto_dress = matches!(stack_val(state, 4), Val::Bool(true));
     let mut host = borrow_state_mut(state)?;
-    let mut items = [[0; 3]; LAST_SLOT];
-    if unit == Some("player") && auto_dress {
-        for (&slot, item) in &host.player.equipped_items {
-            if let (Some(index), Some(info)) = (slot_index(slot as usize), item.applied_transmog) {
-                items[index] = [
-                    info.appearance_id,
-                    info.secondary_appearance_id,
-                    info.illusion_id,
-                ];
-            }
-        }
-    }
+    let items = if unit == Some("player") && auto_dress {
+        player_appearances(&host)
+    } else {
+        Default::default()
+    };
     if let Some(frame) = host.widgets.get_mut_visual(actor) {
         let model = frame.model_state_mut();
         clear_preview(model);
@@ -55,6 +50,40 @@ pub(super) fn dress_by_unit(state: &mut LuaState, actor: u64, unit: Option<&str>
         model.sheathed = sheathed;
     }
     Ok(())
+}
+
+fn player_appearances(host: &crate::lua_api::SimState) -> [[i32; 3]; LAST_SLOT] {
+    let mut items = [[0; 3]; LAST_SLOT];
+    for (&slot, item) in &host.player.equipped_items {
+        if let (Some(index), Some(info)) = (slot_index(slot as usize), item.applied_transmog) {
+            items[index] = [
+                info.appearance_id,
+                info.secondary_appearance_id,
+                info.illusion_id,
+            ];
+        }
+    }
+    items
+}
+
+/// INFERRED: the preview takes the appearances of the equipment of the player.
+fn dress(state: &mut LuaState) -> LuaResult<u32> {
+    let actor = frame_id_from_stack(state, 1)?;
+    let mut host = borrow_state_mut(state)?;
+    let items = player_appearances(&host);
+    if let Some(frame) = host.widgets.get_mut_visual(actor) {
+        frame.model_state_mut().item_transmog = items;
+    }
+    Ok(0)
+}
+
+fn dress_player_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let actor = frame_id_from_stack(state, 1)?;
+    if let Some(index) = slot_index(u32::from_stack(state, 2)? as usize) {
+        let items = player_appearances(&*borrow_state(state)?);
+        update_preview(state, actor, index, items[index])?;
+    }
+    Ok(0)
 }
 
 fn slot_index(slot: usize) -> Option<usize> {

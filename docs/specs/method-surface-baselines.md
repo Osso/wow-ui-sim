@@ -24,6 +24,15 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [ ] `IsObjectType` accepts, in any case, the name that `GetObjectType` returns and the names of the native parents: `Object` for every object, `Region`, `SimpleRegion` for textures, lines and font strings, `Texture` for lines and mask textures, `Scale` and `Translation` for the line animations. An animation, an animation group, a control point and a model scene actor are no `Region` and no `Frame`. INFERRED from the wowless data of Retail and Forever; the other clients follow their own list. Wrath has no list and keeps its old rules.
 - [ ] A `Checkout` accepts `BlizzardCheckout`, `Frame`, `Region` and `Object`, but not `Checkout` (INFERRED, the same data).
 
+### Models and actors
+
+No model loads and nothing is drawn (a permanent gap). A value that Lua sets must read back.
+
+- [ ] A new `DressUpModel` and a new actor have `GetAutoDress()` true and `GetObeyHideInTransmogFlag()`, `GetUseTransmogChoices()` and `GetUseTransmogSkin()` false (wowless data of Retail and Forever). `SetDoBlend(false)` is kept.
+- [ ] `GetViewTranslation`, `GetModelDrawLayer`, `GetAnimation`, `GetAnimationVariation`, `GetSpellVisualKit`, `IsUsingCenterForOrigin`, `GetAnimationBlendOperation` (`Anim` for a new actor) and `GetModelPath` return the last set value.
+- [ ] A `DressUpModel` has the transmog preview of an actor. INFERRED: `Dress` and `DressPlayerSlot` put the appearances of the equipment of the player into the preview.
+- [ ] INFERRED: a method that reports the success of a load or of an attachment returns false: `AttachToMount`, `DetachFromMount`, `SetModelByHyperlink`, `SetPlayerModelFromGlues`, `SetFrontEndLobbyModelFromDefaultCharacterDisplay`, `ReleaseFrontEndCharacterDisplays`. `CalculateMountScale` returns 1, `GetMaxBoundingBox` nothing. `SetModelByPath` keeps the asset and returns true.
+
 ### ModelFFX and MapScene
 
 wowless does not list these two native types. The source of each label is clean room answer 273.

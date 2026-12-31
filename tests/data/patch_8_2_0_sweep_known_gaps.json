@@ -12,7 +12,5 @@
   "wt-global-api-C_EncounterJournal.SetPreviewPvpTier-87",
   "wt-global-api-SetMoveEnabled-142",
   "wt-global-api-SetTurnEnabled-143",
-  "wt-widgets-Checkout:CopyExternalLink-173",
-  "wt-widgets-TabardModel:GetLowerEmblemFile-178",
-  "wt-widgets-TabardModel:GetUpperEmblemFile-179"
+  "wt-widgets-Checkout:CopyExternalLink-173"
 ]

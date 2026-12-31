@@ -284,6 +284,47 @@ impl Default for PlayerModelState {
     }
 }
 
+/// How a model shows the transmog of the player (wowless data for the defaults).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TransmogSwitches {
+    pub auto_dress: bool,
+    pub obey_hide_flag: bool,
+    pub use_choices: bool,
+    pub use_skin: bool,
+}
+
+impl Default for TransmogSwitches {
+    fn default() -> Self {
+        Self {
+            auto_dress: true,
+            obey_hide_flag: false,
+            use_choices: false,
+            use_skin: false,
+        }
+    }
+}
+
+/// What Lua set on a `ModelSceneActor` and reads back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActorState {
+    pub animation_variation: i32,
+    /// `Enum.ModelBlendOperation`; `Anim` for a new actor (wowless data).
+    pub blend_operation: i32,
+    pub spell_visual_kit: i32,
+    pub center_for_origin: (bool, bool, bool),
+}
+
+impl Default for ActorState {
+    fn default() -> Self {
+        Self {
+            animation_variation: 0,
+            blend_operation: 1,
+            spell_visual_kit: 0,
+            center_for_origin: (false, false, false),
+        }
+    }
+}
+
 /// Lazily allocated state used only by model-family widget methods.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ModelWidgetState {
@@ -300,6 +341,8 @@ pub struct ModelWidgetState {
     pub model_scene_actor_ids: Vec<u64>,
     pub model_scene_actor_tags: Vec<(String, u64)>,
     pub player_model_state: PlayerModelState,
+    pub transmog_switches: TransmogSwitches,
+    pub actor: ActorState,
     pub item_transmog: [[i32; 3]; 19],
     pub sheathed: bool,
     pub sheathe_categories: [i32; 19],

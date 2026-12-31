@@ -13,6 +13,8 @@ mod model_unit;
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 mod model_unit_guid;
 #[cfg(not(feature = "client-wrath"))]
+mod read_back;
+#[cfg(not(feature = "client-wrath"))]
 mod sheathed;
 
 pub(crate) use map_scene::MAP_SCENE_METHODS;
@@ -131,9 +133,12 @@ pub(super) fn get_facing(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_animation(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let anim_id = val_to_f64(stack_val(state, 2)) as i32;
+    let variation = val_to_f64(stack_val(state, 3)) as i32;
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.model_state_mut().model_appearance.animation_id = Some(anim_id);
+        let model = f.model_state_mut();
+        model.model_appearance.animation_id = Some(anim_id);
+        model.actor.animation_variation = variation;
     }
     Ok(0)
 }
@@ -264,7 +269,7 @@ pub(super) fn set_do_blend(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool_arg(state, 2);
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.update_model_state(enabled, |model| {
+        f.update_model_state(!enabled, |model| {
             model.player_model_state.do_blend = enabled;
         });
     }
@@ -798,6 +803,7 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetCameraRoll", set_camera_roll),
     // 3D rendering is intentionally out of scope. These absorb visual-only
     // model/camera calls while preserving the Lua API surface.
+    #[cfg(feature = "client-wrath")]
     ("SetAutoDress", SKIP_3D_RENDERING),
     ("SetCamDistanceScale", SKIP_3D_RENDERING),
     ("SetCamera", SKIP_3D_RENDERING),
@@ -821,7 +827,9 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetRoll", set_actor_roll),
     ("GetRoll", get_actor_roll),
     ("UseModelCenterToTransform", SKIP_3D_RENDERING),
+    #[cfg(feature = "client-wrath")]
     ("SetViewTranslation", SKIP_3D_RENDERING),
+    #[cfg(feature = "client-wrath")]
     ("SetModelDrawLayer", SKIP_3D_RENDERING),
     ("ReplaceIconTexture", SKIP_3D_RENDERING),
     ("SetGlow", SKIP_3D_RENDERING),
@@ -837,8 +845,11 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     // ModelSceneActorMixin lifecycle methods. The simulator does not render
     // 3D models, but Blizzard's ModelScene pools call these on acquired actors.
     // DressUpModel / transmog wardrobe — no real 3D, just absorb the calls
+    #[cfg(feature = "client-wrath")]
     ("SetUseTransmogSkin", SKIP_3D_RENDERING),
+    #[cfg(feature = "client-wrath")]
     ("SetUseTransmogChoices", SKIP_3D_RENDERING),
+    #[cfg(feature = "client-wrath")]
     ("SetObeyHideInTransmogFlag", SKIP_3D_RENDERING),
     // FrameAPIDressUpModelDocumentation.lua of each client but Wrath.
     #[cfg(not(feature = "client-wrath"))]
@@ -847,6 +858,8 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetSheathed", sheathed::set_sheathed),
     ("TryOn", SKIP_3D_RENDERING),
     ("UndressSlot", SKIP_3D_RENDERING),
+    #[cfg(feature = "client-wrath")]
+    ("Dress", SKIP_3D_RENDERING),
     ("Undress", SKIP_3D_RENDERING),
     ("UpdateCamera", SKIP_3D_RENDERING),
     ("FreezeAnimation", SKIP_3D_RENDERING),
@@ -1002,7 +1015,7 @@ pub(crate) fn register_model_scene_actor_methods(
     index: GcRef<Table>,
 ) -> LuaResult<()> {
     #[cfg(not(feature = "client-wrath"))]
-    actor_transmog::register(state, index)?;
+    read_back::register_actor(state, index)?;
     // FrameAPIModelSceneFrameActorBaseDocumentation.lua:151,231,415,469,585.
     for (name, function) in [
         ("SetModelByFileID", set_model_by_file_id as rilua::RustFn),
@@ -1010,14 +1023,8 @@ pub(crate) fn register_model_scene_actor_methods(
         ("GetYaw", get_actor_yaw),
         ("SetParticleOverrideScale", set_particle_override_scale),
         ("GetParticleOverrideScale", get_particle_override_scale),
-        (
-            "SetAnimationBlendOperation",
-            actor_set_animation_blend_operation,
-        ),
-        ("SetUseCenterForOrigin", SKIP_3D_RENDERING),
         ("PlayAnimationKit", SKIP_3D_RENDERING),
         ("StopAnimationKit", SKIP_3D_RENDERING),
-        ("SetSpellVisualKit", SKIP_3D_RENDERING),
         // No model loads, so there is no box; ModelSceneActorMixin.lua accepts nil here.
         ("GetActiveBoundingBox", SKIP_3D_RENDERING),
         ("IsLoaded", stub_false),
@@ -1025,23 +1032,6 @@ pub(crate) fn register_model_scene_actor_methods(
         table_set_rust_fn(state, index, name, function)?;
     }
     Ok(())
-}
-
-fn actor_set_animation_blend_operation(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    if !borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.object_type_name.as_deref() == Some("ModelSceneActor"))
-    {
-        return Err(rilua::runtime_error(
-            "SetAnimationBlendOperation expects a ModelSceneActor",
-        ));
-    }
-    match i32::from_stack(state, 2)? {
-        0 | 1 => Ok(0),
-        _ => Err(rilua::runtime_error("invalid ModelBlendOperation")),
-    }
 }
 
 fn cinematic_initialize_camera(state: &mut LuaState) -> LuaResult<u32> {
@@ -1070,6 +1060,11 @@ fn cinematic_numbers<const COUNT: i32>(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn register_model(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {
     for (name, func) in MODEL_METHODS {
         table_set_rust_fn(state, metatable, name, *func)?;
+    }
+    #[cfg(not(feature = "client-wrath"))]
+    {
+        actor_transmog::register(state, metatable)?;
+        read_back::register(state, metatable)?;
     }
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     {

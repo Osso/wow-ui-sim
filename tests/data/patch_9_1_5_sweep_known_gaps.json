@@ -1,9 +1,5 @@
 [
   "wt-cvars-FrameBufferCacheGpuFootprint-231",
   "wt-cvars-GxFrameStats-232",
-  "wt-cvars-clearSeenCustomizationChoices-230",
-  "wt-widgets-DressUpModel:GetObeyHideInTransmogFlag-159",
-  "wt-widgets-DressUpModel:GetUseTransmogChoices-160",
-  "wt-widgets-ModelSceneActor:GetObeyHideInTransmogFlag-163",
-  "wt-widgets-ModelSceneActor:GetUseTransmogChoices-164"
+  "wt-cvars-clearSeenCustomizationChoices-230"
 ]

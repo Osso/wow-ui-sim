@@ -25,7 +25,7 @@ fn get_max_character_slot_count(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Clean room answer 273: nil is an error. UNKNOWN: its native text, and the native result for a
 /// layer name that does not exist; here that layer stays unchanged.
-fn set_model_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn set_model_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let name = opt_string(state, 2)
         .ok_or_else(|| rilua::runtime_error("Usage: self:SetModelDrawLayer(layer)"))?;
@@ -42,7 +42,7 @@ fn set_model_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Clean room answer 273: a new object has the layer ARTWORK, and the sublayer is always 0.
-fn get_model_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_model_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let layer = borrow_state(state)?
         .widgets
