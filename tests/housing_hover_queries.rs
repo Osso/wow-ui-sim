@@ -87,6 +87,7 @@ fn decor(id: i32, name: &str) -> PlacedDecor {
         dye_slots: Vec::new(),
         data_tags: serde_json::Map::new(),
         size: 66,
+        is_preview: false,
     }
 }
 
