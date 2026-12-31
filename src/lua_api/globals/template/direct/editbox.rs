@@ -1,5 +1,6 @@
 //! EditBox XML attributes applied base-to-derived before lifecycle scripts.
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::widget::{Frame, WidgetType};
 use crate::xml::FrameXml;
@@ -44,8 +45,10 @@ fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
     if let Some(value) = frame.password.as_deref() {
         widget.editbox_password = value == "1";
     }
-    // As `SetHistoryLines` and `SetAltArrowKeyMode` (INFERRED outside Wrath).
-    if let Some(value) = frame.history_lines {
+    // Only a positive value changes the capacity (answer 623). On Wrath the others clear it.
+    if let Some(value) = frame.history_lines
+        && (value > 0 || ACTIVE == ClientProfile::Wrath)
+    {
         widget.resize_editbox_history(value.max(0) as usize);
     }
     if let Some(value) = frame.ignore_arrows {

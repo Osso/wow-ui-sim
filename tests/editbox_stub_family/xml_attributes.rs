@@ -3,7 +3,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
-fn xml_history_capacity_clamps_nonpositive_before_onload() {
+fn xml_history_capacity_of_a_template_and_a_nonpositive_instance() {
     let env = WowLuaEnv::new().unwrap();
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("History.xml"), r#"<Ui>
@@ -16,7 +16,45 @@ fn xml_history_capacity_clamps_nonpositive_before_onload() {
     std::fs::write(&toc, "## Title: History attributes\nHistory.xml\n").unwrap();
     let loaded = wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
     assert!(loaded.warnings.is_empty(), "SETUP: {:?}", loaded.warnings);
-    env.exec("assert(B6HistoryPositive:GetHistoryLines()==4 and B6HistoryPositive.capacityAtLoad==4); assert(B6HistoryZero:GetHistoryLines()==0 and B6HistoryZero.capacityAtLoad==0); assert(B6HistoryNegative:GetHistoryLines()==0 and B6HistoryNegative.capacityAtLoad==0)").unwrap();
+    let after_nonpositive = if cfg!(feature = "client-wrath") { 0 } else { 4 };
+    env.exec(&format!(
+        r#"
+        for name, lines in pairs({{
+            B6HistoryPositive = 4, B6HistoryZero = {after_nonpositive}, B6HistoryNegative = {after_nonpositive},
+        }}) do
+            assert(_G[name]:GetHistoryLines() == lines and _G[name].capacityAtLoad == lines, name)
+        end
+    "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn xml_ignore_arrows_false_clears_the_flag_of_the_template() {
+    let env = WowLuaEnv::new().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("Arrows.xml"),
+        r#"<Ui>
+        <EditBox name="ArrowsTemplate" virtual="true" ignoreArrows="true"/>
+        <EditBox name="ArrowsDefault"/>
+        <EditBox name="ArrowsInherited" inherits="ArrowsTemplate"/>
+        <EditBox name="ArrowsCleared" inherits="ArrowsTemplate" ignoreArrows="false"/>
+    </Ui>"#,
+    )
+    .unwrap();
+    let toc = dir.path().join("Arrows.toc");
+    std::fs::write(&toc, "## Title: Arrow attributes\nArrows.xml\n").unwrap();
+    let loaded = wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    assert!(loaded.warnings.is_empty(), "SETUP: {:?}", loaded.warnings);
+    env.exec(
+        r#"
+        assert(ArrowsDefault:GetHistoryLines() == 0 and not ArrowsDefault:GetAltArrowKeyMode())
+        assert(ArrowsInherited:GetAltArrowKeyMode())
+        assert(not ArrowsCleared:GetAltArrowKeyMode())
+    "#,
+    )
+    .unwrap();
 }
 
 /// `FriendsFrame.xml` or `WhoList.xml`: `historyLines="32"`. `ChatFrameEditBox.xml` (Wrath:

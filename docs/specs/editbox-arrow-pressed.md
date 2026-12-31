@@ -14,7 +14,7 @@ Retail, PTR, Mists, Era, Anniversary and WowForever retain simulator support for
 - [x] Alt is recognized from modifier state or an `ALT-` key prefix. Script arguments exclude modifier prefixes. An unfocused EditBox receives no arrow callback.
 - [x] The original Blizzard `AutoCompleteEditBoxTemplate` XML binds its original `AutoCompleteEditBox_OnArrowPressed` function, and keyboard Up/Down changes the original autocomplete selection, including wraparound.
 
-The false default is supported by wowless's EditBox `altArrowKeyMode.init` and Blizzard's `UI.xsd` `ignoreArrows` default. XML `ignoreArrows` sets the mode on every client (INFERRED outside Wrath). Blizzard's chat EditBox template explicitly requests `ignoreArrows="true"`; that is not the generic EditBox default. Blizzard AutoComplete temporarily calls `SetAltArrowKeyMode(false)` when showing suggestions and restores the previous mode when hiding them.
+The false default is supported by wowless's EditBox `altArrowKeyMode.init` and Blizzard's `UI.xsd` `ignoreArrows` default. XML `ignoreArrows` sets or clears the mode on every client (VERIFIED for Retail, Forever and Mists, answer 623). Blizzard's chat EditBox template explicitly requests `ignoreArrows="true"`; that is not the generic EditBox default. Blizzard AutoComplete temporarily calls `SetAltArrowKeyMode(false)` when showing suggestions and restores the previous mode when hiding them.
 
 ## How it works
 

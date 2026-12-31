@@ -155,3 +155,33 @@ fn display_text_of_a_password_box_is_the_typed_text() {
     )
     .unwrap();
 }
+
+/// Answer 623. An empty expectation is no value.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn display_text_leaves_out_every_code_but_bars_and_line_breaks() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("Box = CreateFrame('EditBox', nil, UIParent)")
+        .unwrap();
+    for (typed, shown) in [
+        ("|cffff0000X|r", "X"),
+        ("|cnNAME:X|r", "X"),
+        ("|Hitem:1|hX|h", "X"),
+        ("|Tpath:16|t", ""),
+        ("|A:atlas:16:16|a", ""),
+        ("|K123|k", ""),
+        ("a||b", "a||b"),
+        ("a|nb", "a|nb"),
+        ("|cff", "|cff"),
+        ("|Aatlas:16:16|a", "|Aatlas:16:16"),
+        ("|K...|k", "|K..."),
+    ] {
+        let result: String = env
+            .eval(&format!(
+                "Box:SetText('{typed}'); if select('#', Box:GetDisplayText()) == 0 then return '' end \
+                 return Box:GetDisplayText()"
+            ))
+            .unwrap();
+        assert_eq!(result, shown, "{typed}");
+    }
+}

@@ -782,7 +782,7 @@ pub(super) fn get_display_text(state: &mut LuaState) -> LuaResult<u32> {
         sim.widgets
             .get(id)
             .and_then(|frame| frame.text.as_deref())
-            .map(crate::render::strip_wow_markup)
+            .map(crate::render::strip_display_markup)
             .unwrap_or_default()
     };
     if text.is_empty() {
