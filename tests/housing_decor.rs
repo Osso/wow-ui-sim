@@ -208,9 +208,10 @@ fn a_bought_preview_becomes_a_piece_of_the_house() {
         local catalog = C_HousingCatalog
         assert(catalog.PromotePreviewDecor(1001, "Preview-Decor-1") == false, "nothing is stored")
         A_Admin.SetHousingCatalogBaseEntry([[{"recordID":1001,"entryType":1,
-            "name":"Sunspire Chair","itemID":6948,"totalNumStored":1,"totalNumPlaced":0,
-            "remainingRedeemable":0,"isUniqueTrophy":false,"variantIdentifier":0,
-            "numStored":1,"destroyableInstanceCount":0}]])
+            "name":"Sunspire Chair","isUniqueTrophy":false,"totalNumStored":1,"totalNumPlaced":0,
+            "remainingRedeemable":0,"numStored":1,"destroyableInstanceCount":0,
+            "iconTexture":134414,"placementCost":3,"firstAcquisitionBonus":0,"sourceText":"",
+            "canCustomize":false}]])
         wipe(Events)
         assert(catalog.PromotePreviewDecor(2001, "Preview-Decor-1") == false, "another decor")
         assert(catalog.PromotePreviewDecor(1001, "Preview-Decor-9") == false, "no such piece")
