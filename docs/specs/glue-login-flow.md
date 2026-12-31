@@ -799,9 +799,16 @@ implementation validation is not a full consumer GREEN or all-profile gate.
 
 ### Logout to the character selection
 
-- [x] `Logout()` of a resting player and `ForceLogout()` leave the world at the next host step. Another player waits 20 seconds after `PLAYER_CAMPING`. `CancelLogout()` stops the wait and sends `LOGOUT_CANCEL`. The wait, the rest rule and the condition of the event are INFERRED (clean-room question 641 is open).
+Clean room answer 641 is VERIFIED for Retail, Forever and Mists. Era and Anniversary follow Mists (INFERRED). The host plays the server.
+
+- [ ] `Logout()` only sends a request and marks it as pending. The server answers at the next update.
+- [ ] A refusal clears the request and shows the error `ERR_LOGOUT_FAILED`. An accepted request with a wait sends `PLAYER_CAMPING`, without arguments. An instant logout sends no event.
+- [ ] The rules of the server are INFERRED: combat refuses a request, a resting player leaves at once, another one waits 20 seconds. Combat and movement stop the wait. `ForceLogout()` completes at once.
+- [ ] `CancelLogout()` ends the wait and sends no event. `LOGOUT_CANCEL` comes only when the server stops the wait.
+- [ ] The stock `CAMP` popup counts its own 20 seconds and calls `CancelLogout()` at the end. The logout is complete before that and stays complete.
+- [ ] `Quit()` closes the simulator at once, without `PLAYER_QUITING` (simulator policy).
 - [x] The old UI gets the logout events and is saved ([session finalization](session-finalization.md)); then the character selection starts with the list of the last login. The row of the played character shows its present level.
-- [x] The selection starts at the last played character: Retail, PTR and Forever read `lastCharacterIndex`; the row on the Classic clients is INFERRED.
+- [ ] The selection starts at the last played character: Retail, PTR and Forever read `lastCharacterIndex`; Mists reads `lastCharacterGuid`, which a world entry sets. Era and Anniversary: as Mists (INFERRED).
 - [x] Another character can enter the world. Its name, class, race and level come from its row; the other world state stays.
 - [ ] After a direct start in the world, the list shows the shipped characters and not the played one.
 - [ ] Wrath: no character selection exists. `Logout()` only makes `IsLoggedIn()` false.

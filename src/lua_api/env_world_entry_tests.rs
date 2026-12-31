@@ -272,6 +272,7 @@ fn log_logout_events(env: &WowLuaEnv) -> crate::Result<()> {
         local observer = CreateFrame('Frame')
         observer:RegisterEvent('PLAYER_CAMPING')
         observer:RegisterEvent('LOGOUT_CANCEL')
+        observer:RegisterEvent('UI_ERROR_MESSAGE')
         observer:SetScript('OnEvent', function(_, event) table.insert(EventLog, event) end)
     "#,
     )
@@ -310,7 +311,10 @@ fn a_rested_logout_returns_to_the_list_and_another_character_can_enter() {
     env.exec("A_Admin.SetResting(true)").unwrap();
     env.state().borrow_mut().select_player_level(43);
     env.exec("Logout()").unwrap();
+    assert!(!env.service_ui_transition(&mut None).unwrap());
+    env.fire_on_update(0.1).unwrap();
     assert!(env.state().borrow().is_logged_in);
+    assert_eq!(heard_events(&env), "");
     assert!(env.service_ui_transition(&mut None).unwrap());
     {
         let state = env.state().borrow();
@@ -331,23 +335,50 @@ fn a_rested_logout_returns_to_the_list_and_another_character_can_enter() {
 }
 
 #[test]
-fn a_logout_waits_and_can_be_cancelled() {
+fn an_accepted_logout_waits_and_a_completed_one_cannot_be_cancelled() {
     let (_session, mut env) = second_character_in_world();
-    env.exec("A_Admin.SetResting(false); Logout(); Logout(); CancelLogout(); CancelLogout()")
+    env.exec("A_Admin.SetResting(false); Logout(); Logout()")
         .unwrap();
-    env.fire_on_update(30.0).unwrap();
-    assert!(!env.service_ui_transition(&mut None).unwrap());
-    env.exec("Logout()").unwrap();
+    assert_eq!(heard_events(&env), "", "the server answers later");
+    env.fire_on_update(0.5).unwrap();
     env.fire_on_update(19.0).unwrap();
+    assert_eq!(heard_events(&env), "PLAYER_CAMPING");
     assert!(!env.service_ui_transition(&mut None).unwrap());
-    assert_eq!(
-        heard_events(&env),
-        "PLAYER_CAMPING,LOGOUT_CANCEL,PLAYER_CAMPING"
-    );
-    env.fire_on_update(1.5).unwrap();
+    env.fire_on_update(0.5).unwrap();
+    env.exec("CancelLogout()").unwrap();
     assert!(env.service_ui_transition(&mut None).unwrap());
     assert_eq!(
         env.state().borrow().screen_kind,
         ScreenKind::CharacterSelect
     );
+}
+
+/// VERIFIED (answer 641): `LOGOUT_CANCEL` comes for an abort of the server only.
+#[test]
+fn only_an_abort_of_the_server_sends_logout_cancel() {
+    let (_session, mut env) = second_character_in_world();
+    env.exec("A_Admin.SetResting(false); Logout()").unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.exec("CancelLogout()").unwrap();
+    env.fire_on_update(30.0).unwrap();
+    assert_eq!(heard_events(&env), "PLAYER_CAMPING");
+
+    env.exec("EventLog = {}; Logout()").unwrap();
+    env.fire_on_update(1.0).unwrap();
+    env.state().borrow_mut().player.movement.moving = true;
+    env.fire_on_update(1.0).unwrap();
+    env.fire_on_update(30.0).unwrap();
+    assert_eq!(heard_events(&env), "PLAYER_CAMPING,LOGOUT_CANCEL");
+    assert!(!env.service_ui_transition(&mut None).unwrap());
+}
+
+#[test]
+fn combat_refuses_a_logout() {
+    let (_session, mut env) = second_character_in_world();
+    env.exec("Logout()").unwrap();
+    env.state().borrow_mut().player.in_combat = true;
+    env.fire_on_update(1.0).unwrap();
+    env.fire_on_update(30.0).unwrap();
+    assert_eq!(heard_events(&env), "UI_ERROR_MESSAGE");
+    assert!(!env.service_ui_transition(&mut None).unwrap());
 }

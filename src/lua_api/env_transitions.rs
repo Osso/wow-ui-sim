@@ -4,7 +4,7 @@ use super::env::{BootstrapKind, ReloadLoader, WowLuaEnv};
 use super::env_lifecycle::{SessionEnd, SessionLifecycle};
 use super::globals::real::session_exit::LogoutState;
 use super::state::SimState;
-use crate::c_api::c_login::character_roster;
+use crate::c_api::c_login::{LAST_CHARACTER_GUID, character_roster};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::saved_variables::SavedVariablesManager;
 use crate::screen::ScreenKind;
@@ -21,6 +21,10 @@ impl SimState {
         character_roster::edit_roster(self);
         if self.glue_login.selected_character_index >= 0 {
             self.glue_login.saved_character_index = Some(self.glue_login.selected_character_index);
+        }
+        if ACTIVE.has_classic_glue() {
+            self.cvars
+                .set_temporary(LAST_CHARACTER_GUID, &record.account.wow_account_guid);
         }
         self.set_screen_kind(ScreenKind::Game);
         self.become_character(record.account);

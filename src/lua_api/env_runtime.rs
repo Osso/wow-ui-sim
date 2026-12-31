@@ -621,7 +621,7 @@ impl WowLuaEnv {
         &self,
         elapsed: f64,
     ) -> Result<super::on_update::OnUpdateStageTimings> {
-        self.state.borrow_mut().logout.advance(elapsed);
+        super::globals::real::session_exit::advance_logout(self.rilua_mut().state_mut(), elapsed)?;
         self.run_engine_updates()?;
         let timings = super::on_update::fire(self, elapsed)?;
         let cooldown_update_pending =

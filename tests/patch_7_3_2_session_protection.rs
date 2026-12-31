@@ -76,6 +76,33 @@ fn patch_7_3_2_secure_session_actions_preserve_existing_transitions() {
     }
 }
 
+/// The click before this has requested a logout.
+fn assert_popup_cancels_a_logout(env: &WowLuaEnv) {
+    env.state().borrow_mut().player.is_resting = false;
+    env.fire_on_update(0.5).unwrap();
+    env.exec("select(2, StaticPopup_Visible('CAMP')):GetButton1():Click()")
+        .expect("cancel in the stock popup");
+    assert_eq!(env.state().borrow().logout, LogoutState::None);
+}
+
+/// VERIFIED (answer 641): the popup counts for itself and calls `CancelLogout` at its end.
+fn assert_logout_completes_before_the_popup_cancels(env: &WowLuaEnv) {
+    env.exec("Logout()").unwrap();
+    for _ in 0..39 {
+        env.fire_on_update(0.5).unwrap();
+    }
+    assert!(matches!(
+        env.state().borrow().logout,
+        LogoutState::Camping { .. }
+    ));
+    env.exec("assert(StaticPopup_Visible('CAMP'))").unwrap();
+    for _ in 0..3 {
+        env.fire_on_update(0.5).unwrap();
+    }
+    env.exec("assert(not StaticPopup_Visible('CAMP'))").unwrap();
+    assert_eq!(env.state().borrow().logout, LogoutState::Due);
+}
+
 prefork_full_ui_case! {
 fn patch_7_3_2_cached_menu_logout_preserves_transition(env: &WowLuaEnv) {
     env.state().borrow_mut().is_logged_in = true;
@@ -91,8 +118,10 @@ fn patch_7_3_2_cached_menu_logout_preserves_transition(env: &WowLuaEnv) {
         assert(logoutButton, 'logout button should exist')
         logoutButton:GetScript('OnClick')(logoutButton, 'LeftButton', false)
     "#).expect("secure Blizzard logout click should execute");
-    assert_ne!(env.state().borrow().logout, LogoutState::None);
+    assert_eq!(env.state().borrow().logout, LogoutState::Requested);
     assert!(!env.state().borrow().simulator_exit_requested);
+    assert_popup_cancels_a_logout(env);
+    assert_logout_completes_before_the_popup_cancels(env);
 }
 }
 

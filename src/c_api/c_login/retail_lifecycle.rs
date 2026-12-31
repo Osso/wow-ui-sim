@@ -1,7 +1,7 @@
 //! Retail Glue login teardown and character-list completion state (R88aa).
 
-use super::character_roster::{resolve_saved_candidate, slots_for_sim};
-use super::{LIST_STEP, is_connected_to_wow};
+use super::character_roster::slots_for_sim;
+use super::{LAST_CHARACTER_GUID, LIST_STEP, is_connected_to_wow};
 use crate::c_api::c_character_creation::classic_glue::{EventArg, LIST_EVENT, defer};
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -105,18 +105,19 @@ pub(crate) fn request_character_list(state: &mut LuaState) -> LuaResult<()> {
     defer(state, LIST_RESULT_EVENT, succeeded)
 }
 
-/// INFERRED: a Classic list starts at the character of the last world entry. The stock list of
-/// the other clients reads the `lastCharacterIndex` setting.
+/// VERIFIED Mists, INFERRED Era and Anniversary (answer 641): the list starts at the character of
+/// this setting. The stock list of the other clients reads the `lastCharacterIndex` setting.
 fn select_last_played(sim: &mut SimState) {
-    let login = &mut sim.glue_login;
-    if !ACTIVE.has_classic_glue()
-        || login.selected_character_index >= 0
-        || login.saved_character_index.is_none()
-    {
+    if !ACTIVE.has_classic_glue() || sim.glue_login.selected_character_index >= 0 {
         return;
     }
-    let row = resolve_saved_candidate(&login.characters, login.saved_character_index);
-    login.selected_character_index = row.map_or(-1, |row| row as i64);
+    let Some(guid) = sim.cvars.get(LAST_CHARACTER_GUID) else {
+        return;
+    };
+    let mut slots = sim.glue_login.characters.iter();
+    if let Some(row) = slots.position(|slot| slot.character_id == guid) {
+        sim.glue_login.selected_character_index = row as i64;
+    }
 }
 
 pub(super) fn mark_character_list_pending(login: &mut LoginState) {

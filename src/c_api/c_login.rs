@@ -29,6 +29,9 @@ mod submission;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod subregions;
 
+/// The setting with the character of the last world entry on the Classic clients.
+pub(crate) const LAST_CHARACTER_GUID: &str = "lastCharacterGuid";
+
 /// R42: supplied Battle.net queue record, separate from the WoW connection state.
 #[derive(Clone, Copy, Debug)]
 pub struct LogonQueue {
