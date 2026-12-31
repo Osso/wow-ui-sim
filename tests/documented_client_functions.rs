@@ -249,6 +249,49 @@ fn a_decor_refund_removes_the_rows() {
     );
 }
 
+/// Clean-room answer 568. The two later events are INFERRED.
+#[test]
+fn an_opened_shop_has_a_new_session_identifier() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(&env, LISTENER);
+    run(
+        &env,
+        r#"
+        listen("SHOW_NEW_PRODUCT_NOTIFICATION", "CATALOG_SHOP_DATA_REFRESH", "CATALOG_SHOP_FETCH_SUCCESS")
+        House = C_CatalogShop.OpenCatalogShopInteractionFromHouse()
+        assert(#Sent == 1 and #Sent[1] == 1 and Sent[1][1] == "SHOW_NEW_PRODUCT_NOTIFICATION")
+        Shop = C_CatalogShop.OpenCatalogShopInteractionFromShop()
+        assert(#Sent == 2 and Shop ~= House)
+        for _, session in ipairs({ House, Shop }) do
+            local groups = {}
+            for group in session:gmatch("[^-]+") do
+                assert(not group:find("[^0-9a-f]"))
+                groups[#groups + 1] = #group
+            end
+            assert(#session == 36 and table.concat(groups, "-") == "8-4-4-4-12")
+        end
+    "#,
+    );
+    #[cfg(feature = "client-ptr")]
+    {
+        let sim = env.state().borrow();
+        assert_eq!(sim.catalog_shop_interaction.mode, 2);
+        assert_eq!(sim.catalog_shop_interaction.session.len(), 36);
+    }
+    env.process_timers().expect("timers");
+    run(
+        &env,
+        r#"
+        assert(#Sent == 6)
+        for i, session in ipairs({ House, Shop }) do
+            local refresh, success = Sent[2 * i + 1], Sent[2 * i + 2]
+            assert(refresh[1] == "CATALOG_SHOP_DATA_REFRESH" and refresh[2] == session)
+            assert(success[1] == "CATALOG_SHOP_FETCH_SUCCESS" and success[2] == session)
+        end
+    "#,
+    );
+}
+
 #[test]
 fn a_housing_currency_purchase_asks_for_its_confirmation() {
     let env = WowLuaEnv::new().expect("create environment");

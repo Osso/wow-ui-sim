@@ -542,16 +542,16 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
   GetFailureInfo = legacy and function() return nil, nil end or nil,
   RefreshVirtualCurrencyBalance = __wow_noop,
   GetVirtualCurrencyBalance = legacy and function() return 0 end or nil,
-  OpenCatalogShopInteractionFromShop = function()
+  OpenCatalogShopInteractionFromShop = legacy and function()
     local session_id = "seeded-catalog-shop-session"
     __wow_catalog_shop_emit_seeded_refresh(session_id)
     return session_id
-  end,
-  OpenCatalogShopInteractionFromHouse = function()
+  end or nil,
+  OpenCatalogShopInteractionFromHouse = legacy and function()
     local session_id = "seeded-catalog-house-session"
     __wow_catalog_shop_emit_seeded_refresh(session_id)
     return session_id
-  end,
+  end or nil,
   CloseCatalogShopInteraction = __wow_noop,
   GetFirstCategoryByProductID = legacy and function(productID)
     if productID == 2003 or productID == 20031 or productID == 20032 then

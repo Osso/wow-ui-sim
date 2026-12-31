@@ -110,6 +110,7 @@ fn catalog_shop_loads_and_populates_navigation_and_products(env: &WowLuaEnv) {
 
     env.exec("CatalogShopFrame:Show()")
         .expect("CatalogShopFrame:Show() should run");
+    env.process_timers().expect("deliver the answer of the shop");
 
     let targeted: Vec<String> = env
         .state()
