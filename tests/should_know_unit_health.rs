@@ -34,7 +34,7 @@ fn r20_health_knowledge_reads_supplied_per_unit_state() {
     .unwrap();
 }
 
-#[cfg(not(any(feature = "client-era", feature = "client-anniversary")))]
+#[cfg(not(classic_client_api))]
 #[test]
 fn r20_health_knowledge_does_not_expand_other_profile_surfaces() {
     let env = WowLuaEnv::new().unwrap();

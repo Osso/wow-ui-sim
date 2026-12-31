@@ -311,7 +311,7 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
         any(feature = "profile-retail", feature = "client-ptr")
     ))]
     super::real::unit_spell_target_name::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::unit_speed::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::unit_stagger::register_all(lua)?;
