@@ -42,7 +42,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
 };
 use crate::lua_api::state::SimState;
-use crate::lua_bridge::{FromStack, TableBuilder};
+use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -266,7 +266,9 @@ fn guild_news_sort(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(not(feature = "client-wrath"))]
-pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+pub(super) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
     builder.set_function("SetGuildRecipeLine", set_recipe_line)
 }
 
