@@ -11,8 +11,8 @@ use std::io::{self, Read, Write};
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
-use std::sync::Once;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Once, OnceLock};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -20,7 +20,6 @@ const CHILD_TEST_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_TEST";
 const HANDSHAKE_PATH_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_HANDSHAKE";
 const CHILD_POLL_INTERVAL: Duration = Duration::from_millis(10);
 const TERMINATION_GRACE: Duration = Duration::from_millis(100);
-const DEFAULT_TIMEOUT_CHILD_SLOTS: usize = 2;
 const TIMEOUT_CHILD_SLOTS_ENV: &str = "WOW_SIM_TIMEOUT_CHILD_SLOTS";
 const TIMEOUT_INVENTORY_ENV: &str = "WOW_SIM_TIMEOUT_INVENTORY";
 const TIMEOUT_SLOT_POLL_INTERVAL: Duration = Duration::from_millis(10);
@@ -248,7 +247,7 @@ impl TimeoutChildPermit {
 fn configured_timeout_child_slots() -> usize {
     let value = match env::var(TIMEOUT_CHILD_SLOTS_ENV) {
         Ok(value) => value,
-        Err(env::VarError::NotPresent) => return DEFAULT_TIMEOUT_CHILD_SLOTS,
+        Err(env::VarError::NotPresent) => return default_timeout_child_slots(),
         Err(error) => panic!("read {TIMEOUT_CHILD_SLOTS_ENV}: {error}"),
     };
     value
@@ -256,6 +255,34 @@ fn configured_timeout_child_slots() -> usize {
         .ok()
         .filter(|slots| (2..=6).contains(slots))
         .unwrap_or_else(|| panic!("{TIMEOUT_CHILD_SLOTS_ENV} must be an integer from 2 through 6"))
+}
+
+/// The slots of this machine, read once: the children of this process then do not lower the number.
+fn default_timeout_child_slots() -> usize {
+    static SLOTS: OnceLock<usize> = OnceLock::new();
+    *SLOTS.get_or_init(|| {
+        let cpus = thread::available_parallelism().expect("read the processor count");
+        timeout_child_slots_for(cpus.get(), free_memory_gib())
+    })
+}
+
+/// One child for each 2.7 processors and each 4 GiB of free memory, from 2 through 6. The same rule
+/// as `timeout_slots` in `tools/full_suite.py`.
+pub(crate) fn timeout_child_slots_for(cpus: usize, free_gib: usize) -> usize {
+    (cpus * 6 / 16).min(free_gib * 6 / 24).clamp(2, 6)
+}
+
+fn free_memory_gib() -> usize {
+    let meminfo = fs::read_to_string("/proc/meminfo").unwrap_or_else(|error| {
+        panic!("read /proc/meminfo: {error}; set {TIMEOUT_CHILD_SLOTS_ENV} on this system")
+    });
+    let kib: usize = meminfo
+        .lines()
+        .find_map(|line| line.strip_prefix("MemAvailable:"))
+        .and_then(|value| value.trim().strip_suffix(" kB"))
+        .and_then(|value| value.parse().ok())
+        .expect("MemAvailable in /proc/meminfo");
+    kib / (1024 * 1024)
 }
 
 fn acquire_timeout_child_permit(workload_path: PathBuf) -> TimeoutChildPermit {

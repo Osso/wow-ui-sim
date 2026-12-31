@@ -19,6 +19,8 @@ const PERMIT_RELEASE_DIR_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_PERMIT_RELEASE_DIR"
 const PROCESS_DEATH_WAIT: Duration = Duration::from_secs(2);
 const FIXTURE_MARKER_WAIT: Duration = Duration::from_secs(4);
 const CONCURRENCY_HOLD: Duration = Duration::from_millis(600);
+
+/// The fixtures get this number, so that the check does not depend on the machine.
 fn expected_timeout_child_limit() -> u32 {
     match std::env::var("WOW_SIM_TIMEOUT_CHILD_SLOTS") {
         Ok(value) => value
@@ -155,6 +157,21 @@ fn nested_guards_execute_each_closure_once() {
 #[test]
 fn timeout_children_are_limited_to_two_concurrent_processes() {
     assert_concurrency_fixture();
+}
+
+#[test]
+fn default_child_slots_follow_processors_and_free_memory() {
+    use crate::common::timeout_reexec::timeout_child_slots_for;
+
+    assert_eq!(timeout_child_slots_for(16, 24), 6);
+    assert_eq!(timeout_child_slots_for(16, 16), 4, "memory is the limit");
+    assert_eq!(
+        timeout_child_slots_for(8, 64),
+        3,
+        "processors are the limit"
+    );
+    assert_eq!(timeout_child_slots_for(2, 3), 2, "minimum");
+    assert_eq!(timeout_child_slots_for(64, 256), 6, "maximum");
 }
 
 #[test]
@@ -343,6 +360,10 @@ fn spawn_capacity_reserved_fixture(mut command: Command) -> Output {
     crate::common::with_timeout_fixture_capacity(|| {
         command
             .env(crate::common::TIMEOUT_FIXTURE_CAPACITY_ENV, "reserved")
+            .env(
+                "WOW_SIM_TIMEOUT_CHILD_SLOTS",
+                expected_timeout_child_limit().to_string(),
+            )
             .output()
             .expect("run timeout re-exec fixture")
     })

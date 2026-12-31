@@ -30,7 +30,7 @@ pub mod spell_tooltip;
 #[cfg(feature = "client-retail")]
 pub mod store_catalog_fixture;
 #[cfg(target_os = "linux")]
-mod timeout_reexec;
+pub(crate) mod timeout_reexec;
 #[cfg(modern_retail_api)]
 pub mod unit_name_consumer;
 #[cfg(not(modern_retail_api))]
