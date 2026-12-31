@@ -819,7 +819,8 @@ pub struct SimState {
     pub spell_id_aliases: HashMap<String, u32>,
     /// Host-supplied passive masks (R88i.14), before the attribute of the client table.
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// Host-supplied flags. Classic has no such spell in the simulator; the attribute there is UNKNOWN.
+    #[cfg(not(feature = "client-wrath"))]
     pub press_hold_release_spells: HashMap<u32, bool>,
     #[cfg(modern_retail_api)]
     pub(crate) spell_presentation: crate::c_api::c_spell::presentation::SpellPresentation,
@@ -1937,11 +1938,7 @@ pub struct SimState {
     /// Host-supplied trade-money pickup restriction result.
     pub pickup_trade_money_restricted: bool,
     /// INFERRED secure transfer housing quote, supplied only when a quote exists.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     pub secure_transfer: Option<crate::c_api::secure_transfer::SecureTransferInputs>,
     pub open_panels: ::std::collections::HashSet<String>,
     pub is_party_lfg: bool,

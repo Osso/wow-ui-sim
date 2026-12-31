@@ -171,12 +171,6 @@ fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::restricted_actions_protected::apply_bootstrap(lua)?;
     temporary::secure_reference_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
-    temporary::secure_transfer_state::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
     temporary::store_glue_state::apply_bootstrap(lua)?;
     #[cfg(not(any(
@@ -271,8 +265,6 @@ fn apply_core_dispatcher_and_format_defaults(lua: &mut rilua::Lua) -> crate::Res
     #[cfg(not(modern_retail_api))]
     apply_dispatcher_defaults(lua)?;
     apply_format_and_game_defaults(lua)?;
-    #[cfg(not(modern_retail_api))]
-    apply_inventory_and_spell_defaults(lua)?;
     Ok(())
 }
 
@@ -285,12 +277,6 @@ fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
     temporary::xml_script_requests::apply_bootstrap(lua)?;
-    Ok(())
-}
-
-#[cfg(not(modern_retail_api))]
-fn apply_inventory_and_spell_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::spell_metadata_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -309,8 +295,6 @@ fn apply_feature_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::R
 }
 
 fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(modern_retail_api))]
-    temporary::party_info_static_defaults::apply_bootstrap(lua)?;
     apply_feature_progression_defaults(lua)
 }
 
@@ -328,8 +312,6 @@ fn apply_feature_model_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(modern_retail_api))]
     temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
     temporary::transmog_outfit_slot_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
-    temporary::trade_info_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 

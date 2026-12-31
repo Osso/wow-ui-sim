@@ -684,7 +684,7 @@ macro_rules! build_empty_sim_state {
             spell_trade_skill_links: HashMap::new(),
             spell_id_aliases: HashMap::new(),
             spell_passive_attribute_masks: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             press_hold_release_spells: HashMap::new(),
             #[cfg(modern_retail_api)]
             spell_presentation: Default::default(),
@@ -1539,11 +1539,7 @@ macro_rules! build_empty_sim_state {
             pvp_request_bursts: Default::default(),
             channel_password_replies: Default::default(),
             pickup_trade_money_restricted: false,
-            #[cfg(any(
-                feature = "client-retail",
-                feature = "client-ptr",
-                feature = "client-wowforever"
-            ))]
+            #[cfg(not(feature = "client-wrath"))]
             secure_transfer: None,
             open_panels: ::std::collections::HashSet::new(),
             is_party_lfg: false,

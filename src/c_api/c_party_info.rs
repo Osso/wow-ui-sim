@@ -192,7 +192,14 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     #[cfg(modern_retail_api)]
     outgoing_invites::register(state, table_ref)?;
     #[cfg(classic_client_api)]
-    outgoing_invites::register_global(state)?;
+    {
+        outgoing_invites::register_global(state)?;
+        // INFERRED: a walk-in party is a group of a delve, which the Classic clients do not have.
+        table_set_rust_fn_static(state, table_ref, "IsPartyWalkIn", |state| {
+            state.push(Val::Bool(false));
+            Ok(1)
+        })?;
+    }
     #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(
         state,

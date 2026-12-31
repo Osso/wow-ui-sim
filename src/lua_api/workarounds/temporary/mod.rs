@@ -78,8 +78,6 @@ pub(crate) mod mount_journal_dynamic_flight_popup;
 pub(crate) mod paging_controls_page_text;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) mod party_ai_legacy;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod party_info_static_defaults;
 pub(crate) mod private_aura_state;
 pub(crate) mod prototype_dialog_state;
 pub(crate) mod proxy_object_factories;
@@ -94,18 +92,10 @@ pub(crate) mod scripted_animation_effect_defaults;
 pub(crate) mod secure_env_global_snapshot;
 pub(crate) mod secure_legacy_unit_globals;
 pub(crate) mod secure_reference_defaults;
-#[cfg(not(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-)))]
-pub(crate) mod secure_transfer_state;
 pub(crate) mod settings_canvas_visibility;
 pub(crate) mod settings_surface_defaults;
 pub(crate) mod shared_character_services_defaults;
 pub(crate) mod shared_xml_anim_mixins;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod spell_metadata_defaults;
 #[cfg(not(any(
     feature = "client-wrath",
     feature = "retail-12-1-5",
@@ -117,8 +107,6 @@ pub(crate) mod startup_windows;
 pub(crate) mod store_glue_state;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod talent_edge_frame_level_sync;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod trade_info_defaults;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod trade_skill_ui_fallbacks;
 pub(crate) mod transmog_outfit_slot_defaults;

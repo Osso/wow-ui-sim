@@ -587,11 +587,7 @@ pub(crate) mod mists_reputation;
 pub(crate) mod mists_reputation_list;
 pub(crate) mod reputation_admin;
 pub mod reputation_model;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod secure_transfer;
 pub(crate) mod spell_overrides;
 #[cfg(modern_retail_api)]

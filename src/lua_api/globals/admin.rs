@@ -370,11 +370,7 @@ fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilde
     } else {
         builder
     };
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::secure_transfer::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_pet_battles::register_admin(builder)?;
