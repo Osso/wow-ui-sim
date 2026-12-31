@@ -8,6 +8,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 mod lifecycle;
+pub(crate) mod multi_cast;
 pub(crate) use lifecycle::{admin_set_totem, expire_totems};
 
 #[derive(Debug, Clone)]
@@ -33,6 +34,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     }
     #[cfg(feature = "totem-duration")]
     LuaApiMut::register_function(lua, "GetTotemDuration", get_totem_duration)?;
+    multi_cast::register(lua)?;
     lifecycle::register(lua)
 }
 

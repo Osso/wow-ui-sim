@@ -2,15 +2,11 @@
 # runtime function after full Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 # or <name> # documented by Blizzard, not in the client (<answer>)
-AcknowledgeSurvey # not-yet: wowless 71427 only
 ArchaeologyGetIconInfo # not-yet: wowless 71427 only
 ArchaeologyMapUpdateAll # not-yet: wowless 71427 only
 ArcheologyGetVisibleBlobID # not-yet: wowless 71427 only
 AutoChooseCurrentGraphicsSetting # not-yet: wowless 71427 only
 BNTokenFindName # not-yet: wowless 71427 only
-C_AccountServices.GetPreferredPlaySettings # not-yet: wowless 71427 only
-C_AccountServices.RequestPreferredPlaySettings # not-yet: wowless 71427 only
-C_AccountServices.SetPreferredPlaySettings # not-yet: wowless 71427 only
 C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
 C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
@@ -27,13 +23,8 @@ C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_ChallengeMode.GetGuildLeaders # not-yet
-C_CharacterServices.AssignFCMDistribution # not-yet: wowless 71427 only
-C_CharacterServices.AssignHCTDistribution # not-yet: wowless 71427 only
-C_CharacterServices.AssignNameChangeDistribution # not-yet: wowless 71427 only
-C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet: wowless 71427 only
 C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
-C_CharacterServices.IsRealmlessRealmSelectionEnabled # not-yet: wowless 71427 only
 C_Club.SetCommunityID # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
@@ -47,12 +38,7 @@ C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_Debug.DashboardIsEnabled # not-yet: wowless 71427 only
 C_Debug.FrameXMLDebug # not-yet: wowless 71427 only
-C_Debug.GetAllPortLocsForMap # not-yet: wowless 71427 only
-C_Debug.GetMapDebugObjects # not-yet: wowless 71427 only
-C_Debug.TeleportToMapDebugObject # not-yet: wowless 71427 only
-C_Debug.TeleportToMapLocation # not-yet: wowless 71427 only
 C_Debug.ToggleDebugCharInfo # not-yet: wowless 71427 only
-C_Debug.ToggleWindDebugMenu # not-yet: wowless 71427 only
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
@@ -160,7 +146,6 @@ ClearFailedTalentIDs # not-yet: wowless 71427 only
 CloseGuildRoster # not-yet: wowless 71427 only
 CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
-DeclineName # not-yet
 DeleteGMTicket # not-yet: wowless 71427 only
 DeleteRaidProfile # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
@@ -221,7 +206,6 @@ GetModifiedClickAction # not-yet: wowless 71427 only
 GetMonitorAspectRatio # not-yet: wowless 71427 only
 GetNumBattlefieldVehicles # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
-GetNumDeclensionSets # not-yet
 GetNumFlexRaidDungeons # not-yet: wowless 71427 only
 GetNumGuildTradeSkill # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
@@ -230,7 +214,6 @@ GetNumRaidProfiles # not-yet: wowless 71427 only
 GetNumScenarios # not-yet: wowless 71427 only
 GetNumTreasurePickerItems # not-yet: wowless 71427 only
 GetNumUnspentPvpTalents # not-yet: wowless 71427 only
-GetNumUnspentTalents # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
 GetPetActionsUsable # not-yet: wowless 71427 only
 GetPetTimeRemaining # not-yet: wowless 71427 only
@@ -250,14 +233,12 @@ GetRewardNumSkillUps # not-yet: wowless 71427 only
 GetRewardSkillLineID # not-yet: wowless 71427 only
 GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
-GetSoundEntryCount # not-yet: wowless 71427 only
 GetSpecializationSpells # not-yet: wowless 71427 only
 GetSpellsForCharacterUpgradeTier # not-yet: wowless 71427 only
 GetTabardInfo # not-yet: wowless 71427 only
 GetTalentInfoByID # not-yet: wowless 71427 only
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
 GetTalentLink # not-yet: wowless 71427 only
-GetTalentTierInfo # not-yet: wowless 71427 only
 GetTargetTradeCurrency # not-yet: wowless 71427 only
 GetTaskPOIs # not-yet: wowless 71427 only
 GetTreasurePickerItemInfo # not-yet: wowless 71427 only
@@ -265,7 +246,6 @@ GetVideoCaps # not-yet: wowless 71427 only
 GetWarGameQueueStatus # not-yet: wowless 71427 only
 GuildControlGetRank # not-yet: wowless 71427 only
 GuildMasterAbsent # not-yet: wowless 71427 only
-HandleAtlasMemberCommand # not-yet: wowless 71427 only
 HasLoadedCUFProfiles # not-yet: wowless 71427 only
 IsAvailableQuestTrivial # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
@@ -273,7 +253,6 @@ IsBreadcrumbQuest # not-yet: wowless 71427 only
 IsGamePadFreelookEnabled # not-yet: wowless 71427 only
 IsInAuthenticatedRank # not-yet: wowless 71427 only
 IsInScenarioGroup # not-yet: wowless 71427 only
-IsMouselooking # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
@@ -285,14 +264,11 @@ IsWargame # not-yet: wowless 71427 only
 LearnPvpTalents # not-yet: wowless 71427 only
 LearnTalent # not-yet: wowless 71427 only
 LearnTalents # not-yet: wowless 71427 only
-MouselookStart # not-yet: wowless 71427 only
-MouselookStop # not-yet: wowless 71427 only
 MuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet: wowless 71427 only
-ProcessExceptionClient # not-yet: wowless 71427 only
 QuestGetAutoLaunched # not-yet: wowless 71427 only
 QuestIsDaily # not-yet: wowless 71427 only
 QuestIsWeekly # not-yet: wowless 71427 only
@@ -323,9 +299,7 @@ SetLFGComment # not-yet: wowless 71427 only
 SetLootPortrait # not-yet: wowless 71427 only
 SetMacroItem # not-yet: wowless 71427 only
 SetMacroSpell # not-yet: wowless 71427 only
-SetMouselookOverrideBinding # not-yet: wowless 71427 only
 SetMoveEnabled # not-yet: wowless 71427 only
-SetMultiCastSpell # not-yet: wowless 71427 only
 SetPOIIconOverlapDistance # not-yet: wowless 71427 only
 SetPOIIconOverlapPushDistance # not-yet: wowless 71427 only
 SetRaidProfileOption # not-yet: wowless 71427 only
@@ -352,8 +326,6 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-TurnOrActionStart # not-yet: wowless 71427 only
-TurnOrActionStop # not-yet: wowless 71427 only
 UnitHasMouseoverHighlight # not-yet
 UnlearnSpecialization # not-yet: wowless 71427 only
 UnmuteSoundFile # not-yet: temporary Lua workaround; wowless 71427 only

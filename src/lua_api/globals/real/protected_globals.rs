@@ -15,7 +15,15 @@ const SET_TABLE_SECURITY_USAGE: &str = "Usage: SetTableSecurityOption(table, opt
 const PROTECTED: &[&str] = &[
     "AssistUnit",
     "AttackTarget",
+    #[cfg(not(feature = "client-wrath"))]
+    "C_CharacterServices.AssignFCMDistribution",
+    #[cfg(ptr_forever_api)]
+    "C_CharacterServices.AssignHCTDistribution",
+    #[cfg(not(feature = "client-wrath"))]
+    "C_CharacterServices.AssignNameChangeDistribution",
     "C_CharacterServices.AssignPCTDistribution",
+    #[cfg(not(feature = "client-wrath"))]
+    "C_CharacterServices.AssignRaceOrFactionChangeDistribution",
     "C_CharacterServices.AssignUpgradeDistribution",
     "C_CharacterServices.GetActiveCharacterUpgradeBoostType",
     "C_CharacterServices.GetActiveClassTrialBoostType",
@@ -201,6 +209,7 @@ const NO_COMBAT: &[&str] = &[
     "SetBindingItem",
     "SetBindingMacro",
     "SetBindingSpell",
+    "SetMouselookOverrideBinding",
     "SetOverrideBinding",
     "SetOverrideBindingClick",
     "SetOverrideBindingItem",

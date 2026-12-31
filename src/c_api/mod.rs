@@ -156,6 +156,7 @@ pub mod who_routing;
 
 pub(crate) mod abbreviated_number_formatter;
 pub(crate) mod absent_namespaces;
+pub(crate) mod account_preferred_play;
 pub mod action_count_info;
 pub use action_count_info::ActionUseCountInfo;
 pub mod action_button_hover;
@@ -277,7 +278,7 @@ pub mod c_damage_meter;
 pub(crate) mod c_date_and_time;
 pub(crate) mod c_death_info;
 pub mod c_death_recap;
-#[cfg(not(feature = "retail-12-0-0"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_debug;
 pub(crate) mod c_delves_entrance;
 pub mod c_discord;
@@ -508,6 +509,8 @@ pub(crate) mod retained_chat_lines;
 #[cfg(modern_retail_api)]
 pub(crate) mod startup_service_observations;
 mod transmog_custom_set_import;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_debug_window;
 pub(crate) use lfr_availability::stock_lfr_availability;
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_lib_baseline_tests;
@@ -542,7 +545,7 @@ pub(crate) mod c_social_restrictions;
 pub(crate) mod c_social_ui;
 pub mod c_sound;
 pub mod c_spec;
-mod c_spectating_ui;
+pub(crate) mod c_spectating_ui;
 pub mod c_spell;
 pub(crate) mod c_spell_activation_overlay;
 pub mod c_spell_book;
@@ -700,7 +703,7 @@ pub(crate) mod c_color_overrides;
 pub use c_color_overrides::{load_color_overrides, save_color_overrides};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_end_of_match_ui;
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub mod c_live_event;
 pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
@@ -830,6 +833,8 @@ pub(crate) mod combat_audio_spec_setting_enum;
 mod combat_audio_throttle;
 #[cfg(feature = "client-mists")]
 pub mod legacy_spell_book;
+#[cfg(modern_retail_api)]
+pub(crate) mod legacy_talent_tiers;
 pub(crate) mod loss_of_control;
 #[cfg(any(
     feature = "retail-12-1-0",
@@ -943,11 +948,10 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(modern_retail_api)]
+    c_live_event::update_screen_registration(state)?;
     #[cfg(feature = "client-wowforever")]
-    {
-        c_live_event::update_screen_registration(state)?;
-        game_mode_display::mode_selection::update_screen_registration(state)?;
-    }
+    game_mode_display::mode_selection::update_screen_registration(state)?;
     #[cfg(feature = "client-mists")]
     c_black_market::update_screen_registration(state)?;
     c_character_creation_trial_boost::update_screen_registration(state)
@@ -1073,6 +1077,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     guild_trade_skills::register(state)?;
     #[cfg(modern_retail_api)]
     startup_service_observations::register(state)?;
+    account_preferred_play::register(state)?;
     #[cfg(modern_retail_api)]
     c_garrison_damage_classes::register(state)?;
     #[cfg(modern_retail_api)]

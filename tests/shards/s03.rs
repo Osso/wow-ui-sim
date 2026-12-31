@@ -805,6 +805,9 @@ mod simple_html;
 #[path = "../slider_step_assignment.rs"]
 mod slider_step_assignment;
 
+#[path = "../spectating_calls.rs"]
+mod spectating_calls;
+
 #[path = "../spell_bonus_stat_security.rs"]
 mod spell_bonus_stat_security;
 

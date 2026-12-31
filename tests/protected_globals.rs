@@ -19,6 +19,7 @@ fn load_insecure_addon(env: &WowLuaEnv) {
         function ProtectedGlobalsSecurecall() return securecall(TargetUnit, 'player') end
         function ProtectedGlobalsNestedSecurecall() return securecall(ProtectedGlobalsSecureCallback) end
         function ProtectedGlobalsBind(action) return SetBinding('CTRL-F12', action) end
+        function ProtectedGlobalsLookBind() return SetMouselookOverrideBinding('F11', 'JUMP') end
         function ProtectedGlobalsPcall() return pcall(TargetUnit, 'player') end
         function ProtectedGlobalsCoroutine() coroutine.wrap(function() TargetUnit('player') end)() end
         function ProtectedGlobalsTimer() C_Timer.After(0, function() TargetUnit('player') end) end
@@ -91,9 +92,20 @@ fn protected_globals_consumer() {
                 assert(protectedEvents[4][1] == 'ADDON_ACTION_BLOCKED')
                 assert(protectedEvents[4][2] == 'ProtectedGlobalsProbe')
                 assert(protectedEvents[4][3] == 'SetBinding()')
+                ProtectedGlobalsLookBind()
+                assert(protectedEvents[5][1] == 'ADDON_ACTION_BLOCKED')
+                assert(protectedEvents[5][3] == 'SetMouselookOverrideBinding()')
+                table.remove(protectedEvents)
             "#,
             )
             .expect("in-combat refusal");
+            assert!(
+                env.state()
+                    .borrow()
+                    .keybindings
+                    .mouselook_overrides
+                    .is_empty()
+            );
         },
     );
 }

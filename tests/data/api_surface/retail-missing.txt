@@ -1,7 +1,6 @@
 # Documented Retail API functions without a runtime function after full
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
-AcknowledgeSurvey # not-yet
 ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
@@ -19,34 +18,18 @@ C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_ChallengeMode.GetGuildLeaders # not-yet
-C_CharacterServices.AssignFCMDistribution # not-yet
-C_CharacterServices.AssignNameChangeDistribution # not-yet
-C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet
 C_Club.SetCommunityID # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
-C_CombatLogSecure.AddEventFilter # not-yet: native secure environment only
-C_CombatLogSecure.ClearEventFilters # not-yet: native secure environment only
-C_CombatLogSecure.CreateCombatLogMessage # not-yet: native secure environment only
-C_CombatLogSecure.GetCurrentEntryInfo # not-yet: native secure environment only
-C_CombatLogSecure.GetCurrentEventInfo # not-yet: independent current-event state
-C_CombatLogSecure.SeekToNewestEntry # not-yet: native secure environment only
-C_CombatLogSecure.SeekToPreviousEntry # not-yet: native secure environment only
-C_CombatLogSecure.ShouldShowCurrentEntry # not-yet: native secure environment only
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_Debug.DashboardIsEnabled # not-yet
 C_Debug.FrameXMLDebug # not-yet
-C_Debug.GetAllPortLocsForMap # not-yet
-C_Debug.GetMapDebugObjects # not-yet
-C_Debug.TeleportToMapDebugObject # not-yet
-C_Debug.TeleportToMapLocation # not-yet
 C_Debug.ToggleDebugCharInfo # not-yet
-C_Debug.ToggleWindDebugMenu # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
@@ -77,38 +60,15 @@ C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_Item.EndRefund # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
-C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
-C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
-C_PingSecure.ClearHitTestPingInfo # not-yet: native secure environment only
-C_PingSecure.CreateFrame # not-yet: native secure environment only
-C_PingSecure.GetTargetPingReceiver # not-yet: native secure environment only
-C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
-C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
-C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
-C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
-C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
-C_PingSecure.SetPendingPingOffScreenCallback # not-yet: native secure environment only
-C_PingSecure.SetPingCooldownStartedCallback # not-yet: native secure environment only
-C_PingSecure.SetPingPinFrameAddedCallback # not-yet: native secure environment only
-C_PingSecure.SetPingPinFrameRemovedCallback # not-yet: native secure environment only
-C_PingSecure.SetPingPinFrameScreenClampStateUpdatedCallback # not-yet: native secure environment only
-C_PingSecure.SetPingRadialWheelCreatedCallback # not-yet: native secure environment only
-C_PingSecure.SetSendMacroPingCallback # not-yet: native secure environment only
-C_PingSecure.SetTogglePingListenerCallback # not-yet: native secure environment only
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
-C_SpectatingUI.GetSpectateTargetInfo # not-yet
-C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
-C_SpectatingUI.LeaveSpectateMode # not-yet
-C_SpectatingUI.SpectateChange # not-yet
-C_SpectatingUI.StartSpectating # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
 C_Texture.GetAtlasID # not-yet
@@ -121,19 +81,6 @@ C_TradeSkillUI.StopRecipeRepeat # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_UnitAurasPrivate.AddPrivateAuraUpdateCallback # not-yet
-C_UnitAurasPrivate.AnchorPrivateAura # not-yet
-C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs # not-yet
-C_UnitAurasPrivate.GetAllPrivateAuras # not-yet
-C_UnitAurasPrivate.GetAuraDataByAuraInstanceIDPrivate # not-yet
-C_UnitAurasPrivate.GetPrivateAuraAnchors # not-yet
-C_UnitAurasPrivate.GetPrivateAuraCasterGUID # not-yet
-C_UnitAurasPrivate.IsPrivateAuraFilteredOutByInstanceID # not-yet
-C_UnitAurasPrivate.RemovePrivateAuraUpdateCallback # not-yet
-C_UnitAurasPrivate.SetPrivateAuraAnchorAddedCallback # not-yet
-C_UnitAurasPrivate.SetPrivateAuraAnchorRemovedCallback # not-yet
-C_UnitAurasPrivate.SetPrivateRaidBossMessageCallback # not-yet
-C_UnitAurasPrivate.SetPrivateWarningTextFrame # not-yet
 C_VoiceChat.GetProcesses # not-yet
 C_VoiceChat.Logout # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
@@ -153,7 +100,6 @@ ClearFailedTalentIDs # not-yet
 CloseGuildRoster # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CreateNewRaidProfile # not-yet
-DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
 EJ_GetInstanceForMap # not-yet
@@ -214,7 +160,6 @@ GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetNumBattlefieldVehicles # not-yet
 GetNumComparisonCompletedAchievements # not-yet
-GetNumDeclensionSets # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
@@ -223,7 +168,6 @@ GetNumRaidProfiles # not-yet
 GetNumScenarios # not-yet
 GetNumTreasurePickerItems # not-yet
 GetNumUnspentPvpTalents # not-yet
-GetNumUnspentTalents # not-yet
 GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
@@ -244,14 +188,12 @@ GetRewardNumSkillUps # not-yet
 GetRewardSkillLineID # not-yet
 GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
-GetSoundEntryCount # not-yet
 GetSpecializationSpells # not-yet
 GetSpellsForCharacterUpgradeTier # not-yet
 GetTabardInfo # not-yet
 GetTalentInfoByID # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround
 GetTalentLink # not-yet
-GetTalentTierInfo # not-yet
 GetTargetTradeCurrency # not-yet
 GetTaskPOIs # not-yet
 GetTreasurePickerItemInfo # not-yet
@@ -259,7 +201,6 @@ GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
 GuildControlGetRank # not-yet
 GuildMasterAbsent # not-yet
-HandleAtlasMemberCommand # not-yet
 HasLoadedCUFProfiles # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
@@ -267,7 +208,6 @@ IsBreadcrumbQuest # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsInAuthenticatedRank # not-yet
 IsInScenarioGroup # not-yet
-IsMouselooking # intentionally-unsupported: 3D camera/model
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsSpellClassOrSpec # not-yet
@@ -278,14 +218,11 @@ IsWargame # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-MouselookStart # intentionally-unsupported: 3D camera/model
-MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet
-ProcessExceptionClient # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
 QuestIsWeekly # not-yet
@@ -316,9 +253,7 @@ SetLFGComment # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet
-SetMouselookOverrideBinding # intentionally-unsupported: 3D camera/model
 SetMoveEnabled # not-yet
-SetMultiCastSpell # not-yet
 SetPOIIconOverlapDistance # not-yet
 SetPOIIconOverlapPushDistance # not-yet
 SetRaidProfileOption # not-yet
@@ -345,8 +280,6 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-TurnOrActionStart # not-yet
-TurnOrActionStop # not-yet
 UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet

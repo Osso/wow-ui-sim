@@ -1073,6 +1073,8 @@ pub struct Keybindings {
     character: Option<SavedSet>,
     /// Override bindings, oldest first; each owner has at most one per key.
     pub overrides: Vec<OverrideBinding>,
+    /// `SetMouselookOverrideBinding`: the command of a key while mouse look is active.
+    pub mouselook_overrides: std::collections::BTreeMap<String, String>,
 }
 
 impl Keybindings {

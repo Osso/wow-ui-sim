@@ -566,6 +566,9 @@ mod lfg_info_premade;
 #[path = "../lfg_list_counts.rs"]
 mod lfg_list_counts;
 
+#[path = "../live_event_clicks.rs"]
+mod live_event_clicks;
+
 #[path = "../live_fallback_client_identity.rs"]
 mod live_fallback_client_identity;
 

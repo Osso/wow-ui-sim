@@ -181,6 +181,9 @@ pub struct SimState {
     pub(crate) screenshot: crate::lua_api::globals::real::screenshot::ScreenshotState,
     pub scripts: ScriptRegistry,
     pub console_output: Vec<String>,
+    #[cfg(not(feature = "client-wrath"))]
+    pub last_exception_report:
+        Option<crate::lua_api::globals::real::exception_report::ExceptionReport>,
     pub(crate) console_font_height: f64,
     pub(crate) console_colors: HashMap<u32, [f64; 3]>,
     /// Requested Covenant reservoir actions, not settled deposits.
@@ -581,8 +584,7 @@ pub struct SimState {
     /// Supplied flyout assignments for original Retail action-bar consumers.
     pub action_flyout_ids: HashMap<u32, u32>,
     pub action_collections: HashMap<u32, crate::lua_api::state_types::CollectionAction>,
-    /// Pending unique PTR cooldown refresh; multiple slot changes coalesce per update.
-    #[cfg(feature = "client-ptr")]
+    /// Pending unique cooldown refresh; multiple slot changes coalesce per update.
     pub(crate) actionbar_cooldown_update_pending: bool,
     /// Explicit slot-owned input; no cast/attack/spell-lifetime inference.
     pub(crate) action_repeat_active_slots: HashSet<u32>,
@@ -1081,6 +1083,7 @@ pub struct SimState {
     pub combat_audio_throttles: HashMap<i32, f64>,
     /// Simulator tracking membership; empty initially, independent of task records.
     pub neighborhood_tracked_tasks: BTreeSet<i32>,
+    pub multi_cast_totems: crate::lua_api::globals::real::totems::multi_cast::MultiCastTotems,
     pub totem_slots: Vec<Option<crate::lua_api::globals::real::totems::Totem>>,
     /// Live 1-based totem slots the host marked as not dismissible.
     pub totem_cannot_dismiss: BTreeSet<usize>,
@@ -1332,7 +1335,7 @@ pub struct SimState {
         crate::c_api::store_public_eligibility::GroupEligibilityObservations,
     pub timerunning_season_id: Option<u32>,
     pub active_timerunning_season_id: i32,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     pub live_event_clicks: Vec<crate::c_api::c_live_event::LiveEventClick>,
     pub timerunning_season_seconds_remaining: u64,
     pub modifier_keys: ModifierKeys,
@@ -1379,6 +1382,10 @@ pub struct SimState {
     pub transmog_availability: crate::c_api::transmog_availability::TransmogAvailability,
     /// Supplied spectating scenario; false is a simulator default, not a native observation.
     pub spectating: bool,
+    pub account_preferred_play: crate::c_api::account_preferred_play::AccountPreferredPlay,
+    pub spectate: crate::c_api::c_spectating_ui::SpectateState,
+    #[cfg(not(feature = "client-wrath"))]
+    pub survey_cases: crate::lua_api::globals::real::survey_cases::SurveyCases,
     pub(crate) commentator_match: crate::c_api::c_commentator::CommentatorMatch,
     /// Supplied Mists scenario eligibility and failure reason; None leaves policy unknown.
     pub scenario_finder_availability: Option<(bool, String)>,

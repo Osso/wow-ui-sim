@@ -152,6 +152,7 @@ impl SimState {
         // table before the new addons load. INFERRED for the other clients, and for the
         // pending releases, which belong to the old environment. `base` stays.
         self.keybindings.overrides.clear();
+        self.keybindings.mouselook_overrides.clear();
         self.keybindings.pending_releases.clear();
         // INFERRED: `Blizzard_Gamepad/Core.lua` starts in the Mkb style without a deactivation,
         // so a context of the old environment must not stay active.

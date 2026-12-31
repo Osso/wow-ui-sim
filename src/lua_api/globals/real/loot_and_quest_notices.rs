@@ -1,10 +1,9 @@
 //! Old globals of the modern clients around loot, quests and item targets. VERIFIED (clean-room 541)
 //! unless noted. See `docs/specs/shared-classic-globals.md`.
 
-use super::stdlib_arguments::coerce_number;
+use super::stdlib_arguments::usage_integer;
 use crate::c_api::global_val;
 use crate::c_api::item_spell::coin_text;
-use crate::c_api::number_argument::truncated_integer;
 use crate::lua_api::globals::channel_verbs::publish_chat_list_message;
 use crate::lua_api::globals::combat_verbs::targeting_cursor::waiting_spell;
 use crate::lua_api::methods::{borrow_state_mut, create_string, val_to_string};
@@ -22,11 +21,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetAutoAcceptQuestSound", supply_quest_sound)
-}
-
-fn usage_integer(state: &LuaState, usage: &str) -> LuaResult<i32> {
-    let number = coerce_number(state, stack_val(state, 1)).ok_or_else(|| runtime_error(usage))?;
-    truncated_integer(number)
 }
 
 /// The chat line of looted money. The line of a trial character at its money limit is not modeled.

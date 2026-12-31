@@ -119,6 +119,8 @@ pub(crate) mod essence;
 #[cfg(not(feature = "client-wrath"))]
 pub mod event_callbacks;
 #[cfg(not(feature = "client-wrath"))]
+pub mod exception_report;
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod expansion_display;
 pub(crate) mod fast_string_sub;
 #[cfg(not(feature = "client-wrath"))]
@@ -276,6 +278,8 @@ pub(crate) mod mists_pvp_queues;
 pub(crate) mod mixins;
 pub mod modifier_keys;
 pub mod mouse_probes;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod name_declension;
 #[cfg(feature = "client-wowforever")]
 pub mod name_reservation;
 #[cfg(feature = "retail-12-0-5")]
@@ -377,6 +381,8 @@ pub mod spell_tabs;
 pub(crate) mod stdlib_arguments;
 #[cfg(modern_retail_api)]
 pub mod string_extensions;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod survey_cases;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod system_events;
 pub mod table_extensions;

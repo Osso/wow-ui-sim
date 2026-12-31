@@ -623,15 +623,10 @@ impl WowLuaEnv {
     ) -> Result<super::on_update::OnUpdateStageTimings> {
         self.run_engine_updates()?;
         let timings = super::on_update::fire(self, elapsed)?;
-        #[cfg(feature = "client-ptr")]
-        {
-            let pending = {
-                let mut sim = self.state.borrow_mut();
-                std::mem::take(&mut sim.actionbar_cooldown_update_pending)
-            };
-            if pending {
-                self.fire_event("ACTIONBAR_UPDATE_COOLDOWN")?;
-            }
+        let cooldown_update_pending =
+            std::mem::take(&mut self.state.borrow_mut().actionbar_cooldown_update_pending);
+        if cooldown_update_pending {
+            self.fire_event("ACTIONBAR_UPDATE_COOLDOWN")?;
         }
         Ok(timings)
     }

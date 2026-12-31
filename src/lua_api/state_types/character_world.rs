@@ -287,6 +287,10 @@ pub struct MovementState {
     pub manual_moving: bool,
     pub auto_running: bool,
     pub steering: bool,
+    /// `MouselookStart` holds mouse look.
+    pub mouselook_held: bool,
+    /// `TurnOrActionStart` holds mouse look.
+    pub turn_or_action_held: bool,
     /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
     pub walking: bool,
@@ -307,6 +311,10 @@ impl MovementState {
         self.auto_running = false;
         self.steering = false;
         self.descending = false;
+    }
+
+    pub fn mouselooking(&self) -> bool {
+        self.mouselook_held || self.turn_or_action_held
     }
 
     pub fn refresh_translation(&mut self) {

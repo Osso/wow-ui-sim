@@ -310,3 +310,46 @@ fn a_key_held_over_a_reload_has_no_release_in_the_new_environment() {
     assert_eq!(env.eval::<i32>("return #clicked").unwrap(), 0);
     assert_eq!(press(&env), click_of("Base"), "the next press works");
 }
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_mouselook_override_works_only_while_mouse_look_is_active() {
+    let env = env();
+    env.exec(r#"SetMouselookOverrideBinding("F9", "CLICK First:LeftButton")"#)
+        .unwrap();
+    assert_eq!(press(&env), click_of("Base"));
+
+    env.exec("MouselookStart()").unwrap();
+    env.send_key_press("F9", None).unwrap();
+    env.exec(r#"assert(table.concat(clicked, ",") == "First"); clicked = {}"#)
+        .unwrap();
+    env.exec(r#"SetMouselookOverrideBinding("F9", nil)"#)
+        .unwrap();
+    assert_eq!(press(&env), click_of("Base"));
+
+    env.exec("MouselookStop()").unwrap();
+    assert_eq!(press(&env), click_of("Base"));
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_mouselook_override_needs_a_key_and_sends_no_event() {
+    env()
+        .exec(
+            r##"
+            local events = 0
+            local listener = CreateFrame("Frame")
+            listener:RegisterEvent("UPDATE_BINDINGS")
+            listener:SetScript("OnEvent", function() events = events + 1 end)
+            assert(select("#", SetMouselookOverrideBinding("F9", "JUMP")) == 0)
+            assert(select("#", SetMouselookOverrideBinding("F10")) == 0)
+            assert(events == 0)
+            for _, key in ipairs({ false, {} }) do
+                local ok, message = pcall(SetMouselookOverrideBinding, key, "JUMP")
+                local usage = 'Usage: SetMouselookOverrideBinding("key", "binding" or nil)'
+                assert(not ok and message:find(usage, 1, true), message)
+            end
+            "##,
+        )
+        .unwrap();
+}

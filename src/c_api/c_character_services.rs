@@ -12,6 +12,8 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(not(feature = "client-wrath"))]
+mod assignments;
 #[cfg(modern_retail_api)]
 mod display_inputs;
 pub mod display_model;
@@ -73,6 +75,8 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
     display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
+    #[cfg(not(feature = "client-wrath"))]
+    assignments::register(state, table_ref)?;
     if ACTIVE != ClientProfile::Wrath {
         register_name_and_token_queries(state, table_ref)?;
     }
@@ -89,6 +93,10 @@ fn register_live_copy_surface(
         return Ok(());
     }
     for (name, function) in [
+        (
+            "IsRealmlessRealmSelectionEnabled",
+            realmless_selection_enabled as rilua::RustFn,
+        ),
         (
             "IsLiveRegionCharacterListEnabled",
             live_character_list_enabled as rilua::RustFn,
@@ -109,6 +117,13 @@ fn register_live_copy_surface(
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
     Ok(())
+}
+
+/// A constant of the client: true on Forever (VERIFIED, clean-room 548). Retail and PTR have realms
+/// (INFERRED: false).
+fn realmless_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(ACTIVE == ClientProfile::WowForever));
+    Ok(1)
 }
 
 fn live_character_list_enabled(state: &mut LuaState) -> LuaResult<u32> {

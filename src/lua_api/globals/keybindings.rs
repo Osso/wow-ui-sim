@@ -266,11 +266,21 @@ pub fn init_keybindings(state: &mut crate::lua_api::SimState) {
     reset_working_bindings(&mut state.keybindings);
     state.keybindings.commit_working();
     state.keybindings.overrides.clear();
+    state.keybindings.mouselook_overrides.clear();
     state.keybindings.pending_releases.clear();
 }
 
 fn reset_working_bindings(bindings: &mut Keybindings) {
     bindings.table = Default::default();
+}
+
+fn chord_actions(
+    lua: &mut rilua::Lua,
+    chord: &BindingChord,
+) -> crate::Result<Vec<(String, String)>> {
+    let sim = borrow_state(lua.state_mut())?;
+    let mouselooking = sim.player.movement.mouselooking();
+    Ok(sim.keybindings.actions_for_chord(chord, mouselooking))
 }
 
 /// Run the binding of a pressed chord: the first action of its lookup order that
@@ -279,9 +289,7 @@ pub(crate) fn dispatch_key_binding(
     lua: &mut rilua::Lua,
     chord: BindingChord,
 ) -> crate::Result<bool> {
-    let actions = borrow_state(lua.state_mut())?
-        .keybindings
-        .actions_for_chord(&chord);
+    let actions = chord_actions(lua, &chord)?;
     let key = chord.key().to_string();
     borrow_state_mut(lua.state_mut())?
         .keybindings
@@ -352,9 +360,7 @@ fn binding_body(lua: &mut rilua::Lua, action: &str) -> crate::Result<Option<Bind
 }
 
 fn release_key_binding(lua: &mut rilua::Lua, chord: &BindingChord) -> crate::Result<()> {
-    let actions = borrow_state(lua.state_mut())?
-        .keybindings
-        .actions_for_chord(chord);
+    let actions = chord_actions(lua, chord)?;
     for (_, action) in actions {
         if release_binding_action(lua, &action)? {
             break;
@@ -670,6 +676,23 @@ pub fn clear_override_bindings(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `SetMouselookOverrideBinding(key, command)`. A command that gives no text removes the entry.
+/// The entry is stored with or without active mouse look, and no event follows (clean-room 549).
+#[cfg(not(feature = "client-wrath"))]
+fn set_mouselook_override_binding(state: &mut LuaState) -> LuaResult<u32> {
+    use super::real::stdlib_arguments::text_argument;
+
+    let usage = r#"Usage: SetMouselookOverrideBinding("key", "binding" or nil)"#;
+    let key = text_argument(state, 1).ok_or_else(|| rilua::runtime_error(usage))?;
+    let command = text_argument(state, 2);
+    let overrides = &mut borrow_state_mut(state)?.keybindings.mouselook_overrides;
+    match command {
+        Some(command) => overrides.insert(key, command),
+        None => overrides.remove(&key),
+    };
+    Ok(0)
+}
+
 pub fn save_bindings(state: &mut LuaState) -> LuaResult<u32> {
     if Option::<i32>::from_stack(state, 1)? == Some(ACCOUNT_BINDING_SET) {
         borrow_state_mut(state)?.keybindings.commit_working();
@@ -729,6 +752,12 @@ fn register_override_binding_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "SetOverrideBindingItem", set_override_binding_item)?;
     LuaApiMut::register_function(lua, "SetOverrideBindingMacro", set_override_binding_macro)?;
     LuaApiMut::register_function(lua, "ClearOverrideBindings", clear_override_bindings)?;
+    #[cfg(not(feature = "client-wrath"))]
+    LuaApiMut::register_function(
+        lua,
+        "SetMouselookOverrideBinding",
+        set_mouselook_override_binding,
+    )?;
     Ok(())
 }
 

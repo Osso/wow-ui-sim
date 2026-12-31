@@ -16,6 +16,9 @@ mod quest_scenario;
 #[path = "../abbreviate_numbers_globals.rs"]
 mod abbreviate_numbers_globals;
 
+#[path = "../account_preferred_play.rs"]
+mod account_preferred_play;
+
 #[path = "../achievement_eligible_api.rs"]
 mod achievement_eligible_api;
 
@@ -688,6 +691,9 @@ mod mouseover_unit;
 #[path = "../movie_subtitles.rs"]
 mod movie_subtitles;
 
+#[path = "../multi_cast_totems.rs"]
+mod multi_cast_totems;
+
 #[path = "../native_name_gate.rs"]
 mod native_name_gate;
 
@@ -946,6 +952,9 @@ mod settings_retire_workarounds_94;
 
 #[path = "../shapeshift_forms.rs"]
 mod shapeshift_forms;
+
+#[path = "../small_client_globals.rs"]
+mod small_client_globals;
 
 #[path = "../social_settings.rs"]
 mod social_settings;

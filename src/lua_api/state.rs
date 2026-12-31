@@ -264,6 +264,8 @@ macro_rules! build_empty_sim_state {
             who_routing: Default::default(),
             lfg_list_roles: Default::default(),
             console_output: $collections.console_output,
+            #[cfg(not(feature = "client-wrath"))]
+            last_exception_report: None,
             console_font_height: crate::lua_api::globals::real::console_presentation::INITIAL_FONT_HEIGHT,
             console_colors: Default::default(),
             anima_deposit_actions: Vec::new(),
@@ -513,7 +515,6 @@ macro_rules! build_empty_sim_state {
             action_bars: $collections.action_bars,
             action_flyout_ids: HashMap::new(),
             action_collections: HashMap::new(),
-            #[cfg(feature = "client-ptr")]
             actionbar_cooldown_update_pending: false,
             action_repeat_active_slots: HashSet::new(),
             #[cfg(feature = "retail-12-0-5")]
@@ -1068,7 +1069,7 @@ macro_rules! build_empty_sim_state {
             store_visibility: Default::default(),
             timerunning_season_id: None,
             active_timerunning_season_id: 0,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(modern_retail_api)]
             live_event_clicks: Vec::new(),
             timerunning_season_seconds_remaining: 0,
             modifier_keys: ModifierKeys::default(),
@@ -1105,6 +1106,10 @@ macro_rules! build_empty_sim_state {
             transmog_availability: crate::c_api::transmog_availability::TransmogAvailability::stock(
             ),
             spectating: false,
+            account_preferred_play: Default::default(),
+            spectate: Default::default(),
+            #[cfg(not(feature = "client-wrath"))]
+            survey_cases: Default::default(),
             commentator_match: Default::default(),
             scenario_finder_availability: None,
             mists_party_min_level: None,
@@ -1496,6 +1501,7 @@ macro_rules! build_empty_sim_state {
             death_recaps: Vec::new(),
             self_resurrect_options: Vec::new(),
             resurrection_blocked: false,
+            multi_cast_totems: Default::default(),
             // Cached FrameXMLBase/Constants.lua: MAX_TOTEMS = 4.
             totem_slots: vec![None; 4],
             totem_cannot_dismiss: BTreeSet::new(),
