@@ -21,6 +21,10 @@ ROOT = Path(__file__).resolve().parents[1]
 KNOWN_REDS = ROOT / "tests/known-reds.tsv"
 CLIENTS = ("retail", "ptr", "wowforever", "mists", "era", "anniversary", "wrath")
 PREFORK_CLIENTS = ("retail", "mists")
+# The downloads that the tests of a client need: parts of `wow-cli casc`.
+SYNC = {client: ["sync-blizzard-ui"] for client in CLIENTS}
+for mainline in ("retail", "ptr"):
+    SYNC[mainline].append("sync-dungeon-score-rarity")
 BATCH = 15
 BATCH_SECONDS, TEST_SECONDS, PREFORK_SECONDS = 1800, 600, 7200
 PREFORK = "prefork_full_ui"  # own main: all cases fork from one loaded UI
@@ -272,7 +276,7 @@ def main():
     parser.add_argument("client", choices=CLIENTS)
     parser.add_argument("--out", type=Path, required=True, help="new folder for the results")
     parser.add_argument("--jobs", type=int, default=4, help="test processes at the same time (default 4)")
-    parser.add_argument("--sync", action="store_true", help="download the UI files of the client into the user's cache first")
+    parser.add_argument("--sync", action="store_true", help="download the UI files and the score colours of the client into the user's cache first")
     options = parser.parse_args()
     known = known_reds(KNOWN_REDS.read_text(), options.client)
     logs = options.out.resolve() / "logs"
@@ -280,7 +284,8 @@ def main():
     programs, wow_cli = build(options.client)
     run = Run(programs, test_environment(next(iter(programs.values())), data_folder(options.out.resolve())), logs)
     if options.sync:
-        subprocess.run([wow_cli, "casc", "sync-blizzard-ui"], cwd=ROOT, env=run.environment, check=True)
+        for part in SYNC[options.client]:
+            subprocess.run([wow_cli, "casc", part], cwd=ROOT, env=run.environment, check=True)
     run_all(run, options.jobs)
     text, failed = report(options.client, run, known)
     (options.out / "report.md").write_text(text)
