@@ -737,9 +737,19 @@ impl WowLuaEnv {
         let button_val = self.lua_string_static("LeftButton");
         self.state.borrow_mut().raise_frame(frame_id);
         self.fire_mouse_down(frame_id, button_val)?;
-        self.fire_script_handler(frame_id, "OnClick", vec![button_val, Val::Bool(false)])?;
+        self.fire_click_scripts(frame_id, button_val, false)?;
         self.fire_script_handler(frame_id, "OnMouseUp", vec![button_val, Val::Bool(true)])?;
         Ok(())
+    }
+
+    /// The scripts of one mouse click. They share one input scope (clean room 633).
+    pub fn fire_click_scripts(&self, frame_id: u64, button: Val, down: bool) -> Result<()> {
+        self.with_input_scope(|| {
+            for script in ["PreClick", "OnClick", "PostClick"] {
+                self.fire_script_handler(frame_id, script, vec![button, Val::Bool(down)])?;
+            }
+            Ok(())
+        })
     }
 
     /// Dispatch a slash command (e.g., "/wa options").
@@ -779,16 +789,13 @@ impl WowLuaEnv {
     }
 }
 
-/// The scripts that a key or a mouse button of the host starts. VERIFIED for the three click
-/// scripts, `OnMouseDown`, `OnMouseUp`, `OnKeyDown` and `OnEnterPressed` (clean room 554, 633).
-/// UNKNOWN for the others: add-on code in them can reload the UI.
+/// The scripts that a key or a mouse button of the host starts. VERIFIED for
+/// `OnMouseDown`, `OnMouseUp`, `OnKeyDown` and `OnEnterPressed` (clean room 633); the scripts of
+/// a click share the scope of `fire_click_scripts`. UNKNOWN for the others: add-on code in them can reload the UI.
 fn is_input_script(handler_name: &str) -> bool {
     matches!(
         handler_name,
-        "PreClick"
-            | "OnClick"
-            | "PostClick"
-            | "OnDoubleClick"
+        "OnDoubleClick"
             | "OnMouseDown"
             | "OnMouseUp"
             | "OnMouseWheel"

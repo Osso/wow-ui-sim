@@ -732,8 +732,8 @@ fn addon_code_deletes_one_item_for_each_input() {
     addon(
         &env,
         r#"
+        ReloadButton:SetScript('PreClick', function() DeleteCursorItem() end)
         ReloadButton:SetScript('OnClick', function()
-            DeleteCursorItem()
             PickupBagItem(0, 2)
             DeleteCursorItem()
         end)

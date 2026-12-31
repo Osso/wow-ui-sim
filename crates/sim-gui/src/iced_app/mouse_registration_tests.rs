@@ -832,7 +832,7 @@ fn button_name_survives_a_collection_in_each_mouse_script() {
             button:SetSize(100, 100)
             button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
             button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-            for _, script in ipairs({ "OnMouseDown", "OnClick", "PostClick", "OnMouseUp" }) do
+            for _, script in ipairs({ "OnMouseDown", "PreClick", "OnClick", "PostClick", "OnMouseUp" }) do
                 button:SetScript(script, function(_, name)
                     __gc_clicks[script .. name:sub(1, -7) .. "|" .. name:sub(-6)] = true
                     name = nil
@@ -852,7 +852,7 @@ fn button_name_survives_a_collection_in_each_mouse_script() {
         .eval(
             r#"
             local missing = {}
-            for _, script in ipairs({ "OnMouseDown", "OnClick", "PostClick", "OnMouseUp" }) do
+            for _, script in ipairs({ "OnMouseDown", "PreClick", "OnClick", "PostClick", "OnMouseUp" }) do
                 for _, side in ipairs({ "Left", "Right" }) do
                     local key = script .. side .. "|Button"
                     if not __gc_clicks[key] then missing[#missing + 1] = key end

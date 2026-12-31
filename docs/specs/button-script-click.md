@@ -5,6 +5,7 @@ Public Lua `Button:Click` dispatches the scripted click lifecycle. The implement
 ## What it must do
 
 - [x] Dispatch `PreClick`, `OnClick`, then `PostClick`, including registered hooks. Missing `OnClick` must not suppress the other phases.
+- [ ] A mouse click of the user runs the same three scripts in the same order.
 - [x] Pass the button itself, supplied mouse-button name and down flag to callbacks; omitted arguments default to `LeftButton` and `false`.
 - [x] Suppress callbacks for disabled buttons and same-button recursive clicks; allow another button to dispatch. Enabling restores dispatch.
 - [x] Toggle CheckButton state before enabled and recursion guards; disabled or recursive script clicks may change checked state without dispatching callbacks.
