@@ -102,6 +102,9 @@ pub struct AnimationXml {
     pub from_alpha: Option<f32>,
     #[serde(rename = "@toAlpha")]
     pub to_alpha: Option<f32>,
+    /// Only Wrath reads it.
+    #[serde(rename = "@change")]
+    pub change: Option<f32>,
     // VertexColor
     #[serde(rename = "StartColor")]
     pub start_color: Option<ColorXml>,

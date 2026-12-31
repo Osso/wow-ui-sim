@@ -44,6 +44,24 @@ pub(super) fn finish_playing_group(sim: &mut SimState, group_id: u64) {
         group.pending_finish = false;
     }
     apply_group_effects(sim, group_id);
+    forget_saved_alphas(sim, group_id);
+}
+
+/// The next `Play` takes the alpha that the targets have then.
+fn forget_saved_alphas(sim: &mut SimState, group_id: u64) {
+    if let Some(group) = sim.animation_groups.get_mut(&group_id) {
+        group.saved_alphas.clear();
+    }
+}
+
+/// `Stop` of a group with alpha changes gives the targets the alpha that they had at `Play`
+/// (INFERRED).
+pub(super) fn remove_alpha_changes(sim: &mut SimState, group_id: u64) {
+    let group = sim.animation_groups.get(&group_id);
+    if group.is_some_and(AnimGroupState::changes_alpha) {
+        apply_group_effects(sim, group_id);
+        forget_saved_alphas(sim, group_id);
+    }
 }
 
 /// Publish the playback state after a step.
@@ -221,6 +239,8 @@ fn animations_by_order(
 
 /// VERIFIED (clean-room 132, 136): orders that the playback has passed keep the
 /// value it left them at; orders ahead of it write nothing.
+/// INFERRED: the changes of Wrath add up on the alpha at `Play`, and only their sum is
+/// limited to 0 and 1.
 fn current_alpha_of(
     group: &AnimGroupState,
     target_id: u64,
@@ -229,10 +249,24 @@ fn current_alpha_of(
     let writes = |drawn: &DrawnAnimation| {
         targets_by_animation[drawn.index] == Some(target_id) && !drawn.in_delay
     };
-    let drawn = drawn_animations(group).into_iter().filter(writes).last()?;
-    let animation = drawn.animation;
-    let change = animation.to_alpha - animation.from_alpha;
-    Some(animation.from_alpha + change * drawn.progress)
+    let base = group.saved_alphas.get(&target_id).copied().unwrap_or(1.0);
+    let step = |alpha: Option<f64>, drawn: DrawnAnimation| {
+        let animation = drawn.animation;
+        Some(match animation.alpha_change {
+            Some(change) => alpha.unwrap_or(f64::from(base)) + change * drawn.progress,
+            None => {
+                let change = animation.to_alpha - animation.from_alpha;
+                animation.from_alpha + change * drawn.progress
+            }
+        })
+    };
+    let drawn = drawn_animations(group).into_iter().filter(writes);
+    let alpha = drawn.fold(None, step)?;
+    Some(if group.changes_alpha() {
+        alpha.clamp(0.0, 1.0)
+    } else {
+        alpha
+    })
 }
 
 fn apply_group_flipbook_state(sim: &mut crate::lua_api::state::SimState, group_id: u64) {
