@@ -781,6 +781,10 @@ fn an_offered_world_battlefield_is_joined_through_its_popup() {
 #[test]
 fn the_dungeon_finder_gets_its_locks_from_the_reply_to_its_request() {
     let env = mists_env();
+    env.state()
+        .borrow_mut()
+        .lfd_lock_requests
+        .connection_present = true;
     run(
         &env,
         r#"
