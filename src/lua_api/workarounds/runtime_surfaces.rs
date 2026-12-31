@@ -29,15 +29,6 @@ pub(super) fn patch_lfg_lock_list(env: &crate::lua_api::WowLuaEnv) {
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(super) fn patch_tooltip_nineslice_surface(env: &crate::lua_api::WowLuaEnv) {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
-        return;
-    }
-
-    temporary::tooltip_nineslice_surface::patch(env);
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_container_frame_token_tracker(env: &crate::lua_api::WowLuaEnv) {
     temporary::container_frame_token_tracker::patch(env);
 }
@@ -135,10 +126,4 @@ pub(crate) fn patch_shared_xml_anim_mixins(
     env: &crate::lua_api::LoaderEnv<'_>,
 ) -> Result<(), crate::Error> {
     temporary::shared_xml_anim_mixins::patch(env)
-}
-
-pub(crate) fn patch_glueparent_uiparent_attributes(
-    env: &crate::lua_api::LoaderEnv<'_>,
-) -> Result<(), crate::Error> {
-    temporary::glueparent_uiparent_attributes::patch(env)
 }

@@ -704,7 +704,6 @@ fn apply_blizzard_post_load_patches(
 
     match folder_name {
         "Blizzard_SharedXML" => patch_shared_xml_anim_mixins(env, result),
-        "Blizzard_GlueParent" => patch_glueparent_uiparent_attributes(env, result),
         #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         "Blizzard_Dispatcher" => {
             crate::lua_api::workarounds::patch_dispatcher_surface_for_addon_load(env)
@@ -735,17 +734,6 @@ fn patch_shared_xml_anim_mixins(env: &LoaderEnv<'_>, result: &mut LoadResult) {
             result,
             "Blizzard_SharedXML",
             "patch Blizzard_SharedXML animation mixins",
-            &e,
-        );
-    }
-}
-
-fn patch_glueparent_uiparent_attributes(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = crate::lua_api::workarounds::patch_glueparent_uiparent_attributes(env) {
-        push_patch_warning(
-            result,
-            "Blizzard_GlueParent",
-            "restore UIParent attributes after GlueParent alias",
             &e,
         );
     }

@@ -36,10 +36,8 @@ pub(crate) use temporary::session_exit_defaults::register_all as register_sessio
 use logging::log_step;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) use runtime_surfaces::patch_account_store_set_storefront;
+pub(crate) use runtime_surfaces::patch_shared_xml_anim_mixins;
 use runtime_surfaces::*;
-pub(crate) use runtime_surfaces::{
-    patch_glueparent_uiparent_attributes, patch_shared_xml_anim_mixins,
-};
 
 struct WorkaroundStep {
     label: &'static str,
@@ -97,11 +95,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
     WorkaroundStep {
         label: "patch_catalog_shop_product_card_defaults",
         apply: patch_catalog_shop_product_card_defaults,
-    },
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    WorkaroundStep {
-        label: "patch_tooltip_nineslice_surface",
-        apply: patch_tooltip_nineslice_surface,
     },
     // Retail and Forever startup dispatch per-addon ADDON_LOADED and own this XML frame.
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -176,8 +169,6 @@ fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::global_placeholder_tables::apply_bootstrap(lua)?;
     temporary::layout_dirty_bridge::apply_bootstrap(lua)?;
     crate::c_api::c_event_scheduler::apply_bootstrap(lua)?;
     temporary::housing_catalog_state::apply_bootstrap(lua)?;
@@ -267,7 +258,6 @@ fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Re
     temporary::debug_environment_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::difficulty_pvp_util_defaults::apply_bootstrap(lua)?;
-    temporary::global_frame_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::merchant_raid_defaults::apply_bootstrap(lua)?;
     temporary::shared_character_services_defaults::apply_bootstrap(lua)?;
@@ -304,8 +294,6 @@ fn apply_core_foundation_addon_defaults(lua: &mut rilua::Lua) -> crate::Result<(
 fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::achievement_search_preview::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::alert_frame_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -334,9 +322,6 @@ fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if should_use_temporary_shared_xml_defaults() {
-        temporary::dropdown_list_defaults::apply_bootstrap(lua)?;
-    }
     temporary::formatting_utility_defaults::apply_bootstrap(lua)?;
     temporary::game_rules_namespace_fallback::apply_bootstrap(lua)?;
     temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
@@ -346,7 +331,6 @@ fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_inventory_and_spell_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::item_button_helper_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::spell_metadata_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -361,7 +345,6 @@ fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::legacy_talent_skill_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::modified_click_defaults::apply_bootstrap(lua)?;
-    temporary::misc_global_frame_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -392,7 +375,6 @@ fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
 }
 
 fn apply_feature_model_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::static_popup_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
     temporary::transmog_outfit_slot_defaults::apply_bootstrap(lua)?;
@@ -497,12 +479,11 @@ fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
 }
 
 pub fn apply_post_event(env: &crate::lua_api::WowLuaEnv) {
-    apply_post_event_bootstrap(env);
+    show_chat_after_startup(env);
     refresh_post_event_surfaces(env);
 }
 
-fn apply_post_event_bootstrap(env: &crate::lua_api::WowLuaEnv) {
-    temporary::post_event_action_button_refresh::patch(env);
+fn show_chat_after_startup(env: &crate::lua_api::WowLuaEnv) {
     let screen = env.state().borrow().screen_kind;
     // Retail/PTR/Forever Login's GlueParent owns chat visibility. Preserve the
     // legacy profiles' existing post-event chat fixture outside that scope.
