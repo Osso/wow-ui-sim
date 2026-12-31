@@ -11,7 +11,7 @@ Both events declare `SecretInChatMessagingLockdown=true`. Generated declarations
 
 ## What it must do
 
-Mists, Era and Anniversary declare the same function (`PartyInfoDocumentation.lua:51`) and have the same timer window; they use this provider without the chat lockdown guard, which these clients do not have. Test: `tests/classic_party_commands.rs`.
+Mists, Era and Anniversary declare the same function (`PartyInfoDocumentation.lua:51`) and have the same timer window; they use this provider. Test: `tests/classic_party_commands.rs`.
 
 ### Surface and event contract
 
@@ -29,8 +29,7 @@ Mists, Era and Anniversary declare the same function (`PartyInfoDocumentation.lu
 
 ### Restriction axis
 
-- [ ] Reuse the [shared chat messaging lockdown guard](chat-messaging-lockdown.md) before validation or effects. **INFERRED explicit-error policy:** locked start, replacement, active cancellation and idle cancellation report the shared nonempty lockdown error. Invalid locked calls report lockdown rather than argument validation; exact native wording/convention is unknown.
-- [ ] Cover all four combinations of explicit lockdown and combat. Combat alone does not block requests; rejected replacement/cancel leaves the existing request cancellable after unlock. No countdown events occur while blocked.
+- [ ] While the [chat restriction](chat-messaging-lockdown.md) is active, add-on code is refused before the arguments, with `ADDON_ACTION_BLOCKED` and no Lua error (see [protected globals](protected-globals.md)); an existing request stays. Combat alone does not refuse it. Test: `tests/protected_call_kinds.rs`.
 
 Final retained [`prose-2026-03-31-169`](../../data/patch-api/sources/12.0.5-register.json), source line 169, says restrictions were “loosened to only apply when in chat messaging lockdown rather than in all combat.” This supports the restriction axis, not the inferred request/security/error policies. Countdown tests alone do not establish the aggregate row decision below; they do not prove native parity.
 
@@ -42,15 +41,15 @@ Final retained [`prose-2026-03-31-169`](../../data/patch-api/sources/12.0.5-regi
 
 ## Implementation inventory
 
-- `tests/party_countdown.rs` — ten epoch-gated fixtures, real Lua frame observers, public request effects and actual host-secret fixtures; automatically included by the existing grouped integration harness.
+- `tests/party_countdown.rs` — epoch-gated fixtures, real Lua frame observers, public request effects and actual host-secret fixtures; automatically included by the existing grouped integration harness.
 - `src/c_api/c_party_info.rs` — epoch-gated namespace registration owner.
 - `src/c_api/c_party_info/countdown.rs` — C API-owned `CountdownRequest` stores requested seconds and modeled initiator snapshot. Validation precedes mutation; positive replacement commits the new record, cancellation clears it, and idle cancellation does neither. GUID/name payloads are stack-rooted during existing synchronous dispatch; state is committed and the mutable borrow released before callbacks. Source ordering permits nested requests to observe committed state; dedicated reentrancy behavior is untested.
-- `src/c_api/c_chat_info.rs` — existing shared lockdown error guard; unchanged.
+- `src/lua_api/globals/real/protected_globals.rs` — the rule that refuses the call.
 - `src/lua_api/state/sim_state.rs` and `state.rs` — `party_countdown_request: Option<CountdownRequest>`, initialized to `None`, independently owned by each environment. Start/replacement snapshots current modeled player identity; cancel snapshots the current requester, not stale initiator metadata. No new identity constants or clock origin are introduced.
 
 ## Tests asserting this spec
 
-`tests/party_countdown.rs` covers exact return type/arity and synchronous payloads; modeled name; fraction/max boundaries; idle cancellation; both positive replacement orders; start/cancel call orders; malformed atomicity in fresh/active states; secret start/cancel with secure/tainted callers; two-environment isolation; locked fresh operations; active-request lockdown/combat 2×2 matrix and recovery.
+`tests/party_countdown.rs` covers exact return type/arity and synchronous payloads; modeled name; fraction/max boundaries; idle cancellation; both positive replacement orders; start/cancel call orders; malformed atomicity in fresh/active states; secret start/cancel with secure/tainted callers; two-environment isolation.
 
 Parent filter: `cargo test --test integration party_countdown::`.
 

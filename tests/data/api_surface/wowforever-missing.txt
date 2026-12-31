@@ -58,10 +58,6 @@ C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet: wowless 71427 only
 C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID # not-yet: temporary Lua workaround
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
-C_HousingCatalog.HousingMarketActionAddToCart # not-yet: temporary Lua workaround
-C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaround
-C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
-C_HousingCatalog.HousingMarketActionViewInStore # not-yet: temporary Lua workaround
 C_HousingCatalog.PromotePreviewDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.CommitDyesForSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetHoveredRoomComponentInfo # not-yet: temporary Lua workaround

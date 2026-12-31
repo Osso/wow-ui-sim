@@ -25,10 +25,7 @@ fn refresh_hovered_button_fonts(env: &wow_ui_sim::lua_api::WowLuaEnv, hovered: [
 }
 
 fn fire_right_click_on_down(env: &wow_ui_sim::lua_api::WowLuaEnv, frame_id: u64) {
-    for script in ["OnClick", "PostClick"] {
-        let args = vec![env.lua_string_static("RightButton"), Val::Bool(true)];
-        let _ = env.fire_script_handler(frame_id, script, args);
-    }
+    let _ = env.fire_click_scripts(frame_id, env.lua_string_static("RightButton"), true);
 }
 
 impl App {
@@ -520,17 +517,7 @@ impl App {
         down: bool,
     ) {
         self.toggle_checkbutton_if_needed(frame_id, env);
-
-        let down_val = Val::Bool(down);
-        let _ = env.fire_script_handler(
-            frame_id,
-            "OnClick",
-            vec![button_val.clone(), down_val.clone()],
-        );
-
-        // PostClick fires after OnClick (WoW secure button sequence).
-        // ActionBar buttons use PostClick to call UpdateState().
-        let _ = env.fire_script_handler(frame_id, "PostClick", vec![button_val.clone(), down_val]);
+        let _ = env.fire_click_scripts(frame_id, *button_val, down);
     }
 
     pub(super) fn handle_right_mouse_down(&mut self, pos: Point) {
@@ -621,9 +608,7 @@ impl App {
         if let Some(double_click) = click
             && !dispatch_double_click(&env, frame_id, &button_val, double_click)
         {
-            let args = vec![button_val.clone(), Val::Bool(false)];
-            let _ = env.fire_script_handler(frame_id, "OnClick", args.clone());
-            let _ = env.fire_script_handler(frame_id, "PostClick", args);
+            let _ = env.fire_click_scripts(frame_id, button_val, false);
         }
 
         if self.frame_mouse_on_edge(frame_id, "RightButton", false) {

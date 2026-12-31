@@ -1,7 +1,9 @@
 //! INFERRED bounded registration/context model; no native playback claim.
 
 use super::{AuraSoundRegistration, PrivateAuraSoundRegistrations};
+use crate::lua_api::globals::real::protected_globals::refuse_tainted_call_with;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get, val_to_string};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
@@ -16,6 +18,9 @@ fn input_error(message: &str) -> rilua::LuaError {
 }
 
 pub(super) fn add_private(state: &mut LuaState) -> LuaResult<u32> {
+    if refuse_in_restricted_context(state)? {
+        return Ok(0);
+    }
     let sound = unwrap_secret(state, stack_val(state, 1))
         .map_err(|error| input_error(&format!("secret sound argument access denied: {error}")))?;
     authenticate_extra_arguments(state, 1)?;
@@ -26,7 +31,10 @@ pub(super) fn add_private(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(super) fn add_modern(state: &mut LuaState) -> LuaResult<u32> {
-    // Authenticate BOTH originals before any type/domain/host-context validation.
+    if refuse_in_restricted_context(state)? {
+        return Ok(0);
+    }
+    // Authenticate BOTH originals before any type or domain validation.
     let trigger = unwrap_secret(state, stack_val(state, 1))
         .map_err(|error| input_error(&format!("secret trigger argument access denied: {error}")))?;
     let sound = unwrap_secret(state, stack_val(state, 2))
@@ -164,20 +172,20 @@ fn read_optional_number(value: Val) -> LuaResult<Option<u32>> {
     read_number(value, "soundFileID must be an integral u32").map(Some)
 }
 
-fn check_context(state: &LuaState) -> LuaResult<()> {
-    let sim = borrow_state(state)?;
+/// VERIFIED (clean room 630): the refusal comes before the arguments, with an event, no returns and
+/// no Lua error. The state that causes it is INFERRED from the patch notes.
+fn refuse_in_restricted_context(state: &mut LuaState) -> LuaResult<bool> {
+    Ok(is_restricted(&*borrow_state(state)?)
+        && refuse_tainted_call_with(state, "ADDON_ACTION_BLOCKED")?)
+}
+
+fn is_restricted(sim: &SimState) -> bool {
     #[cfg(feature = "retail-12-0-7")]
     let mythic_restricted = sim.mythic_plus.is_active && sim.player.in_combat;
     #[cfg(not(feature = "retail-12-0-7"))]
     let mythic_restricted = sim.mythic_plus.is_active;
-    let restricted = sim.world.encounter_in_progress || mythic_restricted || sim.pvp_match_active;
     // INFERRED: encounter/PvP restrictions still win over out-of-combat M+ permission.
-    if restricted && !rilua::api::state_is_secure(state) {
-        return Err(input_error(
-            "insecure registration denied during encounter/M+/PvP match",
-        ));
-    }
-    Ok(())
+    sim.world.encounter_in_progress || mythic_restricted || sim.pvp_match_active
 }
 
 fn allocate_id(sounds: &mut PrivateAuraSoundRegistrations) -> Option<u32> {
@@ -192,7 +200,6 @@ fn allocate_id(sounds: &mut PrivateAuraSoundRegistrations) -> Option<u32> {
 }
 
 fn register_sound(state: &mut LuaState, registration: AuraSoundRegistration) -> LuaResult<u32> {
-    check_context(state)?;
     super::playback::observe_unit(state, &registration.unit_token);
     let id = {
         let mut sim = borrow_state_mut(state)?;

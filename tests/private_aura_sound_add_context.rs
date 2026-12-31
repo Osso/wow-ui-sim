@@ -23,10 +23,12 @@ fn fixture() -> WowLuaEnv {
             assert(type(C_UnitAuras.AddPrivateAuraAppliedSound) == 'function',
                 'real legacy Add producer required')
             local before = debug.getstacktaint()
-            local ok, err = pcall(C_UnitAuras.AddPrivateAuraAppliedSound, SoundInfo)
-            assert(not ok and type(err) == 'string', 'context denies insecure Add')
-            assert(err:find('AddPrivateAuraAppliedSound', 1, true), 'contextual error')
-            assert(not issecretvalue(err), 'public error')
+            local blocked = 0
+            local listener = CreateFrame('Frame')
+            listener:RegisterEvent('ADDON_ACTION_BLOCKED')
+            listener:SetScript('OnEvent', function() blocked = blocked + 1 end)
+            assert(select('#', C_UnitAuras.AddPrivateAuraAppliedSound(SoundInfo)) == 0)
+            assert(blocked == 1, 'context refuses insecure Add')
             assert(debug.getstacktaint() == before, 'denial preserves taint')
         end
         "#,

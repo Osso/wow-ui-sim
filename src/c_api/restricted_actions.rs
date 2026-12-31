@@ -18,6 +18,7 @@ const INACTIVE: u8 = 0;
 const ACTIVATING: u8 = 1;
 const ACTIVE_STATE: u8 = 2;
 const CHALLENGE_MODE: usize = 2;
+const CHAT: usize = 5;
 const FORCED_CVARS: [&str; 6] = [
     "addonCombatRestrictionsForced",
     "addonEncounterRestrictionsForced",
@@ -45,6 +46,19 @@ pub(crate) fn restriction_kind_active(sim: &crate::lua_api::state::SimState, kin
 ))]
 pub(crate) fn any_restriction_active(sim: &crate::lua_api::state::SimState) -> bool {
     (0..sim.restricted_actions.len()).any(|kind| restriction_kind_active(sim, kind))
+}
+
+impl crate::lua_api::state::SimState {
+    /// `C_ChatInfo.InChatMessagingLockdown`. INFERRED: it is the restriction state "Chat".
+    pub fn chat_messaging_lockdown(&self) -> bool {
+        self.restricted_actions[CHAT] == ACTIVE_STATE
+    }
+}
+
+/// Holds until the next change of an encounter, a challenge or a PvP match.
+#[cfg(chat_lockdown_api)]
+pub(crate) fn set_chat(state: &mut LuaState, active: bool) -> LuaResult<()> {
+    set_restriction(state, CHAT, active)
 }
 
 pub(crate) fn supported() -> bool {
@@ -158,7 +172,7 @@ fn restriction_active(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn set_supplied_restriction(state: &mut LuaState) -> LuaResult<u32> {
     let kind = restriction_type(state)?;
-    if kind == 0 || kind == 5 {
+    if kind == 0 || kind == CHAT {
         return Err(rilua::runtime_error(
             "restriction follows its supplied context",
         ));
@@ -202,8 +216,8 @@ fn recompute_chat(state: &mut LuaState) -> LuaResult<()> {
                 .iter()
                 .any(|&kind| sim.restricted_actions[kind] == ACTIVE_STATE)
     };
-    borrow_state_mut(state)?.restricted_actions_natural[5] = chat;
-    recompute_restriction(state, 5)
+    borrow_state_mut(state)?.restricted_actions_natural[CHAT] = chat;
+    recompute_restriction(state, CHAT)
 }
 
 pub(crate) fn apply_host_event(state: &mut LuaState, event: &str) -> LuaResult<()> {

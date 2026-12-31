@@ -7,7 +7,7 @@
 
 use super::item_effects::selected_use_spell;
 use super::item_equip::{find_carried_item, find_root_item, is_locked_at};
-use super::item_use_confirm::use_item_at;
+use super::item_use_confirm::{refuse_item_use, use_item_at};
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::combat_verbs::read_unit_argument;
@@ -43,6 +43,9 @@ pub(crate) fn use_item_by_id(
         return Ok(());
     };
     if matches!(slot, ItemSlot::Bag(..)) && ends_carried_use(state, item_id)? {
+        return Ok(());
+    }
+    if refuse_item_use(state, slot, "C_Item.UseItemByName")? {
         return Ok(());
     }
     use_item_at(state, slot, unit)

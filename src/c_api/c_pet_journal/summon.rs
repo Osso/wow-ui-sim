@@ -4,6 +4,7 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::math_extensions::random_index;
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -91,6 +92,9 @@ fn summoned_guid(state: &mut LuaState) -> LuaResult<u32> {
 
 fn summon_pet(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
+    if refused_inside(state, "C_PetJournal.SummonPetByGUID")? {
+        return Ok(0);
+    }
     // INFERRED R88h231: the Retail and Mists journal (Shared/Blizzard_PetCollection.lua)
     // and dismiss slash command repeat the active GUID.
     let toggle_active = ACTIVE.uses_retail_model() || ACTIVE == ClientProfile::Mists;
@@ -121,7 +125,9 @@ fn summon_random_pet(state: &mut LuaState) -> LuaResult<u32> {
         .filter(|pet| pet.is_collected && (!favorites || pet.is_favorite))
         .map(|pet| pet.pet_id.clone())
         .collect();
-    if let Some(guid) = choose_random_pet(state, &candidates)? {
+    if let Some(guid) = choose_random_pet(state, &candidates)?
+        && !refused_inside(state, "C_PetJournal.SummonRandomPet")?
+    {
         change_pet(state, Some(guid))?;
     }
     Ok(0)

@@ -122,9 +122,8 @@ fn pickup_action(state: &mut LuaState) -> LuaResult<u32> {
     if !action_slot_valid(slot) {
         return Ok(0);
     }
-    if ACTIVE == ClientProfile::Ptr
-        && crate::lua_api::globals::real::protected_globals::protected_call_refused(state, true)?
-    {
+    // VERIFIED on Retail, PTR, Forever and Mists (clean room 632).
+    if super::real::protected_globals::refused_inside(state, "PickupAction")? {
         return Ok(0);
     }
     // A held action goes into the slot. VERIFIED on Retail, the same call on PTR and Forever;
@@ -285,7 +284,14 @@ fn put_item_in_bag(state: &mut LuaState) -> LuaResult<u32> {
 /// `DeleteCursorItem()` — clear the cursor. If the cursor was carrying a
 /// item, the item leaves its slot.
 /// INFERRED: held copper is not an item, so it stays on the cursor.
+///
+/// Add-on code can delete only while a script or a binding of a key or a mouse button runs, once
+/// for each input: a call that passes uses the permission up (VERIFIED, clean room 554).
 fn delete_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    if super::real::protected_globals::refused_inside(state, "DeleteCursorItem")? {
+        return Ok(0);
+    }
+    borrow_state_mut(state)?.mouse_buttons.input_scope = false;
     if matches!(
         borrow_state(state)?.cursor_item,
         Some(CursorInfo::Money { .. })

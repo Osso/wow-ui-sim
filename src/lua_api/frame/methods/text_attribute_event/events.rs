@@ -11,7 +11,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::event_callback_lists::{self, CallbackList, is_event_callback};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::region_label;
 use crate::lua_api::frame::methods::methods_helpers::object_error;
-use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
+use crate::lua_api::globals::real::protected_globals::{refuse_tainted_caller, refused_inside};
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, frame_id_from_stack, frame_ref, val_to_string,
@@ -352,9 +352,13 @@ pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u3
     Ok(1)
 }
 
+/// The refusal is for every frame, protected or not, and comes before the check of the receiver
+/// (VERIFIED, clean room 554).
 pub(super) fn set_propagate_keyboard_input(state: &mut LuaState) -> LuaResult<u32> {
+    if refused_inside(state, "Frame:SetPropagateKeyboardInput")? {
+        return Ok(0);
+    }
     let id = frame_id_from_stack(state, 1)?;
-    // TODO: combat lockdown check
     let propagate = matches!(stack_val(state, 2), Val::Bool(b) if b);
     if !propagate {
         ensure_forbidden_aspect_absent(state, id, "AlwaysPropagateInput")?;

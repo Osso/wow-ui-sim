@@ -102,11 +102,11 @@ fn aura_instance_ids_private_queries_follow_existing_private_state() {
     let env = seeded_env();
     env.exec(
         r#"
-        C_UnitAurasPrivate._state.privateAurasByUnit.player = {
+        PrivateAuraStore.privateAurasByUnit.player = {
             { auraInstanceID = 903, spellID = 123 },
             { auraInstanceID = 901, spellID = 456 },
         }
-        C_UnitAurasPrivate._state.privateAurasByUnit.target = {
+        PrivateAuraStore.privateAurasByUnit.target = {
             { auraInstanceID = 905, spellID = 789 },
         }
         local query = SecurePrivateAuras.GetAllPrivateAuraInstanceIDs
@@ -138,7 +138,7 @@ fn aura_instance_ids_source_reports_filter_match_separately() {
         assert(table.concat(ids, ',') == '12' and matched == true)
         ids, matched = AuraContainerPublicAuraSource:GetAllAuraInstanceIDs('missing-unit', 'HELPFUL')
         assert(type(ids) == 'table' and #ids == 0 and matched == true)
-        C_UnitAurasPrivate._state.privateAurasByUnit.player = { { auraInstanceID = 903 } }
+        PrivateAuraStore.privateAurasByUnit.player = { { auraInstanceID = 903 } }
         ids, matched = AuraContainerPrivateAuraSource:GetAllAuraInstanceIDs('player', 'HARMFUL')
         assert(table.concat(ids, ',') == '903' and matched == false)
     "#).unwrap();

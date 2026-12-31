@@ -17,8 +17,8 @@ Current cached `Blizzard_CompactRaidFrames/Mainline/Blizzard_CompactRaidFrameMan
 
 - [x] Return exactly one required numeric enum from this environment's explicit `party_ping_restriction` input. **INFERRED SIMULATOR DEFAULT:** a fresh environment starts at None=0; native initial/reset policy is unknown.
 - [x] Public setter accepts all four enum values, stores the selection, and returns zero values. Repeating a setter selection preserves it; an explicit None argument resets it. Public changes in one environment cannot affect another.
-- [x] With explicit [chat messaging lockdown](chat-messaging-lockdown.md) true, reject the setter before mutation; getter remains readable. With lockdown false, setter succeeds. Cover all four combinations of combat and lockdown; combat itself neither blocks nor activates the restriction.
-- [x] **SIMULATOR POLICY:** blocked calls fail fast with an explicit nonempty runtime error detectable by `pcall`; exact native error convention/text is unknown. Provider reuses existing `reject_chat_messaging_lockdown` rather than inferring lockdown from combat.
+- [ ] While the [chat restriction](chat-messaging-lockdown.md) is active, refuse the setter of add-on code before mutation; the getter remains readable. Combat alone does not refuse it.
+- [ ] A refused call sends `ADDON_ACTION_BLOCKED`, returns nothing and raises no Lua error (INFERRED, see [protected globals](protected-globals.md)). Test: `tests/protected_call_kinds.rs`.
 - [x] **STRICT SIMULATOR VALIDATION POLICY:** missing/nil, fractional, unknown numeric, string, boolean, table and function enum arguments reject atomically, without coercion. This is not native malformed-input characterization.
 - [x] **CONSERVATIVE SIMULATOR SECURITY POLICY:** reject actual secret enum arguments in both untainted and tainted callers without unwrapping, mutation, declassification or clearing/replacing caller taint. Cached `AllowedWhenUntainted` semantics are **not modeled** by this stricter policy; untainted-secret acceptance remains a known gap.
 
@@ -33,14 +33,14 @@ Input, provider and fixtures are gated by `retail-12-0-5`; no native filtering, 
 
 - `src/lua_api/state/sim_state.rs` — public primitive `u8` input `party_ping_restriction`, explicitly identified as C_PartyInfo backing state.
 - `src/lua_api/state.rs` — initializes the epoch-gated input to inferred None=0.
-- `tests/party_ping_restrictions.rs` — seven autodiscovered fixtures in existing grouped integration target; no new Cargo target.
+- `tests/party_ping_restrictions.rs` — autodiscovered fixtures in existing grouped integration target; no new Cargo target.
 - `src/c_api/c_party_info.rs` — registers only the two ping slots in the existing namespace through the epoch-gated helper module.
 - `src/c_api/c_party_info/ping_restrictions.rs` — numeric getter, strict public enum setter and conservative secret rejection before mutation.
-- `src/c_api/c_chat_info.rs` — existing lockdown guard reused before mutation; unchanged.
+- `src/lua_api/globals/real/protected_globals.rs` — the rule that refuses the setter.
 
 ## Tests asserting this spec
 
-`tests/party_ping_restrictions.rs`: fresh numeric getter/arity; direct explicit input; four public enum selections/zero setter returns/caller-controlled reset; environment isolation; lockdown atomicity/readability on both combat axes; malformed argument atomicity; actual secret argument rejection with preserved caller taint.
+`tests/party_ping_restrictions.rs`: fresh numeric getter/arity; direct explicit input; four public enum selections/zero setter returns/caller-controlled reset; environment isolation; malformed argument atomicity; actual secret argument rejection with preserved caller taint.
 
 Parent filter: `cargo test --test integration party_ping_restrictions::`.
 

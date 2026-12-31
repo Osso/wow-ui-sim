@@ -61,41 +61,22 @@ const HOUSING_CATALOG_SCRIPT: &str = r#"
         return "wrong_initial_market_info"
     end
 
-    if C_HousingCatalog.HousingMarketActionAddToCart(1001) ~= true then
-        return "add_to_cart_failed"
+    -- The cart actions send only telemetry.
+    local returns = select('#', C_HousingCatalog.HousingMarketActionAddToCart(1001, false))
+        + select('#', C_HousingCatalog.HousingMarketActionViewInStore(1001))
+        + select('#', C_HousingCatalog.HousingMarketActionRemoveFromCart(1001))
+        + select('#', C_HousingCatalog.HousingMarketActionClearCart())
+    if returns ~= 0 then
+        return "cart_action_returned_values"
+    end
+    if pcall(C_HousingCatalog.HousingMarketActionAddToCart, 1001)
+        or pcall(C_HousingCatalog.HousingMarketActionRemoveFromCart) then
+        return "cart_action_without_required_argument"
     end
 
     marketInfo = C_HousingCatalog.GetMarketInfoForDecor(1001)
-    if marketInfo.isInCart ~= true or marketInfo.cartCount ~= 1 then
-        return "add_to_cart_not_reflected"
-    end
-
-    if C_HousingCatalog.HousingMarketActionViewInStore(1001) ~= true then
-        return "view_in_store_failed"
-    end
-
-    marketInfo = C_HousingCatalog.GetMarketInfoForDecor(1001)
-    if marketInfo.wasViewedInStore ~= true then
-        return "view_in_store_not_reflected"
-    end
-
-    if C_HousingCatalog.HousingMarketActionRemoveFromCart(1001) ~= true then
-        return "remove_from_cart_failed"
-    end
-
-    marketInfo = C_HousingCatalog.GetMarketInfoForDecor(1001)
-    if marketInfo.isInCart ~= false or marketInfo.cartCount ~= 0 then
-        return "remove_from_cart_not_reflected"
-    end
-
-    C_HousingCatalog.HousingMarketActionAddToCart(1001)
-    C_HousingCatalog.HousingMarketActionAddToCart(1002)
-    C_HousingCatalog.HousingMarketActionClearCart()
-
-    local firstAfterClear = C_HousingCatalog.GetMarketInfoForDecor(1001)
-    local secondAfterClear = C_HousingCatalog.GetMarketInfoForDecor(1002)
-    if firstAfterClear.isInCart ~= false or secondAfterClear.isInCart ~= false then
-        return "clear_cart_not_reflected"
+    if marketInfo.isInCart ~= false or marketInfo.cartCount ~= 0 or marketInfo.wasViewedInStore ~= false then
+        return "cart_action_changed_market_info"
     end
 
     local bundle = C_HousingCatalog.GetBundleInfo(5001)

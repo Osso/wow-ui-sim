@@ -98,13 +98,16 @@ pub fn new_headless_cursor_env() -> WowLuaEnv {
 
 /// Expose the active profile's private-aura API route to Lua behavior fixtures.
 pub fn install_private_aura_api_alias(env: &WowLuaEnv) {
-    let namespace = if wow_ui_sim::client_profile::is_active_retail_12_1_5() {
-        "__secureenv.C_UnitAurasPrivate"
-    } else {
+    let namespace = if cfg!(feature = "client-wrath") {
         "C_UnitAurasPrivate"
+    } else {
+        "__secureenv.C_UnitAurasPrivate"
     };
-    env.exec(&format!("SecurePrivateAuras = {namespace}"))
-        .expect("install private-aura API fixture alias");
+    env.exec(&format!(
+        "SecurePrivateAuras = {namespace}
+        PrivateAuraStore = SecurePrivateAuras._state"
+    ))
+    .expect("install private-aura API fixture alias");
 }
 
 /// Run a test closure with a per-call timeout.

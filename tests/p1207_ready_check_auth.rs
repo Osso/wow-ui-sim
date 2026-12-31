@@ -69,15 +69,16 @@ fn tainted_secret_arguments_are_rejected_without_state_change() {
 #[test]
 fn non_boolean_response_is_rejected_before_lockdown() {
     let env = observed_env();
-    env.state().borrow_mut().chat_messaging_lockdown = true;
     env.exec(
         r#"
+        A_Admin.SetChatMessagingLockdown(true)
         local ok, err = pcall(C_PartyInfo.ConfirmReadyCheck)
         assert(not ok and string.find(err, 'isReady must be a boolean', 1, true))
         ok, err = pcall(C_PartyInfo.ConfirmReadyCheck, 1)
         assert(not ok and string.find(err, 'isReady must be a boolean', 1, true))
-        ok, err = pcall(C_PartyInfo.ConfirmReadyCheck, true)
-        assert(not ok and string.find(err, 'lockdown', 1, true))
+        local function addon() return select('#', C_PartyInfo.ConfirmReadyCheck(true)) end
+        debug.setobjecttaint(addon, 'ReadyProbe')
+        assert(addon() == 0)
         assert(#ReadyEvents == 0 and GetReadyCheckStatus('player') == 'waiting')
         "#,
     )

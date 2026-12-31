@@ -174,7 +174,7 @@ fn the_private_warning_text_frame_is_stored() {
             r#"
             local warningFrame = CreateFrame("Frame", "UnitAurasPrivateWarningFrame")
             SecurePrivateAuras.SetPrivateWarningTextFrame(warningFrame)
-            assert(C_UnitAurasPrivate._state.warningTextFrame == warningFrame)
+            assert(PrivateAuraStore.warningTextFrame == warningFrame)
             "#,
         )
         .unwrap();
@@ -202,11 +202,11 @@ fn private_aura_update_callbacks_and_lookup_queries_are_stateful() {
     let (update_callback_fired, lookup_data_ok, read_is_copy): (bool, bool, bool) = env
         .eval(
             r#"
-            C_UnitAurasPrivate._state.privateAurasByUnit["player"] = {
+            PrivateAuraStore.privateAurasByUnit["player"] = {
                 { auraInstanceID = 11, spellId = 1001, applications = 1 },
                 { auraInstanceID = 22, spellId = 1002, applications = 2 },
             }
-            C_UnitAurasPrivate._state.auraDataByUnit["player"] = {
+            PrivateAuraStore.auraDataByUnit["player"] = {
                 [11] = { auraInstanceID = 11, spellId = 1001, applications = 1 },
                 [22] = { auraInstanceID = 22, spellId = 1002, applications = 2 },
             }
@@ -244,4 +244,62 @@ fn private_aura_update_callbacks_and_lookup_queries_are_stateful() {
         read_is_copy,
         "GetAllPrivateAuras should return a copy, not mutable internal state"
     );
+}
+
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn the_dispel_type_setting_reaches_the_registered_callback() {
+    let env = env();
+    let shown: String = env
+        .eval(
+            r#"
+            local seen = {}
+            SecurePrivateAuras.SetShowDispelTypeCallback(C_FunctionContainers.CreateCallback(function(show)
+                seen[#seen + 1] = tostring(show)
+            end))
+            C_UnitAuras.TriggerPrivateAuraShowDispelType(true)
+            C_UnitAuras.TriggerPrivateAuraShowDispelType(false)
+            return table.concat(seen, ",")
+            "#,
+        )
+        .expect("show the dispel type");
+    assert_eq!(shown, "true,false");
+}
+
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn the_applied_sounds_of_a_spell_are_those_of_its_unit() {
+    let env = env();
+    let sounds: String = env
+        .eval(
+            r#"
+            local function add(unit, spell, file, channel)
+                return C_UnitAuras.AddPrivateAuraAppliedSound({
+                    unitToken = unit, spellID = spell, soundFileID = file, outputChannel = channel,
+                })
+            end
+            add("player", 1001, 11, "master")
+            add("player", 1001, 12)
+            add("player", 1002, 13)
+            add("party1", 1001, 14)
+            local gone = add("player", 1001, 15)
+            C_UnitAuras.RemovePrivateAuraAppliedSound(gone)
+            local seen = {}
+            for _, sound in ipairs(SecurePrivateAuras.GetAuraAppliedSoundsForSpell("player", 1001)) do
+                seen[#seen + 1] = sound.soundFileID .. ":" .. tostring(sound.outputChannel)
+            end
+            local none = #SecurePrivateAuras.GetAuraAppliedSoundsForSpell("player", 7)
+            return table.concat(seen, ",") .. "|" .. none
+            "#,
+        )
+        .expect("read the applied sounds");
+    assert_eq!(sounds, "11:master,12:nil|0");
 }

@@ -32,7 +32,7 @@ Bounded `C_PartyInfo.GetLootMethod` / `SetLootMethod` contract over existing `Si
 
 ### Restrictions and secrets
 
-- [ ] Reuse shared [chat messaging lockdown guard](chat-messaging-lockdown.md) before effects. Explicit lockdown true rejects setter with a nonempty runtime error; false allows ordinary requests regardless of combat. Both getters remain readable in all four combat/lockdown combinations. Do not change either restriction input.
+- [ ] While the [chat restriction](chat-messaging-lockdown.md) is active, the setter refuses add-on code before effects, with `ADDON_ACTION_BLOCKED` and no Lua error (see [protected globals](protected-globals.md)); combat alone does not refuse it. Both getters stay readable. Test: `tests/protected_call_kinds.rs`.
 - [ ] **Conservative inferred security policy:** reject actual VM secret enum or secret master string before effects in both untainted and tainted callers, including secret optional string on a non-master request. Preserve secret values, shared state, event queue and caller taint. Do not unwrap or declassify. This is stricter than cached `AllowedWhenUntainted`; no annotation parity claim.
 
 Boxes describe the contract, not native acceptance. The historical compiled proof below does not verify the conversion-aware loot selection policy.
@@ -45,7 +45,7 @@ Boxes describe the contract, not native acceptance. The historical compiled proo
 ## Implementation inventory
 
 - `src/lua_api/sim_substates/mod.rs:485–509` — existing six-token `LootMethodState`, default personal/0/0/2; no new input struct required.
-- `src/lua_api/state/sim_state.rs` — existing `loot_method`, player/group identity and chat-lockdown input owner.
+- `src/lua_api/state/sim_state.rs` — existing `loot_method`, player/group identity.
 - `src/lua_api/globals/real/loot_method.rs:20–60` — unchanged legacy state-backed getters and refresh event.
 - `src/lua_api/globals/enum_data/missing_enums.lua:9190–9198` — verified public numeric mapping.
 - `src/c_api/c_party_info.rs` — namespace registration preserves the static C getter outside the enabling features and preserves existing availability.
@@ -57,7 +57,7 @@ Boxes describe the contract, not native acceptance. The historical compiled proo
 
 ## Tests asserting this spec
 
-`tests/party_loot_method.rs` covers fresh defaults/arity, six explicit shared tokens, positive/nullable indices with unchanged legacy outputs, five non-master roundtrips, idempotent repetition, concrete party/player roster resolution, unresolved/missing/inactive master atomicity, environment isolation, combat×lockdown, strict enum validation, optional master validation, and real VM number/string secrets with tainted callers. Events are drained and dispatched to a real Lua listener that observes committed state.
+`tests/party_loot_method.rs` covers fresh defaults/arity, six explicit shared tokens, positive/nullable indices with unchanged legacy outputs, five non-master roundtrips, idempotent repetition, concrete party/player roster resolution, unresolved/missing/inactive master atomicity, environment isolation, strict enum validation, optional master validation, and real VM number/string secrets with tainted callers. Events are drained and dispatched to a real Lua listener that observes committed state.
 
 `tests/party_convert_to_raid.rs` loads the selected Blizzard UnitPopup consumers on Retail (`Standard/UnitPopupButtons.lua`) and Forever (`Mainline/UnitPopupButtons.lua`). Its one-peer fixtures exercise conversion to raid and back to party through the original handlers and assert group-reader results. `original_unit_popup_master_looter_reports_party_and_raid_indices` checks both loot getters after each new selection: party peer, converted raid player, then party peer again.
 

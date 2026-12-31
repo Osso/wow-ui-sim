@@ -96,7 +96,7 @@ fn publish_number(state: &mut LuaState, number: Option<f64>, restricted: bool) -
 }
 
 fn publish_string(state: &mut LuaState, text: Option<String>) -> LuaResult<u32> {
-    let restricted = borrow_state(state)?.chat_messaging_lockdown;
+    let restricted = borrow_state(state)?.chat_messaging_lockdown();
     let value = match text {
         Some(text) if restricted => wrap_host_secret_string(state, &text),
         Some(text) => create_string(state, &text),
@@ -122,7 +122,7 @@ fn get_id(state: &mut LuaState) -> LuaResult<u32> {
     let channel = u32::from_stack(state, 1)?;
     let guid = String::from_stack(state, 2)?;
     let id = lookup_id(state, channel, |member| member.guid == guid)?.map(f64::from);
-    let restricted = borrow_state(state)?.chat_messaging_lockdown;
+    let restricted = borrow_state(state)?.chat_messaging_lockdown();
     publish_number(state, id, restricted)
 }
 
@@ -139,7 +139,7 @@ fn is_local(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_silenced(state: &mut LuaState) -> LuaResult<u32> {
-    let restricted = borrow_state(state)?.chat_messaging_lockdown;
+    let restricted = borrow_state(state)?.chat_messaging_lockdown();
     let value = match member(state)? {
         Some(member) if restricted => wrap_host_secret_bool(state, member.is_silenced),
         Some(member) => Val::Bool(member.is_silenced),
@@ -171,7 +171,7 @@ fn push_member(state: &mut LuaState, member: Option<VoiceMember>) -> LuaResult<u
         state.push(Val::Nil);
         return Ok(1);
     };
-    let restricted = borrow_state(state)?.chat_messaging_lockdown;
+    let restricted = borrow_state(state)?.chat_messaging_lockdown();
     let row = create_table(state);
     state.push(row);
     if restricted {
@@ -307,7 +307,7 @@ fn set_volume(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn volume_changed(state: &mut LuaState, member: u32, channel: u32, volume: f64) -> LuaResult<()> {
-    let restricted = borrow_state(state)?.chat_messaging_lockdown;
+    let restricted = borrow_state(state)?.chat_messaging_lockdown();
     let values = [f64::from(member), f64::from(channel), volume];
     let args = values.map(|value| {
         let value = if restricted {

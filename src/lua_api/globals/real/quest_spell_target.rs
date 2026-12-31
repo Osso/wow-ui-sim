@@ -7,6 +7,7 @@ use crate::lua_api::globals::combat_verbs::targeting_cursor::{
     TargetCheck, cast_waiting, report_target_error, start_on_quest,
 };
 use crate::lua_api::globals::quest_surface::handlers::has_quest_data;
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
@@ -105,6 +106,9 @@ fn is_valid_quest(state: &mut LuaState) -> LuaResult<u32> {
 
 /// UNKNOWN: what the server does with the quest after the cast, so the quest does not change.
 fn use_spell_on_quest(state: &mut LuaState) -> LuaResult<u32> {
+    if refused_inside(state, "UseWorldMapActionButtonSpellOnQuest")? {
+        return Ok(0);
+    }
     let usage = "Usage: UseWorldMapActionButtonSpellOnQuest(questID)";
     let quest_id = quest_argument(state, usage)?;
     if quest_id <= 0 || borrow_state(state)?.world_map_spell.is_none() {

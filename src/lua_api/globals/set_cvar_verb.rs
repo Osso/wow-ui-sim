@@ -14,10 +14,10 @@
 use crate::c_api::cvar_combat_policy::is_combat_protected_cvar;
 use crate::cvars::REFUSES_UNREGISTERED_CVARS;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_text_after_display_change;
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::taint::is_active_stack_tainted;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::closure::RustFn;
 use rilua::vm::gc::arena::GcRef;
@@ -105,6 +105,9 @@ fn set_cvar(state: &mut LuaState) -> LuaResult<u32> {
     };
     let value = value_to_string(state, 2);
     let script_cvar = script_cvar_argument(state);
+    if combat_write_refused(state, &name)? {
+        return Ok(0);
+    }
     let accepted = write_user_cvar(state, &name, &value)?;
     if let Some(script_cvar) = script_cvar.filter(|_| accepted) {
         dispatch_cvar_update(state, &script_cvar, &value)?;
@@ -161,7 +164,6 @@ pub(crate) fn write_user_cvar(state: &mut LuaState, name: &str, value: &str) -> 
     if is_native_only_social_ui_cvar(name) || is_refused(state, name)? {
         return Ok(false);
     }
-    require_cvar_write_access(state, name)?;
     #[cfg(feature = "client-wowforever")]
     if name.eq_ignore_ascii_case(crate::c_api::c_input_interface_style::STYLE_CVAR) {
         return crate::c_api::c_input_interface_style::write_style_cvar(state, value);
@@ -238,15 +240,10 @@ fn gamepad_override_change(
     Ok((old != new).then_some((event, old, new)))
 }
 
-fn require_cvar_write_access(state: &LuaState, name: &str) -> LuaResult<()> {
-    let protected = is_combat_protected_cvar(name);
-    let insecure = is_active_stack_tainted(state);
-    if protected && insecure && borrow_state(state)?.player.in_combat {
-        return Err(rilua::runtime_error(format!(
-            "SetCVar({name}) is protected from insecure code in combat"
-        )));
-    }
-    Ok(())
+/// A refused write gives no value, stores nothing and sends no `CVAR_UPDATE` (VERIFIED, clean
+/// room 554). There is no Lua error.
+pub(crate) fn combat_write_refused(state: &mut LuaState, name: &str) -> LuaResult<bool> {
+    Ok(is_combat_protected_cvar(name) && refused_inside(state, "SetCVar")?)
 }
 
 fn is_ui_scale_cvar(name: &str) -> bool {
@@ -403,7 +400,9 @@ fn set_cvar_bitfield(state: &mut LuaState) -> LuaResult<u32> {
     if is_refused(state, &name)? {
         return Ok(push_write_result(state, false));
     }
-    require_cvar_write_access(state, &name)?;
+    if combat_write_refused(state, &name)? {
+        return Ok(0);
+    }
     let enabled = Option::<bool>::from_stack(state, 3)?.unwrap_or(false);
     let current = borrow_state(state)?.cvars.get(&name).unwrap_or_default();
     let updated = set_packed_cvar_bit(&current, index, enabled);

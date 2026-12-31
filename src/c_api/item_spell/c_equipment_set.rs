@@ -25,6 +25,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::c_api::ensure_namespace;
 use crate::lua_api::globals::real::cursor_model;
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, frame_ref, table_set_num,
     val_to_string,
@@ -279,6 +280,16 @@ fn update_saved_set(
 
 fn c_use_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
     let set_id = i32::from_stack(state, 1)?;
+    let known = {
+        let sim = borrow_state(state)?;
+        sim.equipment_manager
+            .sets
+            .iter()
+            .any(|set| set.id == set_id)
+    };
+    if known && refused_inside(state, "C_EquipmentSet.UseEquipmentSet")? {
+        return Ok(0);
+    }
     let exists = use_equipment_set_by_id(state, set_id)?;
     state.push(Val::Bool(exists));
     Ok(1)

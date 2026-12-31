@@ -229,20 +229,6 @@ fn channel_roster_row(
     Some((name.clone(), owner, moderator, guid))
 }
 
-/// Explicit rejection is simulator policy; native error wording is unknown.
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-pub(crate) fn reject_chat_messaging_lockdown(
-    state: &mut LuaState,
-    operation: &str,
-) -> LuaResult<()> {
-    if borrow_state(state)?.chat_messaging_lockdown {
-        return Err(runtime_error(format!(
-            "{operation} is blocked during chat messaging lockdown"
-        )));
-    }
-    Ok(())
-}
-
 // Pinned ChatInfoDocumentation.lua:209; the original club-removal handler
 // queries registered chat channels while the club record has already gone.
 #[cfg(modern_retail_api)]

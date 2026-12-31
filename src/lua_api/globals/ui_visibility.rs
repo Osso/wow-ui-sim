@@ -8,8 +8,8 @@
 //! does not model a separate in-world UI layer yet.
 
 use crate::lua_api::frame::methods::core_state::visibility::change_shown;
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::methods::borrow_state;
-use crate::lua_api::taint::is_active_stack_tainted;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
@@ -27,12 +27,8 @@ fn set_ui_parent_visibility(state: &mut LuaState, visible: bool) -> LuaResult<()
 /// `SetUIVisibility(visible)` — toggles UIParent visibility.
 fn set_ui_visibility(state: &mut LuaState) -> LuaResult<u32> {
     let visible = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
-    let insecure_hide =
-        cfg!(feature = "retail-12-1-5") && !visible && is_active_stack_tainted(state);
-    if insecure_hide && borrow_state(state)?.player.in_combat {
-        return Err(rilua::runtime_error(
-            "SetUIVisibility(false) is protected from insecure code in combat",
-        ));
+    if !visible && refused_inside(state, "SetUIVisibility")? {
+        return Ok(0);
     }
     set_ui_parent_visibility(state, visible)?;
     Ok(0)

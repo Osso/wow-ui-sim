@@ -13,6 +13,7 @@ use crate::c_api::item_location::read_numeric_item_slot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, ItemKind};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::group_queries::relationships::range_refused;
 use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, table_get, val_to_string,
@@ -766,6 +767,11 @@ pub(crate) fn item_id_is_keystone(sim: &crate::lua_api::SimState, item_id: u32) 
 
 pub(crate) fn c_item_is_item_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+    if range_refused(state, "C_Item.IsItemInRange", &unit)? {
+        // INFERRED: one nil.
+        state.push(Val::Nil);
+        return Ok(1);
+    }
     let in_range = {
         let sim = borrow_state(state)?;
         unit_is_reachable(&sim, &unit)

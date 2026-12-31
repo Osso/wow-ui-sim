@@ -294,9 +294,6 @@ pub struct SimState {
     /// INFERRED unsupported-token set; empty default preserves modeled units.
     #[cfg(feature = "retail-12-0-7")]
     pub unsupported_unit_tokens: HashSet<String>,
-    /// Explicit chat restriction input; false default is simulator policy, not a native producer.
-    #[cfg(chat_lockdown_api)]
-    pub chat_messaging_lockdown: bool,
     /// Supplied addon-message restriction, independent of normal chat lockdown.
     pub outgoing_addon_chat_restricted: bool,
     /// Local emote requests, not acknowledged animation state.

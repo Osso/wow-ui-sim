@@ -1,7 +1,7 @@
 //! `C_ChatInfo.InChatMessagingLockdown` and the `A_Admin` input that drives it.
-//! No producer or policy is modeled: the restriction is the supplied boolean.
+//! Both use the add-on restriction state "Chat" of `restricted_actions`.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -21,7 +21,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn in_chat_messaging_lockdown(state: &mut LuaState) -> LuaResult<u32> {
-    let restricted = borrow_state(state)?.chat_messaging_lockdown;
+    let restricted = borrow_state(state)?.chat_messaging_lockdown();
     state.push(Val::Bool(restricted));
     Ok(1)
 }
@@ -30,6 +30,6 @@ fn set_chat_messaging_lockdown(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Bool(restricted) = stack_val(state, 1) else {
         return Err(runtime_error("SetChatMessagingLockdown: expected boolean"));
     };
-    borrow_state_mut(state)?.chat_messaging_lockdown = restricted;
+    super::restricted_actions::set_chat(state, restricted)?;
     Ok(0)
 }

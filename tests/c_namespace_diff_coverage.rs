@@ -143,6 +143,10 @@ fn documented_extra_c_namespace_tables_exist_with_representative_methods() {
             &cfg!(not(classic_client_api)).to_string(),
         )
         // VERIFIED on Retail, PTR and Forever (clean room answer 311, C).
+        .replace(
+            "PRIVATE_AURAS_ARE_SECURE",
+            &cfg!(not(feature = "client-wrath")).to_string(),
+        )
         .replace("COMBAT_LOG_IS_SECURE", &cfg!(modern_retail_api).to_string())
         .replace(
             "MAC_OPTIONS",
@@ -161,7 +165,7 @@ const EXTRA_NAMESPACE_PROBE: &str = r#"
             local expectations = {
                 { "C_CombatLogSecure", "GetEntryCount", true },
                 { "C_Login", "GetState" },
-                { "C_UnitAurasPrivate", "GetAllPrivateAuras", true },
+                { "C_UnitAurasPrivate", "GetAllPrivateAuras" },
             }
             if LATER_NAMESPACES then
                 table.insert(expectations, { "C_CinematicList", "GetUICinematicList" })
@@ -175,6 +179,7 @@ const EXTRA_NAMESPACE_PROBE: &str = r#"
             for _, expectation in ipairs(expectations) do
                 local secureOnly = expectation[3] and SECURE_PUBLICATION
                 if expectation[1] == "C_CombatLogSecure" then secureOnly = COMBAT_LOG_IS_SECURE end
+                if expectation[1] == "C_UnitAurasPrivate" then secureOnly = PRIVATE_AURAS_ARE_SECURE end
                 local root = secureOnly and __secureenv or _G
                 local namespace = root[expectation[1]]
                 if secureOnly and _G[expectation[1]] and type(_G[expectation[1]][expectation[2]]) == "function" then

@@ -388,20 +388,6 @@ fn protected_transition_rolesets() {
 }
 
 #[test]
-fn protected_transition_passthrough() {
-    assert_protected_transition(
-        "Frame",
-        "SetPassThroughButtons",
-        "",
-        "frame:SetPassThroughButtons('LeftButton')",
-        "frame:SetPassThroughButtons('RightButton')",
-        "frame:SetPassThroughButtons('MiddleButton')",
-        "frame:ShouldButtonPassThrough('LeftButton')",
-        "frame:ShouldButtonPassThrough('RightButton') and not frame:ShouldButtonPassThrough('MiddleButton')",
-    );
-}
-
-#[test]
 fn protected_transition_button_enable() {
     assert_protected_transition(
         "Button",

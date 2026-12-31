@@ -224,7 +224,9 @@ impl WowLuaEnv {
         self.report_key_error(self.change_modifier(key));
         let released = {
             let mut lua = self.lua.borrow_mut();
-            super::globals::keybindings::dispatch_key_binding_release(&mut lua, key)
+            self.with_input_scope(|| {
+                super::globals::keybindings::dispatch_key_binding_release(&mut lua, key)
+            })
         };
         self.report_key_error(released);
     }
@@ -255,7 +257,7 @@ impl WowLuaEnv {
             BindingChord::new(key, state.modifier_keys, &state.pressed_keys)
         };
         let mut lua = self.lua.borrow_mut();
-        super::globals::keybindings::dispatch_key_binding(&mut lua, chord)
+        self.with_input_scope(|| super::globals::keybindings::dispatch_key_binding(&mut lua, chord))
     }
 
     // ── Handler-returns-truthy ────────────────────────────────────────────────

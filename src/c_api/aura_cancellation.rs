@@ -5,6 +5,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::game_data::AuraInfo;
 #[cfg(feature = "aura-instance-enumeration")]
 use crate::lua_api::globals::auras::collect_filtered_unit_auras as filtered_auras;
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::globals::real::shapeshift::{change_form, publish_auras};
 use crate::lua_api::globals::spellbook_data::split_spell_subtext;
 use crate::lua_api::methods::{borrow_state, val_to_string};
@@ -30,6 +31,9 @@ pub(super) fn cancel_by_instance(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::unit_aura_access::require_unit_aura_access;
 
     require_unit_aura_access(state, "C_UnitAuras.CancelAuraByInstanceID")?;
+    if refused_inside(state, "C_UnitAuras.CancelAuraByInstanceID")? {
+        return Ok(0);
+    }
     let unit = String::from_stack(state, 1)?;
     let instance = f64::from_stack(state, 2)? as i32;
     if unit != "player" {
@@ -56,6 +60,9 @@ fn cancel_by_name_and_rank(state: &mut LuaState, name: &str) -> LuaResult<u32> {
         return Ok(0);
     }
     let rank = Option::<String>::from_stack(state, 3)?;
+    if refused_inside(state, "CancelUnitBuff")? {
+        return Ok(0);
+    }
     let (name, rank) = match (&rank, split_spell_subtext(name)) {
         (Some(rank), _) => (name, Some(rank.as_str())),
         (None, Some((base, rank))) => (base.trim_end(), Some(rank)),
@@ -75,7 +82,7 @@ fn cancel_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let index = i32::from_stack(state, 2)?;
     let filter = Option::<String>::from_stack(state, 3)?;
-    if unit != "player" || index < 1 {
+    if unit != "player" || index < 1 || refused_inside(state, "CancelUnitBuff")? {
         return Ok(0);
     }
     let auras = filtered_auras(state, &unit, filter.as_deref().unwrap_or("HELPFUL"));
@@ -110,6 +117,9 @@ fn cancel_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn cancel_by_spell_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
+    if refused_inside(state, "CancelSpellByName")? {
+        return Ok(0);
+    }
     cancel_matching(state, |aura| aura.name.eq_ignore_ascii_case(&name))
 }
 

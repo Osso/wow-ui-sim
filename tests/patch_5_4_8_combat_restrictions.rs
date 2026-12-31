@@ -36,17 +36,21 @@ fn assert_cvar_combat_restrictions(env: &WowLuaEnv) {
             frame:SetScript('OnEvent', function() events = events + 1 end)
             local invoke = function(setter)
                 assert(debug.getstacktaint() == 'Patch548Addon')
-                setter('{name}', '1')
+                return setter('{name}', '1')
             end
             debug.setobjecttaint(invoke, 'Patch548Addon')
-            local globalOK = pcall(invoke, SetCVar)
-            local namespaceOK = pcall(invoke, C_CVar.SetCVar)
-            local uppercaseOK = pcall(invoke, function(name, value)
-                C_CVar.SetCVar(string.upper(name), value)
-            end)
-            local bitfieldOK = pcall(invoke, function(name)
-                C_CVar.SetCVarBitfield(name, 1, true)
-            end)
+            local function written(ok, result)
+                assert(ok, result)
+                return result == true
+            end
+            local globalOK = written(pcall(invoke, SetCVar))
+            local namespaceOK = written(pcall(invoke, C_CVar.SetCVar))
+            local uppercaseOK = written(pcall(invoke, function(name, value)
+                return C_CVar.SetCVar(string.upper(name), value)
+            end))
+            local bitfieldOK = written(pcall(invoke, function(name)
+                return C_CVar.SetCVarBitfield(name, 1, true)
+            end))
             frame:UnregisterAllEvents()
             return globalOK, namespaceOK, uppercaseOK, bitfieldOK, events
             "#
@@ -101,7 +105,8 @@ fn assert_visibility_combat_restrictions(env: &WowLuaEnv) {
                 SetUIVisibility(value)
             end
             debug.setobjecttaint(invoke, 'Patch548Addon')
-            local hideOK = pcall(invoke, false)
+            assert(pcall(invoke, false))
+            local hideOK = not UIParent:IsShown()
             local showOK = pcall(invoke, true)
             return hideOK, showOK, UIParent:IsShown()
             "#,

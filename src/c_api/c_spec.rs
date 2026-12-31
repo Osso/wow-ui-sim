@@ -1272,6 +1272,9 @@ fn c_spec_set_specialization(state: &mut LuaState) -> LuaResult<u32> {
         _ => 0,
     };
     let can_set = player_spec_by_index(state, requested_index).is_some();
+    if can_set && let Some(results) = refuse_change_in_combat(state)? {
+        return Ok(results);
+    }
     if can_set {
         if let Some((cast_id, spell_id)) =
             start_specialization_change(state, requested_index.max(1))?
@@ -1281,6 +1284,25 @@ fn c_spec_set_specialization(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(can_set));
     Ok(1)
+}
+
+/// The error for each caller, also for secure code, and the number of results: one false, on
+/// Mists none (clean-room answers 554 and 633). UNKNOWN on Era, Anniversary and Wrath: no check.
+pub(crate) fn refuse_change_in_combat(state: &mut LuaState) -> LuaResult<Option<u32>> {
+    let has_check = cfg!(any(modern_retail_api, feature = "client-mists"));
+    if !has_check || !borrow_state(state)?.player.in_combat {
+        return Ok(None);
+    }
+    crate::lua_api::globals::state_backed_queries::dispatch_named_game_error(
+        state,
+        "LE_GAME_ERR_AFFECTING_COMBAT",
+        "ERR_AFFECTING_COMBAT",
+    )?;
+    if cfg!(feature = "client-mists") {
+        return Ok(Some(0));
+    }
+    state.push(Val::Bool(false));
+    Ok(Some(1))
 }
 
 fn start_specialization_change(

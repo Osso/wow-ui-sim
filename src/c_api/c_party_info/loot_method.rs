@@ -1,7 +1,5 @@
 //! Shared loot state boundary; validation and master resolution are inferred policies.
 
-#[cfg(modern_retail_api)]
-use crate::c_api::c_chat_info::reject_chat_messaging_lockdown;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::group_queries::relationships::is_group_leader;
 use crate::lua_api::globals::real::loot_method::{
@@ -69,8 +67,6 @@ fn nullable_index(index: i32) -> Val {
 }
 
 fn set_loot_method(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(modern_retail_api)]
-    reject_chat_messaging_lockdown(state, "SetLootMethod")?;
     let method = read_method(state)?;
     let master = read_master(state)?;
     let success = {

@@ -90,6 +90,11 @@ fn install_secrets(env: &WowLuaEnv) {
     }
 }
 
+fn set_lockdown(env: &WowLuaEnv, restricted: bool) {
+    env.exec(&format!("A_Admin.SetChatMessagingLockdown({restricted})"))
+        .expect("supply the chat restriction");
+}
+
 #[test]
 fn b39_empty_ingress_and_environment_isolation() {
     let first = fixture_env();
@@ -107,7 +112,7 @@ fn b39_empty_ingress_and_environment_isolation() {
 fn b39_all_nine_chat_rows_deliver_public_exact_payload_in_both_lockdown_states() {
     for lockdown in [false, true] {
         let env = fixture_env();
-        env.state().borrow_mut().chat_messaging_lockdown = lockdown;
+        set_lockdown(&env, lockdown);
         for kind in [
             HostChatKind::CombatFactionChange,
             HostChatKind::CombatHonorGain,
@@ -134,10 +139,10 @@ fn b39_all_nine_chat_rows_deliver_public_exact_payload_in_both_lockdown_states()
 fn b39_lockdown_is_read_at_delivery_and_restricted_control_remains_secret() {
     let env = fixture_env();
     enqueue(&env, HostChatKind::Say, false);
-    env.state().borrow_mut().chat_messaging_lockdown = true;
+    set_lockdown(&env, true);
     assert!(env.publish_next_host_chat().unwrap());
     env.exec("local e=B39Events[1]; assert(e.count==18); assert(issecretvalue(e[1]) and issecretvalue(e[2])); assert(not issecretvalue(e[3])); assert(not issecretvalue(e[4]))").unwrap();
-    env.state().borrow_mut().chat_messaging_lockdown = false;
+    set_lockdown(&env, false);
     enqueue(&env, HostChatKind::Say, false);
     assert!(env.publish_next_host_chat().unwrap());
     env.exec("assert(B39Events[2][1]=='Gold +17'); assert(issecretvalue(B39Events[1][1]))")
@@ -155,7 +160,7 @@ fn b39_independent_source_secret_survives_exemption_and_addon_taint() {
         "#,
     )
     .unwrap();
-    env.state().borrow_mut().chat_messaging_lockdown = true;
+    set_lockdown(&env, true);
     enqueue(&env, HostChatKind::Loot, true);
     assert!(env.publish_next_host_chat().unwrap());
     env.exec(

@@ -298,6 +298,9 @@ fn set_specialization(state: &mut LuaState) -> LuaResult<u32> {
         _ => 0,
     };
     let can_set = player_spec_by_index(state, requested_index).is_some();
+    if can_set && let Some(results) = crate::c_api::c_spec::refuse_change_in_combat(state)? {
+        return Ok(results);
+    }
     if can_set {
         activate_specialization_now(state, requested_index.max(1))?;
     }

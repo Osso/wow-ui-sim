@@ -5,7 +5,9 @@ use crate::lua_api::frame::methods::methods_helpers::{
     can_change_attribute_for, can_change_protected_state_for, emit_addon_action_blocked,
     lockdown_covers_frame,
 };
-use crate::lua_api::globals::real::protected_globals::refuse_tainted_secure_call;
+use crate::lua_api::globals::real::protected_globals::{
+    refuse_tainted_secure_call, refused_inside,
+};
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_id_from_stack, frame_ref, val_to_string,
@@ -310,16 +312,15 @@ pub(super) fn can_change_protected_state(state: &mut LuaState) -> LuaResult<u32>
 }
 
 pub(super) fn set_pass_through_buttons(state: &mut LuaState) -> LuaResult<u32> {
+    if refused_inside(state, "Frame:SetPassThroughButtons")? {
+        return Ok(0);
+    }
     let id = frame_id_from_stack(state, 1)?;
     let nargs = (state.top as i32 - state.base as i32) as usize;
     let buttons = (2..=nargs)
         .filter_map(|index| val_to_string(state, stack_val(state, index as i32)))
         .map(|button| button.to_ascii_lowercase())
         .collect();
-    if !can_change_protected_state_for(state, id) {
-        emit_addon_action_blocked(state, id, "SetPassThroughButtons");
-        return Ok(0);
-    }
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.pass_through_buttons = buttons;

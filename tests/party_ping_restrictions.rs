@@ -82,38 +82,6 @@ fn public_mutations_are_isolated_between_environments() {
 }
 
 #[test]
-fn lockdown_blocks_mutation_but_not_reads_independently_of_combat() {
-    let env = ping_env();
-    for (combat, lockdown) in [(false, false), (false, true), (true, false), (true, true)] {
-        {
-            let mut state = env.state().borrow_mut();
-            state.party_ping_restriction = 2;
-            state.player.in_combat = combat;
-            state.chat_messaging_lockdown = lockdown;
-        }
-        assert_restriction(&env, 2);
-        env.exec(&format!(
-            r#"
-            local ok, err = pcall(C_PartyInfo.SetRestrictPings, 1)
-            assert(ok == {allowed}, 'only chat messaging lockdown blocks setter')
-            if not ok then
-                assert(type(err) == 'string' and #err > 0, 'rejection must be explicit')
-            end
-            "#,
-            allowed = !lockdown,
-        ))
-        .expect("setter restriction axis");
-        let expected = if lockdown { 2 } else { 1 };
-        assert_restriction(&env, expected);
-        let state = env.state();
-        let state = state.borrow();
-        assert_eq!(state.party_ping_restriction, expected);
-        assert_eq!(state.player.in_combat, combat);
-        assert_eq!(state.chat_messaging_lockdown, lockdown);
-    }
-}
-
-#[test]
 fn malformed_enum_arguments_reject_atomically() {
     let env = ping_env();
     env.exec(

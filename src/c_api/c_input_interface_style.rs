@@ -76,14 +76,14 @@ pub(crate) fn apply_on_glue_screen(env: &crate::lua_api::WowLuaEnv) -> crate::Re
 #[cfg(feature = "client-wowforever")]
 mod request {
     use super::{InputInterfaceStyle, STYLE_CVAR, parse_style, requested_style};
-    use crate::lua_api::globals::real::protected_globals::refuse_tainted_call_with;
+    use crate::c_api::c_ui::reload_refused;
     use crate::lua_api::globals::set_cvar_verb::write_cvar;
     use crate::lua_api::methods::{borrow_state, borrow_state_mut};
     use rilua::LuaResult;
     use rilua::vm::state::LuaState;
 
     /// `SetCVar` of the style. An invalid value is refused. A changed value in the world requests a
-    /// UI reload. For a tainted caller a report replaces the request. The value is stored after
+    /// UI reload. For a refused caller a report replaces the request. The value is stored after
     /// that check in both cases (VERIFIED, clean room 452 and 455).
     pub(crate) fn write_style_cvar(state: &mut LuaState, value: &str) -> LuaResult<bool> {
         let Some(style) = parse_style(value) else {
@@ -93,7 +93,7 @@ mod request {
             return Ok(true);
         }
         let in_world = borrow_state(state)?.in_world;
-        if in_world && !refuse_tainted_call_with(state, "ADDON_ACTION_BLOCKED")? {
+        if in_world && !reload_refused(state)? {
             borrow_state_mut(state)?.ui_reload_requested = true;
         }
         store_style(state, style)

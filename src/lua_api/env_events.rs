@@ -471,19 +471,38 @@ impl WowLuaEnv {
         call_args: &[Val],
     ) -> Val {
         let previous = self.enter_click_context(lua, handler_name, call_args);
-        let returned = call_widget_handler_state(
-            lua.state_mut(),
-            &self.state,
-            widget_id,
-            addon_idx,
-            handler_name,
-            handler,
-            call_args,
-        );
+        let call = || {
+            call_widget_handler_state(
+                lua.state_mut(),
+                &self.state,
+                widget_id,
+                addon_idx,
+                handler_name,
+                handler,
+                call_args,
+            )
+        };
+        let returned = if is_input_script(handler_name) {
+            self.with_input_scope(call)
+        } else {
+            call()
+        };
         if let Some(previous) = previous {
             self.state.borrow_mut().mouse_buttons.script_button = previous;
         }
         returned
+    }
+
+    /// Run what a key or a mouse button of the host starts.
+    pub(super) fn with_input_scope<T>(&self, run: impl FnOnce() -> T) -> T {
+        let scope = |value| {
+            let buttons = &mut self.state.borrow_mut().mouse_buttons;
+            std::mem::replace(&mut buttons.input_scope, value)
+        };
+        let previous = scope(true);
+        let result = run();
+        scope(previous);
+        result
     }
 
     fn enter_click_context(
@@ -718,9 +737,19 @@ impl WowLuaEnv {
         let button_val = self.lua_string_static("LeftButton");
         self.state.borrow_mut().raise_frame(frame_id);
         self.fire_mouse_down(frame_id, button_val)?;
-        self.fire_script_handler(frame_id, "OnClick", vec![button_val, Val::Bool(false)])?;
+        self.fire_click_scripts(frame_id, button_val, false)?;
         self.fire_script_handler(frame_id, "OnMouseUp", vec![button_val, Val::Bool(true)])?;
         Ok(())
+    }
+
+    /// The scripts of one mouse click. They share one input scope (clean room 633).
+    pub fn fire_click_scripts(&self, frame_id: u64, button: Val, down: bool) -> Result<()> {
+        self.with_input_scope(|| {
+            for script in ["PreClick", "OnClick", "PostClick"] {
+                self.fire_script_handler(frame_id, script, vec![button, Val::Bool(down)])?;
+            }
+            Ok(())
+        })
     }
 
     /// Dispatch a slash command (e.g., "/wa options").
@@ -751,13 +780,34 @@ impl WowLuaEnv {
                 continue;
             }
             let msg_val = create_string(state, msg);
-            let _ = call_rilua_function(&mut lua, handler, &[msg_val])?;
+            let _ = self.with_input_scope(|| call_rilua_function(&mut lua, handler, &[msg_val]))?;
             let _ = name;
             return Ok(true);
         }
 
         Ok(false)
     }
+}
+
+/// The scripts that a key or a mouse button of the host starts. VERIFIED for
+/// `OnMouseDown`, `OnMouseUp`, `OnKeyDown` and `OnEnterPressed` (clean room 633); the scripts of
+/// a click share the scope of `fire_click_scripts`. UNKNOWN for the others: add-on code in them can reload the UI.
+fn is_input_script(handler_name: &str) -> bool {
+    matches!(
+        handler_name,
+        "OnDoubleClick"
+            | "OnMouseDown"
+            | "OnMouseUp"
+            | "OnMouseWheel"
+            | "OnHyperlinkClick"
+            | "OnKeyDown"
+            | "OnKeyUp"
+            | "OnChar"
+            | "OnEnterPressed"
+            | "OnEscapePressed"
+            | "OnSpacePressed"
+            | "OnTabPressed"
+    )
 }
 
 /// Same binding/filter, budget, error and timing policy as fire_script_handler.

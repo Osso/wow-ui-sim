@@ -326,12 +326,12 @@ fn private_instance_state_does_not_supply_or_change_spell_classifications() {
     env.exec(
         r#"
         local record = {spellID = 101, auraInstanceID = 777, name = 'Private instance'}
-        C_UnitAurasPrivate._state.privateAurasByUnit.player = {record}
-        C_UnitAurasPrivate._state.auraDataByUnit.player = {[777] = record}
+        PrivateAuraStore.privateAurasByUnit.player = {record}
+        PrivateAuraStore.auraDataByUnit.player = {[777] = record}
         assert(SecurePrivateAuras.GetAuraDataByAuraInstanceIDPrivate('player', 777).spellID == 101)
         CheckClassification(101, true, false); CheckClassification(777, false, false)
         CheckClassification(202, false, true)
-        assert(C_UnitAurasPrivate._state.privateAurasByUnit.player[1] == record)
+        assert(PrivateAuraStore.privateAurasByUnit.player[1] == record)
         assert(record.spellID == 101 and record.auraInstanceID == 777 and record.name == 'Private instance')
     "#,
     ).expect("existing temporary private-instance fixture, not native classification acquisition");

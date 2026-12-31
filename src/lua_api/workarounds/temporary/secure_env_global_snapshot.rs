@@ -41,17 +41,21 @@ const ABSENT_FROM_SECUREENV: &[&str] = &[
     "xpcall",
 ];
 
+/// Namespaces that the native registration gives to the secure environment only: VERIFIED for
+/// PTR (answer 368) and Mists (answer 630), INFERRED for Forever, Era and Anniversary.
+const SECURE_ONLY: &[&str] = &["C_UnitAurasPrivate"];
+
 /// Library tables that the native constructor copies (answer 374 c).
 const SEPARATE_LIBRARIES: &[&str] = &["bit", "math", "string", "table"];
 
 const COPY_GLOBALS_INTO_SECUREENV_LUA: &str = r##"
-    local absent, separate = ...
+    local absent, separate, secureOnly = ...
     local genv = _G
     local secureenv = rawget(genv, "__secureenv")
     if type(secureenv) ~= "table" then
         error("secure global snapshot requires initialized secureenv")
     end
-    -- Only PTR has this table before the copy: c_tooltip_info_aura_instance::link_ptr_secure_table.
+    -- PTR and Forever have this table before the copy: c_tooltip_info_aura_instance::link_secure_table.
     local ownTooltipInfo = rawget(secureenv, "C_TooltipInfo")
 
     for key, value in pairs(genv) do
@@ -59,6 +63,9 @@ const COPY_GLOBALS_INTO_SECUREENV_LUA: &str = r##"
                 and not (key == "C_TooltipInfo" and ownTooltipInfo) then
             rawset(secureenv, key, value)
         end
+    end
+    for name in pairs(secureOnly) do
+        rawset(genv, name, nil)
     end
     for name in pairs(separate) do
         local library = {}
@@ -130,6 +137,7 @@ pub(crate) fn copy_globals_into_secureenv_without_publication_evidence(
     let chunk = LuaApiMut::load(lua, COPY_GLOBALS_INTO_SECUREENV_LUA)?;
     let absent = native_name_set(lua.state_mut(), ABSENT_FROM_SECUREENV)?;
     let separate = native_name_set(lua.state_mut(), SEPARATE_LIBRARIES)?;
-    lua.call_function(&chunk, &[absent, separate])?;
+    let secure_only = native_name_set(lua.state_mut(), SECURE_ONLY)?;
+    lua.call_function(&chunk, &[absent, separate, secure_only])?;
     Ok(())
 }

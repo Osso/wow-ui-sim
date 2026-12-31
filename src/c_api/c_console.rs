@@ -57,7 +57,11 @@ fn execute_cvar_command(state: &mut LuaState, command: &str) -> LuaResult<bool> 
         return Ok(false);
     };
     if let Some(value) = value {
-        return crate::lua_api::globals::set_cvar_verb::write_user_cvar(state, name, value);
+        use crate::lua_api::globals::set_cvar_verb::{combat_write_refused, write_user_cvar};
+        if combat_write_refused(state, name)? {
+            return Ok(false);
+        }
+        return write_user_cvar(state, name, value);
     }
     print_command_line(state, &format!("{name} {current}"))?;
     Ok(true)
