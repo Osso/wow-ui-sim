@@ -183,6 +183,19 @@ fn a_mouse_look_binding_reads_its_key_before_the_combat_check() {
     assert_eq!(addon(&env, code), (2, String::new()));
 }
 
+#[cfg(feature = "client-mists")]
+#[test]
+fn addon_code_does_not_join_a_world_battle() {
+    let env = env_in_combat(false);
+    let code = "return JoinWorldPVPQueue(false, false, 1)";
+    let report = "ADDON_ACTION_FORBIDDEN|KindAddon|JoinWorldPVPQueue()";
+    assert_eq!(addon(&env, code), (0, report.to_string()));
+    let is_queued = "return GetWorldPVPQueueStatus(1) == 'queued'";
+    assert!(!env.eval::<bool>(is_queued).unwrap());
+    env.exec("JoinWorldPVPQueue(false, false, 1)").unwrap();
+    assert!(env.eval::<bool>(is_queued).unwrap());
+}
+
 #[test]
 fn only_worn_slots_are_blocked() {
     let env = env_in_combat(true);

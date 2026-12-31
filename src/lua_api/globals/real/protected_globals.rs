@@ -154,6 +154,8 @@ const RULES: &[Rule] = &[
     always("GuildControlSetRank"),
     always("GuildControlSetRankFlag"),
     always("JoinRatedBattlefield"),
+    #[cfg(feature = "client-mists")]
+    always("JoinWorldPVPQueue"),
     always("LaunchURL"),
     always("Logout"),
     always("PetAggressiveMode"),
