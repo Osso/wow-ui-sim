@@ -124,16 +124,19 @@ fn a_variant_of_a_piece_counts_for_the_listed_piece() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn only_the_bonuses_of_the_specialization_are_shown() {
-    let env = tooltip_env(1, 90);
-    let bonuses = |specialization: i32| {
+    let bonuses = |class: i32, specialization: i32| {
+        let env = tooltip_env(class, 90);
         env.state().borrow_mut().player.active_spec_index = specialization;
         let rows = item_rows(&env, 271456);
         let is_bonus = |row: &String| row.contains(") Set: ") || row.starts_with("Bonus effects");
         rows.into_iter().filter(is_bonus).collect::<Vec<_>>()
     };
     let no_bonus = "Bonus effects vary based on the player's specialization.";
-    assert_eq!(bonuses(1), [no_bonus]);
-    let fury = bonuses(2);
+    // The set has bonuses for each specialization of a warrior and for no mage.
+    assert_eq!(bonuses(8, 1), [no_bonus]);
+    let (arms, fury) = (bonuses(1, 1), bonuses(1, 2));
+    assert_eq!(arms.len(), 2, "{arms:?}");
+    assert_ne!(arms, fury);
     assert_eq!(fury.len(), 2, "{fury:?}");
     assert!(
         fury[0].starts_with("(2) Set: Raging Blow damage"),
