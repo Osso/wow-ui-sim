@@ -329,9 +329,11 @@ fn a_finished_placement_puts_the_new_decor_into_the_house() {
         assert(select('#', mode.FinishPlacingNewDecor()) == 0)
         assert(#Events == 1 and not mode.IsPlacingNewDecor())
         local event, guid, size, isNew, isPreview = unpack(Events[1])
-        assert(event == "HOUSING_DECOR_PLACE_SUCCESS" and guid == "" and size == 0)
+        assert(event == "HOUSING_DECOR_PLACE_SUCCESS" and size == 0)
+        local name = C_HousingDecor.GetDecorInstanceInfoForGUID(guid).name
+        assert(name == "Sunspire Lamp", "the stock decor list reads the name in this event")
         assert(isNew == true and isPreview == false)
-        assert(C_HousingDecor.GetNumDecorPlaced() == 0)
+        assert(C_HousingDecor.GetNumDecorPlaced() == 1)
         "#,
     )
     .unwrap();
@@ -341,6 +343,7 @@ fn a_finished_placement_puts_the_new_decor_into_the_house() {
         assert(#Events == 4 and Events[2][1] == "HOUSING_NUM_DECOR_PLACED_CHANGED")
         assert(Events[3][1] == "HOUSING_NEW_DECOR_PLACE_COMPLETE")
         assert(Events[4][1] == "HOUSING_STORAGE_ENTRY_UPDATED" and Events[4][2].recordID == 1002)
+        assert(Events[3][2] == Events[1][2])
         local info = C_HousingDecor.GetDecorInstanceInfoForGUID(Events[3][2])
         assert(info.decorID == 1002 and info.name == "Sunspire Lamp" and info.canBeCustomized)
         assert(C_HousingDecor.GetNumDecorPlaced() == 1)

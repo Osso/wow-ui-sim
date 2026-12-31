@@ -28,35 +28,54 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "FinishPlacingNewDecor", finish)
 }
 
-/// VERIFIED: the call reports a refusal, and its success event has an empty GUID. INFERRED: the
-/// service then makes the piece. The simulator has no collision, thus each position is valid.
+/// VERIFIED: the call reports a refusal, and a success before it returns. INFERRED: the piece
+/// exists with its GUID at the success event, because the stock decor list reads the name of the
+/// new piece there. The answer found an empty GUID in that event; what Lua gets is UNKNOWN.
+/// The simulator has no collision, thus each position is valid.
 fn finish(state: &mut LuaState) -> LuaResult<u32> {
     if !editor_mode_is(&*borrow_state(state)?, MODE_BASIC) {
         return refuse(state, UNSUPPORTED_MODE);
     }
-    let (preview, decor) = {
-        let housing = &mut borrow_state_mut(state)?.housing;
-        let preview = housing.pending_preview.take();
-        let decor = housing
-            .pending_new_decor
-            .take_if(|id| preview.is_none() && id.entry_type == DECOR_ENTRY_TYPE);
-        (preview, decor)
-    };
-    if preview.is_none() && decor.is_none() {
+    let Some(placed) = place_pending(&mut borrow_state_mut(state)?.housing) else {
         return refuse(state, TARGET_NOT_FOUND);
-    }
-    let guid = create_string(state, "");
+    };
+    let guid = create_string(state, &placed.guid);
     let payload = [
         guid,
         Val::Num(f64::from(NO_SIZE)),
         Val::Bool(true),
-        Val::Bool(preview.is_some()),
+        Val::Bool(placed.variant.is_none()),
     ];
     dispatch_event_now(state, "HOUSING_DECOR_PLACE_SUCCESS", &payload)?;
-    if let Some(variant) = decor {
-        request_reply(state, Reply::DecorPlaced(variant))?;
+    if let Some(variant) = placed.variant {
+        let guid = placed.guid;
+        request_reply(state, Reply::DecorPlaced { guid, variant })?;
     }
     Ok(0)
+}
+
+struct Placed {
+    guid: String,
+    /// What left the house chest. A preview takes nothing.
+    variant: Option<HousingCatalogEntryVariantID>,
+}
+
+/// Ends the pending request and gives its piece. None without decor at the cursor.
+fn place_pending(housing: &mut HousingState) -> Option<Placed> {
+    if let Some(guid) = housing.pending_preview.take() {
+        return Some(Placed {
+            guid,
+            variant: None,
+        });
+    }
+    let variant = housing
+        .pending_new_decor
+        .take_if(|id| id.entry_type == DECOR_ENTRY_TYPE)?;
+    let guid = place_from_chest(housing, &variant)?;
+    Some(Placed {
+        guid,
+        variant: Some(variant),
+    })
 }
 
 fn refuse(state: &mut LuaState, result: f64) -> LuaResult<u32> {
@@ -67,14 +86,11 @@ fn refuse(state: &mut LuaState, result: f64) -> LuaResult<u32> {
 /// VERIFIED: the count event comes before the completion event.
 pub(super) fn complete(
     state: &mut LuaState,
+    guid: &str,
     variant: &HousingCatalogEntryVariantID,
 ) -> LuaResult<()> {
-    let guid = place_from_chest(&mut borrow_state_mut(state)?.housing, variant);
-    let Some(guid) = guid else {
-        return Ok(());
-    };
     dispatch_event_now(state, "HOUSING_NUM_DECOR_PLACED_CHANGED", &[])?;
-    let guid = create_string(state, &guid);
+    let guid = create_string(state, guid);
     dispatch_event_now(state, "HOUSING_NEW_DECOR_PLACE_COMPLETE", &[guid])?;
     publish_storage_update(state, variant)
 }
