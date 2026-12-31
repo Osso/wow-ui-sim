@@ -7,6 +7,55 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
     (
+        "old guild queries",
+        r##"
+        A_Admin.SetGuildInfo("Test Guild", "Officer", 1)
+        local flags = {}
+        for index = 1, 21 do flags[index] = index == 18 end
+        A_Admin.SetGuildRanks({{name = "Leader", flags = {}}, {name = "Officer", flags = flags},
+            {name = "Member", flags = {}}, {name = "Initiate", flags = {}}})
+        A_Admin.SetGuildRoster([[[
+            {"name": "Own", "guid": "Player-1-1", "rank_index": 2, "online": true},
+            {"name": "Leader", "guid": "Player-1-2", "rank_index": 1, "online": true},
+            {"name": "Low", "guid": "Player-1-3", "rank_index": 4, "online": true}]]])
+        assert(IsInAuthenticatedRank() == true and GuildMasterAbsent() == false)
+        A_Admin.SetCanReplaceGuildMaster(true)
+        assert(GuildMasterAbsent() == true)
+        GuildControlSetRank(3)
+        assert(GuildControlGetRank() == 3)
+
+        assert(GetPromotionRank(3) == 3 and GetDemotionRank(3) == nil)
+        assert(GetPromotionRank(2) == nil and GetPromotionRank(9) == nil)
+        assert(select("#", SetGuildMemberRank(3, 3)) == 0)
+        assert(select(3, GetGuildRosterInfo(3)) == 2)
+        assert(GetPromotionRank(3) == nil and GetDemotionRank("3") == 4)
+        SetGuildMemberRank(3, 1)
+        SetGuildMemberRank(9, 3)
+        assert(select(3, GetGuildRosterInfo(3)) == 2)
+        assert(not pcall(GetPromotionRank) and not pcall(SetGuildMemberRank, 3))
+
+        GuildNewsSort(1)
+        assert(GetGuildNewsSort() == true)
+        GuildNewsSort(0)
+        assert(GetGuildNewsSort() == false)
+        assert(select("#", GetGuildNewsMemberName(GetNumGuildNews() + 1, 1)) == 0)
+        assert(select("#", CloseGuildRoster()) == 0)
+        assert(GetGuildBankBonusDepositMoney() == 0)
+        assert(GetGuildRosterLargestAchievementPoints() == 0)
+        assert(select("#", GetGuildMemberRecipes("Low", 171)) == 0)
+        assert(not pcall(GetGuildMemberRecipes, "Low"))
+
+        assert(GetNumGuildTradeSkill() == 0 and select("#", GetGuildTradeSkillInfo(1)) == 0)
+        for _, name in ipairs({"CollapseGuildTradeSkillHeader", "ExpandGuildTradeSkillHeader",
+            "SetGuildTradeSkillCategoryFilter"}) do
+            assert(select("#", _G[name](-1)) == 0 and not pcall(_G[name], "x"), name)
+        end
+        for _, name in ipairs({"SetGuildTradeSkillItemNameFilter", "SortGuildTradeSkill"}) do
+            assert(select("#", _G[name]("name")) == 0 and not pcall(_G[name]), name)
+        end
+        "##,
+    ),
+    (
         "help service",
         r##"
         for _, name in ipairs({"GMEuropaBugsEnabled", "GMEuropaComplaintsEnabled",

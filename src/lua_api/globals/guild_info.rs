@@ -33,6 +33,7 @@
 
 use super::guild_verbs::{guild_invite, guild_leave, guild_promote, guild_uninvite};
 use super::state_backed_queries::dispatch_event_now;
+use crate::c_api::guild_rank_order::rank_is_assignable;
 use crate::event::{Event, EventArg};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{
@@ -211,13 +212,10 @@ pub fn is_guild_rank_assignment_allowed(state: &mut LuaState) -> LuaResult<u32> 
     let allowed = {
         let sim = borrow_state(state)?;
         let world = &sim.world;
-        let actor = world.guild_members.first().map(|member| member.rank_index);
-        let target = world
-            .guild_members
-            .iter()
-            .find(|member| member.guid.as_deref() == Some(guid.as_str()));
-        matches!((actor, target), (Some(actor), Some(target))
-            if actor <= 2 && target.rank_index > actor && rank > actor && (rank as usize) <= world.guild_ranks.len())
+        let mut members = world.guild_members.iter();
+        members
+            .find(|member| member.guid.as_deref() == Some(guid.as_str()))
+            .is_some_and(|member| rank_is_assignable(world, member, rank))
     };
     state.push(Val::Bool(allowed));
     Ok(1)

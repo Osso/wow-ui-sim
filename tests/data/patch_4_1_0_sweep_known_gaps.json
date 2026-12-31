@@ -4,7 +4,6 @@
   "wt-global-api-GetCurrentEventID-15",
   "wt-global-api-GetDebugSpellEffects-62",
   "wt-global-api-GetEventTime-14",
-  "wt-global-api-GetGuildBankBonusDepositMoney-64",
   "wt-global-api-GetMaxAnimFramerate-66",
   "wt-global-api-GetNamePlateMotionType-67",
   "wt-global-api-GetNumNamePlateMotionTypes-70",
@@ -15,7 +14,6 @@
   "wt-global-api-RegisterAddonMessagePrefix-5",
   "wt-global-api-RegisterAddonMessagePrefix-56",
   "wt-global-api-SendAddonMessage-5",
-  "wt-global-api-SetGuildMemberRank-80",
   "wt-global-api-SetMaxAnimFramerate-81",
   "wt-global-api-SetNamePlateMotionType-82"
 ]
