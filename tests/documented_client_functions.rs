@@ -373,11 +373,19 @@ fn a_cursor_mode_outside_of_the_enumeration_is_refused() {
         &env,
         r#"
         assert(SetCursorByMode(17) == true)
-        assert(SetCursorByMode(91) == true)
-        assert(not pcall(SetCursorByMode, 92))
         assert(not pcall(SetCursorByMode, -1))
         assert(IsDemonHunterAvailable() == true)
     "#,
+    );
+    // PTR and Forever document one cursor more than Retail.
+    let last = if cfg!(feature = "client-retail") {
+        91
+    } else {
+        92
+    };
+    run(
+        &env,
+        &format!("assert(SetCursorByMode({last}) and not pcall(SetCursorByMode, {last} + 1))"),
     );
 }
 
