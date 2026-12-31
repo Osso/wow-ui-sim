@@ -269,6 +269,9 @@ fn an_accepted_offer_of_the_catalogue_is_listed() {
 fn a_timed_quest_shows_its_countdown() {
     let env = classic_env();
     run(&env, HELPERS);
+    // Mists has the timer window too, but shows the timers in the tracker.
+    let tracker = cfg!(feature = "client-mists");
+    run(&env, &format!("TRACKER_SHOWS_TIMERS = {tracker}"));
     run(
         &env,
         r#"
@@ -281,7 +284,7 @@ fn a_timed_quest_shows_its_countdown() {
         assert(GetQuestLogTimeLeft() == 60)
         SelectQuestLogEntry(2)
         assert(GetQuestLogTimeLeft() == nil)
-        if WatchFrame then -- Mists has the timer window too, but shows the timers here.
+        if TRACKER_SHOWS_TIMERS then
             WatchFrame_Update()
             assert(WATCHFRAME_NUM_TIMERS == 1 and tracked(' - 1 Min'))
         else

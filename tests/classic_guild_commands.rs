@@ -35,8 +35,16 @@ fn guild_env() -> WowLuaEnv {
     env
 }
 
+/// Mists only: the loop counts to `MAX_GUILDBANK_TABS`, which is 8, but `FriendsFrame.xml` has 6 tab
+/// buttons. `classic_guild_bank_permissions` proves the same stock error.
+const STOCK_TAB_LOOP_ERROR: &str = "FriendsFrame.lua:2637: attempt to index local 'tab'";
+
 fn assert_no_lua_errors(env: &WowLuaEnv) {
-    assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
+    let mut errors = recorded_lua_errors(env);
+    if cfg!(feature = "client-mists") {
+        errors.retain(|error| !error.contains(STOCK_TAB_LOOP_ERROR));
+    }
+    assert_eq!(errors, Vec::<String>::new());
 }
 
 #[test]
