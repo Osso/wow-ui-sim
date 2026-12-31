@@ -49,7 +49,8 @@ fn instance_abandon_vote_frame_uses_supplied_vote_state() {
 fn original_abandon_vote_option_uses_supplied_eligibility_and_records_request() {
     with_blizzard_addon_startup_shape(&["Blizzard_UnitPopupShared"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_UnitPopupShared"));
-        env.exec(r#"
+        env.exec(
+            r#"
             local option = UnitPopupPartyInstanceAbandonButtonMixin
             A_Admin.SetInstanceAbandonVoteEligibility(false)
             assert(not option:IsEnabled({}))
@@ -59,7 +60,9 @@ fn original_abandon_vote_option_uses_supplied_eligibility_and_records_request() 
             assert(option:IsEnabled({}))
             option:OnClick({})
             assert(A_Admin.IsInstanceAbandonVoteStartRequested())
-        "#).expect("original vote option must distinguish eligibility and submit an enabled request");
+        "#,
+        )
+        .expect("original vote option must distinguish eligibility and submit an enabled request");
     });
 }
 
@@ -111,9 +114,16 @@ fn original_abandon_vote_cooldown_tooltip() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_delve_companion_slot_tracks_delve_progress() {
-    with_blizzard_addon_startup_shape(&["Blizzard_DelvesCompanionConfiguration"], &[], |env, loaded| {
-        assert!(loaded.iter().any(|name| name == "Blizzard_DelvesCompanionConfiguration"));
-        env.exec(r#"
+    with_blizzard_addon_startup_shape(
+        &["Blizzard_DelvesCompanionConfiguration"],
+        &[],
+        |env, loaded| {
+            assert!(
+                loaded
+                    .iter()
+                    .any(|name| name == "Blizzard_DelvesCompanionConfiguration")
+            );
+            env.exec(r#"
             local slot = CreateFromMixins(CompanionConfigSlotTemplateMixin)
             A_Admin.SetGroupActivityState('{"delveInProgress":true}')
             slot:CheckToggleAllowed()
@@ -132,7 +142,8 @@ fn original_delve_companion_slot_tracks_delve_progress() {
             slot:CheckToggleAllowed()
             assert(not slot.toggleNotAllowed and not C_PartyInfo.IsDelveInProgress())
         "#).unwrap();
-    });
+        },
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
