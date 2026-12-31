@@ -167,8 +167,6 @@ fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::secure_reference_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
-    temporary::store_glue_state::apply_bootstrap(lua)?;
     #[cfg(not(any(
         feature = "client-retail",
         feature = "client-ptr",

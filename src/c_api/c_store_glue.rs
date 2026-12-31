@@ -29,12 +29,10 @@ const PURCHASE_USAGE: &str =
 const QUEUE_USAGE: &str = "Usage: C_StoreGlue.RequestCharacterQueueTime(guid)";
 
 pub(crate) fn enabled() -> bool {
-    // INFERRED PTR/Forever: R88q Retail facts + selected unconditional Glue consumers.
-    // Their pinned generated Store declarations are absent (lt-941b #1283).
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
+    // INFERRED outside Retail: R88q Retail facts and the same unconditional calls in the stock
+    // login screen. Their pinned generated Store declarations are absent (lt-941b #1283).
+    // `CharacterSelect.lua:1003` of the classic clients reads the same result order.
+    ACTIVE != ClientProfile::Wrath
 }
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if !enabled() {

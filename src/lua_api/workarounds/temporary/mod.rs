@@ -85,8 +85,6 @@ pub(crate) mod shared_character_services_defaults;
 pub(crate) mod shared_xml_anim_mixins;
 pub(crate) mod startup_windows;
 #[cfg(not(modern_retail_api))]
-pub(crate) mod store_glue_state;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod talent_edge_frame_level_sync;
 #[cfg(any(test, not(modern_retail_api)))]
 pub(crate) mod transmog_sets_defaults;

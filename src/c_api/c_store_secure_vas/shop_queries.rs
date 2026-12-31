@@ -45,7 +45,7 @@ const MEMBERS: &[Member] = &[
 ];
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let has_follow_info = c_store_glue::enabled();
+    let has_follow_info = ACTIVE.shares_retail_12_api();
     if has_follow_info {
         publish_namespace(state, "C_StoreSecure", GUILD_FOLLOW_MEMBERS)?;
     }

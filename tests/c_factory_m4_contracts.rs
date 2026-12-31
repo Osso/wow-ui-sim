@@ -98,6 +98,19 @@ mod classic {
          assert(C_PvP.GetWorldPvPWaitTime(zone.bgID) == zone.startTime and zone.startTime > 0);
          assert(C_PvP.GetWorldPvPWaitTime(1) == 0, 'a battleground without a zone')"
     );
+    // CharacterSelect.lua:585, 770 and 1003 of these clients: product, state, errors.
+    contract!(
+        store_glue_reads_the_purchase_and_the_logout_flags,
+        "A_Admin.SetStoreGluePurchaseState('Player-1-a1', 2003, 3, {7, 8});
+         local product, state, errors = C_StoreGlue.GetVASPurchaseStateInfo('Player-1-a1');
+         assert(product == 2003 and state == 3 and #errors == 2 and errors[2] == 8);
+         assert(not C_StoreGlue.GetDisconnectOnLogout() and not C_StoreGlue.GetVASProductReady());
+         C_StoreSecure.SetDisconnectOnLogout(true);
+         C_StoreSecure.SetVASProductReady(true);
+         assert(C_StoreGlue.GetDisconnectOnLogout() and C_StoreGlue.GetVASProductReady());
+         C_StoreGlue.ClearVASProductReady();
+         assert(not C_StoreGlue.GetVASProductReady())"
+    );
     contract!(
         a_notification_receipt_is_recorded,
         "assert(select('#', C_BehavioralMessaging.SendNotificationReceipt(7, 1.5, 2.5)) == 0);

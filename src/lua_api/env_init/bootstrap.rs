@@ -113,7 +113,7 @@ pub(super) fn init_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Res
     })
 }
 
-fn runtime_surface_arguments(secure_call: Val) -> [Val; 12] {
+fn runtime_surface_arguments(secure_call: Val) -> [Val; 11] {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let (retire_pve_frame_bridge, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     let classic_combat = matches!(
@@ -130,7 +130,6 @@ fn runtime_surface_arguments(secure_call: Val) -> [Val; 12] {
         Val::Bool(classic_combat),
         Val::Bool(ACTIVE == ClientProfile::WowForever),
         Val::Bool(vanilla),
-        Val::Bool(crate::c_api::c_store_glue::enabled()),
         Val::Bool(ACTIVE.uses_retail_model()),
         Val::Bool(ACTIVE.uses_retail_model()),
         Val::Bool(retire_pve_frame_bridge),

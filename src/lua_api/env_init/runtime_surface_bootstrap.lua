@@ -1,7 +1,7 @@
 -- Single publication-scoped exemption inventory; modeled Store catalog registration is separate.
 -- Modern Retail-family profiles expose plain C_* tables (W4): no diagnostic
 -- metatable and no publication-scoped exemption fields on them.
-local classicCombat, forever, vanilla, modeledStoreGlue, modeledStoreCatalog,
+local classicCombat, forever, vanilla, modeledStoreCatalog,
   modeledStoreVas, retirePveFrameBridge, retireGlueOwnerDefaults,
   retireMapCanvasScrollContainer, retireFogOfWarPinRepair, plainNamespaces,
   callWithoutTaint = ...
@@ -337,7 +337,6 @@ if type(__wow_store_state) ~= "table" then
   __wow_store_state = {
     available = true,
     duplicateKey = nil,
-    disconnectOnLogout = false,
     failureCode = nil,
     failureReason = nil,
     confirmationProductID = featuredProductID,
@@ -566,11 +565,6 @@ C_StoreSecure.GetLastProductListResponseError = function()
   return 0
 end
 end
-if not modeledStoreGlue then
-  C_StoreSecure.GetVASErrors = function()
-    return {}
-  end
-end
 if not modeledStoreVas then
 C_StoreSecure.RequestRealmGuildMasterInfo = function(virtualRealmAddress)
   A_Admin.FireEvent("STORE_GUILD_MASTER_INFO_RECEIVED", virtualRealmAddress)
@@ -612,7 +606,7 @@ C_StoreSecure.PurchaseVASProduct = function(productID, guid, _newName, _guildNam
   return true
 end
 C_StoreSecure.GetVASCompletionInfo = function()
-  return __wow_store_state.completion.productID, __wow_store_state.completion.guid, __wow_store_state.completion.realmName, __wow_store_state.disconnectOnLogout == true
+  return __wow_store_state.completion.productID, __wow_store_state.completion.guid, __wow_store_state.completion.realmName, C_StoreGlue.GetDisconnectOnLogout()
 end
 C_StoreSecure.GetFailureInfo = function()
   return __wow_store_state.failureCode, __wow_store_state.failureReason
@@ -623,16 +617,6 @@ C_StoreSecure.AckFailure = function()
 end
 C_StoreSecure.ClearPreGeneratedExternalTransactionID = function()
   __wow_store_state.duplicateKey = nil
-end
-if not modeledStoreGlue then
-  C_StoreSecure.SetDisconnectOnLogout = function(shouldDisconnect)
-    __wow_store_state.disconnectOnLogout = shouldDisconnect == true
-  end
-  C_StoreSecure.SetVASProductReady = function(isReady)
-    if isReady then
-      A_Admin.FireEvent("STORE_VAS_PURCHASE_COMPLETE")
-    end
-  end
 end
 end
 if not modeledStoreCatalog then
@@ -652,7 +636,6 @@ local __wow_store_secure_state = {
   has_distribution_list = true,
   region_locked = false,
   last_product_list_response_error = 0,
-  vas_errors = {},
   failure_code = nil,
   failure_reason = nil,
   confirmation_product_id = nil,
@@ -663,7 +646,6 @@ local __wow_store_secure_state = {
   completion_guid = nil,
   completion_realm_name = nil,
   completion_should_handle = false,
-  disconnect_on_logout = false,
   purchase_in_progress = false,
   pre_generated_external_transaction_id = false,
   bnet_transfer_guid = 3001,
@@ -921,9 +903,6 @@ if rawget(C_StoreSecure, "GetLastProductListResponseError") == nil then
   function C_StoreSecure.GetLastProductListResponseError() return __wow_store_secure_state.last_product_list_response_error end
 end
 end
-if rawget(C_StoreSecure, "GetVASErrors") == nil then
-  function C_StoreSecure.GetVASErrors() return __wow_store_secure_state.vas_errors end
-end
 if not modeledStoreCatalog then
 if rawget(C_StoreSecure, "GetCurrencyInfo") == nil then
   function C_StoreSecure.GetCurrencyInfo()
@@ -1034,20 +1013,6 @@ end
 function C_StoreSecure.GetVASCompletionInfo()
   return __wow_store_secure_state.completion_product_id, __wow_store_secure_state.completion_guid, __wow_store_secure_state.completion_realm_name, __wow_store_secure_state.completion_should_handle
 end
-if not modeledStoreGlue then
-  function C_StoreSecure.SetDisconnectOnLogout(disconnectOnLogout)
-    __wow_store_secure_state.disconnect_on_logout = disconnectOnLogout and true or false
-    if __wow_store_secure_state.completion_product_id then
-      __wow_store_secure_state.completion_should_handle = __wow_store_secure_state.disconnect_on_logout
-    end
-  end
-  function C_StoreSecure.SetVASProductReady(ready)
-    if ready and __wow_store_secure_state.completion_product_id then
-      __wow_store_secure_state.purchase_in_progress = false
-      A_Admin.FireEvent("STORE_VAS_PURCHASE_COMPLETE")
-    end
-  end
-end
 function C_StoreSecure.PurchaseVASProduct(productID, guid, _name, _oldGuildName, _newGuildMasterGuid, realmValue, _wowAccountGuid, _bnetAccountGuid, _transferFactionChangeBundle, _isGuildFollow)
   if __wow_store_secure_state.completion_product_id and __wow_store_secure_state.pre_generated_external_transaction_id then
     __wow_store_secure_state.failure_code = Enum.StoreError.Other
@@ -1069,7 +1034,7 @@ function C_StoreSecure.PurchaseVASProduct(productID, guid, _name, _oldGuildName,
   __wow_store_secure_state.completion_product_id = productID
   __wow_store_secure_state.completion_guid = guid
   __wow_store_secure_state.completion_realm_name = __wow_store_realm_name(realmValue)
-  __wow_store_secure_state.completion_should_handle = __wow_store_secure_state.disconnect_on_logout
+  __wow_store_secure_state.completion_should_handle = C_StoreGlue.GetDisconnectOnLogout()
   __wow_store_secure_state.purchase_in_progress = true
   __wow_store_secure_state.pre_generated_external_transaction_id = true
   __wow_store_secure_state.failure_code = nil
