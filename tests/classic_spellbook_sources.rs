@@ -237,11 +237,11 @@ mod mists {
         run(
             &env,
             r#"
-            holds("Mage", 2136, "SPELL", 0)
+            holds("Fire", 2136, "SPELL", 0)
             holds("Fire", 11366, "SPELL", 0)
             holds("Fire", 133, "FUTURESPELL", 12)
             holds("Fire", 108853, "FUTURESPELL", 24)
-            holds("Mage", 42955, "FUTURESPELL", 38)
+            holds("Fire", 42955, "FUTURESPELL", 38)
             holds("Frost", 116, "SPELL", 0)
             holds("Frost", 84714, "SPELL", 0)
             assert(C_SpellBook.IsSpellKnown(2136))
@@ -262,7 +262,7 @@ mod mists {
     /// Portal trainers teach each mage of the faction; a death knight gets Death Gate at the end
     /// of his start zone. Pig (28272) and Ancient Dalaran (120145) come from items.
     #[test]
-    fn the_class_tab_holds_the_taught_spells_of_the_faction() {
+    fn the_active_tab_holds_the_taught_spells_of_the_faction() {
         let env = mage(2);
         run(
             &env,
@@ -272,7 +272,7 @@ mod mists {
             local horde = { 3567, 3563, 32272, 35715, 49358, 88344, 88346, 132627 }
             local function check(race, present, absent)
                 A_Admin.SetPlayerRace(race)
-                local slots = tab("Mage")
+                local slots = tab("Fire")
                 for _, id in ipairs(present) do
                     assert(slots[id] and C_SpellBook.IsSpellKnown(id), race .. " lacks " .. id)
                 end
@@ -285,7 +285,7 @@ mod mists {
             check(0, alliance, horde) -- Human
             check(1, horde, alliance) -- Orc
             A_Admin.SetPlayerClass(6)
-            assert(tab("Death Knight")[50977], "Death Gate")
+            assert(tab((GetSpellTabInfo(2)))[50977], "Death Gate")
         "#,
         );
     }
@@ -460,7 +460,7 @@ mod mists {
             local function checkAll(level)
                 A_Admin.SetPlayerLevel(level)
                 local active, passive, later = 0, 0, 0
-                for _, name in ipairs({ "General", "Mage", "Fire", "Arcane", "Frost" }) do
+                for _, name in ipairs({ "General", "Fire", "Arcane", "Frost" }) do
                     local a, p, l = check(name)
                     active, passive, later = active + a, passive + p, later + l
                 end
@@ -492,7 +492,7 @@ mod mists {
                 local sentEvent = event == "UNIT_SPELLCAST_SENT"
                 table.insert(sentEvent and sent or failed, (select(sentEvent and 4 or 3, ...)))
             end)
-            local slot = tab("Mage")[42955]
+            local slot = tab("Fire")[42955]
             CastSpellByID(42955)
             CastSpell(slot, "spell")
             C_SpellBook.CastSpellBookItem(slot, Enum.SpellBookSpellBank.Player)
@@ -521,14 +521,18 @@ mod mists {
             local function levelText(tabName, spellName)
                 local _, _, _, index = tab(tabName)
                 _G["SpellBookSkillLineTab" .. index]:Click()
-                for i = 1, SPELLS_PER_PAGE do
-                    local button = _G["SpellButton" .. i]
-                    if button.SpellName:IsShown() and button.SpellName:GetText() == spellName then
-                        local text = button.RequiredLevelString
-                        return text:IsShown() and text:GetText()
+                while SpellBookPrevPageButton:IsEnabled() do SpellBookPrevPageButton:Click() end
+                while true do
+                    for i = 1, SPELLS_PER_PAGE do
+                        local button = _G["SpellButton" .. i]
+                        if button.SpellName:IsShown() and button.SpellName:GetText() == spellName then
+                            local text = button.RequiredLevelString
+                            return text:IsShown() and text:GetText()
+                        end
                     end
+                    assert(SpellBookNextPageButton:IsEnabled(), spellName .. " has no button")
+                    SpellBookNextPageButton:Click()
                 end
-                error(spellName .. " has no button")
             end
             assert(levelText("Fire", "Fireball") == "Level 12")
             assert(levelText("Fire", "Pyroblast") == false)
@@ -539,8 +543,45 @@ mod mists {
         assert!(errors.is_empty(), "Lua errors: {errors:?}");
     }
 
+    /// Clean room answer 640: General, the active specialization, the others in class order. The
+    /// class has a tab only without a specialization; there the other tabs are INFERRED.
     #[test]
-    fn legacy_tabs_hold_the_class_and_specializations_of_a_mage() {
+    fn the_active_specialization_takes_the_place_of_the_class_tab() {
+        const NAMES: &str = r#"
+            function names()
+                local list = {}
+                for index = 1, 4 do list[index] = GetSpellTabInfo(index) end
+                return table.concat(list, ",")
+            end
+        "#;
+        let env = env(HELPERS);
+        run(&env, NAMES);
+        run(
+            &env,
+            r#"
+            A_Admin.SetPlayerClass(2)
+            A_Admin.SetSpec(2)
+            assert(names() == "General,Protection,Holy,Retribution", names())
+            -- Divine Shield is a class spell.
+            assert(tab("Protection")[642] and tab("Protection")[31935])
+            assert(not tab("Holy")[642])
+            A_Admin.SetSpec(3)
+            assert(names() == "General,Retribution,Holy,Protection", names())
+            assert(tab("Retribution")[642] and not tab("Protection")[642])
+            -- Whirlwind is in the rows of two specializations of the warrior.
+            A_Admin.SetPlayerClass(1)
+            assert(strjoin(",", GetSpecsForSpell(1680)) == "Arms,Fury")
+        "#,
+        );
+        env.state().borrow_mut().player.active_spec_index = 0;
+        run(
+            &env,
+            r#"assert(names() == "General,Warrior,Arms,Fury", names())"#,
+        );
+    }
+
+    #[test]
+    fn legacy_tabs_hold_the_specializations_of_a_mage() {
         run(
             &mage(2),
             r#"
@@ -549,13 +590,12 @@ mod mists {
             assert(GetSpellBookItemName(1, "spell") == "Auto Attack")
             assert(tab("Paladin") == nil and tab("Protection") == nil)
             assert(tab("General")[6603])
-            local class, classOffSpec, classSpec = tab("Mage")
-            assert(classOffSpec == 0 and classSpec == 0)
+            assert(tab("Mage") == nil)
             local fire, fireOffSpec, fireSpec = tab("Fire")
             assert(fireOffSpec == 0 and fireSpec == 63)
             local frost, frostOffSpec, frostSpec = tab("Frost")
             assert(frostOffSpec == 64 and frostSpec == 64)
-            assert(fire[133] and fire[108853] and frost[116])
+            assert(fire[133] and fire[108853] and fire[42955] and frost[116])
             local spellName, _, id = GetSpellBookItemName(fire[108853], "spell")
             assert(spellName == "Inferno Blast" and id == 108853, spellName)
             assert(GetSpellBookItemTexture(fire[108853], "spell") == 610633)
@@ -563,6 +603,7 @@ mod mists {
             assert(GetSpecsForSpell(fire[108853], "spell") == "Fire")
             assert(GetSpecsForSpell(116) == "Frost")
             assert(GetSpecsForSpell(6603) == nil)
+            assert(GetSpecsForSpell(fire[42955], "spell") == nil, "a class spell")
             assert(IsPassiveSpell(114664) and not IsPassiveSpell(108853))
         "#,
         );
@@ -579,7 +620,7 @@ mod mists {
                 local line = C_SpellBook.GetSpellBookSkillLineInfo(index)
                 names[line.name] = line
             end
-            assert(names.General and names.Mage and names.Fire and names.Frost)
+            assert(names.General and not names.Mage and names.Fire and names.Frost)
             assert(not names.Paladin and names.Frost.offSpecID == 64)
             local slot = C_SpellBook.FindSpellBookSlotForSpell(108853)
             assert(slot > names.Fire.itemIndexOffset)
@@ -593,7 +634,7 @@ mod mists {
                 end
                 return false
             end
-            assert(displays(63, 108853) and displays(64, 116))
+            assert(displays(63, 108853) and displays(64, 116) and not displays(63, 42955))
             assert(C_SpecializationInfo.GetSpellsDisplay(66) == nil)
         "#,
         );
@@ -637,7 +678,7 @@ mod mists {
             r#"
             A_Admin.SetPlayerLevel(23)
             assert(C_SpellBook.IsSpellKnown(2136) and not C_SpellBook.IsSpellKnown(108853))
-            assert(tab("Mage")[2136])
+            assert(tab("Fire")[2136])
             A_Admin.SetPlayerLevel(24)
             assert(C_SpellBook.IsSpellKnown(108853) and not C_SpellBook.IsSpellKnown(2136))
             assert(C_SpellBook.FindSpellBookSlotForSpell(2136) == nil)
@@ -693,9 +734,9 @@ mod mists {
             r#"
             A_Admin.SetPlayerClass(2)
             A_Admin.SetPlayerLevel(23)
-            assert(C_SpellBook.IsSpellKnown(105361) and tab("Paladin")[105361])
+            assert(C_SpellBook.IsSpellKnown(105361) and tab("Protection")[105361])
             A_Admin.SetPlayerLevel(24)
-            assert(C_SpellBook.IsSpellKnown(31801) and tab("Paladin")[31801])
+            assert(C_SpellBook.IsSpellKnown(31801) and tab("Protection")[31801])
             assert(not C_SpellBook.IsSpellKnown(105361))
             assert(C_SpellBook.FindSpellBookSlotForSpell(105361) == nil)
         "#,

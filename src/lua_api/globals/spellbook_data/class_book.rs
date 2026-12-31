@@ -63,15 +63,21 @@ pub(super) fn player_book(sim: &SimState) -> &'static [SkillLineData] {
     })
 }
 
-/// General, the class, the active specialization, the other specializations. A
-/// client without specializations has General and the tabs of the class.
+/// General, the class, the other specializations. The spells of an active Mists specialization
+/// are in the tab of the class, which then has the name of the specialization (VERIFIED, clean room
+/// answer 640). A client without specializations has General and the tabs of the class.
 fn book_lines(sim: &SimState) -> Vec<Line> {
     let active = sim.player.active_spec_index;
     let mut lines = Vec::new();
     let mut off_spec_lines = Vec::new();
     for (tab, specialization, spells) in class_spellbook::book_tabs(sim.player.class_index) {
-        if specialization == 0 || specialization == active {
+        if specialization == 0 {
             lines.push(known_line(sim, tab, spells));
+        } else if specialization == active {
+            let class_line = lines
+                .pop()
+                .expect("the class tab is before its specializations");
+            lines.push(joined_line(class_line, known_line(sim, tab, spells)));
         } else {
             off_spec_lines.push(off_spec_line(sim, tab, specialization, spells));
         }
@@ -81,8 +87,21 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     add_unlisted_spells(sim, &mut lines);
     lines.append(&mut off_spec_lines);
     #[cfg(feature = "client-mists")]
-    put_in_mists_order(&mut lines, sim.player.level);
+    {
+        put_in_mists_order(&mut lines, sim.player.level);
+        // VERIFIED (answer 640): a specialization without spells has no tab.
+        lines.retain(|line| line.spec_id.is_none() || !line.spells.is_empty());
+    }
     lines
+}
+
+/// The tab of the specialization, with the spells of the class.
+fn joined_line(class_line: Line, specialization: Line) -> Line {
+    let spells = class_line.spells.into_iter().chain(specialization.spells);
+    Line {
+        spells: sorted_by_name(spells),
+        ..specialization
+    }
 }
 
 /// The spells of the learned talents are in the tab of the specialization, or without one in that of

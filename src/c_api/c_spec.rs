@@ -4,6 +4,7 @@ use crate::lua_api::game_data::CastingState;
 #[cfg(feature = "client-mists")]
 use crate::lua_api::globals::real::mists_pet_specialization;
 use crate::lua_api::globals::real::specialization_helpers::push_specialization_identity;
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::globals::spellbook_data;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_set;
@@ -1377,17 +1378,19 @@ fn push_specialization_info(state: &mut LuaState, spec: &specializations::SpecIn
     state.push(Val::Bool(true));
 }
 
+/// The class data of the clients that learn from it.
+#[cfg(not(feature = "retail-12-1-5"))]
 fn spec_display_spell_ids(state: &LuaState, spec_id: i32) -> Option<Vec<u32>> {
-    // Classic has the lines of the player's class; other clients the paladin lines.
-    let lines: Vec<_> = if crate::client_profile::LEARNS_FROM_CLASS_DATA {
-        spellbook_data::catalogue_for_lua(state).iter().collect()
-    } else {
-        let indexes = 1..=spellbook_data::num_skill_lines();
-        indexes.filter_map(spellbook_data::get_skill_line).collect()
-    };
-    let line = lines
-        .into_iter()
-        .find(|line| line.spec_id == Some(spec_id))?;
+    let class_id = borrow_state(state).ok()?.player.class_index;
+    crate::class_spellbook::specialization_spells(class_id, spec_id)
+}
+
+/// The paladin lines.
+#[cfg(feature = "retail-12-1-5")]
+fn spec_display_spell_ids(_state: &LuaState, spec_id: i32) -> Option<Vec<u32>> {
+    let mut lines =
+        (1..=spellbook_data::num_skill_lines()).filter_map(spellbook_data::get_skill_line);
+    let line = lines.find(|line| line.spec_id == Some(spec_id))?;
     Some(line.spells.iter().map(|entry| entry.spell_id).collect())
 }
 
