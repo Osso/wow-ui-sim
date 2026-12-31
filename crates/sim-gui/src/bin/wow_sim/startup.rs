@@ -393,20 +393,24 @@ mod tests {
     }
 
     /// The names of the characters in the list of the glue screens.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     fn listed_characters(env: &WowLuaEnv) -> String {
         env.eval(
             r#"local names = {}
             for index = 1, GetNumCharacters() do
-                local info = GetBasicCharacterInfo(GetCharacterGUID(index))
-                names[index] = info.name or info.characterName
+                if GetCharacterInfo then
+                    names[index] = GetCharacterInfo(index)
+                else
+                    local info = GetBasicCharacterInfo(GetCharacterGUID(index))
+                    names[index] = info.name or info.characterName
+                end
             end
             return table.concat(names, ",")"#,
         )
         .expect("character names")
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn an_offline_login_shows_the_characters_of_a_direct_start() {
         let session = tempfile::tempdir().unwrap();
@@ -442,7 +446,7 @@ mod tests {
     }
 
     /// The level differs from the one of the player before the entry.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     fn assert_second_character_enters_as_listed(env: &mut WowLuaEnv) {
         let row = env.state().borrow().glue_login.characters[1].clone();
         let row = row.record.expect("listed character").account;

@@ -790,6 +790,13 @@ published pre-implementation Retail RED first failed on the real
 compiled without warnings, but no Forever runtime result is claimed. New host
 implementation validation is not a full consumer GREEN or all-profile gate.
 
+### Offline login on every client
+
+- [x] `C_Login.Login(accountName, passwordEditBox)` and `C_Login.GetLogonQueueInfo()` exist on every client except Wrath. The stock login screen of Mists, Era and Anniversary calls them like Retail (`Classic/AccountLogin.lua` **230**, **524**); the same behavior there is INFERRED.
+- [x] After the login, each client shows the characters of a direct start on the character selection.
+- [x] On PTR and Forever, `GetBasicCharacterInfo` gives `fullName` and `surname`: the stock list row shows `fullName` (PTR `CharacterSelectListElements.lua` **800**).
+- [ ] Wrath has no login screen and no character list: its pinned interface source (3.3.5, 30300) has no `GlueXML` files.
+
 ### IsCharacterVASLocked
 
 - [x] On the glue screens of every client except Wrath, `IsCharacterVASLocked(guid)` returns `false`: the simulator has no pending paid services. Each row of the character list calls it (Retail `CharacterSelectListElements.lua` **375**, PTR and Forever **384**). In game the global is nil; this Glue-only exposure is INFERRED.
