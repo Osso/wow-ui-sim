@@ -42,26 +42,9 @@ ClearFailedTalentIDs # not-yet
 CloseGuildRoster # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CreateNewRaidProfile # not-yet
-DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
 EJ_GetInstanceForMap # not-yet
 ExpandGuildTradeSkillHeader # not-yet
-GMEuropaBugsEnabled # not-yet
-GMEuropaComplaintsEnabled # not-yet
-GMEuropaSuggestionsEnabled # not-yet
-GMEuropaTicketsEnabled # not-yet
-GMItemRestorationButtonEnabled # not-yet
-GMQuickTicketSystemEnabled # not-yet
-GMQuickTicketSystemThrottled # not-yet
-GMReportLag # not-yet
-GMRequestPlayerInfo # not-yet
-GMResponseResolve # not-yet
-GMSurveyAnswer # not-yet
-GMSurveyAnswerSubmit # not-yet
-GMSurveyCommentSubmit # not-yet
-GMSurveyNumAnswers # not-yet
-GMSurveyQuestion # not-yet
-GMSurveySubmit # not-yet
 GetActiveArtifactByRace # not-yet
 GetActiveLevel # not-yet
 GetAvailableLevel # not-yet
@@ -74,7 +57,6 @@ GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFlexRaidDungeonInfo # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetGMTicket # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet

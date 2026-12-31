@@ -58,26 +58,9 @@ ClearFailedTalentIDs # not-yet: wowless 71427 only
 CloseGuildRoster # not-yet: wowless 71427 only
 CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
-DeleteGMTicket # not-yet: wowless 71427 only
 DeleteRaidProfile # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
 ExpandGuildTradeSkillHeader # not-yet: wowless 71427 only
-GMEuropaBugsEnabled # not-yet: wowless 71427 only
-GMEuropaComplaintsEnabled # not-yet: wowless 71427 only
-GMEuropaSuggestionsEnabled # not-yet: wowless 71427 only
-GMEuropaTicketsEnabled # not-yet: wowless 71427 only
-GMItemRestorationButtonEnabled # not-yet: wowless 71427 only
-GMQuickTicketSystemEnabled # not-yet: wowless 71427 only
-GMQuickTicketSystemThrottled # not-yet: wowless 71427 only
-GMReportLag # not-yet: wowless 71427 only
-GMRequestPlayerInfo # not-yet: wowless 71427 only
-GMResponseResolve # not-yet: wowless 71427 only
-GMSurveyAnswer # not-yet: wowless 71427 only
-GMSurveyAnswerSubmit # not-yet: wowless 71427 only
-GMSurveyCommentSubmit # not-yet: wowless 71427 only
-GMSurveyNumAnswers # not-yet: wowless 71427 only
-GMSurveyQuestion # not-yet: wowless 71427 only
-GMSurveySubmit # not-yet: wowless 71427 only
 GetActiveArtifactByRace # not-yet: wowless 71427 only
 GetActiveLevel # not-yet: wowless 71427 only
 GetAvailableLevel # not-yet: wowless 71427 only
@@ -90,7 +73,6 @@ GetFailedPVPTalentIDs # not-yet: wowless 71427 only
 GetFailedTalentIDs # not-yet: wowless 71427 only
 GetFlexRaidDungeonInfo # not-yet: wowless 71427 only
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetGMTicket # not-yet: wowless 71427 only
 GetGuildBankBonusDepositMoney # not-yet: wowless 71427 only
 GetGuildMemberRecipes # not-yet: wowless 71427 only
 GetGuildNewsMemberName # not-yet: wowless 71427 only
