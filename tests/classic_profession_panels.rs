@@ -611,9 +611,11 @@ fn the_skill_window_unlearns_the_selected_profession() {
         &env,
         r#"
         ToggleCharacter("SkillFrame")
-        assert(GetSkillLineInfo(1) == "Professions" and GetSkillLineInfo(2) == "Blacksmithing")
+        assert(GetSkillLineInfo(1) == "Professions", GetSkillLineInfo(1))
+        assert(GetSkillLineInfo(2) == "Blacksmithing", GetSkillLineInfo(2))
         local name, _, _, rank, _, _, maxRank, isAbandonable = GetSkillLineInfo(3)
-        assert(name == "Mining" and rank == 90 and maxRank == 150 and isAbandonable)
+        assert(name == "Mining" and isAbandonable, name)
+        assert(rank == 90 and maxRank == 150, rank .. " of " .. maxRank)
         local events = {}
         local watcher = CreateFrame("Frame")
         watcher:RegisterEvent("SKILL_LINES_CHANGED")
@@ -623,7 +625,8 @@ fn the_skill_window_unlearns_the_selected_profession() {
         SkillDetailStatusBarUnlearnButton:Click()
         assert(StaticPopup1:IsVisible(), "the dialog asks")
         StaticPopup1Button1:Click()
-        assert(table.concat(events, ",") == "SKILL_LINES_CHANGED,SPELLS_CHANGED")
+        events = table.concat(events, ",")
+        assert(events == "SKILL_LINES_CHANGED,SPELLS_CHANGED", events)
         assert(GetSkillLineInfo(2) == "Blacksmithing", "the other profession stays")
         assert(GetSkillLineInfo(3) == "Weapon Skills", GetSkillLineInfo(3))
         assert(not IsSpellKnown(2656), "Smelting is gone")
