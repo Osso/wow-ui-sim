@@ -46,17 +46,12 @@ GetActiveArtifactByRace # not-yet
 GetActiveLevel # not-yet
 GetAvailableLevel # not-yet
 GetBattlegroundPoints # not-yet
-GetBestFlexRaidChoice # not-yet
 GetCurrentScaledResolution # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
-GetFlexRaidDungeonInfo # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetInspectTalent # not-yet
-GetLFGDungeonRewardCapBarInfo # not-yet
-GetLFGRoleUpdateMember # not-yet
-GetLFRChoiceOrder # not-yet
 GetLatestCompletedComparisonAchievements # not-yet
 GetLatestUpdatedComparisonStats # not-yet
 GetLatestUpdatedStats # not-yet
@@ -68,11 +63,9 @@ GetMaxTalentTier # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetNumComparisonCompletedAchievements # not-yet
-GetNumFlexRaidDungeons # not-yet
 GetNumModifiedClickActions # not-yet
 GetNumQuestLogTasks # not-yet
 GetNumRaidProfiles # not-yet
-GetNumScenarios # not-yet
 GetNumTreasurePickerItems # not-yet
 GetNumUnspentPvpTalents # not-yet
 GetPendingInviteConfirmations # not-yet
@@ -110,7 +103,6 @@ IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
 IsGamePadFreelookEnabled # not-yet
-IsInScenarioGroup # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsSpellClassOrSpec # not-yet
@@ -129,19 +121,10 @@ QuestIsWeekly # not-yet
 QuestLogRewardHasTreasurePicker # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
-RefreshLFGList # not-yet
 RemovePvpTalent # not-yet
 RemoveTalent # not-yet
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
-SearchLFGGetEncounterResults # not-yet
-SearchLFGGetJoinedID # not-yet
-SearchLFGGetNumResults # not-yet
-SearchLFGGetPartyResults # not-yet
-SearchLFGGetResults # not-yet
-SearchLFGJoin # not-yet
-SearchLFGLeave # not-yet
-SearchLFGSort # not-yet
 SetGamePadFreeLook # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet

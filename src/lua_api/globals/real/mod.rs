@@ -169,6 +169,8 @@ pub mod glue_state;
 pub(crate) mod glue_vas_lock;
 pub mod glyph_state;
 pub mod gossip_probes;
+#[cfg(modern_retail_api)]
+pub(crate) mod group_finder_old_queries;
 pub(crate) mod group_loot;
 pub(crate) mod group_role_counts;
 pub(crate) mod guild_bank_logs;
