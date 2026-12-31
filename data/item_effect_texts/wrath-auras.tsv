@@ -887,6 +887,7 @@ Increases time between attacks by 10%.
 17329		Melee damage you take has a chance to entangle the enemy.
 17330		$s1 Nature damage inflicted every $t1 sec.
 17331		Decreased attack speed and casting speed.
+17333		Root and armor reduction.
 17347		Increases damage taken by $s3.
 17348		Increases damage taken by $s3.
 17350		Increases block rating by 250.
@@ -901,6 +902,7 @@ Increases time between attacks by 10%.
 17483		Deals $s2 Shadow damage every $t2 sec.
 17484		Life leech.
 17496		Deals $s1 damage.
+17498		Increases run speed by $s1%.
 17500		Knocked silly.
 17504		Bleeding for $s1 damage every $t1 sec.
 17505		All stats lowered by $s1.
@@ -1120,6 +1122,7 @@ Increases time between attacks by 10%.
 21165		Increased attack speed.
 21171		Allows user to view the Alliance stronghold through Ryson's Eye in the Sky when used in conjunction with a Globe of Scrying.
 21186		Energizes you with $s1 mana or $/10;s2 rage.
+21330		Fear and reduced movement speed.
 21346		Restores $s1 health per 5 sec.
 21347		Restores $s1 health per 5 sec.
 21348		Restores $s1 health per 5 sec.
@@ -1140,18 +1143,25 @@ Increases time between attacks by 10%.
 21600		Restores $s1 health per 5 sec.
 21601		Restores $s1 health per 5 sec.
 21607		Restores $s1 health per 5 sec.
+21740		Pet's stamina and spell resistances increased.
 21848		You are a snowman!
 21849		Increases armor by $s1, all attributes by $s2 and all resistances by $s3.
 21850		Increases armor by $s1, all attributes by $s2 and all resistances by $s3.
 21855		Challenged to honorable combat.
 21920		Frost spell power increased by $s1.  Battle Elixir.
+21921		Pet's stamina and spell resistances increased.
+21925		Life and spell resistances increased.
+21927		Life and spell resistances increased.
 21949		Bleeding for $s1 damage every $t1 sec.
 21952		$s1 Nature damage inflicted every $t1 sec.
 21955		Restores $s1 health and mana every $t1 seconds.
 21956		Absorbs $s1 physical damage.
 21970		All stats increased by $s1.
+21976		Reduced threat level.
 21991		Lightning Shield
 21992		Nature resistance reduced by $s1.
+22008		Your next spell casts instantly.
+22009		Healing $s1 damage every $t1 seconds.
 22570		Stunned.
 22639		Movement slowed by $s2% and bleeding for $s1 damage every $t1 sec.
 22640		Increased attack speed.
@@ -1189,9 +1199,12 @@ Increases defense rating by $s1.
 23454		Stunned.
 23506		Absorbs $s1 damage.
 23540		Restores $/5;s1 health and $/5;s2 mana per second.
+23547		Increases parry by $s1%.
 23567		Healing $s1 damage every $t1 seconds.
 23568		Healing $s1 damage every $t1 seconds.
 23569		Healing $s1 damage every $t1 seconds.
+23577		All attackers gain $s1 ranged attack power against this target.
+23580		Heals $s2 damage per second.
 23605		Increase spell damage taken by $s1%.
 23684		$s1% of your Mana regeneration continuing while casting.
 23692		Restores $/5;s1 health and $/5;s2 mana per second.
@@ -1219,6 +1232,8 @@ Heals $23781s1 damage every time you take ranged or melee damage.
 24132		Asleep.
 24133		Asleep.
 24242		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
+24255		Melee attack power increased by $s1.
+Ranged attack power increased by $s2.
 24259		Silenced.
 24268		Restores $s1 mana every $t1 sec.
 24347		Increases swim speed and allows underwater breathing.
@@ -1372,6 +1387,8 @@ Movement speed slowed by $s2%.
 26030		Restores $/5;s1 health per second.
 26064		Damage reduced by $s1%.
 26108		Disoriented.
+26121		Increased nature spell power by $s1.
+26129		Increases spell hit rating by $s1.
 26166		Spell power increased by $s1.
 Magical resistances of your spell targets reduced by $s2.
 26168		Causes $s1 Nature damage to attackers.
@@ -1502,6 +1519,7 @@ Magical resistances of your spell targets reduced by $s2.
 27272		Heals $s1 damage every $t1 seconds and greatly increasing stealth detection to all nearby friendly targets within $54501a yards.
 27273		Absorbs all damage.
 27275		Melee attack speed slowed by $s2%.
+27499		Spell power is increased by $s1
 27559		Cannot cast spells.
 27571		You are showered with affection.
 27616		Allows wielder to see ghosts of the recently deceased.
@@ -1517,6 +1535,11 @@ Magical resistances of your spell targets reduced by $s2.
 27675		Spell power increased by $s1.
 27681		Increases Spirit by $s1.
 27683		Increases Shadow Resistance by $s1.
+27733		Chance to resist Silence and Interrupt effects increased by $s2%.
+27775		Spell power is increased by $s1
+27779		Absorbs damage.
+27786		You gain 200 mana.
+27788		You gain 35 energy.
 27841		Increases Spirit by $s1.
 27868		Frozen in place.
 27873		Restore $s1 health every $t1 sec.
@@ -1574,11 +1597,19 @@ Magical resistances of your spell targets reduced by $s2.
 28610		Absorbs Shadow damage.
 28714		Chance to strike a ranged or melee target for $28715s1 fire damage and increases fire spell power by $s1.
 28726		Health increased by $s1.
+28753		$1s mana restored.
+28762		Reduces the threat generated by your next damage spell by $s1%.
+28772		Vulnerable to elemental power, increasing the damage taken from spells by up to $s1.
 28773		Block value increased by $s1.
 28777		Increases attack power by $s1.
 28778		All magic resistances increased by $s1.
 28779		Spell power increased by $s2.
 28780		Spell power increased by $s2.
+28804		Restores $s1 mana per 5 sec.
+28813		You gain $s1 energy.
+28815		Critical strike chance of your next Sinister Strike, Backstab, or Hemorrhage increased by $s1%.
+28820		Restores $s1 mana per 5 sec.
+28846		Increases healing received by up to $s1.
 28862		Threat generation reduced by ${35-$max(0,$PL-60)}%.
 28866		Increased attack speed.
 28878		Chance to hit increased by $s1%.
@@ -1597,6 +1628,7 @@ Magical resistances of your spell targets reduced by $s2.
 29164		Movement slowed by $s1%.
 29166		Regenerating mana.
 29228		$s2 Fire damage every $t2 seconds.
+29233		Increased damage by $s1%.
 29271		Spell power increased by up to $s1.
 29308		Spell power increased by $s1.
 29332		Increases hit rating by $s1.
@@ -1709,6 +1741,7 @@ Effectiveness of all other auras increased by $s1%.
 32038		Disguised as a bird spirit.
 32096		In Hellfire Peninsula and Hellfire Citadel, increases Thrallmar reputation gained from killing monsters by $32172s1% and experience gained by $32172s3%.
 32098		In Hellfire Peninsula and Hellfire Citadel, increases Honor Hold reputation gained from killing monsters by $32172s1% and experience gained by $32172s3%.
+32108		Spell power increased by $s1.
 32112		Restores $/5;s1 health per second.
 32125		Healing $s1 damage every $t1 seconds.
 32182		Melee, ranged, and spell casting speed increased by $s1%.
@@ -1916,14 +1949,34 @@ Absorbs damage.
 37058		Stamina increased by $s1.
 37097		Disguised as an ordinary crate.
 37136		Contained within a magneto sphere
+37163		Increased attack speed.
+37171		Your next finishing move costs no energy.
 37174		$s1 armor penetration rating.
+37193		$s1 additional block value.
 37198		Spell damage and healing increased by up to $s1.
+37214		Your next spell costs $s1 less base mana.
+37234		Your next Lesser Healing Wave spell costs $s1 less mana.
+37238		$1s mana restored.
+37240		Your next Lesser Healing Wave spell takes ${$m1/-1000}.1 fewer sec. to cast.
 37243		$1s mana restored.
+37377		Your shadow damage spells have a chance to grant you $37378s1 bonus shadow damage for $37378d.
+37444		Spell power increased by $s1.
 37468		Allows the bearer to see into the ghost world of Shadowmoon Valley. Only effective in Shadowmoon Valley.
 37475		You are able to attract the souls of fallen arakkoa in Grishnath.
 37495		Allows the bearer to see into the ghost world of Shadowmoon Valley. Only effective in Shadowmoon Valley.
 37508		Your damaging shots deal $s1 additional damage.
+37515		Absorbs damage.
+37517		Increases the damage from your next damaging ability by $s1%.
+37523		$s1 additional block value.
+37526		Increases haste rating by $s1.
+37529		Additiional $s1 attack power.
 37536		Battle Shout grants you up to $58157s1 additional attack power.
+37563		Restore $s1 health every $t1 sec.
+37565		Reduces the cast time on your Greater Heal by ${$m1/-1000}.1.
+37601		Your next spell costs $s1 less mana.
+37604		Spell power increased by $s1 on your next spell cast.
+37612		Increases your attack power by $s1.
+37620		Spell power increased by $s1.
 37656		Mana Regen increased by $s1.
 37678		Able to see the shadowy spirits of Skettis.
 37830		Movement slowed.
@@ -1970,6 +2023,7 @@ Decreases melee and ranged attack power by $s1.
 39238		Fumping.
 39246		Fumping
 39374		Increases Shadow Resistance by $s1.
+39437		Your fire damage spells have a chance to grant you $37378s1 bonus fire damage for $37378d.
 39439		Increases melee and ranged attack power by $s1.
 39441		Increases spell power by $s1.
 39443		Increased critical strike rating and spell critical strike rating by $s1.
@@ -1984,6 +2038,7 @@ Decreases melee and ranged attack power by $s1.
 39922		Increases armor penetration rating by $s1.
 39925		Increases armor penetration rating by $s1.
 39927		Increases armor penetration rating by $s1.
+39950		Reduced casting time on your next Healing Wave spell by ${$m1/-1000}.2 sec.
 39965		Frozen in place.
 39980		Wasted
 39981		Increases armor penetration rating by $s1.
@@ -2033,6 +2088,7 @@ Movement speed increased by $40121s2% and allows you to fly.
 Swim speed greatly increased.
 41291		Extinguishing demonic energy.
 41301		Disguised.
+41435		Increases melee haste rating by $s1.
 41604		Spell power increased by $s1.
 41605		Mana Regeneration increased by $s1 per 5 seconds.
 41606		Attack power increased by $s1.
@@ -2051,6 +2107,7 @@ Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal,
 
 Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal, Black Temple and the Sunwell Plateau.
 41621		Netted
+41876		Resilience increased by $s1.
 41985		Dissipation in progress.
 42061		Increases armor penetration rating by $s1.
 42084		Increases attack power by $s1.
@@ -2175,6 +2232,7 @@ All stats increased by $s2.
 43822		Melee attacks against you have a $h% chance to grant you $43823s1% damage reduction against the next melee attack that hits you.
 43823		The next physical attack against you does $s1% less damage.
 43827		The new Lich King.
+43837		Reduced casting time on your next Holy Light spell by ${$m1/-1000}.2 sec.
 43839		Resilience rating increased by $s1.
 43848		Resilience rating increased by $s1.
 43849		Resilience rating increased by $s1.
@@ -2289,6 +2347,8 @@ All stats increased by $s2.
 46785		Gain $s1 mana every second.
 46793		Creates an Arcane Power Focus that Saragosa will be unable to resist.
 46812		Restores $/5;s1 health per second.
+46833		Base cast time of your next Starfire spell reduced by ${$m1/-1000}.1 sec.
+46834		The casting time on your Regrowth spell is reduced by ${$m1/-1000}.2 sec.
 46837		Damage caused by Shadow, Fire and Frost spells increased by up to $s1.
 
 Only active in Tempest Keep, Serpentshrine Cavern, Caverns of Time: Mount Hyjal, Black Temple and the Sunwell Plateau.
@@ -3029,6 +3089,7 @@ Casting speed reduced by $s2%.
 58875		Increases movement speed by $s1%.
 58886		Restores $/5;s1 health per second.
 58904		Increases haste rating by $s1.
+58933		Infused with the spirit of Midsummer.
 58984		Shadowmelded.
 59043		Adds an additional $s1 armor penetration rating.
 59090		That snack made your pet happy!
@@ -3127,6 +3188,8 @@ Casting speed reduced by $s2%.
 60798		Movement speed increased by $s1%.
 60819		Increased critical strike rating by $s1.
 60828		Increased critical strike rating by $s1.
+61040		Grants ${$m1/10} Runic Power.
+61082		Your Spirit is increased by $s1.
 61131		Disguised as a member of the Cult of the Damned.  Looks out of place outside the Cathedral of Darkness.
 61191		Enslaved.
 61193		$s1 Arcane damage every $t1 seconds.
@@ -3148,6 +3211,8 @@ Casting speed reduced by $s2%.
 61426		Spirit increased by $s1.
 61427		Increases haste rating by $s1.
 61428		Spell power increased by $s2.
+61571		Reduces the rage cost of your next ability by $/10;s1.
+61595		Your chance to critically strike with a Shadow Bolt or Incinerate is increased by $s1%.
 61617		Spell power increased by $s2.
 61618		Critical strike rating increased by $s1.
 61619		Increases critical strike rating by $s1.
@@ -3183,6 +3248,7 @@ Increases dodge chance by $61848s1%.
 62088		Spell power increased by $s2.
 62124		Taunted.
 62146		Your Defense rating is increased by $s1.
+62181		Hidden Dummy Aura when wearing a White Tuxedo Shirt and Black Tuxedo Pants, the Spring Tuxedo set.
 62380		Resistance to all schools of magic increased by $s1 for $d.    Counts as both a Battle and Guardian elixir.
 62408		Translucent.
 62574		You may now safely kiss Lake Frogs without fear of getting warts.
@@ -3239,8 +3305,15 @@ Increases dodge chance by $61848s1%.
 64772		Increases haste rating by $s1.
 64790		Increases attack power by $s1.
 64800		Increases attack power by $s1.
+64823		Your next Starfire will be an instant cast spell.
 64843		Reciting Divine Hymn, healing nearby friendly party or raid targets most in need for $64844s1 every $t1 sec for $d.
 64844		Healing received increased by $s2%.
+64861		Increases attack power by $s1.
+64868		Spell power increased by up to $s1.
+64883		Block value increased by $s1.
+64907		Increases haste rating by $s1.
+64911		Increases spell power by $s1.
+64937		Increases haste rating by $s1.
 64951		Agility increased by $s1.
 64963		Dodge Rating increased by $s1.
 64999		Chance to gain increased mana regeneration.
@@ -3279,6 +3352,8 @@ Increases dodge chance by $61848s1%.
 66271		Carrying seaforium bombs.
 66303		Hidden Dummy Aura when wearing a Pilgrim's Robe, Pilgrim's Dress, or Pilgrim's Attire.
 66304		Hidden Dummy Aura when wearing a Pilgrim's Hat.
+67117		Strength increased by $s1.
+67210		Energy costs reduced by $s1.
 67324		Repairing damage to mechanical units.
 67358		Spell power increased by $s1.
 67360		Critical strike rating increased by $s1.
@@ -3356,11 +3431,22 @@ Increases defense rating by $s1.
 70579		I'll follow you all around Azeroth.
 70580		I LOVE YOU
 70581		I'm all yours!
+70654		Damage taken reduced by $s1%.
+70657		$s1% increased damage done.
+70728		Damage done increased by $s1%.
+70747		Damage done increased by $s1%.
+70757		${$m1/-1000}.1 sec reduced cast time on next Holy Light.
+70760		Dodge chance increased by $s1%.
 70771		Intellect increased.
 70774		Agility increased.
 70777		Stamina increased.
 70779		Spirit increased.
+70806		Increased spell haste by $s1%.
+70829		Damage done increased by $s1%.
+70840		Damage done increased by $s1%.
+70855		Attack power increased by $s1%.
 70893		Increases damage you and your pet deal.
+71007		Attack power increased by $s1%.
 71068		Restores $s1% of your health per second.
 71071		Restores $s1% of your health per second.
 71073		Restores $s1% of your health per second.

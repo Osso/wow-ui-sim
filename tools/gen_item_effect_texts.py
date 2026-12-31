@@ -723,6 +723,7 @@ def write_client(client, cache):
     spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
     book = book_spells(client) | trainer_spells(client) | pet_spells(tables)
     spells |= book - shared_spells()
+    spells.update(int(row["SpellID"]) for row in tables.rows("ItemSetSpell"))
     found = changes(tables) if client in TALENT_CLIENTS else {}
     text.changeable = changeable_effects(tables, found)
     auras = aura_texts(tables, spells | book | talent_spells(tables))
