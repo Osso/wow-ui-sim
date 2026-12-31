@@ -6,6 +6,9 @@ mod inputs;
 #[cfg(feature = "player-cast-durations")]
 mod queries;
 
+#[cfg(modern_retail_api)]
+pub(crate) mod release;
+
 #[cfg(feature = "player-cast-durations")]
 pub(crate) use inputs::{
     start_channel, start_empower, stop_channel, update_channel, update_empower,

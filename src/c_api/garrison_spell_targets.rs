@@ -34,6 +34,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "ItemCanTargetGarrisonFollowerAbility",
         item_follower_ability,
     )?;
+    // VERIFIED (answer 543): no argument is read, and without such a spell there is no value.
+    for name in ["GetEquipmentNameFromSpell", "GetFollowerTypeIDFromSpell"] {
+        LuaApiMut::register_function(state, name, |_| Ok(0))?;
+    }
     register_methods(state, "C_Garrison", CALLS)
 }
 

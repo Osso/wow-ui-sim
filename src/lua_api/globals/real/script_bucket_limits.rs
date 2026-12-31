@@ -3,8 +3,8 @@
 //! VERIFIED (R88bn, Retail 70688 / Forever 70707): the four throttle
 //! CVars register with defaults 800/500/20000/1000. INFERRED: the getter
 //! publishes those same CVar values verbatim, so a `SetCVar` is visible
-//! on the next call. Published only for the `retail-12-1-5` epoch,
-//! matching the retired PTR mock's gate.
+//! on the next call. Published on Retail, PTR and
+//! Forever.
 //! Tick-global identity (keepmodels86 answer:10-12, Retail): the native
 //! getter reads four stored int64 tick globals (ticks*1000/frequency,
 //! trunc int32 ms), not CVars verbatim; defaults UNKNOWN there. Whether

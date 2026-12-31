@@ -182,7 +182,7 @@ fn stored_action_texture(sim: &crate::lua_api::SimState, slot: u32) -> Option<St
     if let Some(action) = sim.action_collections.get(&slot) {
         return collection_action_texture(sim, action);
     }
-    action_spell_texture(sim, *sim.action_bars.get(&slot)?)
+    action_spell_texture(sim, super::spell_overrides::slot_spell(sim, slot)?)
 }
 
 fn action_spell_texture(sim: &crate::lua_api::SimState, spell_id: u32) -> Option<String> {

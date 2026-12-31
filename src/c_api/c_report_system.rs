@@ -27,6 +27,13 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
     if ACTIVE.ships_api_documentation() {
         register_report_categories(state, table_ref)?;
     }
+    #[cfg(any(modern_retail_api, classic_client_api))]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "ReportServerLag",
+        super::c_chat_info::report_server_lag,
+    )?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     {
         table_set_rust_fn_static(state, state.global, "ReportPlayerIsPVPAFK", report_afk)?;

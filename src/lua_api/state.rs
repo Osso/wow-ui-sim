@@ -135,6 +135,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             active_event_continent_name: None,
             pending_target_spell: Default::default(),
+            world_map_spell: None,
             loot_specialization: 0,
             loot_spec_window: None,
             pending_loot_specs: Vec::new(),
@@ -155,6 +156,8 @@ macro_rules! build_empty_sim_state {
             private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors::default(),
             private_aura_data: Default::default(),
             pending_spell_confirmation_prompts: HashMap::new(),
+            #[cfg(modern_retail_api)]
+            spell_journal_info: HashMap::new(),
             #[cfg(feature = "nameplate-hit-test-insets")]
             nameplate_hit_test_insets:
                 crate::c_api::c_nameplate_manager::NamePlateHitTestInsets::default(),
@@ -178,7 +181,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             gx_adapter_info: crate::c_api::video_window::default_gx_adapter_info(),
             video_capability_bytes: Default::default(),
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             current_graphics_setting: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             performance_bar_protocol_types: None,
@@ -307,7 +310,7 @@ macro_rules! build_empty_sim_state {
             party_invite_confirmations: Default::default(),
             #[cfg(black_market_api)]
             black_market: Default::default(),
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             talking_head: Default::default(),
             adventure_map: AdventureMapState::default(),
             encounter_journal: EncounterJournalState::default(),
@@ -568,9 +571,9 @@ macro_rules! build_empty_sim_state {
             expansion_trial_dialog_clicks: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             expansion_trial_dialog_shown: 0,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+            #[cfg(any(modern_retail_api, feature = "client-mists"))]
             transmog_usable_refreshes: 0,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+            #[cfg(any(modern_retail_api, feature = "client-mists"))]
             transmog_camera_calls: 0,
             damage_meter: crate::c_api::c_damage_meter::DamageMeterInput::default(),
             #[cfg(any(
@@ -693,7 +696,7 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets::default(),
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             inspect_transmog: Default::default(),
             equipped_outfit_locked: false,
             locked_action_slots: HashSet::new(),
@@ -707,9 +710,9 @@ macro_rules! build_empty_sim_state {
             #[cfg(modern_retail_api)]
             spell_presentation: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            spell_override_observations: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            spellbook_override_observations: HashMap::new(),
+            supplied_spell_overrides: HashMap::new(),
+            #[cfg(modern_retail_api)]
+            announced_spell_overrides: Default::default(),
             spell_tooltip_inputs: HashMap::new(),
             recipe_rank_tooltip_cache: Default::default(),
             aura_tooltip_inputs: HashMap::new(),
@@ -772,7 +775,7 @@ macro_rules! build_empty_sim_state {
             player_has_full_control: true,
             active_loss_of_control: HashMap::new(),
             spell_flyouts: HashMap::new(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(not(feature = "client-wrath"))]
             spell_flyout_order: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             call_pet_spell_indices: HashMap::new(),
@@ -1119,7 +1122,7 @@ macro_rules! build_empty_sim_state {
             inspect_specialization_cache: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             inspect_honor: Default::default(),
-            #[cfg(feature = "client-mists")]
+            #[cfg(not(feature = "client-wrath"))]
             war_games: Default::default(),
             #[cfg(feature = "client-mists")]
             world_pvp_queues: Default::default(),
@@ -1321,7 +1324,10 @@ macro_rules! build_empty_sim_state {
             map_area_names: crate::c_api::c_map::default_forever_area_names(),
             map_highlights: HashMap::new(),
             map_highlight_pulses: HashMap::new(),
-            pending_obliterate_item: None,
+            #[cfg(modern_retail_api)]
+            obliterum: Default::default(),
+            #[cfg(modern_retail_api)]
+            auto_accept_quest_sound: None,
             runeforge_availability: Default::default(),
             soulbind_view: Default::default(),
             chromie_campaigns: Vec::new(),

@@ -79,6 +79,8 @@ fn archaeology_race(
     artifact_count: usize,
 ) -> ArchaeologyRace {
     ArchaeologyRace {
+        branch_id: 1,
+        currency_max: 200,
         name: name.to_string(),
         texture,
         race_item_id,

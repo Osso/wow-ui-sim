@@ -27,7 +27,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 mod cross_faction_queue;
 
 /// INFERRED: select exactly the requested eligible wing before joining the
@@ -221,7 +221,7 @@ fn register_service_availability(state: &mut LuaState, table: GcRef<Table>) -> L
     ) {
         super::scenario_finder_availability::register(state, table)?;
     }
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     cross_faction_queue::register(state, table)?;
     Ok(())
 }
@@ -576,7 +576,7 @@ fn request_party_backfill(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(all(group_finder_api, modern_retail_api))]
+#[cfg(modern_retail_api)]
 fn backfill_allowed(sim: &crate::lua_api::state::SimState) -> bool {
     sim.global_observations.party_lfg_backfill_allowed
 }
@@ -780,7 +780,7 @@ fn read_lfg_queue_entries(
                 _ => return Err(rilua::runtime_error("LFG entry hideName must be boolean")),
             };
             Ok(crate::lua_api::state_types::collections::LfgQueueEntry {
-                #[cfg(feature = "retail-12-1-5")]
+                #[cfg(modern_retail_api)]
                 premade_launch_count: read_launch_count(table_get(
                     state,
                     row.clone(),
@@ -794,7 +794,7 @@ fn read_lfg_queue_entries(
         .collect()
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn read_launch_count(value: Val) -> LuaResult<Option<usize>> {
     if matches!(value, Val::Nil) {
         return Ok(None);

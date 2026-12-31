@@ -13,11 +13,15 @@ use std::time::Instant;
 /// `project_amount` is the per-project fragment cost.
 #[derive(Debug, Clone)]
 pub struct ArchaeologyRace {
+    /// `ResearchBranch` ID, which `ARCHAEOLOGY_FIND_COMPLETE` names.
+    pub branch_id: u32,
     pub name: String,
     pub texture: u32,
     pub race_item_id: u32,
     pub currency_amount: i32,
     pub project_amount: i32,
+    /// The most fragments that the player can carry (INFERRED from `Blizzard_ArchaeologyUI.xml:847`).
+    pub currency_max: i32,
     pub artifacts: Vec<ArchaeologyArtifact>,
 }
 

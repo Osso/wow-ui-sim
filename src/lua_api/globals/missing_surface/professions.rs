@@ -7,16 +7,18 @@ mod professions_tracking;
 
 use super::{ensure_namespace, set_table_array};
 use crate::c_api::crafting_execution::{craft_recipe, recipe_is_craftable};
+use crate::c_api::number_argument::truncated_integer;
 use crate::lua_api::globals::profession_data::skill_lines::{
     ProfessionLine, all_line_ids, find_line, line_name, opened_child, ranked_child,
 };
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
 };
 use crate::lua_api::script_helpers::{fire_named_event_state, protected_lua_pcall_state};
 use crate::lua_api::state_types::crafting::CraftingState;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_description_resolver::resolve_spell_description;
 #[cfg(feature = "client-mists")]
 use professions_legacy_craft::register_legacy_craft_globals;
@@ -147,6 +149,30 @@ pub(crate) fn open_trade_skill_for_skill_line(
     state: &mut LuaState,
     skill_line_id: i32,
 ) -> LuaResult<bool> {
+    borrow_state_mut(state)?.crafting.shows_guild_recipes = false;
+    open_window(state, skill_line_id)
+}
+
+/// `ViewGuildRecipes(skillLineID)`. VERIFIED on Retail and Forever (answer 543): without recipes of
+/// the guild for the line nothing happens, and it never gives a value. INFERRED: the same on Mists,
+/// Era and Anniversary, whose captures have the name.
+pub(crate) fn view_guild_recipes(state: &mut LuaState) -> LuaResult<u32> {
+    let value = stack_val(state, 1);
+    let number = coerce_number(state, value)
+        .ok_or_else(|| rilua::runtime_error("Usage: ViewGuildRecipes(skillLineID)"))?;
+    let skill_line_id = truncated_integer(number)?;
+    {
+        let crafting = &mut borrow_state_mut(state)?.crafting;
+        if !crafting.guild_recipe_lines.contains(&skill_line_id) {
+            return Ok(0);
+        }
+        crafting.shows_guild_recipes = true;
+    }
+    open_window(state, skill_line_id)?;
+    Ok(0)
+}
+
+fn open_window(state: &mut LuaState, skill_line_id: i32) -> LuaResult<bool> {
     if let Some(opened) = open_classic_window(state, skill_line_id)? {
         return Ok(opened);
     }
@@ -769,7 +795,8 @@ fn c_trade_skill_ui_is_runeforging(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_trade_skill_ui_is_trade_skill_guild(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
+    let shows_guild = borrow_state(state)?.crafting.shows_guild_recipes;
+    state.push(Val::Bool(shows_guild));
     Ok(1)
 }
 
@@ -800,6 +827,7 @@ fn c_trade_skill_ui_close_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
     let was_open = {
         let crafting = &mut borrow_state_mut(state)?.crafting;
         crafting.data_source_change = None;
+        crafting.shows_guild_recipes = false;
         crafting.active_base_profession_id.take().is_some()
     };
     if was_open {

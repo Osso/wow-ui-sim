@@ -942,6 +942,9 @@ mod selected_unit_state;
 #[path = "../settings_loaded_notification.rs"]
 mod settings_loaded_notification;
 
+#[path = "../shared_classic_globals.rs"]
+mod shared_classic_globals;
+
 #[path = "../smf_access_id.rs"]
 mod smf_access_id;
 

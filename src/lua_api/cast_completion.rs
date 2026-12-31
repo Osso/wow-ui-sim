@@ -129,6 +129,17 @@ fn mount_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
     }
 }
 
+#[cfg(modern_retail_api)]
+fn obliterate_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
+    use crate::c_api::c_obliterum::{OBLITERATE_SPELL, finish_cast};
+    if spell_id != OBLITERATE_SPELL {
+        return;
+    }
+    if let Err(error) = finish_cast(env.rilua_mut().state_mut()) {
+        tracing::error!(%error, "failed to destroy the obliterated item");
+    }
+}
+
 /// Give back the charges whose recovery ended, start the cooldowns of the completed cast, and send
 /// one notice for both.
 ///
@@ -157,6 +168,8 @@ pub fn tick_casting(env: &crate::lua_api::WowLuaEnv) {
         let recipient = cast.target.as_ref().map(|target| target.guid.as_str());
         apply_spell_effect(env.state(), env, cast.spell_id, recipient);
         mount_after_cast(env, cast.spell_id);
+        #[cfg(modern_retail_api)]
+        obliterate_after_cast(env, cast.spell_id);
         apply_spec_change(env.state(), env);
     } else {
         update_cooldowns(env, None);

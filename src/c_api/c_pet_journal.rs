@@ -48,6 +48,16 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     {
         table_set_rust_fn_static(state, namespace, "GetOwnedPetIDs", get_owned_pet_ids)?;
         mutations::register_collection(state, namespace)?;
+        // Retail and Forever PetJournalInfoDocumentation.lua:15–17,219–225.
+        table_set_rust_fn_static(state, namespace, "GetSearchFilter", search_filter)?;
+        table_set_rust_fn_static(state, namespace, "ClearSearchFilter", clear_search_filter)?;
+        table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetOwnedBattlePetString",
+            owned_pet_string,
+        )?;
     }
     #[cfg(feature = "retail-12-1-5")]
     register_retail_journal(state, namespace)?;
@@ -63,9 +73,6 @@ fn register_forever_journal(
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     mutations::register_ownership_filters(state, namespace)?;
-    // Forever PetJournalInfoDocumentation.lua:15–17,219–225.
-    table_set_rust_fn_static(state, namespace, "GetSearchFilter", search_filter)?;
-    table_set_rust_fn_static(state, namespace, "ClearSearchFilter", clear_search_filter)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -81,17 +88,7 @@ fn register_retail_journal(
 ) -> LuaResult<()> {
     abilities::register(state)?;
     mutations::register(state, namespace)?;
-    for (name, producer) in [
-        ("PetCanBeReleased", pet_can_be_released as rilua::RustFn),
-        ("GetSearchFilter", search_filter),
-        // PetJournalInfoDocumentation.lua:15.
-        ("ClearSearchFilter", clear_search_filter),
-        ("GetOwnedBattlePetString", owned_pet_string),
-        ("GetBattlePetLink", retail_battle_pet_link),
-    ] {
-        table_set_rust_fn_static(state, namespace, name, producer)?;
-    }
-    Ok(())
+    table_set_rust_fn_static(state, namespace, "GetBattlePetLink", retail_battle_pet_link)
 }
 
 pub(crate) fn displayed_pets(sim: &SimState) -> impl Iterator<Item = &PetData> {
@@ -150,7 +147,7 @@ fn apply_search_filter(state: &mut LuaState, search: CollectionNameSearch) -> Lu
 }
 
 // PetJournalInfoDocumentation.lua:219–225; the housing editor caches and restores the text.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 fn search_filter(state: &mut LuaState) -> LuaResult<u32> {
     let term = borrow_state(state)?.pet_journal_search.term().to_owned();
     let value = create_string(state, &term);
@@ -160,7 +157,7 @@ fn search_filter(state: &mut LuaState) -> LuaResult<u32> {
 
 // R88h116: original Retail PetCollection.lua:940 uses the result for menu membership.
 // INFERRED: an owned pet must have explicit supplied release eligibility.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn pet_can_be_released(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = val_to_string(state, stack_val(state, 1))
         .and_then(|guid| find_pet_by_pet_id(state, &guid))
@@ -169,7 +166,7 @@ fn pet_can_be_released(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) fn register_release_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
@@ -178,7 +175,7 @@ pub(crate) fn register_release_admin(
         .set_function("SetPetSpeciesLimit", set_species_limit)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn set_species_limit(state: &mut LuaState) -> LuaResult<u32> {
     let species = u32::from_stack(state, 1)?;
     let limit = u32::from_stack(state, 2)?;
@@ -188,20 +185,17 @@ fn set_species_limit(state: &mut LuaState) -> LuaResult<u32> {
             "SetPetSpeciesLimit: expected a known species and positive limit",
         ));
     }
-    sim.world
-        .pet_journal_state
-        .species_limits
-        .insert(species, limit);
+    sim.world.pet_species_limits.insert(species, limit);
     Ok(0)
 }
 
 // INFERRED from BattlePetTooltip.lua:42 and the ITEM_PET_KNOWN formatting in PetBattleUI.lua:1274.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn owned_pet_string(state: &mut LuaState) -> LuaResult<u32> {
     let species = u32::from_stack(state, 1)?;
     let (count, limit) = {
         let sim = borrow_state(state)?;
-        let Some(&limit) = sim.world.pet_journal_state.species_limits.get(&species) else {
+        let Some(&limit) = sim.world.pet_species_limits.get(&species) else {
             return Ok(0);
         };
         let count = sim
@@ -222,7 +216,7 @@ fn owned_pet_string(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn set_pet_release_allowed(state: &mut LuaState) -> LuaResult<u32> {
     const ERROR: &str = "A_Admin.SetPetReleaseAllowed: expected an existing pet GUID and boolean";
     let guid =

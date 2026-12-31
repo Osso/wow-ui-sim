@@ -15,7 +15,7 @@ pub struct BattlegroundRow {
     pub entry_levels: &'static [(i32, i32)],
 }
 
-/// A `BattlemasterList` row that the war games list of Mists can show.
+/// A `BattlemasterList` row that the war games list can show.
 pub struct WarGameRow {
     pub id: u32,
     pub is_arena: bool,

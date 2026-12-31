@@ -70,7 +70,7 @@ fn register_tradeskillui(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_traits(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     register_methods(
         state,
         "C_Traits",
@@ -243,7 +243,7 @@ pub(super) fn register_inspect_admin(builder: TableBuilder) -> LuaResult<TableBu
     )
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn has_valid_inspect_data(state: &mut LuaState) -> LuaResult<u32> {
     // R88h129: SharedTraitsDocumentation.lua:540–546. The native policy is UNKNOWN;
     // the simulator accepts an explicit host-valid inspect specialization reply.

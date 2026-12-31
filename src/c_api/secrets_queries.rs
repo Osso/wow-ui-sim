@@ -19,9 +19,7 @@ const CONTEXTUALLY_SECRET: f64 = 2.0;
 type Query = fn(&mut LuaState) -> LuaResult<u32>;
 
 const QUERIES: &[(&str, Query)] = &[
-    #[cfg(feature = "retail-12-0-5")]
     ("CanCompareUnitTokens", can_compare_unit_tokens),
-    #[cfg(feature = "retail-12-0-5")]
     (
         "ShouldUnitThreatStateBeSecret",
         should_unit_threat_state_be_secret,
@@ -35,6 +33,7 @@ const QUERIES: &[(&str, Query)] = &[
         should_action_cooldown_be_secret,
     ),
     ("ShouldAurasBeSecret", should_auras_be_secret),
+    ("ShouldCooldownsBeSecret", should_cooldowns_be_secret),
     ("ShouldSpellAuraBeSecret", should_spell_aura_be_secret),
     (
         "ShouldSpellBookItemCooldownBeSecret",
@@ -71,7 +70,6 @@ const QUERIES: &[(&str, Query)] = &[
         "ShouldUnitSpellCastingBeSecret",
         super::should_unit_spell_casting_be_secret,
     ),
-    #[cfg(feature = "retail-12-0-5")]
     (
         "ShouldUnitThreatValuesBeSecret",
         should_unit_threat_values_be_secret,
@@ -80,6 +78,10 @@ const QUERIES: &[(&str, Query)] = &[
     (
         "ShouldUnitPowerMaxBeSecret",
         should_unit_power_max_be_secret,
+    ),
+    (
+        "ShouldUnitStatsBeSecret",
+        super::should_unit_stats_be_secret,
     ),
     (
         "ShouldUnitSpellCastBeSecret",
@@ -113,7 +115,6 @@ fn read_spell(state: &LuaState, position: i32) -> LuaResult<Option<u32>> {
     Ok(c_spell::resolve_spell_identifier(state, value))
 }
 
-#[cfg(feature = "retail-12-0-5")]
 fn require_unit(state: &LuaState, position: i32) -> LuaResult<()> {
     let value = unwrap_secret(state, stack_val(state, position))?;
     if !matches!(value, Val::Str(_)) {
@@ -137,11 +138,7 @@ fn push_level(state: &mut LuaState, level: f64) -> LuaResult<u32> {
 fn has_secret_restrictions(state: &mut LuaState) -> LuaResult<u32> {
     // WM105 §2: the read-only generated-secrecy-policy flag. A build capability
     // query, not a query of active restrictions.
-    push_bool(
-        state,
-        cfg!(feature = "retail-12-0-0")
-            && crate::c_api::unit_aura_access::GENERATED_SECRECY_POLICY_ENABLED,
-    )
+    push_bool(state, unit_aura_access::GENERATED_SECRECY_POLICY_ENABLED)
 }
 
 fn should_spell_aura_be_secret(state: &mut LuaState) -> LuaResult<u32> {
@@ -171,6 +168,11 @@ fn should_unit_aura_slot_be_secret(state: &mut LuaState) -> LuaResult<u32> {
 
 fn should_spell_cooldown_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     read_spell(state, 1)?;
+    let restricted = read_cooldown_restriction(state)?;
+    push_bool(state, restricted)
+}
+
+fn should_cooldowns_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     let restricted = read_cooldown_restriction(state)?;
     push_bool(state, restricted)
 }
@@ -240,7 +242,6 @@ fn should_unit_power_max_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     should_unit_power_be_secret(state)
 }
 
-#[cfg(feature = "retail-12-0-5")]
 fn can_compare_unit_tokens(state: &mut LuaState) -> LuaResult<u32> {
     let lhs = read_unit(state, 1)?;
     let rhs = read_unit(state, 2)?;
@@ -250,7 +251,6 @@ fn can_compare_unit_tokens(state: &mut LuaState) -> LuaResult<u32> {
     )
 }
 
-#[cfg(feature = "retail-12-0-5")]
 fn should_unit_threat_state_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     authenticate_arguments(state, 2)?;
     // The same host policy controls UnitThreatLeadSituation secret returns.
@@ -267,7 +267,6 @@ fn should_unit_comparison_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     push_bool(state, false)
 }
 
-#[cfg(feature = "retail-12-0-5")]
 fn should_unit_threat_values_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     require_unit(state, 1)?;
     require_unit(state, 2)?;

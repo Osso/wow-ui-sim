@@ -19,7 +19,7 @@
 //!   `GuildRoster.lua`'s `SetupRankDropdown` calls these unconditionally; if
 //!   they're nil the rank radio menu errors out and stays empty.
 //! - `QueryGuildRecipes()`          -> no-op, guild recipe state is unmodeled
-//! - `CanViewGuildRecipes()`        -> false, guild recipe state is unmodeled
+//! - `CanViewGuildRecipes(line)`    -> whether the host supplied the line
 //! - `QueryGuildNews()`             -> fires `GUILD_NEWS_UPDATE` so the
 //!   Communities panel calls `_Update` and seeds at least the MOTD row.
 //! - `GuildNewsSort()`              -> fires `GUILD_NEWS_UPDATE` for the same
@@ -265,8 +265,13 @@ fn guild_news_sort(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// INFERRED: a line without recipes of the guild, and an argument that is no line, give false.
 fn can_view_guild_recipes(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
+    let skill_line_id = Option::<i32>::from_stack(state, 1).unwrap_or(None);
+    let can_view = skill_line_id.is_some_and(|id| {
+        borrow_state(state).is_ok_and(|sim| sim.crafting.guild_recipe_lines.contains(&id))
+    });
+    state.push(Val::Bool(can_view));
     Ok(1)
 }
 
@@ -647,26 +652,21 @@ fn register_guild_permission_queries(lua: &mut rilua::Lua) -> crate::Result<()> 
     LuaApiMut::register_function(lua, "CanEditMOTD", can_edit_motd)?;
     // Retail Blizzard_Calendar.lua:2215 and 4181 and the Classic and Wrath
     // Blizzard_Calendar.lua consume this legacy global.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::Mists
-            | crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-            | crate::client_profile::ClientProfile::Wrath
-    ) {
-        LuaApiMut::register_function(
-            lua,
-            "CanEditGuildEvent",
-            crate::c_api::c_calendar::can_edit_guild_event,
-        )?;
-    }
+    LuaApiMut::register_function(
+        lua,
+        "CanEditGuildEvent",
+        crate::c_api::c_calendar::can_edit_guild_event,
+    )?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         super::real::wrath_guild_info::register_all(lua)?;
         super::real::wrath_guild_bank::register_all(lua)?;
     } else {
         LuaApiMut::register_function(lua, "CanEditGuildInfo", can_edit_guild_info)?;
+        LuaApiMut::register_function(
+            lua,
+            "ViewGuildRecipes",
+            super::missing_surface::professions::view_guild_recipes,
+        )?;
     }
     LuaApiMut::register_function(lua, "CanGuildPromote", can_guild_promote)?;
     LuaApiMut::register_function(lua, "CanGuildDemote", can_guild_demote)?;

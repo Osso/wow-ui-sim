@@ -1,4 +1,4 @@
-//! `HasWandEquipped` of the classic character panel, which shows the damage of a wand without the
+//! `HasWandEquipped` of every client: the classic character panel shows the damage of a wand without the
 //! attack power bonus.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -7,8 +7,11 @@ use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-/// Mists has no ranged slot: a wand is in the main hand.
-const WAND_SLOT: i32 = if matches!(ACTIVE, ClientProfile::Mists) {
+/// Mists and Retail have no ranged slot: a wand is in the main hand.
+const WAND_SLOT: i32 = if matches!(
+    ACTIVE,
+    ClientProfile::Mists | ClientProfile::Retail | ClientProfile::Ptr
+) {
     16
 } else {
     18

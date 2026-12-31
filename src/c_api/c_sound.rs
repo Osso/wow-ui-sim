@@ -83,7 +83,7 @@ pub(crate) fn request_named_sound(
     }
 }
 
-fn request_sound_kit(state: &mut LuaState, sound_kit_id: u32) -> LuaResult<u32> {
+pub(crate) fn request_sound_kit(state: &mut LuaState, sound_kit_id: u32) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.last_sound_kit_requested = Some(sound_kit_id);
     if let Some(manager) = sim.sound_manager.as_mut() {

@@ -3,9 +3,7 @@
 //! globals with ticks*1000/frequency conversion; tick defaults UNKNOWN
 //! in the searched trees. Tick globals are unmodeled here.
 //!
-//! The getter is published only for the retail-12-1-5 epoch (Retail and
-//! PTR). Retail and PTR register the four CVar defaults; Forever does
-//! not register the getter (see wowforever-missing.txt). The CVar
+//! Retail, PTR and Forever have the getter. The CVar
 //! registration test in src/cvars.rs must agree with this file.
 use crate::lua_api::WowLuaEnv;
 
@@ -42,23 +40,6 @@ fn script_throttle_mock_returns_exact_fresh_tables() {
             end
             first.extra = true
             assert(second.extra == nil and GetScriptBucketThrottleLimits().extra == nil)
-            "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
-}
-
-#[cfg(not(feature = "retail-12-1-5"))]
-#[test]
-fn script_throttle_mock_preserves_retail_absence() {
-    let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
-            assert(rawget(_G, "GetScriptBucketThrottleLimits") == nil)
-            assert(GetScriptBucketThrottleLimits == nil)
-            assert(rawget(_G, "GetScriptBucketThrottleLimits") == nil)
             "#,
         )
         .unwrap();

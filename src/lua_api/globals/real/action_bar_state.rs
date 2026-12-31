@@ -15,6 +15,8 @@
 //! results directly without further wiring here.
 
 use crate::lua_api::SimState;
+#[cfg(modern_retail_api)]
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -57,23 +59,40 @@ fn current_action_bar_state(state: &SimState) -> i32 {
 // INFERRED (R88h110): the registered enableMultiActionBars CVar persists the
 // seven indexed Booleans consumed by Camelot ActionBars.lua:9–49. Native
 // storage and notification timing were not established.
-#[cfg(feature = "client-wowforever")]
+#[cfg(not(feature = "client-wrath"))]
 const MULTIBAR_CVAR: &str = "enableMultiActionBars";
 
-#[cfg(feature = "client-wowforever")]
-fn get_action_bar_toggles(state: &mut LuaState) -> LuaResult<u32> {
-    let mask = borrow_state(state)?
+#[cfg(not(feature = "client-wrath"))]
+fn toggle_mask(state: &LuaState) -> LuaResult<u32> {
+    Ok(borrow_state(state)?
         .cvars
         .get(MULTIBAR_CVAR)
-        .and_then(|value| value.parse::<u32>().ok())
-        .unwrap_or(0);
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0))
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn get_action_bar_toggles(state: &mut LuaState) -> LuaResult<u32> {
+    let mask = toggle_mask(state)?;
     for index in 0..7 {
         state.push(Val::Bool(mask & (1 << index) != 0));
     }
     Ok(7)
 }
 
-#[cfg(feature = "client-wowforever")]
+/// VERIFIED (answer 543): it only asks, so it changes no setting. The answer is false when the bar
+/// is already on; otherwise the event comes before the function returns.
+#[cfg(modern_retail_api)]
+fn request_bottom_left_action_bar(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = toggle_mask(state)? & 1 == 0;
+    if requested {
+        dispatch_event_now(state, "ACTIONBAR_SHOW_BOTTOMLEFT", &[])?;
+    }
+    state.push(Val::Bool(requested));
+    Ok(1)
+}
+
+#[cfg(not(feature = "client-wrath"))]
 fn set_action_bar_toggles(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::stack_val;
     let mut mask = 0u32;
@@ -94,11 +113,17 @@ fn set_action_bar_toggles(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(not(feature = "client-wrath"))]
     {
         LuaApiMut::register_function(lua, "GetActionBarToggles", get_action_bar_toggles)?;
         LuaApiMut::register_function(lua, "SetActionBarToggles", set_action_bar_toggles)?;
     }
+    #[cfg(modern_retail_api)]
+    LuaApiMut::register_function(
+        lua,
+        "RequestBottomLeftActionBar",
+        request_bottom_left_action_bar,
+    )?;
     LuaApiMut::register_function(lua, "ActionBarBusy", action_bar_busy)?;
     LuaApiMut::register_function(
         lua,

@@ -166,11 +166,11 @@ for _,slot in ipairs({5,6}) do
     local guid=C_Item.GetItemGUID({bagID=0,slotIndex=slot})
     local count=C_Container.GetContainerItemInfo(0,slot).stackCount
     assert(count==(slot==5 and 3 or 5) and C_Item.IsItemGUIDInInventory(guid))
-    A_Admin.FireEvent('DELETE_ITEM_CONFIRM','Copper Bar',1,count,0,guid)
+    C_Item.ConfirmDeleteItem(guid)
     A_Admin.AdvanceTime(.6)
     local d=StaticPopup_FindVisible('DELETE_ITEM'); assert(d and d:IsVisible())
     d:GetButton2():Click(); assert(C_Item.IsItemGUIDInInventory(guid))
-    A_Admin.FireEvent('DELETE_ITEM_CONFIRM','Copper Bar',1,count,0,guid)
+    C_Item.ConfirmDeleteItem(guid)
     A_Admin.AdvanceTime(.6)
     d=StaticPopup_FindVisible('DELETE_ITEM'); assert(d and d:IsVisible())
     d:GetButton1():Click(); A_Admin.AdvanceTime(.6)

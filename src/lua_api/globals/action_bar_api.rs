@@ -378,7 +378,7 @@ fn is_current_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_slot(state).unwrap_or(0);
     let is_current = {
         let sim = borrow_state(state)?;
-        let spell = sim.action_bars.get(&slot).copied();
+        let spell = crate::c_api::spell_overrides::slot_spell(&sim, slot);
         spell.is_some_and(|spell| is_current_spell(&sim, spell))
     };
     state.push(Val::Bool(is_current));

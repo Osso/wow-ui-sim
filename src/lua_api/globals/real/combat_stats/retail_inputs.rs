@@ -105,7 +105,7 @@ pub(super) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Forever registers its own conversion/penetration handlers (combat_stats.rs).
     #[cfg(feature = "retail-12-1-5")]
     register_retail_conversions(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     LuaApiMut::register_function(
         lua,
         "UnitPartialPower",

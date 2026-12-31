@@ -114,7 +114,11 @@ pub(crate) fn read_enum_number(state: &LuaState, index: i32, usage: &str) -> Lua
     if value.is_nil() {
         return Err(bad_argument(index, usage_function(usage), usage));
     }
-    let number = coerce_number(state, value).unwrap_or(0.0);
+    truncated_integer(coerce_number(state, value).unwrap_or(0.0))
+}
+
+/// The checked 32-bit reader of the old globals: the range test comes before the truncation.
+pub(crate) fn truncated_integer(number: f64) -> LuaResult<i32> {
     if !NumberKind::Int32.range().contains(&number.trunc()) {
         let number = Val::Num(number);
         return Err(rilua::runtime_error(format!(

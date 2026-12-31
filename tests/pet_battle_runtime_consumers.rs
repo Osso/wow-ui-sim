@@ -472,7 +472,6 @@ fn original_pet_battle_turn_reads_supplied_observations() {
     }
 }
 
-#[cfg(feature = "client-retail")]
 fn click_leave_queue(env: &WowLuaEnv) {
     env.exec(
         r#"
@@ -490,7 +489,6 @@ fn click_leave_queue(env: &WowLuaEnv) {
     .unwrap();
 }
 
-#[cfg(feature = "client-retail")]
 #[test]
 fn original_pet_matchmaking_cancellations_follow_queue_status() {
     use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;

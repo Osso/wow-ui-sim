@@ -4,8 +4,9 @@
 
 use super::{PET_SPELL_BANK, catalog_entry, catalog_spell_id, read_spell_book_item_arguments};
 use crate::c_api::action_usability::{ActionUsability, member_spell_usability, push_usability};
-use crate::c_api::c_spell::known_spell_range;
+use crate::c_api::c_spell::{known_spell_range, spell_level_learned};
 use crate::c_api::helpers::set_table_array;
+use crate::lua_api::SimState;
 use crate::lua_api::globals::real::pet_spell_book::book_spell;
 use crate::lua_api::globals::{profession_data, spellbook_data};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
@@ -61,23 +62,19 @@ fn contains_disenchant(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The spells of the book that the player learns at `level`, in book order.
+pub(super) fn spells_learned_at(sim: &SimState, level: u32) -> Vec<u32> {
+    (1..=3)
+        .filter_map(|index| spellbook_data::line_at(spellbook_data::player_catalogue(sim), index))
+        .flat_map(|line| line.spells)
+        .map(|entry| entry.spell_id)
+        .filter(|&id| level != 0 && spell_level_learned(sim, id) == f64::from(level))
+        .collect()
+}
+
 fn current_level_spells(state: &mut LuaState) -> LuaResult<u32> {
     let level = u32::from_stack(state, 1)?;
-    let ids = {
-        let sim = borrow_state(state)?;
-        (1..=3)
-            .filter_map(|index| {
-                spellbook_data::line_at(spellbook_data::player_catalogue(&sim), index)
-            })
-            .flat_map(|line| line.spells)
-            .filter(|entry| {
-                level != 0
-                    && super::super::c_spell::spell_level_learned(&sim, entry.spell_id)
-                        == f64::from(level)
-            })
-            .map(|entry| entry.spell_id)
-            .collect::<Vec<_>>()
-    };
+    let ids = spells_learned_at(&*borrow_state(state)?, level);
     let result = create_table(state);
     state.push(result);
     for (index, id) in ids.into_iter().enumerate() {

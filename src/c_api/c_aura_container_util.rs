@@ -107,13 +107,13 @@ const TEXTURE_SLICE: &[Field] = &[
     ("drawLayerSublevel", Number, Presence::Number(0.0)),
 ];
 const APPLICATION_BAR: &[Field] = &[
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     ("minApplications", Number, Presence::Number(0.0)),
     ("maxApplications", Number, Required),
     ("interpolation", Enum(1), Optional),
 ];
 const APPLICATION_COUNT: &[Field] = &[("formatter", FORMATTER, Optional)];
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 const CASTER_NAME: &[Field] = &[
     ("showRealmName", Bool, Presence::Bool(false)),
     ("useClassColors", Bool, Presence::Bool(false)),
@@ -220,9 +220,9 @@ macro_rules! processors {
         pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             register_duration_property_enum(state)?;
             let namespace = ensure_namespace(state, "C_AuraContainerUtil")?;
-            #[cfg(not(feature = "retail-12-1-5"))]
+            #[cfg(not(modern_retail_api))]
             {
-                // Prevent the namespace fallback from fabricating this PTR-only method.
+                // Prevent the namespace fallback from fabricating this method of the modern clients.
                 crate::c_api::mark_namespace_keys_removed(
                     state,
                     namespace,
@@ -250,7 +250,7 @@ processors! {
     tooltip_texture_slice => ("ProcessAuraTooltipTextureSliceOptions", TEXTURE_SLICE, false),
     application_bar => ("ProcessCustomAuraButtonApplicationBarOptions", APPLICATION_BAR, false),
     application_count => ("ProcessCustomAuraButtonApplicationCountOptions", APPLICATION_COUNT, true),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     caster_name => ("ProcessCustomAuraButtonCasterNameOptions", CASTER_NAME, true),
     dispel_text => ("ProcessCustomAuraButtonDispelTypeTextOptions", DISPEL_TEXT, true),
     dispel_texture => ("ProcessCustomAuraButtonDispelTypeTextureOptions", DISPEL_TEXTURE, true),

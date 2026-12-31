@@ -92,7 +92,7 @@ fn the_replacement_of_a_book_spell_has_a_range() {
         A_Admin.SetTarget('Range target', 80, 1, true)
         assert(C_Spell.IsSpellInRange(116, 'target') == nil)
         A_Admin.LearnSpell(19750)
-        A_Admin.SetSpellBookOverrideObservation(19750, 116)
+        A_Admin.SetSpellOverride(19750, 116)
         assert(C_Spell.IsSpellInRange(116, 'target') == true)
     "#,
     )
@@ -155,7 +155,7 @@ fn the_spell_range_event_uses_the_replacement_and_the_target() {
         r#"
         expectEvents('853:true:true')
         A_Admin.SetSpellInRange(133, 'target', false)
-        A_Admin.SetSpellOverrideObservation(853, 0, true, 0, 133)
+        A_Admin.SetSpellOverride(853, 133)
         assert(C_Spell.IsSpellInRange(853, 'target') == false)
         "#,
     );

@@ -129,12 +129,12 @@ const LIVE_QUEST_GLOBALS: &[(&str, SurfaceFn)] = &[
     ("GetTaskInfo", get_task_info),
     ("IsQuestCompletable", is_quest_completable),
     ("CompleteQuest", complete_quest),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     (
         "ShowQuestComplete",
         crate::c_api::quest_readiness::show_remote_completion,
     ),
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     ("ShowQuestOffer", show_quest_offer),
 ];
 
@@ -180,6 +180,10 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetNumQuestLogEntries", get_num_quest_log_entries),
     ("GetQuestLink", get_quest_link),
     ("GetQuestLogLeaderBoard", get_quest_log_leaderboard),
+    // Retail QuestBlobDataProvider.lua:219. INFERRED: the area of a quest has all its objectives
+    // in the order of the log.
+    #[cfg(modern_retail_api)]
+    ("GetQuestPOILeaderBoard", get_quest_log_leaderboard),
     ("GetQuestLogQuestText", get_quest_log_quest_text),
     #[cfg(modern_retail_api)]
     ("GetQuestLogTimeLeft", get_quest_log_time_left),
@@ -204,6 +208,21 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     (
         "ProcessQuestLogRewardFactions",
         super::reward_factions::prepare_selected_reward_factions,
+    ),
+    #[cfg(modern_retail_api)]
+    (
+        "GetNumQuestLogRewardFactions",
+        super::reward_factions::get_num_quest_log_reward_factions,
+    ),
+    #[cfg(modern_retail_api)]
+    (
+        "GetQuestLogRewardFactionInfo",
+        super::reward_factions::get_reward_faction_info,
+    ),
+    #[cfg(modern_retail_api)]
+    (
+        "GetDailyQuestsCompleted",
+        super::reward_factions::get_daily_quests_completed,
     ),
     ("QuestHasPOIInfo", return_false),
     ("GetNumQuestRewards", get_num_quest_rewards),
@@ -262,9 +281,9 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
         "GetQuestLogSpecialItemInfo",
         get_quest_log_special_item_info,
     ),
-    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    #[cfg(not(feature = "client-wrath"))]
     ("UseQuestLogSpecialItem", use_quest_log_special_item),
-    #[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+    #[cfg(not(feature = "client-wrath"))]
     (
         "IsQuestLogSpecialItemInRange",
         is_quest_log_special_item_in_range,

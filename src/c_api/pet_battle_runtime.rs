@@ -14,7 +14,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "IsTrapAvailable", is_trap_available)?;
     table_set_rust_fn_static(state, ns, "IsPlayerNPC", is_player_npc)?;
     table_set_rust_fn_static(state, ns, "ShouldShowPetSelect", should_show_pet_select)?;
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         register_queue_cancellations(state, ns)?;
     }
     #[cfg(feature = "retail-12-1-5")]

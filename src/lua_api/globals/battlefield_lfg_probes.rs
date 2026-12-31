@@ -83,13 +83,14 @@ fn get_max_battlefield_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Mainline order: status, mapName, teamSize, registeredMatch, suspend, queueType,
-/// gameType, role, asGroup. The queue model has no team size, types or role.
+/// gameType, role, asGroup. The queue model has no types or role. INFERRED: the team size and
+/// the rated flag of a battleground, as on Classic.
 fn mainline_battlefield_status(state: &mut LuaState, queue: &BattlefieldQueue) -> Vec<Val> {
     vec![
         create_string(state, queue.status.as_wow_str()),
         create_string(state, &queue.name),
-        Val::Num(0.0),
-        Val::Bool(false),
+        Val::Num(queue.rated.map_or(0, RatedQueue::arena_team_size).into()),
+        Val::Bool(queue.rated.is_some()),
         Val::Bool(queue.suspended),
         Val::Num(0.0),
         Val::Bool(false),

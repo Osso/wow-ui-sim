@@ -48,9 +48,7 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     // already, so no extra work is needed here.
     "QuestPOIUpdateIcons",
     "GetUnitPowerBarInfo",
-    "GetWorldMapActionButtonSpellInfo",
     "ResetCameraPosition",
-    "SetActionBarToggles",
     "SetInsertItemsLeftToRight",
     "SetLootThreshold",
     "SetPartyLeader",
@@ -82,7 +80,7 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     "AreNewRecruitTutorialsEnabled",
     "CanComplainChat",
     "CanComplainMail",
-    #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+    #[cfg(not(modern_retail_api))]
     "CanPartyLFGBackfill",
     "CanSendAuctionQuery",
     "CanShowAchievementUI",
@@ -209,7 +207,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
 ];
 
 static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
-    ("GetActionBarToggles", stub_action_bar_toggles),
     ("GetReadyCheckStatus", stub_nil),
     ("GetReadyCheckTimeLeft", stub_zero),
     // GetRestrictedAccountData is SimState-backed in real/xp_honor_rest.rs.
@@ -276,13 +273,6 @@ fn expansion_level_argument(state: &LuaState, usage: &str) -> rilua::LuaResult<f
 fn stub_num_expansions(state: &mut LuaState) -> rilua::LuaResult<u32> {
     state.push(rilua::Val::Num(NUM_EXPANSIONS));
     Ok(1)
-}
-
-fn stub_action_bar_toggles(state: &mut LuaState) -> rilua::LuaResult<u32> {
-    for _ in 0..7 {
-        state.push(rilua::Val::Bool(false));
-    }
-    Ok(7)
 }
 
 pub(super) fn register_global_stubs(state: &mut LuaState) {

@@ -8,12 +8,10 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "BNRequestInviteFriend",
-        request_group_invite,
-    )?;
+    // The confirmed request repeats the arguments (Retail `QuestSession.lua:679`).
+    for name in ["BNRequestInviteFriend", "ConfirmBNRequestInviteFriend"] {
+        table_set_rust_fn_static(state, state.global, name, request_group_invite)?;
+    }
     table_set_rust_fn_static(state, state.global, "BNSummonFriendByIndex", summon_friend)
 }
 

@@ -40,6 +40,18 @@ const REQUEST_NEW_CONFIG: &str = r##"
     local info = C_Traits.GetConfigInfo(createdInfo.ID)
     assert(info and info.name == "Gaps33 Alpha")
     assert(info.treeIDs and #info.treeIDs >= 1)
+
+    assert(C_ClassTalents.RenameConfig(createdInfo.ID, "Gaps33 Gamma") == true)
+    C_ClassTalents.SetUsesSharedActionBars(createdInfo.ID, false)
+    info = C_Traits.GetConfigInfo(createdInfo.ID)
+    assert(info.name == "Gaps33 Gamma" and info.usesSharedActionBars == false)
+    assert(C_ClassTalents.DeleteConfig(createdInfo.ID) == true)
+    assert(C_ClassTalents.DeleteConfig(createdInfo.ID) == false)
+
+    local active = C_ClassTalents.GetActiveConfigID()
+    assert(C_ClassTalents.ViewLoadout({}) == false, "no view config yet")
+    assert(C_ClassTalents.ImportLoadout(active + 1000, {}, "Imported") == false)
+    assert(C_ClassTalents.ImportLoadout(active, {}, "Imported") == true)
 "##;
 
 #[test]

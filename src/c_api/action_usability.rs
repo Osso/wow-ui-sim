@@ -5,6 +5,9 @@ use crate::c_api::action_macros::is_collected_mount_spell;
 use crate::c_api::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::spell_affordability::lacks_power;
+#[cfg(modern_retail_api)]
+use crate::c_api::spell_overrides;
+use crate::c_api::spell_overrides::{is_replacement, replacement};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
@@ -29,9 +32,10 @@ pub(crate) fn spell_usability(sim: &SimState, spell_id: u32) -> ActionUsability 
 }
 
 /// Action slots and spell book items: an unknown spell without a known replacement is unusable
-/// before the power check. The membership gate of actions is VERIFIED, the result INFERRED.
+/// before the power check. The membership gate of actions is VERIFIED, the result INFERRED. The
+/// form, reagents and power are those of the replacing spell (VERIFIED for actions, answer 547).
 pub(crate) fn member_spell_usability(sim: &SimState, spell_id: u32) -> ActionUsability {
-    classify_spell(sim, spell_id, is_member(sim, spell_id))
+    classify_spell(sim, replacement(sim, spell_id), is_member(sim, spell_id))
 }
 
 /// A supplied classification replaces the rule. Else eligibility comes first and then power. A
@@ -84,29 +88,6 @@ fn knows(sim: &SimState, spell_id: u32) -> bool {
             .any(|spell| spell.spell_id == spell_id)
     };
     player_knows_spell(sim, spell_id) || is_collected_mount_spell(sim, spell_id) || pet_knows()
-}
-
-/// The spell that replaces `spell_id` now, else `spell_id`.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn replacement(sim: &SimState, spell_id: u32) -> u32 {
-    crate::c_api::c_spell::effective_player_spell(sim, spell_id)
-}
-
-/// Whether `spell_id` replaces a spell that the player knows.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn is_replacement(sim: &SimState, spell_id: u32) -> bool {
-    crate::c_api::c_spell::replaces_known_spell(sim, spell_id)
-}
-
-/// These clients have no spell replacement input in the simulator.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) fn replacement(_sim: &SimState, spell_id: u32) -> u32 {
-    spell_id
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) fn is_replacement(_sim: &SimState, _spell_id: u32) -> bool {
-    false
 }
 
 #[cfg(modern_retail_api)]
@@ -163,15 +144,18 @@ impl UsabilityWatch {
     }
 }
 
-/// Run at each event processing of the simulator. Without a mark it does no work.
+/// Run at each event processing of the simulator. Without a mark it does no work. What can change
+/// a usability can change a spell override too, so their events also start here.
 pub(crate) fn refresh_usability(state: &mut LuaState) -> LuaResult<()> {
-    let changed = {
-        let mut sim = borrow_state_mut(state)?;
-        if !std::mem::take(&mut sim.usability_watch.dirty) {
-            return Ok(());
-        }
-        scan_slots(&mut sim)
-    };
+    if !std::mem::take(&mut borrow_state_mut(state)?.usability_watch.dirty) {
+        return Ok(());
+    }
+    #[cfg(modern_retail_api)]
+    {
+        let changes = spell_overrides::take_changes(&mut *borrow_state_mut(state)?);
+        spell_overrides::announce(state, &changes)?;
+    }
+    let changed = scan_slots(&mut *borrow_state_mut(state)?);
     announce_usability(state, &changed)
 }
 

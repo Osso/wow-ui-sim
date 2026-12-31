@@ -2,7 +2,7 @@ mod c_container;
 mod c_currency;
 pub(crate) mod classic_item_catalog;
 pub(crate) use c_currency::build_currency_link;
-#[cfg(feature = "client-wrath")]
+#[cfg(any(feature = "client-wrath", modern_retail_api))]
 pub(crate) use c_currency::coin_text;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use c_currency::set_history;

@@ -6,14 +6,7 @@ ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
-BNCheckBattleTagInviteToGuildMember # not-yet
-BNCheckBattleTagInviteToUnit # not-yet
-BNSendFriendInviteByID # not-yet
 BNTokenFindName # not-yet
-BattlefieldMgrEntryInviteResponse # not-yet
-BattlefieldMgrExitRequest # not-yet
-BattlefieldMgrQueueInviteResponse # not-yet
-BattlefieldMgrQueueRequest # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
@@ -21,18 +14,14 @@ C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
-C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_ChallengeMode.GetGuildLeaders # not-yet
-C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet
 C_CharacterServices.AssignFCMDistribution # not-yet
 C_CharacterServices.AssignNameChangeDistribution # not-yet
 C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet
-C_CharacterServices.CapitalizeCharName # not-yet
-C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
 C_Club.SetCommunityID # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
@@ -114,7 +103,6 @@ C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
-C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
 C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
@@ -125,19 +113,14 @@ C_Spell.GetAuraStatChanges # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
 C_Texture.GetAtlasID # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
-C_TradeSkillUI.CanObliterateCursorItem # not-yet
-C_TradeSkillUI.DropPendingObliterateItemFromCursor # not-yet
-C_TradeSkillUI.GetObliterateSpellID # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
-C_TradeSkillUI.ObliterateItem # not-yet
 C_TradeSkillUI.StopRecipeRepeat # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_Trophy.MonumentCloseMonumentUI # not-yet
 C_UnitAurasPrivate.AddPrivateAuraUpdateCallback # not-yet
 C_UnitAurasPrivate.AnchorPrivateAura # not-yet
 C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs # not-yet
@@ -167,23 +150,14 @@ ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
-ClearTutorials # not-yet
-ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
 CollapseGuildTradeSkillHeader # not-yet
-CollapseWarGameHeader # not-yet
-ConfirmBNRequestInviteFriend # not-yet
-ConfirmLootSlot # not-yet
 CreateNewRaidProfile # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
-DetectWowMouse # not-yet
-DoMasterLootRoll # not-yet
 EJ_GetInstanceForMap # not-yet
-EJ_GetMapEncounter # not-yet
 ExpandGuildTradeSkillHeader # not-yet
-ExpandWarGameHeader # not-yet
 GMEuropaBugsEnabled # not-yet
 GMEuropaComplaintsEnabled # not-yet
 GMEuropaSuggestionsEnabled # not-yet
@@ -202,24 +176,18 @@ GMSurveyQuestion # not-yet
 GMSurveySubmit # not-yet
 GetActiveArtifactByRace # not-yet
 GetActiveLevel # not-yet
-GetArchaeologyRaceInfoByID # not-yet
 GetAvailableLevel # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetCurrentEventID # not-yet
-GetCurrentLevelFeatures # not-yet
 GetCurrentScaledResolution # not-yet
-GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
-GetEquipmentNameFromSpell # not-yet
 GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFlexRaidDungeonInfo # not-yet
-GetFlyoutID # not-yet
-GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetGMTicket # not-yet
 GetGuildBankBonusDepositMoney # not-yet
@@ -227,12 +195,8 @@ GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
 GetGuildRosterLargestAchievementPoints # not-yet
-GetGuildRosterLastOnline # not-yet
-GetGuildRosterSelection # not-yet
 GetGuildTradeSkillInfo # not-yet
-GetHomePartyInfo # not-yet
 GetInspectTalent # not-yet
-GetJournalInfoForSpellConfirmation # not-yet
 GetLFGDungeonRewardCapBarInfo # not-yet
 GetLFGRoleUpdateMember # not-yet
 GetLFRChoiceOrder # not-yet
@@ -242,8 +206,6 @@ GetLatestUpdatedStats # not-yet
 GetLootInfo # not-yet
 GetLootSourceInfo # not-yet
 GetMacroItem # not-yet
-GetMacroSpell # not-yet
-GetMasterLootCandidate # not-yet
 GetMaxNumCUFProfiles # not-yet
 GetMaxRewardCurrencies # not-yet
 GetMaxTalentTier # not-yet
@@ -254,17 +216,14 @@ GetNumBattlefieldVehicles # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumDeclensionSets # not-yet
 GetNumFlexRaidDungeons # not-yet
-GetNumFlyouts # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
-GetNumQuestLogRewardFactions # not-yet
 GetNumQuestLogTasks # not-yet
 GetNumRaidProfiles # not-yet
 GetNumScenarios # not-yet
 GetNumTreasurePickerItems # not-yet
 GetNumUnspentPvpTalents # not-yet
 GetNumUnspentTalents # not-yet
-GetNumWarGameTypes # not-yet
 GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
@@ -274,11 +233,8 @@ GetPreviousArenaSeason # not-yet
 GetPrimarySpecialization # not-yet
 GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
-GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogPortraitTurnIn # not-yet
-GetQuestLogRewardFactionInfo # not-yet
-GetQuestPOILeaderBoard # not-yet
 GetRaidProfileFlattenedOptions # not-yet
 GetRaidProfileName # not-yet
 GetRaidProfileOption # not-yet
@@ -288,10 +244,8 @@ GetRewardNumSkillUps # not-yet
 GetRewardSkillLineID # not-yet
 GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
-GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
 GetSpecializationSpells # not-yet
-GetSpecsForSpell # not-yet
 GetSpellsForCharacterUpgradeTier # not-yet
 GetTabardInfo # not-yet
 GetTalentInfoByID # not-yet
@@ -300,43 +254,30 @@ GetTalentLink # not-yet
 GetTalentTierInfo # not-yet
 GetTargetTradeCurrency # not-yet
 GetTaskPOIs # not-yet
-GetTrainerGreetingText # not-yet
-GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
-GetWarGameTypeInfo # not-yet
-GiveMasterLoot # not-yet
 GuildControlGetRank # not-yet
 GuildMasterAbsent # not-yet
 HandleAtlasMemberCommand # not-yet
-HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
-HasWandEquipped # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsInAuthenticatedRank # not-yet
 IsInScenarioGroup # not-yet
-IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
-IsOutlineModeSupported # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
-IsQuestIDValidSpellTarget # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet
 IsUsingVehicleControls # not-yet
 IsVehicleAimPowerAdjustable # not-yet
 IsWargame # not-yet
-JoinArena # not-yet
-JoinRatedBattlefield # not-yet
-JoinRatedSoloShuffle # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-LootMoneyNotify # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
 MuteSoundFile # not-yet: temporary Lua workaround
@@ -344,7 +285,6 @@ OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet
-PlayAutoAcceptQuestSound # not-yet
 ProcessExceptionClient # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
@@ -353,13 +293,10 @@ QuestLogRewardHasTreasurePicker # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
 RefreshLFGList # not-yet
-ReleaseAction # not-yet
 RemovePvpTalent # not-yet
 RemoveTalent # not-yet
 ReportBug # not-yet
 ReportSuggestion # not-yet
-RequestBottomLeftActionBar # not-yet
-RequeueSkirmish # not-yet
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
 SearchLFGGetEncounterResults # not-yet
@@ -373,8 +310,6 @@ SearchLFGSort # not-yet
 SetConsoleKey # not-yet
 SetGamePadFreeLook # not-yet
 SetGuildMemberRank # not-yet
-SetGuildRosterSelection # not-yet
-SetGuildRosterShowOffline # not-yet
 SetGuildTradeSkillCategoryFilter # not-yet
 SetGuildTradeSkillItemNameFilter # not-yet
 SetLFGComment # not-yet
@@ -389,27 +324,17 @@ SetPOIIconOverlapPushDistance # not-yet
 SetRaidProfileOption # not-yet
 SetRaidProfileSavedPosition # not-yet
 SetSelectedScreenResolutionIndex # not-yet
-SetSelectedWarGameType # not-yet
 SetSpellbookPetAction # not-yet
 SetTurnEnabled # not-yet
 SetupFullscreenScale # not-yet
-SortBGList # not-yet
-SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
-SpellTargetItem # not-yet
-StartSoloShuffleWarGameByName # not-yet
-StartSpectatorSoloShuffleWarGame # not-yet
-StartSpectatorWarGame # not-yet
-StartWarGame # not-yet
-StartWarGameByName # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
 SummonRandomCritter # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
-TargetNearest # not-yet
 TargetToggle # not-yet
 TargetTotem # not-yet
 ToggleAnimKitDisplay # not-yet
@@ -425,12 +350,8 @@ TurnOrActionStop # not-yet
 UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
-UpdateWarGamesList # not-yet
-UseWorldMapActionButtonSpellOnQuest # not-yet
 VehicleAimGetNormPower # not-yet
 VehicleAimRequestAngle # not-yet
 VehicleAimSetNormPower # not-yet
-ViewGuildRecipes # not-yet
-WarGameRespond # not-yet
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet

@@ -99,7 +99,7 @@ pub(crate) fn set_admin_tutorial_flag(state: &mut LuaState) -> LuaResult<u32> {
 
 fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetTutorialsEnabled", tutorial::get_tutorials_enabled)?;
-    #[cfg(classic_client_api)]
+    #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "ClearTutorials", tutorial::clear_tutorials)?;
     // Wrath registers its tutorial flags with its other option panel functions.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
@@ -616,7 +616,7 @@ fn find_spell_book_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let slot = {
         let sim = crate::lua_api::methods::borrow_state(state)?;
-        let base = crate::c_api::c_spell_book::overridden_spell(&sim, spell_id);
+        let base = crate::c_api::spell_overrides::overridden_spell(&sim, spell_id);
         crate::lua_api::globals::spellbook_data::held_book_slot(&sim, base.unwrap_or(spell_id))
     };
     state.push(slot.map_or(Val::Nil, |slot| Val::Num(f64::from(slot))));

@@ -54,6 +54,8 @@ fn seed_completed_artifact_history(env: &WowLuaEnv) {
 
 fn completed_race(name: &str, texture: u32, artifact_prefix: &str) -> ArchaeologyRace {
     ArchaeologyRace {
+        branch_id: 1,
+        currency_max: 200,
         name: name.to_string(),
         texture,
         race_item_id: 63127,

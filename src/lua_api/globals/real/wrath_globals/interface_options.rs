@@ -1,9 +1,8 @@
-//! Interface option panels of Wrath: tutorials, language filter and gaming mouse.
+//! Interface option panels of Wrath: tutorials, language filter.
 
 use super::{Aliases, Functions, flag, flag_argument};
-use crate::event::Event;
 use crate::lua_api::globals::missing_surface::tutorial;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
@@ -12,7 +11,6 @@ pub(super) const FUNCTIONS: Functions = &[
     ("BNGetMatureLanguageFilter", get_language_filter),
     ("BNSetMatureLanguageFilter", set_language_filter),
     ("CanResetTutorials", tutorial::can_reset_tutorials),
-    ("DetectWowMouse", detect_wow_mouse),
     ("FlagTutorial", tutorial::flag_tutorial),
     ("IsTutorialFlagged", tutorial::is_tutorial_flagged),
     ("ResetTutorials", tutorial::reset_tutorials),
@@ -34,15 +32,5 @@ fn set_language_filter(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = flag_argument(state, stack_val(state, 1));
     let value = if enabled { "1" } else { "0" };
     borrow_state(state)?.cvars.set(LANGUAGE_FILTER, value);
-    Ok(0)
-}
-
-/// The simulator has no gaming mouse. The client reports that with an event, and the
-/// message box sets the option to off (UIParent.lua:1133, StaticPopup.lua:2696).
-fn detect_wow_mouse(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.events.push(Event {
-        name: "WOW_MOUSE_NOT_FOUND".to_string(),
-        args: Vec::new(),
-    });
     Ok(0)
 }

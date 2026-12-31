@@ -48,19 +48,21 @@ fn publish_record(state: &mut LuaState, record: SkirmishInfo) -> Val {
 
 /// INFERRED: the original Mainline Arena1Button declares bracket 4; in the
 /// absence of a supplied record, use the original button's queue identity.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
+pub(super) fn queue_name(state: &LuaState, bracket: i32) -> LuaResult<Option<String>> {
+    let sim = borrow_state(state)?;
+    let record = sim.pvp_catalog.skirmishes.get(&bracket);
+    Ok(match record {
+        Some(record) => Some(record.name.clone()),
+        None => (bracket == 4).then(|| "Arena Skirmish".into()),
+    })
+}
+
+#[cfg(modern_retail_api)]
 pub(crate) fn join(state: &mut LuaState) -> LuaResult<u32> {
     let bracket = i32::from_stack(state, 1)?;
-    let name = borrow_state(state)?
-        .pvp_catalog
-        .skirmishes
-        .get(&bracket)
-        .map(|record| record.name.clone());
-    let name = match name {
-        Some(name) => name,
-        None if bracket == 4 => "Arena Skirmish".into(),
-        None => return Ok(0),
-    };
-    crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, name)?;
+    if let Some(name) = queue_name(state, bracket)? {
+        crate::lua_api::globals::battlefield_verbs::queue_battlefield(state, name)?;
+    }
     Ok(0)
 }

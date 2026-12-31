@@ -23,3 +23,30 @@ fn forever_mission_npc_query_follows_the_supplied_interaction() {
         assert_eq!(states, (true, false, true));
     });
 }
+
+/// Forever 70707 has no garrison rows and this player has no garrison: the reads that Retail
+/// shares give the answers of an absent garrison. Contract: `docs/specs/garrison-state.md`.
+#[test]
+fn forever_garrison_reads_answer_without_a_garrison() {
+    crate::common::with_timeout(120, || {
+        let env = crate::common::forever_game_env();
+        env.exec(
+            r#"
+            local G = C_Garrison
+            for name, list in pairs({
+                buildings = G.GetBuildings(2), plots = G.GetPlots(1), forBuilding = G.GetPlotsForBuilding(8),
+                sizes = G.GetBuildingsForSize(2, 1), followers = G.GetFollowers(1),
+                experience = G.GetFollowerXPTable(1), effects = G.GetMissionBonusAbilityEffects(1),
+            }) do assert(type(list) == "table" and next(list) == nil, name) end
+            for _, name in ipairs({"HasShipyard", "IsUsingPartyGarrison", "IsVisitGarrisonAvailable"}) do
+                assert(G[name](1) == false, name)
+            end
+            assert(G.IsPlayerInGarrison(2) == false and G.CanUpgradeGarrison(1) == false)
+            assert(select('#', G.GetGarrisonInfo(2)) == 0 and G.GetNumFollowers(1) == 0)
+            assert(G.GetMissionName(1) == nil and G.GetMissionDeploymentInfo(1) == nil)
+            assert(G.GetCombatLogSpellInfo(4) == nil and G.GetCompleteTalent(111) == 0)
+            "#,
+        )
+        .expect("the garrison reads answer without a garrison");
+    });
+}

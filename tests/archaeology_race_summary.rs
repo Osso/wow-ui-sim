@@ -19,6 +19,8 @@ fn seed_two_races(env: &WowLuaEnv) {
         profession_name: "Archaeology".to_string(),
         races: vec![
             ArchaeologyRace {
+                branch_id: 1,
+                currency_max: 200,
                 name: "Dwarf".to_string(),
                 texture: 460983,
                 race_item_id: 63127,
@@ -30,6 +32,8 @@ fn seed_two_races(env: &WowLuaEnv) {
                 ],
             },
             ArchaeologyRace {
+                branch_id: 8,
+                currency_max: 200,
                 name: "Troll".to_string(),
                 texture: 460982,
                 race_item_id: 63128,
@@ -90,7 +94,7 @@ fn get_num_archaeology_races_reflects_seeded_count() {
 }
 
 #[test]
-fn get_archaeology_race_info_returns_five_values_for_valid_index() {
+fn get_archaeology_race_info_returns_the_values_of_a_valid_index() {
     let env = env();
     seed_two_races(&env);
     let (name, texture, race_item_id, currency_amount, project_amount): (
@@ -119,25 +123,39 @@ fn get_archaeology_race_info_resolves_second_index() {
 }
 
 #[test]
-fn get_archaeology_race_info_returns_nil_for_out_of_range() {
+fn an_unknown_race_has_placeholder_values() {
     let env = env();
     seed_two_races(&env);
-    let returned: Option<String> = env.eval("return (GetArchaeologyRaceInfo(99))").unwrap();
-    assert!(
-        returned.is_none(),
-        "out-of-range raceIndex must yield nil so the dropdown's `if numProjects > 0` guard short-circuits cleanly",
-    );
+    env.exec(
+        r##"
+        for _, call in ipairs({
+            function() return GetArchaeologyRaceInfo(0) end,
+            function() return GetArchaeologyRaceInfo(99) end,
+            function() return GetArchaeologyRaceInfoByID(2) end,
+        }) do
+            assert(select("#", call()) == 6)
+            assert(strjoin(" ", tostring((call())), select(3, call())) == "UNKNOWN 0 0 0 0")
+            assert(select(2, call()) == nil)
+        end
+        "##,
+    )
+    .unwrap();
 }
 
 #[test]
-fn get_archaeology_race_info_returns_nil_for_zero_index() {
+fn a_race_is_found_by_its_branch() {
     let env = env();
     seed_two_races(&env);
-    let returned: Option<String> = env.eval("return (GetArchaeologyRaceInfo(0))").unwrap();
-    assert!(
-        returned.is_none(),
-        "raceIndex is 1-based; 0 must yield nil rather than aliasing race 1",
-    );
+    env.exec(
+        r#"
+        assert(strjoin(" ", GetArchaeologyRaceInfoByID(8)) == strjoin(" ", GetArchaeologyRaceInfo(2)))
+        assert(strjoin(" ", GetArchaeologyRaceInfoByID(8)) == "Troll 460982 63128 0 45 200")
+        local ok, message = pcall(GetArchaeologyRaceInfoByID)
+        assert(not ok)
+        assert(message:find("Usage: Script_GetBranchInfoByResearchBranchID(researchBranchID)", 1, true))
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

@@ -508,7 +508,7 @@ fn comparison_unit_token(state: &LuaState, index: i32) -> LuaResult<Option<Strin
 fn unit_is_unit(state: &mut LuaState) -> LuaResult<u32> {
     let lhs = comparison_unit_token(state, 1)?;
     let rhs = comparison_unit_token(state, 2)?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(modern_retail_api)]
     if !crate::c_api::unit_comparison::permitted(lhs.as_deref(), rhs.as_deref()) {
         return Ok(0);
     }

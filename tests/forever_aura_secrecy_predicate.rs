@@ -45,3 +45,26 @@ fn forever_aura_secrecy_predicate_preserves_addon_taint_and_separate_object_cont
     )
     .unwrap();
 }
+
+/// The Forever documentation of the predicates and of these readers is the one of Retail.
+#[test]
+fn forever_cooldown_and_stat_predicates_agree_with_the_readers() {
+    let env = WowLuaEnv::new().unwrap();
+    for restricted in [false, true, false] {
+        {
+            let mut state = env.state().borrow_mut();
+            state.cooldowns_restricted = restricted;
+            state.unit_stats_restricted = restricted;
+        }
+        env.exec(&format!(
+            r#"
+            assert(C_Secrets.ShouldCooldownsBeSecret() == {restricted})
+            assert(C_Secrets.ShouldSpellCooldownBeSecret(19750) == {restricted})
+            assert(issecretvalue(C_Spell.GetSpellCooldown(19750).startTime) == {restricted})
+            assert(C_Secrets.ShouldUnitStatsBeSecret() == {restricted})
+            assert(issecretvalue((UnitStat("player", 1))) == {restricted})
+            "#
+        ))
+        .unwrap();
+    }
+}

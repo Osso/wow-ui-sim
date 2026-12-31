@@ -23,6 +23,7 @@ use crate::c_api::container_inventory::{
     equip_cursor_item, pickup_container_item, pickup_inventory_item, split_container_item,
     use_container_item,
 };
+use crate::c_api::spell_overrides::replacement;
 use crate::c_api::{cursor_hold, cursor_return};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::font_strings_collection::mount_journal::displayed_mount_ids;
@@ -88,6 +89,7 @@ fn queue_actionbar_update_cooldown(_state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// The stored base spell: the cursor and the next slot keep it, and `GetCursorInfo` gives its replacement.
 fn action_spell_id(state: &mut LuaState, slot: u32) -> Option<u32> {
     borrow_state(state).ok()?.action_bars.get(&slot).copied()
 }
@@ -234,6 +236,7 @@ fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> LuaResu
             push_cursor_kind_number(state, "outfit", outfit_id as f64)?
         }
         Some(CursorInfo::Action { spell_id, .. }) => {
+            let spell_id = replacement(&*borrow_state(state)?, spell_id);
             return push_spell_action_info(state, spell_id);
         }
         Some(CursorInfo::ActionBar { item_id }) => push_cursor_kind_id(state, "item", item_id)?,

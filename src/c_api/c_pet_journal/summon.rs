@@ -20,6 +20,8 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "SummonRandomPet", summon_random_pet)?;
     if ACTIVE.uses_retail_model() {
         table_set_rust_fn_static(state, namespace, "PickupSummonRandomPet", pickup_random_pet)?;
+    }
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             namespace,

@@ -7,11 +7,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let supported = cfg!(any(feature = "client-wrath", classic_client_api))
-        || crate::client_profile::is_active_retail_12_1_5();
-    if !supported {
-        return Ok(());
-    }
     table_set_rust_fn_static(state, state.global, "BNRequestFOFInfo", request)?;
     table_set_rust_fn_static(state, state.global, "BNGetNumFOF", counts)?;
     table_set_rust_fn_static(state, state.global, "BNGetFOFInfo", account_info)

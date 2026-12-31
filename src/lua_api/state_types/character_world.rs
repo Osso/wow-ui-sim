@@ -398,7 +398,7 @@ pub struct PlayerState {
     pub supplied_base_mana: Option<i32>,
     /// Secondary power pools keyed by Enum.PowerType value (e.g. Holy Power).
     pub secondary_powers: HashMap<i32, SecondaryPowerState>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) essence_fraction: f64,
     /// INFERRED (R88dy, native evidence pending): supplied display modifiers by PowerType.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -916,6 +916,9 @@ pub struct WorldState {
     pub pets: Vec<PetData>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
+    /// Supplied number of pets of a species that one account can own.
+    #[cfg(modern_retail_api)]
+    pub(crate) pet_species_limits: std::collections::HashMap<u32, u32>,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
     pub toys: Vec<ToyData>,

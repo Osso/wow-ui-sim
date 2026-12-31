@@ -51,7 +51,6 @@ assert(closed == 1 and ItemTextGetItem() == nil and not ItemTextFrame:IsShown())
 "#;
 
 #[test]
-#[cfg(feature = "client-retail")]
 fn item_text_frame_pages_through_supplied_text() {
     run_cases(DIALOG_ROOTS, ITEM_TEXT_CASES, "ItemTextFrame");
 }
@@ -99,7 +98,6 @@ assert(finished == 2, "no request left to decline")
 "#;
 
 #[test]
-#[cfg(feature = "client-retail")]
 fn duel_popup_declines_supplied_requests() {
     run_cases(DIALOG_ROOTS, DUEL_CASES, "duel popup");
 }

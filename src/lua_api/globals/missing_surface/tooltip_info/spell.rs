@@ -482,15 +482,14 @@ fn effective_spell_id(state: &LuaState, spell_id: u32, dont_override: bool) -> u
     if dont_override {
         return spell_id;
     }
-    borrow_state(state)
-        .ok()
-        .and_then(|sim| {
-            sim.spell_tooltip_inputs
-                .get(&spell_id)
-                .and_then(|input| input.resolved_spell_id)
-        })
+    let Ok(sim) = borrow_state(state) else {
+        return spell_id;
+    };
+    let input = sim.spell_tooltip_inputs.get(&spell_id);
+    input
+        .and_then(|input| input.resolved_spell_id)
         .filter(|id| *id != 0)
-        .unwrap_or(spell_id)
+        .unwrap_or_else(|| crate::c_api::spell_overrides::replacement(&sim, spell_id))
 }
 
 fn query_source(is_link: bool) -> SpellTooltipSource {

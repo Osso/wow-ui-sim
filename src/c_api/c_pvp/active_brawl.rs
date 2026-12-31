@@ -1,10 +1,8 @@
 //! Snapshot publication of the explicit active-brawl input.
 
-use crate::c_api::global_val;
 use crate::lua_api::globals::battlefield_verbs::queue_battlefield;
-use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, table_set, table_set_num, val_to_string,
+    borrow_state, create_string, create_table, table_set, table_set_num,
 };
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -12,6 +10,7 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 use super::PvpBrawlInfo;
+use super::rated_queues::has_queue_role;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
@@ -36,8 +35,6 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
             get_available_brawl_info,
         )?;
         table_set_rust_fn_static(state, namespace, "JoinBrawl", join_brawl)?;
-        // PvpInfoDocumentation.lua; stock caller Blizzard_PVPUI.lua (ConquestFrame).
-        table_set_rust_fn_static(state, namespace, "JoinRatedBGBlitz", join_rated_bg_blitz)?;
         // Stock callers: the slash commands of SlashCommandsOverrides.lua:246 and :282.
         table_set_rust_fn_static(
             state,
@@ -128,31 +125,6 @@ fn join_brawl(state: &mut LuaState) -> LuaResult<u32> {
         queue_battlefield(state, record.name)?;
     }
     Ok(0)
-}
-
-/// INFERRED: the queue has the name of the Battleground Blitz bracket in the stock window.
-fn join_rated_bg_blitz(state: &mut LuaState) -> LuaResult<u32> {
-    if !has_queue_role(state)? {
-        return Ok(0);
-    }
-    let bracket = global_val(state, "PVP_RATED_BG_BLITZ");
-    let name = val_to_string(state, bracket).unwrap_or_default();
-    queue_battlefield(state, name)?;
-    Ok(0)
-}
-
-/// VERIFIED (clean-room 508-A): without a role both functions report the error and send no request.
-fn has_queue_role(state: &mut LuaState) -> LuaResult<bool> {
-    let roles = borrow_state(state)?.lfg_roles.clone();
-    let selected = roles.tank || roles.healer || roles.dps;
-    if !selected {
-        dispatch_named_game_error(
-            state,
-            "LE_GAME_ERR_LFG_NO_ROLES_SELECTED",
-            "ERR_LFG_NO_ROLES_SELECTED",
-        )?;
-    }
-    Ok(selected)
 }
 
 fn push_brawl_info(state: &mut LuaState, record: Option<PvpBrawlInfo>) -> LuaResult<u32> {

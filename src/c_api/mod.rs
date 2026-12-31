@@ -18,7 +18,7 @@ pub(crate) mod c_class_color;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_difficulty;
 pub(crate) mod c_encounter_journal_loot;
-#[cfg(feature = "client-wowforever")]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_flyout;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_function_containers;
@@ -291,7 +291,6 @@ pub mod c_dye_color;
 mod c_edit_mode;
 pub mod c_edit_mode_cache;
 pub mod c_encounter_events;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_map;
 pub(crate) mod c_encounter_timeline;
 #[cfg(feature = "encounter-warning-settings")]
@@ -310,6 +309,7 @@ mod c_garrison_adventures;
 mod c_garrison_currency;
 #[cfg(modern_retail_api)]
 pub(crate) mod c_garrison_damage_classes;
+#[cfg(feature = "garrison-host-inputs")]
 mod c_garrison_follower_xp;
 #[cfg(feature = "garrison-host-inputs")]
 pub(crate) mod c_garrison_followers;
@@ -392,7 +392,7 @@ pub(crate) mod c_nameplate_manager;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_navigation;
 pub mod c_neighborhood_initiative;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod c_obliterum;
 pub mod c_paper_doll_info;
 pub mod c_party_info;
@@ -447,7 +447,7 @@ pub mod c_super_track;
 pub(crate) mod c_swing_timer;
 #[cfg(modern_retail_api)]
 pub(crate) mod c_system_visibility_manager;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub mod c_talking_head;
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
@@ -526,7 +526,8 @@ pub use c_quest_log_watches::QuestWatchType;
 pub(crate) use c_quest_log_watches::seed_quest_watch_types;
 pub(crate) mod addon_message_prefixes;
 mod c_cvar_info;
-pub mod c_garrison_combat_log_spell;
+#[cfg(feature = "garrison-host-inputs")]
+mod c_garrison_combat_log_spell;
 pub mod c_recent_allies;
 pub mod c_report_system;
 pub mod c_reputation;
@@ -598,6 +599,7 @@ pub mod reputation_model;
     feature = "client-wowforever"
 ))]
 pub(crate) mod secure_transfer;
+pub(crate) mod spell_overrides;
 #[cfg(modern_retail_api)]
 pub mod spell_reagent_inventory;
 pub mod store_catalog_model;
@@ -605,7 +607,7 @@ pub mod store_glue_model;
 pub mod store_guid;
 pub mod store_vas_model;
 pub(crate) mod target_spell;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod trait_currency_reset;
 #[cfg(vanilla_client_api)]
 pub(crate) mod vanilla_reputation;
@@ -682,7 +684,7 @@ pub(crate) mod talent_spell;
 pub use talent_spell::spell_id_for_talent;
 pub(crate) mod aura_cancellation;
 pub(crate) mod unit_aura_access;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod unit_comparison;
 pub mod url_texture_inputs;
 #[cfg(any(
@@ -1085,6 +1087,8 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "garrison-host-inputs")]
     {
         c_garrison_landing_page::register(state)?;
+        c_garrison_follower_xp::register(state)?;
+        c_garrison_combat_log_spell::register(state)?;
         c_garrison_followers::register(state)?;
         c_garrison_missions::register(state)?;
         c_garrison_shipments::register(state)?;
@@ -1096,11 +1100,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     c_intl::register(state)?;
     #[cfg(feature = "aura-containers")]
     c_aura_container_util::register(state)?;
-    #[cfg(any(
-        feature = "aura-containers",
-        feature = "retail-12-0-0",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(modern_retail_api)]
     c_secrets::register(state)?;
     Ok(())
 }

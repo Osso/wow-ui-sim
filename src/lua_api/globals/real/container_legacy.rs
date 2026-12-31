@@ -35,7 +35,7 @@ pub(crate) fn register_legacy_container_globals(state: &mut LuaState) -> LuaResu
     )?;
     #[cfg(feature = "client-wrath")]
     register_item_commands(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     table_set_rust_fn_static(state, state.global, "HasKey", has_key)?;
     Ok(())
 }
@@ -55,9 +55,9 @@ fn register_item_commands(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "EquipItemByName", equip_item_by_name)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 fn has_key(state: &mut LuaState) -> LuaResult<u32> {
-    // Forever BagIndex.Keyring is -1. Membership, not item-name guessing,
+    // Forever BagIndex.Keyring is -1; Retail has no keyring items. Membership, not item-name guessing,
     // defines a key in the simulator's modeled keyring inventory.
     const KEYRING_CONTAINER: i32 = -1;
     let has_key = crate::lua_api::methods::borrow_state(state)?

@@ -290,8 +290,18 @@ pub mod battleground_row;
 )]
 pub mod battlegrounds;
 
-#[cfg(feature = "client-mists")]
-#[path = "../data/war_games_mists.rs"]
+#[cfg(not(feature = "client-wrath"))]
+#[cfg_attr(feature = "profile-retail", path = "../data/war_games_retail.rs")]
+#[cfg_attr(feature = "client-ptr", path = "../data/war_games_ptr.rs")]
+#[cfg_attr(feature = "client-mists", path = "../data/war_games_mists.rs")]
+#[cfg_attr(
+    any(feature = "client-era", feature = "client-anniversary"),
+    path = "../data/war_games_era.rs"
+)]
+#[cfg_attr(
+    feature = "client-wowforever",
+    path = "../data/war_games_wowforever.rs"
+)]
 pub mod war_games;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]

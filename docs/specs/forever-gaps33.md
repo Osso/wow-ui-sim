@@ -112,8 +112,5 @@ runtime-selected when the panel loads, as in
 ## Out of scope
 
 - Retail publication of any of the five names.
-- `C_ClassTalents.ImportLoadout`, `ViewLoadout`,
-  `DeleteConfig`, `RenameConfig`, `SetUsesSharedActionBars` on Forever
-  (still allowlisted `not-yet`).
 - Native server settlement for talent configs, macro execution, or pet
   summoning.

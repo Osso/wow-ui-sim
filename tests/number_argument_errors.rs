@@ -71,7 +71,6 @@ fn a_plain_spell_id_accepts_a_secret_value_from_an_untainted_caller_only() {
 }
 
 /// Clean room answer 350, part 4: the argument number is the position on the stack of the client.
-#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn an_import_entry_names_its_bad_field() {
     run(r#"

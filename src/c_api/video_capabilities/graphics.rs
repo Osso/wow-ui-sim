@@ -1,6 +1,5 @@
 //! Graphics settings queries of every client except Wrath, driven by supplied simulator
-//! capability data. `graphics_retail` has the globals that only Retail and PTR register. The
-//! `Graphics.lua` of the other clients also calls one of them: `GetGraphicsAPIs`.
+//! capability data.
 use std::collections::HashMap;
 
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -53,15 +52,35 @@ fn demo_graphics_options() -> HashMap<String, Vec<i32>> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let queries: [(&str, rilua::RustFn); 3] = [
+    let queries: [(&str, rilua::RustFn); 4] = [
         ("GetGraphicsCVarValueForQualityLevel", quality_preset_value),
         ("IsGraphicsCVarValueSupported", is_option_supported),
         ("GetCurrentGraphicsAPI", get_current_graphics_api),
+        ("GetGraphicsAPIs", get_graphics_apis),
     ];
     for (name, function) in queries {
         table_set_rust_fn_static(state, state.global, name, function)?;
     }
     Ok(())
+}
+
+// Graphics.lua:1221-1224. R88h106's saved reconstruction places Auto last.
+fn get_graphics_apis(state: &mut LuaState) -> LuaResult<u32> {
+    let names = borrow_state(state)?
+        .video_capability_bytes
+        .graphics
+        .available_apis
+        .clone();
+    let count = names.len() as u32 + 1;
+    for name in names
+        .iter()
+        .map(String::as_str)
+        .chain(std::iter::once("Auto"))
+    {
+        let value = create_string(state, name);
+        state.push(value);
+    }
+    Ok(count)
 }
 
 const PRESET_COUNT: usize = 10;

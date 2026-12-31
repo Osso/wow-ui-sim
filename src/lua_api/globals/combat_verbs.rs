@@ -1061,7 +1061,7 @@ fn dispatch_nonmacro_action_slot(
         let sim = borrow_state(state)?;
         (
             sim.action_collections.get(&slot).cloned(),
-            sim.action_bars.get(&slot).copied(),
+            crate::c_api::spell_overrides::slot_spell(&sim, slot),
         )
     };
     match collection {
@@ -1395,6 +1395,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "CastSpellByID", cast_spell_by_id)?;
     LuaApiMut::register_function(lua, "CastSpellByName", cast_spell_by_name)?;
     LuaApiMut::register_function(lua, "UseAction", use_action)?;
+    #[cfg(modern_retail_api)]
+    crate::lua_api::channeling::release::register(lua)?;
     LuaApiMut::register_function(lua, "ActionButtonDown", action_button_down)?;
     LuaApiMut::register_function(lua, "ActionButtonUp", action_button_up)?;
     LuaApiMut::register_function(lua, "MultiActionButtonDown", multi_action_button_down)?;
@@ -1428,11 +1430,7 @@ fn register_spell_target_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, "SpellCanTargetUnit", cursor::spell_can_target_unit)?;
     }
     if has_mainline_combat_commands() {
-        LuaApiMut::register_function(
-            lua,
-            "SpellCanTargetQuest",
-            crate::lua_api::globals::real::quest_spell_target::can_target_quest,
-        )?;
+        super::real::quest_spell_target::register(lua)?;
     }
     Ok(())
 }

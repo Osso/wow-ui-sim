@@ -90,12 +90,6 @@ if GetRealmID == nil then
   end
 end
 
-if GetGraphicsAPIs == nil then
-  function GetGraphicsAPIs()
-    return "D3D12", "D3D11"
-  end
-end
-
 "#;
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -214,8 +208,6 @@ mod tests {
                 if GetUpgradeExpansionLevel() ~= 80 then return "upgrade_expansion" end
                 if IsAccountSecured() ~= true then return "account_status" end
                 if IsMacClient() ~= false or IsWindowsClient() ~= false then return "platform" end
-                local primaryGraphicsApi, fallbackGraphicsApi = GetGraphicsAPIs()
-                if primaryGraphicsApi ~= __GRAPHICS_PRIMARY__ or fallbackGraphicsApi ~= __GRAPHICS_SECONDARY__ then return "graphics_api" end
                 if not pcall(RequestTimePlayed) then return "time_played" end
                 if GetClientDisplayExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "client_expansion" end
                 if GetAccountExpansionLevel() ~= __EXPANSION__ then return "account_expansion" end
@@ -273,9 +265,6 @@ mod tests {
             .replace("__REALM_ID__", if modeled_realm { "0" } else { "1" })
             .replace("__DISPLAY_EXPANSION__", &crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL.to_string())
             .replace("__PLAYER_CAP__", expected_player_cap())
-            // Retail and PTR supply no native graphics API by default; Auto is the final choice.
-            .replace("__GRAPHICS_PRIMARY__", if cfg!(feature = "retail-12-1-5") { "'Auto'" } else { "'D3D12'" })
-            .replace("__GRAPHICS_SECONDARY__", if cfg!(feature = "retail-12-1-5") { "nil" } else { "'D3D11'" })
     }
 
     #[test]

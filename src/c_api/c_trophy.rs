@@ -2,11 +2,15 @@
 //! INFERRED: local monument catalog, saved selection and live preview.
 //! Retail Blizzard_GarrisonUI/Mainline/Blizzard_GarrisonMonumentUI.lua:8–108.
 
+use crate::c_api::c_player_interaction_manager::clear_interaction_type;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+
+/// `Enum.PlayerInteractionType.Trophy`.
+const MONUMENT_INTERACTION: i32 = 36;
 
 // Blizzard_FrameXMLBase/Constants.lua:559.
 pub const MATCH_CONDITION_SUCCESS: i32 = 57;
@@ -28,7 +32,7 @@ pub struct MonumentTrophy {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::ACTIVE.uses_retail_model() {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     let ns = super::ensure_namespace(state, "C_Trophy")?;
@@ -41,10 +45,17 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("MonumentChangeAppearanceToTrophyID", change_preview),
         ("MonumentSaveSelection", save_selection),
         ("MonumentRevertAppearanceToSaved", revert_preview),
+        ("MonumentCloseMonumentUI", close_window),
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
     Ok(())
+}
+
+/// VERIFIED (answer 543): the window closes as the other interactions do.
+fn close_window(state: &mut LuaState) -> LuaResult<u32> {
+    clear_interaction_type(state, MONUMENT_INTERACTION)?;
+    Ok(0)
 }
 
 fn load_list(state: &mut LuaState) -> LuaResult<u32> {

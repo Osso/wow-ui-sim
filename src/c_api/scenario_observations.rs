@@ -36,7 +36,7 @@ mod layout_catalog;
 mod minimap_presentation;
 mod model_projections;
 mod modeled_reads;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod mount_equipment;
 mod party_pose;
 mod pet_displays;
@@ -77,7 +77,7 @@ pub(crate) struct Observations {
     interaction_catalog: interaction_catalog::InteractionCatalog,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     inspect_guilds: std::collections::BTreeMap<String, inspect_guild::InspectGuild>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) inspect_talent_loadout: crate::lua_api::talent_state::TalentLoadoutState,
     layout_catalog: layout_catalog::LayoutCatalog,
     quest_observation: quest_observation::QuestObservation,
@@ -94,7 +94,7 @@ pub(crate) struct Observations {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     sanctum_catalog: sanctum_catalog::SanctumCatalog,
     minimap_presentation: minimap_presentation::MinimapPresentation,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     mount_equipment: mount_equipment::MountEquipment,
     housing_observation: housing_observation::HousingObservation,
     gamepad_bindings: gamepad_bindings::GamepadBindings,
@@ -197,6 +197,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = chat_decoration::register_admin(builder)?;
     let builder = anima_display::register_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = mount_equipment::register_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = register_retail_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -208,7 +210,6 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 #[cfg(feature = "retail-12-1-5")]
 fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder = mount_equipment::register_admin(builder)?;
     let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
     character_service_display::register_admin(builder)
 }

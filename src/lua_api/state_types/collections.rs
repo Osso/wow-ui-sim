@@ -266,7 +266,7 @@ pub struct LfgQueueEntry {
     pub category_id: i32,
     pub entry_id: i32,
     pub hide_name: bool,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub premade_launch_count: Option<usize>,
 }
 

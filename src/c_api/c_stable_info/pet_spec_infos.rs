@@ -54,7 +54,7 @@ fn get_list(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(super) fn find_spec(sim: &crate::lua_api::state::SimState, index: u32) -> Option<PetSpecInfo> {
     sim.stable_pet_spec_infos
         .as_deref()?

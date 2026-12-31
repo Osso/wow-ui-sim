@@ -55,15 +55,6 @@ fn secret_count_input_enabled() -> bool {
         ))
 }
 
-fn count_outputs_are_restricted(sim: &crate::lua_api::SimState) -> bool {
-    // INFERRED Forever count-only output policy; shared charge policy is unchanged.
-    if ACTIVE == ClientProfile::WowForever {
-        sim.cooldowns_restricted
-    } else {
-        cfg!(feature = "retail-12-0-5") && cooldowns_are_restricted(sim)
-    }
-}
-
 fn read_count_identifier(state: &LuaState, api: &str) -> LuaResult<Option<u32>> {
     let value = stack_val(state, 1);
     let enabled = secret_count_input_enabled();
@@ -163,7 +154,7 @@ pub(super) fn push_resolved_cast_count(
         let sim = borrow_state(state)?;
         (
             cast_count_number(&sim, spell_id),
-            count_outputs_are_restricted(&sim),
+            cooldowns_are_restricted(&sim),
         )
     };
     let result = if restricted {
@@ -351,7 +342,7 @@ fn read_retail_display_text(
 ) -> LuaResult<(String, bool)> {
     let sim = borrow_state(state)?;
     let uses_cast_count = spell_id.is_some_and(|id| has_reagent_display_mode(&sim, id));
-    let restricted = count_outputs_are_restricted(&sim);
+    let restricted = cooldowns_are_restricted(&sim);
     let display = if uses_cast_count {
         let quantity = spell_id.map_or(0, |id| retail_spell_cast_count(&sim, id));
         format_retail_cast_display(quantity, maximum, replacement)

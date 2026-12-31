@@ -137,9 +137,30 @@ fn test_right_action_bars_hidden_by_default() {
     assert!(!results.1, "MultiBarRight should be hidden by default");
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 #[test]
-fn forever_action_bar_toggles_drive_original_multibars() {
+fn a_request_for_the_bottom_left_bar_only_asks() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local asked = 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("ACTIONBAR_SHOW_BOTTOMLEFT")
+        listener:SetScript("OnEvent", function() asked = asked + 1 end)
+        SetActionBarToggles(false, true)
+        assert(RequestBottomLeftActionBar() == true and asked == 1)
+        assert((GetActionBarToggles()) == false)
+        SetActionBarToggles(true)
+        assert(RequestBottomLeftActionBar() == false and asked == 1)
+        SetActionBarToggles()
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_action_bar_toggles_drive_the_stock_multibars() {
     let env = env_with_action_bar();
     env.exec(
         r#"

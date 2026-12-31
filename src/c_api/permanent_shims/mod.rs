@@ -6,7 +6,7 @@ pub mod c_login;
 pub mod c_map_api;
 pub mod c_model_info;
 pub mod c_nameplate;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(modern_retail_api)]
 pub mod c_photo_sharing_service;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_report_screenshot;

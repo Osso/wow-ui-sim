@@ -1,6 +1,5 @@
 //! Retail 70783 and Forever 70707 GarrisonInfoDocumentation.lua:313–327,360–374.
 //! See docs/specs/garrison-talent-reads.md for R88h152 evidence and limits.
-#[cfg(feature = "retail-12-1-5")]
 mod completion;
 mod covenant_progress;
 mod marshal;
@@ -43,10 +42,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "ResearchTalent",
         research::research_talent,
     )?;
-    #[cfg(feature = "retail-12-1-5")]
     completion::register(state, namespace)?;
-    covenant_progress::register(state)?;
-    Ok(())
+    covenant_progress::register(state)
 }
 
 fn read_currency(state: &mut LuaState) -> LuaResult<u32> {

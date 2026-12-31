@@ -47,8 +47,8 @@ pub struct SimState {
     /// Missing key = no row; None = no summary ref. No native data is fabricated.
     #[cfg(feature = "cinematic-summary")]
     pub cinematic_summaries: HashMap<u32, Option<String>>,
-    /// INFERRED host input for Retail talking-head consumers; native fields remain UNKNOWN.
-    #[cfg(feature = "retail-12-1-5")]
+    /// INFERRED host input for the talking-head consumers of Retail and Forever; native fields remain UNKNOWN.
+    #[cfg(modern_retail_api)]
     pub talking_head: crate::c_api::c_talking_head::TalkingHeadState,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) scripted_animation_effects:
@@ -106,6 +106,9 @@ pub struct SimState {
         u64,
         crate::lua_api::globals::real::spell_confirmation_prompts::SpellConfirmationPrompt,
     >,
+    /// The journal instance and encounter of a bonus roll spell. The host supplies them.
+    #[cfg(modern_retail_api)]
+    pub(crate) spell_journal_info: HashMap<i32, (i32, i32)>,
     #[cfg(feature = "nameplate-hit-test-insets")]
     pub(crate) nameplate_hit_test_insets: crate::c_api::c_nameplate_manager::NamePlateHitTestInsets,
     pub(crate) input_interface_style: sim_input::InputInterfaceStyle,
@@ -132,7 +135,7 @@ pub struct SimState {
     /// INFERRED host byte projection, independent of CVars and GPU detection.
     pub video_capability_bytes: Box<crate::c_api::video_capabilities::VideoCapabilityBytes>,
     /// Stored `Get/SetCurrentGraphicsSetting` value (0 = normal, 1 = raid).
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) current_graphics_setting: i32,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
@@ -672,11 +675,11 @@ pub struct SimState {
     /// INFERRED (retail-ui86): recorded `C_TransmogCollection`
     /// usable-refresh calls. The refresh itself is a recorded no-op;
     /// no collected/known state is mutated. Predicate UNKNOWN.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub transmog_usable_refreshes: u32,
     /// INFERRED (retail-ui86): recorded `GetAppearanceCameraIDBySource`
     /// calls (permanent 3D-gap placeholder; see transmog_collection.rs).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub transmog_camera_calls: u32,
     /// Explicit DamageMeter snapshots; combat publication is blocked pending secrecy.
     pub damage_meter: crate::c_api::c_damage_meter::DamageMeterInput,
@@ -823,7 +826,7 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) inspect_transmog: std::collections::BTreeMap<
         String,
         Vec<crate::c_api::c_transmog_collection::ItemTransmogInfo>,
@@ -842,9 +845,11 @@ pub struct SimState {
     #[cfg(modern_retail_api)]
     pub(crate) spell_presentation: crate::c_api::c_spell::presentation::SpellPresentation,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub spell_override_observations: HashMap<crate::c_api::c_spell::SpellOverrideRequest, u32>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub spellbook_override_observations: HashMap<i32, i32>,
+    /// Base spell to replacing spell, as an aura gives it: see `spell_overrides`.
+    pub supplied_spell_overrides: HashMap<u32, u32>,
+    /// The overrides that the last events reported.
+    #[cfg(modern_retail_api)]
+    pub announced_spell_overrides: std::collections::BTreeMap<u32, u32>,
     pub spell_tooltip_inputs: HashMap<u32, crate::c_api::spell_tooltip::SpellTooltipInput>,
     pub recipe_rank_tooltip_cache: crate::c_api::recipe_rank_tooltip::RecipeRankTooltipCache,
     pub aura_tooltip_inputs: HashMap<i32, crate::c_api::spell_tooltip::AuraTooltipInput>,
@@ -951,7 +956,7 @@ pub struct SimState {
     pub active_loss_of_control:
         HashMap<String, Vec<crate::c_api::c_loss_of_control::ActiveLossOfControlData>>,
     pub spell_flyouts: HashMap<u32, SpellFlyoutInfo>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(not(feature = "client-wrath"))]
     pub spell_flyout_order: Vec<u32>,
     /// Host-supplied call-pet spell membership and slot-index candidates.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1399,7 +1404,7 @@ pub struct SimState {
     pub(crate) inspect_honor: crate::lua_api::globals::real::inspect_honor::InspectHonor,
     #[cfg(feature = "client-mists")]
     pub(crate) world_pvp_queues: crate::lua_api::globals::real::mists_pvp_queues::WorldPvpQueues,
-    #[cfg(feature = "client-mists")]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) war_games: crate::lua_api::globals::real::war_games::WarGames,
     #[cfg(classic_client_api)]
     pub(crate) classic_inspect: crate::lua_api::globals::real::classic_inspect_pvp::ClassicInspect,
@@ -1514,6 +1519,8 @@ pub struct SimState {
     pub wrath_trainer_filters: [bool; 3],
     /// INFERRED R88cn: pending target-spell metadata supplied by the simulator host.
     pub(crate) pending_target_spell: Box<crate::c_api::target_spell::PendingTargetSpell>,
+    pub(crate) world_map_spell:
+        Option<crate::lua_api::globals::real::quest_spell_target::WorldMapSpell>,
     /// Host inputs for Forever 70532; other profiles do not publish these probes.
     pub forever_startup: Box<crate::c_api::forever_startup::StartupInputs>,
     #[cfg(feature = "client-wowforever")]
@@ -1643,7 +1650,11 @@ pub struct SimState {
     pub(crate) map_highlight_pulses: HashMap<i32, crate::c_api::c_map::highlights::Pulse>,
     pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,
     pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
-    pub pending_obliterate_item: Option<(u32, String)>,
+    #[cfg(modern_retail_api)]
+    pub(crate) obliterum: crate::c_api::c_obliterum::ObliterumState,
+    /// The sound of the last accepted quest, until the interface plays it.
+    #[cfg(modern_retail_api)]
+    pub(crate) auto_accept_quest_sound: Option<u32>,
     pub chromie_campaigns: Vec<crate::c_api::c_chromie_time::ChromieCampaign>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub contribution_collectors: crate::c_api::c_contribution_collector::ContributionCollectorState,
@@ -2173,7 +2184,7 @@ impl SimState {
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
         self.player.class_index = class_index;
-        #[cfg(feature = "retail-12-1-5")]
+        #[cfg(modern_retail_api)]
         crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
             self.select_primary_power(class_power_type(class_index));
