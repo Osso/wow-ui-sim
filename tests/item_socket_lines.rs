@@ -25,6 +25,21 @@ const PROBE: &str = r#"
         end
         return found
     end
+    -- The text with its colors. The older clients have it without escapes, in colored pieces.
+    function colored(line)
+        if line.leftText:find("|c", 1, true) then return line.leftText end
+        local text = ""
+        for _, piece in ipairs(line.leftColorSegments or {}) do
+            local color = piece.color
+            if piece.text:find("%S") then
+                text = text .. ("|cff%02x%02x%02x%s|r"):format(
+                    color.r * 255 + 0.5, color.g * 255 + 0.5, color.b * 255 + 0.5, piece.text)
+            else
+                text = text .. piece.text
+            end
+        end
+        return text
+    end
     function check_empty(line, kind)
         check(line.leftText, _G["EMPTY_SOCKET_" .. kind:upper()])
         check(line.socketType, kind)
@@ -137,7 +152,7 @@ fn a_gem_in_the_link_fills_its_socket() {
         check(lines[1].gemItemID, GEM)
         assert(type(lines[1].gemIcon) == "number" and lines[1].gemIcon > 0)
         check(lines[1].socketType, nil)
-        check(lines[1].leftText, "|cffffffff+{GEM_STRENGTH} Strength|r")
+        check(colored(lines[1]), "|cffffffff+{GEM_STRENGTH} Strength|r")
         check_empty(lines[2], SECOND)
         "#
     ));
@@ -190,7 +205,7 @@ fn a_gem_amount_follows_the_level_of_the_player() {
         for level, amount in pairs({ [85] = 40, [90] = 160 }) do
             A_Admin.SetPlayerLevel(level)
             local lines = sockets(C_TooltipInfo.GetHyperlink("item:21846::76694:::::::::::::"))
-            check(lines[1].leftText, "|cffffffff+" .. amount .. " Intellect|r")
+            check(colored(lines[1]), "|cffffffff+" .. amount .. " Intellect|r")
         end
         "#);
 }
@@ -218,12 +233,14 @@ fn a_meta_gem_shows_its_condition() {
     let env = WowLuaEnv::new().expect("create env");
     env.publish_tooltip_getters_for_tests();
     env.exec(PROBE).expect("probe");
+    // The amount of the Mists gem is that of a level from 80 up.
+    env.state().borrow_mut().player.level = 90;
     env.state().borrow_mut().player.equipped_items.clear();
     let check = |color: &str| {
         let script = format!(
             r#"
             local lines = sockets(C_TooltipInfo.GetHyperlink("item:24545::{meta}:::::::::::::"))
-            check(lines[1].leftText, "|c{color}{text}|r\n  |c{color}{condition}|r")
+            check(colored(lines[1]), "|c{color}{text}|r\n  |c{color}{condition}|r")
             "#
         );
         env.exec(&script).expect(color);

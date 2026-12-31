@@ -1,6 +1,6 @@
 //! Group-finder activities that tests use, by their name in the client.
 
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const RETAIL: &[(&str, &str)] = &[
@@ -46,8 +46,10 @@ pub fn example_activity(env: &WowLuaEnv, role: &str) -> u32 {
         .activity_id
 }
 
-/// Makes the Lua table `ExampleActivity`: role -> activity ID.
+/// Makes the Lua table `ExampleActivity`: role -> activity ID. The player gets the level
+/// that opens each of them.
 pub fn name_example_activities(env: &WowLuaEnv) {
+    env.state().borrow_mut().player.level = DEFAULT_MAX_PLAYER_LEVEL;
     env.exec("ExampleActivity = {}").unwrap();
     for (role, _) in names() {
         let id = example_activity(env, role);

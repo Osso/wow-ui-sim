@@ -46,7 +46,10 @@ fn open_window(spell: u32, bags: &[(u32, i32)]) -> WowLuaEnv {
             sim.bag_items.insert((0, slot), stack(item_id, stack_count));
         }
     }
-    run(&env, &format!("CastSpellByID({spell})"));
+    run(
+        &env,
+        &format!("A_Admin.SetManualClock(100) CastSpellByID({spell})"),
+    );
     env
 }
 

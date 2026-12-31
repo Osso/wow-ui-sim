@@ -196,7 +196,7 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "aura-instance-enumeration")]
     crate::c_api::c_unit_auras::register(lua.state_mut())?;
     crate::c_api::aura_cancellation::register(lua.state_mut())?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     crate::c_api::private_aura_sounds::register(lua.state_mut())?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::configuration_warnings::register_all(lua)?;

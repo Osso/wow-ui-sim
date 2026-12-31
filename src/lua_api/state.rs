@@ -741,7 +741,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "unit-aura-queries")]
             cooldown_aura_associations: Default::default(),
             aura_spell_classifications: Default::default(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             private_aura_sound_registrations: Default::default(),
             #[cfg(not(feature = "client-wrath"))]
             spell_aura_durations: HashMap::new(),

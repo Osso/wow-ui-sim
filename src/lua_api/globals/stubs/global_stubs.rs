@@ -47,7 +47,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "SetInsertItemsLeftToRight",
     "SetLootThreshold",
     "SetPartyLeader",
-    "SetRaidSubgroup",
     // SetSelectedFaction (classic clients) is SimState-backed in faction_probes.rs, not a stub.
     "SetUnitCritterKillCount",
     // SetWatchedFaction exists on Wrath only, SimState-backed in faction_probes.rs.

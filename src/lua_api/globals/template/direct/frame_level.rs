@@ -1,3 +1,4 @@
+use crate::client_profile::XML_HAS_LAYOUT_FLAGS;
 use crate::lua_api::SimState;
 use crate::lua_api::state_frame_level::parent_frame_level;
 use crate::widget::FrameStrata;
@@ -16,6 +17,20 @@ pub fn apply_xml_frame_strata(
     if let Some(ref strata) = strata {
         apply_resolved_frame_strata(state, frame_id, strata);
     }
+    if let Some(fixed) = resolve_fixed_strata(frame, inherits).filter(|_| XML_HAS_LAYOUT_FLAGS)
+        && let Some(widget) = state.borrow_mut().widgets.get_mut(frame_id)
+    {
+        widget.has_fixed_frame_strata = fixed;
+    }
+}
+
+/// The last definition that has `fixedFrameStrata`.
+fn resolve_fixed_strata(frame: &FrameXml, inherits: &str) -> Option<bool> {
+    frame.fixed_frame_strata.or_else(|| {
+        let chain = crate::xml::get_template_chain(inherits);
+        let mut nodes = chain.iter().rev();
+        nodes.find_map(|entry| entry.frame.fixed_frame_strata)
+    })
 }
 
 fn resolve_frame_strata(frame: &FrameXml, inherits: &str) -> Option<String> {

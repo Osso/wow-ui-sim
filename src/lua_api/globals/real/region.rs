@@ -28,10 +28,8 @@ impl Default for RegionInfo {
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetCurrentRegion", get_current_region)?;
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
+    // The Classic `FriendsFrame.lua` and `CharacterSelect.lua` call it; no 3.3.5 file does.
+    if ACTIVE != ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetCurrentRegionName", get_current_region_name)?;
     }
     Ok(())

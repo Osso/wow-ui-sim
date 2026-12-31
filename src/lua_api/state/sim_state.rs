@@ -915,7 +915,7 @@ pub struct SimState {
     pub aura_spell_classifications:
         crate::c_api::c_unit_aura_classification::AuraSpellClassifications,
     /// INFERRED sound registrations and aura-change playback observations.
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub private_aura_sound_registrations:
         crate::c_api::private_aura_sounds::PrivateAuraSoundRegistrations,
     /// Explicit recast metadata only; empty means unknown, never current aura duration.

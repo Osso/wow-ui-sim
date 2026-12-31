@@ -501,7 +501,6 @@ pub mod profession_spec_inputs;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pvp_match_type;
 pub(crate) mod quest_map_observations;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod raid_subgroups;
 pub mod ranged_slot;
 pub(crate) mod retained_chat_lines;
@@ -866,7 +865,7 @@ pub mod permanent_shims;
 pub mod private_aura_anchors;
 pub(crate) mod private_aura_callbacks;
 pub mod private_aura_data;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod private_aura_sounds;
 #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 pub mod profession_catalog;

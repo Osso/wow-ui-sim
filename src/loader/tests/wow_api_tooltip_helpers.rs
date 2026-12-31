@@ -1,4 +1,26 @@
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::WowLuaEnv;
+
+/// `item_level_row_ok(tooltip, item)`: the second row has the item level, and `BINDING_ROW` is the
+/// row behind it. Era and Anniversary have no such row, and Wrath only with the CVar `showItemLevel`.
+pub(super) fn install_item_level_check(env: &WowLuaEnv) {
+    let has_row = !matches!(
+        ACTIVE,
+        ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::Wrath
+    );
+    env.exec(&format!(
+        r#"
+        BINDING_ROW = {has_row} and 3 or 2
+        function item_level_row_ok(tooltip, item)
+            local row = tooltip.lines[2]
+            local is_level = row ~= nil and row.type == Enum.TooltipDataLineType.ItemLevel
+            if not {has_row} then return not is_level end
+            return is_level and row.leftText == "Item Level " .. select(4, C_Item.GetItemInfo(item))
+        end
+        "#
+    ))
+    .unwrap();
+}
 
 pub(super) fn fortitude_aura() -> crate::lua_api::game_data::AuraInfo {
     crate::lua_api::game_data::AuraInfo {
@@ -72,6 +94,7 @@ pub(super) fn assert_item_tooltip_has_name_level_and_slot(
     (item_id, expected_name, expected_slot): (u32, &str, &str),
     message: &str,
 ) {
+    install_item_level_check(env);
     let has_real_tooltip: bool = env
         .eval(&format!(
             r#"
@@ -81,7 +104,6 @@ pub(super) fn assert_item_tooltip_has_name_level_and_slot(
             end
 
             local nameLine = tooltip.lines[1]
-            local itemLevelLine = tooltip.lines[2]
             local equipSlotLine
             for _, line in ipairs(tooltip.lines) do
                 if line.type == Enum.TooltipDataLineType.EquipSlot then equipSlotLine = line end
@@ -90,9 +112,7 @@ pub(super) fn assert_item_tooltip_has_name_level_and_slot(
             return nameLine
                 and nameLine.type == Enum.TooltipDataLineType.ItemName
                 and nameLine.leftText == "{expected_name}"
-                and itemLevelLine
-                and itemLevelLine.type == Enum.TooltipDataLineType.ItemLevel
-                and itemLevelLine.leftText == "Item Level " .. select(4, C_Item.GetItemInfo({item_id}))
+                and item_level_row_ok(tooltip, {item_id})
                 and equipSlotLine
                 and equipSlotLine.leftText == "{expected_slot}"
             "#,
