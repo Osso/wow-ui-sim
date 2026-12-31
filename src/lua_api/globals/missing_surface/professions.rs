@@ -154,7 +154,8 @@ pub(crate) fn open_trade_skill_for_skill_line(
 }
 
 /// `ViewGuildRecipes(skillLineID)`. VERIFIED on Retail and Forever (answer 543): without recipes of
-/// the guild for the line nothing happens, and it never gives a value.
+/// the guild for the line nothing happens, and it never gives a value. INFERRED: the same on Mists,
+/// Era and Anniversary, whose captures have the name.
 pub(crate) fn view_guild_recipes(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
     let number = coerce_number(state, value)

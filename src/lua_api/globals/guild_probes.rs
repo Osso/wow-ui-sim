@@ -662,18 +662,17 @@ fn register_guild_permission_queries(lua: &mut rilua::Lua) -> crate::Result<()> 
         super::real::wrath_guild_bank::register_all(lua)?;
     } else {
         LuaApiMut::register_function(lua, "CanEditGuildInfo", can_edit_guild_info)?;
+        LuaApiMut::register_function(
+            lua,
+            "ViewGuildRecipes",
+            super::missing_surface::professions::view_guild_recipes,
+        )?;
     }
     LuaApiMut::register_function(lua, "CanGuildPromote", can_guild_promote)?;
     LuaApiMut::register_function(lua, "CanGuildDemote", can_guild_demote)?;
     LuaApiMut::register_function(lua, "IsGuildLeader", is_guild_leader)?;
     LuaApiMut::register_function(lua, "QueryGuildRecipes", query_guild_recipes)?;
     LuaApiMut::register_function(lua, "CanViewGuildRecipes", can_view_guild_recipes)?;
-    #[cfg(modern_retail_api)]
-    LuaApiMut::register_function(
-        lua,
-        "ViewGuildRecipes",
-        super::missing_surface::professions::view_guild_recipes,
-    )?;
     Ok(())
 }
 

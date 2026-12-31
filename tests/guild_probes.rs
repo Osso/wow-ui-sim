@@ -410,3 +410,21 @@ fn get_guild_roster_info_reports_offline_member() {
 
     assert!(!online);
 }
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_line_without_guild_recipes_opens_no_window() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("TRADE_SKILL_SHOW")
+        frame:SetScript("OnEvent", function() error("no recipes, no window") end)
+        assert(not CanViewGuildRecipes(164) and select("#", ViewGuildRecipes(164)) == 0)
+        assert(not pcall(ViewGuildRecipes))
+        A_Admin.SetGuildRecipeLine(164, true)
+        assert(CanViewGuildRecipes(164) and not CanViewGuildRecipes(171))
+        "##,
+    )
+    .unwrap();
+}
