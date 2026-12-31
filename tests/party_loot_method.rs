@@ -301,43 +301,6 @@ fn public_setter_mutations_are_isolated_between_environments() {
 }
 
 #[test]
-fn lockdown_blocks_before_effects_while_combat_alone_allows_changes_and_reads() {
-    let env = loot_env();
-    for (combat, lockdown) in [(false, false), (false, true), (true, false), (true, true)] {
-        seed_master(&env);
-        {
-            let mut state = env.state().borrow_mut();
-            state.player.in_combat = combat;
-            state.chat_messaging_lockdown = lockdown;
-        }
-        assert_seeded_master(&env);
-        env.exec(&format!(
-            r#"
-            local ok, result = pcall(C_PartyInfo.SetLootMethod, 0)
-            assert(ok == {allowed}, 'only explicit chat lockdown blocks')
-            if ok then
-                assert(result == true)
-                assert(C_PartyInfo.GetLootMethod() == 0)
-                assert(GetLootThreshold() == 4)
-            else
-                assert(type(result) == 'string' and #result > 0)
-            end
-            "#,
-            allowed = !lockdown,
-        ))
-        .expect("lockdown/combat matrix");
-        if lockdown {
-            assert_seeded_master(&env);
-        }
-        assert_change_events(&env, i32::from(!lockdown));
-        let state = env.state();
-        let state = state.borrow();
-        assert_eq!(state.player.in_combat, combat);
-        assert_eq!(state.chat_messaging_lockdown, lockdown);
-    }
-}
-
-#[test]
 fn malformed_enum_requests_reject_without_coercion_mutation_or_event() {
     let env = loot_env();
     seed_master(&env);

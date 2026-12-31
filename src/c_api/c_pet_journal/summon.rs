@@ -125,7 +125,9 @@ fn summon_random_pet(state: &mut LuaState) -> LuaResult<u32> {
         .filter(|pet| pet.is_collected && (!favorites || pet.is_favorite))
         .map(|pet| pet.pet_id.clone())
         .collect();
-    if let Some(guid) = choose_random_pet(state, &candidates)? {
+    if let Some(guid) = choose_random_pet(state, &candidates)?
+        && !refused_inside(state, "C_PetJournal.SummonRandomPet")?
+    {
         change_pet(state, Some(guid))?;
     }
     Ok(0)

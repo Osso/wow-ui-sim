@@ -768,7 +768,9 @@ pub(crate) fn item_id_is_keystone(sim: &crate::lua_api::SimState, item_id: u32) 
 pub(crate) fn c_item_is_item_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
     if range_refused(state, "C_Item.IsItemInRange", &unit)? {
-        return Ok(0);
+        // INFERRED: one nil.
+        state.push(Val::Nil);
+        return Ok(1);
     }
     let in_range = {
         let sim = borrow_state(state)?;

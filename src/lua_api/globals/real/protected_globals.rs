@@ -1,5 +1,5 @@
 //! The functions that refuse a tainted caller, with the reason and the order of the check.
-//! VERIFIED members: clean-room answers 554 and 630 to 632. The others follow the community API tags.
+//! VERIFIED members: clean-room answers 554 and 630 to 633. The others follow the community API tags.
 
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -24,6 +24,8 @@ enum Kind {
     Lockdown,
     /// Outside the scripts and bindings that a key or a mouse button starts.
     InputScope,
+    /// While the add-on restriction state "Chat" is active.
+    Chat,
     /// By a state that the simulator does not model: never refused.
     Policy,
 }
@@ -31,7 +33,7 @@ enum Kind {
 impl Kind {
     /// The kind in the upvalue of a guard.
     fn from_number(number: f64) -> Option<Self> {
-        [Self::Always, Self::Lockdown, Self::InputScope]
+        [Self::Always, Self::Lockdown, Self::InputScope, Self::Chat]
             .into_iter()
             .find(|&kind| f64::from(kind as u8) == number)
     }
@@ -66,6 +68,10 @@ const fn always(name: &'static str) -> Rule {
 
 const fn lockdown(name: &'static str) -> Rule {
     Rule::new(name, Kind::Lockdown)
+}
+
+const fn chat(name: &'static str) -> Rule {
+    Rule::new(name, Kind::Chat)
 }
 
 /// The Retail handlers read the required names before their own check.
@@ -290,11 +296,8 @@ const RULES: &[Rule] = &[
     lockdown("C_EquipmentSet.UseEquipmentSet").inside(),
     // The global `EquipItemByName` too.
     lockdown("C_Item.EquipItemByName").inside(),
-    // UNKNOWN for the other clients whether the relation of the unit counts.
-    #[cfg(feature = "client-retail")]
+    // Only for a friendly unit.
     lockdown("C_Item.IsItemInRange").inside(),
-    #[cfg(not(feature = "client-retail"))]
-    lockdown("C_Item.IsItemInRange"),
     lockdown("AutoEquipCursorItem"),
     lockdown("C_KeyBindings.ActivateBindingContext"),
     lockdown("C_Map.OpenWorldMap").inside(),
@@ -308,16 +311,17 @@ const RULES: &[Rule] = &[
     lockdown("C_PartyInfo.PromoteToLeader"),
     lockdown("C_PartyInfo.SetEveryoneIsAssistant"),
     lockdown("C_PetJournal.SummonPetByGUID").inside(),
-    lockdown("C_PetJournal.SummonRandomPet"),
-    lockdown("CancelSpellByName"),
+    // Only when there is a pet to summon.
+    lockdown("C_PetJournal.SummonRandomPet").inside(),
+    lockdown("CancelSpellByName").inside(),
     lockdown("CancelUnitBuff").inside(),
     lockdown("CheckInteractDistance").inside(),
     lockdown("ClearOverrideBindings").inside(),
     lockdown("CreateMacro").inside(),
     lockdown("DeleteMacro"),
     lockdown("EditMacro"),
+    lockdown("Frame:SetPassThroughButtons").inside(),
     lockdown("Frame:SetPropagateKeyboardInput").inside(),
-    lockdown("LearnTalents"),
     lockdown("LoadBindings").inside(),
     // Only for the slots of worn equipment.
     lockdown("PickupInventoryItem").inside(),
@@ -328,7 +332,6 @@ const RULES: &[Rule] = &[
     lockdown("PickupAction").inside(),
     // The globals of the group: INFERRED from the members of `C_PartyInfo`.
     lockdown("PromoteToLeader"),
-    lockdown("RemoveTalent"),
     lockdown("SaveBindings").inside(),
     // `SetBindingClick`, `SetBindingItem`, `SetBindingMacro` and `SetBindingSpell` too.
     lockdown("SetBinding").inside(),
@@ -344,7 +347,6 @@ const RULES: &[Rule] = &[
     lockdown("SetUIVisibility").inside(),
     lockdown("SwapRaidSubgroup").inside(),
     lockdown("UnitSetRole"),
-    lockdown("UnlearnSpecialization"),
     // Only when the use equips the item.
     lockdown("UseContainerItem").inside(),
     Rule::new("C_AuctionHouse.PlaceBid", Kind::InputScope),
@@ -371,14 +373,22 @@ const RULES: &[Rule] = &[
     Rule::new("CalendarUpdateEvent", Kind::InputScope),
     Rule::new("SendWho", Kind::InputScope),
     Rule::new("UninviteUnit", Kind::InputScope),
-    // A restriction mode with an unknown trigger.
-    Rule::new("C_BattleNet.SetAFK", Kind::Policy),
-    Rule::new("C_BattleNet.SetDND", Kind::Policy),
-    Rule::new("C_ChatInfo.PerformEmote", Kind::Policy),
-    Rule::new("DoCountdown", Kind::Policy),
-    Rule::new("DoReadyCheck", Kind::Policy),
-    Rule::new("SendChatMessage", Kind::Policy),
-    Rule::new("SetLootMethod", Kind::Policy),
+    // VERIFIED: `SendChatMessage` and `DoCountdown`. INFERRED: the others.
+    chat("C_BattleNet.SetAFK"),
+    chat("C_BattleNet.SetDND"),
+    chat("C_ChatInfo.PerformEmote"),
+    chat("C_ChatInfo.SendChatMessage"),
+    // It reads its argument first.
+    chat("C_PartyInfo.ConfirmReadyCheck").inside(),
+    chat("C_PartyInfo.DoCountdown"),
+    chat("C_PartyInfo.DoReadyCheck"),
+    chat("C_PartyInfo.SetLootMethod"),
+    chat("C_PartyInfo.SetRestrictPings"),
+    chat("DoCountdown"),
+    chat("DoReadyCheck"),
+    chat("ReadyCheck"),
+    chat("SendChatMessage"),
+    chat("SetLootMethod"),
     // An unknown flag.
     Rule::new("ClearRaidMarker", Kind::Policy),
     Rule::new("RemoveRaidTargets", Kind::Policy),
@@ -548,6 +558,7 @@ fn kind_applies(sim: &SimState, kind: Kind) -> bool {
         Kind::Always => true,
         Kind::Lockdown => sim.in_combat_lockdown(),
         Kind::InputScope => !sim.mouse_buttons.input_scope,
+        Kind::Chat => sim.chat_messaging_lockdown(),
         Kind::Policy => false,
     }
 }

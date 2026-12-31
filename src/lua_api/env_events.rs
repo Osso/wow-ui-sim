@@ -780,7 +780,8 @@ impl WowLuaEnv {
 }
 
 /// The scripts that a key or a mouse button of the host starts. VERIFIED for the three click
-/// scripts (clean room 554). UNKNOWN for the others: add-on code in them can reload the UI.
+/// scripts, `OnMouseDown`, `OnMouseUp`, `OnKeyDown` and `OnEnterPressed` (clean room 554, 633).
+/// UNKNOWN for the others: add-on code in them can reload the UI.
 fn is_input_script(handler_name: &str) -> bool {
     matches!(
         handler_name,

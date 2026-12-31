@@ -115,6 +115,14 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
         "return PlainFrame:SetPropagateKeyboardInput(true)",
         "SetPropagateKeyboardInput",
     ),
+    (
+        "return PlainFrame:SetPassThroughButtons('LeftButton')",
+        "SetPassThroughButtons",
+    ),
+    #[cfg(not(feature = "client-wrath"))]
+    ("return CancelSpellByName('Nothing')", "CancelSpellByName"),
+    #[cfg(modern_retail_api)]
+    ("return C_Map.OpenWorldMap({})", "OpenWorldMap"),
     #[cfg(not(feature = "client-wrath"))]
     (
         "return SetMouselookOverrideBinding('F9', 'JUMP')",
@@ -200,6 +208,11 @@ fn the_check_comes_before_or_after_the_arguments() {
         "return PlainFrame.SetPropagateKeyboardInput({}, 1)",
         "SetPropagateKeyboardInput",
     );
+    assert_blocked(
+        &env,
+        "return PlainFrame.SetPassThroughButtons({}, 1)",
+        "SetPassThroughButtons",
+    );
     assert_eq!(addon(&env, "return SetBinding('')"), (1, String::new()));
     assert_eq!(
         addon(&env, "return pcall(CheckInteractDistance)").1,
@@ -229,14 +242,12 @@ fn addon_code_does_not_join_a_world_battle() {
     assert!(env.eval::<bool>(is_queued).unwrap());
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(any(modern_retail_api, feature = "client-mists"))]
 #[test]
 fn nobody_changes_the_specialization_in_combat() {
     let env = env_in_combat(true);
+    let is_mists = cfg!(feature = "client-mists");
+    env.exec(&format!("IsMists = {is_mists}")).unwrap();
     let errors = env
         .eval::<i32>(
             r#"
@@ -246,13 +257,17 @@ fn nobody_changes_the_specialization_in_combat() {
             listener:SetScript('OnEvent', function(_, _, _, message)
                 if message == ERR_AFFECTING_COMBAT then errors = errors + 1 end
             end)
-            assert(C_SpecializationInfo.SetSpecialization(1) == false)
+            ChangeSpec = C_SpecializationInfo.SetSpecialization
+            if IsMists then ChangeSpec = SetSpecialization end
+            local target = C_SpecializationInfo.GetSpecialization() == 1 and 2 or 1
+            assert(select('#', ChangeSpec(target)) == (IsMists and 0 or 1))
+            assert(not ChangeSpec(target))
             return errors
             "#,
         )
         .unwrap();
-    assert_eq!(errors, 1);
-    let code = "return C_SpecializationInfo.SetSpecialization(1)";
+    assert_eq!(errors, 2);
+    let code = "return ChangeSpec(1)";
     assert_no_report(&env, code);
     let sim = env.state().borrow();
     assert_eq!(sim.player.pending_spec_change, None);
@@ -356,15 +371,82 @@ fn some_calls_of_addon_code_need_an_input() {
     }
 }
 
+#[cfg(chat_lockdown_api)]
+const CHAT_CALLS: &[(&str, &str)] = &[
+    ("C_ChatInfo.", "SendChatMessage"),
+    ("C_ChatInfo.", "PerformEmote"),
+    ("C_PartyInfo.", "DoCountdown"),
+    ("C_PartyInfo.", "DoReadyCheck"),
+    ("C_PartyInfo.", "SetLootMethod"),
+    ("C_BattleNet.", "SetAFK"),
+    ("C_BattleNet.", "SetDND"),
+    #[cfg(modern_retail_api)]
+    ("C_PartyInfo.", "SetRestrictPings"),
+];
+
+/// Without arguments: the refusal comes before their check.
+#[cfg(chat_lockdown_api)]
+fn assert_chat_calls(env: &WowLuaEnv, refused: bool) {
+    for (namespace, name) in CHAT_CALLS {
+        if refused {
+            assert_blocked(env, &format!("return {namespace}{name}()"), name);
+        } else {
+            assert_no_report(env, &format!("return pcall({namespace}{name})"));
+        }
+    }
+}
+
+#[cfg(chat_lockdown_api)]
+#[test]
+fn chat_calls_are_refused_only_while_the_chat_restriction_is_active() {
+    let env = env_in_combat(true);
+    let set = |encounter: bool, map: u32| {
+        env.exec(&format!(
+            "A_Admin.SetRestrictionContext({encounter}, 0, 0, {map}, 0, true)"
+        ))
+        .unwrap();
+    };
+    env.set_native_cvar("addonChatRestrictionsEnabled", "1")
+        .unwrap();
+    assert_chat_calls(&env, false);
+    set(false, 1);
+    assert_chat_calls(&env, false);
+    set(true, 0);
+    assert_chat_calls(&env, false);
+    set(true, 1);
+    assert_chat_calls(&env, true);
+    env.exec("assert(C_ChatInfo.InChatMessagingLockdown()) C_ChatInfo.SendChatMessage('hi')")
+        .expect("trusted code sends");
+    env.set_native_cvar("addonChatRestrictionsEnabled", "0")
+        .unwrap();
+    assert_chat_calls(&env, false);
+    env.exec("SetCVar('addonChatRestrictionsForced', '1')")
+        .unwrap();
+    assert_chat_calls(&env, true);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_random_pet_is_refused_in_combat_only_when_there_is_one() {
+    let env = env_in_combat(true);
+    let summon = "return C_PetJournal.SummonRandomPet()";
+    assert_blocked(&env, summon, "SummonRandomPet");
+    env.state().borrow_mut().world.pets.clear();
+    assert_no_report(&env, summon);
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn talent_calls_have_no_combat_refusal() {
+    let env = env_in_combat(true);
+    for name in ["LearnTalents", "RemoveTalent"] {
+        assert_no_report(&env, &format!("return pcall({name}, 1)"));
+    }
+}
+
 /// The client refuses these in a state that the simulator does not have.
 const POLICY_CALLS: &[&str] = &[
-    "C_ChatInfo.PerformEmote('WAVE')",
-    "DoReadyCheck()",
     "C_FriendList.AddFriend('Nobody')",
-    #[cfg(not(feature = "client-wrath"))]
-    "C_BattleNet.SetAFK(false)",
-    #[cfg(not(feature = "client-wrath"))]
-    "C_BattleNet.SetDND(false)",
     #[cfg(modern_retail_api)]
     "ClearRaidMarker(1)",
     #[cfg(modern_retail_api)]
@@ -553,16 +635,17 @@ fn a_range_check_of_an_enemy_is_not_blocked() {
     assert_eq!(addon(&env, missing), (1, String::new()));
 }
 
-/// UNKNOWN on PTR and Forever whether the relation counts.
-#[cfg(feature = "client-retail")]
 #[test]
 fn an_item_range_check_is_blocked_for_a_friend_only() {
     let env = env_in_combat(true);
     env.exec("TargetUnit('enemy1')").unwrap();
-    let enemy = "return C_Item.IsItemInRange(25, 'target')";
+    env.exec("ItemInRange = C_Item and C_Item.IsItemInRange or IsItemInRange")
+        .unwrap();
+    let enemy = "return ItemInRange(25, 'target')";
     assert_eq!(addon(&env, enemy), (1, String::new()));
-    let friend = "return C_Item.IsItemInRange(25, 'player')";
-    assert_blocked(&env, friend, "IsItemInRange");
+    let friend = "assert(ItemInRange(25, 'player') == nil) return ItemInRange(25, 'player')";
+    let report = "ADDON_ACTION_BLOCKED|KindAddon|ItemInRange()";
+    assert_eq!(addon(&env, friend), (1, format!("{report};{report}")));
 }
 
 #[test]

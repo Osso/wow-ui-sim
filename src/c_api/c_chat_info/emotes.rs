@@ -23,7 +23,7 @@ fn perform_emote(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     }
-    let restricted = borrow_state(state)?.chat_messaging_lockdown;
+    let restricted = borrow_state(state)?.chat_messaging_lockdown();
     if !restricted {
         if let Some(text) = emote_text(&token, target_name.trim()) {
             dispatch_text_emote(state, &text)?;

@@ -4,6 +4,11 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+fn set_lockdown(env: &WowLuaEnv, restricted: bool) {
+    env.exec(&format!("A_Admin.SetChatMessagingLockdown({restricted})"))
+        .expect("supply the chat restriction");
+}
+
 fn assert_lockdown(env: &WowLuaEnv, expected: bool) {
     env.exec(&format!(
         r#"
@@ -21,7 +26,7 @@ fn assert_lockdown(env: &WowLuaEnv, expected: bool) {
 #[test]
 fn fresh_state_returns_exactly_one_false() {
     let env = WowLuaEnv::new().expect("create chat lockdown environment");
-    assert!(!env.state().borrow().chat_messaging_lockdown);
+    assert!(!env.state().borrow().chat_messaging_lockdown());
     assert_lockdown(&env, false);
 }
 
@@ -29,8 +34,7 @@ fn fresh_state_returns_exactly_one_false() {
 fn admin_input_sets_the_query() {
     let env = WowLuaEnv::new().expect("create chat lockdown environment");
     for restricted in [true, false] {
-        env.exec(&format!("A_Admin.SetChatMessagingLockdown({restricted})"))
-            .expect("supply the restriction");
+        set_lockdown(&env, restricted);
         assert_lockdown(&env, restricted);
     }
     env.exec("assert(not pcall(A_Admin.SetChatMessagingLockdown, 1))")
@@ -42,7 +46,7 @@ fn admin_input_sets_the_query() {
 fn explicit_true_false_true_transitions_return_single_boolean() {
     let env = WowLuaEnv::new().expect("create chat lockdown environment");
     for restricted in [true, false, true] {
-        env.state().borrow_mut().chat_messaging_lockdown = restricted;
+        set_lockdown(&env, restricted);
         assert_lockdown(&env, restricted);
     }
 }
@@ -51,11 +55,8 @@ fn explicit_true_false_true_transitions_return_single_boolean() {
 fn all_combat_and_lockdown_combinations_remain_independent() {
     let env = WowLuaEnv::new().expect("create chat lockdown environment");
     for (combat, restricted) in [(false, false), (false, true), (true, false), (true, true)] {
-        {
-            let mut state = env.state().borrow_mut();
-            state.player.in_combat = combat;
-            state.chat_messaging_lockdown = restricted;
-        }
+        env.state().borrow_mut().player.in_combat = combat;
+        set_lockdown(&env, restricted);
         assert_lockdown(&env, restricted);
         assert_eq!(env.state().borrow().player.in_combat, combat);
     }
@@ -65,11 +66,11 @@ fn all_combat_and_lockdown_combinations_remain_independent() {
 fn lockdown_input_is_isolated_between_environments() {
     let first = WowLuaEnv::new().expect("create first chat lockdown environment");
     let second = WowLuaEnv::new().expect("create second chat lockdown environment");
-    first.state().borrow_mut().chat_messaging_lockdown = true;
+    set_lockdown(&first, true);
     assert_lockdown(&first, true);
     assert_lockdown(&second, false);
-    second.state().borrow_mut().chat_messaging_lockdown = true;
-    first.state().borrow_mut().chat_messaging_lockdown = false;
+    set_lockdown(&second, true);
+    set_lockdown(&first, false);
     assert_lockdown(&first, false);
     assert_lockdown(&second, true);
 }
@@ -78,7 +79,7 @@ fn lockdown_input_is_isolated_between_environments() {
 fn ordinary_addon_caller_preserves_stack_taint() {
     let env = WowLuaEnv::new().expect("create chat lockdown environment");
     for restricted in [false, true] {
-        env.state().borrow_mut().chat_messaging_lockdown = restricted;
+        set_lockdown(&env, restricted);
         env.exec(&format!(
             r#"
             local function addon()

@@ -67,7 +67,7 @@ Generated from the pinned Retail documentation by scanning Lua files for `IsProt
 | SimpleScriptRegionAPI | `SetMouseClickEnabled` | `SimpleScriptRegionAPIDocumentation.lua:585` | not wired | wired |
 | SimpleScriptRegionAPI | `SetMouseMotionEnabled` | `SimpleScriptRegionAPIDocumentation.lua:596` | not wired | wired |
 | SimpleScriptRegionAPI | `SetParent` | `SimpleScriptRegionAPIDocumentation.lua:607` | wired | wired |
-| SimpleScriptRegionAPI | `SetPassThroughButtons` | `SimpleScriptRegionAPIDocumentation.lua:619` | not wired | wired |
+| SimpleScriptRegionAPI | `SetPassThroughButtons` | `SimpleScriptRegionAPIDocumentation.lua:619` | not wired | refused in combat on every frame: [protected globals](protected-globals.md) |
 | SimpleScriptRegionAPI | `SetPropagateMouseClicks` | `SimpleScriptRegionAPIDocumentation.lua:631` | not wired | wired |
 | SimpleScriptRegionAPI | `SetPropagateMouseMotion` | `SimpleScriptRegionAPIDocumentation.lua:643` | not wired | wired |
 | SimpleScriptRegionAPI | `SetRoundLayoutToNearestPixel` | `SimpleScriptRegionAPIDocumentation.lua:655` | not wired | wired |

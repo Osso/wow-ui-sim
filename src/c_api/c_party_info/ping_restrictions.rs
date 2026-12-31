@@ -1,6 +1,5 @@
 //! Bounded explicit ping restriction state; no ping delivery or permission model.
 
-use crate::c_api::c_chat_info::reject_chat_messaging_lockdown;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::table_security::is_secret_value;
@@ -21,7 +20,6 @@ fn get_restrict_pings(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_restrict_pings(state: &mut LuaState) -> LuaResult<u32> {
-    reject_chat_messaging_lockdown(state, "SetRestrictPings")?;
     let restriction = read_restriction(state)?;
     borrow_state_mut(state)?.party_ping_restriction = restriction;
     Ok(0)

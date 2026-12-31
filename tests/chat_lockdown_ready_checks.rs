@@ -38,9 +38,14 @@ fn create_observed_env(combat: bool) -> WowLuaEnv {
     env
 }
 
+fn set_lockdown(env: &WowLuaEnv, restricted: bool) {
+    env.exec(&format!("A_Admin.SetChatMessagingLockdown({restricted})"))
+        .expect("supply the chat restriction");
+}
+
 fn set_ready_input(env: &WowLuaEnv, restricted: bool, active: bool, response: Option<bool>) {
+    set_lockdown(env, restricted);
     let mut state = env.state().borrow_mut();
-    state.chat_messaging_lockdown = restricted;
     state.ready_check.active = active;
     state.ready_check.response = response;
 }
@@ -69,16 +74,22 @@ fn assert_ready_state(env: &WowLuaEnv, active: bool, response: Option<bool>) {
 fn assert_blocked(env: &WowLuaEnv, operation: &str, active: bool, response: Option<bool>) {
     env.exec(&format!(
         r#"
-        blockedOk, blockedError = pcall(function() {operation} end)
+        blockedReports = {{}}
+        local reports = CreateFrame("Frame")
+        reports:RegisterEvent("ADDON_ACTION_BLOCKED")
+        reports:SetScript("OnEvent", function(_, _, origin) table.insert(blockedReports, origin) end)
+        local function addon() {operation} end
+        debug.setobjecttaint(addon, "ReadyAddon")
+        addon()
+        reports:UnregisterAllEvents()
         "#,
     ))
-    .expect("capture restriction failure through pcall");
+    .expect("a refused call is no Lua error");
     assert_ready_state(env, active, response);
     env.exec(
         r#"
         assert(#readyEvents == 0, "blocked operation dispatched a ready-check event")
-        assert(blockedOk == false, "lockdown must explicitly reject the operation")
-        assert(blockedError ~= nil, "restriction must report an error")
+        assert(#blockedReports == 1 and blockedReports[1] == "ReadyAddon", "one report")
         "#,
     )
     .expect("blocked call leaves all observed events untouched and reports failure");
@@ -147,7 +158,7 @@ fn public_start_preserves_active_response_then_recovers_after_unlock() {
             set_ready_input(&env, true, true, Some(response));
             assert_ready_state(&env, true, Some(response));
             assert_blocked(&env, "C_PartyInfo.DoReadyCheck()", true, Some(response));
-            env.state().borrow_mut().chat_messaging_lockdown = false;
+            set_lockdown(&env, false);
             assert_unlocked_start(&env, "C_PartyInfo.DoReadyCheck()");
             assert_unlocked_confirm(&env, response, 1);
             assert_eq!(env.state().borrow().player.in_combat, combat);
@@ -169,7 +180,7 @@ fn public_confirm_preserves_active_response_then_recovers_after_unlock() {
                 true,
                 Some(previous_response),
             );
-            env.state().borrow_mut().chat_messaging_lockdown = false;
+            set_lockdown(&env, false);
             assert_unlocked_confirm(&env, response, 0);
             assert_eq!(env.state().borrow().player.in_combat, combat);
         }

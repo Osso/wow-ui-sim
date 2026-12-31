@@ -1271,11 +1271,10 @@ fn c_spec_set_specialization(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(n) => n as i32,
         _ => 0,
     };
-    if cfg!(modern_retail_api) && refuse_change_in_combat(state)? {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    }
     let can_set = player_spec_by_index(state, requested_index).is_some();
+    if can_set && let Some(results) = refuse_change_in_combat(state)? {
+        return Ok(results);
+    }
     if can_set {
         if let Some((cast_id, spell_id)) =
             start_specialization_change(state, requested_index.max(1))?
@@ -1287,18 +1286,23 @@ fn c_spec_set_specialization(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// VERIFIED on Retail, PTR and Forever (clean-room answer 554): the error is for each caller, also for
-/// secure code. INFERRED: the call returns false. The rule of Mists is UNKNOWN.
-fn refuse_change_in_combat(state: &mut LuaState) -> LuaResult<bool> {
-    let in_combat = borrow_state(state)?.player.in_combat;
-    if in_combat {
-        crate::lua_api::globals::state_backed_queries::dispatch_named_game_error(
-            state,
-            "LE_GAME_ERR_AFFECTING_COMBAT",
-            "ERR_AFFECTING_COMBAT",
-        )?;
+/// The error for each caller, also for secure code, and the number of results: one false, on
+/// Mists none (clean-room answers 554 and 633). UNKNOWN on Era, Anniversary and Wrath: no check.
+pub(crate) fn refuse_change_in_combat(state: &mut LuaState) -> LuaResult<Option<u32>> {
+    let has_check = cfg!(any(modern_retail_api, feature = "client-mists"));
+    if !has_check || !borrow_state(state)?.player.in_combat {
+        return Ok(None);
     }
-    Ok(in_combat)
+    crate::lua_api::globals::state_backed_queries::dispatch_named_game_error(
+        state,
+        "LE_GAME_ERR_AFFECTING_COMBAT",
+        "ERR_AFFECTING_COMBAT",
+    )?;
+    if cfg!(feature = "client-mists") {
+        return Ok(Some(0));
+    }
+    state.push(Val::Bool(false));
+    Ok(Some(1))
 }
 
 fn start_specialization_change(

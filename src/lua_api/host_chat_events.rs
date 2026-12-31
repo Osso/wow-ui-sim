@@ -23,7 +23,7 @@ impl WowLuaEnv {
 
     fn publish_host_chat_message(&self, message: &HostChatMessage) -> crate::Result<()> {
         validate_host_chat_classification(message)?;
-        let lockdown = self.state.borrow().chat_messaging_lockdown;
+        let lockdown = self.state.borrow().chat_messaging_lockdown();
         let restricted = lockdown && message.kind.secret_during_lockdown();
         let (saved_top, arguments) = {
             let mut lua = self.lua.borrow_mut();

@@ -117,6 +117,9 @@ fn cancel_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn cancel_by_spell_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
+    if refused_inside(state, "CancelSpellByName")? {
+        return Ok(0);
+    }
     cancel_matching(state, |aura| aura.name.eq_ignore_ascii_case(&name))
 }
 

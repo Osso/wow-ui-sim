@@ -121,7 +121,7 @@ fn publish_sender_field(
     use rilua::table_security::wrap_host_secret_string;
     let id = i64::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
-    let restricted = sim.chat_messaging_lockdown;
+    let restricted = sim.chat_messaging_lockdown();
     let text = sim
         .retained_chat_lines
         .get(&id)

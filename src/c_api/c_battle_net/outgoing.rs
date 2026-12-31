@@ -89,7 +89,7 @@ pub(crate) fn set_custom_message(state: &mut LuaState) -> LuaResult<u32> {
 fn chat_is_locked(sim: &SimState) -> bool {
     #[cfg(feature = "retail-12-0-5")]
     {
-        sim.chat_messaging_lockdown
+        sim.chat_messaging_lockdown()
     }
     #[cfg(not(feature = "retail-12-0-5"))]
     {

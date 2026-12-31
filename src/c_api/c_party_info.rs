@@ -13,6 +13,7 @@ use crate::lua_api::SimState;
 use crate::lua_api::globals::group_queries::active_party_count;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::globals::group_verbs::{convert_to_party, convert_to_raid};
+use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::methods::borrow_state;
 #[cfg(not(feature = "retail-12-0-7"))]
 use crate::lua_api::methods::borrow_state_mut;
@@ -862,6 +863,9 @@ fn c_party_info_do_ready_check(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_party_info_confirm_ready_check(state: &mut LuaState) -> LuaResult<u32> {
     let is_ready = read_ready_check_response(state)?;
+    if refused_inside(state, "C_PartyInfo.ConfirmReadyCheck")? {
+        return Ok(0);
+    }
     crate::lua_api::globals::group_verbs::confirm_ready_check(state, is_ready)?;
     Ok(0)
 }

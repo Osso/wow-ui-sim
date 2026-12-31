@@ -1,15 +1,16 @@
 # Chat messaging lockdown
 
-Bounded input and predicate for `C_ChatInfo.InChatMessagingLockdown()` in Retail 12.0.5+, PTR, Forever, Mists, Era and Anniversary. Input lives in `src/lua_api/state/sim_state.rs`; the real predicate lives in `src/c_api/chat_messaging_lockdown.rs`. See [Lua API architecture](../lua-api.md) for environment/state context.
+Predicate `C_ChatInfo.InChatMessagingLockdown()` in Retail 12.0.5+, PTR, Forever, Mists, Era and Anniversary. It is the add-on restriction state "Chat" of `src/c_api/restricted_actions.rs`; the predicate lives in `src/c_api/chat_messaging_lockdown.rs`. See [Lua API architecture](../lua-api.md) for environment/state context.
 
 ## What it must do
 
 - [x] Match literal audit row `global api-C_ChatInfo-InChatMessagingLockdown-251`: `- ret2 = lockdownReason` ([retained register](../../data/patch-api/sources/12.0.5-register.json), source line 251).
 - [x] Return exactly one required boolean, including fresh-state `false` and explicit `true`/`false`/`true` transitions; no second reason, even nil.
-- [x] Read the per-environment Rust boolean `chat_messaging_lockdown`, independently of `player.in_combat`, across all four combinations.
+- [ ] True exactly while `C_RestrictedActions.GetAddOnRestrictionState(Enum.AddOnRestrictionType.Chat)` is Active (INFERRED): an encounter, a Mythic+ run or a PvP match on a restricted map with the client flag and the CVar `addonChatRestrictionsEnabled`, or `addonChatRestrictionsForced`. `player.in_combat` alone does not change it.
 - [x] Isolate input and query results between environments.
 - [x] Preserve ordinary addon caller stack taint without claiming broader native security parity.
-- [x] `A_Admin.SetChatMessagingLockdown(restricted)` supplies the boolean in every client that registers the query; another argument type is an error.
+- [ ] `A_Admin.SetChatMessagingLockdown(restricted)` sets that state, with its event `ADDON_RESTRICTION_STATE_CHANGED`, in every client that registers the query; another argument type is an error. The next change of an encounter, a challenge or a PvP match computes the state again.
+- [ ] The calls that the state refuses are in [protected globals](protected-globals.md).
 - [x] VERIFIED (declarations): Retail, PTR and Forever `ChatInfoDocumentation.lua:293`, Mists, Era and Anniversary `:193`. Wrath has none, so Wrath has neither the query nor the setter.
 
 Cached contract: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua`, lines 293–300, declares `Name = "InChatMessagingLockdown"` and exactly one return `{ Name = "isRestricted", Type = "bool", Nilable = false }`. Its description is “Returns true if API security restrictions regarding chat messaging are in effect.” This documents the return contract, not the native restriction producer or transition policy.
@@ -25,7 +26,7 @@ Cached contract: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocu
 - `src/lua_api/state/sim_state.rs` — explicit epoch-gated bool input.
 - `src/lua_api/state.rs` — per-environment false initialization.
 - `src/c_api/chat_messaging_lockdown.rs` — state-backed predicate, pushing one `Val::Bool` and returning arity one; the `A_Admin` setter.
-- `build/modern_retail_api.rs` — `chat_lockdown_api`, the one client gate of the module, its registration and the state field.
+- `build/modern_retail_api.rs` — `chat_lockdown_api`, the one client gate of the module and its registration.
 - `src/c_api/mod.rs` — registration. `ensure_namespace` preserves other slots; channel/message/default providers do not overwrite this predicate. No concrete predicate fallback remains; generic lazy namespace behavior is unchanged.
 - `tests/chat_messaging_lockdown.rs` — predicate and setter fixtures for the six clients. No new Cargo target.
 

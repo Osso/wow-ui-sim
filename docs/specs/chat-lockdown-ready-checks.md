@@ -6,11 +6,11 @@ Retained source [`prose-2026-03-31-169`](../../data/patch-api/sources/12.0.5-reg
 
 ## What it must do
 
-- [x] With explicit `chat_messaging_lockdown = true`, reject `C_PartyInfo.DoReadyCheck()` and `C_PartyInfo.ConfirmReadyCheck(bool)` before changing either `ready_check.active` or `ready_check.response`, or dispatching any `READY_CHECK`, `READY_CHECK_CONFIRM`, or `READY_CHECK_FINISHED` event. Cover combat false and true, fresh/inactive state, and preexisting active/response state.
+- [ ] While the chat restriction is active, refuse add-on code in `C_PartyInfo.DoReadyCheck()` and `C_PartyInfo.ConfirmReadyCheck(bool)` before changing either `ready_check.active` or `ready_check.response`, or dispatching any `READY_CHECK`, `READY_CHECK_CONFIRM`, or `READY_CHECK_FINISHED` event. Cover combat false and true, fresh/inactive state, and preexisting active/response state.
 - [x] With explicit lockdown false, preserve existing ready-check behavior independently of combat: start sets active true and clears response; confirmation sets active false and stores either true or false. Clearing lockdown after rejection permits subsequent operations in the same environment without changing combat.
 - [x] Preserve existing synchronous observable events: start emits one `READY_CHECK` with zero arguments; confirmation emits `READY_CHECK_CONFIRM("player", response)` then `READY_CHECK_FINISHED()` exactly once each. Real frame handlers observe the updated queried status and active time-left state. These payload/timing expectations characterize existing simulator behavior, not native parity.
 - [x] Apply the same restriction and unlock recovery to existing legacy `ReadyCheck()`, including fresh and preexisting active/response fixtures; no alias bypass.
-- [x] **SIMULATOR INFERENCE:** report a blocked call as an explicit runtime error detectable by `pcall`. Native blocked-error convention is **UNKNOWN**; no native name/message parity is asserted. Tests require failure and an error value, not a hardcoded full error string.
+- [ ] A refused call sends `ADDON_ACTION_BLOCKED`, returns nothing and raises no Lua error; secure code is not refused (INFERRED, see [protected globals](protected-globals.md)).
 
 The test module is gated by both `profile-retail` and `retail-12-0-5` (12.0.5+ epoch), matching the explicit input. No combat-derived restriction, new input, Lua setter, security change, or profile expansion is authorized.
 
@@ -24,8 +24,8 @@ The test module is gated by both `profile-retail` and `retail-12-0-5` (12.0.5+ e
 
 - `tests/chat_lockdown_ready_checks.rs` — six grouped autodiscovered fixtures in the existing integration target; no Cargo target added.
 - `src/c_api/c_party_info.rs` — existing namespaced start/confirm producers; unchanged here.
-- `src/lua_api/globals/group_verbs.rs` — shared start/confirm producers call the guard first under `retail-12-0-5`; existing legacy `ReadyCheck()` funnels through start. Unlocked mutations, synchronous events and payloads remain unchanged; older profiles retain existing behavior.
-- `src/c_api/c_chat_info.rs` — C API-owned shared guard reads only `SimState.chat_messaging_lockdown` and returns a contextual runtime error when true. Rejection/error wording is inferred simulator policy, not native characterization.
+- `src/lua_api/globals/group_verbs.rs` — shared start/confirm producers; the legacy `ReadyCheck()` funnels through start.
+- `src/lua_api/globals/real/protected_globals.rs` — the rules that refuse the calls.
 - `src/c_api/mod.rs` — exposes the existing epoch-gated module within the crate for shared producer calls; module gate unchanged.
 - `src/lua_api/state/support_types.rs` — existing `ReadyCheckState` with `active` and `response`; unchanged here.
 - Input `f777027be` and predicate `18b09cbf9` are prerequisites owned by the linked predicate contract.
@@ -73,6 +73,6 @@ Historical batch31 checkpoint: row169 was audit-pending with only ready-check pr
 
 - **Countdown, ping, loot:** separate independent proofs now supply aggregate bounded predicate acceptance linked above. Ready-check proof alone does not establish those operations or native parity.
 - **Messages/channels:** chat/addon message sending and channel join/leave/mutation restrictions remain open; these fixtures make no claims about them.
-- **Native producer:** lockdown activation, reset, ordering, encounter/M+/PvP inputs and native blocked-error convention remain unknown/unverified; explicit Rust bool input is not a native producer.
+- **Native producer:** the exact map flag and the order of the native activation remain unverified.
 - **Macros:** macro evaluation/execution restrictions remain open; no macro path is exercised.
 - Other profiles, vendor behavior, broader security/taint semantics, startup acceptance and whole-audit closure remain unchanged/unclaimed.
