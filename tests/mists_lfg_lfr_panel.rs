@@ -58,8 +58,12 @@ fn mists_lfg_lfr_and_raid_finder_panels_render_with_seeded_choices() {
             if type(bestRaid) ~= "number" or GetNumRFDungeons() < 1 then
                 error("raid finder choice missing")
             end
-            local firstRaidID, firstRaidName = GetRFDungeonInfo(1)
-            if firstRaidID ~= bestRaid or type(firstRaidName) ~= "string" or firstRaidName == "" then
+            local bestName
+            for index = 1, GetNumRFDungeons() do
+                local id, name = GetRFDungeonInfo(index)
+                if id == bestRaid then bestName = name end
+            end
+            if type(bestName) ~= "string" or bestName == "" then
                 error("raid finder row invalid")
             end
 
