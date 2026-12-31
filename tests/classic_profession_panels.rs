@@ -419,7 +419,7 @@ fn open_trainer(env: &WowLuaEnv, money: i64) {
 #[test]
 fn the_open_profession_checks_only_its_spell_book_slot() {
     let env = open_window(BLACKSMITHING_SPELL, &[]);
-    run(&env, "A_Admin.LearnSpell(2018); ToggleSpellBook('spell')");
+    run(&env, "ToggleSpellBook('spell')");
     run(
         &env,
         r#"
@@ -528,6 +528,44 @@ fn trainer_headers_collapse_and_expand() {
         ClassTrainerCollapseAllButton:Click()
         assert(GetNumTrainerServices() == rows)
     "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// The default book lists the spells of the default professions, and its stock buttons open the
+/// stock windows. Mining (2575) is not in the book.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn the_book_buttons_of_the_default_professions_open_their_windows() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.state().borrow_mut().lua_errors.clear();
+    run(
+        &env,
+        r#"
+        local function buttonInBook(name)
+            if not SpellBookFrame:IsShown() then ToggleSpellBook("spell") end
+            SpellBookSkillLineTab1:Click()
+            for _ = 1, 10 do SpellBookPrevPageButton:Click() end
+            for _ = 1, 10 do
+                for index = 1, SPELLS_PER_PAGE do
+                    local text = _G["SpellButton" .. index .. "SpellName"]
+                    if text:IsVisible() and text:GetText() == name then
+                        return _G["SpellButton" .. index]
+                    end
+                end
+                SpellBookNextPageButton:Click()
+            end
+        end
+        for spell, line in pairs({ Blacksmithing = "Blacksmithing", Smelting = "Mining" }) do
+            assert(buttonInBook(spell), spell .. " is in the book"):Click()
+            assert(TradeSkillFrame and TradeSkillFrame:IsVisible(), spell .. " opens the window")
+            assert(GetTradeSkillLine() == line, GetTradeSkillLine())
+            CloseTradeSkill()
+        end
+        assert(not buttonInBook("Mining"))
+        A_Admin.UnlearnProfession(164)
+        assert(not buttonInBook("Blacksmithing"), "an unlearned profession")
+        "#,
     );
     assert_no_lua_errors(&env);
 }

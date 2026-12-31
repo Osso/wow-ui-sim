@@ -55,7 +55,8 @@ struct BookTab {
 
 /// General, then one tab for each skill line of the class with a known spell, as on Wrath
 /// (INFERRED). The lines are those of `C_SpellBook`, except that General also has the known
-/// profession spells: this book has no profession tab (INFERRED).
+/// profession spells and those that open a profession window: this book has no profession tab
+/// (INFERRED).
 fn book_tabs(sim: &SimState) -> Vec<BookTab> {
     let lines = spellbook_data::player_catalogue(sim);
     let (class_lines, professions) = lines.split_at(lines.len() - PROFESSION_LINES.len());
@@ -65,9 +66,12 @@ fn book_tabs(sim: &SimState) -> Vec<BookTab> {
     };
     let known = professions.iter().flat_map(|line| known_spells(sim, line));
     general.spells.extend(known);
+    let window_spells = spellbook_data::profession_window_spells(sim);
+    general.spells.extend(window_spells);
     general
         .spells
         .sort_by_key(|&id| class_spellbook::book_order(id));
+    general.spells.dedup();
     let filled = tabs.filter(|tab| !tab.spells.is_empty());
     std::iter::once(general).chain(filled).collect()
 }

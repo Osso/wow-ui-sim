@@ -411,6 +411,21 @@ fn known_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Ite
         })
 }
 
+/// The spells that open the windows of the professions of the character. The legacy book has them
+/// in General. VERIFIED (Era `SpellMisc`): Mining (2575, 2576) has the attribute 0x80, which hides
+/// it from the book; Blacksmithing and Smelting do not have it. INFERRED: Wrath, where no spell of
+/// them has it, also lists only the window spells.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) fn profession_window_spells(
+    sim: &crate::lua_api::state::SimState,
+) -> impl Iterator<Item = u32> {
+    known_book_spells(sim).filter(|&spell| profession_skill_line_for_spell(spell).is_some())
+}
+
 fn is_of_abandoned_profession(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     let skill_line = match spell_id {
         2018 => 164,

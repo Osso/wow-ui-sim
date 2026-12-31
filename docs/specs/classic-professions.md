@@ -13,6 +13,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 - [ ] List craft recipes without headers. Era and Anniversary have the filters by enchanted slot and by have materials (VERIFIED: wowless API list of 1.15.9); their CraftFrame has no control for them.
 - [ ] Show difficulty from the yellow and grey ranks, the craftable count from the bags, reagents, tools, links, cooldown (none) and tooltips.
 - [ ] Smelting (2656) opens the Mining window; Mining (2575) opens none (VERIFIED: `SpellEffect` 47 and 33). Smelting is the first spell of the profession in the book (INFERRED).
+- [ ] The default spell book of Wrath, Era and Anniversary lists Blacksmithing and Smelting in General while the character has the profession, and the stock buttons open the windows. The same list makes `IsSpellKnown` true (`PROFESSION_LINES`). Mining is not in the book (VERIFIED on Era: attribute 0x80 of `SpellMisc`; INFERRED on Wrath, whose row does not have it). Gap: Enchanting, whose window also opens, is not one of the two professions of the character. Test: `the_book_buttons_of_the_default_professions_open_their_windows`.
 - [ ] Opening the trade skill window sends `TRADE_SKILL_SHOW`, then `TRADE_SKILL_UPDATE`, so that an open window changes to the other profession (INFERRED).
 - [ ] Create one item with one cast of the recipe spell: the cast bar runs for its [cast time](spell-cast-times.md). When the cast is complete, use the reagents, add the product, and raise the rank by one for an orange recipe. `C_TradeSkillUI` and `GetProfessionInfo` read the same rank.
 - [ ] A count above one starts the next cast after each item and sends `UPDATE_TRADESKILL_RECAST`. `GetTradeskillRepeatCount` gives the items that are left with the current one, else 1. A cancelled cast, no reagents or no bag space ends the request; `StopTradeSkillRepeat` ends it after the current item (INFERRED).
@@ -62,7 +63,6 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 
 - Class trainers ([classic-trainers.md](classic-trainers.md)), pet trainers, recipes from items, skill above 150, other professions, specializations.
 - The trainer greeting and the NPC name and portrait.
-- The default book of Wrath, Era and Anniversary does not list the profession spells.
 - Recipes of Mining on Forever.
 - A target item for an enchantment: it only uses its reagents.
 - Spell focus objects: an anvil is always near.

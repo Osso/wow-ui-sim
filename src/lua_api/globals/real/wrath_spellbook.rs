@@ -8,6 +8,7 @@ use super::wrath_spell_slots::{SpellSlot, has_supplied_book};
 pub(crate) use crate::class_spellbook as catalog;
 use crate::class_spellbook::parse_rank;
 use crate::lua_api::globals::real::texture_result::file_path;
+use crate::lua_api::globals::spellbook_data::profession_window_spells;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
@@ -207,10 +208,15 @@ pub(super) fn macro_icons() -> &'static [String] {
     })
 }
 
+/// The known spells and, unless the book is supplied, the spells of the profession windows.
 fn ordered_known_spells(sim: &SimState) -> Vec<u32> {
     let class_id = sim.player.class_index;
     let mut full: Vec<_> = sim.known_spells.iter().copied().collect();
+    if !has_supplied_book(sim) {
+        full.extend(profession_window_spells(sim));
+    }
     full.sort_unstable_by_key(|&id| (catalog::tab_of(id, class_id), catalog::book_order(id)));
+    full.dedup();
     full
 }
 
@@ -249,12 +255,12 @@ mod tests {
         let mut state = SimState::default();
         state.known_spells = [29206, 29205, 29202, 6603].into();
         let full = ordered_known_spells(&state);
-        assert_eq!(full, [6603, 29206, 29205, 29202]);
+        assert_eq!(full, [6603, 2018, 29206, 29205, 29202, 2656]);
         let compact: Vec<_> = compact_slots(&full)
             .into_iter()
             .map(|slot| full[slot])
             .collect();
-        assert_eq!(compact, [6603, 29202]);
+        assert_eq!(compact, [6603, 2018, 29202, 2656]);
     }
 
     #[test]
