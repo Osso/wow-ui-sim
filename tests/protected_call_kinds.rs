@@ -271,7 +271,8 @@ fn nobody_changes_the_specialization_in_combat() {
             end)
             ChangeSpec = C_SpecializationInfo.SetSpecialization
             if IsMists then ChangeSpec = SetSpecialization end
-            local target = C_SpecializationInfo.GetSpecialization() == 1 and 2 or 1
+            -- Each class of Forever has one specialization.
+            local target = GetNumSpecializations() > 1 and C_SpecializationInfo.GetSpecialization() == 1 and 2 or 1
             assert(select('#', ChangeSpec(target)) == (IsMists and 0 or 1))
             assert(not ChangeSpec(target))
             return errors
@@ -347,8 +348,8 @@ fn some_calls_are_never_for_addon_code() {
 /// (namespace, function), refused without arguments when no input runs.
 const INPUT_CALLS: &[(&str, &str)] = &[
     ("C_PartyInfo.", "UninviteUnit"),
-    // Retail and PTR have only the function of `C_PartyInfo`.
-    #[cfg(not(feature = "retail-12-0-7"))]
+    // Retail, PTR and Forever have only the function of `C_PartyInfo` in the client.
+    #[cfg(not(modern_retail_api))]
     ("", "UninviteUnit"),
     ("C_LFGList.", "Search"),
     ("C_LFGList.", "CreateListing"),
