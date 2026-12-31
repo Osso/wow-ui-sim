@@ -60,7 +60,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
     pub specialization_system: u32,
     /// INFERRED receipt records supplied through behavioral notification consumers (R88fm).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) behavioral_messaging_receipts:
         Vec<crate::c_api::c_behavioral_messaging::BehavioralMessagingReceipt>,
     /// INFERRED host-supplied warning records; native behavior is pending R88du.

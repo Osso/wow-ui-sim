@@ -126,7 +126,7 @@ macro_rules! build_empty_sim_state {
             scripted_animation_effects: None,
             ranged_slot: crate::c_api::ranged_slot::RangedSlotState::default(),
             store_glue: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             behavioral_messaging_receipts: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             configuration_warnings: Vec::new(),

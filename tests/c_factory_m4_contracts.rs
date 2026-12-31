@@ -99,6 +99,13 @@ mod classic {
          assert(C_PvP.GetWorldPvPWaitTime(1) == 0, 'a battleground without a zone')"
     );
     contract!(
+        a_notification_receipt_is_recorded,
+        "assert(select('#', C_BehavioralMessaging.SendNotificationReceipt(7, 1.5, 2.5)) == 0);
+         local receipts = A_Admin.GetBehavioralNotificationReceipts();
+         assert(#receipts == 1 and receipts[1].dbId == 7);
+         assert(receipts[1].openTimeSeconds == 1.5 and receipts[1].readTimeSeconds == 2.5)"
+    );
+    contract!(
         quest_reward_spell_ids_are_not_inferred_from_legacy_names,
         "assert(select('#', C_QuestInfoSystem.GetQuestRewardSpells()) == 0)"
     );

@@ -8,7 +8,7 @@ pub(crate) mod auction_commodity;
 mod auction_result_reads;
 pub(crate) mod azerite_essence_spell_selector;
 mod c_account_info;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_behavioral_messaging;
 #[cfg(black_market_api)]
 pub(crate) mod c_black_market;
@@ -1039,7 +1039,7 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(not(modern_retail_api))]
     classic_tracking::register(state)?;
     c_calendar::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_behavioral_messaging::register(state)?;
     register_profile_world_tables(state)?;
     if supports_super_tracking() {

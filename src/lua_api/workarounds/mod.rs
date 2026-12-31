@@ -197,7 +197,7 @@ fn apply_core_foundation_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn apply_core_foundation_frame_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(modern_retail_api))]
-    apply_core_foundation_addon_defaults(lua)?;
+    temporary::addons_beta_policy_defaults::apply_bootstrap(lua)?;
     temporary::character_services_defaults::apply_bootstrap(lua)?;
     temporary::chat_voice_button_surface::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
@@ -226,13 +226,6 @@ fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Re
 #[cfg(not(modern_retail_api))]
 fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::configuration_warnings_defaults::apply_bootstrap(lua)?;
-    Ok(())
-}
-
-#[cfg(not(modern_retail_api))]
-fn apply_core_foundation_addon_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::addons_beta_policy_defaults::apply_bootstrap(lua)?;
-    temporary::behavioral_messaging_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -276,19 +269,12 @@ fn apply_feature_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::R
     apply_feature_tool_defaults(lua)?;
     #[cfg(not(modern_retail_api))]
     temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
-    apply_feature_ui_defaults(lua)?;
     Ok(())
 }
 
 fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(modern_retail_api))]
     temporary::scripted_animation_effect_defaults::apply_bootstrap(lua)?;
-    Ok(())
-}
-
-#[cfg(not(modern_retail_api))]
-fn apply_feature_ui_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 

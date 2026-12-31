@@ -23,8 +23,6 @@ pub(crate) mod addons_beta_policy_defaults;
 pub(crate) mod auction_house_search_context_aliases;
 pub(crate) mod auth_challenge_frame_parent;
 #[cfg(not(modern_retail_api))]
-pub(crate) mod behavioral_messaging_defaults;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod camera_tutorial_defaults;
 pub(crate) mod catalog_shop_product_card_defaults;
 pub(crate) mod character_create_defaults;
