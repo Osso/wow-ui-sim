@@ -199,9 +199,13 @@ impl WowLuaEnv {
     /// The EditBox handlers and editing keys. A focused EditBox consumes the
     /// key whatever its handler returns (clean-room answer 131).
     fn run_editbox_key(&self, fid: u64, key: &str) -> Result<Offer> {
-        let arrow = unmodified_key_name(key);
-        if is_arrow_key(arrow) {
-            self.dispatch_editbox_arrow(fid, arrow)?;
+        let name = unmodified_key_name(key);
+        if is_arrow_key(name) {
+            self.dispatch_editbox_arrow(fid, key)?;
+            return Ok(Offer::Consumed);
+        }
+        if matches!(name, "HOME" | "END") {
+            self.move_editbox_caret(fid, key);
             return Ok(Offer::Consumed);
         }
         match key {
@@ -213,8 +217,6 @@ impl WowLuaEnv {
             }
             "BACKSPACE" => self.editbox_delete_text(fid, true)?,
             "DELETE" => self.editbox_delete_text(fid, false)?,
-            "HOME" => self.editbox_cursor_home(fid)?,
-            "END" => self.editbox_cursor_end(fid)?,
             _ => {}
         }
         Ok(Offer::Consumed)

@@ -1,6 +1,6 @@
 //! The arrow keys of a focused EditBox (docs/specs/editbox-arrow-pressed.md).
 
-use super::WowLuaEnv;
+use super::{WowLuaEnv, unmodified_key_name};
 use crate::Result;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::text_attribute_event::set_frame_text_value;
@@ -15,10 +15,10 @@ impl WowLuaEnv {
     /// (answers 624 and 636): Up and Down move by drawn rows in a multi-line box, and recall the
     /// history with Alt in the others, both without the script. Left and Right move the caret
     /// before the script.
-    pub(super) fn dispatch_editbox_arrow(&self, fid: u64, arrow: &str) -> Result<()> {
+    pub(super) fn dispatch_editbox_arrow(&self, fid: u64, key: &str) -> Result<()> {
+        let arrow = unmodified_key_name(key);
         match arrow {
-            "LEFT" => self.editbox_move_cursor(fid, -1)?,
-            "RIGHT" => self.editbox_move_cursor(fid, 1)?,
+            "LEFT" | "RIGHT" => self.move_editbox_caret(fid, key),
             _ if self.is_multi_line_editbox(fid) => {
                 self.editbox_move_row(fid, arrow == "UP");
                 return Ok(());
