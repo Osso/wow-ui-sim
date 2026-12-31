@@ -547,7 +547,10 @@ mod ssp1 {
         {
             env.exec(&format!(
                 r#"
-                assert(Ssp1Result:{method} == {expected}, tostring(Ssp1Result:{method}))
+                -- An add-on wrote the global, so its read can taint this chunk.
+                local result = Ssp1Result
+                debug.setstacktaint(nil)
+                assert(result:{method} == {expected}, tostring(result:{method}))
                 local function addon()
                     local value = Ssp1Result:{method}
                     assert(issecretvalue(value) == {restricted}, 'secrecy')

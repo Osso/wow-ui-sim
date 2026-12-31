@@ -222,8 +222,8 @@ fn unit_power(state: &mut LuaState) -> LuaResult<u32> {
     }
     let vitals = lookup_unit_vitals(state, &unit);
     let power = requested_power_values(state, &unit, &vitals).current;
-    state.push(Val::Num(power as f64));
     let power_type = requested_power_type(state);
+    state.push(Val::Num(power as f64));
     Ok(finish_power(state, &unit, power_type, 1))
 }
 
@@ -285,8 +285,8 @@ fn unit_power_max(state: &mut LuaState) -> LuaResult<u32> {
     }
     let vitals = lookup_unit_vitals(state, &unit);
     let power_max = requested_power_values(state, &unit, &vitals).max;
-    state.push(Val::Num(power_max as f64));
     let power_type = requested_power_type(state);
+    state.push(Val::Num(power_max as f64));
     finish_power_max(state, &unit, power_type, 1)
 }
 
@@ -325,8 +325,8 @@ fn unit_power_missing(state: &mut LuaState) -> LuaResult<u32> {
     let vitals = lookup_unit_vitals(state, &unit);
     let power = requested_power_values(state, &unit, &vitals);
     // Unmodified resource scaling is unmodeled, as in UnitPower/UnitPowerMax.
-    state.push(Val::Num(power.max as f64 - power.current as f64));
     let power_type = requested_power_type(state);
+    state.push(Val::Num(power.max as f64 - power.current as f64));
     Ok(finish_power(state, &unit, power_type, 1))
 }
 
@@ -341,8 +341,8 @@ fn unit_power_percent(state: &mut LuaState) -> LuaResult<u32> {
     };
     // Unmodified resource scaling remains unmodeled.
     let result = evaluate_unit_percent(state, ratio, 4)?;
-    state.push(result);
     let power_type = requested_power_type(state);
+    state.push(result);
     Ok(finish_power(state, &unit, power_type, 1))
 }
 
