@@ -17,8 +17,11 @@ fn run(lua: &str) {
 #[cfg(not(feature = "client-wowforever"))]
 const SENTINEL: &str = r#"
     BASE, SENTINEL, NODE = 31884, 389539, 81497
-    A_Admin.LearnSpell(BASE)
     A_Admin.SetActionSlot(1, BASE)
+    BASE_TEXTURE = GetActionTexture(1)
+    A_Admin.SetActionSlot(2, SENTINEL)
+    SENTINEL_TEXTURE = GetActionTexture(2)
+    assert(BASE_TEXTURE ~= SENTINEL_TEXTURE)
     function commit(rank)
         A_Admin.SetTalentRank(NODE, rank)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
@@ -32,7 +35,8 @@ const SENTINEL: &str = r#"
         assert(C_Spell.GetOverrideSpell(BASE) == spell, "GetOverrideSpell")
         assert(C_SpellBook.FindSpellOverrideByID(BASE) == spell, "FindSpellOverrideByID")
         assert(slotSpell() == spell, "GetActionInfo")
-        assert(GetActionTexture(1) == C_Spell.GetSpellTexture(spell), "GetActionTexture")
+        local texture = spell == BASE and BASE_TEXTURE or SENTINEL_TEXTURE
+        assert(GetActionTexture(1) == texture, "GetActionTexture")
         assert(C_Spell.GetSpellIDForSpellIdentifier("Avenging Wrath") == spell, "name")
     end
 "#;
@@ -47,11 +51,9 @@ fn a_committed_talent_replaces_its_base_spell_until_it_is_removed() {
         check(BASE) -- staged only
         commit(1)
         check(SENTINEL)
-        local slot = C_SpellBook.FindSpellBookSlotForSpell(BASE)
-        if slot then
-            local item = C_SpellBook.GetSpellBookItemInfo(slot, Enum.SpellBookSpellBank.Player)
-            assert(item.actionID == BASE and item.spellID == SENTINEL and item.name == "Sentinel")
-        end
+        local slot, bank = C_SpellBook.FindSpellBookSlotForSpell(BASE)
+        local item = C_SpellBook.GetSpellBookItemInfo(slot, bank)
+        assert(item.actionID == BASE and item.spellID == SENTINEL and item.name == "Sentinel")
         for _, base in ipairs({{ C_SpellBook.FindBaseSpellByID, C_Spell.GetBaseSpell }}) do
             assert(base(SENTINEL) == BASE and base(BASE) == BASE)
         end
@@ -63,20 +65,20 @@ fn a_committed_talent_replaces_its_base_spell_until_it_is_removed() {
     ));
 }
 
+/// Final Verdict, node 81532 of the Retribution tree, replaces Templar's Verdict of level 10.
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn a_talent_replaces_a_known_base_only_and_only_for_its_specialization() {
     run(r#"
-        local BASE, SENTINEL = 31884, 389539
-        if C_SpellBook.IsSpellKnown(BASE) then A_Admin.UnlearnSpell(BASE) end
-        assert(not C_SpellBook.IsSpellKnown(BASE), "the fixture needs an unknown base")
-        A_Admin.SetTalentRank(81497, 1)
+        local get, BASE, FINAL, RETRIBUTION, HOLY = C_Spell.GetOverrideSpell, 85256, 383328, 70, 65
+        A_Admin.SetSpec(3)
+        A_Admin.SetTalentRank(81532, 1)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
-        assert(C_Spell.GetOverrideSpell(BASE) == BASE)
-        assert(C_Spell.GetOverrideSpell(BASE, 0, false) == SENTINEL)
-        assert(C_Spell.GetOverrideSpell(BASE, 66, false) == SENTINEL)
-        assert(C_Spell.GetOverrideSpell(BASE, 65, false) == BASE)
-        assert(C_Spell.GetOverrideSpell(BASE, 0, false, SENTINEL) == BASE)
+        assert(get(BASE) == FINAL and get(BASE, RETRIBUTION) == FINAL)
+        assert(get(BASE, HOLY) == BASE and get(BASE, 0, true, FINAL) == BASE)
+        A_Admin.SetPlayerLevel(5)
+        assert(not C_SpellBook.IsSpellKnown(BASE), "the fixture needs an unknown base")
+        assert(get(BASE) == BASE and get(BASE, 0, false) == FINAL)
     "#);
 }
 

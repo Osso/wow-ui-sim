@@ -9,7 +9,7 @@ use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{bad_argument, read_untainted_signed32_argument};
 use crate::c_api::number_argument::{NumberKind, read_number};
-use crate::c_api::spell_overrides::{base_spells, replacement};
+use crate::c_api::spell_overrides::{base_spells, overridden_spell, replacement};
 use crate::lua_api::globals::{combat_verbs, spellbook_data};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static,
@@ -1212,7 +1212,7 @@ fn c_spell_book_find_base_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id =
         read_untainted_signed32_argument(state, 1, "FindBaseSpellByID", FIND_BASE_SPELL_USAGE)?;
     // R88m.4: the no-link path retains the input before the final record test.
-    let base = base_spells(&*borrow_state(state)?, spell_id as u32).pop();
+    let base = overridden_spell(&*borrow_state(state)?, spell_id as u32);
     let spell_id = base.map_or(spell_id, |base| base as i32);
     state.push(if spell_exists(spell_id as u32) {
         Val::Num(f64::from(spell_id))

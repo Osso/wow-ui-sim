@@ -17,7 +17,7 @@ A committed talent can replace a spell that the player knows. Retail, PTR and Fo
 
 - [ ] An action slot keeps the base spell. `GetActionInfo`, `C_ActionBar.GetSpell`, the texture, the cooldown, the tooltip, the range and the use of the slot are those of the replacing spell. The check of a slot for a spell (`FindSpellActionButtons`) uses the base.
 - [ ] A spell name gives the replacing spell; a numeric ID stays as given ([identifiers](spell-identifier-resolver.md)).
-- [ ] `C_SpellBook.FindBaseSpellByID` and `C_Spell.GetBaseSpell` give the last base.
+- [ ] `C_SpellBook.FindBaseSpellByID` and `C_Spell.GetBaseSpell` go one step up, from an override to the spell that it replaces (VERIFIED for the first one, answer 279; INFERRED for the second one).
 - [ ] A spellbook item: `actionID` is the base, `spellID` the replacing spell (`SpellBookDocumentation.lua`: "Will be the overriding spellID if spell is overriden, otherwise will match actionID"). INFERRED: `name` and `iconID` are those of `spellID`. The replacing spell of a known base has no own item (answer 300).
 
 ## Not done

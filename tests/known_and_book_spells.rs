@@ -80,8 +80,8 @@ fn a_committed_talent_is_known_has_a_name_and_is_in_the_book() {
         check(SENTINEL, false, false, false)
         assert(C_Spell.GetSpellIDForSpellIdentifier("Sentinel") ~= SENTINEL)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
-        -- It replaces Avenging Wrath, which the default character does not know.
-        assert(C_SpellBook.IsSpellKnown(SENTINEL) and C_SpellBook.IsSpellInSpellBook(SENTINEL))
+        -- It replaces Avenging Wrath, so it is in the book only through its base.
+        check(SENTINEL, true, false, true)
         assert(C_Spell.GetSpellIDForSpellIdentifier("Sentinel") == SENTINEL)
         A_Admin.SetSpec(3)
         check(SENTINEL, false, false, false)

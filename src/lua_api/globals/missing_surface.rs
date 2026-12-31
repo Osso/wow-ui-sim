@@ -616,7 +616,7 @@ fn find_spell_book_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let slot = {
         let sim = crate::lua_api::methods::borrow_state(state)?;
-        let base = crate::c_api::spell_overrides::base_spells(&sim, spell_id).pop();
+        let base = crate::c_api::spell_overrides::overridden_spell(&sim, spell_id);
         crate::lua_api::globals::spellbook_data::held_book_slot(&sim, base.unwrap_or(spell_id))
     };
     state.push(slot.map_or(Val::Nil, |slot| Val::Num(f64::from(slot))));

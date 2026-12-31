@@ -1072,22 +1072,27 @@ mod unknown_spells {
             .unwrap();
     }
 
-    /// The two gated paths, each with a new environment, because the first cast starts a cooldown.
+    /// The gated paths, each with a new environment, because the first cast starts a cooldown.
     #[cfg(feature = "retail-12-1-5")]
     fn assert_both_paths(setup: &str, spell: u32, events: &str) {
-        for path in [format!("CastSpellByID({spell})"), "UseAction(1)".into()] {
-            let env = env_with_fireball_slot();
-            env.exec(setup).unwrap();
-            env.exec(&format!(
-                r#"
+        for path in [&format!("CastSpellByID({spell})"), "UseAction(1)"] {
+            assert_path(path, setup, spell, events);
+        }
+    }
+
+    #[cfg(feature = "retail-12-1-5")]
+    fn assert_path(path: &str, setup: &str, spell: u32, events: &str) {
+        let env = env_with_fireball_slot();
+        env.exec(setup).unwrap();
+        env.exec(&format!(
+            r#"
                 A_Admin.SetActionSlot(1, {spell})
                 castEvents = {{}}
                 {path}
                 assert(eventNames() == "{events}", eventNames())
                 "#
-            ))
-            .unwrap_or_else(|error| panic!("{path} after {setup}: {error}"));
-        }
+        ))
+        .unwrap_or_else(|error| panic!("{path} after {setup}: {error}"));
     }
 
     /// Blade of Justice is a Retribution spell and Avenger's Shield a Protection spell.
@@ -1116,7 +1121,14 @@ mod unknown_spells {
             format!("{staged}; assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))");
         assert_both_paths("", SENTINEL, "");
         assert_both_paths(staged, SENTINEL, "");
-        assert_both_paths(&committed, SENTINEL, "SENT,SUCCEEDED");
+        assert_path("UseAction(1)", &committed, SENTINEL, "SENT,SUCCEEDED");
+        // The book has only the item of its base (clean room answer 300).
+        assert_path(
+            &format!("CastSpellByID({SENTINEL})"),
+            &committed,
+            SENTINEL,
+            "",
+        );
         assert_both_paths(&format!("{committed}; A_Admin.SetSpec(3)"), SENTINEL, "");
     }
 

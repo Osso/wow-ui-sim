@@ -78,15 +78,14 @@ pub(super) fn player_base_spell(sim: &SimState, spell_id: u32) -> u32 {
     active_spec_id(sim).map_or(spell_id, |spec_id| base_for_spec(sim, spec_id, spell_id))
 }
 
-/// A supplied relationship, else the last base of the override that is active now. VERIFIED: the
-/// client has one base step for this function and `C_SpellBook.FindBaseSpellByID`.
+/// A supplied relationship, else the spell that the given one overrides now. INFERRED: the same
+/// single step as that of `C_SpellBook.FindBaseSpellByID` (clean room answer 279).
 fn base_for_spec(sim: &SimState, spec_id: u32, spell_id: u32) -> u32 {
     let supplied = sim.base_spell_relationships.resolve(spec_id, spell_id);
     if supplied != spell_id || active_spec_id(sim) != Some(spec_id) {
         return supplied;
     }
-    let bases = super::spell_overrides::base_spells(sim, spell_id);
-    bases.last().copied().unwrap_or(spell_id)
+    super::spell_overrides::overridden_spell(sim, spell_id).unwrap_or(spell_id)
 }
 
 fn active_spec_id(sim: &SimState) -> Option<u32> {
