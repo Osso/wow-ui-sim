@@ -2078,8 +2078,7 @@ impl SimState {
         crate::c_api::c_major_factions::legacy_track::seed_catalog(self);
         crate::lua_api::globals::keybindings::init_keybindings(self);
         self.player.name = SEEDED_LOCAL_CHARACTER_NAME.to_string();
-        self.player.power = 50_000;
-        self.player.power_max = 100_000;
+        self.fill_player_pools();
         self.player.buffs = default_player_buffs();
         self.seed_titles();
         #[cfg(feature = "client-mists")]

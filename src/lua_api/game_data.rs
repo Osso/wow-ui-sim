@@ -11,10 +11,8 @@ pub use allied_races::default_allied_races;
 pub use empower::EmpowerTiming;
 pub(crate) use seeded_auras::target_debuffs;
 
-use crate::base_mana::client_base_mana;
 use crate::c_api::c_major_factions::FactionFontColor;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
-use crate::class_power::{PowerPool, class_pool};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::{MajorFactionData, RenownLevelInfo};
 use sim_data_profile::spell_table::{self, SpellFlag};
@@ -584,23 +582,8 @@ pub const XP_LEVELS: &[(&'static str, f64)] = &[
     ("100%", 1.0),
 ];
 
-/// The maximum health of a usual party member of the scenario. It fits the member level of the
-/// client: 80, or 60 on the clients with the original world. Not a native value.
-pub(crate) const MEMBER_HEALTH: i32 = match ACTIVE {
-    ClientProfile::Retail | ClientProfile::Ptr => 100_000,
-    ClientProfile::Wrath | ClientProfile::Mists => 16_000,
-    ClientProfile::Era | ClientProfile::Anniversary | ClientProfile::WowForever => 3_500,
-};
-
-/// The power of a new party member. The maximum mana is the base mana of the client for class and
-/// level.
-pub(crate) fn member_pool(class_index: i32, level: i32, mana_percent: i32) -> PowerPool {
-    let mana = client_base_mana(class_index, level);
-    class_pool(class_index, (mana * mana_percent / 100, mana))
-}
-
 type PartyFixture<'a> = (&'a str, usize, i32, i32, i32);
-/// Default party member definitions: (name, race_index, class_index, percent of `MEMBER_HEALTH`,
+/// Default party member definitions: (name, race_index, class_index, percent of `start_health`,
 /// percent of the maximum mana). The mana counts only for a class that shows mana.
 /// Race indices are 0-based into `RACE_DATA` (0=Human, 1=Orc, 2=Dwarf, 7=Troll).
 /// INFERRED (R88h272 pending): seeded members carry distinct races so the
@@ -698,8 +681,8 @@ fn make_default_party_member(
 ) -> PartyMember {
     let (buffs, debuffs) = default_party_auras(index);
     let level = crate::client_profile::capped_character_level(80);
-    let health_max = MEMBER_HEALTH / 100 * health_percent;
-    let pool = member_pool(class_index, level, mana_percent);
+    let health_max = start_health(level) * health_percent / 100;
+    let pool = start_power(class_index, level, mana_percent);
     PartyMember {
         raid_subgroup: None,
         map_position: None,

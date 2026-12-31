@@ -29,7 +29,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - `tools/gen_forever_seed_rows.py`: writes `data/db2/wowforever-1.60.1.70707/{MountRows,BattlePetSpeciesRows,CharTitlesRows}.tsv` from the client tables.
 - `src/lua_api/state_defaults/forever_seeds.rs`: mounts, companions and titles.
 - `src/lua_api/game_data/seeded_auras.rs`: auras of all clients.
-- `src/lua_api/game_data.rs`: `MEMBER_HEALTH`, `member_pool`, with a unit test.
+- `src/lua_api/start_pools.rs`: `start_health`, `start_power`; `src/lua_api/game_data.rs`: the members, with a unit test.
 - `src/lua_api/game_data.rs`, `src/c_api/c_event_scheduler.rs`: empty factions and events.
 - `tools/gen_wardrobe.py`: the wardrobe catalog with armor looks for WoW Forever.
 - `src/lua_api/state_defaults.rs`: `default_transmog_appearances`.

@@ -10,8 +10,7 @@ fn env() -> WowLuaEnv {
 fn test_player_health_decreases_with_rot_damage() {
     let env = env();
 
-    let initial_hp: i32 = env.eval("return UnitHealth('player')").unwrap();
-    assert_eq!(initial_hp, 100_000);
+    env.exec("A_Admin.SetPlayerHealth(100000, 100000)").unwrap();
 
     // Apply 10,000 damage to the player via state.
     {

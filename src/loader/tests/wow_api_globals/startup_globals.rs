@@ -1308,7 +1308,15 @@ fn test_old_stack_power_and_lfg_globals_exist_on_rilua_path() {
 
     let values: OldStackPowerLfg = env.eval(OLD_STACK_POWER_LFG_PROBE).unwrap();
     let power = (values.0, values.1, values.2, values.3, values.4.as_str());
-    assert_eq!(power, (50_000, 50_000, 100_000, 0, "MANA"));
+    let mana = {
+        let sim = env.state().borrow();
+        let player = &sim.player;
+        i64::from(crate::base_mana::client_base_mana(
+            player.class_index,
+            player.level,
+        ))
+    };
+    assert_eq!(power, (mana, mana, mana, 0, "MANA"));
     assert_eq!(values.5, "function");
     assert_eq!(values.7, true);
     let lfr = if cfg!(feature = "client-wrath") {

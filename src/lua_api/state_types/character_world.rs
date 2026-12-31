@@ -1,5 +1,6 @@
 //! Character stats, player state, world/instance state, and related helpers.
 
+use crate::lua_api::start_pools::start_health;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
@@ -548,8 +549,8 @@ impl PlayerState {
         let stats = CharacterStats::compute(&equipped_items, &ItemOverrides::default(), 2);
         Self {
             present: true,
-            health: 100_000,
-            health_max: 100_000,
+            health: start_health(SEEDED_PLAYER_LEVEL),
+            health_max: start_health(SEEDED_PLAYER_LEVEL),
             class_index: 2,
             level: SEEDED_PLAYER_LEVEL,
             sex: 2,

@@ -19,11 +19,12 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::lua_api::game_data::{MEMBER_HEALTH, PartyMember, member_pool};
+use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::targeting_verbs::keep_selected_members;
 use crate::lua_api::globals::unit_api::active_group_member_index;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::start_pools::{start_health, start_power};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
@@ -40,10 +41,12 @@ fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-fn synthesize_party_member(name: String) -> PartyMember {
+/// A warrior at the usual level of a member, with only a name.
+pub(super) fn synthesize_party_member(name: String) -> PartyMember {
     let class_index = 1;
     let level = crate::client_profile::capped_character_level(80);
-    let pool = member_pool(class_index, level, 100);
+    let health = start_health(level);
+    let pool = start_power(class_index, level, 100);
     PartyMember {
         raid_subgroup: None,
         map_position: None,
@@ -57,8 +60,8 @@ fn synthesize_party_member(name: String) -> PartyMember {
         race_index: None,
         class_index,
         level,
-        health: MEMBER_HEALTH,
-        health_max: MEMBER_HEALTH,
+        health,
+        health_max: health,
         power: pool.current,
         power_max: pool.max,
         power_type: pool.power_type,

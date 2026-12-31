@@ -20,17 +20,21 @@ The primary power of a class is VERIFIED table data. The rest is an INFERRED sim
 
 - [ ] The maximum is `PowerType.MaxBasePower` and the first amount is `PowerType.DefaultPower`, in
   displayed points: Rage, Runic Power and Fury 0 of 100, Focus and Energy 100 of 100. Talents that
-  raise the maximum are not modelled. The mana of a party member
-  is the base mana of the client for class and level; the mana of a target is a scenario value.
+  raise the maximum are not modelled. The mana of the
+  player and of a party member is the base mana of the client for class and level
+  ([base mana](spell-recovery.md)); the mana of a target is a scenario value.
 - [ ] INFERRED: a class that the client does not have shows Mana.
 - [x] Bear displays Rage and Cat displays Energy. Druid outside those forms displays Mana. The simulated prior pools are retained when the displayed resource changes.
 
-- [ ] The shipped Retail scenario gives its character the base mana of the class and level as maximum
-  and as current mana ([base mana](spell-recovery.md)). This is a scenario choice, not native behavior.
-  A class without base mana keeps its pools.
-- [ ] `--class` applies before the scenario, so the scenario uses the selected class. A class or level
-  that the host sets later does not change the mana that the scenario gave. The base mana follows the
-  class and the level, so the two can differ then. Race has no part in either.
+- [ ] The player and the party members start with full health and full mana. The maximum health is one
+  scenario value by level, not a native value: 100,000 on Retail and PTR; on the other clients 650 up to
+  level 20, 3,500 up to 60, 9,000 up to 70, 16,000 up to 80, then 400,000. Only Mists has a table of base
+  health (`octbasehpbyclass`), without the stamina of equipment.
+- [ ] A change of the class or the level gives the pools of the new class and level, because a cost in
+  percent follows them. INFERRED: `UNIT_HEALTH` and `UNIT_MAXHEALTH`, `UNIT_MAXPOWER` and
+  `UNIT_POWER_UPDATE` for the values that change. A dead player stays dead. A class that does not show
+  mana keeps its unused mana pool. The same class or level again changes nothing. Race has no part.
+- [ ] `--class` applies before the scenario, so the scenario uses the selected class.
 
 - [ ] A startup class selection must retain its resource capacity when the shipped scenario seeds its contextual Mana pool.
 
@@ -40,7 +44,7 @@ The primary power of a class is VERIFIED table data. The rest is an INFERRED sim
 
 ## Implementation inventory
 
-- `src/class_power.rs`; `data/class_power/` and `data/power_types/` from `tools/gen_spell_recovery.py`
+- `src/lua_api/start_pools.rs`; `src/class_power.rs`; `data/class_power/` and `data/power_types/` from `tools/gen_spell_recovery.py`
 - `src/lua_api/state/sim_state.rs`; `src/lua_api/globals/real/shapeshift.rs`; `src/lua_api/state/shipped_scenario.rs`
 
 ## Tests asserting this spec
@@ -48,6 +52,8 @@ The primary power of a class is VERIFIED table data. The rest is an INFERRED sim
 - `src/class_power_tests.rs::each_playable_class_has_the_power_of_the_client`; `tests/class_power.rs`
 
 - `tests/forever_transaction_consumers.rs::class_and_form_change_original_power_bar`
+
+- `src/lua_api/start_pools.rs`; `tests/unit_api.rs::a_new_level_changes_the_health_and_the_mana_of_the_player`
 
 - `tests/spell_recovery.rs::the_shipped_character_has_his_base_mana`
 
