@@ -1,6 +1,6 @@
 """Generate data/cast_times/<client>.bin, data/channel_times/<client>.tsv and
-data/peaceful_spells/<client>.rs. Also data/cast_times/era-level.tsv: the times of the
-Era client that change with the level of the caster.
+data/peaceful_spells/<client>.rs. Also data/cast_times/{era,wrath}-level.tsv: the times
+of these clients that change with the level of the caster.
 
 Cast times (all clients): SpellMisc and SpellCastTimes. The file has one record of
 8 bytes for each spell: the spell ID and the milliseconds, both little endian u32,
@@ -36,7 +36,7 @@ def cast_time(row):
     """Milliseconds, or None.
 
     A time that changes with the level (`PerLevel`, only on the Classic clients) is not
-    here: `write_level_times` has those of Era. A negative base (hunter shots) is not a
+    here: `write_level_times` has those of Era and Wrath. A negative base (hunter shots) is not a
     cast time.
     """
     base = int(row["Base"])
@@ -92,7 +92,7 @@ def write_cast_times(client, cache, folder=ROOT / "data/cast_times"):
     return {"build": tables.build, "rows": len(times), "sha256": hashlib.sha256(data).hexdigest(), **sources}
 
 
-def write_level_times(cache, client="era"):
+def write_level_times(client, cache):
     """Write one TSV row for each `SpellCastTimes` row with `PerLevel`, with its spells."""
     tables = Tables(client, cache)
     times = {key: row for key, row in tables.by_id("SpellCastTimes").items() if int(row["PerLevel"])}
@@ -129,7 +129,8 @@ def write_channel_times(client, cache):
 if __name__ == "__main__":
     for client in BUILDS:
         write_channel_times(client, sys.argv[1])
-    write_level_times(sys.argv[1])
+    for client in ("era", "wrath"):
+        write_level_times(client, sys.argv[1])
     cast_times = {}
     for client in (*BUILDS, *MAINLINE_BUILDS):
         cast_times[client] = write_cast_times(client, sys.argv[1])

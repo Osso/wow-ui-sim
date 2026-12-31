@@ -12,10 +12,10 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   `CastTimeMin + (CastTimeMax - CastTimeMin) * (level - 1) / (CastTimeMaxLevel - 1)` in whole
   milliseconds. Fireball: 1500 at level 1, 1855 at 10, 2250 from 20. Test:
   `a_cast_time_grows_with_the_level_of_the_player`.
-- [ ] Era and Anniversary: some times fall with the level of the caster (`data/cast_times/era-level.tsv`,
-  most are recipes). INFERRED: base plus the change for each level, not below the minimum. Copper Chain
-  Pants: 5000 at level 1, 3000 from 17. Test: `a_time_falls_with_the_level_to_its_minimum`. Gap: Wrath
-  has 1866 such spells, which keep their table time.
+- [ ] Era, Anniversary and Wrath: some times fall with the level of the caster
+  (`data/cast_times/{era,wrath}-level.tsv`, most are recipes). INFERRED: base plus the change for each level, not below the minimum. Copper Chain
+  Pants on Era: 5000 at level 1, 3000 from 17. Rough Bronze Leggings on Wrath: 12250 at level 1, 5000
+  from 30. Test: `a_time_falls_with_the_level_to_its_minimum`.
 - [x] A cast with a time sends `UNIT_SPELLCAST_START`, fills `UnitCastingInfo` for
   that time and shows the original cast bar. At the end the Classic clients send
   `UNIT_SPELLCAST_SUCCEEDED`, then `UNIT_SPELLCAST_STOP`, with the GUID of START (clean room

@@ -41,13 +41,19 @@ pub(crate) fn player_cast_time_ms(sim: &crate::lua_api::SimState, spell_id: u32)
         .unwrap_or_else(|| cast_time_ms(spell_id))
 }
 
-/// The times of Era that change with the level of the caster.
+/// The times that change with the level of the caster.
+#[cfg(feature = "client-wrath")]
+static LEVEL_TIMES: &str = include_str!("../data/cast_times/wrath-level.tsv");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 static LEVEL_TIMES: &str = include_str!("../data/cast_times/era-level.tsv");
 
 /// INFERRED: base, plus the change for each level of the caster, but not below the minimum.
 /// `5125 - 125 * level` is 5 seconds at level 1.
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 fn level_cast_time_ms(spell_id: u32, level: i32) -> Option<i32> {
     use std::collections::HashMap;
     static TIMES: std::sync::LazyLock<HashMap<u32, [i32; 3]>> = std::sync::LazyLock::new(|| {
@@ -64,13 +70,18 @@ fn level_cast_time_ms(spell_id: u32, level: i32) -> Option<i32> {
     Some((base + per_level * level).max(*minimum))
 }
 
-/// The cast time for the player. On Era some times fall with the level.
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+/// The cast time for the player. On these clients some times fall with the level.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
 pub(crate) fn player_cast_time_ms(sim: &crate::lua_api::SimState, spell_id: u32) -> i32 {
     level_cast_time_ms(spell_id, sim.player.level).unwrap_or_else(|| cast_time_ms(spell_id))
 }
 
 #[cfg(not(any(
+    feature = "client-wrath",
     feature = "client-mists",
     feature = "client-era",
     feature = "client-anniversary"
@@ -102,6 +113,16 @@ mod tests {
         assert_eq!(records().len() as u64, generated_rows());
         assert!(records().is_sorted_by(|a, b| decode(a).0 < decode(b).0));
         assert!(records().iter().all(|record| decode(record).1 > 0));
+    }
+
+    /// Rough Bronze Leggings (2668): 12500, -250 for each level, 5000.
+    #[cfg(feature = "client-wrath")]
+    #[test]
+    fn a_time_falls_with_the_level_to_its_minimum() {
+        assert_eq!(level_cast_time_ms(2668, 1), Some(12_250));
+        assert_eq!(level_cast_time_ms(2668, 30), Some(5000));
+        assert_eq!(level_cast_time_ms(2668, 80), Some(5000));
+        assert_eq!(level_cast_time_ms(8690, 80), None, "Hearthstone");
     }
 
     /// Copper Chain Pants (2662): `SpellCastTimes` row 33 is 5125, -125 for each level, 3000.
