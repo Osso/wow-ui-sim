@@ -14,6 +14,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - [ ] Wardrobe: five looks for each armor type and the newest looks of each weapon type, all from the wardrobe catalog of the build, with the table IDs of the sources and looks. The fifth look of each type is not collected.
 - [ ] No heirlooms and no warband scenes: their client tables have no rows ([availability](collections-availability.md)).
 - [ ] Dungeon and raid difficulties come from the `MapDifficulty` table of 1.60.1.70707. Deadmines has difficulty 1 and no heroic difficulty; Molten Core has 9, 186 and 226.
+- [ ] No customer crafting orders: an order recipe and its category exist only when the recipe table of the client has the recipe.
 - [ ] The event scheduler has no events at the start and after `RequestEvents`. The demo events name points of interest of The War Within.
 
 ## How it works
@@ -29,6 +30,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - `tools/gen_wardrobe.py`: the wardrobe catalog with armor looks for WoW Forever.
 - `src/lua_api/state_defaults.rs`: `default_transmog_appearances`.
 - `src/c_api/c_encounter_journal_difficulty.rs`: map difficulties.
+- `src/c_api/c_customer_order_favorites/customer_browse.rs`: order recipes and categories, with a unit test.
 - `src/c_api/mount_filters.rs`: source type -1.
 
 ## Tests asserting this spec
