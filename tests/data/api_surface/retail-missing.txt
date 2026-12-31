@@ -40,12 +40,7 @@ C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_Debug.DashboardIsEnabled # not-yet
 C_Debug.FrameXMLDebug # not-yet
-C_Debug.GetAllPortLocsForMap # not-yet
-C_Debug.GetMapDebugObjects # not-yet
-C_Debug.TeleportToMapDebugObject # not-yet
-C_Debug.TeleportToMapLocation # not-yet
 C_Debug.ToggleDebugCharInfo # not-yet
-C_Debug.ToggleWindDebugMenu # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet

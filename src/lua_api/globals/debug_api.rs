@@ -17,7 +17,9 @@ fn debug_profile_stop(state: &mut LuaState) -> LuaResult<u32> {
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "debugprofilestart", debug_profile_start)?;
     LuaApiMut::register_function(lua, "debugprofilestop", debug_profile_stop)?;
-    #[cfg(not(feature = "retail-12-0-0"))]
+    #[cfg(not(feature = "client-wrath"))]
     crate::c_api::c_debug::register(lua.state_mut())?;
+    #[cfg(feature = "client-wrath")]
+    crate::c_api::wrath_debug_window::register(lua.state_mut())?;
     Ok(())
 }

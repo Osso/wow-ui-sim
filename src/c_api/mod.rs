@@ -278,7 +278,7 @@ pub mod c_damage_meter;
 pub(crate) mod c_date_and_time;
 pub(crate) mod c_death_info;
 pub mod c_death_recap;
-#[cfg(not(feature = "retail-12-0-0"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_debug;
 pub(crate) mod c_delves_entrance;
 pub mod c_discord;
@@ -509,6 +509,8 @@ pub(crate) mod retained_chat_lines;
 #[cfg(modern_retail_api)]
 pub(crate) mod startup_service_observations;
 mod transmog_custom_set_import;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_debug_window;
 pub(crate) use lfr_availability::stock_lfr_availability;
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_lib_baseline_tests;

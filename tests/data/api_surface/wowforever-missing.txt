@@ -42,12 +42,7 @@ C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_Debug.DashboardIsEnabled # not-yet: wowless 71427 only
 C_Debug.FrameXMLDebug # not-yet: wowless 71427 only
-C_Debug.GetAllPortLocsForMap # not-yet: wowless 71427 only
-C_Debug.GetMapDebugObjects # not-yet: wowless 71427 only
-C_Debug.TeleportToMapDebugObject # not-yet: wowless 71427 only
-C_Debug.TeleportToMapLocation # not-yet: wowless 71427 only
 C_Debug.ToggleDebugCharInfo # not-yet: wowless 71427 only
-C_Debug.ToggleWindDebugMenu # not-yet: wowless 71427 only
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
