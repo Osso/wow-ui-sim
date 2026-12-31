@@ -36,12 +36,10 @@ The simulator exposes supplied vendor, currency, and pending chest reward state 
 - `src/c_api/mod.rs` and `src/c_api/registration.rs` — C API module and profile registration.
 - `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — Perks Program state storage.
 - `src/lua_api/globals/admin.rs` — `A_Admin` registration.
-- `src/lua_api/workarounds/temporary/perks_program_defaults.rs` and its parent modules — compatibility surface outside Retail and Forever.
 
 ## Tests asserting this spec
 
 - `tests/perks_program_supplied_consumers.rs` — supplied state, eligible request, and Retail Blizzard panel consumer.
-- `tests/c_namespace_noop_replacements.rs::perks_program_pending_chest_rewards_return_empty_table` — retained shim coverage outside Retail and Forever.
 
 ## Known gaps (current cycle)
 

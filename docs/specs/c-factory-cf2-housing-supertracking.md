@@ -27,7 +27,6 @@ Slice 5 restores the original cached Blizzard minimap housing overlay and quest-
 - `src/lua_api/state/support_types.rs` — existing supplied `HousingState.inside_owned_house` / `inside_owned_plot` fields. The fixture seeds these, not a fabricated generic interior field.
 - `src/c_api/c_housing.rs` — existing ownership/location queries use supplied housing state under existing profile gates. No general `IsInsideHouse` implementation exists at the base revision.
 - `src/c_api/c_housing/location.rs` — existing plot/neighborhood state; no general house-interior field.
-- `src/lua_api/workarounds/temporary/super_track_defaults.rs` — explicitly unmodeled tracking defaults/no-op clears; no live tracked-content store or setter.
 - `src/lua_api/workarounds/temporary/world_service_defaults.rs` — empty vignette/tracking probes, not tracked-content state.
 
 ## Tests asserting this spec

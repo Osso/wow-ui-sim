@@ -20,7 +20,6 @@ Simulator registrations must stop publishing the page-listed retired natives at 
 - `src/lua_api/frame/methods/map_frames.rs`: six setter publication/body gates.
 - `src/lua_api/workarounds/temporary/auto_complete_defaults.rs`: legacy forwarders for profiles without cached equivalents; modern profiles do not run this bootstrap.
 - `src/lua_api/workarounds/temporary/click_bindings_defaults.rs`: old namespace alias publication lifetime.
-- `src/lua_api/workarounds/temporary/spell_static_defaults.rs`: prevent retired atlas republishing.
 
 ## Tests asserting this spec
 

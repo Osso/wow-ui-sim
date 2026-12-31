@@ -18,7 +18,6 @@
 - `src/c_api/c_neighborhood_initiative.rs`: membership handlers using the existing namespace table.
 - `src/c_api/registration.rs`: registration call; the membership module owns the single profile-capability decision.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment integer-ID set and initialization.
-- `src/lua_api/workarounds/temporary/tracking_namespace_defaults.rs`: retains unrelated defaults, no tracking-method definitions.
 
 ## Tests asserting this spec
 

@@ -316,9 +316,6 @@ mod c_glyph_globals;
 #[path = "../c_item_socket_info_is_artifact_relic_item.rs"]
 mod c_item_socket_info_is_artifact_relic_item;
 
-#[path = "../c_journal_defaults_probes.rs"]
-mod c_journal_defaults_probes;
-
 #[path = "../c_mythic_plus_probes.rs"]
 mod c_mythic_plus_probes;
 

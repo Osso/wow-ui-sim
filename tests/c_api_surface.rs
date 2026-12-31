@@ -746,18 +746,6 @@ fn date_arithmetic_agrees_with_the_calendar_comparison() {
     .expect("date arithmetic must agree with the calendar comparison");
 }
 
-#[test]
-fn contribution_collector_defaults_are_not_c_api_temporary_shims() {
-    // 0fb551d456 (R88cx) made src/c_api/c_contribution_collector.rs the
-    // host-supplied model; only the unmodeled defaults stay out of c_api.
-    let temporary_shims = c_api_temporary_shims_source();
-
-    assert!(
-        !temporary_shims.contains("c_contribution_collector"),
-        "unmodeled C_ContributionCollector empty/default shapes belong in lua_api::workarounds::temporary"
-    );
-}
-
 #[cfg(not(classic_client_api))]
 #[test]
 fn prototype_dialog_temporary_state_is_not_c_api_temporary_shim() {
@@ -843,26 +831,6 @@ fn mythic_plus_cache_defaults_are_not_c_api_temporary_shims() {
     assert!(
         !registration.contains("c_mythic_plus"),
         "C_MythicPlus weekly-chest/request defaults should not be wired through c_api registration"
-    );
-}
-
-#[test]
-fn spell_static_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let item_spell = include_str!("../src/c_api/item_spell/mod.rs");
-    let registration = include_str!("../src/c_api/registration.rs");
-
-    assert!(
-        !temporary_shims.contains("c_spell_static_fallbacks"),
-        "unmodeled C_Spell charges/override/visibility/Maw defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !item_spell.contains("c_spell_static_fallbacks"),
-        "C_Spell static defaults should not be wired through item/spell C API registration"
-    );
-    assert!(
-        !registration.contains("c_spell_static_fallbacks"),
-        "C_Spell static defaults should not be wired through shared C API registration"
     );
 }
 
@@ -960,21 +928,6 @@ fn fog_of_war_lookup_surface_is_permanent_shim() {
     assert!(
         permanent_shims.contains("pub mod c_fog_of_war;"),
         "static C_FogOfWar lookup defaults should stay in permanent_shims"
-    );
-}
-
-#[test]
-fn major_faction_display_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-
-    assert!(
-        !temporary_shims.contains("c_major_faction_display"),
-        "unmodeled C_MajorFactions display-policy defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_major_faction_display"),
-        "C_MajorFactions display-policy defaults should not be wired through C API registration"
     );
 }
 

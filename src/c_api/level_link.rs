@@ -5,7 +5,7 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-pub(crate) fn uses_rust_spell_locks() -> bool {
+fn uses_rust_spell_locks() -> bool {
     ACTIVE.shares_retail_12_api()
 }
 
