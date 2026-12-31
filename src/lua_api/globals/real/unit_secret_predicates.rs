@@ -172,6 +172,16 @@ fn wrap_returns(state: &mut LuaState, count: u32) {
     }
 }
 
+/// A number argument with `AllowedWhenTainted`, and whether it is secret. A result from a secret
+/// number must be secret.
+pub(crate) fn inspect_number_argument(state: &LuaState, value: Val) -> Option<(f64, bool)> {
+    if let Val::Num(number) = value {
+        return Some((number, false));
+    }
+    let number = rilua::table_security::inspect_host_secret_number(state, value, Ok).ok()?;
+    Some((number, true))
+}
+
 /// Make the value in a stack slot secret. Of a color, the result of a curve, the channels are.
 pub(crate) fn hide_result(state: &mut LuaState, slot: usize) {
     let value = state.stack[slot];

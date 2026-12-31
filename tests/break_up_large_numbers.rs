@@ -349,19 +349,17 @@ fn secure_and_stamped_tainted_calls_keep_taint_across_rejection_and_recovery() {
 }
 
 #[test]
-fn secret_arg1_rejection_is_conservative_local_policy_not_row411_permission() {
+fn a_secret_number_gives_a_secret_text_to_every_caller() {
     exec_with_secret_identity(
         &secret_env(),
         r#"
         BUContexts(function()
-            BUReject(BUSecretNumber, false)
-            assert(issecretvalue(BUSecretNumber))
+            BUSecretText = BreakUpLargeNumbers(BUSecretNumber, false)
+            assert(issecretvalue(BUSecretText) and issecretvalue(BUSecretNumber))
             BURecovery()
             BUSecretRoots()
-            BUReject(BUSecretNumber, false)
-            assert(issecretvalue(BUSecretNumber))
-            BURecovery()
         end)
+        assert(secretunwrap(BUSecretText) == '1,234')
     "#,
         &[],
     );

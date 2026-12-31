@@ -23,6 +23,8 @@ for results that depend on a restriction.
 - [ ] The object of `UnitCastingDuration` has secret timing for an add-on, see
   [duration-core.md](duration-core.md). The channel functions have no such rule in the documentation.
 - [ ] A color from the curve of `UnitHealthPercent` or `UnitPowerPercent` has secret channels. INFERRED.
+- [ ] `GetComboPoints`, `GetUnitChargedPowerPoints` and `UNIT_POWER_POINT_CHARGE` give plain values: combo
+  points have the flag `NEVER_SECRET`. INFERRED for the charged points: that they use this power type.
 - [ ] No result (`nil`) stays `nil`.
 - [ ] `UnitHealthMax` is public for the player, the own pet and the own vehicle while their identity
   is public, and secret for every other unit, also for a group member. VERIFIED on Retail, INFERRED
@@ -48,4 +50,3 @@ in the client, so it sees no difference except in `issecretvalue`.
 
 ## Not done
 
-- `GetUnitChargedPowerPoints` and `GetComboPoints` return plain values.

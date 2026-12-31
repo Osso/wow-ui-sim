@@ -1,42 +1,43 @@
 //! `BreakUpLargeNumbers(value, natural)`, see `docs/specs/break-up-large-numbers.md`. The numbers have
-//! the form of the spell texts. The argument errors and the rejection of secrets are local policy.
+//! the form of the spell texts. The argument errors and the rejection of a secret `natural` are local policy.
 
+use super::unit_secret_predicates::inspect_number_argument;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use crate::spell_description_resolver::amount_text::large_number_text;
-use rilua::table_security::is_secret_value;
+use rilua::table_security::{is_secret_value, wrap_host_secret_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 fn break_up_large_numbers(state: &mut LuaState) -> LuaResult<u32> {
-    let (number, natural) = read_arguments(state)?;
+    let (number, secret, natural) = read_arguments(state)?;
     let text = large_number_text(&*borrow_state(state)?, number, natural);
-    let text = state.gc.intern_string(text.as_bytes());
-    state.push(Val::Str(text));
+    let text = if secret {
+        wrap_host_secret_string(state, &text)
+    } else {
+        Val::Str(state.gc.intern_string(text.as_bytes()))
+    };
+    state.push(text);
     Ok(1)
 }
 
-fn read_arguments(state: &LuaState) -> LuaResult<(f64, bool)> {
-    let arguments = [stack_val(state, 1), stack_val(state, 2)];
-    for (index, value) in arguments.into_iter().enumerate() {
-        if is_secret_value(state, value) {
-            return Err(runtime_error(format!(
-                "BreakUpLargeNumbers argument #{} must not be secret",
-                index + 1
-            )));
-        }
+/// The number, whether it is secret, and `natural`.
+fn read_arguments(state: &LuaState) -> LuaResult<(f64, bool, bool)> {
+    let natural = stack_val(state, 2);
+    if is_secret_value(state, natural) {
+        return Err(runtime_error(
+            "BreakUpLargeNumbers argument #2 must not be secret",
+        ));
     }
-    let number = match arguments[0] {
-        Val::Num(number) if number.is_finite() => number,
-        _ => {
-            return Err(runtime_error(
-                "BreakUpLargeNumbers argument #1 must be a finite number",
-            ));
-        }
+    let number = inspect_number_argument(state, stack_val(state, 1));
+    let Some((number, secret)) = number.filter(|(number, _)| number.is_finite()) else {
+        return Err(runtime_error(
+            "BreakUpLargeNumbers argument #1 must be a finite number",
+        ));
     };
-    match arguments[1] {
-        Val::Nil => Ok((number, false)),
-        Val::Bool(natural) => Ok((number, natural)),
+    match natural {
+        Val::Nil => Ok((number, secret, false)),
+        Val::Bool(natural) => Ok((number, secret, natural)),
         _ => Err(runtime_error(
             "BreakUpLargeNumbers argument #2 must be a boolean or nil",
         )),
