@@ -32,11 +32,11 @@ const ABANDON_LUA: &str = if cfg!(any(feature = "client-ptr", feature = "client-
 } else if cfg!(feature = "client-wrath") {
     r#"
     function AbandonProfession(skillLine)
-        local wanted = C_TradeSkillUI.GetProfessionInfoBySkillLineID(skillLine).professionName
+        assert(skillLine == 164)
         for row = 1, GetNumSkillLines() do
-            if GetSkillLineInfo(row) == wanted then return AbandonSkill(row) end
+            if GetSkillLineInfo(row) == "Blacksmithing" then return AbandonSkill(row) end
         end
-        error("no row for " .. wanted)
+        error("no row for Blacksmithing")
     end
     "#
 } else {
