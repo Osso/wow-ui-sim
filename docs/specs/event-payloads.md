@@ -20,6 +20,7 @@ Small contracts for events that the simulator sends from its own inputs.
 
 - [ ] A player without a supplied realm has the realm `SimRealm` in `GetRealmName`, `GetNormalizedRealmName`, `SelectedRealmName`, `UnitFullName`, `GetPlayerInfoByGUID`, `UnitNameFromGUID`, the addon message sender and the SavedVariables folder. This is a simulator value.
 - [ ] On Forever, `UnitFullName("player")` returns an empty second value without a surname or a supplied realm.
+- [ ] An XML handler that did not compile gives `attempt to call a nil value` at each dispatch, also at the `ADDON_LOADED` of an add-on that loads on demand. INFERRED: wowless client suite.
 
 ## Implementation inventory
 

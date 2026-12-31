@@ -7,7 +7,8 @@ use crate::Result;
 use crate::loader::helpers::XML_HELPER_LOCALS;
 use crate::lua_api::methods::{call_function_state_multi, create_table};
 use crate::lua_api::script_helpers::{
-    ScriptRun, call_error_handler_state, for_each_dispatch_script, run_script_entry_reporting,
+    ScriptRun, call_error_handler_state, for_each_dispatch_script, report_failed_handler_if_marked,
+    run_script_entry_reporting,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::Val;
@@ -273,6 +274,7 @@ impl<'a> LoaderEnv<'a> {
                     state, widget_id, "OnEvent",
                 );
                 if handlers.is_empty() {
+                    report_failed_handler_if_marked(state, widget_id, "OnEvent");
                     return Ok(());
                 }
                 let frame = crate::lua_api::methods::frame_ref(state, widget_id)?;
