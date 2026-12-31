@@ -38,9 +38,11 @@ const SECURE_COMBAT_LOG_MEMBERS: &[&str] = &[
     "ShouldShowCurrentEntry",
 ];
 
-#[cfg(feature = "client-wowforever")]
-const FOREVER_GLUE_FUNCTIONS: &[&str] = &[
+/// Functions that only the Glue screens have. The audit reads them on Character Select.
+const GLUE_FUNCTIONS: &[&str] = &[
+    #[cfg(feature = "client-wowforever")]
     "C_GameRules.AutoConnectToGameModeRealm",
+    #[cfg(feature = "client-wowforever")]
     "C_GameRules.GetGameModePromoGlobalString",
     "C_LiveEvent.OnLiveEventBannerClicked",
     "C_LiveEvent.OnLiveEventPopupClicked",
@@ -342,13 +344,17 @@ fn forever_documented_api_surface_matches_allowlist() {
     });
 }
 
-#[cfg(feature = "client-wowforever")]
 fn audit_screen_surfaces(
     env: &WowLuaEnv,
     mut documented: BTreeSet<String>,
 ) -> BTreeMap<String, bool> {
     use wow_ui_sim::screen::ScreenKind;
-    let glue: BTreeSet<_> = FOREVER_GLUE_FUNCTIONS
+    // MacroExecutionManager captures and removes this function before world entry.
+    #[cfg(feature = "client-retail")]
+    let setter = documented
+        .take("C_Macro.SetMacroExecuteLineCallback")
+        .expect("documented boot setter");
+    let glue: BTreeSet<_> = GLUE_FUNCTIONS
         .iter()
         .filter_map(|name| documented.take(*name))
         .collect();
@@ -358,22 +364,10 @@ fn audit_screen_surfaces(
     env.set_screen_mode(ScreenKind::CharacterSelect);
     gaps.extend(runtime_gaps(env, &glue, is_secure));
     env.set_screen_mode(ScreenKind::Game);
-    gaps
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-fn audit_screen_surfaces(
-    env: &WowLuaEnv,
-    mut documented: BTreeSet<String>,
-) -> BTreeMap<String, bool> {
-    // MacroExecutionManager captures and removes this function before world entry.
-    let setter = documented
-        .take("C_Macro.SetMacroExecuteLineCallback")
-        .expect("documented boot setter");
-    let removed = cleanup_removed_names();
-    let is_secure = |name: &str| is_audited_secure_name(&removed, name);
-    let mut gaps = runtime_gaps(env, &documented, is_secure);
-    let boot = WowLuaEnv::new().expect("create Retail environment before addon load");
-    gaps.extend(runtime_gaps(&boot, &BTreeSet::from([setter]), is_secure));
+    #[cfg(feature = "client-retail")]
+    {
+        let boot = WowLuaEnv::new().expect("create Retail environment before addon load");
+        gaps.extend(runtime_gaps(&boot, &BTreeSet::from([setter]), is_secure));
+    }
     gaps
 }
