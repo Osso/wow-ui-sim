@@ -1,4 +1,4 @@
-#![cfg(feature = "retail-12-0-5")]
+#![cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 
 use std::cell::RefCell;
 use std::rc::Rc;

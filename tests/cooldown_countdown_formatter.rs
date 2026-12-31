@@ -3,7 +3,7 @@
 //! SetCountdownFormatter (363), NumericFormatter nilable, AllowedWhenUntainted.
 //! Identity retention, nil clearing, atomic rejection, and ordinary getter output
 //! after a typed-secret setter are inferred simulator policy, not native probes.
-#![cfg(feature = "retail-12-0-5")]
+#![cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

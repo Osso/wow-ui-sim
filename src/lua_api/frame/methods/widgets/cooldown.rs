@@ -1,8 +1,8 @@
 //! Cooldown widget methods.
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod countdown_formatter;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use countdown_formatter::tick_countdown_formatters;
 mod timing;
 pub(crate) use timing::tick_cooldowns;
@@ -38,10 +38,10 @@ const UPDATE_COOLDOWN_VISIBILITY: bool = !matches!(ACTIVE, ClientProfile::Wrath)
 const SET_COOLDOWN_USAGE: &str = "Usage: self:SetCooldown(start, duration [, modRate])";
 const SET_COOLDOWN_UNIX_USAGE: &str = "Usage: self:SetCooldownUNIX(start, duration [, modRate])";
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 const FORMATTER_ROOTS: &str = "__cooldown_countdown_formatter_roots";
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn set_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::lua_duration_object::formatting::identify_formatter;
     use crate::lua_api::methods::{create_table, registry_get, registry_set, table_set};
@@ -67,7 +67,7 @@ fn set_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn get_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let roots = crate::lua_api::methods::registry_get(state, FORMATTER_ROOTS);
@@ -910,9 +910,9 @@ const COOLDOWN_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetReverse", set_reverse),
     ("GetReverse", get_reverse),
     // Countdown number formatting
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     ("SetCountdownFormatter", set_countdown_formatter),
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     ("GetCountdownFormatter", get_countdown_formatter),
     ("SetHideCountdownNumbers", set_hide_countdown_numbers),
     ("GetHideCountdownNumbers", get_hide_countdown_numbers),

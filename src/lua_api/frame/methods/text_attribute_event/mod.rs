@@ -60,7 +60,7 @@ pub fn register_all(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> 
     )) {
         rolesets::register(state, table)?;
     }
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     register_patch_12_1_methods(state, table)?;
     #[cfg(feature = "forbidden-aspects")]
     register_forbidden_aspect_methods(state, table)?;
@@ -69,7 +69,7 @@ pub fn register_all(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> 
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn register_patch_12_1_methods(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "ClearScripts", clear_scripts)?;
     Ok(())
@@ -190,7 +190,7 @@ fn get_on_update_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn clear_scripts(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     crate::lua_api::script_helpers::remove_all_scripts(state, id);
@@ -330,7 +330,7 @@ fn register_text_scaling(state: &mut LuaState, table: GcRef<Table>) -> LuaResult
             text::set_scale_animation_mode,
         )?;
     }
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     {
         table_set_rust_fn_static(state, table, "GetSmoothScaling", text::get_smooth_scaling)?;
         table_set_rust_fn_static(state, table, "SetSmoothScaling", text::set_smooth_scaling)?;
@@ -353,7 +353,7 @@ fn register_text_colors(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<
     table_set_rust_fn_static(state, table, "SetTextColor", text::set_text_color)?;
     table_set_rust_fn_static(state, table, "GetTextColor", text::get_text_color)?;
     table_set_rust_fn_static(state, table, "SetFixedColor", text::set_fixed_color)?;
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         table,

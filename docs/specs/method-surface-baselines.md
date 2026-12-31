@@ -17,6 +17,8 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [x] The methods of a type are on the index table of that type, not on each object.
 - [x] A missing method gets a row only when the native list gains it. Do not add a row for a method that the simulator had.
 
+- [ ] Forever has the methods of Retail 12.0.0 to 12.1.0 that its native list names: `ClearScripts`, `IsRolesetFiltered`, `ResizeToBoundsRect`, `SetVertexColorFromBoolean`, the countdown formatter of a Cooldown, smooth scaling and `SetDesaturateEmbeddedTextures` of a font string, and `GetModelUnitGUID` of an actor. The actor methods without 3D effect absorb the call.
+
 ### IsObjectType
 
 - [ ] `IsObjectType` accepts, in any case, the name that `GetObjectType` returns and the names of the native parents: `Object` for every object, `Region`, `SimpleRegion` for textures, lines and font strings, `Texture` for lines and mask textures, `Scale` and `Translation` for the line animations. An animation, an animation group, a control point and a model scene actor are no `Region` and no `Frame`. INFERRED from the wowless data of Retail and Forever; the other clients follow their own list. Wrath has no list and keeps its old rules.

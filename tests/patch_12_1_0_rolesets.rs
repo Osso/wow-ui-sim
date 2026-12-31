@@ -1,5 +1,5 @@
 //! Retail 12.1.0 Roleset System: frame tags filtered by `C_Roleset`.
-#![cfg(feature = "retail-12-1-0")]
+#![cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

@@ -1,4 +1,4 @@
-//! PTR SimpleScriptRegionAPIDocumentation.lua:106–126,596–616 declares the
+//! PTR and Forever SimpleScriptRegionAPIDocumentation.lua:106–126,596–616 declares the
 //! defaults and restrictions. Script dispatch is inferred from SmartNavigation.
 use crate::lua_api::frame::methods::forbidden_aspects::ensure_forbidden_aspect_absent;
 use crate::lua_api::frame::methods::methods_helpers::{

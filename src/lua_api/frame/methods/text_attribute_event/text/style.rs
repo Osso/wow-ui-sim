@@ -173,7 +173,7 @@ pub(crate) fn set_fixed_color(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) fn set_desaturate_embedded_textures(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let desaturate = <bool as crate::lua_bridge::FromStack>::from_stack(state, 2)?;
@@ -596,7 +596,7 @@ pub(crate) fn set_smooth_scaling(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn get_smooth_scaling(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let enabled = borrow_state(state)?

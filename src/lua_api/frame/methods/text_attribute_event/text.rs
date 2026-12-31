@@ -9,9 +9,9 @@ mod style;
 mod truncation;
 mod update;
 pub(crate) use raw_size::font_string_raw_size;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(super) use style::get_smooth_scaling;
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(super) use style::set_desaturate_embedded_textures;
 pub(crate) use style::set_smooth_scaling;
 pub(super) use style::{get_scale_animation_mode, set_scale_animation_mode};

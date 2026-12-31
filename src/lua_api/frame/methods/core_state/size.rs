@@ -184,7 +184,7 @@ fn finish_explicit_resize(state: &mut LuaState, id: u64) -> LuaResult<()> {
 /// INFERRED: the bounds are the union of the resolved rects of shown descendant frames and
 /// regions with nonzero area; only the size changes (anchors and position are kept), and a
 /// frame without such descendants is left unchanged.
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub fn resize_to_bounds_rect(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     if !can_change_protected_state_for(state, id) {
@@ -203,7 +203,7 @@ pub fn resize_to_bounds_rect(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Frame-unit size of the union of `id`'s shown descendants' rects.
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn descendant_bounds_size(widgets: &crate::widget::WidgetRegistry, id: u64) -> Option<(f32, f32)> {
     let frame = widgets.get(id)?;
     let eff_scale = frame.effective_scale.max(1e-6);

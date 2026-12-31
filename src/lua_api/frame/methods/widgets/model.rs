@@ -10,7 +10,7 @@ mod model_scene_actors;
     any(feature = "profile-retail", feature = "client-ptr")
 ))]
 mod model_unit;
-#[cfg(feature = "retail-12-0-7")]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 mod model_unit_guid;
 #[cfg(not(feature = "client-wrath"))]
 mod sheathed;
@@ -730,7 +730,7 @@ const SKIP_3D_RENDERING: rilua::vm::closure::RustFn = stub_variadic;
 
 /// Permanent 3D non-goal; user-approved, not native evidence: no model loads,
 /// so the documented `success` return is false.
-#[cfg(feature = "client-ptr")]
+#[cfg(ptr_forever_api)]
 fn set_model_by_unit_creature_display_id(state: &mut LuaState) -> LuaResult<u32> {
     false.into_stack(state)
 }
@@ -761,7 +761,7 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetCreature", set_creature),
     ("ClearModel", clear_model),
     ("GetModelFileID", get_model_file_id),
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     ("GetModelUnitGUID", model_unit_guid::get_model_unit_guid),
     ("SetModelAlpha", set_model_alpha),
     ("GetModelAlpha", get_model_alpha),
@@ -776,7 +776,7 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetItem", set_item),
     ("SetItemAppearance", set_item_appearance),
     ("SetModelByUnit", set_model_by_unit),
-    #[cfg(feature = "client-ptr")]
+    #[cfg(ptr_forever_api)]
     (
         "SetModelByUnitCreatureDisplayID",
         set_model_by_unit_creature_display_id,
@@ -826,11 +826,11 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("ReplaceIconTexture", SKIP_3D_RENDERING),
     ("SetGlow", SKIP_3D_RENDERING),
     ("SetGradientMask", SKIP_3D_RENDERING),
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     ("SetGradientMaskWithDyes", SKIP_3D_RENDERING),
     #[cfg(feature = "retail-12-0-5")]
     ("SetSheathedCategory", SKIP_3D_RENDERING),
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     ("UseUnitSheatheCategory", SKIP_3D_RENDERING),
     ("SetCustomCamera", SKIP_3D_RENDERING),
     ("MakeCurrentCameraCustom", SKIP_3D_RENDERING),
@@ -1071,7 +1071,7 @@ pub(super) fn register_model(state: &mut LuaState, metatable: GcRef<Table>) -> L
     for (name, func) in MODEL_METHODS {
         table_set_rust_fn(state, metatable, name, *func)?;
     }
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     {
         // Permanent: collision-bound preference has no effect in this 2D renderer.
         table_set_rust_fn(
