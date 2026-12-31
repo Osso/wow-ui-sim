@@ -9,12 +9,12 @@ use super::{
     constrained_text_width, frame_text_measurement, frame_text_scale_value, state_fonts,
     string_height_terms,
 };
+use crate::c_api::helpers::usage_number;
 use crate::lua_api::frame::methods::secret_origin::require_text_readable;
 use crate::lua_api::methods::{
     borrow_state, create_table, create_table_with_fields, frame_id_from_stack, table_set_num,
 };
 use crate::lua_api::rect_geometry::resolve_queryable_rect;
-use crate::lua_bridge::FromStack;
 use crate::render::editbox_layout::letters::{letter_areas, letter_at};
 use crate::render::editbox_layout::{EditBoxLayoutRequest, SelectionRect};
 use crate::render::font::WowFontSystem;
@@ -38,7 +38,9 @@ pub(crate) fn on_colors_updated(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn find_character_index_at_coordinate(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let (x, y) = (f32::from_stack(state, 2)?, f32::from_stack(state, 3)?);
+    let usage = "Usage: local characterIndex, inside = self:FindCharacterIndexAtCoordinate(x, y)";
+    let x = usage_number(state, 2, usage)? as f32;
+    let y = usage_number(state, 3, usage)? as f32;
     let Some(area) = readable_text_box(state, id)? else {
         return Ok(0);
     };
@@ -59,14 +61,19 @@ pub(crate) fn find_character_index_at_coordinate(state: &mut LuaState) -> LuaRes
 
 pub(crate) fn calculate_screen_area_from_character_span(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let (left, right) = (f64::from_stack(state, 2)?, f64::from_stack(state, 3)?);
-    let byte = |index: f64| (index as usize).saturating_sub(1);
+    let usage =
+        "Usage: local areas = self:CalculateScreenAreaFromCharacterSpan(leftIndex, rightIndex)";
+    let left = usage_number(state, 2, usage)?.trunc();
+    let right = usage_number(state, 3, usage)?.trunc();
+    let byte = |index: f64| index as usize - 1;
     let areas = match readable_text_box(state, id)? {
-        Some(area) if left < right => with_text_layout(state, id, &area, |fonts, request| {
-            letter_areas(fonts, request, byte(left)..byte(right))
-        })?
-        .filter(|rects| !rects.is_empty())
-        .map(|rects| areas_table(state, &area, &rects)),
+        Some(area) if (1.0..=right).contains(&left) => {
+            with_text_layout(state, id, &area, |fonts, request| {
+                letter_areas(fonts, request, byte(left)..byte(right))
+            })?
+            .filter(|rects| !rects.is_empty())
+            .map(|rects| areas_table(state, &area, &rects))
+        }
         _ => None,
     };
     state.push(areas.unwrap_or(Val::Nil));

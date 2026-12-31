@@ -789,9 +789,13 @@ fn off_screen_fog_and_animation_values_read_back() {
         assert(off:GetMaxSnapshots() == 1, "a new frame keeps one snapshot")
         off:SetMaxSnapshots(4)
         assert(off:GetMaxSnapshots() == 4)
-        assert(off:TakeSnapshot() == nil and off:IsSnapshotValid(1) == false)
+        assert(off:TakeSnapshot() == 0 and off:UsesNPOT() == true and off:IsSnapshotValid(1) == false)
         assert(off:ApplySnapshot(off:CreateTexture(), 1) == false)
         off:Flush()
+        local function from_addon() return off:TakeSnapshot(), off:UsesNPOT() end
+        debug.setobjecttaint(from_addon, "SnapshotAddon")
+        local id, npot = from_addon()
+        assert(id == nil and npot == nil, "add-ons are refused")
 
         local fog = CreateFrame("FogOfWarFrame", nil, UIParent)
         assert(fog:GetFogOfWarBackgroundTexture() == nil and fog:GetFogOfWarMaskTexture() == nil)
@@ -805,6 +809,8 @@ fn off_screen_fog_and_animation_values_read_back() {
         local animation = UIParent:CreateAnimationGroup():CreateAnimation("Alpha")
         animation:SetSmoothProgress(0.25)
         assert(animation:GetSmoothProgress() == 0.25)
+        animation:SetSmoothProgress("2")
+        assert(animation:GetSmoothProgress() == 2 and not pcall(animation.SetSmoothProgress, animation, 1/0))
 
         local browser = CreateFrame("Browser", nil, UIParent)
         for _, name in ipairs({"NavigateBack", "NavigateForward", "NavigateReload", "NavigateStop",
@@ -848,7 +854,14 @@ fn a_font_string_finds_its_letters_by_place() {
         local all = line:CalculateScreenAreaFromCharacterSpan(1, #line:GetText() + 1)[1]
         assert(all.width > before[1].width and all.height > 0)
         assert(all.bottom >= -1 and all.bottom + all.height <= line:GetTop() - bottom + 1)
-        assert(line:CalculateScreenAreaFromCharacterSpan(2, 2) == nil, "an empty span")
+        local size = #line:GetText()
+        local place = line:CalculateScreenAreaFromCharacterSpan(3, 3)[1]
+        assert(place.width == 0 and math.abs(place.left - before[1].width) < 2, "an empty span")
+        local last = line:CalculateScreenAreaFromCharacterSpan(size + 1, size + 1)[1]
+        assert(last.width == 0 and last.left > place.left, "the end of the text")
+        assert(line:CalculateScreenAreaFromCharacterSpan(3, 2) == nil, "a reversed span")
+        assert(line:CalculateScreenAreaFromCharacterSpan(1, size + 2) == nil, "past the text")
+        assert(not pcall(line.FindCharacterIndexAtCoordinate, line, 1))
 
         line:SetText("ab\ncd")
         assert(#line:CalculateScreenAreaFromCharacterSpan(1, 6) == 2, "one area for each row")

@@ -22,7 +22,7 @@ pub(crate) fn parse_numeric_string(bytes: &[u8]) -> Option<f64> {
 }
 
 /// A number, or a string that Lua converts to one; else the usage text of an old global.
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn usage_number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64> {
     let value = match crate::lua_bridge::stack_val(state, index) {
         Val::Num(value) => Some(value),
@@ -36,7 +36,7 @@ pub(crate) fn usage_number(state: &LuaState, index: i32, usage: &str) -> LuaResu
 }
 
 /// The text of a string or a number; else the usage text of an old global.
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn usage_text(state: &LuaState, index: i32, usage: &str) -> LuaResult<String> {
     let text = lua_text_bytes(state, crate::lua_bridge::stack_val(state, index));
     let text = text.ok_or_else(|| rilua::runtime_error(usage))?;

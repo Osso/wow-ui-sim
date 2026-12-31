@@ -1,7 +1,8 @@
 //! `OffScreenFrame` (`SimpleOffScreenFrameAPIDocumentation.lua`).
 //!
-//! The simulator draws no frame into a texture of its own. INFERRED: a snapshot that cannot be
-//! taken has no ID, so no ID is valid and none can be applied.
+//! The simulator draws no frame into a texture of its own, so each snapshot fails. VERIFIED
+//! (clean-room answer 651m): a failed snapshot gives 0, and add-ons are refused.
+use crate::lua_api::globals::real::protected_globals::refuse_tainted_secure_call;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_bridge::{FromStack, IntoStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -27,8 +28,12 @@ const METHODS: &[(&str, RustFn)] = &[
             .insert(id, count);
         Ok(0)
     }),
-    ("TakeSnapshot", unavailable),
-    ("UsesNPOT", unavailable),
+    ("TakeSnapshot", |state| {
+        for_secure_caller(state, Val::Num(0.0))
+    }),
+    ("UsesNPOT", |state| {
+        for_secure_caller(state, Val::Bool(true))
+    }),
     ("ApplySnapshot", refused),
     ("IsSnapshotValid", refused),
     ("TestPrintToFile", refused),
@@ -38,9 +43,12 @@ const METHODS: &[(&str, RustFn)] = &[
     }),
 ];
 
-fn unavailable(state: &mut LuaState) -> LuaResult<u32> {
+/// `result`, or nil for a refused add-on.
+fn for_secure_caller(state: &mut LuaState, result: Val) -> LuaResult<u32> {
     frame_id_from_stack(state, 1)?;
-    Val::Nil.into_stack(state)
+    let refused = refuse_tainted_secure_call(state)?;
+    state.push(if refused { Val::Nil } else { result });
+    Ok(1)
 }
 
 fn refused(state: &mut LuaState) -> LuaResult<u32> {

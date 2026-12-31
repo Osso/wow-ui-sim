@@ -1,6 +1,10 @@
 //! MovieFrame subtitle preferences and the movie-handle lifecycle (R88ao, clean room answer 546).
 //! Contract: docs/specs/movie-start.md.
 
+#[cfg(not(feature = "client-wrath"))]
+use crate::c_api::helpers::usage_text;
+#[cfg(not(feature = "client-wrath"))]
+use crate::c_api::number_argument::read_usage_number;
 use crate::c_api::number_argument::{NumberKind, read_number};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_api::state::MoviePlaybackState;
@@ -66,16 +70,18 @@ fn start_movie(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-/// INFERRED: a movie name selects a file, and the simulator has no video file.
+/// VERIFIED (clean-room answer 651m): the client looks for no file and starts no movie, but always
+/// reports a start.
 #[cfg(not(feature = "client-wrath"))]
 fn start_movie_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
-    if !matches!(stack_val(state, 2), Val::Str(_)) {
-        return Err(runtime_error(START_MOVIE_BY_NAME_USAGE));
+    usage_text(state, 2, START_MOVIE_BY_NAME_USAGE)?;
+    if !stack_val(state, 4).is_nil() {
+        read_usage_number(state, 4, NumberKind::Int32, START_MOVIE_BY_NAME_USAGE)?;
     }
     require_movie_frame(state, frame_id, "StartMovieByName")?;
-    state.push(Val::Bool(false));
-    state.push(Val::Num(f64::from(MOVIE_OPEN_FAILED_CODE)));
+    state.push(Val::Bool(true));
+    state.push(Val::Num(f64::from(MOVIE_SUCCESS_CODE)));
     Ok(2)
 }
 

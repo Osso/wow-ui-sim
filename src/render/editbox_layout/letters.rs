@@ -16,13 +16,30 @@ pub(crate) struct LetterPlace {
     pub(crate) inside: bool,
 }
 
-/// The rectangles of the raw bytes `span`, one for each row.
+/// The rectangles of the raw bytes `span`, one for each row. An empty span gives the place before
+/// its letter, or the end of the text, without a width. `None` for a span past the text.
 pub(crate) fn letter_areas(
     fonts: &mut WowFontSystem,
     request: &EditBoxLayoutRequest<'_>,
     span: Range<usize>,
 ) -> Option<Vec<SelectionRect>> {
-    let visible = crate::render::strip_wow_markup(request.text);
+    let text = request.text;
+    if span.end > text.len() {
+        return None;
+    }
+    if span.is_empty() {
+        let at_end = span.start == text.len();
+        let letter = if at_end {
+            0..text.len()
+        } else {
+            span.start..span.start + 1
+        };
+        let mut row = letter_areas(fonts, request, letter)?.pop()?;
+        row.x += if at_end { row.width } else { 0.0 };
+        row.width = 0.0;
+        return Some(vec![row]);
+    }
+    let visible = crate::render::strip_wow_markup(text);
     let buffer = shape_content(fonts, request, &visible)?;
     let scalar = |byte| {
         request
