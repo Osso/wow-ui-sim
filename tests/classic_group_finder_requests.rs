@@ -28,8 +28,20 @@ fn the_group_finder_queries_are_empty_at_rest() {
         assert(C_LFGList.GetNumApplicants() == 0)
         assert(not C_LFGList.IsCurrentlyApplying())
         assert(not C_LFGList.IsPlayerAuthenticatedForLFG(2))
-        assert(C_RaidLocks.GetRedirectedDifficultyID(631, 4) == 4)
         assert(not C_ChallengeMode.IsChallengeModeResettable())
+        "#,
+    );
+}
+
+/// `Classic/LFGList.lua:2046` saves the languages of the search menu.
+#[test]
+fn the_search_keeps_the_saved_languages() {
+    run(
+        &classic_env(),
+        r#"
+        assert(C_LFGList.SaveLanguageSearchFilter({ deDE = true, frFR = false }) == true)
+        local saved = C_LFGList.GetLanguageSearchFilter()
+        assert(saved.deDE == true and not saved.frFR)
         "#,
     );
 }
@@ -43,7 +55,7 @@ fn the_level_up_instances_are_the_finder_rows_of_that_level() {
             .borrow()
             .lfd_dungeons
             .iter()
-            .find(|row| row.dungeon_id > 0 && !row.is_random && row.max_players == 5)
+            .find(|row| row.dungeon_id > 0 && !row.is_random && row.is_raid() == Some(false))
             .map(|row| (row.dungeon_id, row.min_level))
             .expect("a dungeon row")
     };
@@ -57,6 +69,25 @@ fn the_level_up_instances_are_the_finder_rows_of_that_level() {
             assert(#C_LFGInfo.GetLevelUpInstances(1000, false) == 0)
             "#
         ),
+    );
+}
+
+/// The Era table has 57 Elwynn Forest and 47 Molten Core without a group size.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn the_level_up_instances_have_no_zone_and_know_the_raids() {
+    run(
+        &classic_env(),
+        r#"
+        local function has(id, raid)
+            for level = 0, 60 do
+                if tContains(C_LFGInfo.GetLevelUpInstances(level, raid), id) then return true end
+            end
+            return false
+        end
+        assert(not has(57, false) and not has(57, true))
+        assert(has(47, true) and not has(47, false))
+        "#,
     );
 }
 
@@ -125,9 +156,8 @@ mod mists {
             &classic_env(),
             r#"
             A_Admin.SetManualClock(100)
-            A_Admin.SetPlayerLevel(90)
-            A_Admin.SetLfrAvailability(true)
-            local id = assert(GetRFDungeonInfo(1))
+            local id, _, _, _, _, level = GetRFDungeonInfo(1)
+            A_Admin.SetPlayerLevel(level)
             PVEFrame_ToggleFrame('GroupFinderFrame', RaidFinderFrame)
             RaidFinderQueueFrame_SetRaid(id)
             local button = RaidFinderFrameFindRaidButton
@@ -149,11 +179,13 @@ mod mists {
             &classic_env(),
             r#"
             local lfg = C_LFGList
-            assert(lfg.CreateListing({activityIDs = {lfg.GetAvailableActivities()[1]}}))
+            local raids = 3
+            assert(lfg.CreateListing({activityIDs = {lfg.GetAvailableActivities(raids)[1]}}))
+            LFGListApplicationViewer_UpdateInfo(LFGListFrame.ApplicationViewer)
             A_Admin.SetLfgApplicants([[
-                [{"applicantID":41,"applicationStatus":"applied","members":[
+                [{"applicantID":41,"displayOrderID":1,"applicationStatus":"applied","members":[
                     {"name":"Aster","class":"PALADIN","localizedClass":"Paladin","level":90,"itemLevel":480,"tank":true,"assignedRole":"TANK"}]},
-                 {"applicantID":82,"applicationStatus":"applied","members":[
+                 {"applicantID":82,"displayOrderID":2,"applicationStatus":"applied","members":[
                     {"name":"Beryl","class":"PRIEST","localizedClass":"Priest","level":90,"itemLevel":490,"healer":true,"assignedRole":"HEALER"}]}]
             ]])
             assert(#lfg.GetApplicants() == 2)

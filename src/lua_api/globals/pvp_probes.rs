@@ -454,8 +454,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_battleground_globals(lua)?;
     if ACTIVE.shares_retail_12_api() || ACTIVE == ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "GetPVPLifetimeStats", get_pvp_lifetime_stats)?;
-    }
-    if ACTIVE.shares_retail_12_api() {
         // Retail PlayerScriptDocumentation.lua:597,616; Forever:718,737.
         LuaApiMut::register_function(lua, "GetPVPSessionStats", get_pvp_session_stats)?;
         LuaApiMut::register_function(lua, "GetPVPYesterdayStats", get_pvp_yesterday_stats)?;

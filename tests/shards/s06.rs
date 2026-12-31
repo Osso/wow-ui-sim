@@ -1075,11 +1075,20 @@ mod wrath_big_defensive_publication;
 #[path = "../wrath_guild_info.rs"]
 mod wrath_guild_info;
 
+#[path = "../wrath_pvp_window.rs"]
+mod wrath_pvp_window;
+
+#[path = "../wrath_rune_types.rs"]
+mod wrath_rune_types;
+
 #[path = "../wrath_setup_leader.rs"]
 mod wrath_setup_leader;
 
 #[path = "../wrath_unmasked_video.rs"]
 mod wrath_unmasked_video;
+
+#[path = "../wrath_window_resolution.rs"]
+mod wrath_window_resolution;
 
 #[path = "../xml_animation_group_onload.rs"]
 mod xml_animation_group_onload;
