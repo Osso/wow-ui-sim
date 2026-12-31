@@ -165,7 +165,7 @@ fn get_map_art_id_ordinary_fixture_absence_and_selector_compatibility() {
         "#
         ))
         .unwrap();
-        assert_ordinary_selector_rejections(&env,"GetMapArtID");
+        assert_ordinary_selector_rejections(&env, "GetMapArtID");
         return;
     }
     env.exec(&format!(
@@ -184,6 +184,22 @@ fn get_map_art_id_ordinary_fixture_absence_and_selector_compatibility() {
     assert_ordinary_selector_rejections(&env, "GetMapArtID");
 }
 
+/// The integer reader takes numeric text and cuts off a fraction (clean-room answer 492).
+fn assert_info_selector_conversions(env: &WowLuaEnv, map: i32) {
+    env.exec(&format!(
+        r#"
+        for _, selector in ipairs({{ {map}.5, '{map}', '{map}.9', ' +{map} ' }}) do
+            assert(C_Map.GetMapInfo(selector).mapID == {map}, selector)
+        end
+        for _, selector in ipairs({{ true, 'abc', {{}}, 2147483648, -2147483649 }}) do
+            local ok, message = pcall(C_Map.GetMapInfo, selector)
+            assert(not ok and message:find('outside of expected range', 1, true), message)
+        end
+        "#,
+    ))
+    .expect("GetMapInfo converts its argument as the client does");
+}
+
 #[test]
 fn get_map_info_ordinary_fixture_absence_and_selector_compatibility() {
     let env = seed_scalar_map_env();
@@ -196,7 +212,7 @@ fn get_map_info_ordinary_fixture_absence_and_selector_compatibility() {
             assert(select('#',C_Map.GetMapInfo(9999))==0)
             assert(select('#',C_Map.GetMapInfo(999999))==0)
         "#).unwrap();
-        assert_ordinary_selector_rejections(&env,"GetMapInfo");
+        assert_info_selector_conversions(&env, 1453);
         return;
     }
     env.exec(&format!(
@@ -212,5 +228,5 @@ fn get_map_info_ordinary_fixture_absence_and_selector_compatibility() {
         "#,
     ))
     .expect("ordinary info lookup preserves fixture and absent-map return shape");
-    assert_ordinary_selector_rejections(&env, "GetMapInfo");
+    assert_info_selector_conversions(&env, 84);
 }

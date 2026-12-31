@@ -505,7 +505,10 @@ fn register_social_and_world_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::group_verbs::register_all(lua)?;
     super::guild_verbs::register_all(lua)?;
     #[cfg(modern_retail_api)]
-    super::real::guild_old_queries::register(lua)?;
+    {
+        super::real::guild_old_queries::register(lua)?;
+        super::real::group_finder_old_queries::register(lua)?;
+    }
     super::quest_verbs::register_all(lua)?;
     super::close_frames::register_all(lua)?;
     super::battlefield_verbs::register_all(lua)?;

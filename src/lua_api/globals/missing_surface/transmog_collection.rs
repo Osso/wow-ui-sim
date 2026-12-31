@@ -350,6 +350,7 @@ fn get_num_transmog_sources(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `CollectionsUtil.lua:414` reads the source IDs of a look from it.
 fn get_all_appearance_sources(state: &mut LuaState) -> LuaResult<u32> {
     let visual_id = i32::from_stack(state, 1)?;
     let array = empty_array(state);

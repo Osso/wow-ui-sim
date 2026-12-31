@@ -259,7 +259,7 @@ fn selected_wing_is_queued(state: &LuaState, category: i32) -> LuaResult<bool> {
 }
 
 /// `SetLFGComment(text)`.
-#[cfg(any(modern_retail_api, feature = "client-wrath"))]
+#[cfg(feature = "client-wrath")]
 pub(super) fn set_lfg_comment(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let comment = Option::<String>::from_stack(state, 1)?.unwrap_or_default();

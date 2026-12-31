@@ -14,10 +14,10 @@ const GROUPS: &[(&str, &str)] = &[
         for index = 1, 21 do flags[index] = index == 18 end
         A_Admin.SetGuildRanks({{name = "Leader", flags = {}}, {name = "Officer", flags = flags},
             {name = "Member", flags = {}}, {name = "Initiate", flags = {}}})
-        A_Admin.SetGuildRoster([[[
-            {"name": "Own", "guid": "Player-1-1", "rank_index": 2, "online": true},
-            {"name": "Leader", "guid": "Player-1-2", "rank_index": 1, "online": true},
-            {"name": "Low", "guid": "Player-1-3", "rank_index": 4, "online": true}]]])
+        A_Admin.SetGuildRoster([==[[
+            {"name": "Own", "guid": "Player-1-1", "rankIndex": 2, "online": true},
+            {"name": "Leader", "guid": "Player-1-2", "rankIndex": 1, "online": true},
+            {"name": "Low", "guid": "Player-1-3", "rankIndex": 4, "online": true}]]==])
         assert(IsInAuthenticatedRank() == true and GuildMasterAbsent() == false)
         A_Admin.SetCanReplaceGuildMaster(true)
         assert(GuildMasterAbsent() == true)
@@ -197,8 +197,38 @@ const GROUPS: &[(&str, &str)] = &[
         assert(GetNumBattlefieldVehicles() == 0)
         assert(GetBattlefieldMapIconScale() == 1)
         assert(GetMaxRewardCurrencies() == 4)
-        SetLFGComment("summoner")
-        assert(select(6, GetLFGInfoServer(LE_LFG_CATEGORY_LFD)) == "summoner")
+        assert(select("#", SetLFGComment("summoner")) == 0)
+        assert(select(6, GetLFGInfoServer(LE_LFG_CATEGORY_LFD)) == "")
+        "##,
+    ),
+    (
+        "old group finder queries",
+        r##"
+        for _, name in ipairs({"GetBestFlexRaidChoice", "RefreshLFGList", "SearchLFGGetJoinedID",
+            "SearchLFGGetPartyResults", "SearchLFGGetResults", "SearchLFGLeave"}) do
+            assert(select("#", _G[name]()) == 0, name)
+        end
+        for _, name in ipairs({"GetFlexRaidDungeonInfo", "GetLFGDungeonRewardCapBarInfo",
+            "GetLFGRoleUpdateMember"}) do
+            assert(select("#", _G[name]("1")) == 0 and not pcall(_G[name], "x"), name)
+        end
+        for _, name in ipairs({"SearchLFGGetEncounterResults", "SearchLFGJoin"}) do
+            assert(select("#", _G[name](1, 2)) == 0 and not pcall(_G[name], 1), name)
+        end
+        assert(select("#", SearchLFGSort("name")) == 0 and not pcall(SearchLFGSort))
+        assert(GetNumFlexRaidDungeons() == 0)
+        local shown, total = SearchLFGGetNumResults()
+        assert(shown == 0 and total == 0)
+        local order = {5, 6}
+        assert(GetLFRChoiceOrder(order) == order and next(order) == nil)
+        assert(next(GetLFRChoiceOrder()) == nil and not pcall(GetLFRChoiceOrder, 1))
+        assert(GetNumScenarios() == #GetScenariosChoiceOrder())
+        assert(IsInScenarioGroup() == false)
+        A_Admin.SetScenarioCriteria({stepID = 1, title = "Main", description = "Details"}, {})
+        A_Admin.SetPartySize(0)
+        assert(IsInScenarioGroup() == false)
+        A_Admin.SetPartySize(2)
+        assert(IsInScenarioGroup() == true)
         "##,
     ),
     (

@@ -16,6 +16,7 @@ use crate::lua_api::script_helpers::{dispatch_named_event_handlers, get_event_li
 use crate::lua_api::state::{
     LootRollEligibility, LootRollInfo, LootRollTexture, LootSlot, SimState,
 };
+use crate::lua_api::state_types::WorldState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -24,7 +25,6 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetMoney", get_money)?;
-    LuaApiMut::register_function(lua, "GetGuildInfo", get_guild_info)?;
     LuaApiMut::register_function(lua, "GetAverageItemLevel", get_average_item_level)?;
     LuaApiMut::register_function(lua, "FireEvent", fire_event)?;
     crate::c_api::c_ui::register_globals(lua)?;
@@ -167,10 +167,6 @@ fn get_money(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Num(money));
     Ok(1)
-}
-
-fn get_guild_info(state: &mut LuaState) -> LuaResult<u32> {
-    push_guild_info_values(state, GuildInfoShape::Legacy)
 }
 
 fn get_average_item_level(state: &mut LuaState) -> LuaResult<u32> {
@@ -550,7 +546,13 @@ fn get_guild_info_for_unit(state: &mut LuaState) -> LuaResult<u32> {
     if cfg!(feature = "retail-12-1-0") && is_compound_unit_token(&unit) {
         return Ok(0);
     }
-    c_guild_get_guild_info(state)
+    push_guild_info_values(state, own_rank_index)
+}
+
+/// Zero-based: 0 is the guild master (`TabardFrame.lua:92`).
+fn own_rank_index(world: &WorldState) -> i32 {
+    let rank = world.guild_rank.as_deref().unwrap_or("");
+    super::guild_verbs::rank_index_of_name(world, rank) - 1
 }
 
 fn is_compound_unit_token(unit: &str) -> bool {
@@ -560,26 +562,20 @@ fn is_compound_unit_token(unit: &str) -> bool {
 
 fn c_guild_get_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     let _ = Option::<String>::from_stack(state, 1)?;
-    push_guild_info_values(state, GuildInfoShape::Namespace)
+    push_guild_info_values(state, |world| world.guild_num_members)
 }
 
-enum GuildInfoShape {
-    Legacy,
-    Namespace,
-}
-
-fn push_guild_info_values(state: &mut LuaState, shape: GuildInfoShape) -> LuaResult<u32> {
+fn push_guild_info_values(
+    state: &mut LuaState,
+    third_value: fn(&WorldState) -> i32,
+) -> LuaResult<u32> {
     let (name, rank, third_value) = {
         let world = &borrow_state(state)?.world;
-        let rank = world.guild_rank.clone();
-        let third_value = match shape {
-            // The rank index is zero-based: 0 is the guild master (`TabardFrame.lua:92`).
-            GuildInfoShape::Legacy => {
-                super::guild_verbs::rank_index_of_name(world, rank.as_deref().unwrap_or("")) - 1
-            }
-            GuildInfoShape::Namespace => world.guild_num_members,
-        };
-        (world.guild_name.clone(), rank, third_value)
+        (
+            world.guild_name.clone(),
+            world.guild_rank.clone(),
+            third_value(world),
+        )
     };
     let Some(name) = name else {
         return Ok(0);

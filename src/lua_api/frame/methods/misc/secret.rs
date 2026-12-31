@@ -164,7 +164,7 @@ pub fn set_prevent_secret_values(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "client-wowforever")]
 fn can_be_accessed_in_context(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
+    let id = crate::lua_api::methods::frame_id_from_stack_unrestricted(state, 1)?;
     let secure = rilua::api::state_is_secure(state);
     let (accessible, secret) = {
         let sim = borrow_state(state)?;
