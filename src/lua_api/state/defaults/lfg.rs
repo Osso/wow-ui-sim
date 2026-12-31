@@ -97,7 +97,7 @@ impl From<LfgActivitySeed> for LfgActivityInfo {
             max_players: seed.max_players,
             item_level: 0,
             filters: seed.filters,
-            display_type: 0,
+            display_type: display_type_of(seed.category_id),
             order_index: seed.order_index,
             use_honor_level: seed.use_honor_level,
             difficulty_id: seed.difficulty_id,
@@ -106,6 +106,16 @@ impl From<LfgActivitySeed> for LfgActivityInfo {
             is_current_area: false,
             challenge_map_id: None,
         }
+    }
+}
+
+/// `Enum.LFGListDisplayType` of a category. Each category of these seeds has one `DisplayType` in
+/// `GroupFinderActivity` 12.1.5.70783.
+fn display_type_of(category_id: i32) -> i32 {
+    match category_id {
+        2 => 1, // Dungeons: RoleEnumerate
+        4 => 2, // Arenas: ClassEnumerate
+        _ => 0, // Raids, custom, rated battlegrounds: RoleCount
     }
 }
 

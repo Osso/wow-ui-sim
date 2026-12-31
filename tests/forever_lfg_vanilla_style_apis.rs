@@ -198,7 +198,7 @@ const MEMBER_ROWS: &str = r#"
     local first = C_LFGList.GetSearchResultPlayerInfo(1, 1)
     return leader.name, leader.level, leader.lfgRoles.healer, first.classFilename,
         first.assignedRole, C_LFGList.GetSearchResultPlayerInfo(1, 3) == nil,
-        C_LFGList.GetSearchResultLeaderInfo(2) == nil
+        C_LFGList.GetSearchResultLeaderInfo(2).name == C_LFGList.GetSearchResultInfo(2).leaderName
 "#;
 
 #[test]

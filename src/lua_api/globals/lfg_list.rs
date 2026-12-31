@@ -4,13 +4,16 @@
 //! `lfg_activities`, and `world.premade_listings`.
 
 use crate::c_api::c_lfg_list_active_entry as active_entry;
+use crate::c_api::c_lfg_list_members::LfgSearchMember;
 use crate::c_api::c_lfg_list_search::answer_application;
+use crate::c_api::class_catalog;
 pub(crate) mod catalog;
 mod counts;
 
 pub use counts::{admin_set_applicant_counts, admin_set_application_counts};
 
 use crate::lua_api::SimState;
+use crate::lua_api::game_data::class_info_by_index;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -23,7 +26,6 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
-use std::collections::HashMap;
 
 /// Send the event to every listener. The stack keeps the arguments alive, because the
 /// first listener can start a collection.
@@ -157,7 +159,7 @@ fn set_search_result_size_fields(state: &mut LuaState, info: Val, listing: &Prem
         state,
         info,
         "numMembers",
-        Val::Num(listing.num_members as f64),
+        Val::Num(listing.num_members() as f64),
     );
     table_set(
         state,
@@ -253,7 +255,7 @@ fn get_filtered_search_results(state: &mut LuaState) -> LuaResult<u32> {
 /// `GetSearchResultMemberCounts(resultID)` → display data table.
 ///
 /// Shape consumed by `LFGListGroupDataDisplay_Update`:
-///   `{ TANK = n, HEALER = n, DAMAGER = n, NOROLE = n,
+///   `{ TANK = n, HEALER = n, DAMAGER = n, NOROLE = n, WARRIOR = n, ...,
 ///      classesByRole = { TANK = { WARRIOR = n, ... }, ... },
 ///      leaversByClass = { WARRIOR = n, ... } }`
 ///
@@ -268,10 +270,15 @@ fn get_search_result_member_counts(state: &mut LuaState) -> LuaResult<u32> {
     };
     let display = create_table(state);
     set_search_result_role_counts(state, display, &listing);
-    #[cfg(feature = "client-wowforever")]
-    set_vanilla_search_role_availability(state, display, &listing)?;
-    let classes_by_role = classes_by_role_table(state, &listing.classes_by_role);
+    set_open_role_counts(state, display, &listing)?;
+    set_class_counts(state, display, &listing.members);
+    let classes_by_role = create_table(state);
     table_set(state, display, "classesByRole", classes_by_role);
+    for role in ["TANK", "HEALER", "DAMAGER"] {
+        let classes = create_table(state);
+        table_set(state, classes_by_role, role, classes);
+        set_class_counts(state, classes, listing.members_with_role(role));
+    }
     let leavers = create_table(state);
     table_set(state, display, "leaversByClass", leavers);
     state.push(display);
@@ -279,15 +286,36 @@ fn get_search_result_member_counts(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_search_result_role_counts(state: &mut LuaState, display: Val, listing: &PremadeListing) {
-    table_set(state, display, "TANK", Val::Num(listing.tanks as f64));
-    table_set(state, display, "HEALER", Val::Num(listing.healers as f64));
-    table_set(state, display, "DAMAGER", Val::Num(listing.damagers as f64));
-    table_set(state, display, "NOROLE", Val::Num(listing.no_role as f64));
+    for role in ["TANK", "HEALER", "DAMAGER", "NOROLE"] {
+        let count = f64::from(listing.role_count(role));
+        table_set(state, display, role, Val::Num(count));
+    }
+}
+
+/// One number for each class. The stock rows that show classes read each class without a nil check.
+fn set_class_counts<'a>(
+    state: &mut LuaState,
+    table: Val,
+    members: impl IntoIterator<Item = &'a LfgSearchMember>,
+) {
+    let ids = class_catalog::selected_ids();
+    let files = ids.iter().map(|&id| class_info_by_index(id).1);
+    let mut counts: Vec<_> = files.map(|file| (file, 0u32)).collect();
+    for member in members {
+        let class = counts
+            .iter_mut()
+            .find(|(file, _)| *file == member.class_filename);
+        if let Some((_, count)) = class {
+            *count += 1;
+        }
+    }
+    for (file, count) in counts {
+        table_set(state, table, file, Val::Num(f64::from(count)));
+    }
 }
 
 // INFERRED: only five-player dungeons use the original VanillaStyle 1/1/3 expectations.
-#[cfg(feature = "client-wowforever")]
-fn set_vanilla_search_role_availability(
+fn set_open_role_counts(
     state: &mut LuaState,
     display: Val,
     listing: &PremadeListing,
@@ -299,7 +327,7 @@ fn set_vanilla_search_role_availability(
         .map_or((0, false), |a| {
             (a.max_players, a.category_id == 2 && a.max_players == 5)
         });
-    let open = (capacity - listing.num_members).max(0);
+    let open = (capacity - listing.num_members()).max(0);
     let remaining = |expected: i32, assigned: i32| {
         if dungeon {
             open.min((expected - assigned).max(0))
@@ -308,50 +336,19 @@ fn set_vanilla_search_role_availability(
         }
     };
     for (key, count) in [
-        ("TANK_REMAINING", remaining(1, listing.tanks)),
-        ("HEALER_REMAINING", remaining(1, listing.healers)),
-        ("DAMAGER_REMAINING", remaining(3, listing.damagers)),
+        ("TANK_REMAINING", remaining(1, listing.role_count("TANK"))),
+        (
+            "HEALER_REMAINING",
+            remaining(1, listing.role_count("HEALER")),
+        ),
+        (
+            "DAMAGER_REMAINING",
+            remaining(3, listing.role_count("DAMAGER")),
+        ),
     ] {
         table_set(state, display, key, Val::Num(f64::from(count)));
     }
     Ok(())
-}
-
-fn classes_by_role_table(
-    state: &mut LuaState,
-    classes_by_role: &HashMap<String, HashMap<String, i32>>,
-) -> Val {
-    let table = create_table(state);
-    let Val::Table(table_ref) = table else {
-        return table;
-    };
-    for (role, class_counts) in classes_by_role {
-        let inner = class_counts_table(state, class_counts);
-        raw_set_string_key(state, table_ref, role, inner);
-    }
-    state.gc.barrier_back(table_ref);
-    table
-}
-
-fn class_counts_table(state: &mut LuaState, class_counts: &HashMap<String, i32>) -> Val {
-    let table = create_table(state);
-    let Val::Table(table_ref) = table else {
-        return table;
-    };
-    for (class_name, count) in class_counts {
-        raw_set_string_key(state, table_ref, class_name, Val::Num(*count as f64));
-    }
-    state.gc.barrier_back(table_ref);
-    table
-}
-
-fn raw_set_string_key(state: &mut LuaState, table_ref: GcRef<Table>, key: &str, value: Val) {
-    let Val::Str(key_ref) = create_string(state, key) else {
-        return;
-    };
-    if let Some(table) = state.gc.tables.get_mut(table_ref) {
-        let _ = table.raw_set(Val::Str(key_ref), value, &state.gc.string_arena);
-    }
 }
 
 /// `GetGroupLeaverCountsByRole()` → `(tank, healer, damager)`. Sim has

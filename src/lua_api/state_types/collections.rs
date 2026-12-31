@@ -631,9 +631,7 @@ pub struct LfgActiveEntry {
 /// A premade group listing in the Group Finder.
 ///
 /// Backs `C_LFGList.GetSearchResultInfo` and `GetSearchResultMemberCounts`.
-/// The role counts (`tanks` + `healers` + `damagers` + `no_role`) should
-/// equal `num_members` so `LFGListGroupDataDisplayEnumerate_Update` doesn't
-/// run off the end of its icon array.
+/// `members` is the one source of the group size, the role counts and the class counts.
 #[derive(Debug, Clone, Default)]
 pub struct PremadeListing {
     pub metadata: crate::c_api::c_lfg_list_search::SearchMetadata,
@@ -642,7 +640,6 @@ pub struct PremadeListing {
     pub comment: String,
     pub leader_name: String,
     pub activity_id: u32,
-    pub num_members: i32,
     pub max_members: i32,
     /// VOIP server URL or short label; empty string when none.
     /// Blizzard's UI checks `voiceChat ~= ""` to decide whether to show
@@ -654,21 +651,14 @@ pub struct PremadeListing {
     /// Stable group identifier — looked up by the search panel's per-result
     /// decline cache (`LFGListFrame.declines[searchResultInfo.partyGUID]`).
     pub party_guid: String,
-    pub tanks: i32,
-    pub healers: i32,
-    pub damagers: i32,
-    pub no_role: i32,
-    /// Per-role class breakdown: `classes_by_role["TANK"]["WARRIOR"] = 1`.
-    /// Leave empty for activities that use the role-count display
-    /// (`Enum.LFGListDisplayType.RoleCount`).
-    pub classes_by_role: std::collections::HashMap<String, std::collections::HashMap<String, i32>>,
     /// `Enum.LFGEntryGeneralPlaystyle`: 0=None, 1=Learning, 2=FunRelaxed,
     /// 3=FunSerious, 4=Expert.
     pub general_playstyle: i32,
     pub cross_faction_listing: bool,
     /// `PLAYER_FACTION_GROUP` index of the leader: 0=Horde, 1=Alliance.
     pub leader_faction_group: i32,
-    /// Supplied `LfgSearchResultPlayerInfo` rows in member-index order.
+    /// `LfgSearchResultPlayerInfo` rows in member-index order. Change them with
+    /// [`Self::set_members`] or [`Self::set_num_members`].
     pub members: Vec<crate::c_api::c_lfg_list_members::LfgSearchMember>,
 }
 
@@ -677,7 +667,7 @@ impl PremadeListing {
     /// server delists a full group (client text: "%s" is full and has been delisted.). The client itself
     /// does not compare the counts (VERIFIED on Retail, clean room answer 580).
     pub fn refusal(&self) -> Option<&'static str> {
-        if self.max_members > 0 && self.num_members >= self.max_members {
+        if self.max_members > 0 && self.num_members() >= self.max_members {
             Some("declined_full")
         } else if self.is_delisted {
             Some("declined_delisted")
@@ -686,29 +676,84 @@ impl PremadeListing {
         }
     }
 
-    /// Change the group size and keep the role counts equal to it. INFERRED: a group of five looks for one
-    /// tank and one healer first; each other new member is a damage dealer, and those leave first.
+    pub fn num_members(&self) -> i32 {
+        self.members.len() as i32
+    }
+
+    /// The members with a role: `TANK`, `HEALER`, `DAMAGER`, or `NOROLE` for all others.
+    pub fn members_with_role<'a>(
+        &'a self,
+        role: &'a str,
+    ) -> impl Iterator<Item = &'a crate::c_api::c_lfg_list_members::LfgSearchMember> {
+        self.members
+            .iter()
+            .filter(move |member| listed_role(&member.assigned_role) == role)
+    }
+
+    pub fn role_count(&self, role: &str) -> i32 {
+        self.members_with_role(role).count() as i32
+    }
+
+    /// Replace the members. The listing shows the name of the new leader.
+    pub fn set_members(&mut self, members: Vec<crate::c_api::c_lfg_list_members::LfgSearchMember>) {
+        if let Some(name) = members
+            .iter()
+            .find(|member| member.is_leader)
+            .and_then(|member| member.name.as_ref())
+        {
+            self.leader_name.clone_from(name);
+        }
+        self.members = members;
+    }
+
+    /// Change the group size. INFERRED: a group of five looks for one tank and one healer first; each
+    /// other new member is a damage dealer, and those leave first.
     pub fn set_num_members(&mut self, count: i32) {
-        let count = count.max(0);
-        self.num_members = count;
-        let mut open = count - (self.tanks + self.healers + self.damagers + self.no_role);
-        if open > 0 && self.max_members == 5 {
-            for role in [&mut self.tanks, &mut self.healers] {
-                let joined = open.min((1 - *role).max(0));
-                *role += joined;
-                open -= joined;
-            }
+        let count = count.max(0) as usize;
+        while self.members.len() > count {
+            self.remove_member();
         }
-        for role in [
-            &mut self.damagers,
-            &mut self.no_role,
-            &mut self.healers,
-            &mut self.tanks,
-        ] {
-            let change = open.max(-*role);
-            *role += change;
-            open -= change;
+        while self.members.len() < count {
+            self.add_example_member(self.wanted_role());
         }
+    }
+
+    fn wanted_role(&self) -> &'static str {
+        let is_party = self.max_members == 5;
+        ["TANK", "HEALER"]
+            .into_iter()
+            .find(|role| is_party && self.role_count(role) == 0)
+            .unwrap_or("DAMAGER")
+    }
+
+    /// The first member of a listing is its leader.
+    pub fn add_example_member(&mut self, role: &str) {
+        let place = self.role_count(role) as usize;
+        let mut member = crate::c_api::c_lfg_list_members::LfgSearchMember::example(role, place);
+        if self.members.is_empty() {
+            member.is_leader = true;
+            member.name = Some(self.leader_name.clone());
+        }
+        self.members.push(member);
+    }
+
+    /// The leader leaves last.
+    fn remove_member(&mut self) {
+        let leaves = ["DAMAGER", "NOROLE", "HEALER", "TANK"]
+            .into_iter()
+            .find_map(|role| {
+                self.members.iter().rposition(|member| {
+                    !member.is_leader && listed_role(&member.assigned_role) == role
+                })
+            });
+        self.members.remove(leaves.unwrap_or(0));
+    }
+}
+
+fn listed_role(assigned_role: &str) -> &str {
+    match assigned_role {
+        "TANK" | "HEALER" | "DAMAGER" => assigned_role,
+        _ => "NOROLE",
     }
 }
 

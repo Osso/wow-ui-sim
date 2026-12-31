@@ -95,11 +95,11 @@ fn supply_listing_members(env: &WowLuaEnv) {
         .unwrap().display_type = display_type;
     let rows = [("Warrior", "WARRIOR", "Protection", "TANK"), ("Priest", "PRIEST", "Holy", "HEALER")];
     for (listing, (name, file, spec, role)) in sim.world.premade_listings.iter_mut().zip(rows) {
-        listing.members.push(LfgSearchMember {
+        listing.members = vec![LfgSearchMember {
             name: None, level: None, area_name: None, class_name: name.into(),
             class_filename: file.into(), spec_name: Some(spec.into()), assigned_role: role.into(),
             lfg_roles: Default::default(), is_leader: true, is_leaver: false,
-        });
+        }];
     }
 }
 

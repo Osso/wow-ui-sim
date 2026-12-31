@@ -391,6 +391,65 @@ fn get_search_result_member_counts_returns_role_breakdown() {
     assert_eq!(result, "ok", "GetSearchResultMemberCounts: {result}");
 }
 
+/// The stock rows read each class count and each `classesByRole` table without a nil check
+/// (Retail `Mainline/LFGList.lua:3815`).
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_counts_of_each_listing_agree_with_its_members() {
+    let env = env();
+    env.exec(
+        r#"
+        local function check(id, size)
+            local info = C_LFGList.GetSearchResultInfo(id)
+            local counts = C_LFGList.GetSearchResultMemberCounts(id)
+            assert(info.numMembers == size, id)
+            local roles = { TANK = 0, HEALER = 0, DAMAGER = 0 }
+            local classes = {}
+            for index = 1, size do
+                local member = C_LFGList.GetSearchResultPlayerInfo(id, index)
+                roles[member.assignedRole] = roles[member.assignedRole] + 1
+                classes[member.classFilename] = (classes[member.classFilename] or 0) + 1
+                assert(member.isLeader == (index == 1), id)
+                assert(member.name == (index == 1 and info.leaderName or nil), id)
+            end
+            assert(C_LFGList.GetSearchResultPlayerInfo(id, size + 1) == nil, id)
+            for role, count in pairs(roles) do
+                assert(counts[role] == count, id .. role)
+                local sum = 0
+                for index = 1, GetNumClasses() do
+                    local _, file = GetClassInfo(index)
+                    assert(counts[file] == (classes[file] or 0), id .. file)
+                    sum = sum + counts.classesByRole[role][file]
+                end
+                assert(sum == count, id .. role)
+            end
+            assert(counts.NOROLE == 0)
+            -- The stock sort compares these numbers when a search has two results.
+            local activity = C_LFGList.GetActivityInfoTable(info.activityIDs[1])
+            local open = math.max(activity.maxNumPlayers - size, 0)
+            for _, role in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
+                local remaining = counts[role .. "_REMAINING"]
+                assert(remaining >= 0 and remaining <= open, id .. role)
+            end
+        end
+        local seen = 0
+        for _, category in ipairs(C_LFGList.GetAvailableCategories()) do
+            C_LFGList.Search(category)
+            for _, id in ipairs((select(2, C_LFGList.GetSearchResults()))) do
+                check(id, C_LFGList.GetSearchResultInfo(id).numMembers)
+                for _, size in ipairs({ 3, 1, 4 }) do
+                    A_Admin.UpdatePremadeListing(id, "numMembers", size)
+                    check(id, size)
+                end
+                seen = seen + 1
+            end
+        end
+        assert(seen > 1, seen)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn get_application_info_for_unsubmitted_returns_none() {
     let env = env();
