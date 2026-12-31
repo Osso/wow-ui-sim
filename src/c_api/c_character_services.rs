@@ -90,6 +90,10 @@ fn register_live_copy_surface(
     }
     for (name, function) in [
         (
+            "IsRealmlessRealmSelectionEnabled",
+            realmless_selection_enabled as rilua::RustFn,
+        ),
+        (
             "IsLiveRegionCharacterListEnabled",
             live_character_list_enabled as rilua::RustFn,
         ),
@@ -109,6 +113,13 @@ fn register_live_copy_surface(
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
     Ok(())
+}
+
+/// A constant of the client: true on Forever (VERIFIED, clean-room 548). Retail and PTR have realms
+/// (INFERRED: false).
+fn realmless_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(ACTIVE == ClientProfile::WowForever));
+    Ok(1)
 }
 
 fn live_character_list_enabled(state: &mut LuaState) -> LuaResult<u32> {

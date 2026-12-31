@@ -156,6 +156,7 @@ pub mod who_routing;
 
 pub(crate) mod abbreviated_number_formatter;
 pub(crate) mod absent_namespaces;
+pub(crate) mod account_preferred_play;
 pub mod action_count_info;
 pub use action_count_info::ActionUseCountInfo;
 pub mod action_button_hover;
@@ -1066,6 +1067,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     guild_trade_skills::register(state)?;
     #[cfg(modern_retail_api)]
     startup_service_observations::register(state)?;
+    account_preferred_play::register(state)?;
     #[cfg(modern_retail_api)]
     c_garrison_damage_classes::register(state)?;
     #[cfg(modern_retail_api)]

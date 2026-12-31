@@ -16,6 +16,9 @@ mod quest_scenario;
 #[path = "../abbreviate_numbers_globals.rs"]
 mod abbreviate_numbers_globals;
 
+#[path = "../account_preferred_play.rs"]
+mod account_preferred_play;
+
 #[path = "../achievement_eligible_api.rs"]
 mod achievement_eligible_api;
 

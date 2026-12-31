@@ -7,9 +7,6 @@ ArchaeologyMapUpdateAll # not-yet: wowless 71427 only
 ArcheologyGetVisibleBlobID # not-yet: wowless 71427 only
 AutoChooseCurrentGraphicsSetting # not-yet: wowless 71427 only
 BNTokenFindName # not-yet: wowless 71427 only
-C_AccountServices.GetPreferredPlaySettings # not-yet: wowless 71427 only
-C_AccountServices.RequestPreferredPlaySettings # not-yet: wowless 71427 only
-C_AccountServices.SetPreferredPlaySettings # not-yet: wowless 71427 only
 C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
 C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
@@ -32,7 +29,6 @@ C_CharacterServices.AssignNameChangeDistribution # not-yet: wowless 71427 only
 C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet: wowless 71427 only
 C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
-C_CharacterServices.IsRealmlessRealmSelectionEnabled # not-yet: wowless 71427 only
 C_Club.SetCommunityID # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
