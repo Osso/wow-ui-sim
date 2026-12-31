@@ -6,8 +6,8 @@ WoW `MaskTexture` coverage is sampled from alpha. Visible mask regions may have 
 
 **Key files:**
 - `src/iced_app/masking.rs` - Mask UV computation and GPU application
-- `src/render/shader/primitive.rs` - Deferred RGBA/BC mask resolution and atlas UV remapping
-- `src/render/shader/quad.wgsl` - Fragment shader mask sampling
+- `crates/sim-gui/src/render/shader/primitive.rs` - Deferred RGBA/BC mask resolution and atlas UV remapping
+- `crates/sim-gui/src/render/shader/quad.wgsl` - Fragment shader mask sampling
 - `src/loader/xml_texture.rs` - XML MaskTexture creation
 
 ---

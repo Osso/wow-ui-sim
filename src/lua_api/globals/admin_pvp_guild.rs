@@ -54,31 +54,41 @@ pub(super) fn set_pvp_lifetime_stats(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Replace the two recent honor snapshots independently of lifetime honor.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// The second number of each pair is the honor on Wrath, else the dishonorable kills.
+#[cfg(any(
+    feature = "retail-12-1-5",
+    feature = "client-wowforever",
+    feature = "client-wrath"
+))]
 pub(super) fn set_pvp_recent_stats(state: &mut LuaState) -> LuaResult<u32> {
     let session_honorable = i32::from_stack(state, 1)?;
-    let session_dishonorable = i32::from_stack(state, 2)?;
+    let session_second = i32::from_stack(state, 2)?;
     let yesterday_honorable = i32::from_stack(state, 3)?;
-    let yesterday_dishonorable = i32::from_stack(state, 4)?;
+    let yesterday_second = i32::from_stack(state, 4)?;
     if [
         session_honorable,
-        session_dishonorable,
+        session_second,
         yesterday_honorable,
-        yesterday_dishonorable,
+        yesterday_second,
     ]
     .iter()
     .any(|count| *count < 0)
     {
         return Err(rilua::runtime_error(
-            "SetPVPRecentStats: kill counts must be nonnegative",
+            "SetPVPRecentStats: counts must be nonnegative",
         ));
     }
     let mut sim = borrow_state_mut(state)?;
     let honor = &mut sim.pvp_honor;
     honor.session_honorable_kills = session_honorable;
-    honor.session_dishonorable_kills = session_dishonorable;
     honor.yesterday_honorable_kills = yesterday_honorable;
-    honor.yesterday_dishonorable_kills = yesterday_dishonorable;
+    if cfg!(feature = "client-wrath") {
+        honor.session_contribution = session_second;
+        honor.yesterday_contribution = yesterday_second;
+    } else {
+        honor.session_dishonorable_kills = session_second;
+        honor.yesterday_dishonorable_kills = yesterday_second;
+    }
     Ok(0)
 }
 

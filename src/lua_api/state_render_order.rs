@@ -61,6 +61,8 @@ struct Entry {
     rank: Rank,
     /// Draw: the frame of the item. Mouse: 0, so that the frames do not decide.
     frame: u64,
+    /// Draw: the place of that frame in the list of a strata. Mouse: 0.
+    frame_place: u64,
     tie: u64,
     id: u64,
 }
@@ -180,13 +182,20 @@ impl<'a> DrawKeys<'a> {
 
     /// `owner` gives strata, raised value and level: the parent for a region.
     fn entry(&self, owner: &Frame, item: &Frame, place: Place) -> Entry {
-        let (layer, sublevel, masks, frame, tie) = match self.order {
+        let (layer, sublevel, masks, frame, frame_place, tie) = match self.order {
             Order::Draw => {
                 let (layer, sublevel) = place.rank;
                 let masks = item.mask_textures.len();
-                (u32::from(layer), sublevel, masks, owner.id, place.list)
+                (
+                    u32::from(layer),
+                    sublevel,
+                    masks,
+                    owner.id,
+                    strata_list_place(owner),
+                    place.list,
+                )
             }
-            Order::Mouse => (place.depth, 0, 0, 0, u64::MAX - item.mouse_entry),
+            Order::Mouse => (place.depth, 0, 0, 0, 0, u64::MAX - item.mouse_entry),
         };
         Entry {
             rank: Rank {
@@ -198,6 +207,7 @@ impl<'a> DrawKeys<'a> {
                 masks,
             },
             frame,
+            frame_place,
             tie,
             id: item.id,
         }
@@ -268,7 +278,10 @@ impl<'a> DrawKeys<'a> {
             let order = a
                 .rank
                 .cmp(&b.rank)
-                .then_with(|| self.compare_frames(a.frame, b.frame, place > 0))
+                .then_with(|| match place {
+                    0 => a.frame_place.cmp(&b.frame_place),
+                    _ => self.compare_in_group(a.frame, b.frame),
+                })
                 .then_with(|| (a.tie, a.id).cmp(&(b.tie, b.id)));
             if order.is_ne() {
                 return order;
@@ -277,19 +290,15 @@ impl<'a> DrawKeys<'a> {
         a.len().cmp(&b.len())
     }
 
-    /// Order of two frames whose items have one rank (clean-room answer 488).
-    fn compare_frames(&self, a: u64, b: u64, in_group: bool) -> Ordering {
+    /// Order of two frames of a render group whose items have one rank (clean-room answer 488).
+    fn compare_in_group(&self, a: u64, b: u64) -> Ordering {
         if a == b {
             return Ordering::Equal;
         }
         let (Some(a), Some(b)) = (self.widgets.get(a), self.widgets.get(b)) else {
             return Ordering::Equal;
         };
-        if in_group {
-            compare_in_tree(self.widgets, a, b)
-        } else {
-            strata_list_place(a).cmp(&strata_list_place(b))
-        }
+        compare_in_tree(self.widgets, a, b)
     }
 
     fn sorted(&mut self, ids: Vec<u64>) -> Vec<(DrawKey, u64)> {

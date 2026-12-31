@@ -22,6 +22,8 @@ pub struct PvpHonorState {
     /// `GetPVPSessionStats()` — honorable and dishonorable kills.
     pub session_honorable_kills: i32,
     pub session_dishonorable_kills: i32,
+    /// Wrath second return of `GetPVPSessionStats()`: the honor of today.
+    pub session_contribution: i32,
     /// `GetPVPLifetimeStats()` — honorable kills, dishonorable kills, and
     /// highest rank.
     pub lifetime_honorable_kills: i32,

@@ -1,6 +1,8 @@
 # Crafting order lifecycle
 
-The simulator models local customer and host-designated crafter orders in Retail and Forever.
+The simulator models local customer and host-designated crafter orders in Retail.
+
+Forever declares the same functions and loads the same window files, but has no crafting orders: VERIFIED for build 1.60.1.70707, wago.tools has no `CraftingOrder` table (Retail 12.1.5.70783: 2067 rows), `SkillLineAbility` has none of the order abilities of the simulator, and the Forever `Camelot/Blizzard_ProfessionsFrame.xml` has no orders page.
 
 ## What it must do
 

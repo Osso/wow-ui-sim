@@ -12,6 +12,7 @@ mod quest_actions;
 mod quest_log;
 mod quest_rewards;
 pub(crate) mod roster_events;
+mod runes;
 mod social;
 mod social_guild;
 mod social_quest;
@@ -43,6 +44,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_group(lua, spellbook::FUNCTIONS, spellbook::ALIASES)?;
     register_group(lua, world_trade::FUNCTIONS, world_trade::ALIASES)?;
     register_group(lua, social_quest::FUNCTIONS, social_quest::ALIASES)?;
+    LuaApiMut::register_function(lua, "GetRuneType", runes::rune_type)?;
     super::legacy_quest_log::register_all(lua)?;
     Ok(())
 }

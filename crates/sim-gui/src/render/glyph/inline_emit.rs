@@ -23,7 +23,7 @@ use crate::render::inline_layout::{
     lay_out_block,
 };
 use crate::render::shader::{BlendMode, QuadBatch};
-use crate::widget::TextJustify;
+use wow_ui_sim::widget::TextJustify;
 
 /// Everything [`emit_inline_markup_quads`] needs besides the runs.
 pub struct InlineTextRequest<'a> {
@@ -46,7 +46,7 @@ pub struct InlineTextRequest<'a> {
     pub shadow_color: Option<[f32; 4]>,
     /// The numbers of `SetShadowOffset`, y pointing up.
     pub shadow_offset: (f32, f32),
-    pub outline: crate::widget::TextOutline,
+    pub outline: wow_ui_sim::widget::TextOutline,
     /// Alpha the icons are drawn with.
     pub alpha: f32,
     /// Indented-wrap offset in the units of `bounds`, or zero.
@@ -373,13 +373,13 @@ pub(crate) fn push_inline_icon(
     match &icon.source {
         InlineIconSource::File(path) => push_file_icon(batch, path, icon.tex_coords, bounds, tint),
         InlineIconSource::FileId(id) => {
-            if let Some(path) = crate::manifest_interface_data::get_texture_path(*id) {
+            if let Some(path) = wow_ui_sim::manifest_interface_data::get_texture_path(*id) {
                 let path = format!("Interface\\{}", path.replace('/', "\\"));
                 push_file_icon(batch, &path, icon.tex_coords, bounds, tint);
             }
         }
         InlineIconSource::Atlas(name) => {
-            if let Some(lookup) = crate::atlas::get_render_atlas_info(name) {
+            if let Some(lookup) = wow_ui_sim::atlas::get_render_atlas_info(name) {
                 let info = lookup.info;
                 // The atlas region gets a texture of its own, as for an atlas
                 // set on a Texture, so filtering cannot bleed in its neighbours.
@@ -440,7 +440,7 @@ mod tests {
             glyph_tex_index: 0,
             shadow_color: None,
             shadow_offset: (0.0, 0.0),
-            outline: crate::widget::TextOutline::None,
+            outline: wow_ui_sim::widget::TextOutline::None,
             alpha: 1.0,
             indent: 0.0,
         }
@@ -813,8 +813,8 @@ mod tests {
             Rectangle::new(Point::ORIGIN, Size::new(14.0, 14.0)),
             1.0,
         );
-        let lookup =
-            crate::atlas::get_render_atlas_info("bags-icon-addslots").expect("atlas in the table");
+        let lookup = wow_ui_sim::atlas::get_render_atlas_info("bags-icon-addslots")
+            .expect("atlas in the table");
         assert_eq!(batch.texture_requests.len(), 1);
         assert!(
             batch.texture_requests[0]

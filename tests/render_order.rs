@@ -9,9 +9,9 @@ mod render_order_support;
 use render_order_support::*;
 #[cfg(modern_retail_api)]
 use sim_gui::iced_app::compute_frame_rect;
-use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(modern_retail_api)]
-use wow_ui_sim::render::headless::render_to_image;
+use sim_gui::render::headless::render_to_image;
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 // ============================================================================
 // Higher frame levels render above lower frame levels

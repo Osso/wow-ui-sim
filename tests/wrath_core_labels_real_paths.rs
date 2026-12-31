@@ -332,7 +332,7 @@ fn render_glyphs(
     root: &str,
 ) -> Vec<([f32; 2], [f32; 2])> {
     use sim_gui::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
-    use wow_ui_sim::render::{GlyphAtlas, shader::GLYPH_ATLAS_TEX_INDEX};
+    use sim_gui::render::{GlyphAtlas, shader::GLYPH_ATLAS_TEX_INDEX};
     let mut glyphs = GlyphAtlas::new();
     let mut sim = env.state().borrow_mut();
     sim.ensure_layout_rects();

@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
 use iced::{Point, Rectangle, Size};
+use sim_gui::render::{GlyphAtlas, QuadBatch, WowFontSystem, emit_text_quads};
 use wow_ui_sim::render::font::LineRule;
-use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem, emit_text_quads};
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 const REPRESENTATIVE_TEXT_CASES: &[TextPerfCase] = &[
@@ -70,9 +70,9 @@ struct TextPerfCase {
 }
 
 impl TextPerfCase {
-    fn text_request(&self, index: usize) -> wow_ui_sim::render::glyph::StyledTextRequest<'_> {
-        wow_ui_sim::render::glyph::StyledTextRequest {
-            shape: wow_ui_sim::render::glyph::TextLayoutCacheRequest {
+    fn text_request(&self, index: usize) -> sim_gui::render::glyph::StyledTextRequest<'_> {
+        sim_gui::render::glyph::StyledTextRequest {
+            shape: sim_gui::render::glyph::TextLayoutCacheRequest {
                 text: self.text,
                 bounds: self.bounds_rect(index),
                 font_path: None,
@@ -83,7 +83,7 @@ impl TextPerfCase {
                 rule: LineRule::Pixel { px_per_unit: 1.0 },
                 indent: 0.0,
             },
-            style: wow_ui_sim::render::glyph::TextStyle {
+            style: sim_gui::render::glyph::TextStyle {
                 color: [1.0, 1.0, 1.0, 1.0],
                 justify_h: TextJustify::Left,
                 justify_v: TextJustify::Left,

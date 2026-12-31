@@ -38,7 +38,7 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 ## Implementation inventory
 
 - `crates/sim-render/src/font.rs` — `LineRule` and `line_metrics`, the one line formula.
-- `src/render/glyph/pixel_grid.rs` — the origin of the text on the pixels of the picture.
+- `crates/sim-gui/src/render/glyph/pixel_grid.rs` — the origin of the text on the pixels of the picture.
 - `src/widget/font_properties.rs` — the rule of a frame and the exact-line-height flag.
 - `src/lua_api/frame/methods/text_attribute_event/` — Lua methods and measurement.
 - `crates/sim-gui/src/iced_app/` — drawing, at the rule of the atlas screen.
@@ -48,7 +48,7 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 - `tests/fontstring_line_height.rs` — fit table at five screen heights, `SetTextHeight`.
 - `tests/fontstring_smooth_scaling.rs` — public API, errors, secrets, XML, the flag.
 - `crates/sim-gui/src/iced_app/quad_builders_tests.rs` — drawn line distance and cached measurement.
-- `src/render/glyph/pixel_grid_tests.rs` — the origin of the text on whole pixels.
+- `crates/sim-gui/src/render/glyph/pixel_grid_tests.rs` — the origin of the text on whole pixels.
 - `tests/fontstring_max_lines.rs` — permitted lines, descenders, ancestor clipping.
 
 ## Out of scope

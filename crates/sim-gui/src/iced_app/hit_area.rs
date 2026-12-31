@@ -7,10 +7,10 @@
 
 use std::f32::consts::FRAC_1_SQRT_2;
 
+use crate::render::texture::UI_SCALE;
 use iced::{Point, Rectangle, Size};
 use wow_ui_sim::LayoutRect;
 use wow_ui_sim::layout::ScrollOffsetCache;
-use wow_ui_sim::render::texture::UI_SCALE;
 use wow_ui_sim::widget::{Frame, WidgetRegistry, WidgetType};
 
 use super::frame_collect::scaled_hit_rect_insets;

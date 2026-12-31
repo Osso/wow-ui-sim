@@ -41,3 +41,21 @@ fn macro_panel_creates_edits_and_deletes_a_character_macro() {
     )
     .expect("macro panel");
 }
+
+#[test]
+fn a_macro_on_the_action_bar_shows_its_name() {
+    let env = common::panel_fixtures::setup_env();
+    env.exec(
+        r#"
+        local id = CreateMacro("Heal", 1, "/say hello", 1)
+        PickupMacro(id)
+        PlaceAction(1)
+        ActionButton_Update(ActionButton1)
+        assert(ActionButton1Name:GetText() == "Heal", tostring(ActionButton1Name:GetText()))
+        A_Admin.ClearActionSlot(1)
+        ActionButton_Update(ActionButton1)
+        assert(not ActionButton1Name:IsShown() or (ActionButton1Name:GetText() or "") == "")
+        "#,
+    )
+    .expect("macro name on the button");
+}

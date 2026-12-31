@@ -26,8 +26,12 @@ required-features = ["gui", "tools"]
 
 [dependencies]
 wow-ui-sim = { package = "wow-ui-sim-core", path = "../wow-ui-sim-core", default-features = false }
+sim-render = { path = "../sim-render", optional = true }
+cosmic-text = { version = "0.15", optional = true }
 clap = { version = "4", features = ["derive"] }
 dirs = "5.0"
+sim-texture = { path = "../sim-texture", optional = true }
+tracing = { version = "0.1", optional = true }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 serde_json = "1.0"
 libc = "0.2"
@@ -58,15 +62,15 @@ iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.g
 winresource = "0.1"
 
 [dev-dependencies]
+sim-texture = { path = "../sim-texture" }
+tracing = "0.1"
 image-blp = "1"
 tempfile = "3"
 pollster = "0.4"
 serde = { version = "1.0", features = ["derive"] }
 sha2 = "0.10"
-tracing = "0.1"
 sim-data = { path = "../sim-data" }
 sim-data-profile = { path = "../sim-data-profile" }
-sim-texture = { path = "../sim-texture" }
 sim-toc = { path = "../sim-toc" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
@@ -120,9 +124,9 @@ tools = ["wow-ui-sim/tools"]
 ellesmere-acceptance = ["wow-ui-sim/ellesmere-acceptance", "client-wowforever"]
 default = ["sound", "gui", "casc", "client-retail"]
 sound = ["wow-ui-sim/sound", "casc"]
-gui = ["wow-ui-sim/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:iced-layout-inspector", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
+gui = ["sim-render/gui", "dep:cosmic-text", "dep:sim-texture", "dep:tracing", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:iced-layout-inspector", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
 casc = ["wow-ui-sim/casc", "dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats"]
-fast-build = ["gui", "wow-ui-sim/fast-build", "dep:iced-dynamic"]
+fast-build = ["gui", "dep:iced-dynamic"]
 rehash-stats = ["wow-ui-sim/rehash-stats"]
 intern-stats = ["wow-ui-sim/intern-stats"]
 housing-room-queries = ["wow-ui-sim/housing-room-queries"]

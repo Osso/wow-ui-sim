@@ -1655,6 +1655,19 @@ class CvarIsolationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'persisted CVar file changed'):
             self.run_suite_body(lambda: self.source.write_text('{"a": 2}'))
 
+    def test_a_user_without_a_cvar_file_gets_an_empty_store(self):
+        self.source.unlink()
+        with open(os.devnull, 'w') as log:
+            with self.runner.isolated_cvars({'XDG_DATA_HOME': str(self.data)}, log) as env:
+                copy = Path(env['XDG_DATA_HOME']) / 'wow-sim/cvars.json'
+                self.assertEqual(copy.read_text(), '{}')
+        self.assertFalse(self.source.exists())
+
+    def test_a_cvar_file_that_appears_during_the_suite_fails(self):
+        self.source.unlink()
+        with self.assertRaisesRegex(ValueError, 'persisted CVar file changed'):
+            self.run_suite_body(lambda: self.source.write_text('{}'))
+
 
 class SlotLeaseLockTests(unittest.TestCase):
     def setUp(self):

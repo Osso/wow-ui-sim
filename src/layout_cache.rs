@@ -30,14 +30,17 @@ pub(crate) enum LayoutRecompute {
     Reuse(CachedFrameLayout),
 }
 
-/// A bulk pass can amortize dense storage across roots and their descendants.
-/// Small queries use sparse storage and allocate only for the IDs they visit.
-const MAX_DENSE_ENTRIES_PER_ROOT: usize = 16;
+/// A bulk pass starts with sparse storage and changes to dense storage when it has
+/// visited more than one of this many IDs. The number of roots does not tell the
+/// work: one root can have thousands of descendants, and an idle pass has none.
+const DENSE_IDS_PER_VISIT: usize = 16;
 
 /// Memoization cache for one frame-layout pass.
 #[derive(Default)]
 pub struct LayoutCache {
     dense_start: u64,
+    /// IDs from `dense_start` that a bulk pass can store densely; zero outside of a bulk pass.
+    dense_span: usize,
     dense: Vec<LayoutMemo>,
     /// Includes coordinate roots and missing IDs outside the registry span.
     sparse: FxHashMap<u64, LayoutMemo>,
@@ -52,13 +55,11 @@ pub struct LayoutCache {
 }
 
 impl LayoutCache {
-    pub(crate) fn for_bulk(registry: &WidgetRegistry, root_count: usize) -> Self {
-        let Some((start, len)) = dense_span(registry, root_count) else {
-            return Self::default();
-        };
+    pub(crate) fn for_bulk(registry: &WidgetRegistry) -> Self {
+        let (dense_start, dense_span) = id_span(registry).unwrap_or_default();
         Self {
-            dense_start: start,
-            dense: vec![LayoutMemo::default(); len],
+            dense_start,
+            dense_span,
             ..Self::default()
         }
     }
@@ -83,9 +84,21 @@ impl LayoutCache {
     }
 
     fn entry_mut(&mut self, id: u64) -> &mut LayoutMemo {
+        if self.dense.len() < self.dense_span
+            && self.sparse.len() * DENSE_IDS_PER_VISIT > self.dense_span
+        {
+            self.make_dense();
+        }
         match self.dense_index(id) {
             Some(index) => &mut self.dense[index],
             None => self.sparse.entry(id).or_default(),
+        }
+    }
+
+    fn make_dense(&mut self) {
+        self.dense = vec![LayoutMemo::default(); self.dense_span];
+        for (id, memo) in std::mem::take(&mut self.sparse) {
+            *self.entry_mut(id) = memo;
         }
     }
 
@@ -149,7 +162,7 @@ impl LayoutCache {
     /// A valid dependency calculation can be stored without resolving it again.
     /// Cycles retain the original traversal and re-resolution order.
     pub(crate) fn claim_recompute(&mut self, id: u64) -> LayoutRecompute {
-        let bulk = !self.dense.is_empty();
+        let bulk = self.dense_span > 0;
         let entry = self.entry_mut(id);
         if entry.recomputed {
             return LayoutRecompute::AlreadyStored;
@@ -198,10 +211,8 @@ fn install_cycle_sentinel(entry: &mut LayoutMemo) {
     entry.layout = Some(super::missing_frame_layout());
 }
 
-fn dense_span(registry: &WidgetRegistry, roots: usize) -> Option<(u64, usize)> {
+fn id_span(registry: &WidgetRegistry) -> Option<(u64, usize)> {
     let (start, end) = registry.widget_id_span()?;
     let span = end.checked_sub(start)?.checked_add(1)?;
-    let len = usize::try_from(span).ok()?;
-    let max_len = roots.saturating_mul(MAX_DENSE_ENTRIES_PER_ROOT);
-    (len <= max_len).then_some((start, len))
+    Some((start, usize::try_from(span).ok()?))
 }

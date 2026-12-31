@@ -143,11 +143,11 @@ macro_rules! build_empty_sim_state {
                 $runtime.screen_width,
                 $runtime.screen_height,
             ),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             geometry_resolver_visits: std::cell::Cell::new(0),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             geometry_pending_scans: std::cell::Cell::new(0),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             geometry_layout_computations: std::cell::Cell::new(0),
             source_location_exclusions: Vec::new(),
             events: EventQueue::default(),
@@ -1549,8 +1549,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             death_release_positions: HashMap::new(),
             active_trade: None,
-            #[cfg(not(feature = "client-wrath"))]
-            current_arena_season: 0,
+            current_arena_season: crate::lua_api::globals::real::arena_season::INITIAL_SEASON,
             #[cfg(not(feature = "client-wrath"))]
             pvp_request_bursts: Default::default(),
             channel_password_replies: Default::default(),

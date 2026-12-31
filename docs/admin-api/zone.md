@@ -46,7 +46,7 @@ print(GetSubZoneText())     -- "The Valley of Strength"
 
 ### A_Admin.SetZonePVP(pvpType?, isSubZonePvP?, factionName?)
 
-Supplies the three results of `C_PvP.GetZonePVPInfo()`. Omitted or empty territory type defaults to `contested`; omitted subzone flag defaults to `false`; omitted or empty faction name clears the faction.
+Supplies the three results of `C_PvP.GetZonePVPInfo()` (on Wrath the global `GetZonePVPInfo()`). Omitted or empty territory type defaults to `contested`; omitted subzone flag defaults to `false`; omitted or empty faction name clears the faction.
 
 On Forever, each replacement synchronously sends `ZONE_CHANGED` after storing all three results, so the original minimap caption and its open territory tooltip update without changing the zone name or map. INFERRED (audit 52); the native event selection and equal-write policy are UNKNOWN.
 

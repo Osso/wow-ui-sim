@@ -29,7 +29,7 @@ Environment-owned source lookup reduces repeated filesystem enumeration in `SetT
 ## Tests asserting this spec
 
 - `tests/texture_source_cache.rs` — live fixtures, root/environment isolation, setter effects, CPU miss recovery, calibrated Linux directory opens and a child-process CASC failure guard (first/warm/root/reload diagnostics).
-- `src/render/shader/primitive_tests.rs::a_missing_file_is_logged_once_for_all_its_parts` — the log of a child process.
+- `crates/sim-gui/src/render/shader/primitive_tests.rs::a_missing_file_is_logged_once_for_all_its_parts` — the log of a child process.
 - `crates/sim-gui/src/iced_app/render/pending_texture_tests.rs::a_missing_file_does_not_keep_the_idle_warmup_busy`.
 - `tests/texture_set_texture_result.rs`, `src/texture/tests.rs` — existing result and source-selection contracts.
 - `tests/wowforever_texture_metatable.rs`, `tests/aura_secret_display.rs`, `tests/texture_file_dimensions.rs` — profile and secret controls.

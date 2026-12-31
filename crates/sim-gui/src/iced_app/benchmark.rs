@@ -465,11 +465,15 @@ fn is_spellbook_shown(app: &App) -> wow_ui_sim::Result<bool> {
     env.eval::<bool>("return PlayerSpellsFrame ~= nil and PlayerSpellsFrame:IsShown()")
 }
 
+/// Forever shows its Vanilla-style group finder in `LFGParentFrame` instead of `PVEFrame`.
 fn is_lfg_panel_shown(app: &App) -> wow_ui_sim::Result<bool> {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     let env = app.env.borrow();
-    env.eval::<bool>(
-        "return PVEFrame ~= nil and PVEFrame:IsShown() and GroupFinderFrame ~= nil and GroupFinderFrame:IsShown()",
-    )
+    env.eval::<bool>(if ACTIVE == ClientProfile::WowForever {
+        "return LFGParentFrame ~= nil and LFGParentFrame:IsShown()"
+    } else {
+        "return PVEFrame ~= nil and PVEFrame:IsShown() and GroupFinderFrame ~= nil and GroupFinderFrame:IsShown()"
+    })
 }
 
 #[cfg(test)]

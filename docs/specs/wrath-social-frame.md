@@ -14,6 +14,7 @@ The Wrath social frame and the chat commands read and change the shared friend, 
 - [x] VERIFIED (FrameXML `RaidFrame.xml:205`): `ConvertToRaid` turns the party into a raid and the roster events follow.
 - [x] VERIFIED (FrameXML `FriendsFrame.lua:1101`): the guild status of an online member is text; empty shows "Online".
 - [x] INFERRED: a friend added in the session can be selected, although it has no GUID.
+- [ ] VERIFIED (FrameXML `FriendsFrame.lua:1115`): the guild status of an offline member shows the time since the last login (`offlineHours` of `A_Admin.SetGuildRoster`).
 - [x] INFERRED: the guild roster sorts by name, rank, note or online state and keeps the selected member; notes and guild info text persist.
 
 ## Not modeled
@@ -21,7 +22,7 @@ The Wrath social frame and the chat commands read and change the shared friend, 
 - Who rows are two fixed characters.
 - Battle.net character blocks, voice mutes.
 - UNKNOWN (also after clean-room 98): whether `SetGuildRosterShowOffline(false)` changes the counts of `GetNumGuildMembers` or the roster rows. VERIFIED on Retail and Forever: it returns two counts, the first count bounds the `GetGuildRosterInfo` index, and neither getter reads the flag directly. The classic clients keep a third count; their native return count is UNKNOWN. The simulator stores the flag and lists all members.
-- Member level, class and zone; last-online time (the panel shows "< an hour").
+- Member level, class and zone.
 - Guild disband, leader change, invite answers.
 - Default zone channels and their headers: the list holds only joined channels.
 - Channel voice and channel mute.

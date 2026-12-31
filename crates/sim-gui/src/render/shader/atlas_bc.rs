@@ -59,11 +59,11 @@ impl BcFormat {
     }
 }
 
-impl From<crate::texture::BcTextureFormat> for BcFormat {
-    fn from(value: crate::texture::BcTextureFormat) -> Self {
+impl From<wow_ui_sim::texture::BcTextureFormat> for BcFormat {
+    fn from(value: wow_ui_sim::texture::BcTextureFormat) -> Self {
         match value {
-            crate::texture::BcTextureFormat::Bc1 => Self::Bc1,
-            crate::texture::BcTextureFormat::Bc3 => Self::Bc3,
+            wow_ui_sim::texture::BcTextureFormat::Bc1 => Self::Bc1,
+            wow_ui_sim::texture::BcTextureFormat::Bc3 => Self::Bc3,
         }
     }
 }
@@ -216,10 +216,10 @@ pub(super) fn init_bc_atlases(device: &wgpu::Device) -> (BcAtlasTier, BcAtlasTie
         .features()
         .contains(wgpu::Features::TEXTURE_COMPRESSION_BC);
     BC_SUPPORTED.store(has_bc_support, std::sync::atomic::Ordering::Relaxed);
-    if crate::logging::texture_load_debug_enabled() {
+    if wow_ui_sim::logging::texture_load_debug_enabled() {
         eprintln!(
             "{} [GPU] BC texture compression: {}",
-            crate::logging::global_elapsed_prefix(),
+            wow_ui_sim::logging::global_elapsed_prefix(),
             if has_bc_support {
                 "supported"
             } else {

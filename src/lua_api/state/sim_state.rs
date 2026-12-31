@@ -161,13 +161,13 @@ pub struct SimState {
     pub raf_system_supported: bool,
     pub widgets: WidgetRegistry,
     /// Test-only diagnostic: anchor-target resolver visits across queries.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub geometry_resolver_visits: std::cell::Cell<u64>,
     /// Test-only diagnostic: pending-geometry scans across queries.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub geometry_pending_scans: std::cell::Cell<u64>,
     /// Test-only diagnostic: query layout-computation calls across reads.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub geometry_layout_computations: std::cell::Cell<u64>,
     /// Shared suffix exclusions used by AddSourceLocationExclude and CreateTexture.
     pub(crate) source_location_exclusions: Vec<Vec<u8>>,
@@ -1934,7 +1934,6 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub death_release_positions: HashMap<i32, (f64, f64)>,
     pub active_trade: Option<TradeState>,
-    #[cfg(not(feature = "client-wrath"))]
     pub(crate) current_arena_season: u32,
     #[cfg(not(feature = "client-wrath"))]
     pub(crate) pvp_request_bursts: crate::lua_api::globals::real::pvp_requests::PvpRequestBursts,

@@ -1,10 +1,10 @@
 //! The drawn text of a FontString, cut once per text and limits.
 
 use super::GlyphAtlas;
-use crate::font::WowFontSystem;
 use crate::render::single_line::{DrawnLine, Line, drawn_line};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
+use wow_ui_sim::font::WowFontSystem;
 
 /// The key: text, font and the limits.
 fn line_key(line: &Line<'_>) -> u64 {

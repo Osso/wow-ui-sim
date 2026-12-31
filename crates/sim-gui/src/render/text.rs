@@ -6,7 +6,7 @@
 use iced::widget::canvas::{self, Frame};
 use iced::{Color, Font, Pixels, Point, Rectangle, alignment};
 
-use crate::widget::TextJustify;
+use wow_ui_sim::widget::TextJustify;
 
 /// Default WoW UI font (Friz Quadrata).
 pub const WOW_FONT_DEFAULT: Font = Font::DEFAULT;

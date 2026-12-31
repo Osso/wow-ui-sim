@@ -375,6 +375,25 @@ fn equal_values_keep_the_rects_valid() {
     }
 }
 
+// `UpdateUIParentPosition` sets this point during start-up. It must not invalidate the UI.
+#[test]
+fn the_start_up_point_of_ui_parent_keeps_the_rects_valid() {
+    env()
+        .exec(&format!(
+            r#"{QUERIED_PARENT}
+            assert(UIParent:GetNumPoints() == 2 and WorldFrame:GetNumPoints() == 2)
+            local frames = {{ anchored = Anchored(UIParent, UIParent) }}
+            UIParent:GetRect() frames.anchored:GetRect()
+            AssertValid(true, frames)
+            UIParent:SetPoint('TOPLEFT', 0, 0)
+            AssertValid(true, frames)
+            UIParent:SetPoint('TOPLEFT', 0, -40)
+            AssertValid(false, frames)
+        "#
+        ))
+        .unwrap();
+}
+
 #[test]
 fn an_anchor_edit_invalidates_the_region_and_the_rects_anchored_to_it() {
     for change in [

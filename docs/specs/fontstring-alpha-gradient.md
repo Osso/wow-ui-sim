@@ -1,6 +1,6 @@
 # FontString alpha gradient
 
-FontString text reveal and its completion boolean. Producer: `src/lua_api/frame/methods/misc/alpha_gradient.rs`; rendering: `src/render/glyph.rs`. Source: clean-room answer 447 (static analysis of Retail 12.1.5, PTR 12.1.7, Mists 5.5.4, Forever 1.60.1). VERIFIED and INFERRED are its labels. Era and Anniversary follow Mists (ASSUMPTION); Wrath differs only where stated.
+FontString text reveal and its completion boolean. Producer: `src/lua_api/frame/methods/misc/alpha_gradient.rs`; rendering: `crates/sim-gui/src/render/glyph.rs`. Source: clean-room answer 447 (static analysis of Retail 12.1.5, PTR 12.1.7, Mists 5.5.4, Forever 1.60.1). VERIFIED and INFERRED are its labels. Era and Anniversary follow Mists (ASSUMPTION); Wrath differs only where stated.
 
 ## What it must do
 
@@ -23,7 +23,7 @@ FontString text reveal and its completion boolean. Producer: `src/lua_api/frame/
 
 - `src/widget/frame_types.rs`: stored gradient and the alpha of the letter edges.
 - `src/lua_api/frame/methods/misc/alpha_gradient.rs`: setter state and completion result.
-- `src/render/glyph.rs`, `src/render/glyph/text_emit.rs`: letter positions and alpha paint.
+- `crates/sim-gui/src/render/glyph.rs`, `crates/sim-gui/src/render/glyph/text_emit.rs`: letter positions and alpha paint.
 - `src/iced_app/quad_builders.rs`: FontString paint and colored-segment offsets.
 
 ## Tests asserting this spec

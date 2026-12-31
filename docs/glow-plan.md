@@ -115,7 +115,7 @@ Apply to all `push_textured_path*` calls in `build_texture_quads` and `emit_tile
 
 ### Step 6: Two-pipeline rendering for additive blend
 
-**File:** `src/render/shader/pipeline.rs`
+**File:** `crates/sim-gui/src/render/shader/pipeline.rs`
 
 The core problem: wgpu blend state is per-pipeline, not per-draw-call. Quads with different blend modes can't use the same pipeline.
 

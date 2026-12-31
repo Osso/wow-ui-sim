@@ -38,7 +38,7 @@ The tests of this spec were written without a build and have not run, so no item
 - `crates/sim-xml/src/types_elements.rs`, `src/loader/xml_texture.rs`: XML wrap modes.
 - `crates/sim-gui/src/iced_app/quad_builders_clipping.rs`: split at wrapped UVs.
 - `crates/sim-gui/src/iced_app/quad_builders_sampling.rs`: sampling flags and distance to the file edge.
-- `src/render/shader/primitive.rs`, `src/render/shader/quad.wgsl`: atlas inset and sampling.
+- `crates/sim-gui/src/render/shader/primitive.rs`, `crates/sim-gui/src/render/shader/quad.wgsl`: atlas inset and sampling.
 
 ## Tests asserting this spec
 
@@ -47,8 +47,8 @@ The tests of this spec were written without a build and have not run, so no item
 - `tests/texture_xml_wrap_modes.rs`
 - `tests/methods_texture.rs` (`test_set_atlas_unknown`)
 - `crates/sim-gui/src/iced_app/quad_builders_sampling.rs`
-- `src/render/headless_sampler_tests.rs`
-- `src/render/headless_mip_level_tests.rs`
+- `crates/sim-gui/src/render/headless_sampler_tests.rs`
+- `crates/sim-gui/src/render/headless_mip_level_tests.rs`
 - `crates/sim-gui/src/iced_app/issue89_render_tests.rs` (`reversed_tex_coords_with_a_border_mirror_the_file`)
 
 ## Known gaps

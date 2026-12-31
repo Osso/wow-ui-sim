@@ -14,8 +14,8 @@ use common::env_with_shared_xml;
 use sim_gui::iced_app::{
     RegistryQuadBatchParams, build_quad_batch_for_registry, compute_frame_rect,
 };
+use sim_gui::render::{GpuTextureAtlas, QuadBatch};
 use wow_ui_sim::atlas::{ATLAS_DB, get_atlas_info};
-use wow_ui_sim::render::{GpuTextureAtlas, QuadBatch};
 use wow_ui_sim::texture::TextureManager;
 
 // ============================================================================
@@ -459,8 +459,8 @@ fn layer5_additive_quads_preserve_destination_color_in_overlap() {
     }
 
     use iced::{Point, Rectangle, Size};
+    use sim_gui::render::headless::render_to_image;
     use wow_ui_sim::render::BlendMode;
-    use wow_ui_sim::render::headless::render_to_image;
 
     let mut batch = QuadBatch::new();
     batch.push_quad(
