@@ -155,7 +155,10 @@ fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
     }
     catalog::register(state)?;
     #[cfg(modern_retail_api)]
-    catalog::market_inputs::register(state)?;
+    {
+        catalog::market_inputs::register(state)?;
+        catalog::products::register(state)?;
+    }
     catalog::register_decor_identity(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     catalog::register_limits(state)?;

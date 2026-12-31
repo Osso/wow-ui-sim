@@ -8,6 +8,8 @@ INFERRED: Retail, PTR and Forever expose three independent host-supplied catalog
 - [x] VERIFIED in the original market-cart consumer: with one existing item, capacity 1 rejects another item and capacity 2 accepts it.
 - [ ] `C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID(entryType, recordID)` returns the exact supplied timestamp or nil. `A_Admin.SetHousingCatalogRefundTime(entryType, recordID, timestamp)` sets or clears that key.
 - [x] VERIFIED in the original decor tooltip: instructions appear when a timestamp is supplied and disappear after clearing it.
+- [ ] `GetFeaturedSmallProducts` and `GetMarketInfoForDecor` answer from the products of `A_Admin.SetHousingMarketProducts(json)`; the market starts empty. `bundleIDs` lists the supplied bundles that contain the decor. INFERRED: the first supplied product answers for a decor with several variants.
+- [ ] INFERRED: `HousingMarketActionAddToCart`, `ClearCart`, `RemoveFromCart` and `ViewInStore` check their arguments and return nothing. The cart is Lua state of `Blizzard_HousingMarketCart`.
 - [ ] `C_HousingCatalog.GetAllFilterTagGroups()` returns a fresh sequence of `groupID`, `groupName`, and nested `tags` records (`tagID`, `tagName`, `orderIndex`, `anyAssociatedEntries`). `A_Admin.SetHousingCatalogFilterGroups(json)` replaces the sequence. Unsupplied groups are empty. Tag matching and native ordering are UNKNOWN.
 - [x] VERIFIED in the original filter menu: supplied groups 31 and 47 appear with their tag checkbox, which reflects selected/unselected searcher state.
 
@@ -21,10 +23,12 @@ VERIFIED: Retail `HousingCatalogUIDocumentation.lua:43–49,83–90,171–184` d
 ## Implementation inventory
 
 - `src/c_api/c_housing/catalog/market_inputs.rs` — supplied state, admin writers, and queries.
+- `src/c_api/c_housing/catalog/products.rs`, `crates/sim-housing-state/src/market.rs` — products.
 - `src/c_api/c_housing/catalog/snapshot.rs` — fresh filter-group snapshots.
 
 ## Tests asserting this spec
 
+- `tests/housing_catalog.rs::the_market_answers_the_supplied_products`, `::the_market_starts_without_products`
 - `tests/blizzard_housing_templates_loads.rs::original_catalog_cart_respects_supplied_limit`
 - `tests/blizzard_housing_templates_loads.rs::original_catalog_filters_apply_supplied_group_ids`
 - `tests/blizzard_housing_templates_loads.rs::original_catalog_tooltip_tracks_refund_timestamp`

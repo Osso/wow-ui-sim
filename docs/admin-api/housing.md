@@ -121,6 +121,17 @@ A_Admin.SetHousingCatalogFilterGroups([=[
 ]=])
 ```
 
+`A_Admin.SetHousingMarketProducts(json)` replaces the products and bundles of the shop service. The market starts empty, and `{}` clears it. A product needs `productID`, `decorID` and `price`; `variantIdentifier` (0), `originalPrice` (absent) and `canPreview` (true) are optional. The call fires no event.
+
+```lua
+A_Admin.SetHousingMarketProducts([=[{
+  "products": [{"productID":91001,"decorID":1001,"variantIdentifier":1,"price":100}],
+  "featuredProductIDs": [91001],
+  "bundles": [{"productID":5001,"price":500,"decorEntries":[{"decorID":1001,"quantity":2}]}],
+  "featuredBundleIDs": [5001]
+}]=])
+```
+
 See the [catalog market and filter input contract](../specs/housing-catalog-market-inputs.md).
 
 ### Editor presentation observations (Retail, PTR and Forever)

@@ -437,6 +437,8 @@ pub struct HousingState {
     /// INFERRED: whether the editor is hiding exterior decorations.
     pub exterior_decor_hidden: bool,
     #[cfg(modern_retail_api)]
+    pub market_products: sim_housing_state::market::MarketProducts,
+    #[cfg(modern_retail_api)]
     pub preview_active: bool,
     /// Host observation of individual decor objects placed during preview.
     #[cfg(modern_retail_api)]

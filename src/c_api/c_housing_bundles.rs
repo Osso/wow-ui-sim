@@ -1,5 +1,6 @@
 //! One typed bundle store for getters, featured selection, and view actions.
-//! Retains the pre-existing simulator seed and its two legacy output extensions.
+//! Starts empty on the modern clients; the classic clients keep the simulator seed.
+//! Keeps two legacy output extensions.
 
 use std::collections::HashMap;
 
@@ -21,6 +22,12 @@ pub struct HousingBundles {
 
 impl Default for HousingBundles {
     fn default() -> Self {
+        if cfg!(modern_retail_api) {
+            return Self {
+                records: HashMap::new(),
+                featured_ids: Vec::new(),
+            };
+        }
         Self {
             records: HashMap::from([(SEEDED_BUNDLE_ID, seeded_bundle())]),
             featured_ids: vec![SEEDED_BUNDLE_ID],
@@ -28,20 +35,52 @@ impl Default for HousingBundles {
     }
 }
 
-#[derive(Clone, Debug)]
+impl HousingBundles {
+    /// The bundles that contain a decor, in ascending order.
+    #[cfg(modern_retail_api)]
+    pub(crate) fn ids_with_decor(&self, decor_id: i32) -> Vec<i32> {
+        let has_decor = |bundle: &HousingBundleInfo| {
+            let mut entries = bundle.decor_entries.iter();
+            entries.any(|entry| entry.decor_id == f64::from(decor_id))
+        };
+        let mut ids: Vec<i32> = self
+            .records
+            .iter()
+            .filter(|(_, bundle)| has_decor(bundle))
+            .map(|(id, _)| *id)
+            .collect();
+        ids.sort_unstable();
+        ids
+    }
+}
+
+fn enabled() -> bool {
+    true
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct HousingBundleInfo {
+    #[serde(rename = "productID")]
     pub product_id: f64,
     pub price: f64,
+    #[serde(rename = "originalPrice", default)]
     pub original_price: Option<f64>,
+    #[serde(rename = "nonDecorProducts", default)]
     pub non_decor_products: Vec<f64>,
+    #[serde(rename = "decorEntries", default)]
     pub decor_entries: Vec<HousingBundleDecorEntryInfo>,
+    #[serde(rename = "canPreview", default = "enabled")]
     pub can_preview: bool,
     /// Simulator compatibility extension; not a declared HousingBundleInfo field.
+    #[serde(skip)]
     pub was_viewed: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct HousingBundleDecorEntryInfo {
+    #[serde(rename = "decorID")]
     pub decor_id: f64,
     pub quantity: f64,
 }

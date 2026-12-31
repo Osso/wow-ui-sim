@@ -12,6 +12,8 @@ mod limits;
 #[cfg(modern_retail_api)]
 pub mod market_inputs;
 mod preview_cart;
+#[cfg(modern_retail_api)]
+pub(super) mod products;
 mod queries;
 mod snapshot;
 mod storage;
@@ -32,6 +34,7 @@ pub(super) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = market_inputs::register_admin(builder)?;
+    let builder = products::register_admin(builder)?;
     builder.set_function("SetHousingCatalogCategory", set_category)
 }
 

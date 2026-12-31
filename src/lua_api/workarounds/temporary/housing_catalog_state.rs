@@ -75,7 +75,7 @@ mod tests {
                     return "bad_catalog_products"
                 end
                 local featured = C_HousingCatalog.GetFeaturedSmallProducts()
-                if type(featured) ~= "table" or #featured == 0 then
+                if type(featured) ~= "table" then
                     return "bad_featured"
                 end
                 local searcher = C_HousingCatalog.CreateCatalogSearcher()

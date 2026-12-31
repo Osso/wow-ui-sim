@@ -829,41 +829,37 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   DeletePreviewCartDecor = __wow_noop,
   GetDecorMaxOwnedCount = legacy and function() return 99 end or nil,
   GetDecorTotalOwnedCount = legacy and function() return 2, 0 end or nil,
-  GetFeaturedSmallProducts = function()
-    return __wow_housing_copy_featured_small_products()
-  end,
-  GetMarketInfoForDecor = function(decorID)
-    return __wow_housing_copy_market_info(decorID)
-  end,
-  HousingMarketActionAddToCart = function(productID)
+  GetFeaturedSmallProducts = legacy and __wow_housing_copy_featured_small_products or nil,
+  GetMarketInfoForDecor = legacy and __wow_housing_copy_market_info or nil,
+  HousingMarketActionAddToCart = legacy and function(productID)
     local market = __wow_housing_seeded_market_state[productID]
     if not market then
       return false
     end
     market.cartCount = market.cartCount + 1
     return true
-  end,
-  HousingMarketActionClearCart = function()
+  end or nil,
+  HousingMarketActionClearCart = legacy and function()
     for _decorID, market in pairs(__wow_housing_seeded_market_state) do
       market.cartCount = 0
     end
-  end,
-  HousingMarketActionRemoveFromCart = function(productID)
+  end or nil,
+  HousingMarketActionRemoveFromCart = legacy and function(productID)
     local market = __wow_housing_seeded_market_state[productID]
     if not market then
       return false
     end
     market.cartCount = 0
     return true
-  end,
-  HousingMarketActionViewInStore = function(productID)
+  end or nil,
+  HousingMarketActionViewInStore = legacy and function(productID)
     local market = __wow_housing_seeded_market_state[productID]
     if not market then
       return false
     end
     market.wasViewedInStore = true
     return true
-  end,
+  end or nil,
   -- Promotion/placement is not modeled. Preserve only the old preview visibility transition.
   PromotePreviewDecor = function(decorID, previewDecorGUID)
     C_HousingCatalog.SetPreviewCartItemShown(previewDecorGUID, true)
