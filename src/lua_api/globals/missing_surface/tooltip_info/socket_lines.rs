@@ -28,11 +28,9 @@ impl Wearer {
             .flat_map(|item| item.gem_ids())
             .filter_map(|item| Some(gem(item)?.colors))
             .collect();
-        let count = |place| {
-            colors
-                .iter()
-                .filter(|mask| *mask & (1 << place) != 0)
-                .count()
+        let count = |place: usize| {
+            let color = 1 << place;
+            colors.iter().filter(|&mask| mask & color != 0).count()
         };
         Self {
             level: u32::try_from(sim.player.level).unwrap_or(0),
