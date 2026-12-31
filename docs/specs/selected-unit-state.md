@@ -7,7 +7,7 @@
 - [x] Each query of `target` or `focus` reads the current values of the selected player or member: health, power, death, connection, auras, group membership, macro conditions, the target check of a cast.
 - [x] `SetTargetHealth`, `SetFocusHealth`, `SetTargetPower` and `SetFocusPower` of `A_Admin` change that player or member.
 - [x] A completed heal on a selected member changes the member.
-- [x] A health change sends `UNIT_HEALTH` for each token of the unit: its own token, then `target`, then `focus`. INFERRED order. Power events do the same on the clients that get them.
+- [x] A health change sends `UNIT_HEALTH` for each token of the unit: its own token, in a raid `raidN`, then `target`, then `focus`. INFERRED order. The stock raid frame registers these events only for its `raidN` unit (`CompactUnitFrame.lua`, `CompactUnitFrame_UpdateUnitEvents`). Power events do the same on the clients that get them.
 - [x] A member without health is dead, also when only its health was set.
 - [x] A selected member that leaves the group stays selected with its last values. UNKNOWN for the native client.
 - [x] A unit outside the group keeps its own record in the selection.
@@ -29,4 +29,3 @@
 ## Known gaps (current cycle)
 
 - Aura changes of a selected member send `UNIT_AURA` only for its own token.
-- `raidN` tokens get no events of their own, also when the player is in a raid. UNKNOWN whether the native client sends them.
