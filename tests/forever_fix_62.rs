@@ -10,6 +10,8 @@ fn replay_env() -> WowLuaEnv {
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    // The expected amounts are those with 100 spell power, which is the intellect here.
+    env.state().borrow_mut().player.stats.intellect = 100.0;
     env
 }
 

@@ -250,7 +250,7 @@ const SHAPESHIFT_GC_PROBE: &str = r#"
             assert(calls == colors, 'collection at the side color factory')
         else
             assert(line.leftText == 'Plain ' .. case[2] .. ' End', 'stripped markup')
-            assert(#segments == 3 and calls == colors, 'collection for each markup segment')
+            assert(#segments == 3 and calls == colors, 'collection for each markup segment: ' .. #segments .. ', ' .. calls)
             assert(segments[1].text == 'Plain ' and segments[2].text == case[2] and segments[3].text == ' End')
             local r, g, b = segments[2].color:GetRGB()
             assert(r == case[4] and g == case[5] and b == 0, 'markup color')
