@@ -467,16 +467,37 @@ fn other_c_housing_members_remain_nil() {
 #[test]
 fn dashboard_bootstrap_members_have_safe_defaults() {
     let env = WowLuaEnv::new().unwrap();
-    let (max_level, cooldown_is_nil): (i32, bool) = env
-        .eval(
-            r#"
-            return C_Housing.GetMaxHouseLevel(), C_Housing.GetVisitCooldownInfo() == nil
-            "#,
-        )
-        .unwrap();
+    let max_level: i32 = env.eval("return C_Housing.GetMaxHouseLevel()").unwrap();
     assert_eq!(max_level, 0);
-    assert!(
-        cooldown_is_nil,
-        "GetVisitCooldownInfo should default to nil when no cooldown is active"
+}
+
+/// Clean-room answer 567: the visit cooldown is the cooldown of the spell "Teleport Home".
+#[test]
+fn the_visit_cooldown_is_the_cooldown_of_its_spell() {
+    const VISIT_SPELL: u32 = 1_233_637;
+    let env = WowLuaEnv::new().unwrap();
+    let values: i32 = env
+        .eval("return select('#', C_Housing.GetVisitCooldownInfo())")
+        .unwrap();
+    let expected = i32::from(wow_ui_sim::spell_lookup::spell_exists(VISIT_SPELL));
+    assert_eq!(
+        values, expected,
+        "a client without the spell gives no value"
     );
+    {
+        let mut sim = env.state().borrow_mut();
+        let start = sim.clock_elapsed().as_secs_f64();
+        let cooldown = wow_ui_sim::lua_api::state::SpellCooldownState {
+            start,
+            duration: 30.0,
+        };
+        sim.spell_cooldowns.insert(VISIT_SPELL, cooldown);
+    }
+    env.exec(
+        r#"
+        local visit = C_Housing.GetVisitCooldownInfo()
+        assert(visit.duration == 30 and visit.isEnabled and visit.startTime ~= nil)
+    "#,
+    )
+    .unwrap();
 }

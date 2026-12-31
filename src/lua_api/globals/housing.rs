@@ -51,11 +51,13 @@ pub fn get_max_house_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `C_Housing.GetVisitCooldownInfo` — dashboard teleport button probes this.
-/// No visit cooldown is simulated yet.
+/// "Teleport Home", the spell of the visit cooldown (clean-room answer 567).
+const VISIT_SPELL: u32 = 1_233_637;
+
+/// `C_Housing.GetVisitCooldownInfo`: the cooldown of the visit spell, without a check of the
+/// house. A client without the spell gives no value.
 pub fn get_visit_cooldown_info(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    Ok(1)
+    crate::c_api::c_spell::push_present_spell_cooldown(state, VISIT_SPELL)
 }
 
 #[cfg(modern_retail_api)]
