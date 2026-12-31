@@ -93,6 +93,8 @@ pub use c_tooltip_info_round7::{
     ItemInteractionTooltipInput, ItemInteractionTooltipLine, SlottedKeystoneKeyFloor,
     SlottedKeystoneTooltipInput,
 };
+#[cfg(modern_retail_api)]
+mod aura_stat_changes;
 pub(crate) mod c_tooltip_info_totem;
 pub(crate) mod c_tooltip_info_weekly;
 pub mod chr_select_screen_data;

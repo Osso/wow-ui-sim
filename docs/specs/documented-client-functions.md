@@ -75,12 +75,13 @@ Of Retail, PTR and Forever. The signatures are VERIFIED (API documentation); eac
 - [ ] `C_VoiceChat.Logout()` ends the session with `VOICE_CHAT_LOGOUT(Success)`, or gives `ClientNotLoggedIn`. `GetProcesses()` gives nothing.
 - [ ] `C_Traits.CloseTraitSystemInteraction()` ends the trait system interaction.
 - [ ] `CaseAccentInsensitiveParse(text)` gives the text in lower case without Latin accents. `SetConsoleKey(key)` sets the CVar `ConsoleKey`.
+- [ ] `C_Spell.GetAuraStatChanges(spellID)` gives the fixed aura amounts of the `SpellEffect` table: health, a list of `{powerType, amount}`, and the largest change of a stat or the attack power, the crit percent and the melee hit chance taken (nil without such an aura). The scenario character block of PTR shows them.
 - [ ] `C_ReportSystem.CanReportPlayerForLanguage` answers as `CanReportPlayer`.
 - [ ] Without the service or the state behind them, these calls only read their arguments: `ReportBug`, `ReportSuggestion`, `OutageDetected`, `OpeningCinematic`, `Stuck`, `C_ReportSystem.ReportStuckInCombat`, `C_Club.SetCommunityID`, `C_Item.EndRefund`, `C_Traits.TalentTestUnlearnSpells`, the four cache calls of `C_ClubFinder`, `C_ChallengeMode.GetGuildLeaders`, `C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID`, `C_PvP.GetGlobalPvpScalingInfoForSpecID`, `GetEventTime`. `GetCurrentEventID` gives nil, `C_CatalogShop.BulkPurchaseProducts` false and `GetAvailableTransmogRaceInfos` an empty table.
 
 ## Known gaps
 
-- `C_Spell.GetAuraStatChanges` gives no change (0, an empty table, nil) for each spell: the spell tables have no aura amounts. The scenario character block of PTR reads it.
+- `C_Spell.GetAuraStatChanges` leaves out amounts that depend on a level.
 - `C_EncounterJournal.SetPreviewMythicPlusLevel` and `SetPreviewPvpTier` change nothing: the journal loot has no item levels for them.
 - The byte counts of a measured call are the net change of the collector's total, not two independent counters.
 - The simulator draws no icon for a virtual item.

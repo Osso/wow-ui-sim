@@ -101,8 +101,6 @@ const GROUPS: &[(&str, &str)] = &[
         assert(GetCVar("ConsoleKey") == "z")
         assert(GetCurrentEventID() == nil)
         assert(select("#", GetEventTime(1)) == 0)
-        local health, power, stats = C_Spell.GetAuraStatChanges(1459)
-        assert(health == 0 and next(power) == nil and stats == nil)
         assert(C_CurveUtil.EvaluateGameCurve(0, 5) == 0)
         assert(GetMaximumExpansionLevel() >= GetExpansionLevel())
         "##,
@@ -156,6 +154,39 @@ fn closing_a_trait_system_ends_its_interaction() {
         .insert(TRAIT_SYSTEM);
     env.exec("C_Traits.CloseTraitSystemInteraction()").unwrap();
     assert!(env.state().borrow().active_player_interactions.is_empty());
+}
+
+/// The amounts are those of the client tables.
+#[test]
+fn a_spell_gives_the_changes_of_its_auras() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local health, powers, stats = C_Spell.GetAuraStatChanges(23050)
+        assert(health == 500 and next(powers) == nil and stats == nil)
+        health, powers, stats = C_Spell.GetAuraStatChanges(1132)
+        assert(health == 0 and stats.critPercentChange == 10 and stats.maxStatChange == 0)
+        health, powers, stats = C_Spell.GetAuraStatChanges(1)
+        assert(health == 0 and next(powers) == nil and stats == nil)
+        "##,
+    )
+    .unwrap();
+}
+
+/// Two choices of the WoW Hack event: "+10 Maximum Energy", and "+3% Critical Strike Chance, +3% Dodge".
+#[cfg(feature = "client-ptr")]
+#[test]
+fn a_wow_hack_choice_changes_energy_or_crit_and_dodge() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local _, powers = C_Spell.GetAuraStatChanges(1246353)
+        assert(#powers == 1 and powers[1].powerType == Enum.PowerType.Energy and powers[1].amount == 10)
+        local _, _, stats = C_Spell.GetAuraStatChanges(1296680)
+        assert(stats.critPercentChange == 3 and stats.meleeHitChanceTakenChange == -3)
+        "##,
+    )
+    .unwrap();
 }
 
 #[test]

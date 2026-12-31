@@ -2,7 +2,7 @@
 //! See `docs/specs/documented-client-functions.md`.
 
 use super::helpers::{checked, push_nil, register_methods};
-use crate::lua_api::methods::{borrow_state, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val};
@@ -46,7 +46,13 @@ const NAMESPACES: &[(&str, Methods)] = &[
             ),
         ],
     ),
-    ("C_Spell", &[("GetAuraStatChanges", aura_stat_changes)]),
+    (
+        "C_Spell",
+        &[(
+            "GetAuraStatChanges",
+            super::aura_stat_changes::aura_stat_changes,
+        )],
+    ),
     (
         "C_Traits",
         &[
@@ -94,16 +100,6 @@ fn add_sdl_mapping(state: &mut LuaState) -> LuaResult<u32> {
     let has_name = fields.next().is_some_and(|name| !name.is_empty());
     state.push(Val::Bool(has_guid && has_name));
     Ok(1)
-}
-
-/// The spell tables have no aura amounts, so a spell changes nothing: 0, an empty list and nil.
-fn aura_stat_changes(state: &mut LuaState) -> LuaResult<u32> {
-    f64::from_stack(state, 1)?;
-    let power_changes = create_table(state);
-    state.push(Val::Num(0.0));
-    state.push(power_changes);
-    state.push(Val::Nil);
-    Ok(3)
 }
 
 fn close_trait_system(state: &mut LuaState) -> LuaResult<u32> {
