@@ -182,6 +182,7 @@ fn guild_bank_stacks_label_separate_from_money_allowance(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn premade_panel_hides_no_results_with_two_results(env: &WowLuaEnv) {
+    crate::common::example_activities::name_example_activities(env);
     env.exec(PREMADE_SETUP).unwrap();
     env.exec(PREMADE_HIDES_NO_RESULTS).unwrap();
 }
@@ -207,8 +208,8 @@ A_Admin.SetMoney(5000)
 const PREMADE_SETUP: &str = r#"
 A_Admin.SetManualClock(100)
 A_Admin.ClearPremadeListings()
-A_Admin.AddPremadeListing('Alpha Raid', 'Bring snacks', 1195, 3, 5)
-A_Admin.AddPremadeListing('Beta Dungeon', 'Fast run', 1190, 1, 5)
+A_Admin.AddPremadeListing('Alpha Raid', 'Bring snacks', ExampleActivity.dungeon, 3, 5)
+A_Admin.AddPremadeListing('Beta Dungeon', 'Fast run', ExampleActivity.thirdDungeon, 1, 5)
 PVEFrame_ShowFrame('GroupFinderFrame', 'LFGListPVEStub')
 local categories = LFGListFrame.CategorySelection
 for _, button in ipairs(categories.CategoryButtons) do

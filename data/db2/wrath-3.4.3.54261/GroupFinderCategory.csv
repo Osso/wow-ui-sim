@@ -1,0 +1,7 @@
+ID,Name_lang,Description_lang,OrderIndex,Flags,IconFileDataID
+2,Dungeons,,1,128,136334
+114,Raids,,3,128,136351
+116,"Quests & Zones",,4,192,136366
+117,"Heroic Dungeons",,2,128,136334
+118,PvP,,5,0,136324
+120,Custom,,6,66,136349

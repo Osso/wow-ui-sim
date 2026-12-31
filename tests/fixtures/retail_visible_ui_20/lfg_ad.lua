@@ -1,5 +1,5 @@
 A_Admin.ClearPremadeListings()
-local ids={A_Admin.AddPremadeListing('Audit dungeon party','Two open seats',1195,2,5),A_Admin.AddPremadeListing('Another party','Two open seats',1188,2,5)}
+local ids={A_Admin.AddPremadeListing('Audit dungeon party','Two open seats',ExampleActivity.dungeon,2,5),A_Admin.AddPremadeListing('Another party','Two open seats',ExampleActivity.secondDungeon,2,5)}
 PVEFrame_ShowFrame('GroupFinderFrame','LFGListPVEStub')
 local s=LFGListFrame.CategorySelection
 for _,b in ipairs(s.CategoryButtons) do if b:IsVisible() and b.categoryID==2 then b:Click(); break end end

@@ -1,8 +1,25 @@
+use crate::c_api::helpers::set_table_array;
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-use crate::lua_api::state_types::{LfgActivityInfo, LfgAdvancedFilter, LfgCategoryInfo};
+use crate::lua_api::state_types::{
+    LfgActivityInfo, LfgAdvancedFilter, LfgCategoryInfo, lfg_list_filter,
+};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::collections::HashSet;
+
+/// Honor levels came after the classic clients.
+const HAS_HONOR_LEVELS: bool = cfg!(feature = "retail-12-1-5");
+/// Retail raids.
+const RAID_CATEGORY: i32 = 3;
+/// Retail arenas and rated battlegrounds.
+const RATED_PVP_CATEGORIES: [i32; 2] = [4, 9];
+/// `Difficulty` IDs: dungeon, 10 and 25 players, then flexible raid; the last Mythic one is the
+/// raid of 25 in Midnight.
+const NORMAL_DIFFICULTIES: [i32; 4] = [1, 3, 4, 14];
+const HEROIC_DIFFICULTIES: [i32; 4] = [2, 5, 6, 15];
+const MYTHIC_DIFFICULTIES: [i32; 3] = [16, 23, 233];
 
 fn find_activity(state: &LuaState, activity_id: u32) -> Option<LfgActivityInfo> {
     borrow_state(state)
@@ -74,8 +91,6 @@ fn set_activity_filter_fields(state: &mut LuaState, info: Val, act: &LfgActivity
         Val::Num(act.display_type as f64),
     );
     table_set(state, info, "filters", Val::Num(act.filters as f64));
-    let is_mplus = !cfg!(feature = "client-wowforever") && act.group_id == 295;
-    table_set(state, info, "isMythicPlusActivity", Val::Bool(is_mplus));
     table_set(
         state,
         info,
@@ -88,36 +103,62 @@ fn set_activity_filter_fields(state: &mut LuaState, info: Val, act: &LfgActivity
         "ilvlSuggestion",
         Val::Num(act.item_level as f64),
     );
-    table_set(state, info, "useHonorLevel", Val::Bool(act.use_honor_level));
+    set_activity_kind_fields(state, info, act);
 }
 
-/// `GetAvailableCategories(filters?)` -> array of category IDs ordered by
-/// `LfgCategoryInfo.order`. If filters is 0/nil every category is returned.
-pub(super) fn get_available_categories(state: &mut LuaState) -> LuaResult<u32> {
-    let _filters = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as u32;
-    let mut cats = {
-        let sim = borrow_state(state)?;
-        sim.lfg_category_info
-            .iter()
-            .map(|(id, info)| (*id, info.order))
-            .collect::<Vec<_>>()
-    };
-    cats.sort_by_key(|(_, order)| *order);
-    let result = create_table(state);
-    if let Val::Table(table_ref) = result {
-        for (index, (cat_id, _)) in cats.iter().enumerate() {
-            if let Some(table) = state.gc.tables.get_mut(table_ref) {
-                let _ = table.raw_set(
-                    Val::Num(index as f64 + 1.0),
-                    Val::Num(*cat_id as f64),
-                    &state.gc.string_arena,
-                );
-            }
-        }
-        state.gc.barrier_back(table_ref);
+/// INFERRED: the kinds follow from the category, the difficulty and the keystone dungeon.
+fn set_activity_kind_fields(state: &mut LuaState, info: Val, act: &LfgActivityInfo) {
+    let is_pvp = act.filters & lfg_list_filter::PVP != 0;
+    let is_rated = RATED_PVP_CATEGORIES.contains(&act.category_id);
+    let is_raid = act.category_id == RAID_CATEGORY;
+    let is_current = act.expansion == ACTIVE.current_expansion_level();
+    for (field, value) in [
+        ("isPvpActivity", is_pvp),
+        ("isRatedPvpActivity", is_rated),
+        ("useHonorLevel", is_pvp && !is_rated && HAS_HONOR_LEVELS),
+        ("isCurrentRaidActivity", is_raid && is_current),
+        ("isMythicPlusActivity", act.challenge_map_id.is_some()),
+        (
+            "isNormalActivity",
+            NORMAL_DIFFICULTIES.contains(&act.difficulty_id),
+        ),
+        (
+            "isHeroicActivity",
+            HEROIC_DIFFICULTIES.contains(&act.difficulty_id),
+        ),
+        (
+            "isMythicActivity",
+            MYTHIC_DIFFICULTIES.contains(&act.difficulty_id),
+        ),
+    ] {
+        table_set(state, info, field, Val::Bool(value));
     }
-    state.push(result);
-    Ok(1)
+    table_set(state, info, "mapID", Val::Num(f64::from(act.map_id)));
+    table_set(
+        state,
+        info,
+        "difficultyID",
+        Val::Num(f64::from(act.difficulty_id)),
+    );
+}
+
+/// `GetAvailableCategories(filters?)` -> category IDs in their order. A category is available when
+/// one of its activities is.
+pub(super) fn get_available_categories(state: &mut LuaState) -> LuaResult<u32> {
+    let filters = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as u32;
+    let ids = {
+        let sim = borrow_state(state)?;
+        let used: HashSet<i32> = sim
+            .available_lfg_activities(filters)
+            .map(|a| a.category_id)
+            .collect();
+        let rows = sim.lfg_category_info.iter();
+        ordered_ids(
+            rows.filter(|(id, _)| used.contains(id))
+                .map(|(&id, info)| (info.order, id)),
+        )
+    };
+    push_ids(state, &ids)
 }
 
 /// `GetLfgCategoryInfo(categoryID)` -> table or nil.
@@ -141,7 +182,10 @@ fn set_lfg_category_info_fields(state: &mut LuaState, table: Val, info: &LfgCate
     let name = create_string(state, &info.name);
     table_set(state, table, "name", name);
     set_lfg_category_info_flags(state, table, info);
-    table_set(state, table, "searchPromptOverride", Val::Nil);
+    if !info.search_prompt.is_empty() {
+        let prompt = create_string(state, &info.search_prompt);
+        table_set(state, table, "searchPromptOverride", prompt);
+    }
 }
 
 fn set_lfg_category_info_flags(state: &mut LuaState, table: Val, info: &LfgCategoryInfo) {
@@ -177,118 +221,63 @@ fn set_lfg_category_info_flags(state: &mut LuaState, table: Val, info: &LfgCateg
     );
 }
 
-/// `GetAvailableActivityGroups(categoryID, filters?)` -> array of groupIDs.
+/// `GetAvailableActivityGroups(categoryID, filters?)` -> group IDs in their order. A group is
+/// available when one of its activities is.
 pub(super) fn get_available_activity_groups(state: &mut LuaState) -> LuaResult<u32> {
     let category_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
     let filters = Option::<f64>::from_stack(state, 2)?.unwrap_or(0.0) as u32;
-    let mut groups = {
+    let ids = {
         let sim = borrow_state(state)?;
-        sim.lfg_activity_groups
-            .iter()
-            .filter(|g| g.category_id == category_id && (filters == 0 || g.filters & filters != 0))
-            .map(|g| (g.group_id, g.order_index))
-            .collect::<Vec<_>>()
+        let used: HashSet<u32> = sim
+            .available_lfg_activities(filters)
+            .filter(|activity| activity.category_id == category_id)
+            .map(|activity| activity.group_id)
+            .collect();
+        let rows = sim.lfg_activity_groups.iter();
+        ordered_ids(
+            rows.filter(|group| used.contains(&group.group_id))
+                .map(|group| (group.order_index, group.group_id as i32)),
+        )
     };
-    groups.sort_by_key(|(_, order)| *order);
-    let result = create_table(state);
-    if let Val::Table(table_ref) = result {
-        for (index, (group_id, _)) in groups.iter().enumerate() {
-            if let Some(table) = state.gc.tables.get_mut(table_ref) {
-                let _ = table.raw_set(
-                    Val::Num(index as f64 + 1.0),
-                    Val::Num(*group_id as f64),
-                    &state.gc.string_arena,
-                );
-            }
-        }
-        state.gc.barrier_back(table_ref);
-    }
-    state.push(result);
-    Ok(1)
+    push_ids(state, &ids)
 }
 
-/// `GetAvailableActivities(categoryID?, groupID?, filters?, searchTerm?)`
-/// -> array of activityIDs.
+/// `GetAvailableActivities(categoryID?, groupID?, filters?, searchTerm?)` -> activity IDs in their order.
 pub(super) fn get_available_activities(state: &mut LuaState) -> LuaResult<u32> {
-    let criteria = AvailableActivityCriteria::from_stack(state)?;
-    let mut activities = {
+    let category_id = Option::<f64>::from_stack(state, 1)?.map(|v| v as i32);
+    let group_id = Option::<f64>::from_stack(state, 2)?.map(|v| v as u32);
+    let filters = Option::<f64>::from_stack(state, 3)?.unwrap_or(0.0) as u32;
+    let term = Option::<String>::from_stack(state, 4)?.map(|term| term.to_lowercase());
+    let ids = {
         let sim = borrow_state(state)?;
-        sim.lfg_activities
-            .iter()
-            .filter(|activity| criteria.matches(activity))
-            .map(|a| (a.activity_id, a.order_index))
-            .collect::<Vec<_>>()
+        ordered_ids(
+            sim.available_lfg_activities(filters)
+                .filter(|a| category_id.is_none_or(|id| a.category_id == id))
+                .filter(|a| group_id.is_none_or(|id| a.group_id == id))
+                .filter(|a| {
+                    term.as_ref()
+                        .is_none_or(|term| a.full_name.to_lowercase().contains(term.as_str()))
+                })
+                .map(|a| (a.order_index, a.activity_id as i32)),
+        )
     };
-    activities.sort_by_key(|(_, order)| *order);
-    let result = ordered_activity_id_table(state, &activities);
-    state.push(result);
+    push_ids(state, &ids)
+}
+
+/// The IDs by order, then by ID.
+fn ordered_ids(rows: impl Iterator<Item = (i32, i32)>) -> Vec<i32> {
+    let mut rows: Vec<_> = rows.collect();
+    rows.sort_unstable();
+    rows.into_iter().map(|(_, id)| id).collect()
+}
+
+fn push_ids(state: &mut LuaState, ids: &[i32]) -> LuaResult<u32> {
+    let table = create_table(state);
+    state.push(table);
+    for (index, id) in ids.iter().enumerate() {
+        set_table_array(state, table, index as i64 + 1, Val::Num(f64::from(*id)));
+    }
     Ok(1)
-}
-
-struct AvailableActivityCriteria {
-    category_id: Option<i32>,
-    group_id: Option<u32>,
-    filters: u32,
-    search_term: Option<String>,
-}
-
-impl AvailableActivityCriteria {
-    fn from_stack(state: &mut LuaState) -> LuaResult<Self> {
-        let category_id = Option::<f64>::from_stack(state, 1)?.map(|v| v as i32);
-        let group_id = Option::<f64>::from_stack(state, 2)?.map(|v| v as u32);
-        let filters = Option::<f64>::from_stack(state, 3)?.unwrap_or(0.0) as u32;
-        let search_term = Option::<String>::from_stack(state, 4)?.map(|s| s.to_lowercase());
-        Ok(Self {
-            category_id,
-            group_id,
-            filters,
-            search_term,
-        })
-    }
-
-    fn matches(&self, activity: &LfgActivityInfo) -> bool {
-        self.matches_category(activity)
-            && self.matches_group(activity)
-            && self.matches_filters(activity)
-            && self.matches_search_term(activity)
-    }
-
-    fn matches_category(&self, activity: &LfgActivityInfo) -> bool {
-        self.category_id
-            .is_none_or(|category_id| activity.category_id == category_id)
-    }
-
-    fn matches_group(&self, activity: &LfgActivityInfo) -> bool {
-        self.group_id
-            .is_none_or(|group_id| activity.group_id == group_id)
-    }
-
-    fn matches_filters(&self, activity: &LfgActivityInfo) -> bool {
-        self.filters == 0 || activity.filters & self.filters != 0
-    }
-
-    fn matches_search_term(&self, activity: &LfgActivityInfo) -> bool {
-        self.search_term
-            .as_ref()
-            .is_none_or(|term| activity.full_name.to_lowercase().contains(term.as_str()))
-    }
-}
-
-fn ordered_activity_id_table(state: &mut LuaState, activities: &[(u32, i32)]) -> Val {
-    let result = create_table(state);
-    if let Val::Table(table_ref) = result {
-        for (index, (activity_id, _)) in activities.iter().enumerate() {
-            if let Some(table) = state.gc.tables.get_mut(table_ref) {
-                let _ = table.raw_set(
-                    Val::Num(index as f64 + 1.0),
-                    Val::Num(*activity_id as f64),
-                    &state.gc.string_arena,
-                );
-            }
-        }
-        state.gc.barrier_back(table_ref);
-    }
-    result
 }
 
 /// `GetActivityGroupInfo(groupID)` -> (name, orderIndex) or nothing.

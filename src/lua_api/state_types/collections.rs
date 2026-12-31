@@ -208,6 +208,8 @@ pub struct ChatBubble {
 pub struct LfgCategoryInfo {
     /// Display name shown in the Group Finder tab.
     pub name: String,
+    /// Text of the empty search box, or empty for the text of the stock UI.
+    pub search_prompt: String,
     /// Sort order within the category picker.
     pub order: i32,
     /// Whether recommended groups are shown in a separate section.
@@ -227,11 +229,20 @@ pub struct LfgCategoryInfo {
 #[derive(Debug, Clone)]
 pub struct LfgActivityGroupInfo {
     pub group_id: u32,
-    pub category_id: i32,
     pub name: String,
     pub order_index: i32,
-    /// Bitmask matching the selected profile’s Enum.LFGListFilter values.
-    pub filters: u32,
+}
+
+/// `Enum.LFGListFilter` (`LFGConstantsDocumentation.lua` of each client that has it).
+pub mod lfg_list_filter {
+    pub const RECOMMENDED: u32 = 1;
+    pub const NOT_RECOMMENDED: u32 = 2;
+    pub const PVE: u32 = 4;
+    pub const PVP: u32 = 8;
+    pub const TIMERUNNING: u32 = 16;
+    pub const CURRENT_EXPANSION: u32 = 32;
+    pub const CURRENT_SEASON: u32 = 64;
+    pub const NOT_CURRENT_SEASON: u32 = 128;
 }
 
 /// An individual activity within a group.
@@ -244,17 +255,22 @@ pub struct LfgActivityInfo {
     pub full_name: String,
     pub short_name: String,
     pub min_level: i32,
+    /// Level that opens the activity, or 0.
+    pub required_level: i32,
     pub max_level_suggestion: i32,
     pub max_players: i32,
     pub item_level: i32,
+    /// `lfg_list_filter` bits without the season and the expansion.
     pub filters: u32,
     /// Enum.LFGListDisplayType (0=ClassEnumerate, 1=ItemLevel, etc.).
     pub display_type: i32,
     pub order_index: i32,
-    pub use_honor_level: bool,
     pub difficulty_id: i32,
+    pub map_id: i32,
     pub allow_cross_faction: bool,
-    pub is_current_raid_activity: bool,
+    /// Only for a Remix character.
+    pub remix: bool,
+    pub expansion: i32,
     /// Host-supplied current area and challenge-map association for listing selection.
     pub is_current_area: bool,
     pub challenge_map_id: Option<i32>,

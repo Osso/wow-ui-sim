@@ -1,0 +1,1351 @@
+ID,FullName_lang,ShortName_lang,GroupFinderCategoryID,OrderIndex,GroupFinderActivityGrpID,Flags,MinGearLevelSuggestion,PlayerConditionID,MapID,DifficultyID,AreaID,ExpansionID,MaxPlayers,DisplayType,Field_11_0_7_57361_013,Field_11_0_7_57361_014,MinLevel,MaxLevelSuggestion,OverrideContentTuningID,MapChallengeModeID
+2,Teldrassil,Teldrassil,1,0,3,258,0,0,1,0,141,0,0,4,0,0,0,0,0,0
+3,Westfall,Westfall,1,0,2,258,0,0,0,0,40,0,0,4,0,0,0,0,0,0
+4,"Siege of Orgrimmar (Normal)",Normal,3,0,1,35,0,0,1136,14,0,4,30,0,0,0,0,0,0,0
+6,"Arena (2v2)",2v2,4,0,0,36,0,78463,0,0,0,0,2,2,0,0,0,0,0,0
+7,"Arena (3v3)",3v3,4,1,0,36,0,78463,0,0,0,0,3,2,0,0,0,0,0,0
+9,"Molten Core","Molten Core",3,-1,0,34,0,0,409,9,0,0,40,0,0,0,0,0,0,0
+14,"Arena Skirmish (2v2)",2v2,7,0,0,36,0,86427,0,0,0,0,2,2,0,0,0,0,0,0
+15,Battlegrounds,Battlegrounds,8,0,0,36,0,86429,0,0,0,0,5,1,0,0,0,0,0,0
+16,"Custom PvE",Custom,6,0,0,1058,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+17,"Custom PvP","Custom PvP",6,0,0,36,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+18,"Deadmines (Normal)",Normal,2,0,5,98,0,0,36,1,0,0,5,1,0,0,0,0,0,0
+19,"Rated Battlegrounds","Rated Battlegrounds",9,0,0,36,0,78463,0,0,0,0,0,0,0,0,0,0,0,0
+21,"Bloodmaul Slag Mines (Normal)",Normal,2,1,6,99,0,0,1175,1,0,5,5,1,0,0,0,0,0,0
+22,"Iron Docks (Normal)",Normal,2,1,7,99,17,87337,1195,1,0,5,5,1,0,0,0,0,0,0
+23,"Auchindoun (Normal)",Normal,2,1,8,99,0,0,1182,1,0,5,5,1,0,0,0,0,0,0
+24,"Skyreach (Normal)",Normal,2,1,9,99,0,147982,1209,1,0,5,5,1,0,0,0,0,0,0
+25,"Grimrail Depot (Normal)",Normal,2,1,10,99,0,87337,1208,1,0,5,5,1,0,0,0,0,0,0
+26,"The Everbloom (Normal)",Normal,2,1,11,99,0,0,1279,1,0,5,5,1,0,0,0,0,0,0
+27,"Shadowmoon Burial Grounds (Normal)",Normal,2,1,12,99,0,0,1176,1,0,5,5,1,0,0,0,0,0,0
+28,"Upper Blackrock Spire (Normal)",Normal,2,1,13,99,0,0,1358,1,0,5,5,1,0,0,0,0,0,0
+29,"Bloodmaul Slag Mines (Heroic)",Heroic,2,2,6,99,0,0,1175,2,0,5,5,1,0,0,0,0,0,0
+30,"Iron Docks (Heroic)",Heroic,2,2,7,99,17,87337,1195,2,0,5,5,1,0,0,0,0,0,0
+31,"Auchindoun (Heroic)",Heroic,2,2,8,99,0,0,1182,2,0,5,5,1,0,0,0,0,0,0
+32,"Skyreach (Heroic)",Heroic,2,2,9,99,0,0,1209,2,0,5,5,1,0,0,0,0,0,0
+33,"Grimrail Depot (Heroic)",Heroic,2,2,10,99,0,87337,1208,2,0,5,5,1,0,0,0,0,0,0
+34,"The Everbloom (Heroic)",Heroic,2,2,11,99,0,0,1279,2,0,5,5,1,0,0,0,0,0,0
+35,"Shadowmoon Burial Grounds (Heroic)",Heroic,2,2,12,99,0,0,1176,2,0,5,5,1,0,0,0,0,0,0
+36,"Upper Blackrock Spire (Heroic)",Heroic,2,2,13,99,0,0,1358,2,0,5,5,1,0,0,0,0,0,0
+37,"Highmaul (Normal)",Normal,3,0,14,35,0,27290,1228,14,0,5,30,0,0,0,0,0,0,0
+38,"Highmaul (Heroic)",Heroic,3,0,14,35,0,27291,1228,15,0,5,30,0,0,0,0,0,0,0
+39,"Blackrock Foundry (Normal)",Normal,3,0,15,35,0,27806,1205,14,0,5,30,0,0,0,0,0,0,0
+40,"Blackrock Foundry (Heroic)",Heroic,3,0,15,35,0,27807,1205,15,0,5,30,0,0,0,0,0,0,0
+41,"Siege of Orgrimmar (Heroic)",Heroic,3,0,1,35,0,0,1136,15,0,4,30,0,0,0,0,0,0,0
+42,"Siege of Orgrimmar (Mythic)",Mythic,3,0,1,35,0,0,1136,16,0,4,20,0,0,0,0,0,0,0
+43,"Naxxramas (10 Player)","10 Player",3,0,16,35,0,0,533,3,0,2,10,0,0,0,0,0,0,0
+44,"Naxxramas (25 Player)","25 Player",3,0,16,35,0,0,533,4,0,2,25,0,0,0,0,0,0,0
+45,Karazhan,Karazhan,3,0,0,35,0,0,532,3,0,1,10,0,0,0,0,0,0,0
+46,"Icecrown Citadel (10 Normal)","10 Normal",3,0,17,547,0,0,631,3,0,2,10,0,0,0,0,0,0,0
+47,"Icecrown Citadel (10 Heroic)","10 Heroic",3,0,17,547,0,0,631,5,0,2,10,0,0,0,0,0,0,0
+48,"Icecrown Citadel (25 Normal)","25 Normal",3,0,17,547,0,0,631,4,0,2,25,0,0,0,0,0,0,0
+49,"Icecrown Citadel (25 Heroic)","25 Heroic",3,0,17,547,0,0,631,6,0,2,25,0,0,0,0,0,0,0
+50,"Wailing Caverns (Normal)","Wailing Caverns",2,0,0,98,0,0,43,1,0,0,5,1,0,0,0,0,0,0
+51,"Scholomance (Normal)",Normal,2,0,18,98,0,0,1007,1,0,0,5,1,0,0,0,0,0,0
+52,"Ragefire Chasm (Normal)","Ragefire Chasm",2,0,0,98,0,0,389,1,0,0,5,1,0,0,0,0,0,0
+53,"Shadowfang Keep (Normal)",Normal,2,0,19,98,0,0,33,1,0,0,5,1,0,0,0,0,0,0
+54,"Blackfathom Deeps (Normal)","Blackfathom Deeps",2,0,0,98,0,0,48,1,0,0,5,1,0,0,0,0,0,0
+55,"Stormwind Stockade (Normal)","Stormwind Stockade",2,0,0,98,0,0,34,1,0,0,5,1,0,0,0,0,0,0
+56,"Gnomeregan (Normal)",Gnomeregan,2,0,0,98,0,0,90,1,0,0,5,1,0,0,0,0,0,0
+57,"Razorfen Kraul (Normal)","Razorfen Kraul",2,0,0,98,0,0,47,1,0,0,5,1,0,0,0,0,0,0
+58,"Razorfen Downs (Normal)","Razorfen Downs",2,0,0,98,0,0,129,1,0,0,5,1,0,0,0,0,0,0
+59,"Uldaman (Normal)",Uldaman,2,0,0,98,0,0,70,1,0,0,5,1,0,0,0,0,0,0
+60,"Zul'Farrak (Normal)",Zul'Farrak,2,0,0,98,0,0,209,1,0,0,5,1,0,0,0,0,0,0
+61,"Maraudon (Normal)",Maraudon,2,0,0,98,0,0,349,1,0,0,5,1,0,0,0,0,0,0
+62,"Sunken Temple (Normal)","Sunken Temple",2,0,0,98,0,0,109,1,0,0,5,1,0,0,0,0,0,0
+63,"Blackrock Depths (Normal)","Blackrock Depths",2,0,0,98,0,0,230,1,0,0,5,1,0,0,0,0,0,0
+64,"Lower Blackrock Spire (Normal)","Lower Blackrock Spire",2,0,0,98,0,0,229,1,0,0,5,1,0,0,0,0,0,0
+65,"Dire Maul (Normal)","Dire Maul",2,0,0,98,0,0,429,1,0,0,5,1,0,0,0,0,0,0
+66,"Stratholme (Normal)",Stratholme,2,0,0,98,0,0,329,1,0,0,5,1,0,0,0,0,0,0
+67,"Hellfire Ramparts (Normal)",Normal,2,0,20,98,0,0,543,1,0,1,5,1,0,0,0,0,0,0
+68,"Blood Furnace (Normal)",Normal,2,0,21,98,0,0,542,1,0,1,5,1,0,0,0,0,0,0
+69,"Shattered Halls (Normal)",Normal,2,0,22,98,0,0,540,1,0,1,5,1,0,0,0,0,0,0
+70,"Slave Pens (Normal)",Normal,2,0,23,98,0,0,547,1,0,1,5,1,0,0,0,0,0,0
+71,"Underbog (Normal)",Normal,2,0,24,98,0,0,546,1,0,1,5,1,0,0,0,0,0,0
+72,"The Steamvault (Normal)",Normal,2,0,25,98,0,0,545,1,0,1,5,1,0,0,0,0,0,0
+73,"Mana-Tombs (Normal)",Normal,2,0,26,98,0,0,557,1,0,1,5,1,0,0,0,0,0,0
+74,"Auchenai Crypts (Normal)",Normal,2,0,27,98,0,0,558,1,0,1,5,1,0,0,0,0,0,0
+75,"Sethekk Halls (Normal)",Normal,2,0,28,98,0,0,556,1,0,1,5,1,0,0,0,0,0,0
+76,"Shadow Labyrinth (Normal)",Normal,2,0,29,98,0,0,555,1,0,1,5,1,0,0,0,0,0,0
+77,"Scarlet Halls (Normal)",Normal,2,0,30,98,0,0,1001,1,0,0,5,1,0,0,0,0,0,0
+78,"Scarlet Monastery (Normal)",Normal,2,0,31,98,0,0,1004,1,0,0,5,1,0,0,0,0,0,0
+79,"The Escape from Durnholde (Normal)",Normal,2,0,32,98,0,0,560,1,0,1,5,1,0,0,0,0,0,0
+80,"Opening of the Dark Portal (Normal)",Normal,2,0,33,98,0,0,269,1,0,1,5,1,0,0,0,0,0,0
+81,"The Mechanar (Normal)",Normal,2,0,34,98,0,0,554,1,0,1,5,1,0,0,0,0,0,0
+82,"The Botanica (Normal)",Normal,2,0,35,98,0,0,553,1,0,1,5,1,0,0,0,0,0,0
+83,"The Arcatraz (Normal)",Normal,2,0,36,98,0,0,552,1,0,1,5,1,0,0,0,0,0,0
+84,"Auchenai Crypts (Heroic)",Heroic,2,0,27,98,0,0,558,2,0,1,5,1,0,0,0,0,0,0
+85,"Mana-Tombs (Heroic)",Heroic,2,0,26,98,0,0,557,2,0,1,5,1,0,0,0,0,0,0
+86,"Sethekk Halls (Heroic)",Heroic,2,0,28,98,0,0,556,2,0,1,5,1,0,0,0,0,0,0
+87,"Shadow Labyrinth (Heroic)",Heroic,2,0,29,98,0,0,555,2,0,1,5,1,0,0,0,0,0,0
+88,"Opening of the Dark Portal (Heroic)",Heroic,2,0,33,98,0,0,269,2,0,1,5,1,0,0,0,0,0,0
+89,"The Escape from Durnholde (Heroic)",Heroic,2,0,32,98,0,0,560,2,0,1,5,1,0,0,0,0,0,0
+90,"Slave Pens (Heroic)",Heroic,2,0,23,98,0,0,547,2,0,1,5,1,0,0,0,0,0,0
+91,"The Steamvault (Heroic)",Heroic,2,0,25,98,0,0,545,2,0,1,5,1,0,0,0,0,0,0
+92,"Underbog (Heroic)",Heroic,2,0,24,98,0,0,546,2,0,1,5,1,0,0,0,0,0,0
+93,"Blood Furnace (Heroic)",Heroic,2,0,21,98,0,0,542,2,0,1,5,1,0,0,0,0,0,0
+94,"Hellfire Ramparts (Heroic)",Heroic,2,0,20,98,0,0,543,2,0,1,5,1,0,0,0,0,0,0
+95,"Shattered Halls (Heroic)",Heroic,2,0,22,98,0,0,540,2,0,1,5,1,0,0,0,0,0,0
+96,"The Arcatraz (Heroic)",Heroic,2,0,36,98,0,0,552,2,0,1,5,1,0,0,0,0,0,0
+97,"The Botanica (Heroic)",Heroic,2,0,35,98,0,0,553,2,0,1,5,1,0,0,0,0,0,0
+98,"The Mechanar (Heroic)",Heroic,2,0,34,98,0,0,554,2,0,1,5,1,0,0,0,0,0,0
+99,"Magisters' Terrace (Normal)",Normal,2,0,37,98,0,0,585,1,0,1,5,1,0,0,0,0,0,0
+100,"Magisters' Terrace (Heroic)",Heroic,2,0,37,98,0,0,585,2,0,1,5,1,0,0,0,0,0,0
+101,"Utgarde Keep (Normal)",Normal,2,0,38,98,0,0,574,1,0,2,5,1,0,0,0,0,0,0
+102,"Utgarde Pinnacle (Normal)",Normal,2,0,39,98,0,0,575,1,0,2,5,1,0,0,0,0,0,0
+103,"Azjol-Nerub (Normal)",Normal,2,0,40,98,0,0,601,1,0,2,5,1,0,0,0,0,0,0
+104,"The Oculus (Normal)",Normal,2,0,41,98,0,0,578,1,0,2,5,1,0,0,0,0,0,0
+105,"Halls of Lightning (Normal)",Normal,2,0,42,98,0,0,602,1,0,2,5,1,0,0,0,0,0,0
+106,"Halls of Stone (Normal)",Normal,2,0,43,98,0,0,599,1,0,2,5,1,0,0,0,0,0,0
+107,"The Culling of Stratholme (Normal)",Normal,2,0,44,98,0,0,595,1,0,1,5,1,0,0,0,0,0,0
+108,"Drak'Tharon Keep (Normal)",Normal,2,0,45,98,0,0,600,1,0,2,5,1,0,0,0,0,0,0
+109,"Gundrak (Normal)",Normal,2,0,46,98,0,0,604,1,0,2,5,1,0,0,0,0,0,0
+110,"Ahn'kahet: The Old Kingdom (Normal)",Normal,2,0,47,98,0,0,619,1,0,2,5,1,0,0,0,0,0,0
+111,"Violet Hold (Normal)",Normal,2,0,48,98,0,0,608,1,0,2,5,1,0,0,0,0,0,0
+112,"The Nexus (Normal)",Normal,2,0,49,98,0,0,576,1,0,2,5,1,0,0,0,0,0,0
+113,"Trial of the Champion (Normal)",Normal,2,0,50,610,0,0,650,1,0,2,5,1,0,0,0,0,0,0
+114,"The Forge of Souls (Normal)",Normal,2,0,51,98,0,0,632,1,0,2,5,1,0,0,0,0,0,0
+115,"Pit of Saron (Normal)",Normal,2,1,52,98,0,147981,658,1,0,2,5,1,0,0,0,0,0,0
+116,"Halls of Reflection (Normal)",Normal,2,0,53,98,0,0,668,1,0,2,5,1,0,0,0,0,0,0
+117,"Utgarde Pinnacle (Heroic)",Heroic,2,0,39,98,0,0,575,2,0,2,5,1,0,0,0,0,0,0
+118,"The Culling of Stratholme (Heroic)",Heroic,2,0,44,98,0,0,595,2,0,2,5,1,0,0,0,0,0,0
+119,"The Oculus (Heroic)",Heroic,2,0,41,98,0,0,578,2,0,2,5,1,0,0,0,0,0,0
+120,"Halls of Lightning (Heroic)",Heroic,2,0,42,98,0,0,602,2,0,2,5,1,0,0,0,0,0,0
+121,"Halls of Stone (Heroic)",Heroic,2,0,43,98,0,0,599,2,0,2,5,1,0,0,0,0,0,0
+122,"Drak'Tharon Keep (Heroic)",Heroic,2,0,45,98,0,0,600,2,0,2,5,1,0,0,0,0,0,0
+123,"Gundrak (Heroic)",Heroic,2,0,46,98,0,0,604,2,0,2,5,1,0,0,0,0,0,0
+124,"Ahn'kahet: The Old Kingdom (Heroic)",Heroic,2,0,47,98,0,0,619,2,0,2,5,1,0,0,0,0,0,0
+125,"Violet Hold (Heroic)",Heroic,2,0,48,98,0,0,608,2,0,2,5,1,0,0,0,0,0,0
+126,"The Nexus (Heroic)",Heroic,2,0,49,98,0,0,576,2,0,2,5,1,0,0,0,0,0,0
+127,"Azjol-Nerub (Heroic)",Heroic,2,0,40,98,0,0,601,2,0,2,5,1,0,0,0,0,0,0
+128,"Utgarde Keep (Heroic)",Heroic,2,0,38,98,0,0,574,2,0,2,5,1,0,0,0,0,0,0
+129,"Trial of the Champion (Heroic)",Heroic,2,0,50,610,0,0,650,2,0,2,5,1,0,0,0,0,0,0
+130,"The Forge of Souls (Heroic)",Heroic,2,0,51,98,0,0,632,2,0,2,5,1,0,0,0,0,0,0
+131,"Pit of Saron (Heroic)",Heroic,2,2,52,98,0,0,658,2,0,2,5,1,0,0,0,0,0,0
+132,"Halls of Reflection (Heroic)",Heroic,2,0,53,98,0,0,668,2,0,2,5,1,0,0,0,0,0,0
+133,"Throne of the Tides (Normal)",Normal,2,0,54,98,0,0,643,1,0,3,5,1,0,0,0,0,0,0
+134,"Blackrock Caverns (Normal)",Normal,2,0,55,98,0,0,645,1,0,3,5,1,0,0,0,0,0,0
+135,"Grim Batol (Normal)",Normal,2,1,56,99,0,0,670,1,0,3,5,1,0,0,0,0,0,0
+136,"Halls of Origination (Normal)",Normal,2,0,57,98,0,0,644,1,0,3,5,1,0,0,0,0,0,0
+137,"The Stonecore (Normal)",Normal,2,0,58,98,0,0,725,1,0,3,5,1,0,0,0,0,0,0
+138,"The Vortex Pinnacle (Normal)",Normal,2,8,59,98,0,0,657,1,0,3,5,1,0,0,0,0,0,0
+139,"Lost City of the Tol'vir (Normal)",Normal,2,0,60,98,0,0,755,1,0,3,5,1,0,0,0,0,0,0
+140,"The Vortex Pinnacle (Heroic)",Heroic,2,8,59,98,0,0,657,2,0,3,5,1,0,0,0,0,0,0
+141,"The Stonecore (Heroic)",Heroic,2,0,58,98,0,0,725,2,0,3,5,1,0,0,0,0,0,0
+142,"Halls of Origination (Heroic)",Heroic,2,0,57,98,0,0,644,2,0,3,5,1,0,0,0,0,0,0
+143,"Grim Batol (Heroic)",Heroic,2,2,56,99,80,127178,670,2,0,3,5,1,0,0,0,0,0,0
+144,"Blackrock Caverns (Heroic)",Heroic,2,0,55,98,0,0,645,2,0,3,5,1,0,0,0,0,0,0
+146,"Throne of the Tides (Heroic)",Heroic,2,0,54,98,0,0,643,2,0,3,5,1,0,0,0,0,0,0
+147,"Lost City of the Tol'vir (Heroic)",Heroic,2,0,60,98,0,0,755,2,0,3,5,1,0,0,0,0,0,0
+148,"Deadmines (Heroic)",Heroic,2,0,5,98,0,0,36,2,0,3,5,1,0,0,0,0,0,0
+149,"Shadowfang Keep (Heroic)",Heroic,2,0,19,98,0,0,33,2,0,3,5,1,0,0,0,0,0,0
+150,"Zul'Gurub (Heroic)",Zul'Gurub,2,0,0,98,0,0,859,2,0,3,5,1,0,0,0,0,0,0
+151,"Zul'Aman (Heroic)",Zul'Aman,2,0,0,98,0,0,568,2,0,3,5,1,0,0,0,0,0,0
+152,"End Time (Heroic)","End Time",2,0,0,98,0,0,938,2,0,3,5,1,0,0,0,0,0,0
+153,"Well of Eternity (Heroic)","Well of Eternity",2,0,0,98,0,0,939,2,0,3,5,1,0,0,0,0,0,0
+154,"Hour of Twilight (Heroic)","Hour of Twilight",2,0,0,98,0,0,940,2,0,3,5,1,0,0,0,0,0,0
+155,"Temple of the Jade Serpent (Normal)",Normal,2,0,61,98,0,0,960,1,0,4,5,1,0,0,0,0,0,0
+156,"Stormstout Brewery (Normal)",Normal,2,0,62,98,0,0,961,1,0,4,5,1,0,0,0,0,0,0
+157,"Shado-Pan Monastery (Normal)",Normal,2,0,63,98,0,0,959,1,0,4,5,1,0,0,0,0,0,0
+158,"Mogu'shan Palace (Normal)",Normal,2,0,64,98,0,0,994,1,0,4,5,1,0,0,0,0,0,0
+159,"Siege of Niuzao Temple (Normal)",Normal,2,0,65,98,0,0,1011,1,0,4,5,1,0,0,0,0,0,0
+160,"Gate of the Setting Sun (Normal)",Normal,2,0,66,98,0,0,962,1,0,4,5,1,0,0,0,0,0,0
+163,"Temple of the Jade Serpent (Heroic)",Heroic,2,0,61,98,0,0,960,2,0,4,5,1,0,0,0,0,0,0
+164,"Stormstout Brewery (Heroic)",Heroic,2,0,62,98,0,0,961,2,0,4,5,1,0,0,0,0,0,0
+165,"Shado-Pan Monastery (Heroic)",Heroic,2,0,63,98,0,0,959,2,0,4,5,1,0,0,0,0,0,0
+166,"Mogu'shan Palace (Heroic)",Heroic,2,0,64,98,0,0,994,2,0,4,5,1,0,0,0,0,0,0
+167,"Gate of the Setting Sun (Heroic)",Heroic,2,0,66,98,0,0,962,2,0,4,5,1,0,0,0,0,0,0
+168,"Scholomance (Heroic)",Heroic,2,0,18,98,0,0,1007,1,0,4,5,1,0,0,0,0,0,0
+169,"Scarlet Monastery (Heroic)",Heroic,2,0,31,98,0,0,1004,2,0,4,5,1,0,0,0,0,0,0
+170,"Scarlet Halls (Heroic)",Heroic,2,0,30,98,0,0,1001,2,0,4,5,1,0,0,0,0,0,0
+171,"Siege of Niuzao Temple (Heroic)",Heroic,2,0,65,98,0,0,1011,2,0,4,5,1,0,0,0,0,0,0
+172,"Frostfire Ridge","Frostfire Ridge",1,0,68,258,0,0,0,0,6720,5,0,4,0,0,0,0,0,0
+173,"Shadowmoon Valley (Draenor)","Shadowmoon Valley",1,0,68,258,0,0,0,0,6719,5,0,4,0,0,0,0,0,0
+174,Gorgrond,Gorgrond,1,0,68,258,0,0,0,0,6721,5,0,4,0,0,0,0,0,0
+175,Talador,Talador,1,0,68,258,0,0,0,0,6662,5,0,4,0,0,0,0,0,0
+176,"Spires of Arak","Spires of Arak",1,0,68,258,0,0,0,0,6722,5,0,4,0,0,0,0,0,0
+177,"Nagrand (Draenor)",Nagrand,1,0,68,258,0,0,0,0,6755,5,0,4,0,0,0,0,0,0
+179,"Bloodmaul Slag Mines (Challenge)",Challenge,2,4,6,99,0,5793,1175,8,0,5,5,1,0,0,0,0,0,0
+180,"Iron Docks (Mythic Keystone)",Mythic+,2,4,7,195,0,97423,1195,8,0,5,5,1,0,0,0,0,0,169
+181,"Auchindoun (Challenge)",Challenge,2,4,8,99,0,5793,1182,8,0,5,5,1,0,0,0,0,0,0
+182,"Skyreach (Mythic Keystone)",Mythic+,2,4,9,227,236,145278,1209,8,0,5,5,1,0,0,0,0,0,0
+183,"Grimrail Depot (Mythic Keystone)",Mythic+,2,4,10,227,0,97423,1208,8,0,5,5,1,0,0,0,0,0,166
+184,"The Everbloom (Mythic Keystone)",Mythic+,2,4,11,194,72,98030,1279,8,0,5,5,1,0,0,0,0,0,0
+186,"Upper Blackrock Spire (Challenge)",Challenge,2,4,13,99,0,5793,1358,8,0,5,5,1,0,0,0,0,0,0
+187,"New Tinkertown","New Tinkertown",1,0,2,258,0,0,0,0,6457,0,0,4,0,0,0,0,0,0
+188,"Coldridge Valley","Coldridge Valley",1,0,2,258,0,0,0,0,6176,0,0,4,0,0,0,0,0,0
+189,Northshire,Northshire,1,0,2,258,0,0,0,0,6170,0,0,4,0,0,0,0,0,0
+190,"Gilneas City","Gilneas City",1,0,2,258,0,0,0,0,5435,0,0,4,0,0,0,0,0,0
+191,"Sunstrider Isle","Sunstrider Isle",1,0,2,258,0,0,0,0,6455,0,0,4,0,0,0,0,0,0
+192,Deathknell,Deathknell,1,0,2,258,0,0,0,0,6454,0,0,4,0,0,0,0,0,0
+193,"Dun Morogh","Dun Morogh",1,0,2,258,0,0,0,0,1,0,0,4,0,0,0,0,0,0
+194,"Tirisfal Glades","Tirisfal Glades",1,0,2,258,0,0,0,0,85,0,0,4,0,0,0,0,0,0
+195,"Eversong Woods","Eversong Woods",1,0,2,258,0,0,0,0,3430,0,0,4,0,0,0,0,0,0
+196,"Elwynn Forest","Elwynn Forest",1,0,2,258,0,0,0,0,12,0,0,4,0,0,0,0,0,0
+197,Gilneas,Gilneas,1,0,2,258,0,0,0,0,4714,0,0,4,0,0,0,0,0,0
+198,"Loch Modan","Loch Modan",1,0,2,258,0,0,0,0,38,0,0,4,0,0,0,0,0,0
+199,Ghostlands,Ghostlands,1,0,2,258,0,0,0,0,3433,0,0,4,0,0,0,0,0,0
+200,"Silverpine Forest","Silverpine Forest",1,0,2,258,0,0,0,0,130,0,0,4,0,0,0,0,0,0
+201,"Ruins of Gilneas","Ruins of Gilneas",1,0,2,258,0,0,0,0,4706,0,0,4,0,0,0,0,0,0
+202,"Redridge Mountains","Redridge Mountains",1,0,2,258,0,0,0,0,44,0,0,4,0,0,0,0,0,0
+203,Wetlands,Wetlands,1,0,2,258,0,0,0,0,11,0,0,4,0,0,0,0,0,0
+204,Duskwood,Duskwood,1,0,2,258,0,0,0,0,10,0,0,4,0,0,0,0,0,0
+205,"Hillsbrad Foothills","Hillsbrad Foothills",1,0,2,258,0,0,0,0,267,0,0,4,0,0,0,0,0,0
+206,"Arathi Highlands","Arathi Highlands",1,0,2,258,0,0,0,0,45,0,0,4,0,0,0,0,0,0
+207,"Northern Stranglethorn","Northern Stranglethorn",1,0,2,258,0,0,0,0,33,0,0,4,0,0,0,0,0,0
+208,"The Cape of Stranglethorn","The Cape of Stranglethorn",1,0,2,258,0,0,0,0,5287,0,0,4,0,0,0,0,0,0
+209,"The Hinterlands","The Hinterlands",1,0,2,258,0,0,0,0,47,0,0,4,0,0,0,0,0,0
+210,"Stranglethorn Vale","Stranglethorn Vale",1,0,2,258,0,0,0,0,5339,0,0,4,0,0,0,0,0,0
+211,"Western Plaguelands","Western Plaguelands",1,0,2,258,0,0,0,0,28,0,0,4,0,0,0,0,0,0
+212,"Burning Steppes","Burning Steppes",1,0,2,258,0,0,0,0,46,0,0,4,0,0,0,0,0,0
+213,"Searing Gorge","Searing Gorge",1,0,2,258,0,0,0,0,51,0,0,4,0,0,0,0,0,0
+214,Badlands,Badlands,1,0,2,258,0,0,0,0,3,0,0,4,0,0,0,0,0,0
+215,"Eastern Plaguelands","Eastern Plaguelands",1,0,2,258,0,0,0,0,139,0,0,4,0,0,0,0,0,0
+217,"Twilight Highlands","Twilight Highlands",1,0,2,258,0,0,0,0,4922,3,0,4,0,0,0,0,0,0
+219,Vashj'ir,Vashj'ir,1,0,2,258,0,0,0,0,5146,3,0,4,0,0,0,0,0,0
+221,"Isle of Quel'Danas","Isle of Quel'Danas",1,0,2,258,0,0,0,0,4080,1,0,4,0,0,0,0,0,0
+222,"Blasted Lands","Blasted Lands",1,0,2,258,0,0,0,0,4,0,0,4,0,0,0,0,0,0
+223,"Plaguelands: The Scarlet Enclave","Plaguelands: The Scarlet Enclave",1,0,2,258,0,0,0,0,4298,0,0,4,0,0,0,0,0,0
+224,"Swamp of Sorrows","Swamp of Sorrows",1,0,2,258,0,0,0,0,8,0,0,4,0,0,0,0,0,0
+225,"Deadwind Pass","Deadwind Pass",1,0,2,258,0,0,0,0,41,0,0,4,0,0,0,0,0,0
+226,"Blackrock Mountain","Blackrock Mountain",1,0,2,258,0,0,0,0,1445,0,0,4,0,0,0,0,0,0
+227,Shadowglen,Shadowglen,1,0,3,258,0,0,0,0,6450,0,0,4,0,0,0,0,0,0
+228,"Ammen Vale","Ammen Vale",1,0,3,258,0,0,0,0,6456,0,0,4,0,0,0,0,0,0
+229,"Valley of Trials","Valley of Trials",1,0,3,258,0,0,0,0,6451,0,0,4,0,0,0,0,0,0
+230,"Echo Isles","Echo Isles",1,0,3,258,0,0,0,0,6453,0,0,4,0,0,0,0,0,0
+231,"Camp Narache","Camp Narache",1,0,3,258,0,0,0,0,6452,0,0,4,0,0,0,0,0,0
+232,"Azuremyst Isle","Azuremyst Isle",1,0,3,258,0,0,0,0,3524,0,0,4,0,0,0,0,0,0
+234,Mulgore,Mulgore,1,0,3,258,0,0,0,0,215,0,0,4,0,0,0,0,0,0
+235,Durotar,Durotar,1,0,3,258,0,0,0,0,14,0,0,4,0,0,0,0,0,0
+236,Darkshore,Darkshore,1,0,3,258,0,0,0,0,148,0,0,4,0,0,0,0,0,0
+237,"Bloodmyst Isle","Bloodmyst Isle",1,0,3,258,0,0,0,0,3525,0,0,4,0,0,0,0,0,0
+238,"Northern Barrens","Northern Barrens",1,0,3,258,0,0,0,0,17,0,0,4,0,0,0,0,0,0
+239,Tanaris,Tanaris,1,0,3,258,0,0,0,0,440,0,0,4,0,0,0,0,0,0
+240,"Thousand Needles","Thousand Needles",1,0,3,258,0,0,0,0,400,0,0,4,0,0,0,0,0,0
+241,Feralas,Feralas,1,0,3,258,0,0,0,0,357,0,0,4,0,0,0,0,0,0
+242,"Dustwallow Marsh","Dustwallow Marsh",1,0,3,258,0,0,0,0,6463,0,0,4,0,0,0,0,0,0
+243,Desolace,Desolace,1,0,3,258,0,0,0,0,405,0,0,4,0,0,0,0,0,0
+244,"Southern Barrens","Southern Barrens",1,0,3,258,0,0,0,0,4709,0,0,4,0,0,0,0,0,0
+245,"Stonetalon Mountains","Stonetalon Mountains",1,0,3,258,0,0,0,0,406,0,0,4,0,0,0,0,0,0
+246,Ashenvale,Ashenvale,1,0,3,258,0,0,0,0,331,0,0,4,0,0,0,0,0,0
+247,Moonglade,Moonglade,1,0,3,258,0,0,0,0,493,0,0,4,0,0,0,0,0,0
+248,Azshara,Azshara,1,0,3,258,0,0,0,0,16,0,0,4,0,0,0,0,0,0
+249,"Molten Front","Molten Front",1,0,3,258,0,0,0,0,5733,0,0,4,0,0,0,0,0,0
+250,Uldum,Uldum,1,0,3,258,0,0,0,0,5034,3,0,4,0,0,0,0,0,0
+251,"Mount Hyjal","Mount Hyjal",1,0,3,258,0,0,0,0,616,0,0,4,0,0,0,0,0,0
+252,Silithus,Silithus,1,0,3,258,0,0,0,0,1377,0,0,4,0,0,0,0,0,0
+253,Winterspring,Winterspring,1,0,3,258,0,0,0,0,618,0,0,4,0,0,0,0,0,0
+254,"Un'Goro Crater","Un'Goro Crater",1,0,3,258,0,0,0,0,490,0,0,4,0,0,0,0,0,0
+255,Felwood,Felwood,1,0,3,258,0,0,0,0,361,0,0,4,0,0,0,0,0,0
+256,"Hellfire Peninsula","Hellfire Peninsula",1,0,69,258,0,0,0,0,3483,1,0,4,0,0,0,0,0,0
+257,Zangarmarsh,Zangarmarsh,1,0,69,258,0,0,0,0,3521,1,0,4,0,0,0,0,0,0
+258,"Terokkar Forest","Terokkar Forest",1,0,69,258,0,0,0,0,3519,1,0,4,0,0,0,0,0,0
+259,Nagrand,Nagrand,1,0,69,258,0,0,0,0,3518,1,0,4,0,0,0,0,0,0
+260,"Blade's Edge Mountains","Blade's Edge Mountains",1,0,69,258,0,0,0,0,3522,1,0,4,0,0,0,0,0,0
+261,Netherstorm,Netherstorm,1,0,69,258,0,0,0,0,3523,1,0,4,0,0,0,0,0,0
+262,"Shadowmoon Valley","Shadowmoon Valley",1,0,69,258,0,0,0,0,3520,1,0,4,0,0,0,0,0,0
+263,"Borean Tundra","Borean Tundra",1,0,70,258,0,0,0,0,3537,2,0,4,0,0,0,0,0,0
+264,"Howling Fjord","Howling Fjord",1,0,70,258,0,0,0,0,495,2,0,4,0,0,0,0,0,0
+265,Dragonblight,Dragonblight,1,0,70,258,0,0,0,0,65,2,0,4,0,0,0,0,0,0
+266,"Grizzly Hills","Grizzly Hills",1,0,70,258,0,0,0,0,394,2,0,4,0,0,0,0,0,0
+267,"Sholazar Basin","Sholazar Basin",1,0,70,258,0,0,0,0,3711,2,0,4,0,0,0,0,0,0
+268,Zul'Drak,Zul'Drak,1,0,70,258,0,0,0,0,66,2,0,4,0,0,0,0,0,0
+269,Icecrown,Icecrown,1,0,70,258,0,0,0,0,210,2,0,4,0,0,0,0,0,0
+270,"The Storm Peaks","The Storm Peaks",1,0,70,258,0,0,0,0,67,2,0,4,0,0,0,0,0,0
+271,"Hrothgar's Landing","Hrothgar's Landing",1,0,70,258,0,0,0,0,4742,2,0,4,0,0,0,0,0,0
+272,"Crystalsong Forest","Crystalsong Forest",1,0,70,258,0,0,0,0,2817,2,0,4,0,0,0,0,0,0
+273,Wintergrasp,Wintergrasp,1,0,70,258,0,0,0,0,4197,2,0,4,0,0,0,0,0,0
+274,"Tol Barad","Tol Barad",1,0,2,258,0,0,0,0,5095,3,0,4,0,0,0,0,0,0
+275,"Tol Barad Peninsula","Tol Barad Peninsula",1,0,2,258,0,0,0,0,5389,3,0,4,0,0,0,0,0,0
+276,Deepholm,Deepholm,1,0,3,258,0,0,0,0,5042,3,0,4,0,0,0,0,0,0
+277,"Darkmoon Island","Darkmoon Island",1,0,2,258,0,0,0,0,5861,0,0,4,0,0,0,0,0,0
+278,Kezan,Kezan,1,0,3,258,0,0,0,0,4737,0,0,4,0,0,0,0,0,0
+279,"The Lost Isles","The Lost Isles",1,0,3,258,0,0,0,0,4707,0,0,4,0,0,0,0,0,0
+280,"The Wandering Isle","The Wandering Isle",1,0,71,258,0,0,0,0,5736,4,0,4,0,0,0,0,0,0
+281,"The Jade Forest","The Jade Forest",1,0,71,258,0,0,0,0,5785,4,0,4,0,0,0,0,0,0
+282,"Krasarang Wilds","Krasarang Wilds",1,0,71,258,0,0,0,0,6134,4,0,4,0,0,0,0,0,0
+283,"Kun-Lai Summit","Kun-Lai Summit",1,0,71,258,0,0,0,0,5841,4,0,4,0,0,0,0,0,0
+284,"Valley of the Four Winds","Valley of the Four Winds",1,0,71,258,0,0,0,0,5805,4,0,4,0,0,0,0,0,0
+285,"The Veiled Stair","The Veiled Stair",1,0,71,258,0,0,0,0,6006,4,0,4,0,0,0,0,0,0
+286,"Townlong Steppes","Townlong Steppes",1,0,71,258,0,0,0,0,5842,4,0,4,0,0,0,0,0,0
+287,"Dread Wastes","Dread Wastes",1,0,71,258,0,0,0,0,6138,4,0,4,0,0,0,0,0,0
+288,"Isle of Giants","Isle of Giants",1,0,71,258,0,0,0,0,6661,4,0,4,0,0,0,0,0,0
+289,"Vale of Eternal Blossoms","Vale of Eternal Blossoms",1,0,71,258,0,0,0,0,5840,4,0,4,0,0,0,0,0,0
+290,"Isle of Thunder","Isle of Thunder",1,0,71,258,0,0,0,0,6507,4,0,4,0,0,0,0,0,0
+291,"Timeless Isle","Timeless Isle",1,0,71,258,0,0,0,0,6757,4,0,4,0,0,0,0,0,0
+293,"Blackwing Lair","Blackwing Lair",3,0,0,34,0,0,469,9,0,0,40,0,0,0,0,0,0,0
+294,"Ruins of Ahn'Qiraj","Ruins of Ahn'Qiraj",3,0,0,34,0,0,509,3,0,0,10,0,0,0,0,0,0,0
+295,"Ahn'Qiraj Temple","Ahn'Qiraj Temple",3,0,0,34,0,0,531,9,0,0,40,0,0,0,0,0,0,0
+296,"Gruul's Lair","Gruul's Lair",3,0,0,34,0,0,565,4,0,1,25,0,0,0,0,0,0,0
+297,"Magtheridon's Lair","Magtheridon's Lair",3,0,0,34,0,0,544,4,0,1,25,0,0,0,0,0,0,0
+298,"Serpentshrine Cavern","Serpentshrine Cavern",3,0,0,34,0,0,548,4,0,1,25,0,0,0,0,0,0,0
+299,"Tempest Keep","Tempest Keep",3,0,0,34,0,0,550,4,0,1,25,0,0,0,0,0,0,0
+300,"Black Temple","Black Temple",3,0,0,34,0,0,564,14,0,1,30,0,0,0,0,0,0,0
+301,"The Sunwell","The Sunwell",3,0,0,34,0,0,580,4,0,1,25,0,0,0,0,0,0,0
+303,Ulduar,Ulduar,3,0,0,35,0,0,603,14,0,2,30,0,0,0,0,0,0,0
+304,"Trial of the Crusader (10 Normal)","10 Normal",3,0,73,35,0,0,649,3,0,2,10,0,0,0,0,0,0,0
+305,"Trial of the Crusader (10 Heroic)","10 Heroic",3,0,73,35,0,0,649,5,0,2,10,0,0,0,0,0,0,0
+306,"Trial of the Crusader (25 Normal)","25 Normal",3,0,73,35,0,0,649,4,0,2,25,0,0,0,0,0,0,0
+307,"Trial of the Crusader (25 Heroic)","25 Heroic",3,0,73,35,0,0,649,6,0,2,25,0,0,0,0,0,0,0
+308,"The Ruby Sanctum (10 Normal)","10 Normal",3,0,74,35,0,0,724,3,0,2,10,0,0,0,0,0,0,0
+309,"The Ruby Sanctum (10 Heroic)","10 Heroic",3,0,74,35,0,0,724,5,0,2,10,0,0,0,0,0,0,0
+310,"The Ruby Sanctum (25 Normal)","25 Normal",3,0,74,35,0,0,724,4,0,2,25,0,0,0,0,0,0,0
+311,"The Ruby Sanctum (25 Heroic)","25 Heroic",3,0,74,35,0,0,724,6,0,2,25,0,0,0,0,0,0,0
+313,"Blackwing Descent (10 Normal)","10 Normal",3,0,75,35,0,0,669,3,0,3,10,0,0,0,0,0,0,0
+316,"Blackwing Descent (25 Normal)","25 Normal",3,0,75,35,0,0,669,4,0,3,25,0,0,0,0,0,0,0
+317,"Blackwing Descent (10 Heroic)","10 Heroic",3,0,75,35,0,0,669,5,0,3,10,0,0,0,0,0,0,0
+318,"Blackwing Descent (25 Heroic)","25 Heroic",3,0,75,35,0,0,669,6,0,3,25,0,0,0,0,0,0,0
+319,"The Bastion of Twilight (10 Normal)","10 Normal",3,0,76,35,0,0,671,3,0,3,10,0,0,0,0,0,0,0
+320,"The Bastion of Twilight (10 Heroic)","10 Heroic",3,0,76,35,0,0,671,5,0,3,10,0,0,0,0,0,0,0
+321,"The Bastion of Twilight (25 Heroic)","25 Heroic",3,0,76,35,0,0,671,6,0,3,25,0,0,0,0,0,0,0
+322,"The Bastion of Twilight (25 Normal)","25 Normal",3,0,76,35,0,0,671,4,0,3,25,0,0,0,0,0,0,0
+323,"Throne of the Four Winds (10 Normal)","10 Normal",3,0,77,35,0,0,754,3,0,3,10,0,0,0,0,0,0,0
+324,"Throne of the Four Winds (10 Heroic)","10 Heroic",3,0,77,35,0,0,754,5,0,3,10,0,0,0,0,0,0,0
+325,"Throne of the Four Winds (25 Heroic)","25 Heroic",3,0,77,35,0,0,754,6,0,3,25,0,0,0,0,0,0,0
+326,"Throne of the Four Winds (25 Normal)","25 Normal",3,0,77,35,0,0,754,4,0,3,25,0,0,0,0,0,0,0
+331,"Dragon Soul (10 Normal)","10 Normal",3,0,79,35,0,0,967,3,0,3,10,0,0,0,0,0,0,0
+332,"Dragon Soul (10 Heroic)","10 Heroic",3,0,79,35,0,0,967,5,0,3,10,0,0,0,0,0,0,0
+333,"Dragon Soul (25 Heroic)","25 Heroic",3,0,79,35,0,0,967,6,0,3,25,0,0,0,0,0,0,0
+334,"Dragon Soul (25 Normal)","25 Normal",3,0,79,35,0,0,967,4,0,3,25,0,0,0,0,0,0,0
+335,"Mogu'shan Vaults (10 Normal)","10 Normal",3,0,80,35,0,0,1008,3,0,4,10,0,0,0,0,0,0,0
+336,"Mogu'shan Vaults (10 Heroic)","10 Heroic",3,0,80,35,0,0,1008,5,0,4,10,0,0,0,0,0,0,0
+337,"Mogu'shan Vaults (25 Normal)","25 Normal",3,0,80,35,0,0,1008,4,0,4,25,0,0,0,0,0,0,0
+338,"Mogu'shan Vaults (25 Heroic)","25 Heroic",3,0,80,35,0,0,1008,6,0,4,25,0,0,0,0,0,0,0
+339,"Heart of Fear (10 Normal)","10 Normal",3,0,81,35,0,0,1009,3,0,4,10,0,0,0,0,0,0,0
+340,"Heart of Fear (10 Heroic)","10 Heroic",3,0,81,35,0,0,1009,5,0,4,10,0,0,0,0,0,0,0
+341,"Heart of Fear (25 Normal)","25 Normal",3,0,81,35,0,0,1009,4,0,4,25,0,0,0,0,0,0,0
+342,"Heart of Fear (25 Heroic)","25 Heroic",3,0,81,35,0,0,1009,6,0,4,25,0,0,0,0,0,0,0
+343,"Terrace of Endless Spring (10 Normal)","10 Normal",3,0,82,35,0,0,996,3,0,4,10,0,0,0,0,0,0,0
+344,"Terrace of Endless Spring (10 Heroic)","10 Heroic",3,0,82,35,0,0,996,5,0,4,10,0,0,0,0,0,0,0
+345,"Terrace of Endless Spring (25 Normal)","25 Normal",3,0,82,35,0,0,996,4,0,4,25,0,0,0,0,0,0,0
+346,"Terrace of Endless Spring (25 Heroic)","25 Heroic",3,0,82,35,0,0,996,6,0,4,25,0,0,0,0,0,0,0
+347,"Throne of Thunder (10 Normal)","10 Normal",3,1,83,35,0,0,1098,3,0,4,10,0,0,0,0,0,0,0
+348,"Throne of Thunder (10 Heroic)","10 Heroic",3,3,83,35,0,0,1098,5,0,4,10,0,0,0,0,0,0,0
+349,"Throne of Thunder (25 Heroic)","25 Heroic",3,4,83,35,0,0,1098,6,0,4,25,0,0,0,0,0,0,0
+350,"Throne of Thunder (25 Normal)","25 Normal",3,2,83,35,0,0,1098,4,0,4,25,0,0,0,0,0,0,0
+351,Battlegrounds,Battlegrounds,8,0,0,36,0,86428,0,0,0,0,5,1,0,0,0,0,0,0
+352,Battlegrounds,Battlegrounds,8,0,0,36,0,86427,0,0,0,0,5,1,0,0,0,0,0,0
+353,Battlegrounds,Battlegrounds,8,0,0,36,0,86426,0,0,0,0,5,1,0,0,0,0,0,0
+354,Battlegrounds,Battlegrounds,8,0,0,36,0,86425,0,0,0,0,5,1,0,0,0,0,0,0
+355,Battlegrounds,Battlegrounds,8,0,0,36,0,86430,0,0,0,0,5,1,0,0,0,0,0,0
+356,Battlegrounds,Battlegrounds,8,0,0,36,0,86431,0,0,0,0,5,1,0,0,0,0,0,0
+360,"Arena Skirmish (3v3)",3v3,7,0,0,36,0,86427,0,0,0,0,3,2,0,0,0,0,0,0
+363,"Random Pandaria Dungeon (Normal)",Normal,2,0,84,98,0,21439,870,1,0,4,5,1,0,0,0,0,0,0
+364,"Random Pandaria Dungeon (Heroic)",Heroic,2,0,84,98,0,21439,870,2,0,4,5,1,0,0,0,0,0,0
+389,"Arena Skirmish (2v2)",2v2,7,0,0,36,0,86426,0,0,0,0,2,2,0,0,0,0,0,0
+390,"Arena Skirmish (3v3)",3v3,7,0,0,36,0,86426,0,0,0,0,3,2,0,0,0,0,0,0
+391,"Arena Skirmish (2v2)",2v2,7,0,0,36,0,86428,0,0,0,0,2,2,0,0,0,0,0,0
+392,"Arena Skirmish (3v3)",3v3,7,0,0,36,0,86428,0,0,0,0,3,2,0,0,0,0,0,0
+393,"Arena Skirmish (2v2)",2v2,7,0,0,36,0,86429,0,0,0,0,2,2,0,0,0,0,0,0
+394,"Arena Skirmish (3v3)",3v3,7,0,0,36,0,86429,0,0,0,0,3,2,0,0,0,0,0,0
+395,"Random Warlords Dungeon (Normal)",Normal,2,0,109,98,0,21439,1116,1,0,5,5,1,0,0,0,0,0,0
+396,"Random Warlords Dungeon (Heroic)",Heroic,2,0,109,98,0,21439,1116,2,0,5,5,1,0,0,0,0,0,0
+397,"World Bosses (Pandaria)","World Bosses",3,0,0,803,0,21439,870,0,0,4,40,0,0,0,0,0,0,0
+398,"World Bosses (Draenor)","World Bosses",3,0,0,803,0,21439,1116,0,0,5,40,0,0,0,0,0,0,0
+399,"Highmaul (Mythic)",Mythic,3,0,14,35,0,27292,1228,16,0,5,20,0,0,0,0,0,0,0
+400,"Blackrock Foundry (Mythic)",Mythic,3,0,15,35,0,27810,1205,16,0,5,20,0,0,0,0,0,0,0
+401,"Bloodmaul Slag Mines (Mythic)",Mythic,2,3,6,99,0,138166,1175,23,0,5,5,1,0,0,0,0,0,0
+402,"Iron Docks (Mythic)",Mythic,2,3,7,99,17,87337,1195,23,0,5,5,1,0,0,0,0,0,0
+403,"Auchindoun (Mythic)",Mythic,2,3,8,99,0,0,1182,23,0,5,5,1,0,0,0,0,0,0
+404,"Skyreach (Mythic)",Mythic,2,3,9,99,0,0,1209,23,0,5,5,1,0,0,0,0,0,0
+405,"Grimrail Depot (Mythic)",Mythic,2,3,10,99,0,87337,1208,23,0,5,5,1,0,0,0,0,0,0
+406,"The Everbloom (Mythic)",Mythic,2,3,11,99,0,0,1279,23,0,5,5,1,0,0,0,0,0,0
+407,"Shadowmoon Burial Grounds (Mythic)",Mythic,2,3,12,99,0,0,1176,23,0,5,5,1,0,0,0,0,0,0
+408,"Upper Blackrock Spire (Mythic)",Mythic,2,3,13,99,0,0,1358,23,0,5,5,1,0,0,0,0,0,0
+409,"Hellfire Citadel (Normal)",Normal,3,0,110,35,0,33719,1448,14,0,5,30,0,0,0,0,0,0,0
+410,"Hellfire Citadel (Heroic)",Heroic,3,0,110,35,0,33720,1448,15,0,5,30,0,0,0,0,0,0,0
+411,"Tanaan Jungle","Tanaan Jungle",1,0,68,258,0,0,0,0,6723,5,0,4,0,0,0,0,0,0
+412,"Hellfire Citadel (Mythic)",Mythic,3,0,110,35,0,33721,1448,16,0,5,20,0,0,0,0,0,0,0
+413,"Emerald Nightmare (Normal)",Normal,3,0,122,35,17,38619,1520,14,0,6,30,0,0,0,0,0,0,0
+414,"Emerald Nightmare (Heroic)",Heroic,3,1,122,35,17,38620,1520,15,0,6,30,0,0,0,0,0,0,0
+415,"The Nighthold (Normal)",Normal,3,1,123,35,17,38631,1530,14,0,6,30,0,0,0,0,0,0,0
+416,"The Nighthold (Heroic)",Heroic,3,2,123,35,17,38632,1530,15,0,6,30,0,0,0,0,0,0,0
+417,"Random Legion Dungeon (Normal)",Normal,2,0,111,98,0,21439,1220,1,0,6,5,1,0,0,0,0,0,0
+418,"Random Legion Dungeon (Heroic)",Heroic,2,2,111,98,17,21439,1220,2,0,6,5,1,0,0,0,0,0,0
+419,Azsuna,Azsuna,1,0,124,258,0,132203,0,0,7334,6,0,4,0,0,0,0,0,0
+420,Val'sharah,Val'sharah,1,0,124,258,0,132203,0,0,7558,6,0,4,0,0,0,0,0,0
+421,Highmountain,Highmountain,1,0,124,258,0,132203,0,0,7503,6,0,4,0,0,0,0,0,0
+422,Stormheim,Stormheim,1,0,124,258,0,132203,0,0,7541,6,0,4,0,0,0,0,0,0
+423,Suramar,Suramar,1,0,124,258,0,132203,0,0,7637,6,0,4,0,0,0,0,0,0
+425,"Eye of Azshara (Normal)",Normal,2,1,112,99,0,0,1456,1,0,6,5,1,0,0,0,0,0,0
+426,"Darkheart Thicket (Normal)",Normal,2,2,113,99,0,0,1466,1,0,6,5,1,0,0,0,0,0,0
+427,"Halls of Valor (Normal)",Normal,2,4,114,99,0,0,1477,1,0,6,5,1,0,0,0,0,0,0
+428,"Neltharion's Lair (Normal)",Normal,2,3,115,99,0,0,1458,1,0,6,5,1,0,0,0,0,0,0
+429,"Assault on Violet Hold (Normal)",Normal,2,5,116,99,0,0,1544,1,0,6,5,1,0,0,0,0,0,0
+430,"Black Rook Hold (Normal)",Normal,2,7,118,99,0,0,1501,1,0,6,5,1,0,0,0,0,0,0
+431,"Vault of the Wardens (Normal)",Normal,2,6,117,99,0,0,1493,1,0,6,5,1,0,0,0,0,0,0
+432,"Maw of Souls (Normal)",Normal,2,8,119,99,0,0,1492,1,0,6,5,1,0,0,0,0,0,0
+433,"Court of Stars (Normal)",Normal,2,9,120,99,0,21439,1571,1,0,6,5,1,0,0,0,0,0,0
+434,"The Arcway (Normal)",Normal,2,10,121,99,0,21439,1516,1,0,6,5,1,0,0,0,0,0,0
+435,"Eye of Azshara (Heroic)",Heroic,2,1,112,99,17,87337,1456,2,0,6,5,1,0,0,0,0,0,0
+436,"Darkheart Thicket (Heroic)",Heroic,2,2,113,99,17,87337,1466,2,0,6,5,1,0,0,0,0,0,0
+437,"Halls of Valor (Heroic)",Heroic,2,4,114,99,17,0,1477,2,0,6,5,1,0,0,0,0,0,0
+438,"Neltharion's Lair (Heroic)",Heroic,2,3,115,99,0,87337,1458,2,0,6,5,1,0,0,0,0,0,0
+439,"Assault on Violet Hold (Heroic)",Heroic,2,5,116,99,17,0,1544,2,0,6,5,1,0,0,0,0,0,0
+440,"Black Rook Hold (Heroic)",Heroic,2,7,118,99,17,87337,1501,2,0,6,5,1,0,0,0,0,0,0
+441,"Vault of the Wardens (Heroic)",Heroic,2,6,117,99,17,87337,1493,2,0,6,5,1,0,0,0,0,0,0
+442,"Maw of Souls (Heroic)",Heroic,2,8,119,99,17,0,1492,2,0,6,5,1,0,0,0,0,0,0
+443,"Court of Stars (Heroic)",Heroic,2,9,120,99,17,87337,1571,2,0,6,5,1,0,0,0,0,0,0
+444,"The Arcway (Heroic)",Heroic,2,10,121,99,17,0,1516,2,0,6,5,1,0,0,0,0,0,0
+445,"Eye of Azshara (Mythic)",Mythic,2,1,112,99,17,0,1456,23,0,6,5,1,0,0,0,0,0,0
+446,"Darkheart Thicket (Mythic)",Mythic,2,2,113,99,17,0,1466,23,0,6,5,1,0,0,0,0,0,0
+447,"Halls of Valor (Mythic)",Mythic,2,4,114,99,17,0,1477,23,0,6,5,1,0,0,0,0,0,0
+448,"Neltharion's Lair (Mythic)",Mythic,2,3,115,99,0,0,1458,23,0,6,5,1,0,0,0,0,0,0
+449,"Assault on Violet Hold (Mythic)",Mythic,2,5,116,99,17,0,1544,23,0,6,5,1,0,0,0,0,0,0
+450,"Black Rook Hold (Mythic)",Mythic,2,7,118,99,17,0,1501,23,0,6,5,1,0,0,0,0,0,0
+451,"Vault of the Wardens (Mythic)",Mythic,2,6,117,99,17,0,1493,23,0,6,5,1,0,0,0,0,0,0
+452,"Maw of Souls (Mythic)",Mythic,2,8,119,99,17,0,1492,23,0,6,5,1,0,0,0,0,0,0
+453,"Court of Stars (Mythic)",Mythic,2,9,120,99,17,0,1571,23,0,6,5,1,0,0,0,0,0,0
+454,"The Arcway (Mythic)",Mythic,2,10,121,99,17,0,1516,23,0,6,5,1,0,0,0,0,0,0
+455,"Return to Karazhan (Mythic)",Mythic,2,11,125,99,17,0,1651,23,0,6,5,1,0,0,0,0,0,0
+456,"Trial of Valor (Normal)",Normal,3,3,126,35,17,0,1648,14,0,6,30,0,0,0,0,0,0,0
+457,"Trial of Valor (Heroic)",Heroic,3,4,126,35,17,0,1648,15,0,6,30,0,0,0,0,0,0,0
+458,"World Bosses (Legion)","World Bosses",3,0,0,803,0,21439,1220,0,0,6,40,0,0,0,0,0,0,0
+459,"Eye of Azshara (Mythic Keystone)",Mythic+,2,4,112,194,17,98021,1456,8,0,6,5,1,0,0,0,0,0,0
+460,"Darkheart Thicket (Mythic Keystone)",Mythic+,2,2,113,194,17,98020,1466,8,0,6,5,1,0,0,0,0,0,0
+461,"Halls of Valor (Mythic Keystone)",Mythic+,2,0,114,194,0,98014,1477,8,0,6,5,1,0,0,0,0,0,0
+462,"Neltharion's Lair (Mythic Keystone)",Mythic+,2,7,115,194,72,98022,1458,8,0,6,5,1,0,0,0,0,0,0
+463,"Black Rook Hold (Mythic Keystone)",Mythic+,2,9,118,194,17,98018,1501,8,0,6,5,1,0,0,0,0,0,0
+464,"Vault of the Wardens (Mythic Keystone)",Mythic+,2,6,117,194,17,98023,1493,8,0,6,5,1,0,0,0,0,0,0
+465,"Maw of Souls (Mythic Keystone)",Mythic+,2,8,119,194,17,98015,1492,8,0,6,5,1,0,0,0,0,0,0
+466,"Court of Stars (Mythic Keystone)",Mythic+,2,0,120,194,71,98019,1571,8,0,6,5,1,0,0,0,0,0,0
+467,"The Arcway (Mythic Keystone)",Mythic+,2,10,121,194,17,98013,1516,8,0,6,5,1,0,0,0,0,0,0
+468,"Emerald Nightmare (Mythic)",Mythic,3,2,122,35,17,38620,1520,16,0,6,20,0,0,0,0,0,0,0
+469,"Broken Shore","Broken Shore",1,0,124,258,0,132203,0,0,7543,6,0,4,0,0,0,0,0,0
+470,"Lower Karazhan (Heroic)",Heroic,2,11,127,99,17,87337,1651,2,0,6,5,1,0,0,0,0,0,0
+471,"Lower Karazhan (Mythic Keystone)",Mythic+,2,11,127,194,17,98024,1651,8,0,6,5,1,0,0,0,0,0,227
+472,"Upper Karazhan (Heroic)",Heroic,2,12,128,99,17,87337,1651,2,0,6,5,1,0,0,0,0,0,0
+473,"Upper Karazhan (Mythic Keystone)",Mythic+,2,12,128,194,17,98025,1651,8,0,6,5,1,0,0,0,0,0,234
+474,"Cathedral of Eternal Night (Heroic)",Heroic,2,13,129,99,17,0,1677,2,0,6,5,1,0,0,0,0,0,0
+652,Vol'dun,Vol'dun,1,0,248,258,0,0,0,0,8501,7,0,4,0,0,0,0,0,0
+475,"Cathedral of Eternal Night (Mythic)",Mythic,2,13,129,99,17,0,1677,23,0,6,5,1,0,0,0,0,0,0
+476,"Cathedral of Eternal Night (Mythic Keystone)",Mythic+,2,13,129,194,17,98016,1677,8,0,6,5,1,0,0,0,0,0,0
+478,"Tomb of Sargeras (Heroic)",Heroic,3,8,131,35,17,48504,1676,15,0,6,30,0,0,0,0,0,0,0
+479,"Tomb of Sargeras (Normal)",Normal,3,7,131,35,17,48503,1676,14,0,6,30,0,0,0,0,0,0,0
+480,"Trial of Valor (Mythic)",Mythic,3,3,126,35,17,47235,1648,16,0,6,20,0,0,0,0,0,0,0
+481,"The Nighthold (Mythic)",Mythic,3,3,123,35,17,38632,1530,16,0,6,20,0,0,0,0,0,0,0
+482,"Antorus, the Burning Throne (Normal)",Normal,3,9,132,35,17,51653,1712,14,0,6,30,0,0,0,0,0,0,0
+483,"Antorus, the Burning Throne (Heroic)",Heroic,3,10,132,35,17,51656,1712,15,0,6,30,0,0,0,0,0,0,0
+484,"Seat of the Triumvirate (Heroic)",Heroic,2,1,133,99,0,145454,1753,2,0,6,5,1,0,0,0,0,0,0
+485,"Seat of the Triumvirate (Mythic)",Mythic,2,2,133,99,0,145455,1753,23,0,6,5,1,0,0,0,0,0,0
+486,"Seat of the Triumvirate (Mythic Keystone)",Mythic+,2,3,133,227,236,145362,1753,8,0,6,5,1,0,0,0,0,0,0
+487,Krokuun,Krokuun,1,0,134,258,0,132203,0,0,8574,6,0,4,0,0,0,0,0,0
+488,"Antoran Wastes","Antoran Wastes",1,0,134,258,0,132203,0,0,8899,6,0,4,0,0,0,0,0,0
+489,Eredath,Eredath,1,0,134,258,0,132203,0,0,8701,6,0,4,0,0,0,0,0,0
+490,"Arena Skirmish (3v3)",3v3,7,0,0,36,0,86425,0,0,0,0,3,2,0,0,0,0,0,0
+491,"Arena Skirmish (2v2)",2v2,7,0,0,36,0,86425,0,0,0,0,2,2,0,0,0,0,0,0
+492,"Tomb of Sargeras (Mythic)",Mythic,3,9,131,35,17,48505,1676,16,0,6,20,0,0,0,0,0,0,0
+493,"Antorus, the Burning Throne (Mythic)",Mythic,3,11,132,35,18,51656,1712,16,0,6,20,0,0,0,0,0,0,0
+494,"Uldir (Normal)",Normal,3,1,135,35,19,56193,1861,14,0,7,30,0,0,0,0,0,0,0
+495,"Uldir (Heroic)",Heroic,3,2,135,35,19,56194,1861,15,0,7,30,0,0,0,0,0,0,0
+496,"Uldir (Mythic)",Mythic,3,3,135,35,19,56195,1861,16,0,7,30,0,0,0,0,0,0,0
+497,"Random Battle for Azeroth Dungeon (Normal)",Normal,2,0,136,98,0,21439,1642,1,0,7,5,1,0,0,0,0,0,0
+498,"Random Battle for Azeroth Dungeon (Heroic)",Heroic,2,2,136,98,19,21439,1642,2,0,7,5,1,0,0,0,0,0,0
+499,"Atal'Dazar (Mythic)",Mythic,2,3,137,99,19,0,1763,23,0,7,5,1,0,0,0,0,0,0
+500,"Atal'Dazar (Heroic)",Heroic,2,2,137,99,19,0,1763,2,0,7,5,1,0,0,0,0,0,0
+501,"Atal'Dazar (Normal)",Normal,2,1,137,99,0,63909,1763,1,0,7,5,1,0,0,0,0,485,0
+502,"Atal'Dazar (Mythic Keystone)",Mythic+,2,4,137,194,48,98001,1763,8,0,7,5,1,0,0,0,0,0,0
+503,"Temple of Sethraliss (Normal)",Normal,2,1,139,99,0,153864,1877,1,0,7,5,1,0,0,0,0,0,0
+504,"Temple of Sethraliss (Mythic Keystone)",Mythic+,2,4,139,227,0,98004,1877,8,0,7,5,1,0,0,0,0,0,0
+505,"Temple of Sethraliss (Heroic)",Heroic,2,2,139,99,256,153867,1877,2,0,7,5,1,0,0,0,0,0,0
+506,"The Underrot (Normal)",Normal,2,1,138,99,0,63909,1841,1,0,7,5,1,0,0,0,0,0,0
+507,"The Underrot (Mythic Keystone)",Mythic+,2,4,138,194,72,98003,1841,8,0,7,5,1,0,0,0,0,0,0
+508,"The Underrot (Heroic)",Heroic,2,2,138,99,19,0,1841,2,0,7,5,1,0,0,0,0,0,0
+509,"THE MOTHERLODE (Normal)",Normal,2,1,140,99,0,63909,1594,1,0,7,5,1,0,0,0,0,0,0
+510,"THE MOTHERLODE (Mythic Keystone)",Mythic+,2,4,140,194,92,98010,1594,8,0,7,5,1,0,0,0,0,0,247
+511,"THE MOTHERLODE (Heroic)",Heroic,2,2,140,99,89,129384,1594,2,0,7,5,1,0,0,0,0,0,0
+512,"Kings' Rest (Normal)",Normal,2,1,141,99,0,21439,1762,1,0,7,5,1,0,0,0,0,0,0
+513,"Kings' Rest (Mythic)",Mythic,2,3,141,99,0,153900,1762,23,0,7,5,1,0,0,0,0,0,0
+514,"Kings' Rest (Mythic Keystone)",Mythic+,2,4,141,227,0,98009,1762,8,0,7,5,1,0,0,0,0,0,0
+515,"Kings' Rest (Heroic)",Heroic,2,1,141,99,256,153898,1762,2,0,7,5,1,0,0,0,0,0,0
+516,"Freehold (Normal)",Normal,2,1,142,99,0,63909,1754,1,0,7,5,1,0,0,0,0,0,0
+517,"Freehold (Mythic)",Mythic,2,3,142,99,0,0,1754,23,0,7,5,1,0,0,0,0,0,0
+518,"Freehold (Mythic Keystone)",Mythic+,2,5,142,194,72,98002,1754,8,0,7,5,1,0,0,0,0,0,0
+519,"Freehold (Heroic)",Heroic,2,2,142,99,0,0,1754,2,0,7,5,1,0,0,0,0,0,0
+520,"Shrine of the Storm (Normal)",Normal,2,1,143,99,0,63909,1864,1,0,7,5,1,0,0,0,0,0,0
+521,"Shrine of the Storm (Mythic)",Mythic,2,3,143,99,19,0,1864,23,0,7,5,1,0,0,0,0,0,0
+522,"Shrine of the Storm (Mythic Keystone)",Mythic+,2,5,143,194,19,98006,1864,8,0,7,5,1,0,0,0,0,0,0
+523,"Shrine of the Storm (Heroic)",Heroic,2,2,143,99,19,0,1864,2,0,7,5,1,0,0,0,0,0,0
+524,"Tol Dagor (Normal)",Normal,2,1,144,99,18,63909,1771,1,0,7,5,1,0,0,0,0,0,0
+525,"Tol Dagor (Mythic)",Mythic,2,3,144,99,19,0,1771,23,0,7,5,1,0,0,0,0,0,0
+526,"Tol Dagor (Mythic Keystone)",Mythic+,2,4,144,194,19,98008,1771,8,0,7,5,1,0,0,0,0,0,0
+527,"Tol Dagor (Heroic)",Heroic,2,2,144,99,19,0,1771,2,0,7,5,1,0,0,0,0,0,0
+528,"Waycrest Manor (Normal)",Normal,2,1,145,99,0,63909,1862,1,0,7,5,1,0,0,0,0,0,0
+529,"Waycrest Manor (Mythic)",Mythic,2,3,145,99,19,0,1862,23,0,7,5,1,0,0,0,0,0,0
+530,"Waycrest Manor (Mythic Keystone)",Mythic+,2,4,145,194,19,98005,1862,8,0,7,5,1,0,0,0,0,0,0
+531,"Waycrest Manor (Heroic)",Heroic,2,2,145,99,19,0,1862,2,0,7,5,1,0,0,0,0,0,0
+532,"Siege of Boralus (Normal)",Normal,2,1,146,611,0,21439,1822,1,0,7,5,1,0,0,0,0,0,0
+533,"Siege of Boralus (Mythic)",Mythic,2,3,146,194,19,5793,1822,23,0,7,5,1,0,0,0,0,0,0
+534,"Siege of Boralus (Mythic Keystone)",Mythic+,2,4,146,194,0,98007,1822,8,0,7,5,1,0,0,0,0,0,0
+535,"Siege of Boralus (Heroic)",Heroic,2,1,146,194,80,127178,1822,2,0,7,5,1,0,0,0,0,0,0
+536,"Waycrest Manor (Normal)",Normal,2,1,145,99,18,63909,1862,1,0,7,5,1,0,0,0,0,0,0
+537,"Tol Dagor (Normal)",Normal,2,1,144,99,0,0,1771,1,0,7,5,1,0,0,0,0,0,0
+538,"Shrine of the Storm (Normal)",Normal,2,1,143,99,18,0,1864,1,0,7,5,1,0,0,0,0,0,0
+539,"Freehold (Normal)",Normal,2,1,142,99,0,0,1754,1,0,7,5,1,0,0,0,0,0,0
+540,"THE MOTHERLODE (Normal)",Normal,2,1,140,99,18,0,1594,1,0,7,5,1,0,0,0,0,0,0
+541,"The Underrot (Normal)",Normal,2,1,138,99,18,0,1841,1,0,7,5,1,0,0,0,0,0,0
+542,"Temple of Sethraliss (Normal)",Normal,2,1,139,99,0,5793,1877,1,0,7,5,1,0,0,0,0,0,0
+543,"Atal'Dazar (Normal)",Normal,2,1,137,99,18,0,1763,1,0,7,5,1,0,0,0,0,1224,0
+644,"The Underrot (Mythic)",Mythic,2,3,138,99,19,98003,1841,23,0,7,5,1,0,0,0,0,0,0
+645,"Temple of Sethraliss (Mythic)",Mythic,2,3,139,99,0,153868,1877,23,0,7,5,1,0,0,0,0,0,0
+646,"THE MOTHERLODE (Mythic)",Mythic,2,3,140,67,92,83604,1594,23,0,7,5,1,0,0,0,0,0,0
+647,"Tiragarde Sound","Tiragarde Sound",1,0,247,258,0,0,0,0,8567,7,0,4,0,0,0,0,0,0
+648,Drustvar,Drustvar,1,0,247,258,0,0,0,0,8721,7,0,4,0,0,0,0,0,0
+649,"Stormsong Valley","Stormsong Valley",1,0,247,258,0,0,0,0,9042,7,0,4,0,0,0,0,0,0
+650,Zuldazar,Zuldazar,1,0,248,258,0,0,0,0,8499,7,0,4,0,0,0,0,0,0
+651,Nazmir,Nazmir,1,0,248,258,0,0,0,0,8500,7,0,4,0,0,0,0,0,0
+653,"Random Island (Normal)",Normal,111,0,249,34,19,85363,0,38,0,7,3,4,0,0,0,0,0,0
+654,"Random Island (Heroic)",Heroic,111,0,249,34,19,85364,0,39,0,7,3,4,0,0,0,0,0,0
+655,"Random Island (Mythic)",Mythic,111,0,249,34,19,85364,0,40,0,7,3,4,0,0,0,0,0,0
+657,"World Bosses (Battle for Azeroth)","World Bosses",3,0,0,803,0,21439,0,0,0,7,40,0,0,0,0,0,0,0
+658,"Siege of Boralus (Mythic)",Mythic,2,3,146,194,0,127178,1822,23,0,7,5,1,0,0,0,0,0,0
+660,"Kings' Rest (Mythic)",Mythic,2,3,141,99,19,5793,1762,23,0,7,5,1,0,0,0,0,0,0
+661,"Kings' Rest (Mythic Keystone)",Mythic+,2,4,141,194,19,5793,1762,8,0,7,5,1,0,0,0,0,0,0
+662,"Random Island (PvP)",PvP,111,0,249,38,19,85364,0,45,0,7,3,4,0,0,0,0,0,0
+663,"Battle of Dazar'alor (Normal)",Normal,3,1,251,35,19,65358,2070,14,0,7,30,0,0,0,0,0,0,0
+664,"Battle of Dazar'alor (Heroic)",Heroic,3,2,251,35,19,65359,2070,15,0,7,30,0,0,0,0,0,0,0
+665,"Battle of Dazar'alor (Mythic)",Mythic,3,3,251,35,20,65360,2070,16,0,7,30,0,0,0,0,0,0,0
+666,"Crucible of Storms (Mythic)",Mythic,3,3,252,35,20,65366,2096,16,0,7,30,0,0,0,0,0,0,0
+667,"Crucible of Storms (Heroic)",Heroic,3,2,252,35,19,65365,2096,15,0,7,30,0,0,0,0,0,0,0
+668,"Crucible of Storms (Normal)",Normal,3,1,252,35,19,65364,2096,14,0,7,30,0,0,0,0,0,0,0
+669,"Operation: Mechagon (Mythic)",Mythic,2,3,253,99,19,5793,2097,23,0,7,5,1,0,0,0,0,0,0
+670,"The Eternal Palace (Mythic)",Mythic,3,3,254,35,24,0,2164,16,0,7,30,0,0,0,0,0,0,0
+671,"The Eternal Palace (Heroic)",Heroic,3,2,254,35,22,69748,2164,15,0,7,30,0,0,0,0,0,0,0
+672,"The Eternal Palace (Normal)",Normal,3,1,254,35,21,69747,2164,14,0,7,30,0,0,0,0,0,0,0
+673,"Battle for Stromgarde (Heroic)",Heroic,3,2,255,35,22,71238,1804,15,0,7,30,0,0,0,0,0,0,0
+674,Nazjatar,Nazjatar,1,0,248,258,0,0,0,0,10052,7,0,4,0,0,0,0,0,0
+675,Mechagon,Mechagon,1,3,247,258,0,0,0,0,10290,7,0,4,0,0,0,0,0,0
+676,"Firelands (Normal)",Normal,3,1,78,34,0,0,720,14,0,3,30,0,0,0,0,0,0,0
+677,"Firelands (Heroic)",Heroic,3,1,78,34,0,0,720,15,0,3,30,0,0,0,0,0,0,0
+679,"Mechagon Junkyard (Mythic Keystone)",Mythic+,2,4,256,194,0,98011,2097,8,0,7,5,1,0,0,0,0,0,369
+682,"Mechagon Junkyard (Heroic)",Heroic,2,2,256,99,19,87337,2097,2,0,7,5,1,0,0,0,0,0,0
+683,"Mechagon Workshop (Mythic Keystone)",Mythic+,2,4,257,194,92,98012,2097,8,0,7,5,1,0,0,0,0,0,0
+684,"Mechagon Workshop (Heroic)",Heroic,2,2,257,99,89,133855,2097,2,0,7,5,1,0,0,0,0,0,0
+685,"Ny'alotha, the Waking City (Mythic)",Mythic,3,3,258,35,30,0,2217,16,0,7,20,0,0,0,0,0,0,0
+686,"Ny'alotha, the Waking City (Heroic)",Heroic,3,2,258,35,26,74074,2217,15,0,7,30,0,0,0,0,0,0,0
+687,"Ny'alotha, the Waking City (Normal)",Normal,3,1,258,35,24,74073,2217,14,0,7,30,0,0,0,0,0,0,0
+688,"Plaguefall (Normal)",Normal,2,1,259,99,0,85644,2289,1,0,8,5,1,0,0,0,0,0,0
+689,"Plaguefall (Heroic)",Heroic,2,2,259,99,29,85644,2289,2,0,8,5,1,0,0,0,0,0,0
+690,"Plaguefall (Mythic)",Mythic,2,3,259,99,29,85644,2289,23,0,8,5,1,0,0,0,0,0,0
+691,"Plaguefall (Mythic Keystone)",Mythic+,2,4,259,194,41,97992,2289,8,0,8,5,1,0,0,0,0,0,0
+692,"De Other Side (Normal)",Normal,2,1,260,99,0,85644,2291,1,0,8,5,1,0,0,0,0,0,0
+693,"De Other Side (Heroic)",Heroic,2,2,260,99,29,85644,2291,2,0,8,5,1,0,0,0,0,0,0
+694,"De Other Side (Mythic)",Mythic,2,3,260,99,29,85644,2291,23,0,8,5,1,0,0,0,0,0,0
+695,"De Other Side (Mythic Keystone)",Mythic+,2,4,260,194,41,97997,2291,8,0,8,5,1,0,0,0,0,0,0
+696,"Halls of Atonement (Normal)",Normal,2,1,261,99,0,85644,2287,1,0,8,5,1,0,0,0,0,0,0
+697,"Halls of Atonement (Heroic)",Heroic,2,2,261,99,101,85644,2287,2,0,8,5,1,0,0,0,0,0,0
+698,"Halls of Atonement (Mythic)",Mythic,2,3,261,99,103,85644,2287,23,0,8,5,1,0,0,0,0,0,0
+699,"Halls of Atonement (Mythic Keystone)",Mythic+,2,4,261,194,105,97994,2287,8,0,8,5,1,0,0,0,0,0,0
+700,"Mists of Tirna Scithe (Normal)",Normal,2,1,262,99,0,85644,2290,1,0,8,5,1,0,0,0,0,0,0
+701,"Mists of Tirna Scithe (Heroic)",Heroic,2,2,262,99,80,127178,2290,2,0,8,5,1,0,0,0,0,0,0
+702,"Mists of Tirna Scithe (Mythic)",Mythic,2,3,262,99,0,127178,2290,23,0,8,5,1,0,0,0,0,0,0
+703,"Mists of Tirna Scithe (Mythic Keystone)",Mythic+,2,4,262,194,41,97993,2290,8,0,8,5,1,0,0,0,0,0,0
+704,"Sanguine Depths (Normal)",Normal,2,1,263,99,0,85644,2284,1,0,8,5,1,0,0,0,0,0,0
+705,"Sanguine Depths (Mythic Keystone)",Mythic+,2,4,263,194,41,97998,2284,8,0,8,5,1,0,0,0,0,0,0
+706,"Sanguine Depths (Mythic)",Mythic,2,3,263,99,29,85644,2284,23,0,8,5,1,0,0,0,0,0,0
+707,"Sanguine Depths (Heroic)",Heroic,2,2,263,99,29,85644,2284,2,0,8,5,1,0,0,0,0,0,0
+708,"Spires of Ascension (Normal)",Normal,2,1,264,99,0,85644,2285,1,0,8,5,1,0,0,0,0,0,0
+709,"Spires of Ascension (Mythic Keystone)",Mythic+,2,4,264,194,41,97995,2285,8,0,8,5,1,0,0,0,0,0,0
+710,"Spires of Ascension (Mythic)",Mythic,2,3,264,99,29,85644,2285,23,0,8,5,1,0,0,0,0,0,0
+711,"Spires of Ascension (Heroic)",Heroic,2,2,264,99,29,85644,2285,2,0,8,5,1,0,0,0,0,0,0
+712,"The Necrotic Wake (Normal)",Normal,2,1,265,99,0,85644,2286,1,0,8,5,1,0,0,0,0,0,0
+713,"The Necrotic Wake (Mythic Keystone)",Mythic+,2,4,265,194,41,97991,2286,8,0,8,5,1,0,0,0,0,0,0
+714,"The Necrotic Wake (Mythic)",Mythic,2,3,265,99,0,127178,2286,23,0,8,5,1,0,0,0,0,0,0
+715,"The Necrotic Wake (Heroic)",Heroic,2,2,265,99,80,127178,2286,2,0,8,5,1,0,0,0,0,0,0
+716,"Theater of Pain (Normal)",Normal,2,1,266,99,0,85644,2293,1,0,8,5,1,0,0,0,0,0,0
+717,"Theater of Pain (Mythic Keystone)",Mythic+,2,4,266,194,92,97996,2293,8,0,8,5,1,0,0,0,0,0,0
+718,"Theater of Pain (Mythic)",Mythic,2,3,266,99,92,78797,2293,23,0,8,5,1,0,0,0,0,0,0
+719,"Theater of Pain (Heroic)",Heroic,2,2,266,99,89,85644,2293,2,0,8,5,1,0,0,0,0,0,0
+720,"Castle Nathria (Normal)",Normal,3,1,267,35,44,85644,2296,14,0,8,30,0,0,0,0,0,0,0
+721,"Castle Nathria (Mythic)",Mythic,3,3,267,35,50,85644,2296,16,0,8,20,0,0,0,0,0,0,0
+722,"Castle Nathria (Heroic)",Heroic,3,2,267,35,47,85644,2296,15,0,8,30,0,0,0,0,0,0,0
+723,"World Bosses (Shadowlands)","World Bosses",3,0,0,803,0,105278,2222,0,0,8,40,0,0,0,0,0,0,0
+724,"Skoldus Hall","Layer 1",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+725,"Twisting Corridors","Layer 1",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+726,"Fracture Chambers","Layer 1",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+727,Soulforges,"Layer 1",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+728,"Coldheart Interstitia","Layer 1",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+729,Mort'regar,"Layer 1",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+730,"The Upper Reaches","Layer 1",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+731,"Arena Skirmish (2v2)",2v2,7,0,0,36,0,86430,0,0,0,0,2,2,0,0,0,0,0,0
+732,"Arena Skirmish (2v2)",2v2,7,0,0,36,0,86431,0,0,0,0,2,2,0,0,0,0,0,0
+733,"Arena Skirmish (3v3)",3v3,7,0,0,36,0,86430,0,0,0,0,3,2,0,0,0,0,0,0
+734,"Arena Skirmish (3v3)",3v3,7,0,0,36,0,86431,0,0,0,0,3,2,0,0,0,0,0,0
+735,"Arkoban Hall","Arkoban Hall",113,1,0,162,0,88259,2162,167,13400,8,5,4,0,0,0,0,0,0
+736,"Torment Chamber: Jaina","Torment Chamber: Jaina",113,1,0,162,0,88260,2162,167,13404,8,5,4,0,0,0,0,0,0
+737,"Torment Chamber: Thrall","Torment Chamber: Thrall",113,1,0,162,0,88261,2162,167,13404,8,5,4,0,0,0,0,0,0
+738,Ardenweald,Ardenweald,1,0,270,258,0,0,0,0,11510,8,0,4,0,0,0,0,0,0
+739,Bastion,Bastion,1,0,270,258,0,0,0,0,10534,8,0,4,0,0,0,0,0,0
+740,Maldraxxus,Maldraxxus,1,0,270,258,0,0,0,0,11462,8,0,4,0,0,0,0,0,0
+741,Revendreth,Revendreth,1,0,270,258,0,0,0,0,10413,8,0,4,0,0,0,0,0,0
+742,"The Maw","The Maw",1,0,270,258,0,0,0,0,11400,8,0,4,0,0,0,0,0,0
+743,"Sanctum of Domination (Normal)",Normal,3,1,271,35,47,85644,2450,14,0,8,30,0,0,0,0,0,0,0
+744,"Sanctum of Domination (Heroic)",Heroic,3,2,271,35,49,85644,2450,15,0,8,30,0,0,0,0,0,0,0
+745,"Sanctum of Domination (Mythic)",Mythic,3,3,271,35,51,85644,2450,16,0,8,20,0,0,0,0,0,0,0
+746,"Tazavesh, the Veiled Market (Mythic)",Mythic,2,2,272,99,147,139944,2441,23,0,8,5,1,0,0,0,0,0,0
+940,"Twisting Corridors","Layer 2",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+941,"Twisting Corridors","Layer 3",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+942,"Twisting Corridors","Layer 4",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+943,"Twisting Corridors","Layer 5",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+944,"Twisting Corridors","Layer 6",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+945,"Twisting Corridors","Layer 7",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+946,"Twisting Corridors","Layer 8",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+947,"Twisting Corridors","Layer 9",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+948,"Twisting Corridors","Layer 10",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+949,"Twisting Corridors","Layer 11",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+950,"Twisting Corridors","Layer 12",113,0,273,162,0,85391,2162,167,0,8,5,4,0,0,0,0,0,0
+951,"Skoldus Hall","Layer 2",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+952,"Skoldus Hall","Layer 3",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+953,"Skoldus Hall","Layer 4",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+955,"Skoldus Hall","Layer 5",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+956,"Skoldus Hall","Layer 6",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+957,"Skoldus Hall","Layer 7",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+958,"Skoldus Hall","Layer 8",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+959,"Skoldus Hall","Layer 9",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+960,"Skoldus Hall","Layer 10",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+961,"The Upper Reaches","Layer 2",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+962,"The Upper Reaches","Layer 3",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+963,"The Upper Reaches","Layer 4",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+964,"The Upper Reaches","Layer 5",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+965,"The Upper Reaches","Layer 6",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+966,"The Upper Reaches","Layer 7",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+967,"The Upper Reaches","Layer 8",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+968,"The Upper Reaches","Layer 9",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+969,"The Upper Reaches","Layer 10",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+970,"Skoldus Hall","Layer 11",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+971,"The Upper Reaches","Layer 11",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+972,"The Upper Reaches","Layer 12",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+973,Soulforges,"Layer 2",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+974,Soulforges,"Layer 3",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+975,Soulforges,"Layer 4",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+976,Soulforges,"Layer 5",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+977,Soulforges,"Layer 6",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+978,Soulforges,"Layer 7",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+979,Soulforges,"Layer 8",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+980,Soulforges,"Layer 9",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+981,Soulforges,"Layer 10",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+982,Soulforges,"Layer 11",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+983,Mort'regar,"Layer 2",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+984,Mort'regar,"Layer 3",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+985,Mort'regar,"Layer 4",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+986,Mort'regar,"Layer 5",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+987,Mort'regar,"Layer 6",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+988,Mort'regar,"Layer 7",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+989,Mort'regar,"Layer 8",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+990,Mort'regar,"Layer 9",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+991,Mort'regar,"Layer 10",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+992,Mort'regar,"Layer 11",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+993,Mort'regar,"Layer 12",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+994,"Fracture Chambers","Layer 2",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+995,"Fracture Chambers","Layer 3",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+996,"Fracture Chambers","Layer 4",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+997,"Fracture Chambers","Layer 5",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+998,"Fracture Chambers","Layer 6",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+999,"Fracture Chambers","Layer 7",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1000,"Fracture Chambers","Layer 8",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1001,"Fracture Chambers","Layer 9",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1002,"Fracture Chambers","Layer 10",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1003,"Fracture Chambers","Layer 11",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1004,"Fracture Chambers","Layer 12",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1005,"Coldheart Interstitia","Layer 2",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1006,"Coldheart Interstitia","Layer 3",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1007,"Coldheart Interstitia","Layer 4",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1008,"Coldheart Interstitia","Layer 5",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1009,"Coldheart Interstitia","Layer 6",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1010,"Coldheart Interstitia","Layer 7",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1011,"Coldheart Interstitia","Layer 8",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1012,"Coldheart Interstitia","Layer 9",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1013,"Coldheart Interstitia","Layer 10",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1014,"Coldheart Interstitia","Layer 11",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1015,"Coldheart Interstitia","Layer 12",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1016,"Tazavesh Streets (Mythic Keystone)",Mythic+,2,4,280,194,105,97999,2441,8,0,8,5,1,0,0,0,0,0,391
+1017,"Tazavesh Gambit (Mythic Keystone)",Mythic+,2,3,281,194,105,98000,2441,8,0,8,5,1,0,0,0,0,0,392
+1018,"Tazavesh Streets (Heroic)",Heroic,2,3,280,194,101,139943,2441,2,0,8,5,1,0,0,0,0,0,0
+1019,"Tazavesh Gambit (Heroic)",Heroic,2,2,281,194,101,139943,2441,2,0,8,5,1,0,0,0,0,0,0
+1020,"Sepulcher of the First Ones (Normal)",Normal,3,1,282,35,51,93446,2481,14,0,8,30,0,0,0,0,0,0,0
+1021,"Sepulcher of the First Ones (Heroic)",Heroic,3,2,282,35,54,93451,2481,15,0,8,30,0,0,0,0,0,0,0
+1022,"Sepulcher of the First Ones (Mythic)",Mythic,3,3,282,35,56,85644,2481,16,0,8,20,0,0,0,0,0,0,0
+1024,"Coldheart Interstitia","Layer 13",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1025,"Coldheart Interstitia","Layer 14",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1026,"Coldheart Interstitia","Layer 15",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1027,"Coldheart Interstitia","Layer 16",113,1,279,162,0,85373,2162,167,13411,8,5,4,0,0,0,0,0,0
+1028,"Fracture Chambers","Layer 13",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1029,"Fracture Chambers","Layer 14",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1030,"Fracture Chambers","Layer 15",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1031,"Fracture Chambers","Layer 16",113,1,278,162,0,85371,2162,167,13403,8,5,4,0,0,0,0,0,0
+1032,Mort'regar,"Layer 13",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+1033,Mort'regar,"Layer 14",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+1034,Mort'regar,"Layer 15",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+1035,Mort'regar,"Layer 16",113,1,277,162,0,85374,2162,167,13412,8,5,4,0,0,0,0,0,0
+1036,"Skoldus Hall","Layer 12",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+1037,"Skoldus Hall","Layer 13",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+1038,"Skoldus Hall","Layer 14",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+1039,"Skoldus Hall","Layer 15",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+1040,"Skoldus Hall","Layer 16",113,1,274,162,0,85370,2162,167,13400,8,5,4,0,0,0,0,0,0
+1041,Soulforges,"Layer 12",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+1042,Soulforges,"Layer 13",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+1043,Soulforges,"Layer 14",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+1044,Soulforges,"Layer 15",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+1045,Soulforges,"Layer 16",113,1,276,162,0,85372,2162,167,13404,8,5,4,0,0,0,0,0,0
+1046,"The Upper Reaches","Layer 13",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+1047,"The Upper Reaches","Layer 14",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+1048,"The Upper Reaches","Layer 15",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+1049,"The Upper Reaches","Layer 16",113,1,275,162,0,85376,2162,167,13413,8,5,4,0,0,0,0,0,0
+1050,"The Jailer's Gauntlet","Layer 1",113,0,283,162,0,96523,2162,167,0,8,5,4,0,0,0,0,0,0
+1051,"The Jailer's Gauntlet","Layer 2",113,0,283,162,0,96523,2162,167,0,8,5,4,0,0,0,0,0,0
+1052,"The Jailer's Gauntlet","Layer 3",113,0,283,162,0,96523,2162,167,0,8,5,4,0,0,0,0,0,0
+1053,"The Jailer's Gauntlet","Layer 4",113,0,283,162,0,96523,2162,167,0,8,5,4,0,0,0,0,0,0
+1054,"The Jailer's Gauntlet","Layer 5",113,0,283,162,0,96523,2162,167,0,8,5,4,0,0,0,0,0,0
+1055,"The Jailer's Gauntlet","Layer 6",113,0,283,162,0,96523,2162,167,0,8,5,4,0,0,0,0,0,0
+1056,"The Jailer's Gauntlet","Layer 7",113,0,283,162,0,96523,2162,167,0,8,5,4,0,0,0,0,0,0
+1057,"The Jailer's Gauntlet","Layer 8",113,0,283,162,0,96523,2162,167,0,8,5,4,0,0,0,0,0,0
+1058,"The Waking Shores","The Waking Shores",1,0,284,258,0,0,0,0,13644,9,0,4,0,0,0,0,0,0
+1059,"Ohn'ahran Plains","Ohn'ahran Plains",1,0,284,258,0,0,0,0,13645,9,0,4,0,0,0,0,0,0
+1060,"The Azure Span","The Azure Span",1,0,284,258,0,0,0,0,13646,9,0,4,0,0,0,0,0,0
+1061,Thaldraszus,Thaldraszus,1,0,284,258,0,0,0,0,13647,9,0,4,0,0,0,0,0,0
+1062,"Zereth Mortis","Zereth Mortis",1,0,270,258,0,0,0,0,13536,8,0,4,0,0,0,0,0,0
+1063,Korthia,Korthia,1,0,270,258,0,0,0,0,13570,8,0,4,0,0,0,0,0,0
+1146,"World Bosses (Dragonflight)","World Bosses",3,0,0,803,0,115998,2444,0,0,9,40,0,0,0,0,0,0,0
+1157,"Algeth'ar Academy (Normal)",Normal,2,1,302,99,0,99341,2526,1,0,9,5,1,0,0,0,0,0,0
+1158,"Algeth'ar Academy (Heroic)",Heroic,2,2,302,99,75,99866,2526,2,0,9,5,1,0,0,0,0,0,0
+1159,"Algeth'ar Academy (Mythic)",Mythic,2,3,302,99,76,99866,2526,23,0,9,5,1,0,0,0,0,0,0
+1160,"Algeth'ar Academy (Mythic Keystone)",Mythic+,2,4,302,227,236,99874,2526,8,0,9,5,1,0,0,0,0,0,0
+1161,"Brackenhide Hollow (Normal)",Normal,2,1,303,99,0,85644,2520,1,0,9,5,1,0,0,0,0,0,0
+1162,"Brackenhide Hollow (Heroic)",Heroic,2,2,303,99,75,99866,2520,2,0,9,5,1,0,0,0,0,0,0
+1163,"Brackenhide Hollow (Mythic)",Mythic,2,3,303,99,76,99866,2520,23,0,9,5,1,0,0,0,0,0,0
+1164,"Brackenhide Hollow (Mythic Keystone)",Mythic+,2,4,303,194,76,99872,2520,8,0,9,5,1,0,0,0,0,0,0
+1165,"Halls of Infusion (Normal)",Normal,2,1,304,99,0,85644,2527,1,0,9,5,1,0,0,0,0,0,0
+1166,"Halls of Infusion (Heroic)",Heroic,2,2,304,99,75,99866,2527,2,0,9,5,1,0,0,0,0,0,0
+1167,"Halls of Infusion (Mythic)",Mythic,2,3,304,99,76,99866,2527,23,0,9,5,1,0,0,0,0,0,0
+1168,"Halls of Infusion (Mythic Keystone)",Mythic+,2,4,304,194,76,99873,2527,8,0,9,5,1,0,0,0,0,0,0
+1169,"Neltharus (Normal)",Normal,2,1,305,99,0,99866,2519,1,0,9,5,1,0,0,0,0,0,0
+1170,"Neltharus (Heroic)",Heroic,2,2,305,99,75,99866,2519,2,0,9,5,1,0,0,0,0,0,0
+1171,"Neltharus (Mythic)",Mythic,2,3,305,99,76,99866,2519,23,0,9,5,1,0,0,0,0,0,0
+1172,"Neltharus (Mythic Keystone)",Mythic+,2,3,305,194,76,99869,2519,8,0,9,5,1,0,0,0,0,0,0
+1173,"Ruby Life Pools (Normal)",Normal,2,1,306,99,0,96920,2521,1,0,9,5,1,0,0,0,0,0,0
+1174,"Ruby Life Pools (Heroic)",Heroic,2,2,306,99,256,96922,2521,2,0,9,5,1,0,0,0,0,0,0
+1175,"Ruby Life Pools (Mythic)",Mythic,2,3,306,99,0,153892,2521,23,0,9,5,1,0,0,0,0,0,0
+1176,"Ruby Life Pools (Mythic Keystone)",Mythic+,2,4,306,227,0,99868,2521,8,0,9,5,1,0,0,0,0,0,0
+1177,"The Azure Vault (Normal)",Normal,2,1,307,99,0,99866,2515,1,0,9,5,1,0,0,0,0,0,0
+1178,"The Azure Vault (Heroic)",Heroic,2,2,307,99,75,99866,2515,2,0,9,5,1,0,0,0,0,0,0
+1179,"The Azure Vault (Mythic)",Mythic,2,3,307,99,76,99866,2515,23,0,9,5,1,0,0,0,0,0,0
+1180,"The Azure Vault (Mythic Keystone)",Mythic+,2,4,307,194,76,99871,2515,8,0,9,5,1,0,0,0,0,0,0
+1181,"The Nokhud Offensive (Normal)",Normal,2,1,308,99,0,85644,2516,1,0,9,5,1,0,0,0,0,0,0
+1182,"The Nokhud Offensive (Heroic)",Heroic,2,2,308,99,75,99866,2516,2,0,9,5,1,0,0,0,0,0,0
+1183,"The Nokhud Offensive (Mythic)",Mythic,2,3,308,99,76,99866,2516,23,0,9,5,1,0,0,0,0,0,0
+1184,"The Nokhud Offensive (Mythic Keystone)",Mythic+,2,4,308,194,76,99870,2516,8,0,9,5,1,0,0,0,0,0,0
+1185,"Uldaman: Legacy of Tyr (Normal)",Normal,2,1,309,99,0,85644,2451,1,0,9,5,1,0,0,0,0,0,0
+1186,"Uldaman: Legacy of Tyr (Heroic)",Heroic,2,2,309,99,75,99866,2451,2,0,9,5,1,0,0,0,0,0,0
+1187,"Uldaman: Legacy of Tyr (Mythic)",Mythic,2,3,309,99,76,99866,2451,23,0,9,5,1,0,0,0,0,0,0
+1188,"Uldaman: Legacy of Tyr (Mythic Keystone)",Mythic+,2,4,309,194,76,99867,2451,8,0,9,5,1,0,0,0,0,0,0
+1189,"Vault of the Incarnates (Normal)",Normal,3,1,310,35,71,103977,2522,14,0,9,30,0,0,0,0,0,0,0
+1190,"Vault of the Incarnates (Heroic)",Heroic,3,2,310,35,72,103977,2522,15,0,9,30,0,0,0,0,0,0,0
+1191,"Vault of the Incarnates (Mythic)",Mythic,3,3,310,35,73,103977,2522,16,0,9,20,0,0,0,0,0,0,0
+1192,"Temple of the Jade Serpent (Mythic Keystone)",Mythic+,2,0,61,194,0,98034,960,8,0,4,5,1,0,0,0,0,0,0
+1193,"Shadowmoon Burial Grounds (Mythic Keystone)",Mythic+,2,0,12,194,71,98028,1176,8,0,5,5,1,0,0,0,0,0,0
+1194,"Uldaman: Legacy of Tyr (Normal)",Normal,2,1,309,99,0,105577,2451,1,0,8,5,1,0,0,0,0,0,0
+1195,"The Vortex Pinnacle (Mythic Keystone)",Mythic+,2,8,59,194,72,107461,657,8,0,3,5,1,0,0,0,0,0,0
+1196,"The Forbidden Reach","The Forbidden Reach",1,0,284,258,0,0,0,0,14433,9,0,4,0,0,0,0,0,0
+1235,"Aberrus (Normal)",Normal,3,1,313,35,72,108665,2569,14,0,9,30,0,0,0,0,0,0,0
+1236,"Aberrus (Heroic)",Heroic,3,2,313,35,73,108665,2569,15,0,9,30,0,0,0,0,0,0,0
+1237,"Aberrus (Mythic)",Mythic,3,3,313,35,73,108665,2569,16,0,9,20,0,0,0,0,0,0,0
+1243,"Zaralek Cavern","Zaralek Cavern",1,0,284,258,0,0,0,0,14022,9,0,4,0,0,0,0,0,0
+1244,"Dawn of the Infinite (Mythic)",Mythic,2,3,315,99,76,99866,2579,23,0,9,5,1,0,0,0,0,0,0
+1245,"Galakrond's Fall - Dawn of the Infinite (Heroic)",Heroic,2,2,316,99,68,99866,2579,2,0,9,5,1,0,0,0,0,0,0
+1246,"Murozond's Rise - Dawn of the Infinite (Heroic)",Heroic,2,2,317,99,68,99866,2579,2,0,9,5,1,0,0,0,0,0,0
+1247,"Galakrond's Fall - Dawn of the Infinite (Mythic Keystone)",Mythic+,2,4,316,194,73,114533,2579,8,0,9,5,1,0,0,0,0,0,463
+1248,"Murozond's Rise - Dawn of the Infinite (Mythic Keystone)",Mythic+,2,4,317,194,73,114534,2579,8,0,9,5,1,0,0,0,0,0,464
+1249,"Emerald Dream","Emerald Dream",1,0,284,258,0,0,0,0,14529,9,0,4,0,0,0,0,0,0
+1251,"Amirdrassil (Normal)",Normal,3,1,319,35,74,115329,2549,14,0,9,30,0,0,0,0,0,0,0
+1252,"Amirdrassil (Heroic)",Heroic,3,2,319,35,75,114446,2549,15,0,9,30,0,0,0,0,0,0,0
+1253,"Amirdrassil (Mythic)",Mythic,3,3,319,35,75,115330,2549,16,0,9,20,0,0,0,0,0,0,0
+1274,"Throne of the Tides (Mythic Keystone)",Mythic+,2,8,54,194,72,112699,643,8,0,3,5,1,0,0,0,0,0,0
+1275,"Darkflame Cleft (Normal)",Normal,2,1,322,99,0,114336,2651,1,0,10,5,1,0,0,0,0,0,0
+1276,"Darkflame Cleft (Heroic)",Heroic,2,2,322,99,89,123298,2651,2,0,10,5,1,0,0,0,0,0,0
+1277,"Darkflame Cleft (Mythic)",Mythic,2,3,322,99,92,124931,2651,23,0,10,5,1,0,0,0,0,0,0
+1278,"Ara-Kara, City of Echoes (Normal)",Normal,2,1,323,99,0,114336,2660,1,0,10,5,1,0,0,0,0,0,0
+1279,"Ara-Kara, City of Echoes (Heroic)",Heroic,2,2,323,99,101,115171,2660,2,0,10,5,1,0,0,0,0,0,0
+1280,"Ara-Kara, City of Echoes (Mythic)",Mythic,2,3,323,99,103,124938,2660,23,0,10,5,1,0,0,0,0,0,0
+1281,"Priory of the Sacred Flame (Mythic Keystone)",Mythic+,2,9,324,195,105,120230,2649,8,0,10,5,1,0,0,0,0,0,0
+1282,"Darkflame Cleft (Mythic Keystone)",Mythic+,2,3,322,227,92,120231,2651,8,0,10,5,1,0,0,0,0,0,0
+1283,"The Rookery (Mythic Keystone)",Mythic+,2,4,325,227,92,120232,2648,8,0,10,5,1,0,0,0,0,0,0
+1284,"Ara-Kara, City of Echoes (Mythic Keystone)",Mythic+,2,4,323,227,105,120233,2660,8,0,10,5,1,0,0,0,0,0,0
+1285,"The Dawnbreaker (Mythic Keystone)",Mythic+,2,4,326,227,105,120234,2662,8,0,10,5,1,0,0,0,0,0,0
+1286,"Cinderbrew Meadery (Mythic Keystone)",Mythic+,2,3,327,227,92,120235,2661,8,0,10,5,1,0,0,0,0,0,0
+1287,"The Stonevault (Mythic Keystone)",Mythic+,2,4,328,227,68,120236,2652,8,0,10,5,1,0,0,0,0,0,0
+1288,"City of Threads (Mythic Keystone)",Mythic+,2,4,329,227,0,120237,2669,8,0,10,5,1,0,0,0,0,0,0
+1289,"World Bosses (War Within)","World Bosses",3,0,0,803,0,21439,2601,0,0,10,40,0,0,0,0,0,0,0
+1290,"Grim Batol (Mythic Keystone)",Mythic+,2,4,56,227,0,120783,670,8,0,3,5,1,0,0,0,0,0,0
+1291,"The Dawnbreaker (Mythic)",Mythic,2,3,326,99,103,124935,2662,23,0,10,5,1,0,0,0,0,0,0
+1292,"The Stonevault (Mythic)",Mythic,2,3,328,99,68,124932,2652,23,0,10,5,1,0,0,0,0,0,0
+1293,"City of Threads (Mythic)",Mythic,2,3,329,99,0,123668,2669,23,0,10,5,1,0,0,0,0,0,0
+1294,"Grim Batol (Mythic)",Mythic,2,3,56,99,0,127178,670,23,0,3,5,1,0,0,0,0,0,0
+1295,"Fungal Folly (Tier 1)","Tier 1",121,1,331,162,0,118387,2664,208,14957,10,5,4,0,0,0,0,0,0
+1296,"Kriegval's Rest (Tier 1)","Tier 1",121,1,332,162,0,118387,2681,208,15000,10,5,4,0,0,0,0,0,0
+1297,"Earthcrawl Mines (Tier 1)","Tier 1",121,1,333,162,0,118387,2680,208,14999,10,5,4,0,0,0,0,0,0
+1298,"Zekvir's Lair (Tier ??)","Tier ??",121,1,334,162,0,128164,2682,208,15001,10,5,4,0,0,0,0,0,0
+1299,"The Waterworks (Tier 1)","Tier 1",121,1,335,162,0,118387,2683,208,15002,10,5,4,0,0,0,0,0,0
+1300,"The Dread Pit (Tier 1)","Tier 1",121,1,336,162,0,118387,2684,208,15003,10,5,4,0,0,0,0,0,0
+1301,"Nightfall Sanctum (Tier 1)","Tier 1",121,1,337,162,0,118387,2686,208,15005,10,5,4,0,0,0,0,0,0
+1302,"Mycomancer Cavern (Tier 1)","Tier 1",121,1,338,162,0,118387,2679,208,14998,10,5,4,0,0,0,0,0,0
+1303,"The Sinkhole (Tier 1)","Tier 1",121,1,339,162,0,118387,2687,208,15175,10,5,4,0,0,0,0,0,0
+1304,"Skittering Breach (Tier 1)","Tier 1",121,1,340,162,0,118387,2685,208,15004,10,5,4,0,0,0,0,0,0
+1305,"The Underkeep (Tier 1)","Tier 1",121,1,341,162,0,118387,2690,208,15009,10,5,4,0,0,0,0,0,0
+1306,"Tak-Rethan Abyss (Tier 1)","Tier 1",121,1,342,162,0,118387,2689,208,15327,10,5,4,0,0,0,0,0,0
+1307,"The Spiral Weave (Tier 1)","Tier 1",121,1,343,162,0,118387,2688,208,15007,10,5,4,0,0,0,0,0,0
+1308,"The Rookery (Normal)",Normal,2,1,325,99,0,114336,2648,1,0,10,5,1,0,0,0,0,0,0
+1309,"The Rookery (Heroic)",Heroic,2,2,325,99,89,123295,2648,2,0,10,5,1,0,0,0,0,0,0
+1310,"The Rookery (Mythic)",Mythic,2,3,325,99,92,124927,2648,23,0,10,5,1,0,0,0,0,0,0
+1351,"Greenstone Village (Normal)",Normal,5,0,344,34,0,0,1024,12,0,4,3,1,0,0,0,0,0,0
+1353,"A Brewing Storm (Heroic)",Heroic,5,0,102,34,0,0,1005,11,0,4,3,1,0,0,0,0,0,0
+1354,"A Brewing Storm (Normal)",Normal,5,0,102,34,0,0,1005,12,0,4,3,1,0,0,0,0,0,0
+1355,"Unga Ingoo (Normal)",Normal,5,0,346,34,0,0,1048,12,0,4,3,1,0,0,0,0,0,0
+1356,"Arena of Annihilation (Normal)",Normal,5,0,347,34,0,0,1031,12,0,4,3,1,0,0,0,0,0,0
+1357,"Brewmoon Festival (Normal)",Normal,5,0,348,34,0,0,1051,12,0,4,3,1,0,0,0,0,0,0
+1358,"Crypt of Forgotten Kings (Normal)",Normal,5,0,105,34,0,0,1030,12,0,4,3,1,0,0,0,0,0,0
+1359,"Crypt of Forgotten Kings (Heroic)",Heroic,5,0,105,34,0,0,1030,11,0,4,3,1,0,0,0,0,0,0
+1360,"Assault on Zan'vess (Normal)",Normal,5,0,351,34,0,0,1050,12,0,4,3,1,0,0,0,0,0,0
+1361,"Dagger in the Dark (Normal)",Normal,5,0,352,546,0,924,1095,12,0,4,3,1,0,0,0,0,0,0
+1362,"Dagger in the Dark (Normal)",Normal,5,0,352,546,0,923,1095,12,0,4,3,1,0,0,0,0,0,0
+1363,"A Little Patience (Normal)",Normal,5,0,353,546,0,923,1104,12,0,4,3,1,0,0,0,0,0,0
+1365,"Domination Point (Normal)",Normal,5,0,354,546,0,923,1102,12,0,4,3,1,0,0,0,0,0,0
+1366,"Lion's Landing (Normal)",Normal,5,0,355,546,0,924,1102,12,0,4,3,1,0,0,0,0,0,0
+1367,"Battle on the High Seas (Heroic)",Heroic,5,0,103,546,0,924,1099,11,0,4,3,1,0,0,0,0,0,0
+1368,"Battle on the High Seas (Normal)",Normal,5,0,103,546,0,924,1099,12,0,4,3,1,0,0,0,0,0,0
+1369,"Battle on the High Seas (Normal)",Normal,5,0,103,546,0,923,1099,12,0,4,3,1,0,0,0,0,0,0
+1370,"Battle on the High Seas (Heroic)",Heroic,5,0,103,546,0,923,1099,11,0,4,3,1,0,0,0,0,0,0
+1371,"Theramore's Fall (Normal)",Normal,5,0,86,546,0,924,1000,12,0,4,3,1,0,0,0,0,0,0
+1372,"Theramore's Fall (Normal)",Normal,5,0,86,546,0,923,999,12,0,4,3,1,0,0,0,0,0,0
+1373,"Blood in the Snow (Normal)",Normal,5,0,104,34,0,0,1130,12,0,4,3,1,0,0,0,0,0,0
+1374,"Blood in the Snow (Heroic)",Heroic,5,0,104,34,0,0,1130,11,0,4,3,1,0,0,0,0,0,0
+1375,"Dark Heart of Pandaria (Normal)",Normal,5,0,106,34,0,0,1144,12,0,4,3,1,0,0,0,0,0,0
+1376,"Dark Heart of Pandaria (Heroic)",Heroic,5,0,106,34,0,0,1144,11,0,4,3,1,0,0,0,0,0,0
+1377,"The Secrets of Ragefire (Normal)",Normal,5,0,108,34,0,0,1131,12,0,4,3,1,0,0,0,0,0,0
+1378,"The Secrets of Ragefire (Heroic)",Heroic,5,0,108,34,0,0,1131,11,0,4,3,1,0,0,0,0,0,0
+1382,"City of Threads (Normal)",Normal,2,1,329,99,0,117312,2669,1,0,10,5,1,0,0,0,0,0,0
+1383,"City of Threads (Heroic)",Heroic,2,2,329,99,80,123301,2669,2,0,10,5,1,0,0,0,0,0,0
+1384,"Fungal Folly (Tier 2)","Tier 2",121,2,331,162,0,121491,2664,208,14957,10,5,4,0,0,0,0,0,0
+1385,"Kriegval's Rest (Tier 2)","Tier 2",121,2,332,162,0,121491,2681,208,15000,10,5,4,0,0,0,0,0,0
+1386,"Earthcrawl Mines (Tier 2)","Tier 2",121,2,333,162,0,121491,2680,208,14999,10,5,4,0,0,0,0,0,0
+1387,"The Waterworks (Tier 2)","Tier 2",121,2,335,162,0,121491,2683,208,15002,10,5,4,0,0,0,0,0,0
+1388,"The Dread Pit (Tier 2)","Tier 2",121,2,336,162,0,121491,2684,208,15003,10,5,4,0,0,0,0,0,0
+1389,"Nightfall Sanctum (Tier 2)","Tier 2",121,2,337,162,0,121491,2686,208,15005,10,5,4,0,0,0,0,0,0
+1390,"Mycomancer Cavern (Tier 2)","Tier 2",121,2,338,162,0,121491,2679,208,14998,10,5,4,0,0,0,0,0,0
+1391,"The Sinkhole (Tier 2)","Tier 2",121,2,339,162,0,121491,2687,208,15175,10,5,4,0,0,0,0,0,0
+1392,"Skittering Breach (Tier 2)","Tier 2",121,2,340,162,0,121491,2685,208,15004,10,5,4,0,0,0,0,0,0
+1393,"The Underkeep (Tier 2)","Tier 2",121,2,341,162,0,121491,2690,208,15009,10,5,4,0,0,0,0,0,0
+1394,"Tak-Rethan Abyss (Tier 2)","Tier 2",121,2,342,162,0,121491,2689,208,15327,10,5,4,0,0,0,0,0,0
+1395,"The Spiral Weave (Tier 2)","Tier 2",121,2,343,162,0,121491,2688,208,15007,10,5,4,0,0,0,0,0,0
+1396,"Fungal Folly (Tier 3)","Tier 3",121,3,331,162,0,118382,2664,208,14957,10,5,4,0,0,0,0,0,0
+1397,"Kriegval's Rest (Tier 3)","Tier 3",121,3,332,162,0,118382,2681,208,15000,10,5,4,0,0,0,0,0,0
+1398,"Earthcrawl Mines (Tier 3)","Tier 3",121,3,333,162,0,118382,2680,208,14999,10,5,4,0,0,0,0,0,0
+1399,"The Waterworks (Tier 3)","Tier 3",121,3,335,162,0,118382,2683,208,15002,10,5,4,0,0,0,0,0,0
+1400,"The Dread Pit (Tier 3)","Tier 3",121,3,336,162,0,118382,2684,208,15003,10,5,4,0,0,0,0,0,0
+1401,"Nightfall Sanctum (Tier 3)","Tier 3",121,3,337,162,0,118382,2686,208,15005,10,5,4,0,0,0,0,0,0
+1402,"Mycomancer Cavern (Tier 3)","Tier 3",121,3,338,162,0,118382,2679,208,14998,10,5,4,0,0,0,0,0,0
+1403,"The Sinkhole (Tier 3)","Tier 3",121,3,339,162,0,118382,2687,208,15175,10,5,4,0,0,0,0,0,0
+1404,"Skittering Breach (Tier 3)","Tier 3",121,3,340,162,0,118382,2685,208,15004,10,5,4,0,0,0,0,0,0
+1405,"The Underkeep (Tier 3)","Tier 3",121,3,341,162,0,118382,2690,208,15009,10,5,4,0,0,0,0,0,0
+1406,"Tak-Rethan Abyss (Tier 3)","Tier 3",121,3,342,162,0,118382,2689,208,15327,10,5,4,0,0,0,0,0,0
+1407,"The Spiral Weave (Tier 3)","Tier 3",121,3,343,162,0,118382,2688,208,15007,10,5,4,0,0,0,0,0,0
+1408,"Fungal Folly (Tier 4)","Tier 4",121,4,331,162,0,118383,2664,208,14957,10,5,4,0,0,0,0,0,0
+1409,"Kriegval's Rest (Tier 4)","Tier 4",121,4,332,162,0,118383,2681,208,15000,10,5,4,0,0,0,0,0,0
+1410,"Earthcrawl Mines (Tier 4)","Tier 4",121,4,333,162,0,118383,2680,208,14999,10,5,4,0,0,0,0,0,0
+1411,"The Waterworks (Tier 4)","Tier 4",121,4,335,162,0,118383,2683,208,15002,10,5,4,0,0,0,0,0,0
+1412,"The Dread Pit (Tier 4)","Tier 4",121,4,336,162,0,118383,2684,208,15003,10,5,4,0,0,0,0,0,0
+1413,"Nightfall Sanctum (Tier 4)","Tier 4",121,4,337,162,0,118383,2686,208,15005,10,5,4,0,0,0,0,0,0
+1414,"Mycomancer Cavern (Tier 4)","Tier 4",121,4,338,162,0,118383,2679,208,14998,10,5,4,0,0,0,0,0,0
+1415,"The Sinkhole (Tier 4)","Tier 4",121,4,339,162,0,118383,2687,208,15175,10,5,4,0,0,0,0,0,0
+1416,"Skittering Breach (Tier 4)","Tier 4",121,4,340,162,0,118383,2685,208,15004,10,5,4,0,0,0,0,0,0
+1417,"The Underkeep (Tier 4)","Tier 4",121,4,341,162,0,118383,2690,208,15009,10,5,4,0,0,0,0,0,0
+1418,"Tak-Rethan Abyss (Tier 4)","Tier 4",121,4,342,162,0,118383,2689,208,15327,10,5,4,0,0,0,0,0,0
+1419,"The Spiral Weave (Tier 4)","Tier 4",121,4,343,162,0,118383,2688,208,15007,10,5,4,0,0,0,0,0,0
+1420,"Fungal Folly (Tier 5)","Tier 5",121,5,331,162,0,118384,2664,208,14957,10,5,4,0,0,0,0,0,0
+1421,"Kriegval's Rest (Tier 5)","Tier 5",121,5,332,162,0,118384,2681,208,15000,10,5,4,0,0,0,0,0,0
+1422,"Earthcrawl Mines (Tier 5)","Tier 5",121,5,333,162,0,118384,2680,208,14999,10,5,4,0,0,0,0,0,0
+1423,"The Waterworks (Tier 5)","Tier 5",121,5,335,162,0,118384,2683,208,15002,10,5,4,0,0,0,0,0,0
+1424,"The Dread Pit (Tier 5)","Tier 5",121,5,336,162,0,118384,2684,208,15003,10,5,4,0,0,0,0,0,0
+1425,"Nightfall Sanctum (Tier 5)","Tier 5",121,5,337,162,0,118384,2686,208,15005,10,5,4,0,0,0,0,0,0
+1426,"Mycomancer Cavern (Tier 5)","Tier 5",121,5,338,162,0,118384,2679,208,14998,10,5,4,0,0,0,0,0,0
+1427,"The Sinkhole (Tier 5)","Tier 5",121,5,339,162,0,118384,2687,208,15175,10,5,4,0,0,0,0,0,0
+1428,"Skittering Breach (Tier 5)","Tier 5",121,5,340,162,0,118384,2685,208,15004,10,5,4,0,0,0,0,0,0
+1429,"The Underkeep (Tier 5)","Tier 5",121,5,341,162,0,118384,2690,208,15009,10,5,4,0,0,0,0,0,0
+1430,"Tak-Rethan Abyss (Tier 5)","Tier 5",121,5,342,162,0,118384,2689,208,15327,10,5,4,0,0,0,0,0,0
+1431,"The Spiral Weave (Tier 5)","Tier 5",121,5,343,162,0,118384,2688,208,15007,10,5,4,0,0,0,0,0,0
+1432,"Fungal Folly (Tier 6)","Tier 6",121,6,331,162,0,118385,2664,208,14957,10,5,4,0,0,0,0,0,0
+1433,"Kriegval's Rest (Tier 6)","Tier 6",121,6,332,162,0,118385,2681,208,15000,10,5,4,0,0,0,0,0,0
+1434,"Earthcrawl Mines (Tier 6)","Tier 6",121,6,333,162,0,118385,2680,208,14999,10,5,4,0,0,0,0,0,0
+1435,"The Waterworks (Tier 6)","Tier 6",121,6,335,162,0,118385,2683,208,15002,10,5,4,0,0,0,0,0,0
+1436,"The Dread Pit (Tier 6)","Tier 6",121,6,336,162,0,118385,2684,208,15003,10,5,4,0,0,0,0,0,0
+1437,"Nightfall Sanctum (Tier 6)","Tier 6",121,6,337,162,0,118385,2686,208,15005,10,5,4,0,0,0,0,0,0
+1438,"Mycomancer Cavern (Tier 6)","Tier 6",121,6,338,162,0,118385,2679,208,14998,10,5,4,0,0,0,0,0,0
+1439,"The Sinkhole (Tier 6)","Tier 6",121,6,339,162,0,118385,2687,208,15175,10,5,4,0,0,0,0,0,0
+1440,"Skittering Breach (Tier 6)","Tier 6",121,6,340,162,0,118385,2685,208,15004,10,5,4,0,0,0,0,0,0
+1441,"The Underkeep (Tier 6)","Tier 6",121,6,341,162,0,118385,2690,208,15009,10,5,4,0,0,0,0,0,0
+1442,"Tak-Rethan Abyss (Tier 6)","Tier 6",121,6,342,162,0,118385,2689,208,15327,10,5,4,0,0,0,0,0,0
+1443,"The Spiral Weave (Tier 6)","Tier 6",121,6,343,162,0,118385,2688,208,15007,10,5,4,0,0,0,0,0,0
+1444,"Fungal Folly (Tier 7)","Tier 7",121,7,331,162,0,118386,2664,208,14957,10,5,4,0,0,0,0,0,0
+1445,"Kriegval's Rest (Tier 7)","Tier 7",121,7,332,162,0,118386,2681,208,15000,10,5,4,0,0,0,0,0,0
+1446,"Earthcrawl Mines (Tier 7)","Tier 7",121,7,333,162,0,118386,2680,208,14999,10,5,4,0,0,0,0,0,0
+1447,"The Waterworks (Tier 7)","Tier 7",121,7,335,162,0,118386,2683,208,15002,10,5,4,0,0,0,0,0,0
+1448,"The Dread Pit (Tier 7)","Tier 7",121,7,336,162,0,118386,2684,208,15003,10,5,4,0,0,0,0,0,0
+1449,"Nightfall Sanctum (Tier 7)","Tier 7",121,7,337,162,0,118386,2686,208,15005,10,5,4,0,0,0,0,0,0
+1450,"Mycomancer Cavern (Tier 7)","Tier 7",121,7,338,162,0,118386,2679,208,14998,10,5,4,0,0,0,0,0,0
+1451,"The Sinkhole (Tier 7)","Tier 7",121,7,339,162,0,118386,2687,208,15175,10,5,4,0,0,0,0,0,0
+1452,"Skittering Breach (Tier 7)","Tier 7",121,7,340,162,0,118386,2685,208,15004,10,5,4,0,0,0,0,0,0
+1453,"The Underkeep (Tier 7)","Tier 7",121,7,341,162,0,118386,2690,208,15009,10,5,4,0,0,0,0,0,0
+1454,"Tak-Rethan Abyss (Tier 7)","Tier 7",121,7,342,162,0,118386,2689,208,15327,10,5,4,0,0,0,0,0,0
+1455,"The Spiral Weave (Tier 7)","Tier 7",121,7,343,162,0,118386,2688,208,15007,10,5,4,0,0,0,0,0,0
+1456,"Fungal Folly (Tier 8)","Tier 8",121,8,331,162,0,121446,2664,208,14957,10,5,4,0,0,0,0,0,0
+1457,"Kriegval's Rest (Tier 8)","Tier 8",121,8,332,162,0,121446,2681,208,15000,10,5,4,0,0,0,0,0,0
+1458,"Earthcrawl Mines (Tier 8)","Tier 8",121,8,333,162,0,121446,2680,208,14999,10,5,4,0,0,0,0,0,0
+1459,"The Waterworks (Tier 8)","Tier 8",121,8,335,162,0,121446,2683,208,15002,10,5,4,0,0,0,0,0,0
+1460,"The Dread Pit (Tier 8)","Tier 8",121,8,336,162,0,121446,2684,208,15003,10,5,4,0,0,0,0,0,0
+1461,"Nightfall Sanctum (Tier 8)","Tier 8",121,8,337,162,0,121446,2686,208,15005,10,5,4,0,0,0,0,0,0
+1462,"Mycomancer Cavern (Tier 8)","Tier 8",121,8,338,162,0,121446,2679,208,14998,10,5,4,0,0,0,0,0,0
+1463,"The Sinkhole (Tier 8)","Tier 8",121,8,339,162,0,121446,2687,208,15175,10,5,4,0,0,0,0,0,0
+1464,"Skittering Breach (Tier 8)","Tier 8",121,8,340,162,0,121446,2685,208,15004,10,5,4,0,0,0,0,0,0
+1465,"The Underkeep (Tier 8)","Tier 8",121,8,341,162,0,121446,2690,208,15009,10,5,4,0,0,0,0,0,0
+1466,"Tak-Rethan Abyss (Tier 8)","Tier 8",121,8,342,162,0,121446,2689,208,15327,10,5,4,0,0,0,0,0,0
+1467,"The Spiral Weave (Tier 8)","Tier 8",121,8,343,162,0,121446,2688,208,15007,10,5,4,0,0,0,0,0,0
+1468,"Fungal Folly (Tier 9)","Tier 9",121,9,331,162,0,121447,2664,208,14957,10,5,4,0,0,0,0,0,0
+1469,"Kriegval's Rest (Tier 9)","Tier 9",121,9,332,162,0,121447,2681,208,15000,10,5,4,0,0,0,0,0,0
+1470,"Earthcrawl Mines (Tier 9)","Tier 9",121,9,333,162,0,121447,2680,208,14999,10,5,4,0,0,0,0,0,0
+1471,"The Waterworks (Tier 9)","Tier 9",121,9,335,162,0,121447,2683,208,15002,10,5,4,0,0,0,0,0,0
+1472,"The Dread Pit (Tier 9)","Tier 9",121,9,336,162,0,121447,2684,208,15003,10,5,4,0,0,0,0,0,0
+1473,"Nightfall Sanctum (Tier 9)","Tier 9",121,9,337,162,0,121447,2686,208,15005,10,5,4,0,0,0,0,0,0
+1474,"Mycomancer Cavern (Tier 9)","Tier 9",121,9,338,162,0,121447,2679,208,14998,10,5,4,0,0,0,0,0,0
+1475,"The Sinkhole (Tier 9)","Tier 9",121,9,339,162,0,121447,2687,208,15175,10,5,4,0,0,0,0,0,0
+1476,"Skittering Breach (Tier 9)","Tier 9",121,9,340,162,0,121447,2685,208,15004,10,5,4,0,0,0,0,0,0
+1477,"The Underkeep (Tier 9)","Tier 9",121,9,341,162,0,121447,2690,208,15009,10,5,4,0,0,0,0,0,0
+1478,"Tak-Rethan Abyss (Tier 9)","Tier 9",121,9,342,162,0,121447,2689,208,15327,10,5,4,0,0,0,0,0,0
+1479,"The Spiral Weave (Tier 9)","Tier 9",121,9,343,162,0,121447,2688,208,15007,10,5,4,0,0,0,0,0,0
+1480,"Fungal Folly (Tier 10)","Tier 10",121,10,331,162,0,121448,2664,208,14957,10,5,4,0,0,0,0,0,0
+1481,"Kriegval's Rest (Tier 10)","Tier 10",121,10,332,162,0,121448,2681,208,15000,10,5,4,0,0,0,0,0,0
+1482,"Earthcrawl Mines (Tier 10)","Tier 10",121,10,333,162,0,121448,2680,208,14999,10,5,4,0,0,0,0,0,0
+1483,"The Waterworks (Tier 10)","Tier 10",121,10,335,162,0,121448,2683,208,15002,10,5,4,0,0,0,0,0,0
+1484,"The Dread Pit (Tier 10)","Tier 10",121,10,336,162,0,121448,2684,208,15003,10,5,4,0,0,0,0,0,0
+1485,"Nightfall Sanctum (Tier 10)","Tier 10",121,10,337,162,0,121448,2686,208,15005,10,5,4,0,0,0,0,0,0
+1486,"Mycomancer Cavern (Tier 10)","Tier 10",121,10,338,162,0,121448,2679,208,14998,10,5,4,0,0,0,0,0,0
+1487,"The Sinkhole (Tier 10)","Tier 10",121,10,339,162,0,121448,2687,208,15175,10,5,4,0,0,0,0,0,0
+1488,"Skittering Breach (Tier 10)","Tier 10",121,10,340,162,0,121448,2685,208,15004,10,5,4,0,0,0,0,0,0
+1489,"The Underkeep (Tier 10)","Tier 10",121,10,341,162,0,121448,2690,208,15009,10,5,4,0,0,0,0,0,0
+1490,"Tak-Rethan Abyss (Tier 10)","Tier 10",121,10,342,162,0,121448,2689,208,15327,10,5,4,0,0,0,0,0,0
+1491,"The Spiral Weave (Tier 10)","Tier 10",121,10,343,162,0,121448,2688,208,15007,10,5,4,0,0,0,0,0,0
+1492,"Fungal Folly (Tier 11)","Tier 11",121,11,331,162,0,121468,2664,208,14957,10,5,4,0,0,0,0,0,0
+1493,"Kriegval's Rest (Tier 11)","Tier 11",121,11,332,162,0,121468,2681,208,15000,10,5,4,0,0,0,0,0,0
+1494,"Earthcrawl Mines (Tier 11)","Tier 11",121,11,333,162,0,121468,2680,208,14999,10,5,4,0,0,0,0,0,0
+1495,"The Waterworks (Tier 11)","Tier 11",121,11,335,162,0,121468,2683,208,15002,10,5,4,0,0,0,0,0,0
+1496,"The Dread Pit (Tier 11)","Tier 11",121,11,336,162,0,121468,2684,208,15003,10,5,4,0,0,0,0,0,0
+1497,"Nightfall Sanctum (Tier 11)","Tier 11",121,11,337,162,0,121468,2686,208,15005,10,5,4,0,0,0,0,0,0
+1498,"Mycomancer Cavern (Tier 11)","Tier 11",121,11,338,162,0,121468,2679,208,14998,10,5,4,0,0,0,0,0,0
+1499,"The Sinkhole (Tier 11)","Tier 11",121,11,339,162,0,121468,2687,208,15175,10,5,4,0,0,0,0,0,0
+1500,"Skittering Breach (Tier 11)","Tier 11",121,11,340,162,0,121468,2685,208,15004,10,5,4,0,0,0,0,0,0
+1501,"The Underkeep (Tier 11)","Tier 11",121,11,341,162,0,121468,2690,208,15009,10,5,4,0,0,0,0,0,0
+1502,"Tak-Rethan Abyss (Tier 11)","Tier 11",121,11,342,162,0,121468,2689,208,15327,10,5,4,0,0,0,0,0,0
+1503,"The Spiral Weave (Tier 11)","Tier 11",121,11,343,162,0,121468,2688,208,15007,10,5,4,0,0,0,0,0,0
+1504,"Nerub-ar Palace (Mythic)",Mythic,3,3,362,35,86,122606,2657,16,0,10,20,0,0,0,0,0,0,0
+1505,"Nerub-ar Palace (Normal)",Normal,3,1,362,35,80,122606,2657,14,0,10,30,0,0,0,0,0,0,0
+1506,"Nerub-ar Palace (Heroic)",Heroic,3,2,362,35,83,122606,2657,15,0,10,30,0,0,0,0,0,0,0
+1507,"Cinderbrew Meadery (Normal)",Normal,2,1,327,99,0,117308,2661,1,0,10,5,1,0,0,0,0,0,0
+1508,"Cinderbrew Meadery (Heroic)",Heroic,2,2,327,99,89,123296,2661,2,0,10,5,1,0,0,0,0,0,0
+1509,"Cinderbrew Meadery (Mythic)",Mythic,2,3,327,99,92,124928,2661,23,0,10,5,1,0,0,0,0,0,0
+1510,"Priory of the Sacred Flame (Normal)",Normal,2,1,324,99,0,114336,2649,1,0,10,5,1,0,0,0,0,0,0
+1511,"Priory of the Sacred Flame (Heroic)",Heroic,2,2,324,99,101,123299,2649,2,0,10,5,1,0,0,0,0,0,0
+1512,"Priory of the Sacred Flame (Mythic)",Mythic,2,3,324,99,103,124933,2649,23,0,10,5,1,0,0,0,0,0,0
+1513,"The Ringing Deeps","The Ringing Deeps",1,0,363,258,0,0,0,0,14795,10,0,4,0,0,0,0,0,0
+1518,"The Dawnbreaker (Normal)",Normal,2,1,326,99,0,117309,2662,1,0,10,5,1,0,0,0,0,0,0
+1519,"The Dawnbreaker (Heroic)",Heroic,2,2,326,99,101,123300,2662,2,0,10,5,1,0,0,0,0,0,0
+1520,"Zekvir's Lair (Tier ?)","Tier ?",121,1,334,162,0,128163,2682,208,15001,10,5,4,0,0,0,0,0,0
+1521,"The Stonevault (Heroic)",Heroic,2,2,328,99,80,123297,2652,2,0,10,5,1,0,0,0,0,0,0
+1535,"The Stonevault (Normal)",Normal,2,1,328,99,0,117306,2652,1,0,10,5,1,0,0,0,0,0,0
+1536,Azj-Kahet,Azj-Kahet,1,0,363,258,0,0,0,0,14752,10,0,4,0,0,0,0,0,0
+1537,Hallowfall,Hallowfall,1,0,363,258,0,0,0,0,14838,10,0,4,0,0,0,0,0,0
+1538,"Isle of Dorn","Isle of Dorn",1,0,363,258,0,0,0,0,14717,10,0,4,0,0,0,0,0,0
+1539,"Windrunner Spire (Normal)",Normal,2,1,370,99,100,128895,2805,1,0,11,5,1,0,0,0,0,0,0
+1540,"Windrunner Spire (Heroic)",Heroic,2,2,370,99,211,128899,2805,2,0,11,5,1,0,0,0,0,0,0
+1541,"Windrunner Spire (Mythic)",Mythic,2,3,370,99,233,128902,2805,23,0,11,5,1,0,0,0,0,0,0
+1542,"Windrunner Spire (Mythic Keystone)",Mythic+,2,4,370,227,236,144303,2805,8,0,11,5,1,0,0,0,0,0,0
+1547,"Operation: Floodgate (Normal)",Normal,2,1,371,99,0,128576,2773,1,0,10,5,1,0,0,0,0,0,0
+1548,"Operation: Floodgate (Heroic)",Heroic,2,2,371,99,101,128580,2773,2,0,10,5,1,0,0,0,0,0,0
+1549,"Operation: Floodgate (Mythic)",Mythic,2,3,371,99,103,128582,2773,23,0,10,5,1,0,0,0,0,0,0
+1550,"Operation: Floodgate (Mythic Keystone)",Mythic+,2,4,371,227,105,129312,2773,8,0,10,5,1,0,0,0,0,0,0
+1551,"Blackrock Depths (Normal)",Normal,3,2,372,34,83,129707,2792,14,15913,0,15,0,0,0,0,0,0,0
+1552,"Blackrock Depths (Heroic)",Heroic,3,0,372,34,86,129707,2792,15,15913,0,15,0,0,0,0,0,0,0
+1553,"Excavation Site 9 (Tier 1)","Tier 1",121,1,373,162,0,118387,2815,208,15836,10,5,4,0,0,0,0,0,0
+1554,"Excavation Site 9 (Tier 2)","Tier 2",121,1,373,162,0,121491,2815,208,15836,10,5,4,0,0,0,0,0,0
+1555,"Excavation Site 9 (Tier 3)","Tier 3",121,1,373,162,0,118382,2815,208,15836,10,5,4,0,0,0,0,0,0
+1556,"Excavation Site 9 (Tier 4)","Tier 4",121,1,373,162,0,118383,2815,208,15836,10,5,4,0,0,0,0,0,0
+1557,"Excavation Site 9 (Tier 5)","Tier 5",121,1,373,162,0,118384,2815,208,15836,10,5,4,0,0,0,0,0,0
+1558,"Excavation Site 9 (Tier 6)","Tier 6",121,1,373,162,0,118385,2815,208,15836,10,5,4,0,0,0,0,0,0
+1559,"Excavation Site 9 (Tier 7)","Tier 7",121,1,373,162,0,118386,2815,208,15836,10,5,4,0,0,0,0,0,0
+1560,"Excavation Site 9 (Tier 8)","Tier 8",121,1,373,162,0,121446,2815,208,15836,10,5,4,0,0,0,0,0,0
+1561,"Excavation Site 9 (Tier 9)","Tier 9",121,1,373,162,0,121447,2815,208,15836,10,5,4,0,0,0,0,0,0
+1562,"Excavation Site 9 (Tier 10)","Tier 10",121,1,373,162,0,121448,2815,208,15836,10,5,4,0,0,0,0,0,0
+1563,"Excavation Site 9 (Tier 11)","Tier 11",121,1,373,162,0,121468,2815,208,15836,10,5,4,0,0,0,0,0,0
+1564,"Sidestreet Sluice (Tier 1)","Tier 1",121,1,374,162,0,118387,2826,208,15990,10,5,4,0,0,0,0,0,0
+1565,"Sidestreet Sluice (Tier 2)","Tier 2",121,1,374,162,0,121491,2826,208,15990,10,5,4,0,0,0,0,0,0
+1566,"Sidestreet Sluice (Tier 3)","Tier 3",121,1,374,162,0,118382,2826,208,15990,10,5,4,0,0,0,0,0,0
+1567,"Sidestreet Sluice (Tier 4)","Tier 4",121,1,374,162,0,118383,2826,208,15990,10,5,4,0,0,0,0,0,0
+1568,"Sidestreet Sluice (Tier 5)","Tier 5",121,1,374,162,0,118384,2826,208,15990,10,5,4,0,0,0,0,0,0
+1569,"Sidestreet Sluice (Tier 6)","Tier 6",121,1,374,162,0,118385,2826,208,15990,10,5,4,0,0,0,0,0,0
+1570,"Sidestreet Sluice (Tier 7)","Tier 7",121,1,374,162,0,118386,2826,208,15990,10,5,4,0,0,0,0,0,0
+1571,"Sidestreet Sluice (Tier 8)","Tier 8",121,1,374,162,0,121446,2826,208,15990,10,5,4,0,0,0,0,0,0
+1572,"Sidestreet Sluice (Tier 9)","Tier 9",121,1,374,162,0,121447,2826,208,15990,10,5,4,0,0,0,0,0,0
+1573,"Sidestreet Sluice (Tier 10)","Tier 10",121,1,374,162,0,121448,2826,208,15990,10,5,4,0,0,0,0,0,0
+1574,"Sidestreet Sluice (Tier 10)","Tier 11",121,1,374,162,0,121468,2826,208,15990,10,5,4,0,0,0,0,0,0
+1582,"Underpin's Demolition Competition (Tier ?)","Tier ?",121,1,375,162,0,121446,2831,208,15991,10,5,4,0,0,0,0,0,0
+1585,"Underpin's Demolition Competition (Tier ??)","Tier ??",121,1,375,162,0,121468,2831,208,15991,10,5,4,0,0,0,0,0,0
+1599,Undermine,Undermine,1,0,363,258,0,0,0,0,15347,10,0,4,0,0,0,0,0,0
+1600,"Liberation of Undermine (Heroic)",Heroic,3,2,377,35,92,132537,2769,15,0,10,30,0,0,0,0,0,0,0
+1601,"Liberation of Undermine (Normal)",Normal,3,1,377,35,86,132537,2769,14,0,10,30,0,0,0,0,0,0,0
+1602,"Liberation of Undermine (Mythic)",Mythic,3,3,377,35,99,132537,2769,16,0,10,20,0,0,0,0,0,0,0
+1616,"Mechagon Workshop (Mythic)",Mythic,2,3,257,99,92,133851,2097,23,0,7,5,1,0,0,0,0,0,0
+1617,"Manaforge Omega (Normal)",Normal,3,1,378,35,104,134515,2810,14,0,10,30,0,0,0,0,0,0,0
+1618,"Manaforge Omega (Heroic)",Heroic,3,2,378,35,113,134515,2810,15,0,10,30,0,0,0,0,0,0,0
+1619,"Manaforge Omega (Mythic)",Mythic,3,3,378,35,132,134515,2810,16,0,10,20,0,0,0,0,0,0,0
+1620,"Halls of Valor (Heroic)",Heroic,2,2,114,1123,0,133966,1477,2,0,6,5,1,0,0,0,0,0,0
+1621,"Court of Stars (Heroic)",Heroic,2,2,120,1123,0,133966,1571,2,0,6,5,1,0,0,0,0,0,0
+1622,"Seat of the Triumvirate (Heroic)",Heroic,2,2,133,1123,0,149632,1753,2,0,6,5,1,0,0,0,0,0,0
+1623,"Emerald Nightmare (Heroic)",Heroic,3,2,122,1059,0,149623,1520,15,0,6,30,0,0,0,0,0,0,0
+1624,"Eye of Azshara (Heroic)",Heroic,2,2,112,1123,0,133966,1456,2,0,6,5,1,0,0,0,0,0,0
+1625,"The Arcway (Heroic)",Heroic,2,2,121,1123,0,133966,1516,2,0,6,5,1,0,0,0,0,0,0
+1626,"Upper Karazhan (Heroic)",Heroic,2,2,128,1123,0,133966,1651,2,0,6,5,1,0,0,0,0,0,0
+1627,"Neltharion's Lair (Heroic)",Heroic,2,2,115,1123,0,133966,1458,2,0,6,5,1,0,0,0,0,0,0
+1628,"Assault on Violet Hold (Heroic)",Heroic,2,2,116,1123,0,133966,1544,2,0,6,5,1,0,0,0,0,0,0
+1629,"Cathedral of Eternal Night (Heroic)",Heroic,2,2,129,1123,0,133966,1677,2,0,6,5,1,0,0,0,0,0,0
+1630,"Lower Karazhan (Heroic)",Heroic,2,2,127,1123,0,133966,1651,2,0,6,5,1,0,0,0,0,0,0
+1631,"The Nighthold (Heroic)",Heroic,3,8,123,1059,0,149625,1530,15,0,6,30,0,0,0,0,0,0,0
+1632,"Trial of Valor (Heroic)",Heroic,3,5,126,1059,0,133966,1648,15,0,6,30,0,0,0,0,0,0,0
+1633,"Vault of the Wardens (Heroic)",Heroic,2,2,117,1123,0,133966,1493,2,0,6,5,1,0,0,0,0,0,0
+1634,"Darkheart Thicket (Heroic)",Heroic,2,2,113,1123,0,133966,1466,2,0,6,5,1,0,0,0,0,0,0
+1635,"Maw of Souls (Heroic)",Heroic,2,2,119,1123,0,133966,1492,2,0,6,5,1,0,0,0,0,0,0
+1636,"Antorus, the Burning Throne (Heroic)",Heroic,3,14,132,1059,0,149631,1712,15,0,6,30,0,0,0,0,0,0,0
+1637,"Random Legion Dungeon (Heroic)",Heroic,2,2,111,1122,0,21439,1220,2,0,6,5,1,0,0,0,0,0,0
+1638,"Black Rook Hold (Heroic)",Heroic,2,2,118,1123,0,133966,1501,2,0,6,5,1,0,0,0,0,0,0
+1639,"Tomb of Sargeras (Heroic)",Heroic,3,11,131,1059,0,149628,1676,15,0,6,30,0,0,0,0,0,0,0
+1640,"Eye of Azshara (Mythic)",Mythic,2,3,112,1123,0,133966,1456,23,0,6,5,1,0,0,0,0,0,0
+1641,"Halls of Valor (Mythic)",Mythic,2,3,114,1123,0,133966,1477,23,0,6,5,1,0,0,0,0,0,0
+1642,"Vault of the Wardens (Mythic)",Mythic,2,3,117,1123,0,145399,1493,23,0,6,5,1,0,0,0,0,0,0
+1643,"Emerald Nightmare (Mythic)",Mythic,3,3,122,1059,0,149623,1520,16,0,6,20,0,0,0,0,0,0,0
+1644,"Seat of the Triumvirate (Mythic)",Mythic,2,3,133,1123,0,149632,1753,23,0,6,5,1,0,0,0,0,0,0
+1645,"Darkheart Thicket (Mythic)",Mythic,2,3,113,1123,0,133966,1466,23,0,6,5,1,0,0,0,0,0,0
+1646,"The Arcway (Mythic)",Mythic,2,3,121,1123,0,133966,1516,23,0,6,5,1,0,0,0,0,0,0
+1647,"The Nighthold (Mythic)",Mythic,3,9,123,1059,0,149625,1530,16,0,6,20,0,0,0,0,0,0,0
+1648,"Antorus, the Burning Throne (Mythic)",Mythic,3,15,132,1059,0,149631,1712,16,0,6,20,0,0,0,0,0,0,0
+1649,"Assault on Violet Hold (Mythic)",Mythic,2,3,116,1123,0,133966,1544,23,0,6,5,1,0,0,0,0,0,0
+1650,"Return to Karazhan (Mythic)",Mythic,2,3,125,1123,0,145399,1651,23,0,6,5,1,0,0,0,0,0,0
+1651,"Tomb of Sargeras (Mythic)",Mythic,3,12,131,1059,0,149629,1676,16,0,6,20,0,0,0,0,0,0,0
+1652,"Neltharion's Lair (Mythic)",Mythic,2,3,115,1123,0,145399,1458,23,0,6,5,1,0,0,0,0,0,0
+1653,"Black Rook Hold (Mythic)",Mythic,2,3,118,1123,0,133966,1501,23,0,6,5,1,0,0,0,0,0,0
+1654,"Maw of Souls (Mythic)",Mythic,2,3,119,1123,0,145399,1492,23,0,6,5,1,0,0,0,0,0,0
+1655,"Cathedral of Eternal Night (Mythic)",Mythic,2,3,129,1123,0,133966,1677,23,0,6,5,1,0,0,0,0,0,0
+1656,"Court of Stars (Mythic)",Mythic,2,3,120,1123,0,133966,1571,23,0,6,5,1,0,0,0,0,0,0
+1657,"Trial of Valor (Mythic)",Mythic,3,6,126,1059,0,149626,1648,16,0,6,20,0,0,0,0,0,0,0
+1658,"Eye of Azshara (Normal)",Normal,2,1,112,1123,0,133966,1456,1,0,6,5,1,0,0,0,0,0,0
+1659,"Court of Stars (Normal)",Normal,2,1,120,1123,0,21439,1571,1,0,6,5,1,0,0,0,0,0,0
+1660,"The Arcway (Normal)",Normal,2,1,121,1123,0,21439,1516,1,0,6,5,1,0,0,0,0,0,0
+1661,"Antorus, the Burning Throne (Normal)",Normal,3,13,132,1059,0,149630,1712,14,0,6,30,0,0,0,0,0,0,0
+1662,"Maw of Souls (Normal)",Normal,2,1,119,1123,0,133966,1492,1,0,6,5,1,0,0,0,0,0,0
+1663,"The Nighthold (Normal)",Normal,3,7,123,1059,0,149624,1530,14,0,6,30,0,0,0,0,0,0,0
+1664,"Random Legion Dungeon (Normal)",Normal,2,1,111,1122,0,21439,1220,1,0,6,5,1,0,0,0,0,0,0
+1665,"Assault on Violet Hold (Normal)",Normal,2,1,116,1123,0,133966,1544,1,0,6,5,1,0,0,0,0,0,0
+1666,"Emerald Nightmare (Normal)",Normal,3,1,122,1059,0,149622,1520,14,0,6,30,0,0,0,0,0,0,0
+1667,"Neltharion's Lair (Normal)",Normal,2,1,115,1123,0,133966,1458,1,0,6,5,1,0,0,0,0,0,0
+1668,"Vault of the Wardens (Normal)",Normal,2,1,117,1123,0,133966,1493,1,0,6,5,1,0,0,0,0,0,0
+1669,"Halls of Valor (Normal)",Normal,2,1,114,1123,0,133966,1477,1,0,6,5,1,0,0,0,0,0,0
+1670,"Black Rook Hold (Normal)",Normal,2,1,118,1123,0,133966,1501,1,0,6,5,1,0,0,0,0,0,0
+1671,"Tomb of Sargeras (Normal)",Normal,3,10,131,1059,0,149627,1676,14,0,6,30,0,0,0,0,0,0,0
+1672,"Darkheart Thicket (Normal)",Normal,2,1,113,1123,0,133966,1466,1,0,6,5,1,0,0,0,0,0,0
+1673,"Trial of Valor (Normal)",Normal,3,4,126,1059,0,133966,1648,14,0,6,30,0,0,0,0,0,0,0
+1674,"World Bosses (Legion)","World Bosses",3,0,0,1827,0,21439,1220,0,0,6,40,0,0,0,0,0,0,0
+1675,"Antoran Wastes","Antoran Wastes",1,0,134,1282,0,133966,1669,0,8899,6,0,4,0,0,0,0,0,0
+1676,Azsuna,Azsuna,1,0,124,1282,0,133966,1220,0,7334,6,0,4,0,0,0,0,0,0
+1677,"Broken Shore","Broken Shore",1,0,124,1282,0,133966,1220,0,7543,6,0,4,0,0,0,0,0,0
+1678,Eredath,Eredath,1,0,134,1282,0,133966,1669,0,8701,6,0,4,0,0,0,0,0,0
+1679,Highmountain,Highmountain,1,0,124,1282,0,133966,1220,0,7503,6,0,4,0,0,0,0,0,0
+1680,Krokuun,Krokuun,1,0,134,1282,0,133966,1669,0,8574,6,0,4,0,0,0,0,0,0
+1681,Stormheim,Stormheim,1,0,124,1282,0,133966,1220,0,7541,6,0,4,0,0,0,0,0,0
+1682,Suramar,Suramar,1,0,124,1282,0,133966,0,0,7637,6,0,4,0,0,0,0,0,0
+1683,Val'sharah,Val'sharah,1,0,124,1282,0,133966,1220,0,7558,6,0,4,0,0,0,0,0,0
+1694,"Eco-Dome Al'dani (Mythic Keystone)",Mythic+,2,4,381,227,105,137318,2830,8,0,10,5,1,0,0,0,0,0,0
+1695,"Bloodmaul Slag Mines (Mythic Keystone)",Mythic+,2,1,6,227,68,98027,1175,8,0,5,5,1,0,0,0,0,0,0
+1699,"The Blinding Vale (Normal)",Normal,2,1,382,99,100,137176,2859,1,0,11,5,1,0,0,0,0,0,0
+1700,"The Blinding Vale (Heroic)",Heroic,2,2,382,99,256,137177,2859,2,0,11,5,1,0,0,0,0,0,0
+1701,"The Blinding Vale (Mythic)",Mythic,2,3,382,99,279,137178,2859,23,0,11,5,1,0,0,0,0,0,0
+1702,"The Stonecore (Mythic Keystone)",Mythic+,2,8,58,227,68,137578,725,8,0,3,5,1,0,0,0,0,0,0
+1707,"Eco-Dome Al'dani (Normal)",Normal,2,1,381,99,0,132403,2830,1,0,10,5,1,0,0,0,0,0,0
+1708,"Eco-Dome Al'dani (Heroic)",Heroic,2,2,381,99,101,132405,2830,2,0,10,5,1,0,0,0,0,0,0
+1709,"Eco-Dome Al'dani (Mythic)",Mythic,2,3,381,99,103,132406,2830,23,0,10,5,1,0,0,0,0,0,0
+1711,"Tazavesh, the Veiled Market (Heroic)",Heroic,2,1,272,99,0,5793,0,2,0,8,5,1,0,0,0,0,0,0
+1712,K'aresh,K'aresh,1,0,363,258,0,0,0,0,15336,10,0,4,0,0,0,0,0,0
+1721,"Den of Nalorakk (Normal)",Normal,2,1,392,99,100,137589,2825,1,0,11,5,1,0,0,0,0,0,0
+1722,"Den of Nalorakk (Heroic)",Heroic,2,2,392,99,256,137600,2825,2,0,11,5,1,0,0,0,0,0,0
+1723,"Den of Nalorakk (Mythic)",Mythic,2,3,392,99,279,137604,2825,23,0,11,5,1,0,0,0,0,0,0
+1735,"World Bosses (Midnight)","World Bosses",3,98,0,803,0,143837,0,0,0,11,40,0,0,0,0,0,0,0
+1736,"Archival Assault (Tier 11)","Tier 11",121,11,394,162,0,121468,2803,208,16427,10,5,4,0,0,0,0,0,0
+1737,"Archival Assault (Tier 10)","Tier 10",121,10,394,162,0,121448,2803,208,16427,10,5,4,0,0,0,0,0,0
+1738,"Archival Assault (Tier 9)","Tier 9",121,9,394,162,0,121447,2803,208,16427,10,5,4,0,0,0,0,0,0
+1739,"Archival Assault (Tier 8)","Tier 8",121,8,394,162,0,121446,2803,208,16427,10,5,4,0,0,0,0,0,0
+1740,"Archival Assault (Tier 7)","Tier 7",121,7,394,162,0,118386,2803,208,16427,10,5,4,0,0,0,0,0,0
+1741,"Archival Assault (Tier 6)","Tier 6",121,6,394,162,0,118385,2803,208,16427,10,5,4,0,0,0,0,0,0
+1742,"Archival Assault (Tier 5)","Tier 5",121,5,394,162,0,118384,2803,208,16427,10,5,4,0,0,0,0,0,0
+1743,"Archival Assault (Tier 4)","Tier 4",121,4,394,162,0,118383,2803,208,16427,10,5,4,0,0,0,0,0,0
+1744,"Archival Assault (Tier 3)","Tier 3",121,3,394,162,0,118382,2803,208,16427,10,5,4,0,0,0,0,0,0
+1745,"Archival Assault (Tier 2)","Tier 2",121,2,394,162,0,121491,2803,208,16427,10,5,4,0,0,0,0,0,0
+1746,"Archival Assault (Tier 1)","Tier 1",121,1,394,162,0,118387,2803,208,16427,10,5,4,0,0,0,0,0,0
+1747,"Voidrazor Sanctuary (Tier ?)","Tier ?",121,1,395,162,0,121446,2951,208,16539,10,5,4,0,0,0,0,0,0
+1748,"Voidrazor Sanctuary (Tier ??)","Tier ??",121,1,395,162,0,121468,2951,208,16539,10,5,4,0,0,0,0,0,0
+1749,"Murder Row (Normal)",Normal,2,1,396,99,100,131843,2813,1,0,11,5,1,0,0,0,0,0,0
+1750,"Murder Row (Heroic)",Heroic,2,2,396,99,256,131844,2813,2,0,11,5,1,0,0,0,0,0,0
+1751,"Murder Row (Mythic)",Mythic,2,3,396,99,279,131845,2813,23,0,11,5,1,0,0,0,0,0,0
+1753,Harandar,Harandar,1,0,397,258,0,0,2694,0,15355,11,0,4,0,0,0,0,0,0
+1754,"Voidscar Arena (Normal)",Normal,2,1,398,99,100,139432,2923,1,0,11,5,1,0,0,0,0,0,0
+1755,"Voidscar Arena (Heroic)",Heroic,2,2,398,99,256,139436,2923,2,0,11,5,1,0,0,0,0,0,0
+1756,"Voidscar Arena (Mythic)",Mythic,2,3,398,99,279,139442,2923,23,0,11,5,1,0,0,0,0,0,0
+1757,"Magisters' Terrace (Normal)",Normal,2,1,399,99,100,145197,2811,1,0,11,5,1,0,0,0,0,0,0
+1758,"Magisters' Terrace (Heroic)",Heroic,2,2,399,99,211,145203,2811,2,0,11,5,1,0,0,0,0,0,0
+1759,"Magisters' Terrace (Mythic)",Mythic,2,3,399,99,233,145431,2811,23,0,11,5,1,0,0,0,0,0,0
+1760,"Magisters' Terrace (Mythic Keystone)",Mythic+,2,4,399,227,236,145432,2811,8,0,11,5,1,0,0,0,0,0,0
+1761,"Maisara Caverns (Normal)",Normal,2,1,400,99,100,142014,2874,1,0,11,5,1,0,0,0,0,0,0
+1762,"Maisara Caverns (Heroic)",Heroic,2,2,400,99,211,142016,2874,2,0,11,5,1,0,0,0,0,0,0
+1763,"Maisara Caverns (Mythic)",Mythic,2,3,400,99,233,142017,2874,23,0,11,5,1,0,0,0,0,0,0
+1764,"Maisara Caverns (Mythic Keystone)",Mythic+,2,4,400,227,236,145400,2874,8,0,11,5,1,0,0,0,0,0,0
+1765,"Nexus-Point Xenas (Normal)",Normal,2,1,401,99,100,142603,2915,1,0,11,5,1,0,0,0,0,0,0
+1766,"Nexus-Point Xenas (Heroic)",Heroic,2,2,401,99,211,142604,2915,2,0,11,5,1,0,0,0,0,0,0
+1767,"Nexus-Point Xenas (Mythic)",Mythic,2,3,401,99,233,142605,2915,23,0,11,5,1,0,0,0,0,0,0
+1768,"Nexus-Point Xenas (Mythic Keystone)",Mythic+,2,4,401,227,236,145417,2915,8,0,11,5,1,0,0,0,0,0,0
+1769,"Pit of Saron (Mythic)",Mythic,2,3,52,99,233,145404,658,23,0,2,5,1,0,0,0,0,0,0
+1770,"Pit of Saron (Mythic Keystone)",Mythic+,2,4,52,227,236,145411,658,8,0,2,5,1,0,0,0,0,0,0
+1772,"The Voidspire (Normal)",Normal,3,1,402,35,233,146311,2912,14,0,11,30,0,0,0,0,0,0,0
+1773,"The Voidspire (Heroic)",Heroic,3,1,402,35,246,146311,2912,15,0,11,30,0,0,0,0,0,0,0
+1774,"The Voidspire (Mythic)",Mythic,3,1,402,35,259,146311,2912,16,0,11,20,0,0,0,0,0,0,0
+1775,"March on Quel'Danas (Normal)",Normal,3,1,403,35,240,146312,2913,14,0,11,30,0,0,0,0,0,0,0
+1776,"March on Quel'Danas (Heroic)",Heroic,3,1,403,35,253,146312,2913,15,0,11,30,0,0,0,0,0,0,0
+1777,"March on Quel'Danas (Mythic)",Mythic,3,1,403,35,266,146312,2913,16,0,11,20,0,0,0,0,0,0,0
+1778,"The Dreamrift (Normal)",Normal,3,1,404,35,233,146671,2939,14,0,11,30,0,0,0,0,0,0,0
+1779,"The Dreamrift (Heroic)",Heroic,3,1,404,35,246,146673,2939,15,0,11,30,0,0,0,0,0,0,0
+1780,"The Dreamrift (Mythic)",Mythic,3,1,404,35,259,146674,2939,16,0,11,20,0,0,0,0,0,0,0
+1782,"Eye of Azshara (Mythic Keystone)",Mythic+,2,4,112,1218,0,145399,1456,8,0,6,5,1,0,0,0,0,0,0
+1783,"Halls of Valor (Mythic Keystone)",Mythic+,2,4,114,1218,0,145399,1477,8,0,6,5,1,0,0,0,0,0,0
+1785,"Neltharion's Lair (Mythic Keystone)",Mythic+,2,4,115,1218,0,145399,1458,8,0,6,5,1,0,0,0,0,0,0
+1787,"Maw of Souls (Mythic Keystone)",Mythic+,2,4,119,1218,0,145399,1492,8,0,6,5,1,0,0,0,0,0,0
+1788,"Darkheart Thicket (Mythic Keystone)",Mythic+,2,4,113,1218,0,145399,1466,8,0,6,5,1,0,0,0,0,0,0
+1789,"Court of Stars (Mythic Keystone)",Mythic+,2,4,120,1218,0,145399,1571,8,0,6,5,1,0,0,0,0,0,0
+1790,"Black Rook Hold (Mythic Keystone)",Mythic+,2,4,118,1218,0,145399,1501,8,0,6,5,1,0,0,0,0,0,0
+1791,"The Arcway (Mythic Keystone)",Mythic+,2,4,121,1218,0,145399,1516,8,0,6,5,1,0,0,0,0,0,0
+1793,"Upper Karazhan (Mythic Keystone)",Mythic+,2,4,128,1218,0,145399,1651,8,0,6,5,1,0,0,0,0,0,0
+1794,"Lower Karazhan (Mythic Keystone)",Mythic+,2,4,127,1218,0,145399,1651,8,0,6,5,1,0,0,0,0,0,0
+1795,"Vault of the Wardens (Mythic Keystone)",Mythic+,2,4,117,1218,0,145399,1493,8,0,6,5,1,0,0,0,0,0,0
+1813,"Collegiate Calamity (Tier 11)","Tier 11",121,11,405,162,0,146873,2933,208,16545,11,5,4,0,0,0,0,0,0
+1814,"Collegiate Calamity (Tier 10)","Tier 10",121,10,405,162,0,146872,2933,208,16545,11,5,4,0,0,0,0,0,0
+1815,"Collegiate Calamity (Tier 9)","Tier 9",121,9,405,162,0,146871,2933,208,16545,11,5,4,0,0,0,0,0,0
+1816,"Collegiate Calamity (Tier 8)","Tier 8",121,8,405,162,0,146870,2933,208,16545,11,5,4,0,0,0,0,0,0
+1817,"Collegiate Calamity (Tier 7)","Tier 7",121,7,405,162,0,146869,2933,208,16545,11,5,4,0,0,0,0,0,0
+1818,"Collegiate Calamity (Tier 6)","Tier 6",121,6,405,162,0,146868,2933,208,16545,11,5,4,0,0,0,0,0,0
+1819,"Collegiate Calamity (Tier 5)","Tier 5",121,5,405,162,0,146867,2933,208,16545,11,5,4,0,0,0,0,0,0
+1820,"Collegiate Calamity (Tier 4)","Tier 4",121,4,405,162,0,146866,2933,208,16545,11,5,4,0,0,0,0,0,0
+1821,"Collegiate Calamity (Tier 3)","Tier 3",121,3,405,162,0,146864,2933,208,16545,11,5,4,0,0,0,0,0,0
+1822,"Collegiate Calamity (Tier 2)","Tier 2",121,2,405,162,0,146863,2933,208,16545,11,5,4,0,0,0,0,0,0
+1823,"Collegiate Calamity (Tier 1)","Tier 1",121,1,405,162,0,146862,2933,208,16545,11,5,4,0,0,0,0,0,0
+1824,"Torment's Rise (Tier ?)","Tier ?",121,1,408,162,0,146870,2966,208,16596,11,5,4,0,0,0,0,0,0
+1825,"Torment's Rise (Tier ??)","Tier ??",121,1,408,162,0,146873,2966,208,16596,11,5,4,0,0,0,0,0,0
+1826,"Parhelion Plaza (Tier 1)","Tier 1",121,1,406,162,0,146862,2953,208,16542,11,5,4,0,0,0,0,0,0
+1827,"Parhelion Plaza (Tier 2)","Tier 2",121,2,406,162,0,146863,2953,208,16542,11,5,4,0,0,0,0,0,0
+1828,"Parhelion Plaza (Tier 3)","Tier 3",121,3,406,162,0,146864,2953,208,16542,11,5,4,0,0,0,0,0,0
+1829,"Parhelion Plaza (Tier 4)","Tier 4",121,4,406,162,0,146866,2953,208,16542,11,5,4,0,0,0,0,0,0
+1830,"Parhelion Plaza (Tier 5)","Tier 5",121,5,406,162,0,146867,2953,208,16542,11,5,4,0,0,0,0,0,0
+1831,"Parhelion Plaza (Tier 6)","Tier 6",121,6,406,162,0,146868,2953,208,16542,11,5,4,0,0,0,0,0,0
+1832,"Parhelion Plaza (Tier 7)","Tier 7",121,7,406,162,0,146869,2953,208,16542,11,5,4,0,0,0,0,0,0
+1833,"Parhelion Plaza (Tier 8)","Tier 8",121,8,406,162,0,146870,2953,208,16542,11,5,4,0,0,0,0,0,0
+1834,"Parhelion Plaza (Tier 9)","Tier 9",121,9,406,162,0,146871,2953,208,16542,11,5,4,0,0,0,0,0,0
+1835,"Parhelion Plaza (Tier 10)","Tier 10",121,10,406,162,0,146872,2953,208,16542,11,5,4,0,0,0,0,0,0
+1836,"Parhelion Plaza (Tier 11)","Tier 11",121,11,406,162,0,146873,2953,208,16542,11,5,4,0,0,0,0,0,0
+1837,"Sunkiller Sanctum (Tier 1)","Tier 1",121,1,407,162,0,146862,2965,208,16592,11,5,4,0,0,0,0,0,0
+1838,"Sunkiller Sanctum (Tier 2)","Tier 2",121,2,407,162,0,146863,2965,208,16592,11,5,4,0,0,0,0,0,0
+1839,"Sunkiller Sanctum (Tier 3)","Tier 3",121,3,407,162,0,146864,2965,208,16592,11,5,4,0,0,0,0,0,0
+1840,"Sunkiller Sanctum (Tier 4)","Tier 4",121,4,407,162,0,146866,2965,208,16592,11,5,4,0,0,0,0,0,0
+1841,"Sunkiller Sanctum (Tier 5)","Tier 5",121,5,407,162,0,146867,2965,208,16592,11,5,4,0,0,0,0,0,0
+1842,"Sunkiller Sanctum (Tier 6)","Tier 6",121,6,407,162,0,146868,2965,208,16592,11,5,4,0,0,0,0,0,0
+1843,"Sunkiller Sanctum (Tier 7)","Tier 7",121,7,407,162,0,146869,2965,208,16592,11,5,4,0,0,0,0,0,0
+1844,"Sunkiller Sanctum (Tier 8)","Tier 8",121,8,407,162,0,146870,2965,208,16592,11,5,4,0,0,0,0,0,0
+1845,"Sunkiller Sanctum (Tier 9)","Tier 9",121,9,407,162,0,146871,2965,208,16592,11,5,4,0,0,0,0,0,0
+1846,"Sunkiller Sanctum (Tier 10)","Tier 10",121,10,407,162,0,146872,2965,208,16592,11,5,4,0,0,0,0,0,0
+1847,"Sunkiller Sanctum (Tier 11)","Tier 11",121,11,407,162,0,146873,2965,208,16592,11,5,4,0,0,0,0,0,0
+1848,"Shadowguard Point (Tier 1)","Tier 1",121,1,409,162,0,146862,2979,208,16549,11,5,4,0,0,0,0,0,0
+1849,"Shadowguard Point (Tier 2)","Tier 2",121,2,409,162,0,146863,2979,208,16549,11,5,4,0,0,0,0,0,0
+1850,"Shadowguard Point (Tier 3)","Tier 3",121,3,409,162,0,146864,2979,208,16549,11,5,4,0,0,0,0,0,0
+1851,"Shadowguard Point (Tier 4)","Tier 4",121,4,409,162,0,146866,2979,208,16549,11,5,4,0,0,0,0,0,0
+1852,"Shadowguard Point (Tier 5)","Tier 5",121,5,409,162,0,146867,2979,208,16549,11,5,4,0,0,0,0,0,0
+1853,"Shadowguard Point (Tier 6)","Tier 6",121,6,409,162,0,146868,2979,208,16549,11,5,4,0,0,0,0,0,0
+1854,"Shadowguard Point (Tier 7)","Tier 7",121,7,409,162,0,146869,2979,208,16549,11,5,4,0,0,0,0,0,0
+1855,"Shadowguard Point (Tier 8)","Tier 8",121,8,409,162,0,146870,2979,208,16549,11,5,4,0,0,0,0,0,0
+1856,"Shadowguard Point (Tier 9)","Tier 9",121,9,409,162,0,146871,2979,208,16549,11,5,4,0,0,0,0,0,0
+1857,"Shadowguard Point (Tier 10)","Tier 10",121,10,409,162,0,146872,2979,208,16549,11,5,4,0,0,0,0,0,0
+1858,"Shadowguard Point (Tier 11)","Tier 11",121,11,409,162,0,146873,2979,208,16549,11,5,4,0,0,0,0,0,0
+1859,"The Grudge Pit (Tier 1)","Tier 1",121,1,410,162,0,146862,2963,208,16548,11,5,4,0,0,0,0,0,0
+1860,"The Grudge Pit (Tier 2)","Tier 2",121,2,410,162,0,146863,2963,208,16548,11,5,4,0,0,0,0,0,0
+1861,"The Grudge Pit (Tier 3)","Tier 3",121,3,410,162,0,146864,2963,208,16548,11,5,4,0,0,0,0,0,0
+1862,"The Grudge Pit (Tier 4)","Tier 4",121,4,410,162,0,146866,2963,208,16548,11,5,4,0,0,0,0,0,0
+1863,"The Grudge Pit (Tier 5)","Tier 5",121,5,410,162,0,146867,2963,208,16548,11,5,4,0,0,0,0,0,0
+1864,"The Grudge Pit (Tier 6)","Tier 6",121,6,410,162,0,146868,2963,208,16548,11,5,4,0,0,0,0,0,0
+1865,"The Grudge Pit (Tier 7)","Tier 7",121,7,410,162,0,146869,2963,208,16548,11,5,4,0,0,0,0,0,0
+1866,"The Grudge Pit (Tier 8)","Tier 8",121,8,410,162,0,146870,2963,208,16548,11,5,4,0,0,0,0,0,0
+1867,"The Grudge Pit (Tier 9)","Tier 9",121,9,410,162,0,146871,2963,208,16548,11,5,4,0,0,0,0,0,0
+1868,"The Grudge Pit (Tier 10)","Tier 10",121,10,410,162,0,146872,2963,208,16548,11,5,4,0,0,0,0,0,0
+1869,"The Grudge Pit (Tier 11)","Tier 11",121,11,410,162,0,146873,2963,208,16548,11,5,4,0,0,0,0,0,0
+1870,"Atal'Aman (Tier 1)","Tier 1",121,1,411,162,0,146862,2962,208,16556,11,5,4,0,0,0,0,0,0
+1871,"Atal'Aman (Tier 2)","Tier 2",121,2,411,162,0,146863,2962,208,16556,11,5,4,0,0,0,0,0,0
+1872,"Atal'Aman (Tier 3)","Tier 3",121,3,411,162,0,146864,2962,208,16556,11,5,4,0,0,0,0,0,0
+1873,"Atal'Aman (Tier 4)","Tier 4",121,4,411,162,0,146866,2962,208,16556,11,5,4,0,0,0,0,0,0
+1874,"Atal'Aman (Tier 5)","Tier 5",121,5,411,162,0,146867,2962,208,16556,11,5,4,0,0,0,0,0,0
+1875,"Atal'Aman (Tier 6)","Tier 6",121,6,411,162,0,146868,2962,208,16556,11,5,4,0,0,0,0,0,0
+1876,"Atal'Aman (Tier 7)","Tier 7",121,7,411,162,0,146869,2962,208,16556,11,5,4,0,0,0,0,0,0
+1877,"Atal'Aman (Tier 8)","Tier 8",121,8,411,162,0,146870,2962,208,16556,11,5,4,0,0,0,0,0,0
+1878,"Atal'Aman (Tier 9)","Tier 9",121,9,411,162,0,146871,2962,208,16556,11,5,4,0,0,0,0,0,0
+1879,"Atal'Aman (Tier 10)","Tier 10",121,10,411,162,0,146872,2962,208,16556,11,5,4,0,0,0,0,0,0
+1880,"Atal'Aman (Tier 11)","Tier 11",121,11,411,162,0,146873,2962,208,16556,11,5,4,0,0,0,0,0,0
+1881,"The Gulf of Memory (Tier 1)","Tier 1",121,1,412,162,0,146862,2964,208,16595,11,5,4,0,0,0,0,0,0
+1882,"The Gulf of Memory (Tier 2)","Tier 2",121,2,412,162,0,146863,2964,208,16595,11,5,4,0,0,0,0,0,0
+1883,"The Gulf of Memory (Tier 3)","Tier 3",121,3,412,162,0,146864,2964,208,16595,11,5,4,0,0,0,0,0,0
+1884,"The Gulf of Memory (Tier 4)","Tier 4",121,4,412,162,0,146866,2964,208,16595,11,5,4,0,0,0,0,0,0
+1885,"The Gulf of Memory (Tier 5)","Tier 5",121,5,412,162,0,146867,2964,208,16595,11,5,4,0,0,0,0,0,0
+1886,"The Gulf of Memory (Tier 6)","Tier 6",121,6,412,162,0,146868,2964,208,16595,11,5,4,0,0,0,0,0,0
+1887,"The Gulf of Memory (Tier 7)","Tier 7",121,7,412,162,0,146869,2964,208,16595,11,5,4,0,0,0,0,0,0
+1888,"The Gulf of Memory (Tier 8)","Tier 8",121,8,412,162,0,146870,2964,208,16595,11,5,4,0,0,0,0,0,0
+1889,"The Gulf of Memory (Tier 9)","Tier 9",121,9,412,162,0,146871,2964,208,16595,11,5,4,0,0,0,0,0,0
+1890,"The Gulf of Memory (Tier 10)","Tier 10",121,10,412,162,0,146872,2964,208,16595,11,5,4,0,0,0,0,0,0
+1891,"The Gulf of Memory (Tier 11)","Tier 11",121,11,412,162,0,146873,2964,208,16595,11,5,4,0,0,0,0,0,0
+1892,"The Shadow Enclave (Tier 1)","Tier 1",121,1,413,162,0,146862,2952,208,16594,11,5,4,0,0,0,0,0,0
+1893,"The Shadow Enclave (Tier 2)","Tier 2",121,2,413,162,0,146863,2952,208,16594,11,5,4,0,0,0,0,0,0
+1894,"The Shadow Enclave (Tier 3)","Tier 3",121,3,413,162,0,146864,2952,208,16594,11,5,4,0,0,0,0,0,0
+1895,"The Shadow Enclave (Tier 4)","Tier 4",121,4,413,162,0,146866,2952,208,16594,11,5,4,0,0,0,0,0,0
+1896,"The Shadow Enclave (Tier 5)","Tier 5",121,5,413,162,0,146867,2952,208,16594,11,5,4,0,0,0,0,0,0
+1897,"The Shadow Enclave (Tier 6)","Tier 6",121,6,413,162,0,146868,2952,208,16594,11,5,4,0,0,0,0,0,0
+1898,"The Shadow Enclave (Tier 7)","Tier 7",121,7,413,162,0,146869,2952,208,16594,11,5,4,0,0,0,0,0,0
+1899,"The Shadow Enclave (Tier 8)","Tier 8",121,8,413,162,0,146870,2952,208,16594,11,5,4,0,0,0,0,0,0
+1900,"The Shadow Enclave (Tier 9)","Tier 9",121,9,413,162,0,146871,2952,208,16594,11,5,4,0,0,0,0,0,0
+1901,"The Shadow Enclave (Tier 10)","Tier 10",121,10,413,162,0,146872,2952,208,16594,11,5,4,0,0,0,0,0,0
+1902,"The Shadow Enclave (Tier 11)","Tier 11",121,11,413,162,0,146873,2952,208,16594,11,5,4,0,0,0,0,0,0
+1903,"Twilight Crypts (Tier 1)","Tier 1",121,1,414,162,0,146862,2961,208,16557,11,5,4,0,0,0,0,0,0
+1904,"Twilight Crypts (Tier 2)","Tier 2",121,2,414,162,0,146863,2961,208,16557,11,5,4,0,0,0,0,0,0
+1905,"Twilight Crypts (Tier 3)","Tier 3",121,3,414,162,0,146864,2961,208,16557,11,5,4,0,0,0,0,0,0
+1906,"Twilight Crypts (Tier 4)","Tier 4",121,4,414,162,0,146866,2961,208,16557,11,5,4,0,0,0,0,0,0
+1907,"Twilight Crypts (Tier 5)","Tier 5",121,5,414,162,0,146867,2961,208,16557,11,5,4,0,0,0,0,0,0
+1908,"Twilight Crypts (Tier 6)","Tier 6",121,6,414,162,0,146868,2961,208,16557,11,5,4,0,0,0,0,0,0
+1909,"Twilight Crypts (Tier 7)","Tier 7",121,7,414,162,0,146869,2961,208,16557,11,5,4,0,0,0,0,0,0
+1910,"Twilight Crypts (Tier 8)","Tier 8",121,8,414,162,0,146870,2961,208,16557,11,5,4,0,0,0,0,0,0
+1911,"Twilight Crypts (Tier 9)","Tier 9",121,9,414,162,0,146871,2961,208,16557,11,5,4,0,0,0,0,0,0
+1912,"Twilight Crypts (Tier 10)","Tier 10",121,10,414,162,0,146872,2961,208,16557,11,5,4,0,0,0,0,0,0
+1913,"Twilight Crypts (Tier 11)","Tier 11",121,11,414,162,0,146873,2961,208,16557,11,5,4,0,0,0,0,0,0
+1914,"The Darkway (Tier 1)","Tier 1",121,1,415,162,0,146862,3003,208,16642,11,5,4,0,0,0,0,0,0
+1915,"The Darkway (Tier 2)","Tier 2",121,2,415,162,0,146863,3003,208,16642,11,5,4,0,0,0,0,0,0
+1916,"The Darkway (Tier 3)","Tier 3",121,3,415,162,0,146864,3003,208,16642,11,5,4,0,0,0,0,0,0
+1917,"The Darkway (Tier 4)","Tier 4",121,4,415,162,0,146866,3003,208,16642,11,5,4,0,0,0,0,0,0
+1918,"The Darkway (Tier 5)","Tier 5",121,5,415,162,0,146867,3003,208,16642,11,5,4,0,0,0,0,0,0
+1919,"The Darkway (Tier 6)","Tier 6",121,6,415,162,0,146868,3003,208,16642,11,5,4,0,0,0,0,0,0
+1920,"The Darkway (Tier 7)","Tier 7",121,7,415,162,0,146869,3003,208,16642,11,5,4,0,0,0,0,0,0
+1921,"The Darkway (Tier 8)","Tier 8",121,8,415,162,0,146870,3003,208,16642,11,5,4,0,0,0,0,0,0
+1922,"The Darkway (Tier 9)","Tier 9",121,9,415,162,0,146871,3003,208,16642,11,5,4,0,0,0,0,0,0
+1923,"The Darkway (Tier 10)","Tier 10",121,10,415,162,0,146872,3003,208,16642,11,5,4,0,0,0,0,0,0
+1924,"The Darkway (Tier 11)","Tier 11",121,11,415,162,0,146873,3003,208,16642,11,5,4,0,0,0,0,0,0
+1930,"Altar of Fangs (Normal)",Normal,2,1,420,99,100,151550,2993,1,0,11,5,1,0,0,0,0,0,0
+1931,"Altar of Fangs (Heroic)",Heroic,2,2,420,99,256,151631,2993,2,0,11,5,1,0,0,0,0,0,0
+1932,"Altar of Fangs (Mythic)",Mythic,2,3,420,99,279,151634,2993,23,0,11,5,1,0,0,0,0,0,0
+1933,"Altar of Fangs (Mythic Keystone)",Mythic+,2,4,420,227,279,153802,2993,8,0,11,5,1,0,0,0,0,0,0
+1936,"Stormarion Assault","Stormarion Assault",1,0,0,258,0,21439,2771,0,0,11,40,4,0,0,0,0,0,0
+1942,Voidstorm,Voidstorm,1,0,397,258,0,0,2771,0,16648,11,0,4,0,0,0,0,0,0
+1943,Eversong,Eversong,1,0,397,258,0,0,0,0,15968,11,0,4,0,0,0,0,0,0
+1944,Zul'Aman,Zul'Aman,1,0,397,258,0,0,0,0,15947,11,0,4,0,0,0,0,0,0
+1945,"Cathedral of Eternal Night (Mythic Keystone)",Mythic+,2,4,129,1218,0,145399,1677,8,0,6,5,1,0,0,0,0,0,0
+1946,"Sporefall (Normal)",Normal,3,1,422,35,259,0,1592,14,0,11,30,0,0,0,0,0,0,0
+1947,"Sporefall (Mythic)",Mythic,3,1,422,35,285,0,1592,233,0,11,25,0,0,0,0,0,0,0
+1948,"Sporefall (Heroic)",Heroic,3,1,422,35,272,0,1592,15,0,11,30,0,0,0,0,0,0,0
+1949,"The Blinding Vale (Mythic Keystone)",Mythic+,2,4,382,227,279,153803,2859,8,0,11,5,1,0,0,0,0,0,0
+1950,"Murder Row (Mythic Keystone)",Mythic+,2,4,396,227,279,153806,2813,8,0,11,5,1,0,0,0,0,0,0
+1951,"Voidscar Arena (Mythic Keystone)",Mythic+,2,4,398,227,279,153804,2923,8,0,11,5,1,0,0,0,0,0,0
+1952,"Den of Nalorakk (Mythic Keystone)",Mythic+,2,4,392,227,279,153805,2825,8,0,11,5,1,0,0,0,0,0,0
+1955,"The Venomous Abyss (Normal)",Normal,3,1,424,35,279,156885,3004,14,0,11,30,0,0,0,0,0,0,0
+1956,"The Venomous Abyss (Heroic)",Heroic,3,1,424,35,295,156885,3004,15,0,11,30,0,0,0,0,0,0,0
+1957,"The Venomous Abyss (Mythic)",Mythic,3,1,424,35,308,156885,3004,16,0,11,30,0,0,0,0,0,0,0
+1964,Val,Val,1,0,397,258,0,156379,3047,0,0,11,40,0,0,0,0,0,0,0
+1965,Naigtal,Naigtal,1,0,397,258,0,156379,3075,0,0,11,40,0,0,0,0,0,0,0
+1968,"World Bosses (Midnight) - Heroic","World Bosses - Heroic",3,99,0,803,0,143837,0,0,0,11,40,0,0,0,0,0,0,0
+1970,"Val (Heroic)","Val (Heroic)",1,0,397,258,0,143837,3047,0,0,11,40,0,0,0,0,0,0,0
+1972,Housewarming,Housewarming,1,0,0,34,0,0,0,0,0,11,40,4,0,0,0,0,0,0
+1974,"Naigtal (Heroic)","Naigtal (Heroic)",1,0,397,258,0,143837,3075,0,0,11,40,0,0,0,0,0,0,0
+1975,"The Unbinding of Kith'ix (Normal)",Normal,3,1,427,35,285,159032,3095,14,0,11,30,0,0,0,0,0,0,0
+1976,"The Unbinding of Kith'ix (Heroic)",Heroic,3,2,427,35,298,159032,3095,15,0,11,30,0,0,0,0,0,0,0
+1977,"The Unbinding of Kith'ix (Mythic)",Mythic,3,3,427,35,311,159032,3095,233,0,11,25,0,0,0,0,0,0,0
+2002,"Vaults of Atal'utek","Vaults of Atal'utek",1,0,397,258,0,160458,2916,0,0,11,40,0,0,0,0,0,0,0
+2003,"The Tidebound Grotto (Normal)",Normal,3,1,429,35,279,161326,2987,14,0,11,30,0,0,0,0,0,0,0
+2004,"The Tidebound Grotto (Heroic)",Heroic,3,1,429,35,295,161326,2987,15,0,11,30,0,0,0,0,0,0,0
+2005,"The Tidebound Grotto (Mythic)",Mythic,3,1,429,35,308,161326,2987,233,0,11,30,0,0,0,0,0,0,0
+2006,"Venomfall Deeps (Tier ?)","Tier ?",121,1,430,162,0,156915,3079,208,16987,11,5,4,0,0,0,0,0,0
+2007,"Venomfall Deeps (Tier ??)","Tier ??",121,2,430,162,0,156908,3079,208,16987,11,5,4,0,0,0,0,0,0
+2008,"Gnarldor Isle (Tier 1)","Tier 1",121,1,431,162,0,156924,3038,208,16980,11,5,4,0,0,0,0,0,0
+2009,"Gnarldor Isle (Tier 2)","Tier 2",121,2,431,162,0,156923,3038,208,16980,11,5,4,0,0,0,0,0,0
+2010,"Gnarldor Isle (Tier 3)","Tier 3",121,3,431,162,0,156922,3038,208,16980,11,5,4,0,0,0,0,0,0
+2011,"Gnarldor Isle (Tier 4)","Tier 4",121,4,431,162,0,156919,3038,208,16980,11,5,4,0,0,0,0,0,0
+2012,"Gnarldor Isle (Tier 5)","Tier 5",121,5,431,162,0,156918,3038,208,16980,11,5,4,0,0,0,0,0,0
+2013,"Gnarldor Isle (Tier 6)","Tier 6",121,6,431,162,0,156917,3038,208,16980,11,5,4,0,0,0,0,0,0
+2014,"Gnarldor Isle (Tier 7)","Tier 7",121,7,431,162,0,156916,3038,208,16980,11,5,4,0,0,0,0,0,0
+2015,"Gnarldor Isle (Tier 8)","Tier 8",121,8,431,162,0,156915,3038,208,16980,11,5,4,0,0,0,0,0,0
+2016,"Gnarldor Isle (Tier 9)","Tier 9",121,9,431,162,0,156914,3038,208,16980,11,5,4,0,0,0,0,0,0
+2017,"Gnarldor Isle (Tier 10)","Tier 10",121,10,431,162,0,156913,3038,208,16980,11,5,4,0,0,0,0,0,0
+2018,"Gnarldor Isle (Tier 11)","Tier 11",121,11,431,162,0,156908,3038,208,16980,11,5,4,0,0,0,0,0,0
+2019,"The Ring of Glory (Tier 1)","Tier 1",121,1,432,162,0,156924,3077,208,16981,11,5,4,0,0,0,0,0,0
+2020,"The Ring of Glory (Tier 2)","Tier 2",121,2,432,162,0,156923,3077,208,16981,11,5,4,0,0,0,0,0,0
+2021,"The Ring of Glory (Tier 3)","Tier 3",121,3,432,162,0,156922,3077,208,16981,11,5,4,0,0,0,0,0,0
+2022,"The Ring of Glory (Tier 4)","Tier 4",121,4,432,162,0,156919,3077,208,16981,11,5,4,0,0,0,0,0,0
+2023,"The Ring of Glory (Tier 5)","Tier 5",121,5,432,162,0,156918,3077,208,16981,11,5,4,0,0,0,0,0,0
+2024,"The Ring of Glory (Tier 6)","Tier 6",121,6,432,162,0,156917,3077,208,16981,11,5,4,0,0,0,0,0,0
+2025,"The Ring of Glory (Tier 7)","Tier 7",121,7,432,162,0,156916,3077,208,16981,11,5,4,0,0,0,0,0,0
+2026,"The Ring of Glory (Tier 8)","Tier 8",121,8,432,162,0,156915,3077,208,16981,11,5,4,0,0,0,0,0,0
+2027,"The Ring of Glory (Tier 9)","Tier 9",121,9,432,162,0,156914,3077,208,16981,11,5,4,0,0,0,0,0,0
+2028,"The Ring of Glory (Tier 10)","Tier 10",121,10,432,162,0,156913,3077,208,16981,11,5,4,0,0,0,0,0,0
+2029,"The Ring of Glory (Tier 11)","Tier 11",121,11,432,162,0,156908,3077,208,16981,11,5,4,0,0,0,0,0,0
+2030,"Curse Surges","Curse Surges",1,0,397,258,0,160444,0,0,0,11,40,0,0,0,0,0,0,0
+2031,"The Coiled Isle","The Coiled Isle",1,0,397,258,0,0,0,0,16365,11,0,4,0,0,0,0,0,0
+1332,"Siege of Orgrimmar (Normal)",Normal,3,0,1,35,0,0,1136,14,0,4,30,0,0,0,0,0,0,0
+1331,"Siege of Orgrimmar (Heroic)",Heroic,3,0,1,35,0,0,1136,15,0,4,30,0,0,0,0,0,0,0
+1330,"Siege of Orgrimmar (Mythic)",Mythic,3,0,1,35,0,0,1136,16,0,4,20,0,0,0,0,0,0,0
+1340,"Scholomance (Normal)",Normal,2,0,18,98,0,0,1007,1,0,0,5,1,0,0,0,0,0,0
+1336,"Scarlet Halls (Normal)",Normal,2,0,30,98,0,0,1001,1,0,0,5,1,0,0,0,0,0,0
+1338,"Scarlet Monastery (Normal)",Normal,2,0,31,98,0,0,1004,1,0,0,5,1,0,0,0,0,0,0
+1334,"Temple of the Jade Serpent (Normal)",Normal,2,0,61,98,0,0,960,1,0,4,5,1,0,0,0,0,0,0
+1342,"Stormstout Brewery (Normal)",Normal,2,0,62,98,0,0,961,1,0,4,5,1,0,0,0,0,0,0
+1344,"Shado-Pan Monastery (Normal)",Normal,2,0,63,98,0,0,959,1,0,4,5,1,0,0,0,0,0,0
+1348,"Mogu'shan Palace (Normal)",Normal,2,0,64,98,0,0,994,1,0,4,5,1,0,0,0,0,0,0
+1346,"Siege of Niuzao Temple (Normal)",Normal,2,0,65,98,0,0,1011,1,0,4,5,1,0,0,0,0,0,0
+1350,"Gate of the Setting Sun (Normal)",Normal,2,0,66,98,0,0,962,1,0,4,5,1,0,0,0,0,0,0
+1333,"Temple of the Jade Serpent (Heroic)",Heroic,2,0,61,98,0,0,960,2,0,4,5,1,0,0,0,0,0,0
+1341,"Stormstout Brewery (Heroic)",Heroic,2,0,62,98,0,0,961,2,0,4,5,1,0,0,0,0,0,0
+1343,"Shado-Pan Monastery (Heroic)",Heroic,2,0,63,98,0,0,959,2,0,4,5,1,0,0,0,0,0,0
+1347,"Mogu'shan Palace (Heroic)",Heroic,2,0,64,98,0,0,994,2,0,4,5,1,0,0,0,0,0,0
+1349,"Gate of the Setting Sun (Heroic)",Heroic,2,0,66,98,0,0,962,2,0,4,5,1,0,0,0,0,0,0
+1339,"Scholomance (Heroic)",Heroic,2,0,18,98,0,0,1007,1,0,4,5,1,0,0,0,0,0,0
+1337,"Scarlet Monastery (Heroic)",Heroic,2,0,31,98,0,0,1004,2,0,4,5,1,0,0,0,0,0,0
+1335,"Scarlet Halls (Heroic)",Heroic,2,0,30,98,0,0,1001,2,0,4,5,1,0,0,0,0,0,0
+1345,"Siege of Niuzao Temple (Heroic)",Heroic,2,0,65,98,0,0,1011,2,0,4,5,1,0,0,0,0,0,0
+1311,"The Jade Forest","The Jade Forest",1,0,71,258,0,0,0,0,5785,4,0,4,0,0,0,0,0,0
+1313,"Krasarang Wilds","Krasarang Wilds",1,0,71,258,0,0,0,0,6134,4,0,4,0,0,0,0,0,0
+1315,"Kun-Lai Summit","Kun-Lai Summit",1,0,71,258,0,0,0,0,5841,4,0,4,0,0,0,0,0,0
+1312,"Valley of the Four Winds","Valley of the Four Winds",1,0,71,258,0,0,0,0,5805,4,0,4,0,0,0,0,0,0
+1314,"The Veiled Stair","The Veiled Stair",1,0,71,258,0,0,0,0,6006,4,0,4,0,0,0,0,0,0
+1316,"Townlong Steppes","Townlong Steppes",1,0,71,258,0,0,0,0,5842,4,0,4,0,0,0,0,0,0
+1317,"Dread Wastes","Dread Wastes",1,0,71,258,0,0,0,0,6138,4,0,4,0,0,0,0,0,0
+1319,"Isle of Giants","Isle of Giants",1,0,71,258,0,0,0,0,6661,4,0,4,0,0,0,0,0,0
+1318,"Vale of Eternal Blossoms","Vale of Eternal Blossoms",1,0,71,258,0,0,0,0,5840,4,0,4,0,0,0,0,0,0
+1320,"Isle of Thunder","Isle of Thunder",1,0,71,258,0,0,0,0,6507,4,0,4,0,0,0,0,0,0
+1321,"Timeless Isle","Timeless Isle",1,0,71,258,0,0,0,0,6757,4,0,4,0,0,0,0,0,0
+1323,"Mogu'shan Vaults (10 Normal)","10 Normal",3,0,80,35,0,0,1008,3,0,4,10,0,0,0,0,0,0,0
+1322,"Mogu'shan Vaults (10 Heroic)","10 Heroic",3,0,80,35,0,0,1008,5,0,4,10,0,0,0,0,0,0,0
+1325,"Heart of Fear (10 Normal)","10 Normal",3,0,81,35,0,0,1009,3,0,4,10,0,0,0,0,0,0,0
+1324,"Heart of Fear (10 Heroic)","10 Heroic",3,0,81,35,0,0,1009,5,0,4,10,0,0,0,0,0,0,0
+1327,"Terrace of Endless Spring (10 Normal)","10 Normal",3,0,82,35,0,0,996,3,0,4,10,0,0,0,0,0,0,0
+1326,"Terrace of Endless Spring (10 Heroic)","10 Heroic",3,0,82,35,0,0,996,5,0,4,10,0,0,0,0,0,0,0
+1329,"Throne of Thunder (10 Normal)","10 Normal",3,1,83,35,0,0,1098,3,0,4,10,0,0,0,0,0,0,0
+1328,"Throne of Thunder (10 Heroic)","10 Heroic",3,3,83,35,0,0,1098,5,0,4,10,0,0,0,0,0,0,0
+659,"Siege of Boralus (Mythic Keystone)",Mythic+,2,4,146,194,0,98007,1822,8,0,7,5,1,0,0,0,0,0,0
+1364,"A Little Patience (Normal)",Normal,5,0,353,546,0,923,1104,12,0,4,3,1,0,0,0,0,0,0

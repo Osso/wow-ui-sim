@@ -5,15 +5,17 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn listing_requirements_and_application_state_follow_current_inputs() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::example_activities::name_example_activities(&env);
     env.exec(r#"
         local lfg = C_LFGList
-        A_Admin.SetLfgListingRequirements('{"autoAcceptActivities":[1195],"dungeonScoreCap":1700,"pvpRatingCaps":{"1195":1500,"1188":2000}}')
+        local first, second = ExampleActivity.dungeon, ExampleActivity.secondDungeon
+        A_Admin.SetLfgListingRequirements(('{"autoAcceptActivities":[%d],"dungeonScoreCap":1700,"pvpRatingCaps":{"%d":1500,"%d":2000}}'):format(first, first, second))
         assert(lfg.ValidateRequiredDungeonScore(1600) and not lfg.ValidateRequiredDungeonScore(1800))
-        assert(not lfg.ValidateRequiredPvpRatingForActivity(1195, 1750))
-        assert(lfg.ValidateRequiredPvpRatingForActivity(1188, 1750))
-        assert(lfg.CreateListing({activityIDs={1195}}))
+        assert(not lfg.ValidateRequiredPvpRatingForActivity(ExampleActivity.dungeon, 1750))
+        assert(lfg.ValidateRequiredPvpRatingForActivity(ExampleActivity.secondDungeon, 1750))
+        assert(lfg.CreateListing({activityIDs={ExampleActivity.dungeon}}))
         assert(lfg.CanActiveEntryUseAutoAccept())
-        assert(lfg.UpdateListing({activityIDs={1188}}))
+        assert(lfg.UpdateListing({activityIDs={ExampleActivity.secondDungeon}}))
         assert(not lfg.CanActiveEntryUseAutoAccept())
         lfg.RemoveListing()
         A_Admin.SetLfgListingRequirements('{"dungeonScoreCap":2100}')
@@ -47,6 +49,7 @@ fn application_status_tracks_two_pending_listings() {
 #[test]
 fn original_mainline_creation_fields_and_score_validation_follow_listing() {
     let env = crate::common::panel_fixtures::setup_env();
+    crate::common::example_activities::name_example_activities(&env);
     env.exec(
         r#"
         assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
@@ -59,7 +62,7 @@ fn original_mainline_creation_fields_and_score_validation_follow_listing() {
         r#"
         local field = LFGListCreationDescription
         local lfg = C_LFGList
-        assert(lfg.CreateListing({activityIDs={1195}}))
+        assert(lfg.CreateListing({activityIDs={ExampleActivity.dungeon}}))
         assert(lfg.GetActiveEntryInfo().comment == 'First group')
         lfg.ClearCreationTextFields()
         assert(field:GetText() == '')
@@ -73,7 +76,7 @@ fn original_mainline_creation_fields_and_score_validation_follow_listing() {
     env.exec(r#"
         local field = LFGListCreationDescription
         local lfg = C_LFGList
-        assert(lfg.UpdateListing({activityIDs={1188}}))
+        assert(lfg.UpdateListing({activityIDs={ExampleActivity.secondDungeon}}))
         lfg.ClearCreationTextFields()
         lfg.CopyActiveEntryInfoToCreationFields()
         assert(field:GetText() == 'Second group')
@@ -122,15 +125,15 @@ const APPLICANT_VIEWER: &str = r#"
     LFGListPVEStub_OnShow(LFGListPVEStub)
     local lfg = C_LFGList
     assert(select('#', lfg.GetApplicants()) == 0)
-    assert(lfg.CreateListing({activityIDs={1195}}))
+    assert(lfg.CreateListing({activityIDs={ExampleActivity.dungeon}}))
     assert(#lfg.GetApplicants() == 0)
-    local snapshot = [[
+    local snapshot = ([[
         [{"applicantID":41,"applicationStatus":"applied","isNew":true,"comment":"First","displayOrderID":2,
-          "members":[{"name":"Aster","class":"PALADIN","localizedClass":"Paladin","level":90,"itemLevel":201,"honorLevel":10,"tank":true,"healer":true,"assignedRole":"TANK","pvpItemLevel":202,"stats":{"23690":1},"bestDungeonScore":{"mapName":"First Run","mapScore":160,"bestRunLevel":5,"finishedSuccess":true,"bestRunDurationMs":100000,"bestLevelIncrement":1},"pvpRatings":{"1195":{"bracket":1,"rating":1350,"activityName":"First Activity","tier":2}}}]},
+          "members":[{"name":"Aster","class":"PALADIN","localizedClass":"Paladin","level":90,"itemLevel":201,"honorLevel":10,"tank":true,"healer":true,"assignedRole":"TANK","pvpItemLevel":202,"stats":{"23690":1},"bestDungeonScore":{"mapName":"First Run","mapScore":160,"bestRunLevel":5,"finishedSuccess":true,"bestRunDurationMs":100000,"bestLevelIncrement":1},"pvpRatings":{"DUNGEON":{"bracket":1,"rating":1350,"activityName":"First Activity","tier":2}}}]},
          {"applicantID":82,"applicationStatus":"applied","isNew":false,"comment":"Second","displayOrderID":1,
-          "members":[{"name":"Beryl","class":"PRIEST","localizedClass":"Priest","level":90,"itemLevel":234,"honorLevel":20,"healer":true,"damage":true,"assignedRole":"HEALER","pvpItemLevel":235,"stats":{"23691":2},"dungeonScores":{"1195":{"mapName":"Second Run","mapScore":240,"bestRunLevel":7,"finishedSuccess":true,"bestRunDurationMs":120000,"bestLevelIncrement":2}},"pvpRatings":{"1195":{"bracket":1,"rating":1850,"activityName":"Second Activity","tier":3}}}]},
+          "members":[{"name":"Beryl","class":"PRIEST","localizedClass":"Priest","level":90,"itemLevel":234,"honorLevel":20,"healer":true,"damage":true,"assignedRole":"HEALER","pvpItemLevel":235,"stats":{"23691":2},"dungeonScores":{"DUNGEON":{"mapName":"Second Run","mapScore":240,"bestRunLevel":7,"finishedSuccess":true,"bestRunDurationMs":120000,"bestLevelIncrement":2}},"pvpRatings":{"DUNGEON":{"bracket":1,"rating":1850,"activityName":"Second Activity","tier":3}}}]},
          {"applicantID":99,"applicationStatus":"failed","displayOrderID":0,"members":[{"level":50,"itemLevel":100,"dungeonScore":43,"raceID":10,"specID":71,"stats":{"23690":0}}]}]
-    ]]
+    ]]):gsub('DUNGEON', ExampleActivity.dungeon)
     A_Admin.SetLfgApplicants(snapshot)
     local ids = lfg.GetApplicants()
     LFGListUtil_SortApplicants(ids)
@@ -158,8 +161,8 @@ const APPLICANT_VIEWER: &str = r#"
     assert(a.Members[1].RoleIcon2:GetAlpha() == 1 and a.Members[1].RoleIcon1:GetAlpha() < 1)
     assert(lfg.GetApplicantMemberStats(41,1)[23690] == 1 and lfg.GetApplicantMemberStats(82,1)[23691] == 2)
     assert(lfg.GetApplicantBestDungeonScore(41,1).mapName == 'First Run' and not lfg.GetApplicantBestDungeonScore(82,1))
-    assert(not lfg.GetApplicantDungeonScoreForListing(41,1,1195) and lfg.GetApplicantDungeonScoreForListing(82,1,1195).bestRunLevel == 7)
-    assert(lfg.GetApplicantPvpRatingInfoForListing(41,1,1195).rating == 1350 and lfg.GetApplicantPvpRatingInfoForListing(82,1,1195).rating == 1850)
+    assert(not lfg.GetApplicantDungeonScoreForListing(41,1,ExampleActivity.dungeon) and lfg.GetApplicantDungeonScoreForListing(82,1,ExampleActivity.dungeon).bestRunLevel == 7)
+    assert(lfg.GetApplicantPvpRatingInfoForListing(41,1,ExampleActivity.dungeon).rating == 1350 and lfg.GetApplicantPvpRatingInfoForListing(82,1,ExampleActivity.dungeon).rating == 1850)
     assert(not lfg.GetApplicantPvpRatingInfoForListing(82,1,999))
     assert(lfg.GetNumInvitedApplicantMembers() == 0 and lfg.GetNumPendingApplicantMembers() == 2)
     a.InviteButton:GetScript('OnClick')(a.InviteButton)
@@ -194,6 +197,7 @@ const APPLICANT_VIEWER: &str = r#"
 #[test]
 fn original_applicant_viewer_reads_rows_and_handles_actions() {
     let env = crate::common::panel_fixtures::setup_env();
+    crate::common::example_activities::name_example_activities(&env);
     env.exec(APPLICANT_VIEWER).unwrap();
 }
 
@@ -355,6 +359,7 @@ fn seed_invited_application(env: &WowLuaEnv, id: u32) {
 fn original_group_finder_scenario_search_selects_matching_listings() {
     let env = gap_group_finder_env();
     seed_premade_scenarios(&env);
+    crate::common::example_activities::name_example_activities(&env);
     let (a, b): (i64, i64) = env.eval(SCENARIO_SEARCH_LISTINGS).unwrap();
     let (a, b) = (u32::try_from(a).unwrap(), u32::try_from(b).unwrap());
     {
@@ -382,8 +387,8 @@ fn original_group_finder_scenario_search_selects_matching_listings() {
 
 #[cfg(feature = "client-retail")]
 const SCENARIO_SEARCH_LISTINGS: &str = r#"
-local a = A_Admin.AddPremadeListing('Scenario A', '', 1700, 1, 5)
-local b = A_Admin.AddPremadeListing('Scenario B', '', 1700, 1, 5)
+local a = A_Admin.AddPremadeListing('Scenario A', '', ExampleActivity.custom, 1, 5)
+local b = A_Admin.AddPremadeListing('Scenario B', '', ExampleActivity.custom, 1, 5)
 return a, b
 "#;
 

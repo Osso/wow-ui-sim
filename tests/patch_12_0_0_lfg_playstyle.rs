@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn lfg_general_playstyle_roundtrip_and_parent_shapes() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::example_activities::name_example_activities(&env);
     env.exec(CREATION_PLAYSTYLE_LUA).unwrap();
     env.process_timers().unwrap();
     assert_shape(
@@ -32,7 +33,7 @@ fn lfg_general_playstyle_roundtrip_and_parent_shapes() {
 }
 
 const CREATION_PLAYSTYLE_LUA: &str = r#"
-        ListingInput = {activityIDs = {1195, 1240}, questID = 901,
+        ListingInput = {activityIDs = {ExampleActivity.dungeon, ExampleActivity.secondDungeon}, questID = 901,
             isAutoAccept = true, isCrossFactionListing = true, isPrivateGroup = true,
             newPlayerFriendly = true, playstyle = Enum.LFGEntryPlaystyle.Standard,
             generalPlaystyle = Enum.LFGEntryGeneralPlaystyle.Learning,
@@ -42,7 +43,7 @@ const CREATION_PLAYSTYLE_LUA: &str = r#"
         assert(C_LFGList.CreateListing(ListingInput))
         FirstEntry = C_LFGList.GetActiveEntryInfo()
         assert(FirstEntry.generalPlaystyle == Enum.LFGEntryGeneralPlaystyle.Learning)
-        assert(FirstEntry.activityIDs[2] == 1240 and FirstEntry.questID == 901)
+        assert(FirstEntry.activityIDs[2] == ExampleActivity.secondDungeon and FirstEntry.questID == 901)
         assert(FirstEntry.voiceMode == ListingInput.voiceMode)
         assert(FirstEntry.autoAccept and FirstEntry.isCrossFactionListing and FirstEntry.privateGroup)
         assert(FirstEntry.newPlayerFriendly and FirstEntry.requiredDungeonScore == 1234)
@@ -53,7 +54,7 @@ const CREATION_PLAYSTYLE_LUA: &str = r#"
         assert(second.generalPlaystyle == Enum.LFGEntryGeneralPlaystyle.Expert)
         assert(FirstEntry.generalPlaystyle == Enum.LFGEntryGeneralPlaystyle.Learning)
         FirstEntry.activityIDs[1] = -1
-        assert(second.activityIDs[1] == 1195)
+        assert(second.activityIDs[1] == ExampleActivity.dungeon)
         ListingInput.generalPlaystyle = 1.5
         assert(not pcall(C_LFGList.UpdateListing, ListingInput), 'fractional enum must reject')
         ListingInput.generalPlaystyle = 99
@@ -117,7 +118,7 @@ const SEARCH_PLAYSTYLE_LUA: &str = r#"
         C_LFGList.Search(3)
         assert(C_LFGList.GetSearchResultInfo(3).generalPlaystyle == nil)
         assert(C_LFGList.GetSearchResultInfo(99999) == nil)
-        assert(C_LFGList.UpdateListing({activityIDs = {1195}}))
+        assert(C_LFGList.UpdateListing({activityIDs = {ExampleActivity.dungeon}}))
         assert(C_LFGList.GetActiveEntryInfo().generalPlaystyle == nil)
         local noVoice = Enum.LFGEntryVoiceMode and Enum.LFGEntryVoiceMode.None
         assert(C_LFGList.GetActiveEntryInfo().voiceMode == noVoice)

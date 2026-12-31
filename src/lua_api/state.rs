@@ -1769,6 +1769,7 @@ pub(crate) mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
 mod inventory;
+mod lfg_availability;
 mod on_update_frames;
 mod shapeshift_forms;
 pub(crate) use shapeshift_forms::{FormChange, FormRefusal};

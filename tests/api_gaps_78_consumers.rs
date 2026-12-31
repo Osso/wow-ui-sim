@@ -82,7 +82,7 @@ fn guild_recipe_panel_uses_the_resolved_recipe(env: &WowLuaEnv) {
 
 const LISTINGS: &str = r#"
     A_Admin.ClearPremadeListings()
-    local activity = 1195
+    local activity = ExampleActivity.dungeon
     assert(C_LFGList.GetActivityInfoTable(activity))
     ExampleListingOne = A_Admin.AddPremadeListing('Herbalists', '', activity, 1, 5)
     ExampleListingTwo = A_Admin.AddPremadeListing('Smiths', '', activity, 1, 5)
@@ -90,8 +90,9 @@ const LISTINGS: &str = r#"
 
 fn supply_listing_members(env: &WowLuaEnv) {
     let display_type = env.eval("return Enum.LFGListDisplayType.ClassEnumerate").unwrap();
+    let dungeon = crate::common::example_activities::example_activity(env, "dungeon");
     let mut sim = env.state().borrow_mut();
-    sim.lfg_activities.iter_mut().find(|activity| activity.activity_id == 1195)
+    sim.lfg_activities.iter_mut().find(|activity| activity.activity_id == dungeon)
         .unwrap().display_type = display_type;
     let rows = [("Warrior", "WARRIOR", "Protection", "TANK"), ("Priest", "PRIEST", "Holy", "HEALER")];
     for (listing, (name, file, spec, role)) in sim.world.premade_listings.iter_mut().zip(rows) {
@@ -122,6 +123,7 @@ const LISTING_TOOLTIP: &str = r#"
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn lfg_tooltip_shows_each_listings_specialization(env: &WowLuaEnv) {
+    crate::common::example_activities::name_example_activities(env);
     env.exec(LISTINGS).unwrap();
     supply_listing_members(env);
     env.exec(LISTING_TOOLTIP).unwrap();

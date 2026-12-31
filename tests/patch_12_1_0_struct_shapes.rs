@@ -519,11 +519,11 @@ const CASES: &[ShapeCase] = &[
         source_ids: &["structures-LfgEntryData-349", "structures-LfgEntryData-350"],
         doc_file: "LFGListInfoDocumentation.lua",
         struct_name: "LfgEntryData",
-        seed: no_seed,
+        seed: crate::common::example_activities::name_example_activities,
         getter: r#"
             if C_LFGList.GetActiveEntryInfo() ~= nil then return "listed before create" end
             assert(C_LFGList.CreateListing({
-                activityIDs = { 493 }, isAutoAccept = true, requiredItemLevel = 600,
+                activityIDs = { ExampleActivity.dungeon }, isAutoAccept = true, requiredItemLevel = 600,
                 generalPlaystyle = 2, isCrossFactionListing = true,
             }))
             return C_LFGList.GetActiveEntryInfo()
@@ -532,7 +532,7 @@ const CASES: &[ShapeCase] = &[
         removed: &[],
         values: r#"
             if info.censored ~= false then return "censored" end
-            if info.activityIDs[1] ~= 493 or info.autoAccept ~= true or info.requiredItemLevel ~= 600 then
+            if info.activityIDs[1] ~= ExampleActivity.dungeon or info.autoAccept ~= true or info.requiredItemLevel ~= 600 then
                 return "create data"
             end
             if info.generalPlaystyle ~= 2 or info.isCrossFactionListing ~= true or info.questID ~= nil then
@@ -540,14 +540,14 @@ const CASES: &[ShapeCase] = &[
             end
             if C_LFGList.HasActiveEntryInfo() ~= true then return "has" end
             if C_LFGList.CreateListing({ activityIDs = { 1 } }) ~= false then return "double create" end
-            assert(C_LFGList.UpdateListing({ activityIDs = { 494 }, requiredItemLevel = 610 }))
+            assert(C_LFGList.UpdateListing({ activityIDs = { ExampleActivity.raid }, requiredItemLevel = 610 }))
             local updated = C_LFGList.GetActiveEntryInfo()
-            if updated.activityIDs[1] ~= 494 or updated.autoAccept ~= false then return "update" end
+            if updated.activityIDs[1] ~= ExampleActivity.raid or updated.autoAccept ~= false then return "update" end
             C_LFGList.RemoveListing()
             if C_LFGList.GetActiveEntryInfo() ~= nil or C_LFGList.HasActiveEntryInfo() then
                 return "remove"
             end
-            if C_LFGList.UpdateListing({ activityIDs = { 494 } }) ~= false then return "update unlisted" end
+            if C_LFGList.UpdateListing({ activityIDs = { ExampleActivity.raid } }) ~= false then return "update unlisted" end
             return "ok"
         "#,
     },
@@ -719,6 +719,7 @@ fn check_sound_options(env: &WowLuaEnv) {
 #[test]
 fn patch_12_1_0_lfg_active_entry_censored_and_deferred_update() {
     let env = WowLuaEnv::new().expect("create lfg environment");
+    crate::common::example_activities::name_example_activities(&env);
     env.exec(
         r#"
         EntryUpdates = {}
@@ -727,7 +728,7 @@ fn patch_12_1_0_lfg_active_entry_censored_and_deferred_update() {
         frame:SetScript("OnEvent", function(_, _, created)
             EntryUpdates[#EntryUpdates + 1] = tostring(created)
         end)
-        assert(C_LFGList.CreateListing({ activityIDs = { 493 } }))
+        assert(C_LFGList.CreateListing({ activityIDs = { ExampleActivity.dungeon } }))
         assert(#EntryUpdates == 0)
         "#,
     )
@@ -743,7 +744,7 @@ fn patch_12_1_0_lfg_active_entry_censored_and_deferred_update() {
         .eval(
             r#"
             local censored = C_LFGList.GetActiveEntryInfo().censored
-            C_LFGList.UpdateListing({ activityIDs = { 493 } })
+            C_LFGList.UpdateListing({ activityIDs = { ExampleActivity.dungeon } })
             return tostring(censored) .. ":" .. tostring(C_LFGList.GetActiveEntryInfo().censored)
             "#,
         )

@@ -1,0 +1,27 @@
+{
+  "build": "12.1.5.70783",
+  "fetched": "2026-12-31",
+  "locale": "enUS",
+  "files": {
+    "GroupFinderActivity.csv": {
+      "url": "https://wago.tools/db2/GroupFinderActivity/csv?build=12.1.5.70783",
+      "sha256": "1fe624defbf3a6bcc061defe391bab085499d6370b7807d338e09c3a23dec9be"
+    },
+    "GroupFinderActivityGrp.csv": {
+      "url": "https://wago.tools/db2/GroupFinderActivityGrp/csv?build=12.1.5.70783",
+      "sha256": "3064da7d4b60c8bb59342248b759d8cd18d1952f243ca6d948e7f7386e8ef281"
+    },
+    "GroupFinderCategory.csv": {
+      "url": "https://wago.tools/db2/GroupFinderCategory/csv?build=12.1.5.70783",
+      "sha256": "f9b5492c5e381314233c344635566ed2c9a1a736d74a72b0a51bb81a2b5150cd"
+    },
+    "GroupFinderCondition.csv": {
+      "source": "tools/gen_lfg_catalog.py --conditions, from PlayerCondition and ContentTuning of build 12.1.5.70783",
+      "sha256": "5e3c250f4beb3b2efb8904fcb907c6be13c9de72d794351fe01b6a5bde814df8"
+    },
+    "MapChallengeMode.csv": {
+      "url": "https://wago.tools/db2/MapChallengeMode/csv?build=12.1.5.70783",
+      "sha256": "47c5bc0f4a83d7b1a7d53b354cdc933e0c26199af0fbd6239c96cc7ce33e6367"
+    }
+  }
+}

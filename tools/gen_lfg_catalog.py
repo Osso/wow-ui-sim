@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""Write the group-finder catalogs of the classic clients.
+"""Write the group-finder catalog of each client.
 
-Reads the GroupFinder*.csv, LFGDungeons.csv and LFGDungeonGroup.csv exports in data/db2/<export> and writes
-src/lua_api/state/defaults/lfg/<module>.rs.
+Reads the GroupFinder*.csv, MapChallengeMode.csv, LFGDungeons.csv and LFGDungeonGroup.csv exports in
+data/db2/<export> and writes src/lua_api/state/defaults/lfg/<module>.rs.
+
+--conditions DIR first writes GroupFinderCondition.csv of the Retail export: the parts of PlayerCondition.csv
+and ContentTuning.csv in DIR that the activities use.
 """
 
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+RETAIL = "retail-12.1.5.70783"
 CATALOGS = {
+    # The rows of PTR 12.1.7.70493 are the same.
+    "retail": RETAIL,
+    "wrath": "wrath-3.4.3.54261",
     "forever": "wowforever-1.60.1.70707",
     "era": "era-1.15.9.70003",
     "mists": "mists-5.5.4.70268",
@@ -30,13 +38,27 @@ ACTIVITY_FIELDS = [
     ("order", "OrderIndex"),
     ("display_type", "DisplayType"),
     ("difficulty", "DifficultyID"),
+    ("map", "MapID"),
+    ("expansion", "ExpansionID"),
+    ("flags", "Flags"),
 ]
 TEXT_FIELDS = {"name", "short_name"}
+CONDITION_FIELDS = ["ID", "MinLevel", "WorldStateExpressionID", "AuraSpellID"]
+# WorldStateExpression of the content that is removed from the game, such as Torghast, and the
+# PlayerCondition rows with it. INFERRED: the classic clients have the same two rows.
+REMOVED_STATE = "3785"
+REMOVED_CONDITIONS = {"5703", "21439"}
+# Aura of a Legion Remix character. The Remix activities need it.
+REMIX_AURA = "1213439"
+KEYSTONE_DIFFICULTY = "8"
 # Subtype, difficulty and level values of LFGDungeons.
 DUNGEON = 1
 NORMAL_DIFFICULTY = 1
 CLOSED_LEVEL = 99
 EMPTY_VALUES = (0, "0", '""')
+SHOWN_FIELDS = [
+    "category", "group", "name", "short_name", "min_level", "max_level", "max_players", "difficulty", "remix",
+]
 
 
 def read(export, table):
@@ -48,27 +70,95 @@ def text(value):
     return json.dumps(value, ensure_ascii=False)
 
 
-def activity_line(row):
-    values = (
-        f"{field}: {text(row[columns[0]]) if field in TEXT_FIELDS else max(int(row[column]) for column in columns)}"
+def optional(export, table):
+    return read(export, table) if (ROOT / "data/db2" / export / f"{table}.csv").exists() else []
+
+
+def write_conditions(source):
+    """Keep the condition values that the finder uses."""
+    def load(table):
+        with open(source / f"{table}.csv", encoding="utf-8-sig", newline="") as file:
+            return {row["ID"]: row for row in csv.DictReader(file)}
+
+    conditions, tunings = load("PlayerCondition"), load("ContentTuning")
+    used = {row["PlayerConditionID"] for row in read(RETAIL, "GroupFinderActivity")}
+    path = ROOT / "data/db2" / RETAIL / "GroupFinderCondition.csv"
+    with open(path, "w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, CONDITION_FIELDS, lineterminator="\n")
+        writer.writeheader()
+        for row in (conditions[key] for key in sorted(used & conditions.keys(), key=int)):
+            # INFERRED: AuraSpellLogic other than 0 asks for the absence of the aura.
+            aura = row["AuraSpellID_0"] if row["AuraSpellLogic"] == "0" else "0"
+            level = tunings.get(row["ContentTuningID"], {}).get("MinLevelSquish", "0")
+            values = [row["ID"], level, row["WorldStateExpressionID"], aura]
+            writer.writerow(dict(zip(CONDITION_FIELDS, values)))
+
+
+def words(name):
+    return set(re.findall(r"\w+", name.lower()))
+
+
+def challenge_map(row, challenges):
+    """The keystone dungeon of a row. A map with two of them has them told apart by name, then by age."""
+    if row["DifficultyID"] != KEYSTONE_DIFFICULTY:
+        return 0
+    if row["MapChallengeModeID"] != "0":
+        return int(row["MapChallengeModeID"])
+    name = words(row["FullName_lang"])
+    candidates = [mode for mode in challenges if mode["MapID"] == row["MapID"]]
+    ranked = sorted(candidates, key=lambda mode: (-len(name & words(mode["Name_lang"])), int(mode["ID"])))
+    return int(ranked[0]["ID"]) if ranked else 0
+
+
+def activity(row, conditions, challenges):
+    values = {
+        field: text(row[columns[0]]) if field in TEXT_FIELDS else max(int(row.get(column, 0)) for column in columns)
         for field, *columns in ACTIVITY_FIELDS
-    )
-    return f"    ActivityRow {{ {', '.join(values)} }},"
+    }
+    condition = conditions.get(row["PlayerConditionID"], {})
+    values["challenge_map"] = challenge_map(row, challenges) if challenges else 0
+    values["required_level"] = int(condition.get("MinLevel", 0))
+    values["remix"] = "true" if condition.get("AuraSpellID") == REMIX_AURA else 0
+    return values
 
 
-def category_lines(rows):
-    ordered = sorted(rows, key=lambda row: int(row["OrderIndex"]))
-    return [f"    ({row['ID']}, {text(row['Name_lang'])}, {row['OrderIndex']})," for row in ordered]
+def activities(export):
+    """The rows without the removed ones. INFERRED: rows that show the same are alternatives of one activity."""
+    conditions = {row["ID"]: row for row in optional(export, "GroupFinderCondition")}
+    challenges = optional(export, "MapChallengeMode")
+    removed = REMOVED_CONDITIONS | {
+        key for key, row in conditions.items() if row["WorldStateExpressionID"] == REMOVED_STATE
+    }
+    categories = {
+        row["ID"] for row in read(export, "GroupFinderCategory") if row.get("Field_12_0_5_66330_004") not in removed
+    }
+    shown = {}
+    for row in sorted(read(export, "GroupFinderActivity"), key=lambda row: int(row["ID"])):
+        if row["PlayerConditionID"] in removed or row["GroupFinderCategoryID"] not in categories:
+            continue
+        values = activity(row, conditions, challenges)
+        shown.setdefault(tuple(values.get(field, 0) for field in SHOWN_FIELDS), values)
+    return list(shown.values())
 
 
-def group_lines(rows, activities):
-    """A group takes its category from its activities; other groups are unused."""
-    category = {row["GroupFinderActivityGrpID"]: row["GroupFinderCategoryID"] for row in activities}
+def row_line(kind, row):
+    values = ", ".join(f"{field}: {value}" for field, value in row.items() if value not in EMPTY_VALUES)
+    return f"    {kind} {{ {values}, ..{kind}::EMPTY }},"
+
+
+def category_lines(rows, shown):
+    used = {str(row["category"]) for row in shown}
+    ordered = sorted((row for row in rows if row["ID"] in used), key=lambda row: int(row["OrderIndex"]))
     return [
-        f"    ({row['ID']}, {category[row['ID']]}, {text(row['Name_lang'])}, {row['OrderIndex']}),"
-        for row in rows
-        if row["ID"] in category
+        f"    ({row['ID']}, {text(row['Name_lang'])}, {text(row['Description_lang'])}, "
+        f"{row['OrderIndex']}, {row['Flags']}),"
+        for row in ordered
     ]
+
+
+def group_lines(rows, shown):
+    used = {str(row["group"]) for row in shown}
+    return [f"    ({row['ID']}, {text(row['Name_lang'])}, {row['OrderIndex']})," for row in rows if row["ID"] in used]
 
 
 def vanilla_dungeon(row, era_rows):
@@ -123,21 +213,17 @@ def finder_dungeons(export, rows):
     return result + [row for row in dungeons if row["header"] == 0]
 
 
-def dungeon_line(row):
-    values = ", ".join(f"{field}: {value}" for field, value in row.items() if value not in EMPTY_VALUES)
-    return f"    DungeonRow {{ {values}, ..DungeonRow::EMPTY }},"
-
-
 def dungeon_lines(export):
-    rows = read(export, "LFGDungeons")
+    """Empty without an export: the simulator has authored rows for that client."""
+    rows = optional(export, "LFGDungeons")
     if (ROOT / "data/db2" / export / "LFGDungeonGroup.csv").exists():
-        return map(dungeon_line, finder_dungeons(export, rows))
+        return [row_line("DungeonRow", row) for row in finder_dungeons(export, rows)]
     era_rows = {row["ID"]: row for row in read(CATALOGS["era"], "LFGDungeons")}
-    return [dungeon_line(vanilla_dungeon(row, era_rows)) for row in rows]
+    return [row_line("DungeonRow", vanilla_dungeon(row, era_rows)) for row in rows]
 
 
 def catalog_source(export):
-    activities = read(export, "GroupFinderActivity")
+    shown = activities(export)
     return "\n".join([
         f"//! Generated by tools/gen_lfg_catalog.py from data/db2/{export}.",
         "",
@@ -152,15 +238,17 @@ def catalog_source(export):
         "",
         "#[rustfmt::skip]",
         "static ACTIVITIES: &[ActivityRow] = &[",
-        *map(activity_line, activities),
+        *(row_line("ActivityRow", row) for row in shown),
         "];",
         "",
-        "static CATEGORIES: &[(i32, &str, i32)] = &[",
-        *category_lines(read(export, "GroupFinderCategory")),
+        "#[rustfmt::skip]",
+        "static CATEGORIES: &[(i32, &str, &str, i32, u32)] = &[",
+        *category_lines(read(export, "GroupFinderCategory"), shown),
         "];",
         "",
-        "static GROUPS: &[(u32, i32, &str, i32)] = &[",
-        *group_lines(read(export, "GroupFinderActivityGrp"), activities),
+        "#[rustfmt::skip]",
+        "static GROUPS: &[(u32, &str, i32)] = &[",
+        *group_lines(read(export, "GroupFinderActivityGrp"), shown),
         "];",
         "",
         "#[rustfmt::skip]",
@@ -172,7 +260,11 @@ def catalog_source(export):
 
 
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--conditions", type=Path, metavar="DIR")
+    source = parser.parse_args().conditions
+    if source:
+        write_conditions(source)
     for module, export in CATALOGS.items():
         path = ROOT / "src/lua_api/state/defaults/lfg" / f"{module}.rs"
         path.write_text(catalog_source(export), encoding="utf-8")

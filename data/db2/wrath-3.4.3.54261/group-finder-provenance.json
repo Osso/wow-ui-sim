@@ -1,0 +1,19 @@
+{
+  "build": "3.4.3.54261",
+  "fetched": "2026-12-31",
+  "locale": "enUS",
+  "files": {
+    "GroupFinderActivity.csv": {
+      "url": "https://wago.tools/db2/GroupFinderActivity/csv?build=3.4.3.54261",
+      "sha256": "c695908436697bcc0b141528caa5cb85807b6533160d211bd358b25d4881c4c6"
+    },
+    "GroupFinderActivityGrp.csv": {
+      "url": "https://wago.tools/db2/GroupFinderActivityGrp/csv?build=3.4.3.54261",
+      "sha256": "f6e89b0d083d60076c9def6184402318e75ec7c09b6f68460fe367f77cc80a92"
+    },
+    "GroupFinderCategory.csv": {
+      "url": "https://wago.tools/db2/GroupFinderCategory/csv?build=3.4.3.54261",
+      "sha256": "a012031686818580ab0cec057cb9a8bc39bcbff3fb93652a0837dae33ced6e71"
+    }
+  }
+}

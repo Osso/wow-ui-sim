@@ -667,13 +667,14 @@ fn heirloom_from_seed(seed: &HeirloomSeed) -> HeirloomData {
 
 pub(super) fn default_premade_listings() -> Vec<PremadeListing> {
     let client = crate::client_profile::ACTIVE;
-    let seeds = if client.has_vanilla_world() {
-        &VANILLA_PREMADE_LISTINGS
-    } else if client == crate::client_profile::ClientProfile::Mists {
-        &MISTS_PREMADE_LISTINGS
-    } else {
-        &DEFAULT_PREMADE_LISTINGS
-    };
+    let seeds =
+        if client.has_vanilla_world() || client == crate::client_profile::ClientProfile::Wrath {
+            &VANILLA_PREMADE_LISTINGS
+        } else if client == crate::client_profile::ClientProfile::Mists {
+            &MISTS_PREMADE_LISTINGS
+        } else {
+            &RETAIL_PREMADE_LISTINGS
+        };
     seeds
         .iter()
         .enumerate()
@@ -705,107 +706,20 @@ struct PremadeListingSeed {
     leader_faction_group: i32,
 }
 
-const DEFAULT_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
-    premade_listing(
-        "+15 Mists chill run",
-        "Know mechanics, 2.5k io",
-        "Thrallx",
-        1195,
-        1,
-        1,
-        1,
-        5,
-        PLAYSTYLE_FUN_SERIOUS,
-        FACTION_HORDE,
-    ),
-    premade_listing(
-        "+12 Siege weekly",
-        "Weekly key, all welcome",
-        "Jainavx",
-        1188,
-        0,
-        1,
-        1,
-        5,
-        PLAYSTYLE_FUN_RELAXED,
-        FACTION_ALLIANCE,
-    ),
-    premade_listing(
-        "Nerub-ar Palace HC fresh",
-        "AOTC prog, be geared",
-        "Anduin",
-        1296,
-        2,
-        3,
-        7,
-        20,
-        PLAYSTYLE_FUN_SERIOUS,
-        FACTION_ALLIANCE,
-    ),
-    premade_listing(
-        "Nerub-ar Palace N learn",
-        "Learning run, patient",
-        "Sylvanas",
-        1295,
-        2,
-        2,
-        4,
-        20,
-        PLAYSTYLE_LEARNING,
-        FACTION_HORDE,
-    ),
-    premade_listing(
-        "World Boss — Aggregation",
-        "Quick kill, summon up",
-        "Khadgar",
-        1350,
-        3,
-        4,
-        11,
-        40,
-        PLAYSTYLE_FUN_RELAXED,
-        FACTION_ALLIANCE,
-    ),
-    premade_listing(
-        "2v2 Arena chill",
-        "Just capping",
-        "Garrosh",
-        491,
-        0,
-        0,
-        1,
-        2,
-        PLAYSTYLE_FUN_RELAXED,
-        FACTION_HORDE,
-    ),
-    premade_listing(
-        "RBG yolo",
-        "Casual RBG, no rage",
-        "Velen",
-        493,
-        1,
-        2,
-        4,
-        10,
-        PLAYSTYLE_FUN_RELAXED,
-        FACTION_ALLIANCE,
-    ),
-    premade_listing(
-        "WQ group Ringing Deeps",
-        "Doing WQs together",
-        "Malfurion",
-        1700,
-        0,
-        0,
-        3,
-        5,
-        PLAYSTYLE_FUN_RELAXED,
-        FACTION_ALLIANCE,
-    ),
+// INFERRED authored groups; the activity IDs are in defaults/lfg/retail.rs.
+#[rustfmt::skip]
+const RETAIL_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
+    premade_listing("+15 Ruby chill run", "Know mechanics, 2.5k io", "Thrallx", 1176, 1, 1, 1, 5, PLAYSTYLE_FUN_SERIOUS, FACTION_HORDE),
+    premade_listing("+12 Altar weekly", "Weekly key, all welcome", "Jainavx", 1933, 0, 1, 1, 5, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+    premade_listing("Venomous Abyss HC fresh", "AOTC prog, be geared", "Anduin", 1956, 2, 3, 7, 30, PLAYSTYLE_FUN_SERIOUS, FACTION_ALLIANCE),
+    premade_listing("Venomous Abyss N learn", "Learning run, patient", "Sylvanas", 1955, 2, 2, 4, 30, PLAYSTYLE_LEARNING, FACTION_HORDE),
+    premade_listing("World bosses weekly", "Quick kill, summon up", "Khadgar", 1735, 3, 4, 11, 40, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+    premade_listing("2v2 Arena chill", "Just capping", "Garrosh", 6, 0, 0, 1, 2, PLAYSTYLE_FUN_RELAXED, FACTION_HORDE),
+    premade_listing("RBG yolo", "Casual RBG, no rage", "Velen", 19, 1, 2, 4, 10, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+    premade_listing("WQ group Harandar", "Doing WQs together", "Malfurion", 1753, 0, 0, 3, 5, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
 ];
 
-// INFERRED authored groups; the activity IDs are in both GroupFinderActivity
-// catalogs, defaults/lfg/{era,forever}.rs.
+// INFERRED authored groups; the activity IDs are in defaults/lfg/{era,forever,wrath}.rs.
 #[rustfmt::skip]
 const VANILLA_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
     premade_listing("Deadmines chill run", "Looking for two more", "Thrallx", 799, 1, 1, 1, 5, PLAYSTYLE_FUN_SERIOUS, FACTION_ALLIANCE),

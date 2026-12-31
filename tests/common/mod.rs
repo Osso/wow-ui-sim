@@ -17,6 +17,7 @@ pub mod collection_rows;
 pub mod cpu_timer;
 mod event_helpers;
 pub mod event_log;
+pub mod example_activities;
 pub mod game_menu_fixture;
 pub mod grouped_fixture;
 pub mod guild;

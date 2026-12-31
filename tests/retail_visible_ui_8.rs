@@ -5,8 +5,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const PREMADE_SEARCH: &str = r#"
     A_Admin.SetManualClock(100)
     A_Admin.ClearPremadeListings()
-    local first = A_Admin.AddPremadeListing('First dungeon', 'Two open seats', 1195, 2, 5)
-    local second = A_Admin.AddPremadeListing('Second dungeon', 'Three open seats', 1188, 2, 5)
+    local first = A_Admin.AddPremadeListing('First dungeon', 'Two open seats', ExampleActivity.dungeon, 2, 5)
+    local second = A_Admin.AddPremadeListing('Second dungeon', 'Three open seats', ExampleActivity.secondDungeon, 2, 5)
     PVEFrame_ShowFrame('GroupFinderFrame', 'LFGListPVEStub')
     local categories = LFGListFrame.CategorySelection
     for _, button in ipairs(categories.CategoryButtons) do
@@ -26,6 +26,7 @@ const PREMADE_SEARCH: &str = r#"
 
 prefork_full_ui_case! {
 fn premade_application_keeps_same_activity_draft_and_clears_on_change(env: &WowLuaEnv) {
+    crate::common::example_activities::name_example_activities(env);
     env.exec(&format!(
         "{PREMADE_SEARCH}
         Drafts = {{ first = first, second = second, panel = panel, select = selectListing }}"
@@ -58,6 +59,7 @@ fn premade_application_keeps_same_activity_draft_and_clears_on_change(env: &WowL
 prefork_full_ui_case! {
 fn premade_selection_recomputes_leaver_badge(env: &WowLuaEnv) {
     let before = env.state().borrow().lua_errors.len();
+    crate::common::example_activities::name_example_activities(env);
     env.exec(&format!("{PREMADE_SEARCH}{}", r#"
         selectListing(first)
         assert(not panel.LeaverBadge:IsShown())
@@ -337,8 +339,9 @@ const LISTING_ROWS: &str = r#"
 
 prefork_full_ui_case! {
 fn a_dungeon_row_shows_the_class_and_role_of_each_member(env: &WowLuaEnv) {
+    crate::common::example_activities::name_example_activities(env);
     env.exec(&format!("{LISTING_ROWS}{}", r#"
-        local id = A_Admin.AddPremadeListing('Dungeon', '', 1195, 2, 5)
+        local id = A_Admin.AddPremadeListing('Dungeon', '', ExampleActivity.dungeon, 2, 5)
         open(2)
         local function check(expected, alpha)
             local icons = shown(row(id).DataDisplay, 'Enumerate').Icons
@@ -366,8 +369,9 @@ fn a_dungeon_row_shows_the_class_and_role_of_each_member(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn a_full_group_shows_its_answer_in_the_stock_row(env: &WowLuaEnv) {
+    crate::common::example_activities::name_example_activities(env);
     env.exec(&format!("{LISTING_ROWS}{}", r#"
-        local id = A_Admin.AddPremadeListing('Dungeon', '', 1195, 4, 5)
+        local id = A_Admin.AddPremadeListing('Dungeon', '', ExampleActivity.dungeon, 4, 5)
         open(2)
         assert(row(id).DataDisplay:IsShown() and not row(id).PendingLabel:IsShown())
         C_LFGList.ApplyToGroup(id, false, false, true)
@@ -381,10 +385,11 @@ fn a_full_group_shows_its_answer_in_the_stock_row(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn the_category_selects_the_display_of_a_listing_row(env: &WowLuaEnv) {
+    crate::common::example_activities::name_example_activities(env);
     env.exec(&format!("{LISTING_ROWS}{}", r#"
-        local world = A_Admin.AddPremadeListing('World', '', 1350, 3, 40)
-        local arena = A_Admin.AddPremadeListing('Arena', '', 491, 1, 2)
-        open(6)
+        local world = A_Admin.AddPremadeListing('World', '', ExampleActivity.worldBosses, 3, 40)
+        local arena = A_Admin.AddPremadeListing('Arena', '', ExampleActivity.arena, 1, 2)
+        open(3)
         local function count()
             return shown(row(world).DataDisplay, 'RoleCount').DamagerCount:GetText()
         end
@@ -403,13 +408,10 @@ fn the_category_selects_the_display_of_a_listing_row(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn a_player_count_row_adds_all_roles(env: &WowLuaEnv) {
-    // Retail gives PlayerCount to categories that the example activities do not have.
-    let player_count = env.eval("return Enum.LFGListDisplayType.PlayerCount").unwrap();
-    env.state().borrow_mut().lfg_activities.iter_mut()
-        .find(|activity| activity.activity_id == 1350).unwrap().display_type = player_count;
+    crate::common::example_activities::name_example_activities(env);
     env.exec(&format!("{LISTING_ROWS}{}", r#"
-        local id = A_Admin.AddPremadeListing('World', '', 1350, 7, 40)
-        open(6)
+        local id = A_Admin.AddPremadeListing('Quests', '', ExampleActivity.quests, 7, 40)
+        open(1)
         local function count() return shown(row(id).DataDisplay, 'PlayerCount').Count:GetText() end
         assert(count() == '7', count())
         A_Admin.UpdatePremadeListing(id, 'numMembers', 9)

@@ -251,8 +251,12 @@ fn check_toy_name_order(env: &WowLuaEnv) {
         toys[1].name = "Audit Twin".into();
         toys[0].item_id
     };
-    env.exec("assert(select('#', UseToyByName('AUDIT TWIN')) == 0)").unwrap();
-    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(first_id));
+    env.exec("assert(select('#', UseToyByName('AUDIT TWIN')) == 0)")
+        .unwrap();
+    assert_eq!(
+        env.state().borrow().world.last_toy_use_request,
+        Some(first_id)
+    );
     env.exec("UseToyByName('Audit')").unwrap();
     assert_eq!(env.state().borrow().world.last_toy_use_request, Some(0));
 }
@@ -350,6 +354,7 @@ fn original_visible_20_quest_group(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn original_visible_20_lfg_ad(env: &WowLuaEnv) {
+    crate::common::example_activities::name_example_activities(env);
     replay(env, concat!(
         include_str!("fixtures/retail_visible_ui_20/common.lua"),
         include_str!("fixtures/retail_visible_ui_20/lfg_ad.lua"),
@@ -614,14 +619,22 @@ fn original_guild_bank_permission_edits(env: &WowLuaEnv) {
 
 fn supply_lfg_rewards(env: &WowLuaEnv) {
     use wow_ui_sim::lua_api::state::{LfgTooltipReward, LfgTooltipRewardGroup};
-    let item = |reward_id| LfgTooltipReward { reward_id, quantity: 1, is_currency: false };
+    let item = |reward_id| LfgTooltipReward {
+        reward_id,
+        quantity: 1,
+        is_currency: false,
+    };
     let mut sim = env.state().borrow_mut();
     sim.lfg_tooltip_rewards_ready = true;
     sim.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
         dungeon_id: 1203,
         dungeon_type_id: 2,
         rewards: vec![item(6948), item(159)],
-        shortage_rewards: [vec![item(6948)], vec![item(159)], vec![item(159), item(6948)]],
+        shortage_rewards: [
+            vec![item(6948)],
+            vec![item(159)],
+            vec![item(159), item(6948)],
+        ],
         ..Default::default()
     }];
 }

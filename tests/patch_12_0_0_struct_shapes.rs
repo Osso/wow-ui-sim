@@ -48,6 +48,7 @@ pub(crate) fn assert_shape(env: &WowLuaEnv, file: &str, name: &str, getter: &str
 #[test]
 fn advanced_filter_parent_and_playstyle_roundtrip() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::example_activities::name_example_activities(&env);
     assert_shape(
         &env,
         "LFGListInfoDocumentation.lua",
@@ -60,18 +61,19 @@ fn advanced_filter_parent_and_playstyle_roundtrip() {
         for index = 1, 4 do
             local selected = C_LFGList.GetAdvancedFilter()
             for flag = 1, 4 do selected['generalPlaystyle' .. flag] = flag == index end
-            selected.activities = {1195, 1240}
+            selected.activities = {ExampleActivity.dungeon, ExampleActivity.secondDungeon}
             C_LFGList.SaveAdvancedFilter(selected)
             selected.activities[1] = -1
             selected['generalPlaystyle' .. index] = false
             local actual = C_LFGList.GetAdvancedFilter()
             for flag = 1, 4 do assert(actual['generalPlaystyle' .. flag] == (flag == index)) end
-            assert(actual.activities[1] == 1195 and actual.activities[2] == 1240)
+            assert(actual.activities[1] == ExampleActivity.dungeon)
+            assert(actual.activities[2] == ExampleActivity.secondDungeon)
         end
         for flag = 1, 4 do assert(before['generalPlaystyle' .. flag] == false) end
         -- Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
         C_LFGList.Search(2)
-        assert(C_LFGList.GetSearchResultInfo(1).name == '+15 Mists chill run')
+        assert(C_LFGList.GetSearchResultInfo(1).name == '+15 Ruby chill run')
     "#,
     )
     .unwrap();

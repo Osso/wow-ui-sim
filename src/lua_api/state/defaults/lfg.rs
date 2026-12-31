@@ -5,272 +5,20 @@ mod catalog;
 mod era;
 mod forever;
 mod mists;
+mod retail;
+mod wrath;
 
 pub(in crate::lua_api::state) fn default_lfg_category_info()
 -> std::collections::HashMap<i32, LfgCategoryInfo> {
-    if let Some(catalog) = catalog::active() {
-        return catalog.category_info();
-    }
-    let cat = |name: &str, order: i32, allow_cross_faction: bool| -> LfgCategoryInfo {
-        LfgCategoryInfo {
-            name: name.into(),
-            order,
-            separate_recommended: false,
-            prefer_current_area: false,
-            allow_cross_faction,
-            auto_choose_activity: false,
-            show_playstyle_dropdown: false,
-        }
-    };
-    let mut map = std::collections::HashMap::new();
-    map.insert(2, cat("Dungeons", 1, true));
-    map.insert(3, cat("Raids", 2, true));
-    map.insert(4, cat("Arenas", 3, false));
-    map.insert(6, cat("Custom", 4, true));
-    map.insert(9, cat("Battlegrounds", 5, false));
-    map
+    catalog::active().category_info()
 }
 
 pub(in crate::lua_api::state) fn default_lfg_activity_groups() -> Vec<LfgActivityGroupInfo> {
-    if let Some(catalog) = catalog::active() {
-        return catalog.activity_groups();
-    }
-    vec![
-        lfg_activity_group(295, 2, "The War Within Mythic+", 1, LFG_MYTHIC_PLUS_FILTERS),
-        lfg_activity_group(296, 2, "The War Within Heroic Dungeons", 2, LFG_FILTER_PVE),
-        lfg_activity_group(320, 3, "The War Within Raids", 1, LFG_FILTER_PVE),
-        lfg_activity_group(350, 4, "Arenas", 1, LFG_FILTER_PVP),
-        lfg_activity_group(360, 9, "Rated Battlegrounds", 1, LFG_FILTER_PVP),
-        lfg_activity_group(400, 6, "Custom — World Content", 1, LFG_FILTER_PVE),
-    ]
-}
-
-// Retail LFGConstantsDocumentation.lua:58–61; preserve legacy profile seeds.
-const LFG_FILTER_PVE: u32 = if cfg!(feature = "retail-12-1-5") {
-    4
-} else {
-    1
-};
-const LFG_FILTER_PVP: u32 = if cfg!(feature = "retail-12-1-5") {
-    8
-} else {
-    2
-};
-// Retail Mainline/LFGList.lua:177–181 requests Recommended for dungeon search.
-// The shipped scenario presents these Mythic+ activities as recommended.
-const LFG_FILTER_RECOMMENDED: u32 = 1; // Retail LFGConstantsDocumentation.lua:58
-const LFG_MYTHIC_PLUS_FILTERS: u32 = if cfg!(feature = "retail-12-1-5") {
-    LFG_FILTER_PVE | LFG_FILTER_RECOMMENDED
-} else {
-    LFG_FILTER_PVE
-};
-const LFG_MIN_LEVEL_TWW: i32 = 80;
-const LFG_MIN_LEVEL_PVP: i32 = 70;
-
-#[derive(Clone, Copy)]
-struct LfgActivitySeed {
-    activity_id: u32,
-    group_id: u32,
-    category_id: i32,
-    full_name: &'static str,
-    short_name: &'static str,
-    min_level: i32,
-    max_players: i32,
-    filters: u32,
-    order_index: i32,
-    use_honor_level: bool,
-    difficulty_id: i32,
-    allow_cross_faction: bool,
-    is_current_raid_activity: bool,
-}
-
-impl From<LfgActivitySeed> for LfgActivityInfo {
-    fn from(seed: LfgActivitySeed) -> Self {
-        Self {
-            activity_id: seed.activity_id,
-            group_id: seed.group_id,
-            category_id: seed.category_id,
-            full_name: seed.full_name.into(),
-            short_name: seed.short_name.into(),
-            min_level: capped_character_level(seed.min_level),
-            max_level_suggestion: 0,
-            max_players: seed.max_players,
-            item_level: 0,
-            filters: seed.filters,
-            display_type: display_type_of(seed.category_id),
-            order_index: seed.order_index,
-            use_honor_level: seed.use_honor_level,
-            difficulty_id: seed.difficulty_id,
-            allow_cross_faction: seed.allow_cross_faction,
-            is_current_raid_activity: seed.is_current_raid_activity,
-            is_current_area: false,
-            challenge_map_id: None,
-        }
-    }
-}
-
-/// `Enum.LFGListDisplayType` of a category. Each category of these seeds has one `DisplayType` in
-/// `GroupFinderActivity` 12.1.5.70783.
-fn display_type_of(category_id: i32) -> i32 {
-    match category_id {
-        2 => 1, // Dungeons: RoleEnumerate
-        4 => 2, // Arenas: ClassEnumerate
-        _ => 0, // Raids, custom, rated battlegrounds: RoleCount
-    }
-}
-
-fn lfg_activity_group(
-    group_id: u32,
-    category_id: i32,
-    name: &str,
-    order_index: i32,
-    filters: u32,
-) -> LfgActivityGroupInfo {
-    LfgActivityGroupInfo {
-        group_id,
-        category_id,
-        name: name.into(),
-        order_index,
-        filters,
-    }
+    catalog::active().activity_groups()
 }
 
 pub(in crate::lua_api::state) fn default_lfg_activities() -> Vec<LfgActivityInfo> {
-    if let Some(catalog) = catalog::active() {
-        return catalog.activity_infos();
-    }
-    mythic_plus_activity_seeds()
-        .into_iter()
-        .chain(raid_activity_seeds())
-        .chain(world_content_activity_seeds())
-        .chain(pvp_activity_seeds())
-        .map(LfgActivityInfo::from)
-        .collect()
-}
-
-fn mythic_plus_activity_seeds() -> [LfgActivitySeed; 3] {
-    [
-        pve_activity(1195, 295, 2, "Mists of Tirna Scithe (M+)", "MoTS M+", 5, 1),
-        pve_activity(1188, 295, 2, "The Stonevault (M+)", "Stonevault M+", 5, 2),
-        pve_activity(
-            1190,
-            295,
-            2,
-            "Ara-Kara, City of Echoes (M+)",
-            "Ara-Kara M+",
-            5,
-            3,
-        ),
-    ]
-    .map(|seed| LfgActivitySeed {
-        filters: LFG_MYTHIC_PLUS_FILTERS,
-        ..seed
-    })
-}
-
-fn raid_activity_seeds() -> [LfgActivitySeed; 2] {
-    [
-        raid_activity(1296, "Nerub-ar Palace (Heroic)", "Nerub-ar HC", 1, 15, true),
-        raid_activity(1295, "Nerub-ar Palace (Normal)", "Nerub-ar N", 2, 14, true),
-    ]
-}
-
-fn world_content_activity_seeds() -> [LfgActivitySeed; 2] {
-    [
-        pve_activity(
-            1350,
-            400,
-            6,
-            "World Boss — Aggregation of Horrors",
-            "World Boss",
-            40,
-            1,
-        ),
-        pve_activity(
-            1700,
-            400,
-            6,
-            "World Quests — Khaz Algar",
-            "World Quests",
-            5,
-            2,
-        ),
-    ]
-}
-
-fn pvp_activity_seeds() -> [LfgActivitySeed; 3] {
-    [
-        pvp_activity(491, 350, 4, "2v2 Arena Skirmish", "2v2 Arena", 2, 1),
-        pvp_activity(492, 350, 4, "3v3 Arena Skirmish", "3v3 Arena", 3, 2),
-        pvp_activity(493, 360, 9, "Rated Battlegrounds", "RBG", 10, 1),
-    ]
-}
-
-fn pve_activity(
-    activity_id: u32,
-    group_id: u32,
-    category_id: i32,
-    full_name: &'static str,
-    short_name: &'static str,
-    max_players: i32,
-    order_index: i32,
-) -> LfgActivitySeed {
-    LfgActivitySeed {
-        activity_id,
-        group_id,
-        category_id,
-        full_name,
-        short_name,
-        min_level: LFG_MIN_LEVEL_TWW,
-        max_players,
-        filters: LFG_FILTER_PVE,
-        order_index,
-        use_honor_level: false,
-        difficulty_id: 0,
-        allow_cross_faction: true,
-        is_current_raid_activity: false,
-    }
-}
-
-fn pvp_activity(
-    activity_id: u32,
-    group_id: u32,
-    category_id: i32,
-    full_name: &'static str,
-    short_name: &'static str,
-    max_players: i32,
-    order_index: i32,
-) -> LfgActivitySeed {
-    LfgActivitySeed {
-        activity_id,
-        group_id,
-        category_id,
-        full_name,
-        short_name,
-        min_level: LFG_MIN_LEVEL_PVP,
-        max_players,
-        filters: LFG_FILTER_PVP,
-        order_index,
-        use_honor_level: true,
-        difficulty_id: 0,
-        allow_cross_faction: false,
-        is_current_raid_activity: false,
-    }
-}
-
-fn raid_activity(
-    activity_id: u32,
-    full_name: &'static str,
-    short_name: &'static str,
-    order_index: i32,
-    difficulty_id: i32,
-    is_current_raid_activity: bool,
-) -> LfgActivitySeed {
-    LfgActivitySeed {
-        difficulty_id,
-        is_current_raid_activity,
-        ..pve_activity(activity_id, 320, 3, full_name, short_name, 20, order_index)
-    }
+    catalog::active().activity_infos()
 }
 
 #[derive(Clone, Copy)]
@@ -613,8 +361,9 @@ const LFR_DUNGEON_SEEDS: [LfdDungeonSeed; 2] = [
 ];
 
 pub(in crate::lua_api::state) fn default_lfd_dungeons() -> Vec<LfdDungeonInfo> {
-    if let Some(catalog) = catalog::active() {
-        return catalog.dungeon_infos();
+    let dungeons = catalog::active().dungeon_infos();
+    if !dungeons.is_empty() {
+        return dungeons;
     }
     random_dungeon_rows()
         .into_iter()
