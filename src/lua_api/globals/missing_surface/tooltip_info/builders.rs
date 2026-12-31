@@ -8,10 +8,10 @@ use super::item_effect_lines::{
 use super::socket_lines::append_socket_lines;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
-use crate::c_api::item_spell::helpers::item_subclass_name;
+use crate::c_api::item_spell::helpers::{item_class_name, item_subclass_name};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
-use crate::c_api::item_spell::item_equip::identity_at;
+use crate::c_api::item_spell::item_equip::{dual_wield, identity_at};
 use crate::c_api::item_spell::{equip_location_token, equipped_from_bag_item};
 use crate::c_api::item_spell::{item_link_for_id, item_link_for_parsed};
 use crate::c_api::socket_types::socket_rows;
@@ -33,6 +33,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_inventory::ItemSocketProjectionRow;
 
+const ITEM_CLASS_PROJECTILE: u8 = 6;
 const LINE_TYPE_SELL_PRICE: f64 = 11.0;
 const SELL_PRICE_REQUEST_MODE: u8 = 0;
 const SELL_PRICE_NO_INVENTORY_TYPE: u8 = 0;
@@ -717,46 +718,77 @@ fn item_binding_text(state: &mut LuaState, bonding: u8) -> Option<String> {
 }
 
 /// The slot on the left and the armor or weapon type on the right, for example "Legs" and "Plate".
+/// Without a slot the type is the only text, on the left (clean room answer 544).
 fn push_item_equip_slot_line(
     state: &mut LuaState,
     tooltip: Val,
+    item_id: u32,
     item: &items::ItemInfo,
     next_index: &mut i64,
 ) {
     let kind = items::detailed_item_kind(item);
-    let slot = equip_slot_text(state, kind.inventory_type);
-    if slot.is_empty() {
-        return;
-    }
+    let slot = equip_slot_text(state, kind.class, kind.inventory_type);
+    let right = shown_item_type(item_id, kind);
     let color = Some(tooltip_detail_color(state));
-    let right = shown_item_type(kind.class, kind.subclass);
+    let (left, left_color, right) = if slot.is_empty() {
+        let Some(only) = right else { return };
+        (only, color, None)
+    } else {
+        let left_color = Some(equip_slot_color(state, kind.inventory_type));
+        (slot.as_str(), left_color, right)
+    };
     super::append_line_with_right(
         state,
         tooltip,
         LINE_TYPE_EQUIP_SLOT,
-        &slot,
-        color,
+        left,
+        left_color,
         right,
         color,
     );
     *next_index += 1;
 }
 
-/// A bag, a quiver and ammunition have no slot row here.
-fn equip_slot_text(state: &mut LuaState, inventory_type: u8) -> String {
-    if matches!(inventory_type, 0 | 18 | 24 | 27) {
+/// A bag has its own row. INFERRED: ammunition shows the name of its item class, "Projectile".
+fn equip_slot_text(state: &mut LuaState, class: u8, inventory_type: u8) -> String {
+    if class == ITEM_CLASS_PROJECTILE {
+        return item_class_name(i32::from(class)).to_owned();
+    }
+    if matches!(inventory_type, 0 | 18 | 27) {
         return String::new();
     }
     let token = equip_location_token(inventory_type);
     global_string_or_fallback(state, token.as_bytes(), "")
 }
 
-/// The name of an armor or weapon subclass. `ItemSubClass.DisplayFlags` 0x1 hides it; the flag is on
-/// the same used subclasses in the tables of all clients.
-fn shown_item_type(class: u8, subclass: u8) -> Option<&'static str> {
-    let hidden = matches!((class, subclass), (4, 0 | 5) | (2, 11 | 12 | 14));
-    (matches!(class, 2 | 4) && !hidden)
-        .then(|| item_subclass_name(i32::from(class), i32::from(subclass)))
+/// The slot of an off-hand weapon is red for a character without Dual Wield.
+fn equip_slot_color(state: &mut LuaState, inventory_type: u8) -> (f64, f64, f64) {
+    const OFF_HAND_WEAPON: u8 = 22;
+    let refused = inventory_type == OFF_HAND_WEAPON
+        && borrow_state(state).is_ok_and(|sim| dual_wield(&sim) == Some(false));
+    if refused {
+        client_color_or_fallback(state, b"RED_FONT_COLOR", (1.0, 0.1, 0.1))
+    } else {
+        tooltip_detail_color(state)
+    }
+}
+
+/// The name of an item subclass that `ItemSubClass.DisplayFlags` 0x1 does not hide. The flag is on the
+/// same used subclasses in the tables of all clients. A cloak and two items have no name.
+fn shown_item_type(item_id: u32, kind: items::ItemKind) -> Option<&'static str> {
+    const CLOAK: u8 = 16;
+    if kind.inventory_type == CLOAK || matches!(item_id, 122_270 | 122_284) {
+        return None;
+    }
+    let shown = match kind.class {
+        2 => !matches!(kind.subclass, 11 | 12 | 14),
+        4 => !matches!(kind.subclass, 0 | 5),
+        ITEM_CLASS_PROJECTILE => matches!(kind.subclass, 2 | 3),
+        // Mount and Mount Equipment.
+        15 => matches!(kind.subclass, 5 | 6),
+        _ => false,
+    };
+    shown.then(|| item_subclass_name(i32::from(kind.class), i32::from(kind.subclass)))
 }
 
 fn push_item_binding_line(
@@ -1222,7 +1254,7 @@ fn populate_item_tooltip_lines(
 
     let mut next_index = 3;
     push_item_binding_line(state, lines, &mut next_index, item);
-    push_item_equip_slot_line(state, tooltip, item, &mut next_index);
+    push_item_equip_slot_line(state, tooltip, item_id, item, &mut next_index);
     let values = item_value_lines(state, item_id, item);
     push_value_lines(state, tooltip, values, &mut next_index);
     push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);

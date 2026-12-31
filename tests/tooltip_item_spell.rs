@@ -82,6 +82,48 @@ fn the_slot_row_shows_the_armor_or_weapon_type_on_the_right() {
     assert_eq!(right.as_deref(), Some("Mace"));
 }
 
+/// Clean room answer 544: a cloak has no type, a mount has only the type, and the slot of an off-hand
+/// weapon is red without Dual Wield.
+#[test]
+fn the_slot_row_of_a_cloak_a_mount_and_an_off_hand_weapon() {
+    let env = env_with_owned_tooltip();
+    // The classic clients do not know that a class has no Dual Wield.
+    let has_answer = cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    env.exec(&format!("HAS_DUAL_WIELD_ANSWER = {has_answer}"))
+        .unwrap();
+    env.exec(
+            r#"
+            local function first_item(wanted)
+                for item = 1, 60000 do
+                    if C_Item.GetItemInfo(item) and wanted(C_Item.GetItemInfoInstant(item)) then return item end
+                end
+                error("no such item")
+            end
+            local function slot_row(item)
+                for _, line in ipairs(C_TooltipInfo.GetItemByID(item).lines) do
+                    if line.type == Enum.TooltipDataLineType.EquipSlot then return line end
+                end
+            end
+            local cloak = slot_row(first_item(function(_, _, _, slot) return slot == "INVTYPE_CLOAK" end))
+            assert(cloak.leftText == INVTYPE_CLOAK and cloak.rightText == nil, "cloak")
+            local mount = first_item(function(_, _, _, _, _, class, subclass)
+                return class == 15 and subclass == 5
+            end)
+            local row = slot_row(mount)
+            assert(row.leftText == select(3, C_Item.GetItemInfoInstant(mount)) and row.rightText == nil, "mount")
+            local blade = slot_row(first_item(function(_, _, _, slot) return slot == "INVTYPE_WEAPONOFFHAND" end))
+            assert(blade.leftText == INVTYPE_WEAPONOFFHAND and blade.rightText, "off hand")
+            local is_red = blade.leftColor.g < 0.5
+            assert(is_red == HAS_DUAL_WIELD_ANSWER, "off hand color")
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_set_item_by_id_6948_contains_hearthstone_line() {
     let env = env_with_owned_tooltip();
