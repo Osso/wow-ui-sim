@@ -1,7 +1,12 @@
 //! The garrison rows of this client. Retail and PTR have them; the table export of Forever has none.
 
 use crate::client_profile::ACTIVE;
+use sim_data::garrison_auto_spell::GARR_AUTO_SPELLS;
+use sim_data::garrison_follower_xp::FOLLOWER_LEVEL_XP;
 use sim_data::{garrison_buildings, garrison_followers, garrison_missions, garrison_shipments};
+
+/// ID, name, cooldown, duration, school mask, icon, preview mask, tutorial flag, thorns.
+type AutoSpell = (u32, &str, u32, u32, u32, u32, u32, u32, bool);
 
 pub(super) fn shipments() -> Option<&'static garrison_shipments::Catalogue> {
     ACTIVE
@@ -25,6 +30,23 @@ pub(super) fn followers() -> Option<&'static garrison_followers::Catalogue> {
     ACTIVE
         .uses_retail_model()
         .then(|| &*garrison_followers::CATALOGUE)
+}
+
+/// Follower type, level and experience for the next level.
+pub(super) fn follower_level_xp() -> &'static [(i32, i32, i32)] {
+    if ACTIVE.uses_retail_model() {
+        FOLLOWER_LEVEL_XP
+    } else {
+        &[]
+    }
+}
+
+pub(super) fn auto_spells() -> &'static [AutoSpell] {
+    if ACTIVE.uses_retail_model() {
+        GARR_AUTO_SPELLS
+    } else {
+        &[]
+    }
 }
 
 pub(super) fn building(id: u32) -> Option<&'static garrison_buildings::Building> {

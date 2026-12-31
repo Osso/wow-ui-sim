@@ -310,6 +310,7 @@ mod c_garrison_adventures;
 mod c_garrison_currency;
 #[cfg(modern_retail_api)]
 pub(crate) mod c_garrison_damage_classes;
+#[cfg(feature = "garrison-host-inputs")]
 mod c_garrison_follower_xp;
 #[cfg(feature = "garrison-host-inputs")]
 pub(crate) mod c_garrison_followers;
@@ -526,7 +527,8 @@ pub use c_quest_log_watches::QuestWatchType;
 pub(crate) use c_quest_log_watches::seed_quest_watch_types;
 pub(crate) mod addon_message_prefixes;
 mod c_cvar_info;
-pub mod c_garrison_combat_log_spell;
+#[cfg(feature = "garrison-host-inputs")]
+mod c_garrison_combat_log_spell;
 pub mod c_recent_allies;
 pub mod c_report_system;
 pub mod c_reputation;
@@ -1077,6 +1079,8 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "garrison-host-inputs")]
     {
         c_garrison_landing_page::register(state)?;
+        c_garrison_follower_xp::register(state)?;
+        c_garrison_combat_log_spell::register(state)?;
         c_garrison_followers::register(state)?;
         c_garrison_missions::register(state)?;
         c_garrison_shipments::register(state)?;

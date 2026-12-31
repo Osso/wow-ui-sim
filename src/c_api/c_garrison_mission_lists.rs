@@ -148,10 +148,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_mission_npc(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    use crate::client_profile::ACTIVE;
-    if !ACTIVE.shares_retail_12_api() {
-        return Ok(());
-    }
     // GarrisonInfoDocumentation.lua:437-446 is byte-identical on Retail and Forever.
     table_set_rust_fn_static(
         state,
@@ -159,9 +155,6 @@ fn register_mission_npc(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRes
         "IsAtGarrisonMissionNPC",
         is_at_garrison_mission_npc,
     )?;
-    if !ACTIVE.uses_retail_model() {
-        return Ok(());
-    }
     table_set_rust_fn_static(state, namespace, "CloseMissionNPC", close_mission_npc)?;
     table_set_rust_fn_static(state, namespace, "ShouldShowMapTab", should_show_map_tab)?;
     table_set_rust_fn_static(
@@ -289,22 +282,14 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function(
             "SetGarrisonFollowerQualityTable",
             set_follower_quality_table,
-        )?;
-    use crate::client_profile::ACTIVE;
-    if !ACTIVE.shares_retail_12_api() {
-        return Ok(builder);
-    }
-    let builder = builder.set_function("SetAtGarrisonMissionNPC", set_at_garrison_mission_npc)?;
-    if ACTIVE.uses_retail_model() {
-        threats::register_admin(builder)?
-            .set_function("SetGarrisonVisitObservation", set_visit_observation)?
-            .set_function(
-                "SetShouldShowGarrisonMissionMapTab",
-                set_should_show_map_tab,
-            )
-    } else {
-        Ok(builder)
-    }
+        )?
+        .set_function("SetAtGarrisonMissionNPC", set_at_garrison_mission_npc)?;
+    threats::register_admin(builder)?
+        .set_function("SetGarrisonVisitObservation", set_visit_observation)?
+        .set_function(
+            "SetShouldShowGarrisonMissionMapTab",
+            set_should_show_map_tab,
+        )
 }
 
 fn set_missions(state: &mut LuaState) -> LuaResult<u32> {

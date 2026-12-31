@@ -92,36 +92,6 @@ C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_GamePad.AddSDLMapping # not-yet
-C_Garrison.CanUpgradeGarrison # not-yet: wowless 71427 only
-C_Garrison.ClearCompleteTalent # not-yet: wowless 71427 only
-C_Garrison.CloseMissionNPC # not-yet: wowless 71427 only
-C_Garrison.GetBuildings # not-yet: wowless 71427 only
-C_Garrison.GetBuildingsForSize # not-yet: wowless 71427 only
-C_Garrison.GetCombatLogSpellInfo # not-yet
-C_Garrison.GetCompleteTalent # not-yet: wowless 71427 only
-C_Garrison.GetFollowerAbilityCountersForMechanicTypes # not-yet: wowless 71427 only
-C_Garrison.GetFollowerTypeByMissionID # not-yet: wowless 71427 only
-C_Garrison.GetFollowerXPTable # not-yet: wowless 71427 only
-C_Garrison.GetFollowers # not-yet: wowless 71427 only
-C_Garrison.GetGarrisonInfo # not-yet: wowless 71427 only
-C_Garrison.GetGarrisonUpgradeCost # not-yet: wowless 71427 only
-C_Garrison.GetLandingPageItems # not-yet: wowless 71427 only
-C_Garrison.GetMissionBonusAbilityEffects # not-yet: wowless 71427 only
-C_Garrison.GetMissionDeploymentInfo # not-yet
-C_Garrison.GetMissionMaxFollowers # not-yet: wowless 71427 only
-C_Garrison.GetMissionName # not-yet: wowless 71427 only
-C_Garrison.GetMissionRewardInfo # not-yet: wowless 71427 only
-C_Garrison.GetNumFollowers # not-yet: wowless 71427 only
-C_Garrison.GetPlots # not-yet: wowless 71427 only
-C_Garrison.GetPlotsForBuilding # not-yet: wowless 71427 only
-C_Garrison.GetSpecChangeCost # not-yet: wowless 71427 only
-C_Garrison.HasShipyard # not-yet: wowless 71427 only
-C_Garrison.IsInvasionAvailable # not-yet: wowless 71427 only
-C_Garrison.IsPlayerInGarrison # not-yet: wowless 71427 only
-C_Garrison.IsUsingPartyGarrison # not-yet: wowless 71427 only
-C_Garrison.IsVisitGarrisonAvailable # not-yet: wowless 71427 only
-C_Garrison.RequestGarrisonUpgradeable # not-yet: wowless 71427 only
-C_Garrison.ShouldShowMapTab # not-yet: wowless 71427 only
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.GetFixtureDebugInfoForGUID # not-yet: wowless 71427 only
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround; wowless 71427 only
