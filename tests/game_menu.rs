@@ -102,7 +102,9 @@ fn test_game_menu_buttons_created_on_show() {
             "#).unwrap();
             labels.split('|').map(str::to_owned).collect()
         } else {
-            ["Options", "AddOns", "Support", "Macros", "Log Out", "Exit Game", "Return to Game"]
+            // Blizzard_GameMenu/Classic/GameMenuFrameOverrides.lua:2-5 returns LOGOUT, not LOG_OUT.
+            let log_out = if cfg!(modern_retail_api) { "Log Out" } else { "Logout" };
+            ["Options", "AddOns", "Support", "Macros", log_out, "Exit Game", "Return to Game"]
                 .into_iter().map(str::to_owned).collect()
         };
         for label in &expected {
