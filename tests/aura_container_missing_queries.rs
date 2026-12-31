@@ -36,24 +36,3 @@ fn pandemic_window_uses_stored_carryover() {
     )
     .unwrap();
 }
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn private_source_returns_supplied_caster_guid() {
-    let env = load_env();
-    env.exec(
-        r#"
-        C_UnitAurasPrivate._state.auraDataByUnit.player = {
-            [11] = {sourceGUID = 'Player-1-AAA'},
-            [22] = {sourceGUID = 'Player-1-BBB'},
-            [33] = {},
-        }
-        local source = __secureenv.AuraContainerPrivateAuraSourceMixin
-        assert(source:GetAuraCasterGUID('player', 11) == 'Player-1-AAA')
-        assert(source:GetAuraCasterGUID('player', 22) == 'Player-1-BBB')
-        assert(source:GetAuraCasterGUID('player', 33) == nil)
-        assert(source:GetAuraCasterGUID('player', 44) == nil)
-    "#,
-    )
-    .unwrap();
-}

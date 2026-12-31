@@ -107,11 +107,8 @@ pub fn install_private_aura_api_alias(env: &WowLuaEnv) {
     } else {
         "__secureenv.C_UnitAurasPrivate"
     };
-    env.exec(&format!(
-        "SecurePrivateAuras = {namespace}
-        PrivateAuraStore = SecurePrivateAuras._state"
-    ))
-    .expect("install private-aura API fixture alias");
+    env.exec(&format!("SecurePrivateAuras = {namespace}"))
+        .expect("install private-aura API fixture alias");
 }
 
 /// Run a test closure with a per-call timeout.

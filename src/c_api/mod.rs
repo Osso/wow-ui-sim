@@ -854,6 +854,8 @@ pub mod permanent_shims;
 pub mod private_aura_anchors;
 pub(crate) mod private_aura_callbacks;
 pub mod private_aura_data;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod private_aura_queries;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod private_aura_sounds;
 #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]

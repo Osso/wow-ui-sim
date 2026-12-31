@@ -21,7 +21,7 @@ Public aura instance enumeration is published from Retail 12.0.0 and on Forever 
 - `Cargo.toml` — Retail 12.0 and `aura-containers` enable public enumeration; only `aura-containers` enables private enumeration.
 - `src/lua_api/globals/register.rs` — modeled registration after base aura registration, before secure-environment copying; public/secure namespaces retain identity.
 - `src/lua_api/env_init/enums.rs` — unchanged Retail 12.1 sound-trigger publication.
-- `src/lua_api/workarounds/temporary/private_aura_state.rs` — existing private-aura store; its model is not replaced by this change.
+- `src/c_api/private_aura_queries.rs`: `GetAllPrivateAuras` and `GetAuraDataByAuraInstanceIDPrivate` on every client but Wrath, `GetPrivateAuraCasterGUID` on Retail, PTR and Forever. All private queries read `SimState.private_aura_data`.
 
 ## Tests asserting this spec
 

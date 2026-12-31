@@ -4,10 +4,7 @@ use super::{AnchorBinding, input};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::apply_parent_change;
 use crate::lua_api::frame::methods::core_state::visibility::dispatch_parent_visibility_change;
 use crate::lua_api::frame::methods::methods_hierarchy::would_create_parent_cycle;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, clear_child_from_rilua_parent_key, create_table, registry_get,
-    registry_set, table_set,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, clear_child_from_rilua_parent_key};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use crate::widget::WidgetType;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -18,9 +15,6 @@ struct WarningRequest {
     parent: u64,
     binding: Option<AnchorBinding>,
 }
-
-/// The table `C_UnitAurasPrivate._state`: the public namespace is not on every client.
-const PRIVATE_AURA_STATE: &str = "__sim_private_aura_state";
 
 /// Per-environment typed inputs; canonical frame tables are already pinned by the frame registry.
 #[derive(Default)]
@@ -34,9 +28,6 @@ pub(super) fn register(
     public: GcRef<Table>,
     private: GcRef<Table>,
 ) -> LuaResult<()> {
-    let compatibility = create_table(state);
-    table_set(state, Val::Table(private), "_state", compatibility);
-    registry_set(state, PRIVATE_AURA_STATE, compatibility);
     table_set_rust_fn_static(state, public, "SetPrivateWarningTextAnchor", set_anchor)?;
     table_set_rust_fn_static(state, private, "SetPrivateWarningTextFrame", set_frame)
 }
@@ -115,10 +106,6 @@ fn set_frame(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(request) = &request {
         validate_placement(state, id, request)?;
     }
-    let compatibility = registry_get(state, PRIVATE_AURA_STATE);
-    input::read_table(state, compatibility, "C_UnitAurasPrivate._state")?;
-    // Preserve exact registered Lua frame identity, including secure-environment projections.
-    table_set(state, compatibility, "warningTextFrame", value);
     borrow_state_mut(state)?.private_aura_anchors.warning.frame = Some(id);
     if let Some(request) = request {
         apply_placement(state, id, &request)?;

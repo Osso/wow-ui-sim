@@ -112,13 +112,10 @@ pub(crate) fn publish_verified_secure_namespace_members(
     Ok(unmodeled)
 }
 
-/// Each member of this namespace has flag 2 (VERIFIED), so ordinary code gets no table. The secure
-/// table takes the state of the simulator.
+/// Each member of this namespace has flag 2 (VERIFIED), so ordinary code gets no table.
 fn remove_public_private_auras(state: &mut LuaState) -> LuaResult<()> {
-    let (ordinary, secure) = namespace_tables(state, "C_UnitAurasPrivate")?;
+    let (ordinary, _) = namespace_tables(state, "C_UnitAurasPrivate")?;
     if matches!(ordinary, Val::Table(_)) {
-        let simulator_state = table_get(state, ordinary, "_state");
-        table_set(state, secure, "_state", simulator_state);
         set_global_val(state, "C_UnitAurasPrivate", Val::Nil);
     }
     Ok(())
@@ -811,8 +808,7 @@ mod tests {
                         and type(rawget(securePrivateAuras, "GetPrivateAuraAnchors")) == "function",
                     privateAuras == nil,
                     type(securePrivateAuras) == "table"
-                        and type(rawget(securePrivateAuras, "AnchorPrivateAura")) == "function"
-                        and type(rawget(securePrivateAuras, "_state")) == "table",
+                        and type(rawget(securePrivateAuras, "AnchorPrivateAura")) == "function",
                     (type(catalog) ~= "table"
                         or rawget(catalog, "GetAvailableTransmogRaceInfos") == nil)
                         and (type(secureCatalog) ~= "table"

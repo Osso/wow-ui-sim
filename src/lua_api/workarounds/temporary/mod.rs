@@ -74,7 +74,6 @@ pub(crate) mod map_exploration_pin;
 pub(crate) mod mount_journal_dynamic_flight_popup;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod paging_controls_page_text;
-pub(crate) mod private_aura_state;
 pub(crate) mod ptr_bank_default;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod pvp_talent_defaults;

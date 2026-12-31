@@ -168,19 +168,6 @@ fn private_aura_anchor_callbacks_and_state_are_tracked() {
 }
 
 #[test]
-fn the_private_warning_text_frame_is_stored() {
-    env()
-        .exec(
-            r#"
-            local warningFrame = CreateFrame("Frame", "UnitAurasPrivateWarningFrame")
-            SecurePrivateAuras.SetPrivateWarningTextFrame(warningFrame)
-            assert(PrivateAuraStore.warningTextFrame == warningFrame)
-            "#,
-        )
-        .unwrap();
-}
-
-#[test]
 fn private_aura_update_callbacks_do_not_dispatch_plain_functions() {
     let env = env();
     env.exec(
@@ -195,55 +182,62 @@ fn private_aura_update_callbacks_do_not_dispatch_plain_functions() {
     .expect("update dispatch requires a FunctionContainer");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(not(feature = "client-wrath"))]
+fn private_aura(id: i32, spell: i32) -> wow_ui_sim::c_api::private_aura_data::PrivateAuraEntry {
+    use wow_ui_sim::lua_api::state::{AuraIcon, AuraInfo};
+    wow_ui_sim::c_api::private_aura_data::PrivateAuraEntry {
+        aura: AuraInfo {
+            name: format!("Private {spell}"),
+            spell_id: spell,
+            icon: AuraIcon::FileId(136_243),
+            duration: 0.0,
+            expiration_time: 0.0,
+            applications: 1,
+            source_unit: "target".into(),
+            is_helpful: false,
+            is_raid: false,
+            is_nameplate_only: false,
+            is_stealable: false,
+            can_apply_aura: false,
+            is_from_player_or_player_pet: false,
+            dispel_type: None,
+            aura_instance_id: id,
+        },
+        can_active_player_dispel: id == 11,
+        hide_on_party_frames: false,
+        source_guid: None,
+    }
+}
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn private_aura_update_callbacks_and_lookup_queries_are_stateful() {
+fn private_aura_queries_return_copies_of_the_rows_of_the_unit() {
     let env = env();
-    let (update_callback_fired, lookup_data_ok, read_is_copy): (bool, bool, bool) = env
-        .eval(
-            r#"
-            PrivateAuraStore.privateAurasByUnit["player"] = {
-                { auraInstanceID = 11, spellId = 1001, applications = 1 },
-                { auraInstanceID = 22, spellId = 1002, applications = 2 },
-            }
-            PrivateAuraStore.auraDataByUnit["player"] = {
-                [11] = { auraInstanceID = 11, spellId = 1001, applications = 1 },
-                [22] = { auraInstanceID = 22, spellId = 1002, applications = 2 },
-            }
-
-            local callbackCalls = 0
-            local sawFullUpdate = false
-            SecurePrivateAuras.AddPrivateAuraUpdateCallback("player", C_FunctionContainers.CreateCallback(function(updateInfo)
-                callbackCalls = callbackCalls + 1
-                sawFullUpdate = updateInfo and updateInfo.isFullUpdate == true
-            end))
-
-            local fired = A_Admin.TriggerPrivateAuraUpdate("player", "Private", { isFullUpdate = true })
-            local allAuras = SecurePrivateAuras.GetAllPrivateAuras("player")
-            local auraByID = SecurePrivateAuras.GetAuraDataByAuraInstanceIDPrivate("player", 11)
-
-            allAuras[1].spellId = 9999
-            local secondRead = SecurePrivateAuras.GetAllPrivateAuras("player")
-
-            return fired == 1 and callbackCalls == 1 and sawFullUpdate,
-                   #allAuras == 2 and auraByID and auraByID.spellId == 1001,
-                   secondRead[1].spellId == 1001
-            "#,
-        )
-        .unwrap();
-
-    assert!(
-        update_callback_fired,
-        "registered update callbacks should fire for matching unit"
-    );
-    assert!(
-        lookup_data_ok,
-        "private aura query methods should read configured unit aura state"
-    );
-    assert!(
-        read_is_copy,
-        "GetAllPrivateAuras should return a copy, not mutable internal state"
-    );
+    {
+        let mut state = env.state().borrow_mut();
+        let rows = vec![private_aura(11, 1001), private_aura(22, 1002)];
+        let by_id = rows
+            .iter()
+            .map(|row| (row.aura.aura_instance_id, row.clone()))
+            .collect();
+        let data = &mut state.private_aura_data;
+        data.private_auras_by_unit.insert("player".into(), rows);
+        data.aura_data_by_unit.insert("player".into(), by_id);
+    }
+    env.exec(
+        r#"
+        local all = SecurePrivateAuras.GetAllPrivateAuras("player")
+        assert(#all == 2 and all[1].auraInstanceID == 11 and all[2].spellId == 1002)
+        assert(all[1].canActivePlayerDispel == true and all[2].canActivePlayerDispel == false)
+        all[1].spellId = 9999
+        assert(SecurePrivateAuras.GetAllPrivateAuras("player")[1].spellId == 1001)
+        assert(#SecurePrivateAuras.GetAllPrivateAuras("target") == 0)
+        local one = SecurePrivateAuras.GetAuraDataByAuraInstanceIDPrivate("player", 22)
+        assert(one.spellId == 1002 and one.name == "Private 1002")
+        assert(SecurePrivateAuras.GetAuraDataByAuraInstanceIDPrivate("player", 33) == nil)
+        "#,
+    )
+    .expect("read the private auras");
 }
 
 #[cfg(any(

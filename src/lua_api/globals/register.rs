@@ -193,6 +193,8 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(feature = "client-wrath"))]
     crate::c_api::aura_duration::register(lua.state_mut())?;
     crate::c_api::private_aura_anchors::register(lua.state_mut())?;
+    #[cfg(not(feature = "client-wrath"))]
+    crate::c_api::private_aura_queries::register(lua.state_mut())?;
     #[cfg(feature = "aura-instance-enumeration")]
     crate::c_api::c_unit_auras::register(lua.state_mut())?;
     crate::c_api::aura_cancellation::register(lua.state_mut())?;

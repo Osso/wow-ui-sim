@@ -160,7 +160,6 @@ fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::housing_catalog_state::apply_bootstrap(lua)?;
     temporary::ptr_bank_default::apply_bootstrap(lua)?;
     crate::c_api::private_aura_callbacks::apply_bootstrap(lua)?;
-    temporary::private_aura_state::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
     temporary::zone_story_default::apply_bootstrap(lua)?;
     Ok(())
