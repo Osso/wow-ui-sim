@@ -23,7 +23,13 @@ Empty output = zero errors.
 
 ### `run-tests <addon>`
 
-Run Lua-level tests from `Interface/AddOns/<addon>/tests/`. For internal logic, prefer `cargo test` instead. Do not run `run-tests Wowless` during normal development — it takes 60s+.
+Run Lua-level tests from `Interface/AddOns/<addon>/tests/`. The command exits 1
+if a test fails or the target addon has a Lua error during loading. Loading
+errors from other addons and Blizzard UI remain visible but do not change the
+exit status. See the [`run-tests` contract](../../specs/run-tests.md).
+
+For internal logic, prefer `cargo test` instead. Do not run `run-tests Wowless`
+during normal development: it takes 60s or more.
 
 ```bash
 wow-sim --no-addons --no-saved-vars run-tests MyAddon

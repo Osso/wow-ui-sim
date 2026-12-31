@@ -263,6 +263,13 @@ not list the simulator's client version are skipped as out of date, as in the
 game; the addon under test is loaded anyway, with a warning on stderr, and also under
 `--no-addons`. `WOW_SIM_LOAD_OUT_OF_DATE_ADDONS=1` loads every out-of-date addon.
 
+`run-tests` exits with status 1 if a test fails or a Lua error occurs while
+loading the addon under test, including a library in its folder. The summary
+names the addon when loading errors cause failure, even if all tests pass.
+Loading errors from other addons or Blizzard UI are still printed, but do not
+by themselves fail the command or the GitHub Action. See the
+[`run-tests` contract](docs/specs/run-tests.md).
+
 For deterministic timing in addon tests, see the [manual clock example](docs/admin-api/challenge-mode.md#phase-b-explicit-manual-clock).
 
 The image does not include WoW game assets; screenshots may omit textures unless

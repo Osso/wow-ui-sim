@@ -1,5 +1,5 @@
 name: WoW UI Sim Tests
-description: Run WoW addon tests using the wow-ui-sim Docker image
+description: Fail CI on test failures or Lua loading errors in the tested WoW addon.
 
 inputs:
   addon:

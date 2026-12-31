@@ -764,6 +764,13 @@ fn run_self_test(dispatch: &CommandDispatch, max_ticks: u32, categories: Option<
 }
 
 fn run_addon_tests(dispatch: &CommandDispatch, addon_name: &str) {
+    let has_load_errors = dispatch
+        .env
+        .state()
+        .borrow()
+        .lua_error_records
+        .iter()
+        .any(|record| record.addon_name.as_deref() == Some(addon_name));
     settle_headless_startup(&dispatch.env);
     // Nothing is drawn here: the tests also see the timers of the last update.
     process_pending_timers(&dispatch.env);
@@ -772,6 +779,7 @@ fn run_addon_tests(dispatch: &CommandDispatch, addon_name: &str) {
         addon_name,
         dispatch.exec_lua.as_deref(),
         dispatch.exec_lua_secure,
+        has_load_errors,
     );
 }
 
