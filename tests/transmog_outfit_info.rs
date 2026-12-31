@@ -1,4 +1,4 @@
-#![cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::c_api::c_transmog_outfit_info::OutfitEntry;
 use wow_ui_sim::lua_api::WowLuaEnv;

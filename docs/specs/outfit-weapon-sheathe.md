@@ -18,7 +18,7 @@ Forever declares both calls at `Blizzard_APIDocumentationGenerated/TransmogOutfi
 
 ## Implementation inventory
 
-- `src/c_api/c_transmog_outfit_info/sheathe.rs` — per-appearance catalog and pending category writer for the Retail API epoch and Forever.
+- `src/c_api/c_transmog_outfit_info/sheathe.rs` — per-appearance catalog and pending category writer of all clients but Wrath.
 - `src/c_api/c_transmog_outfit_info/pending.rs` — shared pending-slot validation, commit, revert, and clear.
 
 ## Tests asserting this spec

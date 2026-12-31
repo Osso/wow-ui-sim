@@ -288,7 +288,8 @@ fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn apply_feature_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_feature_tool_defaults(lua)?;
-    apply_feature_model_defaults(lua)?;
+    #[cfg(not(modern_retail_api))]
+    temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
     apply_feature_ui_defaults(lua)?;
     Ok(())
@@ -305,13 +306,6 @@ fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
     temporary::quest_progress_requirements::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
     temporary::scripted_animation_effect_defaults::apply_bootstrap(lua)?;
-    Ok(())
-}
-
-fn apply_feature_model_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(modern_retail_api))]
-    temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
-    temporary::transmog_outfit_slot_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 

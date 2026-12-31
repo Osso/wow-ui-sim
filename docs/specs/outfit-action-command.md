@@ -30,7 +30,6 @@ Forever declares the same active and viewed ID APIs and the catalog-index action
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: separate optional active/viewed IDs and empty initialization.
 - `src/lua_api/globals/security/{cmd_option.rs,mod.rs}`: share existing pure condition resolver without changing parser behavior.
 - `src/lua_api/globals/spell_macro_verbs.rs`: `/outfit` route and only that command's empty-argument allowance.
-- `src/lua_api/workarounds/temporary/transmog_outfit_slot_defaults.rs`: remove selected-epoch Lua selection defaults. Historical pre-12.0.5 code remains compile-time isolated, never available as a fallback in the modeled epoch. Existing historical combined lifecycle test is limited to its matching epoch.
 
 ## Tests asserting this spec
 
