@@ -21,7 +21,12 @@ const TAXI_MAP_1: i32 = 137029;
 const FAR: (u32, &str, u32, &str) = if cfg!(feature = "client-mists") {
     (20, "Forest Song, Ashenvale", 1390, "1>23 23>19 19>20")
 } else {
-    (16, "Marshal's Refuge, Un'Goro Crater", 2590, "1>9 9>15 15>16")
+    (
+        16,
+        "Marshal's Refuge, Un'Goro Crater",
+        2590,
+        "1>9 9>15 15>16",
+    )
 };
 
 fn open_env() -> WowLuaEnv {
@@ -118,7 +123,10 @@ fn hover_shows_the_fare_and_each_hop_of_the_route() {
 #[test]
 fn unlearned_node_is_distant_and_carries_no_route() {
     let env = open_env();
-    run(&env, &format!("A_Admin.OpenFlightMaster({STORMWIND}, {{ 6 }})"));
+    run(
+        &env,
+        &format!("A_Admin.OpenFlightMaster({STORMWIND}, {{ 6 }})"),
+    );
     run(
         &env,
         r#"

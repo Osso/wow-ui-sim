@@ -25,7 +25,7 @@ fn taxi_map_shows_nodes_and_charges_the_flight() {
         &env,
         r#"
         assert(TaxiFrame:IsVisible(), "taxi map")
-        assert(TaxiMap:GetTexture() == 137028, "taxi map texture")
+        assert(TaxiMap:GetTexture():upper():match("TAXIMAP0$"), TaxiMap:GetTexture())
         assert(NumTaxiNodes() == 2 and TaxiButton2:IsVisible())
         assert(TaxiNodeName(2) == "Ironforge" and TaxiNodeCost(2) == 40)
         TaxiButton2:Click()
