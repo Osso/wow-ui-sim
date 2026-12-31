@@ -7,8 +7,9 @@ use super::classic_profession_values::{Global, int_arg, push_checked, push_text}
 use super::classic_trade_skill::update_window;
 use crate::c_api::classic_professions::list;
 use crate::lua_api::methods::borrow_state;
-use rilua::LuaResult;
+use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 pub(super) const GLOBALS: &[Global] = &[
     ("GetTradeSkillSubClasses", get_sub_classes),
@@ -65,10 +66,13 @@ fn get_inv_slots(state: &mut LuaState) -> LuaResult<u32> {
     push_names(state, &names)
 }
 
-/// Index zero asks whether everything shows.
+/// Index zero asks whether everything shows. Then each entry of the older menus is on too: they
+/// guard against it (`Vanilla/Blizzard_TradeSkillUI.lua:43`). INFERRED: on Mists no entry is on, as
+/// its menu has no such guard and a click on an entry that is on clears the filter.
 fn push_filter(state: &mut LuaState, selected: usize) -> LuaResult<u32> {
     let index = int_arg(state, 1).max(0) as usize;
-    push_checked(state, selected == 0 || selected == index);
+    let all_are_on = selected == 0 && cfg!(not(feature = "client-mists"));
+    push_checked(state, all_are_on || selected == index);
     Ok(1)
 }
 
@@ -88,9 +92,15 @@ fn get_inv_slot_filter(state: &mut LuaState) -> LuaResult<u32> {
     push_filter(state, selected)
 }
 
-/// `(index, on, exclusive)`: the dropdowns always select one entry or all.
+/// `(index, on, exclusive)`: the menus always select one entry or all. The menu of Mists turns the
+/// selected entry off with zero, which shows all.
 fn chosen(state: &LuaState) -> usize {
-    int_arg(state, 1).max(0) as usize
+    let is_off = matches!(stack_val(state, 2), Val::Num(0.0));
+    if is_off {
+        0
+    } else {
+        int_arg(state, 1).max(0) as usize
+    }
 }
 
 fn set_sub_class_filter(state: &mut LuaState) -> LuaResult<u32> {
