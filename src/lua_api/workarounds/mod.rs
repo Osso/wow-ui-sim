@@ -234,8 +234,6 @@ fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Re
     apply_core_foundation_tracking_defaults(lua)?;
     temporary::debug_environment_defaults::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
-    temporary::difficulty_pvp_util_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
     temporary::merchant_raid_defaults::apply_bootstrap(lua)?;
     temporary::shared_character_services_defaults::apply_bootstrap(lua)?;
     Ok(())

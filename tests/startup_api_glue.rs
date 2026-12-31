@@ -17,8 +17,6 @@ type GlueRuntimeProbe = (
     f64,
     String,
     String,
-    Option<String>,
-    Option<f64>,
     String,
     bool,
     bool,
@@ -40,7 +38,6 @@ type GlueCharacterSelectProbe = (
 
 const GLUE_RUNTIME_LUA: &str = r#"
     local saved = GetSavedAccountList()
-    local difficulty = DifficultyUtil or {}
 
     return type(C_UI),
            C_UI.ShouldUIParentAvoidNotch(),
@@ -53,8 +50,6 @@ const GLUE_RUNTIME_LUA: &str = r#"
            GetLoginScreenBackground(42, 7),
            type(GetMinimumExpansionLevel()),
            select('#', GetServerName()) == 0 and "none" or type((GetServerName())),
-           difficulty.GetDifficultyName and difficulty.GetDifficultyName(difficulty.ID.DungeonNormal) or nil,
-           difficulty.GetMaxPlayers and difficulty.GetMaxPlayers(difficulty.ID.DungeonNormal) or nil,
            type(PlayerSpellsUtil),
            type(PlayerSpellsUtil) == "table" and type(PlayerSpellsUtil.ToggleSpellBookFrame) == "function",
            type(PlayerSpellsUtil) == "table" and type(PlayerSpellsUtil.ToggleClassTalentFrame) == "function"
@@ -105,28 +100,7 @@ fn assert_glue_background(probe: &GlueRuntimeProbe) {
 }
 
 fn assert_glue_utilities(probe: &GlueRuntimeProbe) {
-    let (
-        ..,
-        dungeon_normal_name,
-        dungeon_normal_max_players,
-        player_spells_util_type,
-        has_spellbook_toggle,
-        has_talent_toggle,
-    ) = probe;
-    let difficulty_fallback_gated = matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-            | wow_ui_sim::client_profile::ClientProfile::WowForever
-    );
-    assert_eq!(dungeon_normal_name.is_some(), !difficulty_fallback_gated);
-    assert_eq!(
-        *dungeon_normal_max_players,
-        (!difficulty_fallback_gated).then_some(5.0)
-    );
-    if let Some(name) = dungeon_normal_name {
-        assert!(!name.is_empty());
-    }
+    let (.., player_spells_util_type, has_spellbook_toggle, has_talent_toggle) = probe;
     assert_eq!(player_spells_util_type, "nil");
     assert!(!*has_spellbook_toggle);
     assert!(!*has_talent_toggle);

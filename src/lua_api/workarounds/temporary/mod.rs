@@ -44,8 +44,6 @@ pub(crate) mod cpp_mixin_stubs;
 pub(crate) mod damage_meter_scrollbox;
 pub(crate) mod debug_environment_defaults;
 pub(crate) mod details_saved_variables;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod difficulty_pvp_util_defaults;
 #[cfg(any(test, not(modern_retail_api)))]
 pub(crate) mod dispatcher_callback_defaults;
 #[cfg(any(

@@ -671,10 +671,6 @@ if rawget(_G, "GetLFDChoiceEnabledState") == nil then
   function GetLFDChoiceEnabledState() return true end
 end
 
-if rawget(_G, "GetPVPLifetimeStats") == nil then
-  function GetPVPLifetimeStats() return 0, 0, 0 end
-end
-
 if rawget(_G, "IsAttackAction") == nil then
   function IsAttackAction(slot) return false end
 end
