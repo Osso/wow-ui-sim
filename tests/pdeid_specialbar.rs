@@ -244,7 +244,7 @@ fn special_membership_preserves_public_validation_and_unmodeled_secret_boundary(
             assert(debug.getstacktaint() == 'SpecialMembershipProbe')
         end
         debug.setobjecttaint(taintedProbe, 'SpecialMembershipProbe')
-        taintedProbe()
+        assert(securecall(pcall, taintedProbe))
         assert(debug.getstacktaint() == nil)
         collectgarbage('collect')
         secretsRemainRejected()

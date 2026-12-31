@@ -4,6 +4,7 @@
 //! instead of `mlua::Lua`. Script handlers are stored in registry tables
 //! using the same key format (`{widget_id}_{handler_name}`).
 
+use rilua::vm::callinfo::TaintName;
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::{LuaState, MAXCALLS, MAXCCALLS};
@@ -15,6 +16,7 @@ use crate::lua_api::execution_budget::ScriptLimits;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, registry_get, table_get, val_to_string,
 };
+use crate::lua_api::taint::keep_frame_taint;
 
 mod error_message;
 mod event_dispatch;
@@ -137,7 +139,7 @@ pub struct ScriptDispatchHandler {
     pub handler: Val,
     /// Source stored at installation. `None` for a secure installation and for
     /// a tagged Lua closure, which installs its own source when it is called.
-    source: Option<String>,
+    source: Option<TaintName>,
     /// `OnEvent`: the event name follows the frame.
     #[cfg(feature = "client-wrath")]
     is_event: bool,
@@ -183,9 +185,7 @@ pub(crate) fn run_script_entry<R>(
         state.call_stack[depth].taint.clone_from(&entry.source);
     }
     let result = call_as_running_script(state, entry, args, call);
-    if entry.source.is_some() {
-        state.call_stack[depth].taint = None;
-    }
+    state.call_stack[depth].taint = None;
     if let Some(caller) = caller {
         taint::restore_active_stack_taint(state, caller);
     }
@@ -230,7 +230,8 @@ pub(crate) fn run_script_entry_reporting(
 
 /// `run_script_entry_reporting` with an own report. VERIFIED (clean-room answer 408, Retail,
 /// PTR, Forever and Mists): the client reports before the unwind, so that the handler sees the
-/// failing function. The report runs under the taint of the caller; native UNKNOWN.
+/// failing function. INFERRED (clean-room answer 593): the handler starts with the source at the
+/// raise, which it has as a function that the failed one calls.
 pub(crate) fn run_script_entry_with_report(
     state: &mut LuaState,
     run: ScriptRun<'_>,
@@ -238,11 +239,7 @@ pub(crate) fn run_script_entry_with_report(
     args: &[Val],
     report: impl FnOnce(&mut LuaState, Val),
 ) -> Result<Vec<Val>, ()> {
-    let caller = CallerTaint::capture(state);
     run_script_entry_from(state, run.source, entry, args, |state, handler, args| {
-        let report = |state: &mut LuaState, error| {
-            caller.run(state, |state| report(state, error));
-        };
         let limits = run
             .limited
             .map(|(id, event)| ScriptLimits::of_frame(state, id, event));
@@ -258,10 +255,9 @@ pub(crate) fn run_script_entry_with_report(
 }
 
 /// Run the chunk of an addon file or of an inline XML script. Its error is reported before the
-/// unwind under the taint of `caller`, and its text is returned.
+/// unwind, and its text is returned.
 pub(crate) fn call_chunk_reporting(
     state: &mut LuaState,
-    caller: CallerTaint,
     chunk: &rilua::Function,
     args: &[Val],
     limits: Option<&ScriptLimits<'_>>,
@@ -269,9 +265,12 @@ pub(crate) fn call_chunk_reporting(
     let mut text = String::new();
     let report = |state: &mut LuaState, error| {
         text = display_text(state, error);
-        caller.run(state, |state| report_chunk_error(state, error, &text));
+        report_chunk_error(state, error, &text);
     };
-    call_and_report(state, Val::Function(chunk.gc_ref()), args, limits, report).map_err(|()| text)
+    keep_frame_taint(state, |state| {
+        call_and_report(state, Val::Function(chunk.gc_ref()), args, limits, report)
+    })
+    .map_err(|()| text)
 }
 
 fn report_chunk_error(state: &mut LuaState, error: Val, text: &str) {
@@ -287,9 +286,8 @@ pub(crate) fn call_function_reporting(
     func: Val,
     args: &[Val],
 ) -> Result<Vec<Val>, ()> {
-    let caller = CallerTaint::capture(state);
-    call_and_report(state, func, args, None, |state, error| {
-        caller.run(state, |state| report_script_error(state, error));
+    keep_frame_taint(state, |state| {
+        call_and_report(state, func, args, None, report_script_error)
     })
 }
 
@@ -298,33 +296,6 @@ pub(crate) fn report_script_error(state: &mut LuaState, error: Val) {
     let raw = handler_message(state, error);
     let display = error_with_traceback(state, error);
     report_handler_error(state, &display, &raw);
-}
-
-/// The taints of the frames that call a script; `None` when no frame is tainted.
-pub(crate) struct CallerTaint(Option<Vec<Option<String>>>);
-
-impl CallerTaint {
-    pub(crate) fn capture(state: &LuaState) -> Self {
-        Self(
-            crate::lua_api::taint::is_active_stack_tainted(state).then(|| {
-                state.call_stack[..=state.ci]
-                    .iter()
-                    .map(|frame| frame.taint.clone())
-                    .collect()
-            }),
-        )
-    }
-
-    /// Run `operation` above the failed frames as if their caller ran it.
-    fn run(self, state: &mut LuaState, operation: impl FnOnce(&mut LuaState)) {
-        use crate::lua_api::taint;
-        let failed = taint::clear_active_stack_taint(state);
-        if let Some(caller) = self.0 {
-            taint::restore_active_stack_taint(state, caller);
-        }
-        operation(state);
-        taint::restore_active_stack_taint(state, failed);
-    }
 }
 
 /// Which source an untagged script runs under.
@@ -359,7 +330,9 @@ pub(crate) fn run_script_entry_from<R>(
         && !installer_wins_over_caller(entry)
         && crate::lua_api::taint::is_active_stack_tainted(state)
     {
-        return call_as_running_script(state, entry, args, call);
+        return keep_frame_taint(state, |state| {
+            call_as_running_script(state, entry, args, call)
+        });
     }
     run_script_entry(state, entry, args, call)
 }
@@ -1225,8 +1198,10 @@ impl ProtectedCall {
         results
     }
 
-    /// After an error the failed frames stay until this unwind.
+    /// After an error the failed frames stay until this unwind. No former source comes back
+    /// (clean-room answer 625); a caller that needs its own uses [`keep_frame_taint`].
     fn unwind(self, state: &mut LuaState) {
+        state.adopt_failed_taint(self.ci);
         state.ci = self.ci;
         state.base = state.call_stack[state.ci].base;
         state.n_ccalls = self.n_ccalls;
@@ -1293,10 +1268,9 @@ pub(crate) fn display_text(state: &LuaState, error: Val) -> String {
 pub(crate) fn call_script_hook_protected(
     state: &mut LuaState,
     hook: Val,
-    hooker: Option<String>,
+    hooker: Option<TaintName>,
     args: &[Val],
 ) {
-    let caller = CallerTaint::capture(state);
     let hook_taint = crate::lua_api::taint::tagged_lua_closure_taint(state, hook)
         .or(hooker)
         .or_else(|| crate::lua_api::taint::current_stack_taint(state));
@@ -1304,9 +1278,7 @@ pub(crate) fn call_script_hook_protected(
     if let Some(frame) = state.call_stack.get_mut(state.ci) {
         frame.taint = hook_taint;
     }
-    let _ = call_and_report(state, hook, args, None, |state, error| {
-        caller.run(state, |state| report_script_error(state, error));
-    });
+    let _ = call_and_report(state, hook, args, None, report_script_error);
     crate::lua_api::taint::restore_active_stack_taint(state, saved_taints);
 }
 
@@ -1377,8 +1349,10 @@ pub(crate) fn chained_handler_is_addon_installed(state: &LuaState, value: Val) -
 fn call_chained_script_handler(state: &mut LuaState) -> LuaResult<u32> {
     let upvalues = rust_closure_upvalues(state)?;
     let args = current_rust_args(state);
-    call_function_state(state, upvalues[0], &args)?;
-    call_function_state(state, upvalues[1], &args)?;
+    // Each handler keeps its own source, as a script and its hooks do.
+    for handler in &upvalues[..2] {
+        keep_frame_taint(state, |state| call_function_state(state, *handler, &args))?;
+    }
     Ok(0)
 }
 

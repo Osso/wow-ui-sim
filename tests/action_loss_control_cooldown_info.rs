@@ -334,7 +334,7 @@ fn tainted_public_slot_is_allowed_and_preserves_context_and_public_flags() {
             assert(debug.getstacktaint() == 'LoCInfoProbe')
         end
         debug.setobjecttaint(addon, 'LoCInfoProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
     "#,
         )
@@ -373,7 +373,7 @@ fn tainted_copy_arithmetic_denial_and_recovery_preserve_real_wrapper_identity() 
             CopyNumbers = {Copy.startTime, Copy.duration, Copy.modRate}
         end
         debug.setobjecttaint(addon, 'LoCInfoProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         Recovery = C_ActionBar.GetActionLossOfControlCooldownInfo(17)
         assert(Recovery ~= Info)
@@ -447,7 +447,7 @@ fn tainted_secret_slots_are_denied_before_known_unknown_or_missing_lookup() {
                 assert(debug.getstacktaint() == 'LoCInputProbe')
             end
             debug.setobjecttaint(addon, 'LoCInputProbe')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure())
         "#,
         )

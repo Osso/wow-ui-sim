@@ -66,7 +66,7 @@ fn legacy_authentic_tainted_secret_first_argument_uses_entry_errors() {
         end
         assert(issecure())
         debug.setobjecttaint(addon, 'R88m4LegacyFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'outer caller restored')
     "#,
     )

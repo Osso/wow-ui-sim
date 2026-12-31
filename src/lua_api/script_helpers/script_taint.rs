@@ -5,6 +5,7 @@
 //! value means the native NULL source: secure code installed the script.
 
 use rilua::Val;
+use rilua::vm::callinfo::TaintName;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::string::LuaString;
@@ -29,7 +30,7 @@ pub(crate) fn get_script_taint(
     widget_id: u64,
     handler_name: &str,
     binding: ScriptBinding,
-) -> Option<String> {
+) -> Option<TaintName> {
     let handler_key = script_handler_key_ref(state, handler_name);
     get_script_taint_ref(state, widget_id, handler_key, binding)
 }
@@ -39,14 +40,14 @@ pub(super) fn get_script_taint_ref(
     widget_id: u64,
     handler_key: GcRef<LuaString>,
     binding: ScriptBinding,
-) -> Option<String> {
+) -> Option<TaintName> {
     let taints = registry_table(state, binding.taint_registry_key())?;
     let handlers = script_frame_table(state, taints, widget_id, false)?;
     let Val::Str(taint) = table_get_str_ref(state, handlers, handler_key) else {
         return None;
     };
     let taint = state.gc.string_arena.get(taint)?;
-    Some(String::from_utf8_lossy(taint.data()).into_owned())
+    Some(String::from_utf8_lossy(taint.data()).into())
 }
 
 pub(super) fn store_script_taint(

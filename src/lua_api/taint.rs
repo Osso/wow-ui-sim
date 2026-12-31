@@ -1,6 +1,7 @@
 //! WoW taint integration for rilua.
 
 use rilua::LuaApiMut;
+use rilua::vm::callinfo::TaintName;
 use rilua::vm::state::LuaState;
 
 /// Enable taint tracking on the rilua state.
@@ -23,7 +24,7 @@ pub fn stamp_addon_taint_state(
 /// Set taint for the current frame before dispatching a script handler.
 pub fn set_frame_taint(state: &mut LuaState, addon_name: Option<&str>) {
     if let Some(ci) = state.call_stack.get_mut(state.ci) {
-        ci.taint = addon_name.map(|s| s.to_string());
+        ci.set_taint(addon_name.map(TaintName::from));
     }
 }
 
@@ -35,11 +36,8 @@ pub(crate) fn is_active_stack_tainted(state: &LuaState) -> bool {
 }
 
 /// The taint `debug.getstacktaint()` reports: the innermost tainted frame.
-pub(crate) fn current_stack_taint(state: &LuaState) -> Option<String> {
-    state.call_stack[..=state.ci]
-        .iter()
-        .rev()
-        .find_map(|frame| frame.taint.clone())
+pub(crate) fn current_stack_taint(state: &LuaState) -> Option<TaintName> {
+    rilua::api::innermost_taint(state).cloned()
 }
 
 pub(crate) fn runtime_error_with_taint(state: &LuaState, message: &str) -> rilua::LuaError {
@@ -63,7 +61,10 @@ pub(crate) fn error_with_taint_if_tainted(state: &LuaState, message: &str) -> ri
 
 /// VERIFIED (F5): only a tagged Lua closure installs its own tag. Any other
 /// function runs under the source stored for its script or hook.
-pub(crate) fn tagged_lua_closure_taint(state: &mut LuaState, value: rilua::Val) -> Option<String> {
+pub(crate) fn tagged_lua_closure_taint(
+    state: &mut LuaState,
+    value: rilua::Val,
+) -> Option<TaintName> {
     let rilua::Val::Function(func_ref) = value else {
         return None;
     };
@@ -76,18 +77,36 @@ pub(crate) fn tagged_lua_closure_taint(state: &mut LuaState, value: rilua::Val) 
     rilua::stdlib::taint::get_closure_taint(state, func_ref)
 }
 
-pub fn clear_active_stack_taint(state: &mut LuaState) -> Vec<Option<String>> {
-    let active_depth = state.ci.saturating_add(1);
-    let mut saved_taints = Vec::with_capacity(active_depth);
-    for call_info in state.call_stack.iter_mut().take(active_depth) {
-        saved_taints.push(call_info.taint.clone());
-        call_info.taint = None;
-    }
-    saved_taints
+/// The taint of each live frame, from the outermost one on, and whether it is a stamp.
+pub(crate) type StackTaints = Vec<(Option<TaintName>, bool)>;
+
+/// Take the taint of every live frame. A function that is called now runs secure, because it
+/// has only the taint of its caller.
+pub(crate) fn clear_active_stack_taint(state: &mut LuaState) -> StackTaints {
+    state.call_stack[..=state.ci]
+        .iter_mut()
+        .map(|frame| (frame.taint.take(), frame.stamped))
+        .collect()
 }
 
-pub fn restore_active_stack_taint(state: &mut LuaState, saved_taints: Vec<Option<String>>) {
-    for (call_info, taint) in state.call_stack.iter_mut().zip(saved_taints) {
+pub(crate) fn restore_active_stack_taint(state: &mut LuaState, saved_taints: StackTaints) {
+    for (call_info, (taint, stamped)) in state.call_stack.iter_mut().zip(saved_taints) {
         call_info.taint = taint;
+        call_info.stamped = stamped;
     }
+}
+
+/// Run a native scope: the taint of the functions that it calls does not stay with the running
+/// function, as it does after an ordinary call (clean-room answer 625). VERIFIED for scripts,
+/// timers, `securecall` and its relatives (593). Any native that delivers to a stored callback
+/// needs it: the code that causes the delivery did not call that callback.
+pub(crate) fn keep_frame_taint<R>(
+    state: &mut LuaState,
+    scope: impl FnOnce(&mut LuaState) -> R,
+) -> R {
+    let depth = state.ci;
+    let taint = state.call_stack[depth].taint.clone();
+    let result = scope(state);
+    state.call_stack[depth].taint = taint;
+    result
 }

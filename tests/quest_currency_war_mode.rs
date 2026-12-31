@@ -201,7 +201,7 @@ fn quest_currency_war_mode_relation_queries_authenticate_tainted_secrets_first()
             end
         end
         debug.setobjecttaint(addon, 'QuestCurrencyWarModeProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'caller restored')
     "#,
     );

@@ -291,7 +291,7 @@ fn p1207_tainted_callers_reject_secrets_in_every_argument_and_extra_before_valid
                     assert(debug.getstacktaint() == 'PartyAudit')
                 end
                 debug.setobjecttaint(probe, 'PartyAudit')
-                probe()
+                assert(securecall(pcall, probe))
                 assert(debug.getstacktaint() == nil and issecretvalue(secret))
             end
         end
@@ -303,7 +303,7 @@ fn p1207_tainted_callers_reject_secrets_in_every_argument_and_extra_before_valid
             end
         end
         debug.setobjecttaint(priority, 'PartyAudit')
-        priority()
+        assert(securecall(pcall, priority))
         assert(GetNumGroupMembers() == 4)
         assert(UnitIsGroupLeader('player'))
         assert(not UnitIsGroupAssistant('party2'))

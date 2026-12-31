@@ -389,7 +389,7 @@ fn self_and_ancestors(state: &LuaState, id: u64) -> Vec<u64> {
     .collect()
 }
 
-type OnUpdateEntry = (u64, Val, Option<String>);
+type OnUpdateEntry = (u64, Val, Option<rilua::vm::callinfo::TaintName>);
 
 fn on_update_snapshot(state: &mut LuaState, id: u64) -> Vec<OnUpdateEntry> {
     self_and_ancestors(state, id)

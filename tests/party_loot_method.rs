@@ -390,7 +390,7 @@ fn actual_secret_enum_and_master_reject_for_secure_and_tainted_callers() {
             assert(debug.getstacktaint() == 'PartyLootFixture')
         end
         debug.setobjecttaint(addon, 'PartyLootFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         "#,
     )

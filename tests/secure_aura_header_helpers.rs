@@ -236,7 +236,7 @@ fn load_helper_ui_for_spec(spec_index: i32) -> WowLuaEnv {
             end
             debug.setobjecttaint(addon, 'HeaderHelperAudit')
             assert(issecure(), 'secure outer context before addon')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure(), 'secure outer context after addon')
         end
         -- The seeded loadouts have the ranks of the active config. One committed rank makes
@@ -260,7 +260,7 @@ fn load_helper_ui_for_spec(spec_index: i32) -> WowLuaEnv {
         control.probe = false
         local function dirtyControl() control.probe = true end
         debug.setobjecttaint(dirtyControl, 'HeaderHelperAudit')
-        dirtyControl()
+        assert(securecall(pcall, dirtyControl))
         local clean, owner = issecurevariable(FrameFields(control), 'probe')
         assert(not clean and owner == 'HeaderHelperAudit', 'field-taint negative control')
         "#,
@@ -421,7 +421,7 @@ fn cached_helper_delegate_restores_caller_after_addon_callback_error() {
         end
         debug.setobjecttaint(addon, 'HeaderHelperAudit')
         assert(issecure())
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'outer context recovered after handled error')
         "#,
     )

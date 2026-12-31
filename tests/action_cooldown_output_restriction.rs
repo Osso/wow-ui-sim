@@ -284,7 +284,7 @@ fn secure_and_tainted_public_callers_preserve_context_and_field_observation() {
             assert(debug.getstacktaint() == 'ActionCooldownOutputProbe')
         end
         debug.setobjecttaint(addon, 'ActionCooldownOutputProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         ACNumbers = {ACInfo.startTime, ACInfo.duration, ACInfo.modRate}
     "#,
@@ -313,7 +313,7 @@ fn tainted_arithmetic_denial_keeps_roots_context_and_secure_recovery() {
             ACCopyNumbers = {ACInfo.startTime, ACInfo.duration, ACInfo.modRate}
         end
         debug.setobjecttaint(addon, 'ActionCooldownOutputProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         ACRecovery = C_ActionBar.GetActionCooldown(17)
         assert(type(ACRecovery) == 'table' and issecretvalue(ACRecovery.duration))
@@ -344,7 +344,7 @@ fn tainted_table_copy_preserves_actual_wrapper_identity() {
             assert(debug.getstacktaint() == 'ActionCooldownOutputProbe')
         end
         debug.setobjecttaint(addon, 'ActionCooldownOutputProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
     "#,
     )

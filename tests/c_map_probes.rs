@@ -298,7 +298,7 @@ fn get_map_display_info_tainted_caller_accepts_ordinary_and_rejects_secret() {
             assert(issecretvalue(MapDisplaySecret84), 'wrapper stays secret')
         end
         debug.setobjecttaint(addon, 'MapDisplayFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == parent_taint, 'parent taint restored')
         assert(issecure(), 'secure parent restored')
         assert(issecretvalue(MapDisplaySecret84), 'wrapper remains secret in parent')

@@ -123,9 +123,9 @@ fn assert_inferred_tainted_formatting(precision: &str, width: &str) {
             return result
         end
         debug.setobjecttaint(addon_format, 'SecretFormattingAddon')
-        SecretPrecisionResult = addon_format('{precision}')
+        SecretPrecisionResult = select(2, assert(securecall(pcall, addon_format, '{precision}')))
         assert(debug.getstacktaint() == nil, 'caller taint restored after precision')
-        SecretWidthResult = addon_format('{width}')
+        SecretWidthResult = select(2, assert(securecall(pcall, addon_format, '{width}')))
         assert(debug.getstacktaint() == nil, 'caller taint restored after width')
         collectgarbage('collect')
         "#

@@ -7,6 +7,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table, frame_ref,
     registry_get, registry_set, table_set, table_set_num,
 };
+use crate::lua_api::taint::keep_frame_taint;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -293,7 +294,10 @@ fn dispatch(state: &mut LuaState, key: &'static str, payload: Val) -> LuaResult<
     state.push(payload);
     let callback = registry_get(state, key);
     let result = if matches!(callback, Val::Function(_)) {
-        call_function_state(state, callback, &[payload]).map(|_| ())
+        keep_frame_taint(state, |state| {
+            call_function_state(state, callback, &[payload])
+        })
+        .map(|_| ())
     } else {
         Ok(())
     };

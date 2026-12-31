@@ -369,7 +369,7 @@ fn tainted_query_denies_each_secret_even_before_unknown_unit_lookup() {
             assert(debug.getstacktaint() == before, 'public recovery must retain taint')
         end
         debug.setobjecttaint(probe, 'AuraFilterProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertAuraFiltered(SecretFilterUnit, SecretFilterID, SecretAuraFilter, false)
         "#,
@@ -401,7 +401,7 @@ fn secret_unit_and_filter_gc_roots_retain_identity_secrecy_and_public_recovery()
             assert(debug.getstacktaint() == 'AuraFilterGCProbe')
         end
         debug.setobjecttaint(probe, 'AuraFilterGCProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertAuraFiltered(unit, id, filter, false)
         assert(issecretvalue(unit) and issecretvalue(filter) and issecretvalue(id))

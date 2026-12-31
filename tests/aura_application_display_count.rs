@@ -309,7 +309,7 @@ fn tainted_caller_denies_each_secret_before_lookup_and_preserves_public_recovery
             assert(debug.getstacktaint() == before)
         end
         debug.setobjecttaint(probe, 'DisplayCountProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         CheckDisplay('5', DisplaySecretUnit, DisplaySecretID)
         "#,
@@ -343,7 +343,7 @@ fn rooted_secret_gc_identity_survives_secure_tainted_public_secure_sequence() {
             end
         end
         debug.setobjecttaint(probe, 'DisplayCountGCProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         CheckDisplay('5', unit, id)
         RejectDisplay(unit, id, minimum, maximum)

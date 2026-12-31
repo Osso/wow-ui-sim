@@ -163,7 +163,7 @@ fn names_authenticate_secrets_before_miss_or_extra_validation() {
             end
             assert(debug.getstacktaint() == 'NamesProbe')
         end
-        debug.setobjecttaint(probe, 'NamesProbe'); probe()
+        debug.setobjecttaint(probe, 'NamesProbe'); assert(securecall(pcall, probe))
         assert(issecure() and issecretvalue(NamesSecret))
         Names(NamesSecret, 'Lighting', 'Lamps')
     "#).unwrap();

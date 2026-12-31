@@ -212,6 +212,7 @@ local function createForbiddenObjectTable(object)
 end
 
 local readStackTaint = debug.getstacktaint
+local setFunctionTaint = debug.setobjecttaint
 
 local function namedForbiddenFrameMetatable(object, normal_index)
   local wrappers = {}
@@ -650,6 +651,8 @@ if FrameUtil == nil then
 end
 
 if EventUtil == nil then
+  -- One callback leaves no taint for the next one, as `secureexecuterange` of the original.
+  local deliver = securecallfunction
   local eventUtilState = {
     allEventsWatchers = {},
     onceWatchers = {},
@@ -677,7 +680,7 @@ if EventUtil == nil then
           for i = 1, #callbacks do
             local callback = callbacks[i]
             if type(callback) == "function" then
-              callback()
+              deliver(callback)
             end
           end
         end
@@ -696,7 +699,7 @@ if EventUtil == nil then
               watcher.handle.registered = false
               table.remove(eventUtilState.onceWatchers, index)
               if type(watcher.callback) == "function" then
-                watcher.callback(...)
+                deliver(watcher.callback, ...)
               end
             end
           end
@@ -714,7 +717,7 @@ if EventUtil == nil then
           if haveAllEvents then
             table.remove(eventUtilState.allEventsWatchers, index)
             if type(watcher.callback) == "function" then
-              watcher.callback()
+              deliver(watcher.callback)
             end
           end
         end
@@ -924,11 +927,14 @@ local function storeHookedFunction(object, key, replacement)
   local secure, source = issecurevariable(target, key)
   target[key] = replacement
   if not secure then
+    setFunctionTaint(replacement, source)
     __sim_mark_slot_taint(target, key, source)
   end
 end
 
 function hooksecurefunc(target, methodName, hook)
+  -- Before the read of the original, which can have a tag.
+  local installer = readStackTaint()
   local object = target
   local key = methodName
   local callback = hook
@@ -956,7 +962,7 @@ function hooksecurefunc(target, methodName, hook)
     return
   end
 
-  local replacement = __wow_registry["__wow_hooked_function"](original, callback)
+  local replacement = __wow_registry["__wow_hooked_function"](original, callback, installer)
   callSecureHookFactory(storeHookedFunction, object, key, replacement)
 end
 

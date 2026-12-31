@@ -2,6 +2,7 @@
 //! Contract and evidence: `docs/specs/wrath-script-globals.md`.
 
 use rilua::Val;
+use rilua::vm::callinfo::TaintName;
 use rilua::vm::state::LuaState;
 
 use super::{table_get_str_ref, table_set_str_ref};
@@ -41,7 +42,7 @@ fn global_names(is_event: bool) -> impl Iterator<Item = &'static str> {
 }
 
 /// Set the globals and push the earlier values. Gives the earlier slot taints.
-fn install(state: &mut LuaState, is_event: bool, args: &[Val]) -> Vec<Option<String>> {
+fn install(state: &mut LuaState, is_event: bool, args: &[Val]) -> Vec<Option<TaintName>> {
     state.ensure_stack(state.top + args.len());
     let mut taints = Vec::with_capacity(args.len());
     for (name, value) in global_names(is_event).zip(args) {
@@ -60,7 +61,7 @@ fn replace_global(
     name: &'static str,
     value: Val,
     taint: Option<&str>,
-) -> (Val, Option<String>) {
+) -> (Val, Option<TaintName>) {
     let key = state.gc.intern_string_static(name.as_bytes());
     let globals = state.global;
     let old = table_get_str_ref(state, globals, key);
@@ -68,13 +69,13 @@ fn replace_global(
     (old, replace_slot_taint(state, name, taint))
 }
 
-fn replace_slot_taint(state: &mut LuaState, name: &str, taint: Option<&str>) -> Option<String> {
+fn replace_slot_taint(state: &mut LuaState, name: &str, taint: Option<&str>) -> Option<TaintName> {
     let globals = state.global;
     let table = state.gc.tables.get_mut(globals)?;
     if taint.is_none() && !table.has_slot_taint() {
         return None;
     }
-    let old = table.get_slot_taint_str(name.as_bytes()).map(str::to_owned);
+    let old = table.get_slot_taint_str(name.as_bytes()).cloned();
     match taint {
         Some(source) => table.set_slot_taint_str(name.as_bytes(), source),
         None => table.clear_slot_taint_str(name.as_bytes()),

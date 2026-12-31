@@ -48,7 +48,7 @@ fn empty_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'BaseSpell295Fixture', 'addon taint preserved')
             end
             debug.setobjecttaint(addon, 'BaseSpell295Fixture')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure(), 'outer secure caller restored')
         end
         function BSCheck(expected, ...)

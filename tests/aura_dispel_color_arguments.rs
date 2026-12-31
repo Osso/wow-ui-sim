@@ -435,7 +435,7 @@ fn tainted_caller_denies_each_and_mixed_secret_arguments_before_missing_lookup()
             assert(debug.getstacktaint() == 'DispelArgumentProbe')
         end
         debug.setobjecttaint(probe, 'DispelArgumentProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(rawequal(unit, DispelSecretUnit) and rawequal(id, DispelSecretID))
         assert(rawequal(curve, DispelSecretCurve))
@@ -474,7 +474,7 @@ fn secret_curve_result_retains_wrapper_secrecy_and_rooted_gc_identity() {
             assert(debug.getstacktaint() == 'DispelOutputProbe')
         end
         debug.setobjecttaint(probe, 'DispelOutputProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(rawequal(secretunwrap(wrapper), native) and rawequal(original, output))
         AssertDispelRGBA(secretunwrap(output), DispelExpected(1))

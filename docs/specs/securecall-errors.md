@@ -5,7 +5,8 @@
 - [ ] A successful call returns all its results, also none.
 - [ ] `securecallmethod` uses the same invocation; its method lookup ignores the metatable.
 - [ ] `securecallmethod` raises the standard Lua type error when argument 1 is no table or argument 2 no string (a number neither). VERIFIED for Retail, PTR, Forever and Mists (answer 425 B2), the wording for Retail only.
-- [ ] Taint: `securecall` clears the caller taint (simulator policy). `securecallfunction` keeps it on Retail, PTR and Forever, and clears it on the other clients.
+- [ ] Taint: `securecall` clears the caller taint (simulator policy). `securecallfunction` keeps it on Retail, PTR and Forever, and clears it on the other clients. `securecallmethod` keeps it on every client, and the tag of the method replaces it (VERIFIED on Retail, PTR, Forever and Mists, answer 593). Each of them restores the source of the caller after the call.
+- [ ] The error handler starts with the source at the raise, not with that of the caller. INFERRED on Retail, PTR, Forever and Mists (answer 593).
 - [ ] A handler that fails does not unwind the caller. No event is synthesized.
 - [ ] "script ran too long" inside a secure call is handled like any error: reported, and the caller continues. INFERRED from source: the deadline stays expired, so the VM raises it again within 10,001 dispatch steps, outside the secure call unless the next one catches it.
 

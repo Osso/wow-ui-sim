@@ -106,7 +106,7 @@ fn empty_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'IllusionCategoryFixture', 'taint preserved')
             end
             debug.setobjecttaint(addon, 'IllusionCategoryFixture')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure(), 'secure caller restored')
         end
     "#).expect("assertion helpers; never replace query or callback");
@@ -367,7 +367,7 @@ fn tainted_secrets_are_denied_before_payload_validation_and_recover_publicly() {
                 assert(debug.getstacktaint() == 'IllusionCategoryFixture')
             end
         end
-        debug.setobjecttaint(addon, 'IllusionCategoryFixture'); addon(); assert(issecure())
+        debug.setobjecttaint(addon, 'IllusionCategoryFixture'); assert(securecall(pcall, addon)); assert(issecure())
     "#,
     );
 }

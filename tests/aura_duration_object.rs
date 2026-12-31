@@ -213,7 +213,7 @@ fn tainted_query_denies_each_secret_before_validation_or_lookup() {
             assert(debug.getstacktaint() == before, 'public recovery must retain taint')
         end
         debug.setobjecttaint(probe, 'AuraDurationProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertAuraDuration(SecretDurationUnit, SecretTimedID, 15, 30)
         "#,

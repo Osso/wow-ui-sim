@@ -176,7 +176,7 @@ fn tainted_callers_keep_their_taint_and_cannot_open_restricted_results() {
             assert(debug.getstacktaint() == 'MaxApplicationsProbe')
         end
         debug.setobjecttaint(probe, 'MaxApplicationsProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         "#,
     )
@@ -228,7 +228,7 @@ fn numeric_secret_identifiers_resolve_without_declassification_or_taint_changes(
         end
         probe(nil)
         debug.setobjecttaint(probe, 'MaxApplicationsSecretProbe')
-        probe('MaxApplicationsSecretProbe')
+        assert(securecall(pcall, probe, 'MaxApplicationsSecretProbe'))
         assert(issecretvalue(SecretMaxSpell) and secretunwrap(SecretMaxSpell) == 101)
         AssertMaxApplications(101, 7, false)
         "#,

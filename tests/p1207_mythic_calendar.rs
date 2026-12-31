@@ -323,7 +323,7 @@ fn calendar_authenticates_every_flag_map_and_extra_before_validation() {
             end
             assert(debug.getstacktaint() == 'CalendarProbe')
         end
-        debug.setobjecttaint(probe,'CalendarProbe'); probe()
+        debug.setobjecttaint(probe,'CalendarProbe'); assert(securecall(pcall, probe))
         assert(issecure() and issecretvalue(CalendarSecretMap) and issecretvalue(CalendarSecretFlag))
         checkSecure()
     "#).unwrap();

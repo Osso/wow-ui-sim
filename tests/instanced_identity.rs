@@ -182,7 +182,7 @@ fn instanced_identity_tainted_caller_observes_context_without_losing_taint() {
             assert(debug.getstacktaint() == 'InstanceIdentityAddon')
         end
         debug.setobjecttaint(addonCaller, 'InstanceIdentityAddon')
-        addonCaller()
+        assert(securecall(pcall, addonCaller))
         assert(debug.getstacktaint() == nil)
         "#,
     )

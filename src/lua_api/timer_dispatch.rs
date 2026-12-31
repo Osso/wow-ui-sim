@@ -20,7 +20,12 @@ pub(crate) fn fire(
         source.log_entry(addon.as_deref(), id);
     }
     let args = callback_arguments(state, id, receives_timer, arg);
-    let failed = invoke_timer_callback(state, callback, &args).is_err();
+    // A function with a stamp of its own runs under that one.
+    let registered_by = super::timer_layout::timer_callback_taint(state, id);
+    let failed =
+        crate::loader::stack_taint::with_source(state, registered_by.as_deref(), |state| {
+            invoke_timer_callback(state, callback, &args).is_err()
+        });
     borrow_state_mut(state)
         .expect("timer callback requires simulator state")
         .executing_addon_index = previous;

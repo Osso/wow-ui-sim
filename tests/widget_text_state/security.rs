@@ -58,7 +58,7 @@ fn text_state_real_secret_ids_allow_untainted_deny_tainted_recover() {
             public(retained)
         end
         debug.setobjecttaint(addon, 'TextStateSecurityProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         local fresh = get(supplied)
         assert(fresh ~= retained)

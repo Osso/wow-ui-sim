@@ -287,7 +287,7 @@ fn item_stats_tainted_secrets_are_denied_before_parsing_any_original_argument() 
             assert(debug.getstacktaint() == 'ItemStatsDraft')
         end
         debug.setobjecttaint(addon, 'ItemStatsDraft')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer secure caller restored')
         for _, value in ipairs(values) do assert(issecretvalue(value)) end
         ISMap(C_Item.GetItemStats(first), ISExpectedA)

@@ -6,19 +6,17 @@ use crate::lua_api::script_helpers::{
     rust_closure_upvalues,
 };
 use crate::lua_bridge::stack_val;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
 /// The name of the closure: a test finds the replacement functions with it.
 const HOOKED_FUNCTION_NAME: &str = "HookedFunction";
 
 /// Build the replacement of `original` that also runs `hook`: a new native closure for each hook
-/// (VERIFIED, answers C3 and 593). It keeps the source of the installer for a hook without its own.
+/// (VERIFIED, answers C3 and 593). The third argument is the source of the installer, for a hook
+/// without its own. The caller reads it before the original, whose tag would replace it.
 pub(super) fn build_hooked_function(state: &mut LuaState) -> LuaResult<u32> {
-    let installer = crate::lua_api::taint::current_stack_taint(state).map_or(Val::Nil, |taint| {
-        Val::Str(state.gc.intern_string(taint.as_bytes()))
-    });
-    let upvalues = vec![stack_val(state, 1), stack_val(state, 2), installer];
+    let upvalues = (1..=3).map(|index| stack_val(state, index)).collect();
     let replacement =
         new_rust_script_closure(state, call_hooked_function, HOOKED_FUNCTION_NAME, upvalues);
     state.push(replacement);

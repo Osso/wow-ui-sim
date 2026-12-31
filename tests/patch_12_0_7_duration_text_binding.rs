@@ -321,7 +321,7 @@ fn p1207_binding_allowed_when_untainted_authenticates_every_input_and_extra_firs
             Binding:SetUpdateInterval(0.5)
             assert(Binding:GetUpdateInterval() == 0.5 and debug.getstacktaint() == 'BindingAudit')
         end
-        debug.setobjecttaint(addon, 'BindingAudit'); addon()
+        debug.setobjecttaint(addon, 'BindingAudit'); assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil and Binding:GetExpiredText() ~= nil)
         -- Secure callers also authenticate extras, then perform ordinary validation.
         Binding:SetUpdateInterval(0.75, extra)
@@ -343,7 +343,7 @@ fn p1207_binding_secret_timing_and_text_stay_opaque_to_tainted_callers() {
             assert(not pcall(secretunwrap, text), 'secret boundary 10')
             assert(debug.getstacktaint() == 'BindingSecretAudit', 'secret boundary 11')
         end
-        debug.setobjecttaint(addon, 'BindingSecretAudit'); addon()
+        debug.setobjecttaint(addon, 'BindingSecretAudit'); assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'secret boundary 14')
         local setText = Label.SetText
         local handedText
@@ -397,7 +397,7 @@ fn p1207_has_expired_inherits_zero_span_and_authenticates_modifiers_and_extras()
             assert(not pcall(duration.HasExpired, duration, modifier))
             assert(duration:HasExpired(0) and debug.getstacktaint() == 'ExpiredAudit')
         end
-        debug.setobjecttaint(addon, 'ExpiredAudit'); addon()
+        debug.setobjecttaint(addon, 'ExpiredAudit'); assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         assert(not pcall(duration.HasExpired, duration, 2))
     "#,

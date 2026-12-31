@@ -265,7 +265,7 @@ fn item_set_tainted_secrets_deny_before_either_argument_validation_or_miss() {
             assert(debug.getstacktaint() == 'ItemSetDraft', 'public recovery retains taint')
         end
         debug.setobjecttaint(addon, 'ItemSetDraft')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer caller restored')
         assert(issecretvalue(spec) and issecretvalue(item))
         ISList({453729, 453728, 453729}, ISQuery(spec, item))

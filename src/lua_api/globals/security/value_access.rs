@@ -3,6 +3,7 @@
 //! per-slot taint-marking helpers.
 
 use rilua::table_security::is_secret_value;
+use rilua::vm::callinfo::TaintName;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
@@ -87,7 +88,7 @@ pub(super) fn issecurevariable_override(state: &mut LuaState) -> LuaResult<u32> 
     Ok(push_variable_security(state, taint))
 }
 
-fn push_variable_security(state: &mut LuaState, taint: Option<String>) -> u32 {
+fn push_variable_security(state: &mut LuaState, taint: Option<TaintName>) -> u32 {
     match taint {
         Some(taint) => {
             let source = Val::Str(state.gc.intern_string(taint.as_bytes()));
@@ -111,15 +112,15 @@ fn slot_taint_for_key(
     state: &LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<Table>,
     key_val: Val,
-) -> Option<String> {
+) -> Option<TaintName> {
     let table = state.gc.tables.get(table_ref)?;
     match key_val {
         Val::Str(s) => {
             let bytes = state.gc.string_arena.get(s)?.data();
-            table.get_slot_taint_str(bytes).map(str::to_string)
+            table.get_slot_taint_str(bytes).cloned()
         }
         Val::Num(n) if n.is_finite() && (n as i64) as f64 == n => {
-            table.get_slot_taint_int(n as i64).map(str::to_string)
+            table.get_slot_taint_int(n as i64).cloned()
         }
         _ => None,
     }
@@ -145,7 +146,7 @@ fn named_view_slot_taint_for_key(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<Table>,
     key_val: Val,
-) -> Option<String> {
+) -> Option<TaintName> {
     let target = named_view_target(state, table_ref)?;
     slot_taint_for_key(state, target, key_val)
 }
@@ -154,7 +155,7 @@ fn global_shadow_slot_taint_for_key(
     state: &LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<Table>,
     key_val: Val,
-) -> Option<String> {
+) -> Option<TaintName> {
     if table_ref != state.global {
         return None;
     }

@@ -193,7 +193,7 @@ fn get_superceding_achievements_rejects_tainted_secret_without_changing_taint() 
             assert(rawequal(secret, AchievementRelationSecret6) and issecretvalue(secret))
         end
         debug.setobjecttaint(addon, 'AchievementRelationAddon')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == parentTaint and issecure())
         assert(rawequal(secret, AchievementRelationSecret6) and issecretvalue(secret))
         "#,

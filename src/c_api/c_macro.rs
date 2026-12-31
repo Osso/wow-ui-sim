@@ -88,6 +88,7 @@ mod readers;
 ))]
 pub(crate) mod line_callback {
     use crate::lua_api::methods::{call_function_state, create_string, registry_get, registry_set};
+    use crate::lua_api::taint::keep_frame_taint;
     use crate::lua_bridge::stack_val;
     use rilua::vm::state::LuaState;
     use rilua::{LuaResult, Val, runtime_error};
@@ -122,10 +123,14 @@ pub(crate) mod line_callback {
         }
         let value = create_string(state, line);
         if cfg!(feature = "client-wowforever") {
-            call_function_state(state, callback, &[value])?;
+            keep_frame_taint(state, |state| {
+                call_function_state(state, callback, &[value])
+            })?;
         } else {
             // W27: the installed handler is the entire line dispatch, even when it fails.
-            let _ = crate::lua_api::script_helpers::protected_call_state(state, callback, &[value]);
+            let _ = keep_frame_taint(state, |state| {
+                crate::lua_api::script_helpers::protected_call_state(state, callback, &[value])
+            });
         }
         Ok(true)
     }

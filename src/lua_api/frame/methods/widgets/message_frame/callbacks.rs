@@ -9,6 +9,7 @@ use crate::lua_api::script_helpers::{
     call_error_handler_state, current_rust_args, new_rust_script_closure, root_dispatch_values,
     rust_closure_upvalues,
 };
+use crate::lua_api::taint::keep_frame_taint;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -207,7 +208,9 @@ pub(super) fn call_display_refreshed_callbacks(
             .unwrap_or(Val::Nil);
         if matches!(cb, Val::Function(_)) {
             // The original loop is `secureexecuterange`: it reports an error and goes on.
-            if let Err(error) = call_function_state(state, cb, &[self_val]) {
+            if let Err(error) =
+                keep_frame_taint(state, |state| call_function_state(state, cb, &[self_val]))
+            {
                 call_error_handler_state(state, &error.to_string());
             }
         }

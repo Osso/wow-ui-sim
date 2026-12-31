@@ -32,7 +32,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'B82SpellBonus', 'caller taint retained')
         end
         debug.setobjecttaint(addon, 'B82SpellBonus')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'outer secure context restored')
     end
     function SBResult(expected, restricted, ...)

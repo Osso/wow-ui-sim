@@ -9,6 +9,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::script_helpers::call_error_handler_state;
 use crate::lua_api::state::SimState;
+use crate::lua_api::taint::keep_frame_taint;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -128,7 +129,7 @@ fn notify_cooldown_started(state: &mut LuaState, interval: PingCooldownInterval)
     table_set_static(state, info, "startTimeMs", start);
     let end = Val::Num(f64::from(interval.end_time_ms));
     table_set_static(state, info, "endTimeMs", end);
-    let result = call_function_state(state, callback, &[info]);
+    let result = keep_frame_taint(state, |state| call_function_state(state, callback, &[info]));
     state.top = top;
     if let Err(error) = result {
         call_error_handler_state(state, &error.to_string());

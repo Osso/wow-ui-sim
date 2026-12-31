@@ -214,7 +214,7 @@ fn stamped_public_callers_keep_taint_and_receive_plain_nonzero_outputs() {
             assert(debug.getstacktaint() == 'TertiaryPublicProbe')
         end
         debug.setobjecttaint(probe, 'TertiaryPublicProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertTertiarySnapshot(2250, 585, 1395, false)
         "#,
@@ -251,7 +251,7 @@ fn stamped_restricted_callers_receive_opaque_real_getter_outputs() {
             end
         end
         debug.setobjecttaint(probe, 'TertiaryRestrictedProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertTertiarySnapshot(2250, 585, 1395, true)
         "#,
@@ -289,7 +289,7 @@ fn authentic_getter_secrets_keep_rooted_identity_after_gc_and_trusted_recovery()
             end
         end
         debug.setobjecttaint(probe, 'TertiaryRootProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         collectgarbage('collect')
         for i = 1, 3 do

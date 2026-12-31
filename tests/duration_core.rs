@@ -73,7 +73,7 @@ const SECRET_TAINTED_QUERIES_LUA: &str = r#"
             assert(not pcall(rawget, d, -1), 'secret timing must not be raw-readable')
         end
         debug.setobjecttaint(tainted, 'DurationCoreProbe')
-        tainted()
+        assert(securecall(pcall, tainted))
         assert(issecure() and d:GetStartTime() == 20 and d:GetTotalDuration() == 30)
         assert(d:GetClock() == clock and d:GetClockTime() == 25)
 "#;

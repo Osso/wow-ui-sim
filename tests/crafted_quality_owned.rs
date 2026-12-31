@@ -228,7 +228,7 @@ fn crafted_quality_real_vm_secret_selectors_guard_lookup_and_recover_wrappers() 
                 assert(debug.getstacktaint() == 'CraftedQualityPositiveTest')
             end
             debug.setobjecttaint(addon, 'CraftedQualityPositiveTest')
-            addon()
+            assert(securecall(pcall, addon))
             assert(debug.getstacktaint() == nil, 'outer taint restored after denial')
             assert(issecretvalue(selector), 'original wrapper retained')
             assert(secretunwrap(selector) == payload, 'original payload retained')
@@ -247,7 +247,7 @@ fn crafted_quality_real_vm_secret_selectors_guard_lookup_and_recover_wrappers() 
             assert(debug.getstacktaint() == 'CraftedQualityPositiveTest')
         end
         debug.setobjecttaint(deniedBeforeType, 'CraftedQualityPositiveTest')
-        deniedBeforeType()
+        assert(securecall(pcall, deniedBeforeType))
         assert(debug.getstacktaint() == nil)
         assert(issecretvalue(wrongKind) and secretunwrap(wrongKind) == true)
         "#,

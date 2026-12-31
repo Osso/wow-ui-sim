@@ -192,7 +192,7 @@ fn pass2_ping_kit_tainted_secret_denial_precedes_validation_and_lookup() {
             assert(query(70001) == 'ConfiguredOnly', 'tainted public input permitted')
         end
         debug.setobjecttaint(addon, 'PingInputFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'outer context restored')
         assert(query(PingSecretConfigured) == 'ConfiguredOnly', 'secure recovery')
         "#,

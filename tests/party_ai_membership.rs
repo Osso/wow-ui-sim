@@ -285,7 +285,7 @@ fn documented_secret_argument_authentication_preserves_caller_and_wrapper() {
             assert(issecretvalue(PartyAISecretToken))
         end
         debug.setobjecttaint(addonQuery, 'PartyAIDraftAddon')
-        addonQuery()
+        assert(securecall(pcall, addonQuery))
         assert(debug.getstacktaint() == nil)
         collectgarbage('collect')
         assert(issecretvalue(PartyAISecretToken))

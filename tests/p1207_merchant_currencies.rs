@@ -31,7 +31,7 @@ fn merchant_rejects_secret_extras_for_every_caller() {
         local function tainted()
             check(); assert(debug.getstacktaint() == 'MerchantProbe')
         end
-        debug.setobjecttaint(tainted, 'MerchantProbe'); tainted()
+        debug.setobjecttaint(tainted, 'MerchantProbe'); assert(securecall(pcall, tainted))
         assert(issecure() and issecretvalue(MerchantSecret)); check()
     "#).unwrap();
 }

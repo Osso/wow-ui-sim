@@ -105,7 +105,7 @@ fn currency_war_mode_bonus_tainted_secrets_denied_before_validation() {
             absent(get(90001))
         end
         debug.setobjecttaint(addon, 'CurrencyWarModeProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'caller restored')
         absent(get(valid))
         "#,

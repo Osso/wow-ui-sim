@@ -258,7 +258,7 @@ mod model_identity {
                 assert(debug.getstacktaint() == 'ModelIdentityFixture', 'model calls preserve addon taint')
             end
             debug.setobjecttaint(addon, 'ModelIdentityFixture')
-            addon()
+            assert(securecall(pcall, addon))
             assert(debug.getstacktaint() == nil, 'return from addon preserves secure caller taint')
             "#,
             )

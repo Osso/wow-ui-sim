@@ -169,7 +169,7 @@ fn b01_tainted_secret_extras_are_denied_before_invalid_first_argument() {
             assert(debug.getstacktaint() == 'B01Probe')
         end
         debug.setobjecttaint(probe, 'B01Probe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(issecure())
         CheckAsset(SecretAssetID, 136243)
         "#,
@@ -300,7 +300,7 @@ fn b02_tainted_denial_precedes_validation_and_has_no_invitation_side_effect() {
             assert(debug.getstacktaint() == 'B02Probe')
         end
         debug.setobjecttaint(probe, 'B02Probe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(issecure())
         "#,
     )
@@ -412,7 +412,7 @@ fn b03_no_argument_query_ignores_secret_extras_and_environments_are_isolated() {
             assert(debug.getstacktaint() == 'B03Probe')
         end
         debug.setobjecttaint(probe, 'B03Probe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(issecure())
         "#,
         )
@@ -456,7 +456,7 @@ fn b04_no_declared_title_arguments_are_read_and_picker_default_is_compatible() {
             assert(debug.getstacktaint() == 'B04Probe')
         end
         debug.setobjecttaint(probe, 'B04Probe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(issecure())
         "#,
     )

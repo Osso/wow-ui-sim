@@ -111,7 +111,7 @@ fn manual_clock_allowed_when_untainted_authenticates_inputs_before_receiver_vali
             assert(debug.getstacktaint() == 'DurationClockAudit')
         end
         debug.setobjecttaint(addon, 'DurationClockAudit')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil and clock:GetTime() == 14.5)
     "#,
     );
@@ -191,7 +191,7 @@ fn duration_set_clock_authenticates_wrapped_clock_and_nil_without_rebinding_on_d
             assert(debug.getstacktaint() == 'DurationBindingAudit')
         end
         debug.setobjecttaint(addon, 'DurationBindingAudit')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil and d:GetClock() == a)
     "#,
     );
@@ -224,7 +224,7 @@ fn duration_activity_predicates_authenticate_and_validate_modifier_without_chang
             assert(debug.getstacktaint() == 'DurationPredicateAudit')
         end
         debug.setobjecttaint(addon, 'DurationPredicateAudit')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         assert(d:GetClock() == clock and clock:GetTime() == 12.5)
         assert(d:GetStartTime() == 10 and d:GetEndTime() == 20)

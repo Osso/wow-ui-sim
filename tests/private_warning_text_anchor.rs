@@ -85,7 +85,7 @@ fn public_binding_after_private_registration_accepts_tainted_caller_in_combat() 
             assert(not issecure(), 'public setter must preserve caller taint')
         end
         debug.setobjecttaint(addon, 'WarningAnchorFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         "#,
     )
@@ -286,7 +286,7 @@ fn secret_public_inputs_preserve_binding_and_caller_taint_atomically() {
             assert(not issecure()); reject(); AssertBound(); assert(not issecure())
         end
         debug.setobjecttaint(addon, 'WarningAnchorFixture')
-        addon(); assert(issecure())
+        assert(securecall(pcall, addon)); assert(issecure())
         local replacement = CreateFrame('Frame', nil, UIParent)
         SecurePrivateAuras.SetPrivateWarningTextFrame(replacement)
         AssertPlacement(replacement, PublicParent, PublicParent, 'TOP', 'BOTTOM', 17, -23)

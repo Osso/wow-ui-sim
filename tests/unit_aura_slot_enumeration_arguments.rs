@@ -315,7 +315,7 @@ fn tainted_each_argument_and_mixed_secrets_deny_with_public_recovery_in_same_clo
             assert(debug.getstacktaint() == before)
         end
         debug.setobjecttaint(probe, 'EnumerationProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         CheckBatch({307, 811}, EnumPlayer, EnumHelpful, EnumMax)
         "#,
@@ -343,7 +343,7 @@ fn all_four_authenticate_before_wrong_public_representation_or_token_short_circu
             assert(debug.getstacktaint() == 'EnumerationOrdering')
         end
         debug.setobjecttaint(probe, 'EnumerationOrdering')
-        probe()
+        assert(securecall(pcall, probe))
         RejectEnumeration(false, EnumHelpful)
         RejectEnumeration('player', nil, 'wrong-number', EnumZero)
         assert(debug.getstacktaint() == nil)
@@ -395,7 +395,7 @@ fn rooted_secret_identity_and_caller_taint_survive_forced_gc_roundtrips() {
         roundtrip()
         local function tainted() roundtrip() end
         debug.setobjecttaint(tainted, 'EnumerationGC')
-        tainted()
+        assert(securecall(pcall, tainted))
         assert(debug.getstacktaint() == nil)
         collectgarbage('collect')
         roundtrip()
@@ -506,7 +506,7 @@ const AURA_SLOT_DTO_PRESERVATION: &str = r#"
             assert(debug.getstacktaint() == 'EnumerationImmutable')
         end
         debug.setobjecttaint(probe, 'EnumerationImmutable')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(rawequal(blocked, debug.getregistry().__wow_C_UnitAuras_blockedAuras))
         for key, value in pairs(snapshot) do assert(blocked[key] == value) end

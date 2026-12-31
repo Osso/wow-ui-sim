@@ -205,7 +205,7 @@ fn secret_text_is_conservatively_rejected_secure_and_tainted() {
         assert(debug.getstacktaint() == nil)
         ProbeSecretSpeechText()
         debug.setobjecttaint(ProbeSecretSpeechText, 'SpeechTextProbe')
-        ProbeSecretSpeechText()
+        assert(securecall(pcall, ProbeSecretSpeechText))
         assert(debug.getstacktaint() == nil)
         assert(issecretvalue(SpeechSecretText) and secretunwrap(SpeechSecretText) == 'Secret speech')
         "#,
@@ -248,7 +248,7 @@ fn malformed_public_arguments_reject_atomically_and_public_calls_recover() {
             assert(debug.getstacktaint() == 'SpeechRecoveryProbe')
         end
         debug.setobjecttaint(recovery, 'SpeechRecoveryProbe')
-        recovery()
+        assert(securecall(pcall, recovery))
         assert(debug.getstacktaint() == nil)
         "#,
     )

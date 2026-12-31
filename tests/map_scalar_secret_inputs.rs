@@ -94,7 +94,7 @@ fn assert_tainted_scalar_query(api: &str, result_assertion: &str) {
             assert(issecretvalue(secret), 'wrapper remains secret in addon')
         end
         debug.setobjecttaint(addon, 'ScalarMapAddon')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == parent_taint, 'parent taint restored')
         assert(issecure(), 'secure parent restored')
         assert(rawequal(secret, ScalarMapSecret84), 'same rooted wrapper in parent')

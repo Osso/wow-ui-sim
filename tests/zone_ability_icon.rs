@@ -131,7 +131,7 @@ fn zone_ability_icon_authenticates_native_host_secrets_by_caller_taint() {
             check({KNOWN_SPELL_ID}, {icon}, 'ZoneIconFixture')
         end
         debug.setobjecttaint(addon, 'ZoneIconFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure() and debug.getstacktaint() == nil)
         check(known, {icon}, nil)
         check(absent, nil, nil)

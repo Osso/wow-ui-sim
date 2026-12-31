@@ -104,7 +104,7 @@ fn restriction_toggle_and_tainted_callers_keep_values_private() {
             assert(debug.getstacktaint() == 'AttackSpeedProbe')
         end
         debug.setobjecttaint(probe, 'AttackSpeedProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertAttackSpeed('player', 2.4, 1.7, true)
         "#,

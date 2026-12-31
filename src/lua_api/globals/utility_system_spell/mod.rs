@@ -22,6 +22,9 @@ use crate::lua_api::script_helpers::{
     call_error_handler_state, call_reporting_before_unwind, protected_call_state, registry_value,
     report_script_error, root_dispatch_values, set_registry_value, take_error_value,
 };
+use crate::lua_api::taint::{
+    clear_active_stack_taint, keep_frame_taint, restore_active_stack_taint,
+};
 use crate::lua_bridge::{stack_val, table_set_rust_fn};
 use rilua::LuaApiMut;
 use rilua::vm::state::{LuaState, MAXCCALLS};
@@ -665,7 +668,7 @@ pub fn securecallfunction(state: &mut LuaState) -> LuaResult<u32> {
 
     let args = collect_securecall_args(state);
     if crate::client_profile::ACTIVE.uses_secret_values() {
-        Ok(call_and_report(state, func, &args))
+        Ok(call_with_caller_taint(state, func, &args))
     } else {
         Ok(call_with_secure_taint(state, func, &args))
     }
@@ -693,10 +696,16 @@ fn collect_securecall_args(state: &LuaState) -> Vec<Val> {
 }
 
 pub(crate) fn call_with_secure_taint(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
-    let saved_taints = clear_securecall_taint(state);
+    let saved_taints = clear_active_stack_taint(state);
     let count = call_and_report(state, func, args);
-    restore_securecall_taint(state, saved_taints);
+    restore_active_stack_taint(state, saved_taints);
     count
+}
+
+/// VERIFIED (requests 97 and 593): the function starts with the source of the caller, which the
+/// caller has again after the call.
+pub(crate) fn call_with_caller_taint(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
+    keep_frame_taint(state, |state| call_and_report(state, func, args))
 }
 
 /// Request 97 Q2: the error handler runs before the unwind, the caller
@@ -704,22 +713,6 @@ pub(crate) fn call_with_secure_taint(state: &mut LuaState, func: Val, args: &[Va
 /// stack; their number is returned.
 fn call_and_report(state: &mut LuaState, func: Val, args: &[Val]) -> u32 {
     call_reporting_before_unwind(state, func, args, report_script_error)
-}
-
-fn clear_securecall_taint(state: &mut LuaState) -> Vec<Option<String>> {
-    let active_depth = state.ci.saturating_add(1);
-    let mut saved_taints = Vec::with_capacity(active_depth);
-    for call_info in state.call_stack.iter_mut().take(active_depth) {
-        saved_taints.push(call_info.taint.clone());
-        call_info.taint = None;
-    }
-    saved_taints
-}
-
-fn restore_securecall_taint(state: &mut LuaState, saved_taints: Vec<Option<String>>) {
-    for (call_info, taint) in state.call_stack.iter_mut().zip(saved_taints) {
-        call_info.taint = taint;
-    }
 }
 
 const ERROR_HANDLER_KEY: &str = "__error_handler";
@@ -946,7 +939,7 @@ mod tests {
         let failing =
             call_function_state_multi(lua.state_mut(), Val::Function(loader.gc_ref()), &[])
                 .expect("failing function should load")[0];
-        lua.state_mut().call_stack[0].taint = Some("SecureProbe".to_string());
+        lua.state_mut().call_stack[0].taint = Some("SecureProbe".into());
 
         let count = call_with_secure_taint(lua.state_mut(), failing, &[]);
         assert_eq!(count, 0, "a failed secure call returns nothing");

@@ -184,7 +184,7 @@ pub fn assert_secret_selector_contract(env: &WowLuaEnv, id: f64) {
                 end
             end
             debug.setobjecttaint(addon, 'WidgetTwoRecordsSecurityProbe')
-            addon()
+            assert(securecall(pcall, addon))
             assert(debug.getstacktaint() == nil, 'secure outer caller restored')
             assertPublicSnapshot(FixtureGetter(present))
             oneNil(FixtureGetter(absent))

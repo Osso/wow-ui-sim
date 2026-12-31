@@ -48,7 +48,7 @@ fn fixture_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'Glyph311Fixture', 'addon taint preserved')
             end
             debug.setobjecttaint(addon, 'Glyph311Fixture')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure(), 'return restores secure caller')
         end
         function GLReject(identifier, glyph)

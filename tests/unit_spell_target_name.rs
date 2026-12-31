@@ -194,7 +194,7 @@ fn tainted_public_unit_gets_opaque_name_without_changing_taint() {
             return result
         end
         debug.setobjecttaint(addon, 'CastTargetProbe')
-        CastTargetNameResult = addon()
+        CastTargetNameResult = select(2, assert(securecall(pcall, addon)))
         assert(debug.getstacktaint() == nil, 'caller restored after addon returns')
         collectgarbage('collect')
         "#,
@@ -232,7 +232,7 @@ fn tainted_secret_unit_is_rejected_without_changing_taint() {
             assert(debug.getstacktaint() == 'CastTargetProbe')
         end
         debug.setobjecttaint(addon, 'CastTargetProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         "#,
     )

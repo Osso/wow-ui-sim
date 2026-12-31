@@ -220,7 +220,7 @@ fn secret_start_and_cancel_reject_in_secure_and_tainted_callers_without_corrupti
                 'rejection must preserve caller taint')
         end
         debug.setobjecttaint(addon, 'PartyCountdownFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'tainted callback must not taint its caller')
         "#,
     )

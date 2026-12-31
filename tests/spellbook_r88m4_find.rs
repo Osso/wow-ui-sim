@@ -156,7 +156,7 @@ fn find_authentic_secret_untainted_acceptance_and_tainted_rejection() {
             end
         end
         debug.setobjecttaint(addon, 'R88m4FindFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'outer caller restored')
     "#).unwrap();
     // No configurable native mode-0 reader exists in this harness. This tests

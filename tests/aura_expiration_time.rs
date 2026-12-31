@@ -228,7 +228,7 @@ fn tainted_query_denies_each_secret_even_before_unknown_unit_lookup() {
             assert(debug.getstacktaint() == before, 'public recovery must retain taint')
         end
         debug.setobjecttaint(probe, 'AuraExpirationProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         AssertExpires(SecretExpirationUnit, SecretTimedID, true)
         "#,
@@ -259,7 +259,7 @@ fn secret_arguments_survive_gc_without_declassification() {
             assert(debug.getstacktaint() == 'AuraExpirationGCProbe')
         end
         debug.setobjecttaint(probe, 'AuraExpirationGCProbe')
-        probe()
+        assert(securecall(pcall, probe))
         collectgarbage('collect')
         assert(debug.getstacktaint() == nil)
         AssertExpires(unit, id, true)

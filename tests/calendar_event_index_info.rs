@@ -268,7 +268,7 @@ fn calendar_event_index_tainted_secret_inputs_are_denied_before_lookup() {
             index(0, 15, 1, get(910001))
         end
         debug.setobjecttaint(addon, 'CalendarIndexProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil, 'untainted caller restored')
         index(0, 15, 1, get(id, offset, day))
         "#,

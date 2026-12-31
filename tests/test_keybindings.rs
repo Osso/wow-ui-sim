@@ -707,7 +707,7 @@ fn item_button_queries_authenticate_secret_arguments_by_caller_taint() {
             assert(reagent(900001).quality == 2, 'tainted public reagent query')
         end
         debug.setobjecttaint(probe, 'ItemButtonProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil, 'caller taint restored')
         "#,
     )

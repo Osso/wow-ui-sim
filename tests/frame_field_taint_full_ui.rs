@@ -88,3 +88,29 @@ fn addon_action_button_keeps_inherited_textures_secure() {
     )
     .unwrap();
 }
+
+/// The error window writes its entry as the handler runs, with the source of the failing addon
+/// (wowless: "FrameXML handler runs with the erroring taint").
+#[test]
+fn error_window_entry_of_an_addon_error_has_the_addon_taint() {
+    let env = load_selected_game_ui("", &[]);
+    env.exec(
+        r#"
+        local marker = 'error window taint'
+        local function fail() securecallfunction(error, marker, 0) end
+        debug.setobjecttaint(fail, 'FieldAddon')
+        assert(securecall(pcall, fail))
+        local entries = 0
+        for key in pairs(ScriptErrorsFrame.seen) do
+            if key:sub(1, #marker + 1) == marker .. '\n' then
+                entries = entries + 1
+                local secure, source = issecurevariable(ScriptErrorsFrame.seen, key)
+                assert(not secure and source == 'FieldAddon', tostring(source))
+            end
+        end
+        assert(entries == 1, 'entries: ' .. entries)
+        assert(issecure())
+        "#,
+    )
+    .unwrap();
+}

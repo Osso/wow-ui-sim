@@ -183,7 +183,7 @@ fn fixture_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'Tooltip56Fixture', 'ordinary taint preserved')
             end
             debug.setobjecttaint(addon, 'Tooltip56Fixture')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure(), 'return restores secure caller')
         end
         function TMReject(query, ...)

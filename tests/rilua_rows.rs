@@ -48,7 +48,7 @@ fn rilua_rows_drop_access_denies_descendants_without_taint_and_recovers() {
             dropsecretaccess()
             assert(not canaccesssecrets() and debug.getstacktaint() == before)
         end
-        debug.setobjecttaint(addon, 'RevokedAddon'); addon()
+        debug.setobjecttaint(addon, 'RevokedAddon'); assert(securecall(pcall, addon))
         assert(canaccesssecrets() and debug.getstacktaint() == nil)
         local function fail()
             dropsecretaccess()
@@ -109,7 +109,7 @@ fn rilua_rows_ambiguate_transforms_secret_names_without_revealing_or_changing_ta
         assert(secretunwrap(ShortName) == 'Alessio')
         assert(secretunwrap(FullName) == 'Alessio-Silvermoon')
         local function addon() probe(); assert(not pcall(secretunwrap, ShortName)) end
-        debug.setobjecttaint(addon, 'NameAddon'); addon()
+        debug.setobjecttaint(addon, 'NameAddon'); assert(securecall(pcall, addon))
         assert(secretunwrap(ShortName) == 'Alessio')
         local function revoked() dropsecretaccess(); probe() end
         revoked()
@@ -149,7 +149,7 @@ fn rilua_rows_chat_expressions_replace_icons_and_reject_secret_flags() {
         probe()
         assert(secretunwrap(ChatExpanded) == expected and secretunwrap(ChatUnchanged) == text)
         local function addon() probe(); assert(not pcall(secretunwrap, ChatExpanded)) end
-        debug.setobjecttaint(addon, 'ChatAddon'); addon()
+        debug.setobjecttaint(addon, 'ChatAddon'); assert(securecall(pcall, addon))
         assert(secretunwrap(ChatExpanded) == expected)
         local function revoked() dropsecretaccess(); probe() end
         revoked()
@@ -286,7 +286,7 @@ fn rilua_rows_string_transforms_preserve_bytes_and_reject_nonstring_secrets() {
             end
             assert(debug.getstacktaint() == 'BinaryAddon')
         end
-        debug.setobjecttaint(probe, 'BinaryAddon'); probe()
+        debug.setobjecttaint(probe, 'BinaryAddon'); assert(securecall(pcall, probe))
         collectgarbage('collect')
         assert(secretunwrap(secret) == binary)
         assert(not pcall(C_ChatInfo.ReplaceIconAndGroupExpressions, 'text', 1))

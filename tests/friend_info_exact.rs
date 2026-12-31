@@ -116,7 +116,7 @@ fn exact_friend_lookup_authenticates_secret_name_by_caller_taint() {
             assert(debug.getstacktaint() == 'ExactFriendProbe', 'query preserves caller taint')
         end
         debug.setobjecttaint(probe, 'ExactFriendProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil, 'caller taint restored')
         check(query(name))
         "#

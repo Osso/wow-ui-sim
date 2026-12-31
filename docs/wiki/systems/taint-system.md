@@ -99,7 +99,11 @@ Each script entry stores the source that was current at its installation, and `s
 
 **VERIFIED (Retail full-addon trace):** the BetterBlizzFrames and Blizzard AuraContainer caller frames were secure; only the simulator dispatcher from EllesmereUI's `SetTexture` hook was tainted between `AuraContainerUtil.lua:284` and the secure `SetTexture` call. This caused the secret-string rejection. **VERIFIED (Retail tests):** the prefork full-UI two-addon hook regression passes with the `securecall` factory, and the direct tainted secret-string test still rejects the same input.
 
-`securecallmethod(obj, name, ...)` calls `obj[name](obj, ...)` via protected pcall dispatch and returns `nil` on missing/non-function/error paths.
+`securecallmethod(obj, name, ...)` calls `obj[name](obj, ...)` protected, under the source of the caller, and gives no value on missing/non-function/error paths.
+
+### Where an acquired taint ends
+
+A taint from a tagged slot goes on to a caller without a tag of its own (rilua `CallInfo::leave_to`). `lua_api/taint.rs::keep_frame_taint` and `loader/stack_taint.rs::with_source` end it at native scopes. A new native scope that calls Lua for the client must use one of them, or a Blizzard function that continues after it becomes tainted.
 
 Frame method `CallMethod` is registered in `src/lua_api/frame/methods/text_attribute_event/mod.rs`. It preserves return values and marks tainted caller arguments/results as simulator secret values so insecure data cannot be laundered through secure snippets.
 
@@ -215,7 +219,8 @@ A Lua closure takes the source that is current when it is created, and addon XML
 
 The tag of a slot is set at the store; values carry none. Contract and known gaps: [table field taint](../../specs/table-field-taint.md).
 
-- VM store (`SetTable`, `SetGlobal`): the taint of the current call frame.
+- VM store (`SetTable`, `SetGlobal`): the taint of the current call frame. A function without a stamp has the taint of its caller (rilua `docs/specs/taint-inheritance.md`), so a native that runs client code must clear the stack taint first (`taint.rs::clear_active_stack_taint`).
+- Simulator Lua that keeps private state for later secure calls must store it through `securecall` or `with_secure_call`; a tag on the entry would taint each later reader. `hooksecurefunc` does this for its registry.
 - `rawset` and native stores (`rilua::api::taint_stored_slot`): the innermost taint of the stack.
 - A store without taint clears an old tag, only when the whole stack is secure.
 - `env_init/frames.rs::frame_newindex` uses `taint_newindex_store`: the taint of the frame that assigned.

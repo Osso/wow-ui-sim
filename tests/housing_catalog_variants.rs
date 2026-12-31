@@ -418,7 +418,7 @@ fn housing_variant_secured_selector_preserves_access_guard() {
             end
         end
         debug.setobjecttaint(addon, 'HousingCatalogFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'secure fixture caller must remain untainted after addon returns')
         assert(id.recordID == 1001, 'rejected accesses must leave source unchanged')
         assert_secure_queries()
@@ -604,7 +604,7 @@ mod destroyable_count {
                 assert(not issecure(), 'rejection must preserve caller taint')
             end
             debug.setobjecttaint(addon, 'HousingDestroyableFixture')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure(), 'secure caller must remain untainted')
         "#,
         )
@@ -635,7 +635,7 @@ mod destroyable_count {
                 assert(not issecure(), 'rejection must preserve caller taint')
             end
             debug.setobjecttaint(addon, 'HousingDestroyableFixture')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure() and id.recordID == 1001)
             assert(C_HousingCatalog.GetDestroyableInstanceCount(id) == 1)
         "#

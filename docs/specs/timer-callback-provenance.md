@@ -4,6 +4,7 @@ Opt-in simulator diagnostics identify timer callbacks. Source: `src/lua_api/hand
 
 ## What it must do
 
+- [ ] A callback runs under the source of the code that registered it, also in each repetition; a function with its own tag runs under that tag. Then the source of the invocation is current again. VERIFIED for the source of `After` on Retail and for the restore on Retail, PTR, Forever and Mists; the rest is INFERRED (answer 593). UNKNOWN: `NewTimer` and `NewTicker` on Mists, and the other clients.
 - [x] With `WOW_SIM_LOG_HANDLER_TIMINGS` enabled before process initialization, capture the original callback's `source:linedefined` once per registration, including container-wrapped After/NewTimer/NewTicker callbacks; repeating invocations reuse that identity.
 - [x] Emit `[handler-entry]` on stderr before each callback, regardless of duration threshold. Include `addon`, `handler=C_Timer`, `frame=#0`, existing invoker `source` when known, `timer_id` and original `callback_source`. Missing Lua source is `<unknown>`. No client has a Lua invoker around the callback, thus `source` and `callback_source` name the same function. Diagnostics never change invocation.
 - [x] Preserve existing thresholded `[handler]` return records and field meanings (`addon`, `handler`, `frame`, `duration_ms`, optional invoker `source`); append matching `timer_id`, `callback_source` and `outcome=ok|error`. Callback failures retain the existing error-handler path. A missing return identifies an entered callback, not its failure cause.

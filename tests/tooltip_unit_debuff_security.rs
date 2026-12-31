@@ -147,7 +147,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'UnitDebuffFixture', 'caller taint preserved')
         end
         debug.setobjecttaint(addon, 'UnitDebuffFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure(), 'outer context restored')
     end
     function UDReject(denial, ...)

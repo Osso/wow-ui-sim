@@ -392,7 +392,7 @@ fn tainted_secret_denials_precede_lookup_and_public_recovery_preserves_taint() {
             end
         end
         debug.setobjecttaint(probe, 'SlotProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         CheckSlot('player', SlotSecretPlayerID, 101)
         "#,
@@ -451,7 +451,7 @@ fn gc_rooted_secret_identity_survives_secure_tainted_public_secure_roundtrip() {
         roundtrip()
         local function tainted() roundtrip() end
         debug.setobjecttaint(tainted, 'SlotGCProbe')
-        tainted()
+        assert(securecall(pcall, tainted))
         assert(debug.getstacktaint() == nil)
         collectgarbage('collect')
         roundtrip()
@@ -520,7 +520,7 @@ const SECRET_SLOT_DTO_PRESERVATION: &str = r#"
             assert(debug.getstacktaint() == 'SlotImmutableProbe')
         end
         debug.setobjecttaint(probe, 'SlotImmutableProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
         assert(rawequal(blocked, debug.getregistry().__wow_C_UnitAuras_blockedAuras))
         for key, value in pairs(snapshot) do assert(blocked[key] == value) end
