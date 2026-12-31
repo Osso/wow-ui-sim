@@ -25,6 +25,7 @@ pub struct Item {
     pub info: ItemInfo,
 }
 
+#[derive(Debug)]
 pub struct Recipe {
     pub spell: u32,
     pub skill_line: u32,

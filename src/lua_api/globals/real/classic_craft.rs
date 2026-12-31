@@ -3,6 +3,7 @@
 //! Enchantments list without headers, so the expand and collapse globals have
 //! nothing to change. Beast training is not modeled.
 
+use super::classic_crafting;
 use super::classic_profession_values::{
     self as values, Global, int_arg, push_number, push_optional, push_text,
 };
@@ -207,7 +208,7 @@ fn get_pet_training_points(state: &mut LuaState) -> LuaResult<u32> {
 
 fn do_craft(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(recipe) = recipe_argument(state)? {
-        values::craft(state, recipe, 1, "CRAFT_UPDATE")?;
+        classic_crafting::craft(state, recipe, 1, "CRAFT_UPDATE")?;
     }
     Ok(0)
 }

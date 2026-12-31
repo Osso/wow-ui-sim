@@ -1,5 +1,6 @@
 //! Trade skill globals of the `TradeSkillFrame` of the Classic clients.
 
+use super::classic_crafting;
 use super::classic_profession_values::{
     self as values, Global, int_arg, push_checked, push_number, push_optional, push_text,
 };
@@ -54,7 +55,7 @@ const DETAILS: &[Global] = &[
 const LINKS: &[Global] = &[
     ("GetTradeSkillListLink", get_list_link),
     ("IsTradeSkillLinked", is_linked),
-    ("StopTradeSkillRepeat", stop_repeat),
+    ("StopTradeSkillRepeat", classic_crafting::stop_repeat),
     ("TradeSkillOnlyShowMakeable", only_show_makeable),
 ];
 
@@ -294,7 +295,8 @@ fn get_tools(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Crafting completes at once, so no repeat count stays.
 fn get_repeat_count(state: &mut LuaState) -> LuaResult<u32> {
-    push_number(state, 1);
+    let count = classic_crafting::repeat_count(state)?;
+    push_number(state, count);
     Ok(1)
 }
 
@@ -304,7 +306,7 @@ fn do_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
         count => count.max(0) as u32,
     };
     if let Some(recipe) = recipe_argument(state)? {
-        values::craft(state, recipe, count, "TRADE_SKILL_UPDATE")?;
+        classic_crafting::craft(state, recipe, count, "TRADE_SKILL_UPDATE")?;
     }
     Ok(0)
 }
@@ -403,12 +405,6 @@ fn get_list_link(state: &mut LuaState) -> LuaResult<u32> {
 fn is_linked(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)
-}
-
-/// Crafting completes at once, so nothing repeats.
-#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
-fn stop_repeat(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 #[cfg(feature = "client-mists")]
