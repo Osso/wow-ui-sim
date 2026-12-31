@@ -14,9 +14,25 @@ fn debug_profile_stop(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The texture inspector of Blizzard_DebugTools calls it with an atlas name. The modern clients check
+/// the name; their further effect is UNKNOWN. Mists reads nothing (clean-room 549).
+#[cfg(modern_retail_api)]
+fn handle_atlas_member_command(state: &mut LuaState) -> LuaResult<u32> {
+    let usage = "Usage: HandleAtlasMemberCommand(atlas)";
+    super::real::stdlib_arguments::required_text(state, 1, usage)?;
+    Ok(0)
+}
+
+#[cfg(classic_client_api)]
+fn handle_atlas_member_command(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "debugprofilestart", debug_profile_start)?;
     LuaApiMut::register_function(lua, "debugprofilestop", debug_profile_stop)?;
+    #[cfg(not(feature = "client-wrath"))]
+    LuaApiMut::register_function(lua, "HandleAtlasMemberCommand", handle_atlas_member_command)?;
     #[cfg(not(feature = "client-wrath"))]
     crate::c_api::c_debug::register(lua.state_mut())?;
     #[cfg(feature = "client-wrath")]

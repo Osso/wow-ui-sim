@@ -832,6 +832,8 @@ pub(crate) mod combat_audio_spec_setting_enum;
 mod combat_audio_throttle;
 #[cfg(feature = "client-mists")]
 pub mod legacy_spell_book;
+#[cfg(modern_retail_api)]
+pub(crate) mod legacy_talent_tiers;
 pub(crate) mod loss_of_control;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_talents;

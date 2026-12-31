@@ -61,3 +61,46 @@ fn debug_calls_check_their_required_arguments() {
         )
         .unwrap();
 }
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_atlas_command_returns_nothing_and_only_modern_clients_check_the_name() {
+    env()
+        .exec(
+            r##"
+            assert(select("#", HandleAtlasMemberCommand("communities-icon-chat")) == 0)
+            assert(select("#", HandleAtlasMemberCommand("no-such-atlas")) == 0)
+            "##,
+        )
+        .unwrap();
+    let refused: bool = env()
+        .eval("return not pcall(HandleAtlasMemberCommand)")
+        .unwrap();
+    assert_eq!(refused, cfg!(modern_retail_api));
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn an_exception_report_reaches_the_host_without_an_event() {
+    let env = env();
+    env.exec(
+        r##"
+        assert(select("#", ProcessExceptionClient("100% broken", "broken", 2)) == 0)
+        for _, call in ipairs({
+            function() ProcessExceptionClient("a", "b") end,
+            function() ProcessExceptionClient("a", nil, 1) end,
+            function() ProcessExceptionClient({}, "b", 1) end,
+            function() ProcessExceptionClient("a", "b", -1) end,
+        }) do
+            local ok, message = pcall(call)
+            local usage = "Usage: ProcessExceptionClient(description, summary, luaFramesToSkip)"
+            assert(not ok and message:find(usage, 1, true), message)
+        end
+        "##,
+    )
+    .unwrap();
+    let report = env.state().borrow().last_exception_report.clone().unwrap();
+    assert_eq!(report.description, "100% broken");
+    assert_eq!(report.summary, "broken");
+    assert_eq!(report.lua_frames_to_skip, 2);
+}

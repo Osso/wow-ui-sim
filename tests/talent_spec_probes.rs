@@ -342,3 +342,29 @@ fn get_selected_skill_gives_the_default_line() {
     let n: i32 = env.eval("return GetSelectedSkill()").unwrap();
     assert_eq!(n, DEFAULT_SKILL_LINES);
 }
+
+#[cfg(modern_retail_api)]
+#[test]
+fn the_tier_globals_have_no_talent_data() {
+    env()
+        .exec(
+            r##"
+            assert(GetNumUnspentTalents() == 0)
+            local function row(...)
+                return select("#", ...), ...
+            end
+            local count, available, column, level = row(GetTalentTierInfo(1, 1))
+            assert(count == 3 and available == false and column == 0 and level == 0)
+            count, available, column, level = row(GetTalentTierInfo("8", 1, false, "player"))
+            assert(count == 3 and available == false and column == 0 and level == nil)
+            assert(select("#", GetTalentTierInfo(1)) == 0)
+            assert(select("#", GetTalentTierInfo(1, 0)) == 0)
+            assert(select("#", GetTalentTierInfo(1, nil, true, "target")) == 3)
+            local ok, message = pcall(GetTalentTierInfo)
+            assert(not ok and message:find("Usage: GetTalentTierInfo(tier)", 1, true), message)
+            ok, message = pcall(GetTalentTierInfo, 1, 3)
+            assert(not ok and message:find("Invalid specGroupIndex parameter! Usage: GetTalentInfo(tier, column", 1, true), message)
+            "##,
+        )
+        .unwrap();
+}

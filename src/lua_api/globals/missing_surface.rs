@@ -465,7 +465,7 @@ const COPY_TO_CLIPBOARD_USAGE: &str =
 /// Returns the number of bytes of the copied text, which ends at the first zero byte
 /// (clean-room 429). Any true value, also 0, removes the markup.
 fn copy_to_clipboard(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(raw) = clipboard_text(state) else {
+    let Some(raw) = super::real::stdlib_arguments::text_argument(state, 1) else {
         return Err(usage_error(state, 1, COPY_TO_CLIPBOARD_USAGE));
     };
     let raw = raw.split('\0').next().unwrap_or_default();
@@ -486,17 +486,6 @@ fn copy_to_clipboard(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `None` for a type that the client refuses. Bytes that are not UTF-8 are replaced: the simulator
 /// stores the clipboard as UTF-8.
-fn clipboard_text(state: &LuaState) -> Option<String> {
-    match stack_val(state, 1) {
-        number @ Val::Num(_) => Some(number.to_string()),
-        Val::Str(text) => {
-            let text = state.gc.string_arena.get(text)?;
-            Some(String::from_utf8_lossy(text.data()).into_owned())
-        }
-        _ => None,
-    }
-}
-
 fn get_max_level_for_latest_expansion(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(
         crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL,

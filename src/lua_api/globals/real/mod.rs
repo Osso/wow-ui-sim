@@ -119,6 +119,8 @@ pub(crate) mod essence;
 #[cfg(not(feature = "client-wrath"))]
 pub mod event_callbacks;
 #[cfg(not(feature = "client-wrath"))]
+pub mod exception_report;
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod expansion_display;
 pub(crate) mod fast_string_sub;
 #[cfg(not(feature = "client-wrath"))]

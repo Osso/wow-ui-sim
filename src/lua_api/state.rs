@@ -264,6 +264,8 @@ macro_rules! build_empty_sim_state {
             who_routing: Default::default(),
             lfg_list_roles: Default::default(),
             console_output: $collections.console_output,
+            #[cfg(not(feature = "client-wrath"))]
+            last_exception_report: None,
             console_font_height: crate::lua_api::globals::real::console_presentation::INITIAL_FONT_HEIGHT,
             console_colors: Default::default(),
             anima_deposit_actions: Vec::new(),

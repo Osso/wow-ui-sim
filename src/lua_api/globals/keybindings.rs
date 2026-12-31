@@ -680,25 +680,17 @@ pub fn clear_override_bindings(state: &mut LuaState) -> LuaResult<u32> {
 /// The entry is stored with or without active mouse look, and no event follows (clean-room 549).
 #[cfg(not(feature = "client-wrath"))]
 fn set_mouselook_override_binding(state: &mut LuaState) -> LuaResult<u32> {
+    use super::real::stdlib_arguments::text_argument;
+
     let usage = r#"Usage: SetMouselookOverrideBinding("key", "binding" or nil)"#;
-    let key = text_of(state, 1).ok_or_else(|| rilua::runtime_error(usage))?;
-    let command = text_of(state, 2);
+    let key = text_argument(state, 1).ok_or_else(|| rilua::runtime_error(usage))?;
+    let command = text_argument(state, 2);
     let overrides = &mut borrow_state_mut(state)?.keybindings.mouselook_overrides;
     match command {
         Some(command) => overrides.insert(key, command),
         None => overrides.remove(&key),
     };
     Ok(0)
-}
-
-/// The text of a string or number argument.
-#[cfg(not(feature = "client-wrath"))]
-fn text_of(state: &LuaState, index: i32) -> Option<String> {
-    match stack_val(state, index) {
-        value @ Val::Str(_) => val_to_string(state, value),
-        number @ Val::Num(_) => Some(number.to_string()),
-        _ => None,
-    }
 }
 
 pub fn save_bindings(state: &mut LuaState) -> LuaResult<u32> {

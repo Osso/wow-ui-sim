@@ -218,7 +218,6 @@ GetNumRaidProfiles # not-yet: wowless 71427 only
 GetNumScenarios # not-yet: wowless 71427 only
 GetNumTreasurePickerItems # not-yet: wowless 71427 only
 GetNumUnspentPvpTalents # not-yet: wowless 71427 only
-GetNumUnspentTalents # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
 GetPetActionsUsable # not-yet: wowless 71427 only
 GetPetTimeRemaining # not-yet: wowless 71427 only
@@ -244,7 +243,6 @@ GetTabardInfo # not-yet: wowless 71427 only
 GetTalentInfoByID # not-yet: wowless 71427 only
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
 GetTalentLink # not-yet: wowless 71427 only
-GetTalentTierInfo # not-yet: wowless 71427 only
 GetTargetTradeCurrency # not-yet: wowless 71427 only
 GetTaskPOIs # not-yet: wowless 71427 only
 GetTreasurePickerItemInfo # not-yet: wowless 71427 only
@@ -252,7 +250,6 @@ GetVideoCaps # not-yet: wowless 71427 only
 GetWarGameQueueStatus # not-yet: wowless 71427 only
 GuildControlGetRank # not-yet: wowless 71427 only
 GuildMasterAbsent # not-yet: wowless 71427 only
-HandleAtlasMemberCommand # not-yet: wowless 71427 only
 HasLoadedCUFProfiles # not-yet: wowless 71427 only
 IsAvailableQuestTrivial # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
@@ -276,7 +273,6 @@ OpenTrainer # not-yet: wowless 71427 only
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet: wowless 71427 only
-ProcessExceptionClient # not-yet: wowless 71427 only
 QuestGetAutoLaunched # not-yet: wowless 71427 only
 QuestIsDaily # not-yet: wowless 71427 only
 QuestIsWeekly # not-yet: wowless 71427 only

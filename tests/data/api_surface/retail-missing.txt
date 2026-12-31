@@ -208,7 +208,6 @@ GetNumRaidProfiles # not-yet
 GetNumScenarios # not-yet
 GetNumTreasurePickerItems # not-yet
 GetNumUnspentPvpTalents # not-yet
-GetNumUnspentTalents # not-yet
 GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
@@ -235,7 +234,6 @@ GetTabardInfo # not-yet
 GetTalentInfoByID # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround
 GetTalentLink # not-yet
-GetTalentTierInfo # not-yet
 GetTargetTradeCurrency # not-yet
 GetTaskPOIs # not-yet
 GetTreasurePickerItemInfo # not-yet
@@ -243,7 +241,6 @@ GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
 GuildControlGetRank # not-yet
 GuildMasterAbsent # not-yet
-HandleAtlasMemberCommand # not-yet
 HasLoadedCUFProfiles # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
@@ -266,7 +263,6 @@ OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PetStopAttack # not-yet
-ProcessExceptionClient # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
 QuestIsWeekly # not-yet

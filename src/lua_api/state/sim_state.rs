@@ -181,6 +181,9 @@ pub struct SimState {
     pub(crate) screenshot: crate::lua_api::globals::real::screenshot::ScreenshotState,
     pub scripts: ScriptRegistry,
     pub console_output: Vec<String>,
+    #[cfg(not(feature = "client-wrath"))]
+    pub last_exception_report:
+        Option<crate::lua_api::globals::real::exception_report::ExceptionReport>,
     pub(crate) console_font_height: f64,
     pub(crate) console_colors: HashMap<u32, [f64; 3]>,
     /// Requested Covenant reservoir actions, not settled deposits.

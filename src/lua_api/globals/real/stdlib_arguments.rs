@@ -49,6 +49,23 @@ pub(crate) fn coerce_number(state: &LuaState, value: Val) -> Option<f64> {
     }
 }
 
+/// The text of a string or number argument.
+pub(crate) fn text_argument(state: &LuaState, index: i32) -> Option<String> {
+    match stack_val(state, index) {
+        Val::Str(reference) => {
+            let string = state.gc.string_arena.get(reference)?;
+            Some(String::from_utf8_lossy(string.data()).into_owned())
+        }
+        number @ Val::Num(_) => Some(number.to_string()),
+        _ => None,
+    }
+}
+
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn required_text(state: &LuaState, index: i32, usage: &str) -> LuaResult<String> {
+    text_argument(state, index).ok_or_else(|| usage_error(state, index, usage))
+}
+
 pub(super) fn optional_int32(
     state: &LuaState,
     index: i32,

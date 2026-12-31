@@ -15,7 +15,6 @@
   "wt-global-api-C_ReportSystem.ReportStuckInCombat-449",
   "wt-global-api-CanGamePadControlCursor-530",
   "wt-global-api-IsGamePadFreelookEnabled-547",
-  "wt-global-api-ProcessExceptionClient-553",
   "wt-global-api-SelectGossipOption-679",
   "wt-global-api-SetGamePadFreeLook-559"
 ]
