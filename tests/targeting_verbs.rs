@@ -693,3 +693,32 @@ fn assert_priority_request(env: &WowLuaEnv, delay: bool, has_target: bool, activ
     );
     assert_eq!(held.saved_guid.is_some(), has_target);
 }
+
+// ── TargetNearest ─────────────────────────────────────────────────────────────
+
+#[test]
+fn target_nearest_cycles_through_enemies_and_party_members() {
+    let env = env();
+    env.exec(
+        r##"
+        TargetNearest()
+        assert(not UnitExists("target"), "no candidate")
+        A_Admin.SetEnemyPool({name="Kyveza", level=63, class_index=1})
+        A_Admin.SetPartySize(1)
+        A_Admin.SetPartyMember(1, "Healer", 5, 80)
+        local seen = {}
+        for step = 1, 2 do
+            assert(select("#", TargetNearest()) == 0)
+            seen[step] = UnitName("target")
+        end
+        assert(seen[1] == "Kyveza" and seen[2] == "Healer", table.concat(seen, " "))
+        TargetNearest(0)
+        assert(UnitName("target") == "Kyveza", "zero counts as true")
+        A_Admin.SetEnemyPool()
+        A_Admin.SetPartySize(0)
+        TargetNearest()
+        assert(UnitName("target") == "Kyveza", "a miss keeps the target")
+        "##,
+    )
+    .unwrap();
+}
