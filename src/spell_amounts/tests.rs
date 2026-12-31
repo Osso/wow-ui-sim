@@ -23,6 +23,7 @@ fn limits_of(key: AmountKey, letter: char, levels: Levels, player: &PlayerState)
     let power = Power {
         player,
         has_modifiers: false,
+        pet: None,
     };
     amount(key, letter, levels, power, None).expect("amount")
 }
@@ -65,6 +66,7 @@ mod retail {
         let power = Power {
             player: &unit,
             has_modifiers: true,
+            pet: None,
         };
         assert_eq!(
             amount(key, 's', player(90), power, None),
@@ -311,4 +313,28 @@ mod forever {
             assert_near(low(true) - low(false), bonus);
         }
     }
+}
+
+/// Answer 360, f. The amounts have the coefficient 0.5: the player has 1000 of spell power, the pet 40.
+#[test]
+fn a_pet_spell_has_the_power_of_the_pet() {
+    let mut player = SimState::default().player;
+    player.stats.intellect = 1000.0;
+    let bonus = |fields, pet| {
+        let power = Power {
+            player: &player,
+            has_modifiers: true,
+            pet,
+        };
+        power_bonus(Fields(fields), power)
+    };
+    let (own, of_pet) = match ACTIVE {
+        ClientProfile::Mists => (500.0, 0.0),
+        _ if HAS_POWER_BONUS => (500.0, 20.0),
+        _ => (0.0, 0.0),
+    };
+    let fire = "sp=0.5 schools=4";
+    assert_eq!(bonus(fire, None), own);
+    assert_eq!(bonus(fire, Some(40.0)), of_pet);
+    assert_eq!(bonus("sp=0.5 schools=1", Some(40.0)), 0.0);
 }

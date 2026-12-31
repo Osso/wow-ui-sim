@@ -125,6 +125,8 @@ pub(crate) struct Power<'a> {
     pub player: &'a PlayerState,
     /// False for a link and for an aura of another unit (answer 355, 4d and 4e).
     pub has_modifiers: bool,
+    /// The spell power of the pet, for the text of a spell of the pet.
+    pub pet: Option<f64>,
 }
 
 /// The limits of `$s`, `$m`, `$M`, `$S`, `$o` or `$O`. None: the client has no row for the key, or the
@@ -191,16 +193,31 @@ fn modifiers_apply(fields: Fields, power: Power) -> bool {
 const HAS_POWER_BONUS: bool =
     !(matches!(ACTIVE, ClientProfile::Wrath) || ACTIVE.is_vanilla_client());
 
+/// VERIFIED (answer 360, f): Mists adds no part to the text of a pet spell.
+fn has_power_bonus(fields: Fields, power: Power) -> bool {
+    let is_without_bonus = ACTIVE == ClientProfile::Mists && power.pet.is_some();
+    HAS_POWER_BONUS && !is_without_bonus && modifiers_apply(fields, power)
+}
+
+/// VERIFIED on Retail, PTR and Forever (answer 360, f): a pet spell with a school that is not physical has the power of
+/// the pet, and a physical one has the value of the player. INFERRED: so has a pet spell that heals.
+fn spell_power(fields: Fields, power: Power) -> f64 {
+    const PHYSICAL: u32 = 1;
+    let schools = fields.level("schools");
+    let is_heal = fields.text("heal").is_some();
+    match power.pet {
+        Some(pet) if is_heal || schools & !PHYSICAL != 0 => pet,
+        _ if is_heal => healing_power(power.player),
+        _ => best_spell_power(power.player, schools),
+    }
+}
+
 /// Answer 355, 1: both limits get the same part, after they are rounded.
 fn power_bonus(fields: Fields, power: Power) -> f32 {
-    if !HAS_POWER_BONUS || !modifiers_apply(fields, power) {
+    if !has_power_bonus(fields, power) {
         return 0.0;
     }
-    let spell_power = if fields.text("heal").is_some() {
-        healing_power(power.player)
-    } else {
-        best_spell_power(power.player, fields.level("schools"))
-    };
+    let spell_power = spell_power(fields, power);
     let hand = if fields.text("offhand").is_some() {
         Hand::Off
     } else {
@@ -213,9 +230,9 @@ fn power_bonus(fields: Fields, power: Power) -> f32 {
 }
 
 /// VERIFIED (answer 366, e): the coefficient by the value of `GetMastery`, a number of percent. There is no test
-/// for the class or the specialization of the player (VERIFIED on Mists, answer 326, D).
+/// for the class or the specialization of the player (VERIFIED on Mists, answer 326, D). A pet spell has no such part.
 fn mastery_bonus(fields: Fields, power: Power) -> f32 {
-    if power.has_modifiers {
+    if power.has_modifiers && power.pet.is_none() {
         power.player.stats.mastery_pct() as f32 * fields.number("mastery")
     } else {
         0.0

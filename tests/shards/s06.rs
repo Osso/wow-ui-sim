@@ -789,6 +789,9 @@ mod pet_battle_runtime_consumers;
 #[path = "../pet_battles.rs"]
 mod pet_battles;
 
+#[path = "../pet_spell_texts.rs"]
+mod pet_spell_texts;
+
 #[path = "../ping_secure_restrictions.rs"]
 mod ping_secure_restrictions;
 

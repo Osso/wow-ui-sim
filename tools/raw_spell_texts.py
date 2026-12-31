@@ -159,8 +159,7 @@ def unread_texts():
 
 
 def book_spells(client):
-    """The spells of the spellbooks of all classes and races, with all ranks: the lists that `spellbook_data` reads.
-    The host supplies the rows of the pet book, so it has no list."""
+    """The spells of the spellbooks of all classes and races, with all ranks: the lists that `spellbook_data` reads."""
     source = (ROOT / BOOK).read_text()
     if client in ("retail", "ptr"):
         source += (ROOT / RETAIL_BOOK).read_text()
@@ -176,6 +175,12 @@ def trainer_spells(client):
     if not path.exists():
         return set()
     return {int(row.split("\t")[1]) for row in path.read_text().splitlines() if not row.startswith("#")}
+
+
+def pet_spells(tables):
+    """The spells of the summoned pets, with all ranks: the skill lines `Pet - Imp`, `Pet - Wolf` and so on."""
+    lines = {row["ID"] for row in tables.rows("SkillLine") if row["DisplayName_lang"].startswith("Pet - ")}
+    return {int(row["Spell"]) for row in tables.rows("SkillLineAbility") if row["SkillLine"] in lines}
 
 
 def talent_spells(tables):

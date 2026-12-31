@@ -466,6 +466,7 @@
 8650		Armor decreased.
 8696		Movement speed increased by $s1%.
 8747		Increases swim speed by $s1%.
+8875		Damage increased by $s1%.
 8892		Increases run speed.  Explosive malfunction is possible.
 8898		Detect elemental spirits.
 8899		Detect elemental spirits.
@@ -1120,11 +1121,21 @@ Increases time between attacks by $s2%.
 19442		Absorbs all damage.
 19443		Absorbs all damage.
 19478		Drains $19479s1 melee attack power when hit.  Stacks up to 5 times.
+19479		Melee attack power reduced by $s1.
 19480		Increases stealth detection.
 19548		Taming Ice Claw Bear.
 19574		Enraged.
 19577		Intimidating.
+19580		Base armor increased by $s1%.
+19581		Max Health increased by $s1%.
+19582		Speed increased by $s1%.
+19589		Focus regeneration increased by $s1%.
+19591		Critical strike chance increased by $s1%.
+19615		Attack speed increased by $s1%.
 19634		Restores $s1 mana every $t1 seconds.
+19652		Melee attack power reduced by $s1.
+19653		Melee attack power reduced by $s1.
+19654		Melee attack power reduced by $s1.
 19655		Drains $19652s1 melee attack power when hit.  Stacks up to 5 times.
 19656		Drains $19653s1 melee attack power when hit.  Stacks up to 5 times.
 19660		Drains $19654s1 melee attack power when hit.  Stacks up to 5 times.
@@ -1245,6 +1256,8 @@ Increases time between attacks by $s2%.
 20763		Soul is stored.
 20764		Soul is stored.
 20765		Soul is stored.
+20782		Damage reduced by $s1%.
+20784		Chance to proc frenzy.
 20875		Stamina increased by $s1.
 20885		Restores $s1 health per 5 sec.
 20909		Immobile.
@@ -1326,10 +1339,16 @@ Defense increased by $s1.
 22896		Converting rage into health.
 23028		Increases Intellect by $s1.
 23097		Reflecting Fire spells.
+23099		Increases movement speed by $s1%.
 23101		You feel at peace with the world.
+23109		Increases movement speed by $s1%.
+23110		Increases movement speed by $s1%.
 23126		You have enlarged the entire world!
 23131		Reflecting Frost spells.
 23132		Reflecting Shadow spells.
+23145		Increases movement speed by $s1%.
+23147		Increases movement speed by $s1%.
+23148		Increases movement speed by $s1%.
 23161		Increases speed by $s2%.
 23179		You are friendly to Jaedenar.
 23210		Restores $s1 health per 5 sec.
@@ -1399,6 +1418,7 @@ Heals $23781s1 damage every time you take ranged or melee damage.
 24133		Asleep.
 24242		Increases speed by $s2%.
 24252		Increases speed by $s2%.
+24259		Silenced.
 24268		Restores $s1 mana every $t1 sec.
 24347		Water Breath and increased speed.
 24352		Increases attack power by $s1 and chance to hit by $s2%.
@@ -1480,6 +1500,9 @@ Healing spell mana cost reduced by $s2%.
 24586		$s2 Nature damage every $t2 sec.
 24587		$s2 Nature damage every $t2 sec.
 24597		Extra $s1 damage on your next Physical attack.
+24603		Extra $s1 damage on your next Physical attack.
+24604		Extra $s1 damage on your next Physical attack.
+24605		Extra $s1 damage on your next Physical attack.
 24610		Spell hit chance increased by $s1%.
 24640		$s2 Nature damage every $t2 sec.
 24705		Increases health and mana regeneration by $s1%, and Stamina by $s2%.  Lasts $d.
@@ -1500,6 +1523,8 @@ Healing spell mana cost reduced by $s2%.
 24976		Chance to hit decreased by $s2% and $s1 Nature damage every $t1 sec.
 24977		Chance to hit decreased by $s2% and $s1 Nature damage every $t1 sec.
 24998		Healing dealt is increased by $s1
+25029		Deals $s3 damage every $t3 sec.
+Movement speed slowed by $s2%.
 25037		Stamina increased by $s1.
 25247		Increased vision range until you move.
 25289		Increases your melee attack power by $w1.
@@ -1549,12 +1574,14 @@ Healing spell mana cost reduced by $s2%.
 25918		Restores $s1 mana every $t1 seconds.
 25953		Increases speed by $s2%.
 25990		Restores $s1% of your health and mana per second.  Mmmm... fruitcake...
+25999		Immobilized.
 26004		Season's Greetings!  Increase Spirit by $s2!
 26008		A toast to your health!  +$s1 Stamina!
 26030		Restores $/5;s1 health per second.
 26054		Increases speed by $s2%.
 26055		Increases speed by $s2%.
 26056		Increases speed by $s2%.
+26064		Damage reduced by $s1% and time between attacks increased by $s2%.
 26108		Disoriented.
 26166		Magical damage increased by up to $s1.
 Magical resistances of your spell targets reduced by $s2.
@@ -1683,6 +1710,7 @@ You feel uneasy...
 408755		Decreases all attributes by $s3%, all damage caused by $s3%, armor and resistance by $s4%.
 408833		Filled with inspiration.
 408953		Building inspiration.
+409365		Attack speed.
 409930		Filled with inspiration.
 411622		Your Tame Beast ability also works on prairie dogs (as companion pet)
 412179		Wearing a disguise of dubious effectiveness.
@@ -1733,6 +1761,7 @@ Increases Shadow Resistance by 5.
 426640		A willing sacrifice has been made.
 427143		All damage taken is increased by $s1.
 427592		Disguised as a member of the Scarlet Monastery.
+427746		Stunned.
 428489		Your physical body has entered another plane of existence. All damage taken and dealt is reduced.
 429347		You've destroyed The Box. You should feel relief but you feel a sense of unease. It's as if you are being watched.
 429407		Your heart and mind feel heavy with doubt, you can feel the darkness spreading within you.
@@ -1802,6 +1831,8 @@ Movement speed reduced by $s2%.
 443278		Chance to embed a seed into enemy humanoids, beasts, or dragonkin hit by your abilities or spells.
 443678		Will grow a Healing Blossom from corpse when killed.
 444509		The elements whisper to you, eager to aid you in combat.
+444678		Casting speed reduced by $s2%.
+444681		Casting speed reduced by $s2%.
 445181		Detect elemental spirits.
 446095		Filled with inspiration.
 446097		Gazing deeper into the Nightmare.

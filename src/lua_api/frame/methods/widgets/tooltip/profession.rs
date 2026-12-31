@@ -18,6 +18,8 @@ use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::stack_val;
+#[cfg(classic_client_api)]
+use crate::spell_description_resolver::resolve_spell_description;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -75,7 +77,10 @@ pub(super) fn set_craft_item(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_pet_spell(state: &mut LuaState, tooltip_id: u64) -> LuaResult<u32> {
     let spell = pet_spell_book::slot_spell(state, 2)?;
     if let Some(spell) = &spell {
-        show_spell(state, tooltip_id, &spell.name, "", spell.spell_id)?;
+        let sim = borrow_state(state)?;
+        let description = resolve_spell_description(&sim, spell.spell_id);
+        drop(sim);
+        show_spell(state, tooltip_id, &spell.name, &description, spell.spell_id)?;
     }
     state.push(Val::Bool(spell.is_some()));
     Ok(1)

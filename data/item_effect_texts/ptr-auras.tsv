@@ -93,6 +93,7 @@ Movement speed increased by $w3%.][]
 2639		Restores $/5;s1 health and $/5;s2 mana per second.
 2645		Increases movement speed by $?s382215[${$382216s1+$w2}][$w2]%.$?$w3!=0[
 Less hindered by effects that reduce movement speed.][]
+2649		Taunted.
 2818		Suffering $w1 Nature damage every $t1 seconds.
 2823		Each strike has a chance of causing the target to suffer Nature damage every $2818t1 sec for $2818d. Subsequent poison applications deal instant Nature damage.
 2825		Haste increased by $w1%.
@@ -160,6 +161,8 @@ Movement speed reduced by $?e3[$w3][$w6]%.
 6196		Cannot move while using Far Sight.
 6197		Vision is enhanced.
 6298		Invisibility.
+6358		Disoriented.
+6360		Movement slowed by $s1% and damage taken from $@auracaster increased by $s2%.
 6405		Transformed into a Furbolg.
 6410		Restores $/5;s1 health per second.
 6512		Detecting lesser invisibility.
@@ -189,6 +192,7 @@ Movement speed increased by $w5%.][]
 7840		Increases swim speed by $s1%.
 7844		Fire spell power increased by $w1.  Battle Elixir.
 7865		Decreases damage taken by $s1%.
+7870		Invisible.
 7914		Spirit capture.
 7926		Healing $s1 damage every $t1 seconds.
 7927		Healing $s1 damage every $t1 seconds.
@@ -222,6 +226,7 @@ Movement speed increased by $w5%.][]
 8348		Heals $s1 damage every $t1 sec.
 8552		Physical damage done reduced by $s1.
 8747		Increases swim speed by $s1%.
+8875		Damage increased by $s1%.
 8892		Increases run speed.  Explosive malfunction is possible.
 8898		Detect elemental spirits.
 8899		Detect elemental spirits.
@@ -428,6 +433,8 @@ Increases time between attacks by 10%.
 17628		Spell power increased by $w1.
 17639		Chance to hit reduced by $s1%.
 17670		Allows for acquisition of Scourgestones on behalf of the Argent Dawn.
+17735		Taunted.
+17767		Maximum health increased by $s1%.
 18071		Restores $/5;s1 health and $/5;s2 mana per second.
 18077		$s1 Nature damage inflicted every $t1 sec.
 18078		Bleeding for $s1 damage every $t1 sec.
@@ -476,8 +483,10 @@ Increases time between attacks by 10%.
 18956		Healing.
 18957		Healing.
 19236		Maximum health increased by $w1%.
+19483		Burns nearby enemies for fire damage every $t1 sec.
 19548		Taming Ice Claw Bear.
 19574		Damage dealt increased by $w1%.
+19581		Max Health increased by $s1%.
 19634		Restores $s1 mana every $t1 seconds.
 19674		Taming Large Crag Boar.
 19687		Taming Snow Leopard.
@@ -605,6 +614,7 @@ Heals $23781s1 damage every time you take ranged or melee damage.
 24383		Run speed increased by $s1%.  Guardian Elixir.
 24388		Lowered Intellect.
 24389		Spell power of your next Fire spell increased by $s2.
+24394		Stunned.
 24410		Restores $/5;s1 health and $/5;s2 mana per second.
 24411		Restores $25695/5;s1 health and $25696/5;s2 mana per second.
 24412		Healing $s1 damage every $t1 seconds.
@@ -612,6 +622,8 @@ Heals $23781s1 damage every time you take ranged or melee damage.
 24414		Healing $s1 damage every $t1 seconds.
 24417		Hostile spells reflected $s1% of the time.  Guardian Elixir.
 24427		Restores $s2 health every $t2 sec and Strength increased by $s1.
+24450		Stealthed.
+Movement speed slowed by $s2%.
 24498		Increases spell critical strike by $s1.
 24499		Lightning Shield damage increased by $s1.
 24531		Aimed Shot and Multishot damage increased by $s1.
@@ -640,6 +652,8 @@ Arcane damage taken reduced by $w13% and all other magic damage taken reduced by
 24869		Restores ${$m1/5} health every sec.
 24884		Gain $s1 mana every $t1 sec.
 24998		Spell power increased by $s1.
+25029		Deals $s3 damage every $t3 sec.
+Movement speed slowed by $s2%.
 25037		Tipsy.
 25207		Versatility increased by $s1.
 25211		Strength increased by $s1.
@@ -674,6 +688,7 @@ Arcane damage taken reduced by $w13% and all other magic damage taken reduced by
 26004		Season's Greetings!  Increase Versatility by $s2!
 26008		A toast to your health! Stamina increased by $s2%!
 26030		Restores $/5;s1 health per second.
+26064		Damage reduced by $s1%.
 26108		Disoriented.
 26166		Spell power increased by $s1.
 Magical resistances of your spell targets reduced by $s2.
@@ -819,7 +834,9 @@ The seed will detonate early if the target is hit by other detonations, or takes
 30099		Taming.
 30102		Taming.
 30105		Taming.
+30151		Movement speed increased by $s3%.
 30167		Raaaaar!
+30213		Effectiveness of any healing reduced by $w2%.
 30216		Incapacitated.  Any damage will break the effect.
 30217		Incapacitated.  Any damage will break the effect.
 30249		Increased stealth detection.
@@ -937,6 +954,7 @@ Incoming fear duration reduced by $w5%.][]
 33268		Increase spell power by $w1 and Versatility by $w2.
 33269		Restores $/5;s1 health per second.
 33370		Increases Haste by $s1.
+33395		Frozen in place.
 33400		Spell power increased by $s1.
 33479		Increased armor.
 33489		Increased attack speed.
@@ -1001,6 +1019,7 @@ Some spells are enhanced.
 35271		Restores $/5;s1 health per second.
 35272		Stamina and Versatility increased by $w1.
 35337		Increases spell power by $s1.
+35346		Movement slowed by $s1%.
 35353		Time between attacks increased by $s2%.
 35409		You've really done it this time!
 35413		Revitalizing the land
@@ -1012,6 +1031,7 @@ Some spells are enhanced.
 35685		Now shooting electricity out of your eyes.
 35733		Increases melee and ranged attack power by $s1.
 35739		Extinguish the Rune of Spite to close the Legion gateway.
+35773		Threat increased by $s1%.
 36032		Increases the damage of Arcane Blast, Arcane Missiles, Arcane Explosion, and Arcane Barrage by $36032w1%.
 
 Increases the mana cost of Arcane Blast by $36032w2%$?{$w5<0}[, and reduces the cast time of Arcane Blast by $w5%.][.]
@@ -1419,10 +1439,12 @@ Immune to Stun effects.
 50165		Being awoken prematurely to dire effect.
 50166		All Stats increased by $s1.  Battle Elixir.
 50180		The Pink Elekks are on parade!
+50245		Pinned in place.
 50247		You leave flickering fel fire in your wake.
 50251		Filling blood gem.
 50261		Increases haste by $s1.
 50263		Increases haste by $s1.
+50285		Movement slowed by $s1%.
 50331		Controlling a Vrykul Harpoon Gun.
 50334		Berserk. Cooldowns of Mangle, Thrash, and Growl reduced by $s1%, and cooldown of Frenzied Regeneration reduced by $s2%.$?a339062[
 
@@ -1430,6 +1452,7 @@ Immune to effects that cause loss of control of your character.][]
 50368		MUTATED!
 50369		Drunk.
 50425		Detect lesser invisibility.
+50433		Movement speed reduced by $s1%.
 50493		Listening to D.I.S.C.O. music.
 50708		Attack power increased by $s1.
 50781		Regain $25734s1% mana upon dealing a spell critical.
@@ -1570,6 +1593,8 @@ Healed for $w5 every $t5 sec.][]
 54494		Increases Agility by $w1 and critical strike by $w2.
 54497		Armor increased by $s1.  Guardian Elixir.
 54584		The U.D.E.D. is extremely unstable. Make use of it quickly!
+54644		Movement speed reduced by $s1%.
+54680		Healing effects received reduced by $w1%.
 54696		Your next 10 melee or ranged attacks will each grant $54697s1 critical strike until this effect expires.
 54739		Critical strike increased by $s1.
 54753		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
@@ -1782,6 +1807,7 @@ Healed for $w5 every $t5 sec.][]
 61619		Increases critical strike by $s1.
 61620		Increases haste by $s1.
 61671		Increases critical strike by $s1.
+61684		Increases movement speed by $s1%.
 61716		You are a rabbit. Cannot cast spells while in rabbit form. Right-Click this icon to remove the effect.
 61717		Get hopping.
 61778		Increases attack power by $s1.
@@ -2257,12 +2283,18 @@ Or can they?
 89568		Recently disciplined.
 89595		Healing $s1 damage every $t1 seconds.
 89637		Incapacitated.  Any damage will break the effect.
+89751		Striking for $<damage> Physical damage every $t1 sec. Unable to use other abilities.
 89752		Harvesting blight samples.
 89756		Blight sample depleted. Will recharge naturally over time.
+89766		Stunned for $d.
 89809		Illuminated by the intense glow of a Megaflare. Stealth removed.
 89821		Empowering.
 89824		Empowered by Helcular's dark magic!
 90139		Cloaked.
+90328		Stealthed.
+Movement speed slowed by $s2%.
+90347		"When you're the best of friends..."
+90361		Heals $w2 every $t2 sec for $d.
 90842		Increases haste by $s1.
 90847		Spell Power increased by $s1.
 90854		Spell Power increased by $s1.
@@ -2322,12 +2354,17 @@ Or can they?
 91754		Received the Blessing of the Old God.
 91760		Transformed.
 91771		Wisped.
+91797		Stunned.
+91800		Stunned.
+91807		Immobilized.
 91810		Strength increased by $s1.
 91816		Strength increased by $s1.
 91821		Haste increased by $s1.
 91828		Increases Strength by $s1.
 91832		Raw Fury.
 91836		Forged into the form of a Blackwing Dragonkin, granting $s2 Strength for $d.
+91837		Damage taken reduced by $s1%.
+91838		Damage taken reduced by $s1%.
 92043		Increases haste by $s1.
 92045		Increases Agility by $s1.
 92052		Critical strike increased by $s1.
@@ -2386,6 +2423,7 @@ Avoidance increased by $s2.
 92351		Critical strike increased by $s1.
 92355		Mastery increased by $s1.
 92357		Increases dodge by $s1.
+92380		Causing Froststorm damage to all targets within $95725A1 yards.
 93095		Afflicted by the curse of Burgy Blackheart.
 93248		Spirit of Cliffwatcher Longhorn
 93326		$@spellaura440513
@@ -2395,6 +2433,7 @@ Avoidance increased by $s2.
 93347		All reputation gains while in Cataclysm dungeons will be applied to Therazane.
 93368		All reputation gains while in Cataclysm dungeons will be applied to Wildhammer Clan.
 93392		Disabled.
+93433		Burrowed into the ground, dealing damage to enemies above.
 93740		Inflicts $s1 Nature damage every $t1 sec.
 93791		Reduced fall speed.
 93795		All reputation gains while in dungeons will be applied to Stormwind.
@@ -2407,6 +2446,7 @@ Avoidance increased by $s2.
 93827		All reputation gains while in dungeons will be applied to the Darkspear Trolls.
 93828		All reputation gains while in dungeons will be applied to Silvermoon City.
 93830		All reputation gains while in dungeons will be applied to the Bilgewater Cartel.
+94019		Zzzzzz...
 94158		All reputation gains while in Cataclysm dungeons will be applied to Dragonmaw Clan.
 94160		Versatility increased by $w1.
 94462		All reputation gains while in dungeons will be applied to Undercity.
@@ -2767,6 +2807,7 @@ Movement speed reduced by $s2%.
 111840		Stamina increased by $s2. You feel great!
 111841		Restores ${$m2/1} mana per second.
 111842		Restores $/5;s1 health per second.
+112042		Increases your threat generation while active.
 113095		Resembles a demon hunter.
 113468		Possessed by a Manifestation of Anger.
 113746		Physical damage taken increased by $w1%.
@@ -2792,6 +2833,7 @@ Haste increased by $w3%.][]
 115093		Overcome with fear.
 115175		$?$w1>0[Healing for $w1 every $t1 sec. ][]$?$w2<0[Damage taken reduced by $w2%. ][]$?$w3>0[You may cast Vivify, Enveloping Mist and Sheilun's Gift. ][]$?$w4<0[Damage taken reduced by $w4%. ][]
 115176		Damage taken reduced by $s2%.
+115804		Healing effects received reduced by $w1%.
 115989		Surrounded by a vile swarm of insects, infecting enemies within $115994a1 yds with Virulent Plague and an unholy disease that deals damage to enemies.
 116095		Movement slowed by $w1%.
 116680		Your next ability is empowered:
@@ -2830,7 +2872,9 @@ Only active on Kota Peak in Kun-Lai Summit.
 118038		Parry chance increased by $s1%.
 Damage taken reduced by $w2%.
 118276		Warms the bones. Keeps the spirits up.
+118297		Fire damage inflicted every $t2 sec.
 118330		Creates a Pool of Harmony at the targeted destination that purifies targets of sha influence.
+118345		Stunned.
 118358		Restores ${$m2/5} mana per second.
 118527		Creates a Pool of Harmony at the targeted destination that increases spell casting and attack speed of nearby allies.
 118606		Grants $s1 mastery.
@@ -2995,6 +3039,8 @@ Healing received from the Monk increased by $m2%.
 126266		Intellect increased by $s1.
 126270		Versatility increased by $s1.
 126294		Unleashing devastation!
+126311		Allows walking over water.
+126364		Zzzzzz...
 126389		Falling speed reduced.
 126434		All reputation gains while in dungeons will be applied to Tushui Pandaren.
 126436		All reputation gains while in dungeons will be applied to Huojin Pandaren.
@@ -3177,6 +3223,7 @@ Shield Slam damage increased by $w2%][]
 134094		Labor rate increased by $s1% of base for $d.
 134104		Construction rate increased by $s1% of base.
 134155		Labor rate increased by $s1% of base for $d. (Up to 3 stacks)
+134477		Increases your threat generation while active.
 134641		Labor rate increased by $s1% of base. Stacks up to 3 times.
 134832		Construction rate increased by $s1% of base.
 134870		$pri increased by $w1.  Battle Elixir.
@@ -3191,6 +3238,7 @@ Shield Slam damage increased by $w2%][]
 134989		Agility increased by $s1.
 135002		All damage taken reduced by $w1%.
 135011		Increases run speed by $s1%
+135029		Taking $w1 damage every $t1 sec.
 135082		Strength, Agility, and Intellect increased by $s1.
 135088		Dodge chance increased by $s1%.
 135149		Deals Fire damage to nearby enemies.
@@ -3446,6 +3494,10 @@ Jumping while rafting will paddle the ice, allowing you to move up to 130% faste
 Damage taken reduced by $w5%.][]$?e5[
 
 Healed for $w6 every $t6 sec.][]
+157348		Damage done increased by $w2%.
+157375		Suffering $<damage> Nature damage every $t1 sec.
+
+Damage increases by $s2% every $t1 sec.
 157644		Increases critical strike chance of Fireball by $s1%$?a337224[ and your Mastery by ${$s2}.1%][].
 157737		What a fancy hat!
 157981		Movement speed reduced by $s2%.
@@ -3462,8 +3514,18 @@ Healed for $w6 every $t6 sec.][]
 158486		Battle pet experience gained is increased by $s1%.
 158533		Transformed into a Swamplighter.
 158693		Fishing increased by $w1.
+159786		Causes $160124s1 Fire damage to attackers.
 159904		Extinguishing nearby flames.
 159960		This map contains a list of treasures left unclaimed in Frostfire Ridge.
+160007		Slows falling speed.
+160011		Dodge chance increased by $s1%.
+160044		Dodge chance increased by $s1%.
+160048		Damage taken reduced by $s1%.
+Healing for $s2% of maximum health every $t2 sec.
+160058		Damage taken reduced by $s1%.
+160063		Damage reduced by $s1%.
+160065		Movement speed reduced by $s1%.
+160067		Movement speed reduced by $s1%.
 160093		The flowers are mysterious.
 160096		This young Frostwolf shaman is fiercly loyal to her allies and will go to any lengths to keep them safe.
 160331		Disguised as a Blood Elf.
@@ -3626,6 +3688,21 @@ Usable only in Draenor.
 170936		Dealing $s1 Nature damage every 2 seconds for $d.
 170937		Meow.
 170950		Periodically affected by the spirit realm.
+170995		Movement speed reduced by $s1%.
+170996		Movement speed reduced by $s1%.
+171011		Threat generation increased.
+
+Dodge and Parry chance increased by $s2%.
+
+Physical damage taken reduced by $s4%.
+171012		Threat generation increased.
+
+Dodge and Parry chance increased by $s2%.
+
+Physical damage taken reduced by $s4%.
+171014		Taunted.
+171017		Stunned.
+171018		Stunned.
 171182		Shooting fireworks!
 171204		Hide removed.
 171234		Perception filtered.
@@ -4357,6 +4434,10 @@ Cast cast time of your next Regrowth reduced by $208284s2%.
 211893		Immolates the corpse of your foes.
 211918		Immolates the corpse of your foes.
 212198		Healing for $m1% of maximum health every $t1 sec.
+212332		Stunned.
+212337		Stunned.
+212383		Damage taken reduced by $s1%.
+212385		Damage taken reduced by $s1%.
 212400		Healing $s1% health every $t1 sec.
 212421		Increases ground speed by $j1g%.
 212431		Exploding for $s1 Fire damage every $t1 sec.
@@ -5235,16 +5316,34 @@ Damages you for $w2% of your maximum health every $t2 sec.
 263088		The titan manipulator has weakened the Reanimated Monstrosity.
 263165		Dealing $s1 Shadow damage to the target every $t1 sec.
 263343		Winston is awaiting your order.
+263423		Movement speed reduced by $s1%.
 263442		You don't feel so good...
+263446		Movement speed reduced by $s1%.
 263538		Pulls a Slippery Quilljet within 20 yards towards the caster and collects its ink.
 263762		Protected from poison.
 263791		Take control of a Crimsonwood Demolisher.
+263840		Movement speed reduced by $s1%.
+263841		Movement speed reduced by $s1%.
+263852		Movement speed reduced by $s1%.
+263865		Damage reduced by $s1%.
+263867		Damage reduced by $s1%.
+263868		Damage reduced by $s1%.
+263869		Damage reduced by $s1%.
+263887		Dodge chance increased by $s1%.
+263892		Dodge chance increased by $s1%.
+263904		Dodge chance increased by $s1%.
 263909		Good for one mighty swing before the dust is consumed.
+263916		Dodge chance increased by $s1%.
+263920		Damage taken reduced by $s1%.
+263926		Damage taken reduced by $s1%.
+263938		Damage taken reduced by $s1%.
 263987		Your damaging abilities have a chance to deal $s1 Nature damage to your target, and $s2 Nature damage to enemies within 3 yards of that target.
+264022		Damage taken reduced by $s1%.
 264058		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 264091		Designed to make your friends look adorable!
 264108		Increases Mastery by $s1 and Leech by $s2.
 264276		Damage increased by $s1%.
+264360		Dodge chance increased by $s1%.
 264402		Poisoned.
 264735		All damage taken reduced by $s1%.
 264760		Intellect increased by $w1%.
@@ -5253,6 +5352,7 @@ Damages you for $w2% of your maximum health every $t2 sec.
 264894		Feels like Radiation.
 264919		Signal which targets are safe for Lorash to attack.
 264922		Able to see hidden blood trolls using Talanji's special mojo.
+264993		Damage taken reduced by $s1%.
 265074		Bleeding for $s1 damage every $t1 sec.
 265232		Bleeding for $s1 damage every $t1 sec.
 265280		Stunned.
@@ -5467,8 +5567,13 @@ So rich... so decadent.
 279152		Agility increased by $w1.
 279153		Strength increased by $w1.
 279154		Stamina increased by $w1.
+279254		Reduces physical damage taken by $<reduction>.
+279259		Reduces magic damage taken by $<reduction>.
+279336		Dodge chance increased by $s1%.
 279366		Creatures of the desert find you enthralling.
+279400		Damage taken reduced by $s1%.
 279403		Taking the easy way out.
+279410		Damage reduced by $s1%.
 279416		Bleeding for $w1 Physical damage every $t1 sec.
 279486		Stepped back in time.
 279509		Revealed as a witch in disguise!
@@ -5578,6 +5683,7 @@ Taking damage will interrupt this effect.
 
 Jumping while surfing causes you to move up to 130% faster.
 288865		Soothed by Meerah's sweet singing.
+288962		Movement speed reduced by $s1%.
 289209		You are filled with bubbles.
 289337		Anchors away!
 289474		Viewing an Echo of Elune.
@@ -6491,6 +6597,9 @@ Slow fall.
 340839		Call Guillotine, in case she is missing or dead.
 340841		Call Naxx, in case she is missing or dead.
 340882		Call Gas Bag, in case he is missing or dead.
+341114		Damage taken reduced by $s1%.
+341117		Dodge chance increased by $s1%.
+341118		Movement speed reduced by $s1%.
 341134		Your next Shadowstrike or $?s200758[Gloomblade][Backstab] deals $s3% increased damage and generates $s1 additional combo points.
 341155		Attacks and abilities have a chance to inflict $341173s1 Fire damage.
 341175		Disguised as an acolyte of the House of Rituals.
@@ -7368,6 +7477,7 @@ Damage taken from $@auracaster's Immolation Aura increased by $s2%.
 392439		Transformed into a duckling while in Valdrakken.
 392441		$@spellaura392439
 392537		$?a317320[Condemn][Execute]'s critical strike chance increased by ${$s1}%.
+392622		Magic damage taken reduced by $s1%.
 392624		Movement speed reduced by $s3%.
 392625		Movement speed reduced by $392624s3%.
 392661		You are wearing a djaradin's trophy mask.
@@ -9254,6 +9364,7 @@ Only active while in Zul'Aman.
 
 Only active while in Zul'Aman.
 1247091		Hidden from sight.
+1247117		Movement speed reduced by $s2%.
 1247207		$?e2[Critical Strike]?e3[Haste]?e4[Mastery]?e5[Versatility][Highest secondary stat] increased by $1247205w1.
 1247581		Immune to Flightripper Hook.
 1247624		Inflicts $s2 Nature damage every $t2 sec. for $d.

@@ -8,6 +8,7 @@ use crate::lua_api::globals::missing_surface::traits::learned_talent;
 use crate::lua_api::state::{PlayerState, SimState};
 use crate::player_power::{
     Hand, MELEE, RANGED, base_attack_power, best_spell_power, effective_attack_power,
+    pet_spell_power,
 };
 use crate::spell_amounts::talent_points::{Change, change};
 use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
@@ -38,6 +39,8 @@ struct Reader<'a> {
     item: Option<(u32, ItemKind)>,
     /// Whether the spell power and the attack power of the player are in the amounts.
     has_modifiers: bool,
+    /// The spell power of the pet, for the text of a spell of the pet.
+    pet_power: Option<f64>,
     /// The aura whose text is read.
     aura: Option<ShownAura<'a>>,
     /// The amount of effect 1 of the buff that is shown: the capability of a mount. INFERRED: a text of
@@ -97,6 +100,7 @@ impl<'a> Reader<'a> {
             sim,
             item: None,
             has_modifiers: true,
+            pet_power: None,
             aura: None,
             mount_capability: None,
             text_spell: 0,
@@ -122,6 +126,7 @@ impl<'a> Reader<'a> {
         let power = Power {
             player: &self.sim.player,
             has_modifiers: self.has_modifiers,
+            pet: self.pet_power,
         };
         amount(key, letter, levels, power, self.talent_change(key))
     }
@@ -165,8 +170,14 @@ pub struct SpellText {
     pub has_failed: bool,
 }
 
-/// An empty text if the simulator has none.
+/// An empty text if the simulator has none. INFERRED: a spell in the book of the pet is a pet spell in each place.
 fn describe(reader: Reader, spell_id: u32) -> SpellText {
+    let mut pet_spells = reader.sim.pet.spells.iter();
+    let is_pet_spell = pet_spells.any(|spell| spell.spell_id == spell_id);
+    let reader = Reader {
+        pet_power: is_pet_spell.then(|| pet_spell_power(reader.sim)),
+        ..reader
+    };
     collect(reader, |reader| {
         spell_description(reader, spell_id).unwrap_or_default()
     })

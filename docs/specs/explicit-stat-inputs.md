@@ -13,7 +13,7 @@ Ten stat queries returned a wrapped constant or an unrelated proxy. Each now rea
 | 452 | `GetModResilienceDamageReduction` | `player.stats.mod_resilience_damage_reduction` | 1 |
 | 470 | `GetPvpPowerDamage` | `player.stats.pvp_power_damage` | 1 |
 | 472 | `GetPvpPowerHealing` | `player.stats.pvp_power_healing` | 1 |
-| 464 | `GetPetSpellBonusDamage` | `pet.spell_bonus_damage` (`None` → 0) | 1 |
+| 464 | `GetPetSpellBonusDamage` | `pet.spell_bonus_damage` (`None` → the spell power of the owner for a pet of Retail and PTR, else 0) | 1 |
 
 Cached retail `PlayerScriptDocumentation.lua` declares each as a no-argument function with `SecretWhenUnitStatsRestricted = true` and nonnil number returns in the order above. Contract context, not native execution evidence.
 
@@ -22,7 +22,7 @@ Cached retail `PlayerScriptDocumentation.lua` declares each as a no-argument fun
 - [x] Each query returns exactly its declared number of results, read live from its own input. Unconfigured inputs return zero; the zero default is simulator policy.
 - [x] Inputs are independent: changing one never moves another. Expertise and expertise percent are separate triples with no conversion between them.
 - [x] `GetShieldBlock` no longer returns armor and no longer reads a unit argument; any argument is ignored.
-- [x] `GetPetSpellBonusDamage` is independent of player stats and reads only its optional input. That it neither requires nor creates a pet follows from the read-only producer, not from a direct assertion.
+- [x] `GetPetSpellBonusDamage` reads its optional input first, and then it does not depend on the player. Without a pet and an input it is 0.
 - [x] Inputs are per environment.
 - [x] Under explicit `unit_stats_restricted`, every result is a secret host number with value and arity preserved, plain again when the flag clears.
 - [x] Restricted results are opaque to tainted callers: unwrap and arithmetic fail, caller taint is unchanged.

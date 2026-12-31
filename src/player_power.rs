@@ -1,7 +1,7 @@
 //! The spell power of the player. The Lua functions and the spell texts use the same values
 //! (VERIFIED for the client, clean room answer 355, 1b and 1c).
 
-use crate::lua_api::state::PlayerState;
+use crate::lua_api::state::{PlayerState, SimState};
 
 /// The number of the physical school in `GetSpellBonusDamage(school)`.
 const PHYSICAL_SCHOOL: u32 = 1;
@@ -19,6 +19,20 @@ pub fn spell_power(player: &PlayerState, school: u32) -> f64 {
     } else {
         player.stats.intellect
     }
+}
+
+/// The value of `GetPetSpellBonusDamage()`: the supplied one. INFERRED: without it, a pet of Retail and PTR has the spell
+/// power of its owner. The part that a pet of the other clients gets is UNKNOWN, so it has 0.
+pub fn pet_spell_power(sim: &SimState) -> f64 {
+    const FIRE_SCHOOL: u32 = 3;
+    let follows_owner = cfg!(feature = "retail-12-1-5") && sim.pet.is_present();
+    sim.pet.spell_bonus_damage.unwrap_or_else(|| {
+        if follows_owner {
+            spell_power(&sim.player, FIRE_SCHOOL)
+        } else {
+            0.0
+        }
+    })
 }
 
 /// The value of `GetSpellBonusHealing()`.

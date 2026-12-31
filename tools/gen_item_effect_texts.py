@@ -8,7 +8,7 @@ CACHE_DIR keeps the downloaded DB2 tables. The build is the one of
 crates/sim-data-profile/data/item_effects_<client>.rs. Era and Anniversary share the Era files.
 
 data/item_effect_texts/<client>-spells.tsv: spell ID, flag, description of each spell of an item
-effect and of the spellbook of each class. The flag "h" hides the total cooldown (attribute 6 bit 0).
+effect, of the spellbook of each class and of the pets. The flag "h" hides the total cooldown (attribute 6 bit 0).
 data/item_effect_texts/<client>-learn.tsv: item ID, flag, item description of each item that
 teaches a spell. The flag "c" marks a taught spell that creates an item.
 Both are sorted by ID. A text keeps its line breaks (CR LF or LF) and spaces: a line without a tab belongs to the
@@ -30,8 +30,8 @@ from pathlib import Path
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows, without_extra_bracket
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
-    OTHER_TEXT, aura_texts, book_spells, client_names, raw_texts, replaced_texts, shared_spells, spells_of_trait_texts,
-    talent_spells, trainer_spells, unread_texts
+    OTHER_TEXT, aura_texts, book_spells, client_names, pet_spells, raw_texts, replaced_texts, shared_spells,
+    spells_of_trait_texts, talent_spells, trainer_spells, unread_texts
 )
 from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
@@ -90,7 +90,7 @@ WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
 POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|mas|mastery|pl|PL|{WEAPON})(?![A-Za-z0-9])"
 # The simulator has the spirit of the player on these clients only.
 SPIRIT = re.compile(r"\$(?:SPI|spi)(?![A-Za-z0-9])")
-SPIRIT_CLIENTS = {"wowforever", "wrath"}
+SPIRIT_CLIENTS = {"wowforever", "wrath", "era"}
 # A function in `${...}`, in a text of the client with a `$` and also in upper case.
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
@@ -721,7 +721,7 @@ def write_client(client, cache):
     text = EffectText(tables)
     replaced = set(replaced_texts(tables))
     spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
-    book = book_spells(client) | trainer_spells(client)
+    book = book_spells(client) | trainer_spells(client) | pet_spells(tables)
     spells |= book - shared_spells()
     found = changes(tables) if client in TALENT_CLIENTS else {}
     text.changeable = changeable_effects(tables, found)

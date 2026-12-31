@@ -8,7 +8,7 @@
 //! - `GetPetLoyalty()`       → `pet.loyalty_label` (string, or nil
 //!   when empty)
 //! - `GetPetTimeInCombat()`  → `pet.time_in_combat`
-//! - `GetPetSpellBonusDamage()` → explicit `pet.spell_bonus_damage`, 0 when unset.
+//! - `GetPetSpellBonusDamage()` → `player_power::pet_spell_power`.
 //!
 //! Patch 4.1.0 removed happiness from retail. Its registration and handler
 //! remain available to non-retail profiles; existing pet state is preserved.
@@ -71,7 +71,7 @@ fn get_pet_time_in_combat(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_pet_spell_bonus_damage(state: &mut LuaState) -> LuaResult<u32> {
-    let bonus = borrow_state(state)?.pet.spell_bonus_damage.unwrap_or(0.0);
+    let bonus = crate::player_power::pet_spell_power(&*borrow_state(state)?);
     push_stat_number(state, bonus)?;
     Ok(1)
 }
