@@ -93,8 +93,12 @@ fn the_slot_row_of_a_cloak_a_mount_and_an_off_hand_weapon() {
         feature = "client-ptr",
         feature = "client-wowforever"
     ));
-    env.exec(&format!("HAS_DUAL_WIELD_ANSWER = {has_answer}"))
-        .unwrap();
+    // The table of Era has no subclass of the mounts.
+    let has_mount_type = !cfg!(any(feature = "client-era", feature = "client-anniversary"));
+    env.exec(&format!(
+        "HAS_DUAL_WIELD_ANSWER, HAS_MOUNT_TYPE = {has_answer}, {has_mount_type}"
+    ))
+    .unwrap();
     env.exec(
             r#"
             local function first_item(wanted)
@@ -110,11 +114,13 @@ fn the_slot_row_of_a_cloak_a_mount_and_an_off_hand_weapon() {
             end
             local cloak = slot_row(first_item(function(_, _, _, slot) return slot == "INVTYPE_CLOAK" end))
             assert(cloak.leftText == INVTYPE_CLOAK and cloak.rightText == nil, "cloak")
-            local mount = first_item(function(_, _, _, _, _, class, subclass)
-                return class == 15 and subclass == 5
-            end)
-            local row = slot_row(mount)
-            assert(row.leftText == select(3, C_Item.GetItemInfoInstant(mount)) and row.rightText == nil, "mount")
+            if HAS_MOUNT_TYPE then
+                local mount = first_item(function(_, _, _, _, _, class, subclass)
+                    return class == 15 and subclass == 5
+                end)
+                local row = slot_row(mount)
+                assert(row.leftText == select(3, C_Item.GetItemInfoInstant(mount)) and row.rightText == nil, "mount")
+            end
             local blade = slot_row(first_item(function(_, _, _, slot) return slot == "INVTYPE_WEAPONOFFHAND" end))
             assert(blade.leftText == INVTYPE_WEAPONOFFHAND and blade.rightText, "off hand")
             local is_red = blade.leftColor.g < 0.5

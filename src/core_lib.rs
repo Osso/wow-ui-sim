@@ -92,6 +92,8 @@ mod seen_choices;
 pub mod self_test;
 pub mod server_snapshot_import;
 mod server_time;
+#[path = "../data/shown_item_types.rs"]
+mod shown_item_types;
 pub mod sound;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::specializations;

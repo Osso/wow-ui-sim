@@ -28,6 +28,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::state::{BagItem, EquippedItem, SimState};
 use crate::lua_bridge::stack_val;
+use crate::shown_item_types::shown_subclasses;
 use crate::spell_description_resolver::amount_text::stat_amount_text;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -773,21 +774,13 @@ fn equip_slot_color(state: &mut LuaState, inventory_type: u8) -> (f64, f64, f64)
     }
 }
 
-/// The name of an item subclass that `ItemSubClass.DisplayFlags` 0x1 does not hide. The flag is on the
-/// same used subclasses in the tables of all clients. A cloak and two items have no name.
+/// The name of an item subclass that `ItemSubClass.DisplayFlags` 0x1 does not hide. A cloak and two items have no name.
 fn shown_item_type(item_id: u32, kind: items::ItemKind) -> Option<&'static str> {
     const CLOAK: u8 = 16;
     if kind.inventory_type == CLOAK || matches!(item_id, 122_270 | 122_284) {
         return None;
     }
-    let shown = match kind.class {
-        2 => !matches!(kind.subclass, 11 | 12 | 14),
-        4 => !matches!(kind.subclass, 0 | 5),
-        ITEM_CLASS_PROJECTILE => matches!(kind.subclass, 2 | 3),
-        // Mount and Mount Equipment.
-        15 => matches!(kind.subclass, 5 | 6),
-        _ => false,
-    };
+    let shown = shown_subclasses(ACTIVE, kind.class).contains(&kind.subclass);
     shown.then(|| item_subclass_name(i32::from(kind.class), i32::from(kind.subclass)))
 }
 
