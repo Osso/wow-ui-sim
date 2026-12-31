@@ -33,6 +33,11 @@ Retail, PTR and Forever still have many globals of the older clients. Those that
 - [ ] `IsOutlineModeSupported()` reads the same video capability as `C_VideoOptions.IsOutlineModeSupported`.
 - [ ] `ClearTutorials()` marks every tutorial ([tutorials](legacy-tutorial-requests.md)). `SortBGList()` moves no row ([battlegrounds](battleground-list.md)).
 
+### Character services
+
+- [ ] `C_CharacterServices.CapitalizeCharName(name)` makes the first letter a capital and the others small; a realm after the hyphen does not change. The housing invite button needs it (`Blizzard_HousingBulletinBoard.lua:655`).
+- [ ] `HasRequiredBoostForUnrevoke()` and `ArePaidCharacterTransfersBetweenBnetAccountsEnabled()` give false: the model has no boost token and no paid transfer.
+
 ## Tests
 
 `tests/shared_classic_globals.rs`

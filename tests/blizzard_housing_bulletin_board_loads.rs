@@ -665,3 +665,20 @@ fn blizzard_housing_bulletin_board_dependency_loads_via_game_screen_pass(env: &W
     );
 }
 }
+
+prefork_full_ui_case! {
+fn the_invite_button_sends_the_capitalized_name(env: &WowLuaEnv) {
+    load_housing_bulletin_board(env);
+    env.exec(
+        r#"
+        local frame = HousingInviteResidentFrame
+        frame:Show()
+        frame.PlayerSearchBox:SetText("tHRYNN ")
+        frame:SetInviteEnabled(true)
+        frame.SendInviteButton:Click()
+        assert(frame.pendingInviteName == "Thrynn", tostring(frame.pendingInviteName))
+        "#,
+    )
+    .unwrap();
+}
+}

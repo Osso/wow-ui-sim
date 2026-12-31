@@ -31,15 +31,12 @@ C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_ChallengeMode.GetGuildLeaders # not-yet
-C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet: wowless 71427 only
 C_CharacterServices.AssignFCMDistribution # not-yet: wowless 71427 only
 C_CharacterServices.AssignHCTDistribution # not-yet: wowless 71427 only
 C_CharacterServices.AssignNameChangeDistribution # not-yet: wowless 71427 only
 C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet: wowless 71427 only
-C_CharacterServices.CapitalizeCharName # not-yet: wowless 71427 only
 C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
-C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet: wowless 71427 only
 C_CharacterServices.IsRealmlessRealmSelectionEnabled # not-yet: wowless 71427 only
 C_Club.SetCommunityID # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet

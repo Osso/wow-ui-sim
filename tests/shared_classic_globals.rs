@@ -105,6 +105,20 @@ fn the_guild_list_has_a_selection_and_an_order() {
 }
 
 #[test]
+fn a_character_name_gets_one_capital_letter() {
+    check(
+        r#"
+        local services = C_CharacterServices
+        assert(services.CapitalizeCharName("aRTHAS") == "Arthas")
+        assert(services.CapitalizeCharName("éLUNE-Area 52") == "Élune-Area 52")
+        assert(services.CapitalizeCharName("") == "")
+        assert(services.HasRequiredBoostForUnrevoke() == false)
+        assert(services.ArePaidCharacterTransfersBetweenBnetAccountsEnabled() == false)
+        "#,
+    );
+}
+
+#[test]
 fn old_reads_use_the_state_of_the_simulator() {
     check(
         r##"
