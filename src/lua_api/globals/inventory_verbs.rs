@@ -63,7 +63,7 @@ fn action_slot_valid(slot: u32) -> bool {
 
 /// The changed slot. VERIFIED for a place on Retail, PTR, Forever and Mists (clean room 353),
 /// INFERRED for a pickup, Era and Anniversary. Wrath: UNKNOWN, so it keeps the value 0 for all slots.
-fn fire_actionbar_slot_changed(state: &mut LuaState, slot: u32) {
+pub(crate) fn fire_actionbar_slot_changed(state: &mut LuaState, slot: u32) {
     let event_slot = if ACTIVE == ClientProfile::Wrath {
         0
     } else {
@@ -76,15 +76,9 @@ fn fire_actionbar_slot_changed(state: &mut LuaState, slot: u32) {
     );
 }
 
-/// Coalesce PTR cooldown refreshes until the next update tick (R29).
-#[cfg(feature = "client-ptr")]
-fn queue_actionbar_update_cooldown(state: &mut LuaState) -> LuaResult<()> {
+/// Coalesce cooldown refreshes until the next update tick (R29).
+pub(crate) fn queue_actionbar_update_cooldown(state: &mut LuaState) -> LuaResult<()> {
     borrow_state_mut(state)?.actionbar_cooldown_update_pending = true;
-    Ok(())
-}
-
-#[cfg(not(feature = "client-ptr"))]
-fn queue_actionbar_update_cooldown(_state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
@@ -766,7 +760,9 @@ fn place_cursor_action(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
     }
     assign_action_to_slot(&mut *borrow_state_mut(state)?, slot, &cursor)?;
     fire_actionbar_slot_changed(state, slot);
-    queue_actionbar_update_cooldown(state)?;
+    if ACTIVE == ClientProfile::Ptr {
+        queue_actionbar_update_cooldown(state)?;
+    }
     cursor_model::legacy_changed(state);
     Ok(true)
 }

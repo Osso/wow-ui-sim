@@ -581,8 +581,7 @@ pub struct SimState {
     /// Supplied flyout assignments for original Retail action-bar consumers.
     pub action_flyout_ids: HashMap<u32, u32>,
     pub action_collections: HashMap<u32, crate::lua_api::state_types::CollectionAction>,
-    /// Pending unique PTR cooldown refresh; multiple slot changes coalesce per update.
-    #[cfg(feature = "client-ptr")]
+    /// Pending unique cooldown refresh; multiple slot changes coalesce per update.
     pub(crate) actionbar_cooldown_update_pending: bool,
     /// Explicit slot-owned input; no cast/attack/spell-lifetime inference.
     pub(crate) action_repeat_active_slots: HashSet<u32>,
@@ -1079,6 +1078,7 @@ pub struct SimState {
     pub combat_audio_throttles: HashMap<i32, f64>,
     /// Simulator tracking membership; empty initially, independent of task records.
     pub neighborhood_tracked_tasks: BTreeSet<i32>,
+    pub multi_cast_totems: crate::lua_api::globals::real::totems::multi_cast::MultiCastTotems,
     pub totem_slots: Vec<Option<crate::lua_api::globals::real::totems::Totem>>,
     /// Live 1-based totem slots the host marked as not dismissible.
     pub totem_cannot_dismiss: BTreeSet<usize>,

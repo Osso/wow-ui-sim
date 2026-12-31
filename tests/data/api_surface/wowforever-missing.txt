@@ -318,7 +318,6 @@ SetMacroItem # not-yet: wowless 71427 only
 SetMacroSpell # not-yet: wowless 71427 only
 SetMouselookOverrideBinding # not-yet: wowless 71427 only
 SetMoveEnabled # not-yet: wowless 71427 only
-SetMultiCastSpell # not-yet: wowless 71427 only
 SetPOIIconOverlapDistance # not-yet: wowless 71427 only
 SetPOIIconOverlapPushDistance # not-yet: wowless 71427 only
 SetRaidProfileOption # not-yet: wowless 71427 only

@@ -311,7 +311,6 @@ SetMacroItem # not-yet
 SetMacroSpell # not-yet
 SetMouselookOverrideBinding # intentionally-unsupported: 3D camera/model
 SetMoveEnabled # not-yet
-SetMultiCastSpell # not-yet
 SetPOIIconOverlapDistance # not-yet
 SetPOIIconOverlapPushDistance # not-yet
 SetRaidProfileOption # not-yet

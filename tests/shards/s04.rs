@@ -688,6 +688,9 @@ mod mouseover_unit;
 #[path = "../movie_subtitles.rs"]
 mod movie_subtitles;
 
+#[path = "../multi_cast_totems.rs"]
+mod multi_cast_totems;
+
 #[path = "../native_name_gate.rs"]
 mod native_name_gate;
 

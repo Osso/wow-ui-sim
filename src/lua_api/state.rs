@@ -513,7 +513,6 @@ macro_rules! build_empty_sim_state {
             action_bars: $collections.action_bars,
             action_flyout_ids: HashMap::new(),
             action_collections: HashMap::new(),
-            #[cfg(feature = "client-ptr")]
             actionbar_cooldown_update_pending: false,
             action_repeat_active_slots: HashSet::new(),
             #[cfg(feature = "retail-12-0-5")]
@@ -1498,6 +1497,7 @@ macro_rules! build_empty_sim_state {
             death_recaps: Vec::new(),
             self_resurrect_options: Vec::new(),
             resurrection_blocked: false,
+            multi_cast_totems: Default::default(),
             // Cached FrameXMLBase/Constants.lua: MAX_TOTEMS = 4.
             totem_slots: vec![None; 4],
             totem_cannot_dismiss: BTreeSet::new(),

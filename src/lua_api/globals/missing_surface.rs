@@ -111,7 +111,7 @@ fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_audio_and_utility_globals(lua)?;
     register_item_spell_globals(lua)?;
     register_scene_and_ui_globals(lua)?;
-    register_spellbook_and_totem_globals(lua)?;
+    register_spellbook_globals(lua)?;
     encounter_journal::register_ej_globals(lua)
 }
 
@@ -175,13 +175,12 @@ fn register_string_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_spellbook_and_totem_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+fn register_spellbook_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(
         lua,
         "FindSpellBookSlotBySpellID",
         find_spell_book_slot_by_spell_id,
     )?;
-    LuaApiMut::register_function(lua, "GetMultiCastTotemSpells", get_multi_cast_totem_spells)?;
     LuaApiMut::register_function(lua, "GetMouseButtonClicked", get_mouse_button_clicked)?;
     Ok(())
 }
@@ -624,12 +623,6 @@ fn find_spell_book_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
         crate::lua_api::globals::spellbook_data::held_book_slot(&sim, base.unwrap_or(spell_id))
     };
     state.push(slot.map_or(Val::Nil, |slot| Val::Num(f64::from(slot))));
-    Ok(1)
-}
-
-fn get_multi_cast_totem_spells(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    state.push(Val::Nil);
     Ok(1)
 }
 
