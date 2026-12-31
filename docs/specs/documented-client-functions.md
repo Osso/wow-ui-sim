@@ -30,7 +30,7 @@ Functions of the Retail, PTR and Forever API documentation that need only the st
 - [ ] VERIFIED (API documentation): `Is64BitClient()` tells the pointer width of the simulator.
 - [ ] INFERRED: `GetMouseButtonName(button)` gives the name that `OnClick` receives for a number or a spelling of a button name; another text is an error.
 - [ ] INFERRED: `C_XMLUtil.GetTemplates()` (all clients with API documentation) lists `{name, type}` of each registered frame and texture template in name order.
-- [ ] `C_Texture.GetAtlasElementID(atlas)` and `GetAtlasElements()` (all clients with API documentation) read the client table `UiTextureAtlasElement`. VERIFIED: IDs and names, in lower case. INFERRED: 0 for an unknown atlas, and the order of the IDs. UNKNOWN: which table `GetAtlasID` reads, so it is absent.
+- [ ] `C_Texture.GetAtlasElementID(atlas)` and `GetAtlasElements()` (all clients with API documentation) read the client table `UiTextureAtlasElement`. VERIFIED: IDs and names, with the letter case of the table. INFERRED (wowless `AtlasAndTextureState`): `Texture:GetAtlas()` gives the name of the table, not the text of the `SetAtlas` argument. INFERRED: 0 for an unknown atlas, and the order of the IDs. UNKNOWN: which table `GetAtlasID` reads, so it is absent.
 - [ ] INFERRED: `C_Log.LogWarningMessage(message)` and `LogMessageWithPriority(priority, message)` (all clients with API documentation) write to the console like `LogMessage`.
 
 Functions without a stock caller (clean-room answer 512; what it does not say is INFERRED from the documentation and the state that related functions read):
