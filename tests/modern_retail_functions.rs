@@ -7,6 +7,28 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
     (
+        "old talents",
+        r##"
+        assert(next(GetFailedTalentIDs()) == nil and next(GetFailedPVPTalentIDs()) == nil)
+        assert(select("#", ClearFailedTalentIDs()) == 0 and select("#", ClearFailedPVPTalentIDs()) == 0)
+        assert(select("#", GetInspectTalent("target", 1)) == 0 and GetMaxTalentTier() == 0)
+        assert(select("#", GetTalentInfoByID(1)) == 0 and select("#", GetTalentLink("1")) == 0)
+        assert(LearnTalent(1) == false and LearnTalents(1, 2) == false)
+        assert(select("#", RemoveTalent(1)) == 0 and select("#", RemovePvpTalent(1)) == 0)
+        assert(select("#", UnlearnSpecialization(1)) == 0)
+        for _, name in ipairs({ "GetTalentLink", "LearnTalents", "RemovePvpTalent", "UnlearnSpecialization" }) do
+            local ok, message = pcall(_G[name])
+            assert(not ok and message:find("Usage: " .. name, 1, true), message)
+        end
+        local granted, spells = GetSpellsForCharacterUpgradeTier(1)
+        assert(granted == false and spells == nil)
+        local spec = C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
+        assert(GetPrimarySpecialization() == spec)
+        assert(GetNumUnspentPvpTalents() == 4)
+        assert(select("#", GetPvpTalentInfoBySpecialization(1, 2, 3)) == 0)
+        "##,
+    ),
+    (
         "raid profiles",
         r##"
         assert(GetNumRaidProfiles() == 0 and GetMaxNumCUFProfiles() == 5)
@@ -276,6 +298,69 @@ const GROUPS: &[(&str, &str)] = &[
         "##,
     ),
 ];
+
+#[test]
+fn pvp_talents_go_into_the_free_slots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        A_Admin.SetPvpTalentUiAvailability(true, "")
+        for id = 11, 13 do
+            A_Admin.SetPvpTalentInfo(id, "Talent " .. id, 1, false, true, 100 + id, id < 13, false, false,
+                false, nil, 2, id)
+        end
+        for slot = 1, 3 do A_Admin.SetPvpTalentSlotInfo(slot, true, 20, { 11, 12, 13 }) end
+        local updates = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("PLAYER_PVP_TALENT_UPDATE")
+        frame:SetScript("OnEvent", function() updates = updates + 1 end)
+        -- PTR reads the talents from the second argument.
+        local function learn(...)
+            if select(4, GetBuildInfo()) == 120107 then return LearnPvpTalents(1, ...) end
+            return LearnPvpTalents(...)
+        end
+        assert(learn(11, 12) == true and updates == 1)
+        assert(#C_SpecializationInfo.GetAllSelectedPvpTalentIDs() == 2 and GetNumUnspentPvpTalents() == 2)
+        assert(learn(11, 13) == false and updates == 1)
+        local id, _, _, selected = GetPvpTalentInfoBySpecialization(1, 2, 12)
+        assert(id == 12 and selected == true)
+        "##,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_spell_of_the_book_names_its_specialization_and_class() {
+    let env = WowLuaEnv::new().unwrap();
+    let (specializations, classes, pairs): (i32, i32, i32) = env
+        .eval(
+            r##"
+            local specs, classes = 0, 0
+            for slot = 1, 200 do
+                local spec, class = IsSpellClassOrSpec(slot, "spell")
+                assert(class == nil or class == UnitClass("player"), class)
+                if spec then
+                    specs = specs + 1
+                    assert(class and tContains({ GetSpecsForSpell(slot, "spell") }, spec), spec)
+                elseif class then
+                    classes = classes + 1
+                end
+            end
+            assert(select("#", IsSpellClassOrSpec("No Such Spell")) == 0)
+            assert(select("#", GetSpecializationSpells(99)) == 0)
+            local pairs = { GetSpecializationSpells(1) }
+            for index = 1, #pairs, 2 do
+                assert(C_Spell.DoesSpellExist(pairs[index]) and type(pairs[index + 1]) == "number")
+            end
+            return specs, classes, #pairs
+            "##,
+        )
+        .unwrap();
+    assert!(classes > 0);
+    // Forever has no spell rows of its specializations.
+    let has_rows = !cfg!(feature = "client-wowforever");
+    assert_eq!((specializations > 0, pairs > 0), (has_rows, has_rows));
+}
 
 #[test]
 fn each_group_answers_from_its_state() {

@@ -53,8 +53,6 @@ ChannelSetAllSilent # not-yet: wowless 71427 only
 ChannelSetPartyMemberSilent # not-yet: wowless 71427 only
 ClearAchievementSearchString # not-yet: wowless 71427 only
 ClearAutoAcceptQuestSound # not-yet: wowless 71427 only
-ClearFailedPVPTalentIDs # not-yet: wowless 71427 only
-ClearFailedTalentIDs # not-yet: wowless 71427 only
 EJ_GetInstanceForMap # not-yet: wowless 71427 only
 GetActiveArtifactByRace # not-yet: wowless 71427 only
 GetActiveLevel # not-yet: wowless 71427 only
@@ -62,31 +60,24 @@ GetAvailableLevel # not-yet: wowless 71427 only
 GetBattlegroundPoints # not-yet: wowless 71427 only
 GetCurrentScaledResolution # not-yet: wowless 71427 only
 GetDefaultAbbreviationBreakpoints # not-yet
-GetFailedPVPTalentIDs # not-yet: wowless 71427 only
-GetFailedTalentIDs # not-yet: wowless 71427 only
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetInspectTalent # not-yet: wowless 71427 only
 GetLatestCompletedComparisonAchievements # not-yet: wowless 71427 only
 GetLatestUpdatedComparisonStats # not-yet: wowless 71427 only
 GetLatestUpdatedStats # not-yet: wowless 71427 only
 GetLootInfo # not-yet: wowless 71427 only
 GetLootSourceInfo # not-yet: wowless 71427 only
 GetMacroItem # not-yet: wowless 71427 only
-GetMaxTalentTier # not-yet: wowless 71427 only
 GetModifiedClickAction # not-yet: wowless 71427 only
 GetMonitorAspectRatio # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
 GetNumQuestLogTasks # not-yet: wowless 71427 only
 GetNumTreasurePickerItems # not-yet: wowless 71427 only
-GetNumUnspentPvpTalents # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
 GetPetActionsUsable # not-yet: wowless 71427 only
 GetPetTimeRemaining # not-yet: wowless 71427 only
 GetPlayerTradeCurrency # not-yet: wowless 71427 only
 GetPreviousArenaSeason # not-yet: wowless 71427 only
-GetPrimarySpecialization # not-yet: wowless 71427 only
-GetPvpTalentInfoBySpecialization # not-yet: wowless 71427 only
 GetQuestExpansion # not-yet: wowless 71427 only
 GetQuestLogPortraitTurnIn # not-yet: wowless 71427 only
 GetRatedBattleGroundInfo # not-yet: wowless 71427 only
@@ -94,12 +85,8 @@ GetRewardNumSkillUps # not-yet: wowless 71427 only
 GetRewardSkillLineID # not-yet: wowless 71427 only
 GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
-GetSpecializationSpells # not-yet: wowless 71427 only
-GetSpellsForCharacterUpgradeTier # not-yet: wowless 71427 only
 GetTabardInfo # not-yet: wowless 71427 only
-GetTalentInfoByID # not-yet: wowless 71427 only
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
-GetTalentLink # not-yet: wowless 71427 only
 GetTargetTradeCurrency # not-yet: wowless 71427 only
 GetTaskPOIs # not-yet: wowless 71427 only
 GetTreasurePickerItemInfo # not-yet: wowless 71427 only
@@ -112,22 +99,16 @@ IsGamePadFreelookEnabled # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
-IsSpellClassOrSpec # not-yet: wowless 71427 only
 IsStoryQuest # not-yet: wowless 71427 only
 IsUsingVehicleControls # not-yet: wowless 71427 only
 IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
 IsWargame # not-yet: wowless 71427 only
-LearnPvpTalents # not-yet: wowless 71427 only
-LearnTalent # not-yet: wowless 71427 only
-LearnTalents # not-yet: wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
 PetStopAttack # not-yet: wowless 71427 only
 QuestGetAutoLaunched # not-yet: wowless 71427 only
 QuestIsDaily # not-yet: wowless 71427 only
 QuestIsWeekly # not-yet: wowless 71427 only
 QuestLogRewardHasTreasurePicker # not-yet: wowless 71427 only
-RemovePvpTalent # not-yet: wowless 71427 only
-RemoveTalent # not-yet: wowless 71427 only
 SetGamePadFreeLook # not-yet: wowless 71427 only
 SetLootPortrait # not-yet: wowless 71427 only
 SetMacroItem # not-yet: wowless 71427 only
@@ -152,7 +133,6 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-UnlearnSpecialization # not-yet: wowless 71427 only
 UpdateInventoryAlertStatus # not-yet: wowless 71427 only
 VehicleAimGetNormPower # not-yet: wowless 71427 only
 VehicleAimRequestAngle # not-yet: wowless 71427 only

@@ -50,8 +50,6 @@
   "diff-wt-global-api-GetNumQuestLogTasks-300",
   "diff-wt-global-api-GetReadiness-309",
   "diff-wt-global-api-GetSpecializationReadinessSpell-313",
-  "diff-wt-global-api-GetSpellsForCharacterUpgradeTier-316",
-  "diff-wt-global-api-GetTalentInfoByID-318",
   "diff-wt-global-api-GetTaskPOIs-321",
   "diff-wt-global-api-HasDraenorZoneAbility-328",
   "diff-wt-global-api-IsBreadcrumbQuest-336",
@@ -62,7 +60,5 @@
   "diff-wt-global-api-ShouldHideTalentsTab-370",
   "diff-wt-global-api-UnitBonusArmor-378",
   "wt-global-api-EquipmentManager_UnpackLocation-28",
-  "wt-global-api-GetMapZones-31",
-  "wt-global-api-GetTalentInfoByID-35",
-  "wt-global-api-GetTalentLink-36"
+  "wt-global-api-GetMapZones-31"
 ]

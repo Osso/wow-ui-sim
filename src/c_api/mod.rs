@@ -123,6 +123,8 @@ pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
 #[cfg(modern_retail_api)]
+mod legacy_talent_globals;
+#[cfg(modern_retail_api)]
 mod modern_retail_functions;
 pub mod mount_filters;
 #[cfg(collections_api)]
@@ -1092,6 +1094,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         c_system_visibility_manager::register(state)?;
         c_unavailable_services::register(state)?;
         modern_retail_functions::register(state)?;
+        legacy_talent_globals::register(state)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_garrison_trade_skill::register(state)?;

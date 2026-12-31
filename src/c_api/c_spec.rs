@@ -279,7 +279,7 @@ fn learn_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(modern_retail_api)]
-fn select_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: usize) -> bool {
+pub(super) fn select_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: usize) -> bool {
     let pvp = &sim.pvp_talents;
     let eligible = pvp.can_use && pvp.info_by_id.get(&id).is_some_and(pvp_talent_eligible);
     let Some(index) = slot.checked_sub(1) else {
@@ -317,7 +317,7 @@ fn slot_accepts_pvp_talent(sim: &crate::lua_api::SimState, slot: usize, id: i32)
 
 /// The selection of the active group.
 #[cfg(feature = "retail-12-1-5")]
-fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
+pub(super) fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
     let inputs = &sim.pvp_talent_tooltip;
     let group = inputs.groups.get(&inputs.active_group_index);
     group.copied().unwrap_or_default().to_vec()
@@ -325,7 +325,7 @@ fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
 
 /// One entry for each slot up to the last supplied one.
 #[cfg(feature = "client-wowforever")]
-fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
+pub(super) fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
     let pvp = &sim.pvp_talents;
     let slots = pvp.slot_infos.keys().copied().max().unwrap_or(0);
     let mut selection = pvp.selected_talent_ids.clone();
@@ -831,7 +831,7 @@ fn read_pvp_talent_id_array(
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn dispatch_pvp_talent_update(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn dispatch_pvp_talent_update(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED event; R88eq eq2 leaves event semantics UNKNOWN.
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,
