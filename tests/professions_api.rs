@@ -305,7 +305,12 @@ fn test_profession_info_exposes_spell_slots_for_professions_book_buttons() {
     assert!(num_spells_1 > 0);
     assert!(num_spells_2 > 0);
     assert_eq!(bs_spell_id, 2018);
-    assert_eq!(mining_spell_id, 2575);
+    // The Classic clients open the window with Smelting.
+    let is_modern = cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    ));
+    assert_eq!(mining_spell_id, if is_modern { 2575 } else { 2656 });
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

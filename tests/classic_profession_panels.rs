@@ -11,6 +11,7 @@
 mod selected_game_ui;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::cast_completion::tick_casting;
 use wow_ui_sim::lua_api::state::BagItem;
 
 const BLACKSMITHING_SPELL: u32 = 2018;
@@ -47,6 +48,12 @@ fn open_window(spell: u32, bags: &[(u32, i32)]) -> WowLuaEnv {
     }
     run(&env, &format!("CastSpellByID({spell})"));
     env
+}
+
+/// End the cast that runs; the longest recipe here needs five seconds.
+fn finish_cast(env: &WowLuaEnv) {
+    run(env, "A_Admin.AdvanceTime(6)");
+    tick_casting(env);
 }
 
 fn stack(item_id: u32, stack_count: i32) -> BagItem {
@@ -159,9 +166,18 @@ fn creating_an_orange_item_uses_reagents_and_raises_the_skill() {
         TradeSkillFrame_SetSelection(tradeRow("Runed Copper Pants"))
         assert(TradeSkillSkillName:GetText() == "Runed Copper Pants")
         TradeSkillCreateButton:Click()
-
+        assert(UnitCastingInfo("player") == "Runed Copper Pants", "the cast runs")
+        assert(TradeSkillRankFrameSkillRank:GetText() == "80/150")
+        craftEvents = events
+    "#,
+    );
+    assert_eq!(carried(&env, COPPER_BAR), 8);
+    finish_cast(&env);
+    run(
+        &env,
+        r#"
         assert(TradeSkillRankFrameSkillRank:GetText() == "81/150")
-        assert(events.BAG_UPDATE and events.SKILL_LINES_CHANGED)
+        assert(craftEvents.BAG_UPDATE and craftEvents.SKILL_LINES_CHANGED)
     "#,
     );
     assert_eq!(carried(&env, RUNED_COPPER_PANTS), 1);
@@ -228,6 +244,7 @@ fn a_crafted_item_does_not_stack_in_the_first_bank_bag() {
         .bag_items
         .insert((5, 1), stack(RUNED_COPPER_PANTS, 1));
     run(&env, r#"DoTradeSkill(tradeRow("Runed Copper Pants"))"#);
+    finish_cast(&env);
     assert_eq!(env.state().borrow().bag_items[&(5, 1)].stack_count, 1);
     assert_eq!(carried(&env, RUNED_COPPER_PANTS), 2);
     assert_no_lua_errors(&env);
@@ -249,6 +266,8 @@ fn a_crafted_stack_respects_the_limit() {
         limit
     };
     run(&env, r#"DoTradeSkill(tradeRow("Rough Grinding Stone"), 2)"#);
+    finish_cast(&env);
+    finish_cast(&env);
     assert_eq!(env.state().borrow().bag_items[&(0, 1)].stack_count, limit);
     assert_eq!(carried(&env, ROUGH_GRINDING_STONE), limit + 1);
     assert_no_lua_errors(&env);
@@ -336,9 +355,13 @@ fn enchanting_opens_the_craft_window_and_enchants() {
             assert(GameTooltipTextLeft1:GetText() == "Strange Dust")
 
             CraftCreateButton:Click()
-            assert(CraftRankFrameSkillRank:GetText() == "81/150")
         "#
         ),
+    );
+    finish_cast(&env);
+    run(
+        &env,
+        r#"assert(CraftRankFrameSkillRank:GetText() == "81/150")"#,
     );
     assert_eq!(carried(&env, STRANGE_DUST), 0);
     assert_no_lua_errors(&env);
@@ -356,8 +379,12 @@ fn enchanting_opens_the_trade_skill_window_and_enchants() {
         assert(TradeSkillFrameTitleText:GetText():find("Enchanting", 1, true))
         TradeSkillFrame_SetSelection(tradeRow("Enchant Bracer - Minor Stamina"))
         TradeSkillCreateButton:Click()
-        assert(TradeSkillRankFrameSkillRank:GetText() == "81/150")
     "#,
+    );
+    finish_cast(&env);
+    run(
+        &env,
+        r#"assert(TradeSkillRankFrameSkillRank:GetText() == "81/150")"#,
     );
     assert_eq!(carried(&env, STRANGE_DUST), 0);
     assert_no_lua_errors(&env);
@@ -501,6 +528,35 @@ fn trainer_headers_collapse_and_expand() {
         ClassTrainerCollapseAllButton:Click()
         assert(GetNumTrainerServices() == rows)
     "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// Smelting (2656) opens the window of Mining; Mining (2575) finds ore and opens none.
+#[test]
+fn smelting_opens_the_mining_window_and_smelts() {
+    const COPPER_ORE: u32 = 2770;
+    let env = open_window(2656, &[(COPPER_ORE, 2)]);
+    run(
+        &env,
+        r#"
+        assert(TradeSkillFrame:IsVisible(), "Smelting opens the window")
+        assert(GetTradeSkillLine() == "Mining", GetTradeSkillLine())
+        DoTradeSkill(tradeRow("Smelt Copper"), 2)
+        "#,
+    );
+    finish_cast(&env);
+    assert_eq!(carried(&env, COPPER_BAR), 1);
+    finish_cast(&env);
+    assert_eq!(carried(&env, COPPER_BAR), 2);
+    assert_eq!(carried(&env, COPPER_ORE), 0);
+    run(
+        &env,
+        r#"
+        CloseTradeSkill()
+        CastSpellByID(2575)
+        assert(not TradeSkillFrame:IsVisible(), "Mining opens no window")
+        "#,
     );
     assert_no_lua_errors(&env);
 }
