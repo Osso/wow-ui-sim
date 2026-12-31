@@ -285,15 +285,18 @@ fn selected_by_binding(env: &WowLuaEnv, command: &str) -> String {
 
 prefork_full_ui_case! {
 fn target_direction_takes_the_nearest_enemy_inside_the_cone(env: &WowLuaEnv) {
-    supply_target_world(env, [[2.0, 0.0, 0.0], [0.0, 9.0, 0.0], [0.0, 5.0, 0.0]]);
+    supply_target_world(env, [[2.0, 0.0, 0.0], [6.0, -6.0, 0.0], [3.0, -3.0, 0.0]]);
     let target = |call: &str| -> String {
         env.exec(&format!("ClearTarget(); {call}")).unwrap();
         env.eval("return UnitName('target') or '<none>'").unwrap()
     };
-    assert_eq!(target("TargetDirectionEnemy(math.pi / 2)"), "Enemy Three");
-    assert_eq!(target("TargetDirectionEnemy(math.pi)"), "<none>");
-    assert_eq!(target("TargetDirectionEnemy(math.pi, 2 * math.pi)"), "Enemy One");
-    assert_eq!(target("TargetDirectionFriend(0)"), "<none>");
+    // The direction turns clockwise from the x axis. Enemy One is nearer, but outside the cone.
+    assert_eq!(target("TargetDirectionEnemy(math.pi / 4)"), "Enemy Three");
+    assert_eq!(target("TargetDirectionEnemy(0)"), "<none>", "the first choice is held");
+    let next = |direction: &str| target(&format!("TargetDirectionFinished(); {direction}"));
+    assert_eq!(next("TargetDirectionEnemy(0)"), "Enemy One");
+    assert_eq!(next("TargetDirectionEnemy(-math.pi / 4)"), "Enemy One", "all are outside the cone");
+    assert_eq!(next("TargetDirectionFriend(0)"), "<none>");
 }
 }
 
