@@ -1,0 +1,10 @@
+{
+  "build": "12.1.7.70493",
+  "source": "https://wago.tools/db2",
+  "generator": "tools/gen_item_details.py",
+  "csv_sha256": {
+    "ItemSparse": "bad68071204e905bebe3c48debe24ffe1a10b504a8bc2b9a678f92113e2bbedc"
+  },
+  "records": 70755,
+  "sha256": "b5e4b79bb759f61926a1b2d96c7190f6622f33dd19b25701f737f905b9030998"
+}

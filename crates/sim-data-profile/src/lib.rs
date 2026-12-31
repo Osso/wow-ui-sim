@@ -175,6 +175,7 @@ pub mod native_keep;
     path = "../data/item_effects_wowforever.rs"
 )]
 pub mod item_effects;
+pub mod item_detail_table;
 #[cfg(any(
     feature = "profile-retail",
     feature = "client-ptr",
