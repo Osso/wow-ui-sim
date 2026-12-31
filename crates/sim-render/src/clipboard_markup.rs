@@ -26,6 +26,19 @@ pub fn strip_display_markup(text: &str) -> String {
     replace_codes(text, read_display_code)
 }
 
+/// The codes and single characters of `text` in order. True for a part that
+/// [`strip_display_markup`] keeps.
+pub fn display_parts(text: &str) -> impl Iterator<Item = (&str, bool)> {
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        let plain = rest.chars().next()?.len_utf8();
+        let (length, copied) = read_display_code(rest).unwrap_or((plain, &rest[..plain]));
+        let (part, after) = rest.split_at(length);
+        rest = after;
+        Some((part, !copied.is_empty()))
+    })
+}
+
 /// Replace each code by the text that `read` gives for it. `read` gives the length of the
 /// code at the start of its argument, and the text it leaves.
 fn replace_codes(text: &str, read: fn(&str) -> Option<(usize, &str)>) -> String {

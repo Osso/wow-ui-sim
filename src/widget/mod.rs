@@ -18,6 +18,7 @@ pub(crate) use frame_id_cache::FrameIdCache;
 use sim_widget::widget::frame_enums;
 mod frame_size;
 use sim_widget::widget::frame_types;
+mod editbox_limits;
 mod registry;
 pub mod statusbar_fill;
 mod string_height;

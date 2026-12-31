@@ -305,6 +305,8 @@ pub struct FrameXml {
     pub count_invisible_letters: Option<bool>,
     #[serde(rename = "@visibleBytes")]
     pub visible_bytes: Option<i32>,
+    #[serde(rename = "@invisibleBytes")]
+    pub invisible_bytes: Option<i32>,
     #[serde(rename = "@valueStep")]
     pub value_step: Option<f64>,
     #[serde(rename = "@obeyStepOnDrag")]

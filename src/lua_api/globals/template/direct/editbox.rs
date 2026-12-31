@@ -71,6 +71,9 @@ fn apply_text_filter_attributes(widget: &mut Frame, frame: &FrameXml) {
     if let Some(value) = frame.visible_bytes {
         widget.editbox_visible_text_byte_limit = value;
     }
+    if let Some(value) = frame.invisible_bytes {
+        widget.editbox_invisible_text_byte_limit = value;
+    }
 }
 
 /// A true value sets the flag; false neither sets nor clears it (VERIFIED for

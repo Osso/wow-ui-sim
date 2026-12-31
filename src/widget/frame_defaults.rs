@@ -267,6 +267,7 @@ macro_rules! frame_defaults {
                 editbox_security_disable_set_text: false,
                 editbox_security_disable_paste: false,
                 editbox_visible_text_byte_limit: 0,
+                editbox_invisible_text_byte_limit: 0,
                 editbox_input_language: "ROMAN".to_string(),
                 editbox_highlight_range: None,
                 editbox_highlight_color: super::EDITBOX_HIGHLIGHT_COLOR,

@@ -6,7 +6,7 @@ pub mod inline_markup;
 mod plural_words;
 pub mod wow_markup;
 pub use crate as render;
-pub use clipboard_markup::{strip_clipboard_markup, strip_display_markup};
+pub use clipboard_markup::{display_parts, strip_clipboard_markup, strip_display_markup};
 pub use plural_words::{PluralWords, choose_plural_words, with_plural_words};
 #[cfg(feature = "gui")]
 pub use shader::{QuadBatch, QuadVertex, TextureRequest};

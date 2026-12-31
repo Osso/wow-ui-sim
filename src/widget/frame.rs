@@ -520,6 +520,8 @@ pub struct FrameCold {
     pub editbox_security_disable_paste: bool,
     /// Maximum number of visible text bytes (0 = unlimited).
     pub editbox_visible_text_byte_limit: i32,
+    /// Maximum number of bytes of markup in the text (0 = unlimited).
+    pub editbox_invisible_text_byte_limit: i32,
     /// Current input language identifier.
     pub editbox_input_language: String,
     /// Currently highlighted text range as character offsets.

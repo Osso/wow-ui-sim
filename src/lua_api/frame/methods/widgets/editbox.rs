@@ -487,9 +487,30 @@ pub(super) fn set_visible_text_byte_limit(state: &mut LuaState) -> LuaResult<u32
     let limit = val_to_f64(stack_val(state, 2)) as i32;
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
+        let changed = f.editbox_visible_text_byte_limit != limit;
         f.editbox_visible_text_byte_limit = limit;
+        if changed {
+            cut_stored_text(f);
+        }
     }
     Ok(0)
+}
+
+/// Apply the limits to the text of the box. The cursor stays inside the text.
+fn cut_stored_text(frame: &mut crate::widget::Frame) {
+    let mut text = frame.text.clone().unwrap_or_default();
+    let length = text.len();
+    frame.limit_editbox_text(&mut text);
+    if text.len() == length {
+        return;
+    }
+    frame.take_editbox_selection();
+    let letters = text.chars().count() as i32;
+    frame.editbox_cursor_pos = frame.editbox_cursor_pos.min(letters);
+    frame.text_stripped = Some(crate::render::strip_wow_markup(&text));
+    frame.text_segments.clear();
+    frame.text = Some(text);
+    frame.mark_editbox_text_changed(None);
 }
 
 pub(super) fn get_visible_text_byte_limit(state: &mut LuaState) -> LuaResult<u32> {
@@ -803,31 +824,32 @@ pub(super) fn insert(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         sim.widgets
             .get_mut_visual(id)
-            .is_some_and(|frame| insert_editbox_text(frame, &text))
+            .map_or("", |frame| insert_editbox_text(frame, &text))
     };
-    if inserted {
-        for character in text.chars() {
-            let value = create_string(state, &character.to_string());
-            super::super::text_attribute_event::fire_editbox_text_script(
-                state,
-                id,
-                "OnChar",
-                &[value],
-                crate::lua_api::script_helpers::ScriptSource::Stored,
-            )?;
-        }
+    for character in inserted.chars() {
+        let value = create_string(state, &character.to_string());
+        super::super::text_attribute_event::fire_editbox_text_script(
+            state,
+            id,
+            "OnChar",
+            &[value],
+            crate::lua_api::script_helpers::ScriptSource::Stored,
+        )?;
     }
     Ok(0)
 }
 
-fn insert_editbox_text(frame: &mut crate::widget::Frame, text: &str) -> bool {
+/// Returns the part of `text` that the limits of the box let in.
+fn insert_editbox_text<'text>(frame: &mut crate::widget::Frame, text: &'text str) -> &'text str {
     let range = frame.take_editbox_selection().unwrap_or_else(|| {
         let pos = frame.editbox_cursor_pos.max(0) as usize;
         pos..pos
     });
-    let current = frame.text.get_or_insert_with(String::new);
+    let current = frame.text.as_deref().unwrap_or("");
     let start = byte_offset(current, range.start);
     let end = byte_offset(current, range.end);
+    let text = frame.fitting_editbox_insertion(&(start..end), text);
+    let current = frame.text.get_or_insert_with(String::new);
     let cursor = current[..start].chars().count() + text.chars().count();
     current.replace_range(start..end, text);
     frame.text_stripped = Some(crate::render::strip_wow_markup(current));
@@ -837,7 +859,7 @@ fn insert_editbox_text(frame: &mut crate::widget::Frame, text: &str) -> bool {
     if inserted || start != end {
         frame.mark_editbox_text_changed(inserted.then_some(true));
     }
-    inserted
+    text
 }
 
 pub(super) fn set_blink_speed(state: &mut LuaState) -> LuaResult<u32> {

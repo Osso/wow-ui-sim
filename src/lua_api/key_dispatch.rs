@@ -53,14 +53,8 @@ fn accepted_editbox_insertion_range(
     });
     let current = frame.text.as_deref().unwrap_or("");
     let range = editbox_byte_range(current, selection);
-    let letters = current[..range.start].chars().count()
-        + text.chars().count()
-        + current[range.end..].chars().count();
-    let bytes = current.len() - range.len() + text.len();
-    let within_letters =
-        frame.editbox_max_letters <= 0 || letters <= frame.editbox_max_letters as usize;
-    let within_bytes = frame.editbox_max_bytes <= 0 || bytes <= frame.editbox_max_bytes as usize;
-    (within_letters && within_bytes).then_some(range)
+    let fits = frame.fitting_editbox_insertion(&range, text).len() == text.len();
+    fits.then_some(range)
 }
 
 fn replace_editbox_byte_range(frame: &mut crate::widget::Frame, range: Range<usize>, text: &str) {
