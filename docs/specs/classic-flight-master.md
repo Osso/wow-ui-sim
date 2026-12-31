@@ -11,7 +11,11 @@ The stock `TaxiFrame` of these clients (`Blizzard_UIPanels_Game/{Shared,Classic}
 - [x] `TaxiNodeGetType` tests `CURRENT`, `NONE`, `DISTANT` (on the map, not learned), `UNREACHABLE` (learned, no route), `REACHABLE`. The nodes of the player's faction are on the map and learned (INFERRED); the second argument of `OpenFlightMaster` names unlearned ones.
 - [x] A flight takes the fare, closes the window and sends `PLAYER_MONEY`, `TAXIMAP_CLOSED`, `PLAYER_CONTROL_LOST` at the next timer boundary (INFERRED order).
 - [x] With too little money `UI_ERROR_MESSAGE` comes with number and text; the window stays open. The client raises it itself.
-- [ ] The simulator does not end a flight, and it does not apply a reputation discount. Conditions of nodes (`ConditionID`) are not evaluated.
+- [x] A flight ends after the total length of its paths at 30 yards a second (INFERRED from flight times that players measured; the client tables have no speed). The player is then at the world position of the node: map, position, zone and subzone change. `ZONE_CHANGED_NEW_AREA` or `ZONE_CHANGED` comes before `PLAYER_CONTROL_GAINED` (INFERRED).
+- [x] The landing is state, not a timer: `src/c_api/c_taxi_map/flight.rs` compares it with the clock on each frame, for a UI reload clears all timers.
+- [x] The area of a node is the one of the terrain, or the zone with the name of the node (INFERRED), for the terrain does not name a city that is a building.
+- [ ] A flight to a node that the host supplied (`SetTaxiMapNodes`) has no length and does not end by itself.
+- [ ] `TaxiRequestEarlyLanding` does not shorten a flight. No reputation discount; conditions of nodes (`ConditionID`) are not evaluated. The zone does not change along the way.
 
 Evidence: clean-room answer 653, VERIFIED on Mists 5.5.4; all of it is INFERRED for Era and Anniversary.
 

@@ -55,6 +55,8 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
+#[cfg(classic_client_api)]
+mod arrival;
 mod assignment_choice;
 #[cfg(not(feature = "client-wrath"))]
 mod assignment_rects;
@@ -76,6 +78,10 @@ mod quest_log_selection;
 mod rect_source;
 mod user_waypoint;
 mod world_position;
+#[cfg(classic_client_api)]
+pub use arrival::WorldPlace;
+#[cfg(classic_client_api)]
+pub(crate) use arrival::move_player;
 #[cfg(classic_client_api)]
 pub(crate) use world_position::taxi_map_position;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

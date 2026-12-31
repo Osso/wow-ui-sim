@@ -39,6 +39,25 @@ pub(crate) struct Place {
     pub sub_zone_name: &'static str,
 }
 
+impl Place {
+    /// Makes this the place of the player. Gives the event of the change.
+    pub(crate) fn enter(
+        self,
+        world: &mut crate::lua_api::state::WorldState,
+    ) -> Option<&'static str> {
+        let is_new_zone = world.zone_id != self.zone_id;
+        let is_new_sub_zone = world.sub_zone_name != self.sub_zone_name;
+        world.zone_id = self.zone_id;
+        world.zone_name = self.zone_name.into();
+        world.sub_zone_name = self.sub_zone_name.into();
+        match (is_new_zone, is_new_sub_zone) {
+            (true, _) => Some("ZONE_CHANGED_NEW_AREA"),
+            (false, true) => Some("ZONE_CHANGED"),
+            (false, false) => None,
+        }
+    }
+}
+
 struct Area {
     id: i32,
     parent: i32,

@@ -49,13 +49,16 @@ fn open_at(env: &WowLuaEnv, node: u32) {
 
 /// The received events of the taxi window, in order.
 fn taxi_events(env: &WowLuaEnv) -> Vec<String> {
-    const NAMES: [&str; 6] = [
+    const NAMES: [&str; 9] = [
         "PLAYER_INTERACTION_MANAGER_FRAME_SHOW",
         "TAXIMAP_OPENED",
         "UI_ERROR_MESSAGE",
         "PLAYER_MONEY",
         "TAXIMAP_CLOSED",
         "PLAYER_CONTROL_LOST",
+        "ZONE_CHANGED",
+        "ZONE_CHANGED_NEW_AREA",
+        "PLAYER_CONTROL_GAINED",
     ];
     let mut events = event_log::take(env);
     events.retain(|line| NAMES.contains(&line.split('|').next().unwrap()));
@@ -161,6 +164,51 @@ fn flight_takes_the_fare_and_closes_the_window() {
         assert(UnitOnTaxi("player") and not TaxiFrame:IsVisible())
         "#,
     );
+}
+
+/// Ironforge: 7747 yards of path, on Mists 6457, at 30 yards a second.
+#[test]
+fn flight_ends_at_the_destination_after_the_time_of_its_path() {
+    let (seconds, ironforge) = if cfg!(feature = "client-mists") {
+        (215, 87)
+    } else {
+        (258, 1455)
+    };
+    let env = open_env();
+    run(&env, "A_Admin.SetManualClock(0) A_Admin.SetMoney(80)");
+    open_at(&env, STORMWIND);
+    run(&env, "TaxiButton4:Click()");
+    env.process_timers().expect("taxi departure");
+    taxi_events(&env);
+
+    run(&env, &format!("A_Admin.AdvanceTime({seconds})"));
+    env.fire_on_update(0.1).expect("frame in the air");
+    assert!(taxi_events(&env).is_empty());
+    run(
+        &env,
+        r#"assert(UnitOnTaxi("player") and not HasFullControl())"#,
+    );
+
+    run(&env, "A_Admin.AdvanceTime(1)");
+    env.fire_on_update(0.1).expect("frame of the landing");
+    assert_eq!(
+        taxi_events(&env),
+        ["ZONE_CHANGED_NEW_AREA", "PLAYER_CONTROL_GAINED"]
+    );
+    run(
+        &env,
+        &format!(
+            r#"
+            assert(not UnitOnTaxi("player") and HasFullControl())
+            assert(GetRealZoneText() == "Ironforge", GetRealZoneText())
+            local map = C_Map.GetBestMapForUnit("player")
+            assert(map == {ironforge}, map)
+            local x, y = C_Map.GetPlayerMapPosition(map, "player"):GetXY()
+            assert(math.abs(x - .555) < .01 and math.abs(y - .478) < .01, x .. " " .. y)
+            "#
+        ),
+    );
+    open_at(&env, 6);
 }
 
 #[test]
