@@ -1,6 +1,7 @@
 //! INFERRED from original Retail CharacterSelect and ClassTrial consumers.
 use super::display_model::{DisplayData, VasDistribution};
 use crate::c_api::helpers::set_table_array;
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::real::protected_globals::protected_call_refused;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -17,6 +18,10 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         ("HasRequiredBoostForClassTrial", query_trial_has_boost),
     ] {
         table_set_rust_fn_static(state, namespace, name, query)?;
+    }
+    // The capture of Forever does not have this global.
+    if !ACTIVE.uses_retail_model() {
+        return Ok(());
     }
     table_set_rust_fn_static(
         state,

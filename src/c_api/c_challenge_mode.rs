@@ -132,7 +132,7 @@ fn register_keystone_handlers(
     table_set_rust_fn_static(state, namespace, "CloseKeystoneFrame", close_keystone_frame)?;
     table_set_rust_fn_static(state, namespace, "ClearKeystone", clear_keystone)?;
     // Retail ChallengeModeInfoDocumentation.lua:318–325.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     table_set_rust_fn_static(state, namespace, "StartChallengeMode", start_challenge_mode)?;
     table_set_rust_fn_static(
         state,
@@ -279,7 +279,7 @@ fn set_keystone_item_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn start_challenge_mode(state: &mut LuaState) -> LuaResult<u32> {
     let run = run_from_slotted_keystone(state)?;
     let started = run.is_some();
@@ -291,7 +291,7 @@ fn start_challenge_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn run_from_slotted_keystone(
     state: &LuaState,
 ) -> LuaResult<Option<super::challenge_run::ActiveRun>> {
@@ -305,7 +305,7 @@ fn run_from_slotted_keystone(
     Ok(decode_slotted_run(&sim, &modifiers))
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn valid_start_selection(sim: &crate::lua_api::SimState) -> bool {
     let Some(location @ KeystoneLocation::Bag(..)) = sim.keystone.selected_location else {
         return false;
@@ -319,7 +319,7 @@ fn valid_start_selection(sim: &crate::lua_api::SimState) -> bool {
         && keystone_matches_current_map(sim, location, item_id)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn decode_slotted_run(
     sim: &crate::lua_api::SimState,
     modifiers: &[(u32, u32)],

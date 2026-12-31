@@ -21,15 +21,15 @@ const PROTECTED: &[&str] = &[
     "C_CharacterServices.GetActiveClassTrialBoostType",
     "C_CharacterServices.GetAutomaticBoost",
     "C_CharacterServices.GetAutomaticBoostCharacter",
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     "C_CharacterServices.GetCharacterServiceDisplayData",
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     "C_CharacterServices.GetCharacterServiceDisplayDataByVASType",
     #[cfg(not(feature = "retail-12-1-5"))]
     "C_CharacterServices.GetCharacterServiceDisplayInfo",
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     "C_CharacterServices.GetVASDistributions",
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     "C_CharacterServices.HasRequiredBoostForClassTrial",
     "C_CharacterServices.HasRequiredBoostForUnrevoke",
     "C_CharacterServices.SetAutomaticBoost",

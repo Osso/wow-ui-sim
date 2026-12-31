@@ -219,7 +219,7 @@ fn has_queued_upgrade_drives_the_original_character_select_update() {
 }
 
 #[test]
-#[cfg(feature = "client-retail")]
+#[cfg(modern_retail_api)]
 fn supplied_service_queries_preserve_protected_call_refusal() {
     let env = env();
     for supplied in [true, false] {

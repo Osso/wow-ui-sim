@@ -27,11 +27,7 @@ const DEFAULT_COMMUNITY_AVATAR_FILE_ID: f64 = 134400.0;
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if ACTIVE != ClientProfile::Wrath {
-        let builder = if ACTIVE != ClientProfile::WowForever {
-            builder.set_function("SetClubAvatar", set_club_avatar)?
-        } else {
-            builder
-        };
+        let builder = builder.set_function("SetClubAvatar", set_club_avatar)?;
         let builder = super::club_tickets::register_admin(builder)?;
         let builder = super::club_settings::register_admin(builder)?;
         builder
@@ -93,9 +89,7 @@ fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
         super::club_changes::register(state, table_ref)?;
         super::club_tickets::register(state, table_ref)?;
         super::club_settings::register(state, table_ref)?;
-        if ACTIVE != ClientProfile::WowForever {
-            table_set_rust_fn_static(state, table_ref, "GetAvatarIdList", get_avatar_ids)?;
-        }
+        table_set_rust_fn_static(state, table_ref, "GetAvatarIdList", get_avatar_ids)?;
         table_set_rust_fn_static(
             state,
             table_ref,

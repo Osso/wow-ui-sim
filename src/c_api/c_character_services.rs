@@ -12,10 +12,10 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 mod display_inputs;
 pub mod display_model;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 mod display_queries;
 
 /// Host-supplied state queried by `C_CharacterServices`.
@@ -69,7 +69,7 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         "GetActiveClassTrialBoostType",
         get_active_class_trial_boost_type,
     )?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
@@ -188,7 +188,13 @@ fn query_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_trial_boost_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    let builder = builder.set_function("SetTrialBoostEnabled", supply_trial_boost)?;
+    builder.set_function("SetTrialBoostEnabled", supply_trial_boost)
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn register_display_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
     display_inputs::register_admin(builder)
 }
 

@@ -461,9 +461,9 @@ fn admin_collect_uncollect_toy() {
     assert_eq!(result, "ok", "CollectToy/UncollectToy: {result}");
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(modern_retail_api)]
 #[test]
-fn retail_displayed_mount_extra_tracks_filtered_index() {
+fn displayed_mount_extra_tracks_filtered_index() {
     let env = env();
     show_all_mounts(&env);
     env.exec(

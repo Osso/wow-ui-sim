@@ -351,7 +351,7 @@ pub(crate) mod run_binding;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod runes;
 pub(crate) mod screenshot;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod script_bucket_limits;
 pub(crate) mod secure_helpers;
 pub mod session_exit;

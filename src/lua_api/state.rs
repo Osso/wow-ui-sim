@@ -568,9 +568,9 @@ macro_rules! build_empty_sim_state {
             expansion_trial_dialog_clicks: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             expansion_trial_dialog_shown: 0,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+            #[cfg(any(modern_retail_api, feature = "client-mists"))]
             transmog_usable_refreshes: 0,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+            #[cfg(any(modern_retail_api, feature = "client-mists"))]
             transmog_camera_calls: 0,
             damage_meter: crate::c_api::c_damage_meter::DamageMeterInput::default(),
             #[cfg(any(
@@ -693,7 +693,7 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets::default(),
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             inspect_transmog: Default::default(),
             equipped_outfit_locked: false,
             locked_action_slots: HashSet::new(),

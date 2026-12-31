@@ -244,7 +244,7 @@ fn push_mount_displays(state: &mut LuaState, mount_id: u32) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) fn displayed_mount_extra(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::font_strings_collection::mount_journal::{
         displayed_mount, push_mount_extra,

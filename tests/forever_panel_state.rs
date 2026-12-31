@@ -123,3 +123,103 @@ fn photo_requests_leave_the_account_link_as_it_is() {
         "#,
     );
 }
+
+#[test]
+fn the_island_queue_keeps_only_supplied_difficulties() {
+    check(
+        r#"
+        A_Admin.SetIslandsQueueScenario(3, nil, '[{"difficultyId":1,"previewRewardQuestId":54321}]', nil)
+        C_IslandsQueue.QueueForIsland(1)
+        C_IslandsQueue.QueueForIsland(9)
+        local requests = A_Admin.GetIslandQueueRequests()
+        assert(#requests == 1 and requests[1] == 1)
+        "#,
+    );
+}
+
+#[test]
+fn the_avatar_list_has_the_supplied_avatars_of_the_club_type() {
+    check(
+        r#"
+        assert(C_Club.GetAvatarIdList(Enum.ClubType.Character) == nil)
+        A_Admin.SetClubAvatar(Enum.ClubType.Character, 12, 134400)
+        A_Admin.SetClubAvatar(Enum.ClubType.Character, 5, 134400)
+        local ids = C_Club.GetAvatarIdList(Enum.ClubType.Character)
+        assert(#ids == 2 and ids[1] == 5 and ids[2] == 12)
+        assert(C_Club.GetAvatarIdList(Enum.ClubType.BattleNet) == nil)
+        "#,
+    );
+}
+
+/// The account flag starts one notice, and only for keys that are not the legacy pair.
+#[test]
+fn the_turn_strafe_update_gives_one_notice() {
+    check(
+        r#"
+        local notices = 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("NOTIFY_TURN_STRAFE_CHANGE")
+        listener:SetScript("OnEvent", function() notices = notices + 1 end)
+        C_KeyBindings.SetTurnStrafeStyle(Enum.TurnStrafeStyle.Modern)
+        C_CVar.SetCVar("accountNeedsTurnStrafeDialog", "1")
+        C_KeyBindings.UpdateTurnStrafeBindingsForCharacter()
+        C_KeyBindings.UpdateTurnStrafeBindingsForCharacter()
+        assert(notices == 1, notices)
+        assert(not C_CVar.GetCVarBool("accountNeedsTurnStrafeDialog"))
+        "#,
+    );
+}
+
+#[test]
+fn the_caster_name_options_get_their_defaults() {
+    check(
+        r#"
+        local process = C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions
+        local options = process({ showRealmName = true })
+        assert(options.showRealmName == true and options.useClassColors == false)
+        assert(not pcall(process, 5))
+        "#,
+    );
+}
+
+#[test]
+fn the_inspected_player_has_the_supplied_appearances() {
+    check(
+        r#"
+        local read = C_TransmogCollection.GetInspectItemTransmogInfoList
+        assert(read() == nil)
+        A_Admin.SetPartySize(1)
+        A_Admin.SetPartyMember(1, "Jaina", 8, 18)
+        A_Admin.SetInspectTransmog(UnitGUID("party1"),
+            {{appearanceID = 100, secondaryAppearanceID = 0, illusionID = 7}})
+        NotifyInspect("party1")
+        local list = read()
+        assert(#list == 1 and list[1].appearanceID == 100 and list[1].illusionID == 7)
+        "#,
+    );
+}
+
+#[test]
+fn a_reset_by_currency_keeps_the_ranks_of_other_currencies() {
+    check(
+        r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+        local node
+        for _, id in ipairs(C_Traits.GetTreeNodes(tree)) do
+            local info = C_Traits.GetNodeInfo(config, id)
+            if info.isVisible and info.ranksPurchased == 0 and C_Traits.GetNodeCost(config, id)[1] then
+                node = id
+                break
+            end
+        end
+        assert(node, "no visible node without ranks")
+        local currency = C_Traits.GetNodeCost(config, node)[1].ID
+        local function ranks() return C_Traits.GetNodeInfo(config, node).ranksPurchased end
+        A_Admin.SetTalentRank(node, 1)
+        assert(C_Traits.ResetTreeByCurrency(config, tree, currency + 100000) and ranks() == 1)
+        assert(C_Traits.ResetTreeByCurrency(config, tree, currency) and ranks() == 0)
+        assert(C_Traits.ResetTreeByCurrency(config, tree + 100000, currency) == false)
+        "#,
+    );
+}

@@ -607,7 +607,7 @@ pub mod store_glue_model;
 pub mod store_guid;
 pub mod store_vas_model;
 pub(crate) mod target_spell;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod trait_currency_reset;
 #[cfg(vanilla_client_api)]
 pub(crate) mod vanilla_reputation;

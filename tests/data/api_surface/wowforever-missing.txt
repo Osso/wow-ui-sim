@@ -18,7 +18,6 @@ BattlefieldMgrQueueRequest # not-yet: wowless 71427 only
 C_AccountServices.GetPreferredPlaySettings # not-yet: wowless 71427 only
 C_AccountServices.RequestPreferredPlaySettings # not-yet: wowless 71427 only
 C_AccountServices.SetPreferredPlaySettings # not-yet: wowless 71427 only
-C_ActionBar.FindAssistedCombatActionButtons # not-yet
 C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
 C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
@@ -26,7 +25,6 @@ C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.SearchForItemKeys # not-yet
-C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
@@ -37,19 +35,16 @@ C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
 C_ChallengeMode.GetGuildLeaders # not-yet
-C_ChallengeMode.StartChallengeMode # not-yet
 C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet: wowless 71427 only
 C_CharacterServices.AssignFCMDistribution # not-yet: wowless 71427 only
 C_CharacterServices.AssignHCTDistribution # not-yet: wowless 71427 only
 C_CharacterServices.AssignNameChangeDistribution # not-yet: wowless 71427 only
 C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet: wowless 71427 only
 C_CharacterServices.CapitalizeCharName # not-yet: wowless 71427 only
-C_CharacterServices.GetCharacterServiceDisplayDataByVASType # not-yet: wowless 71427 only
 C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet: wowless 71427 only
 C_CharacterServices.IsRealmlessRealmSelectionEnabled # not-yet: wowless 71427 only
-C_Club.GetAvatarIdList # not-yet
 C_Club.SetCommunityID # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
@@ -58,7 +53,6 @@ C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
-C_Commentator.SendAddonMessageLogged # not-yet
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -125,15 +119,11 @@ C_HousingExpertMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetCurrentNeighborhoodTextureSuffix # not-yet: temporary Lua workaround
-C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ConfirmDeleteItem # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
-C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
-C_MountJournal.ApplyMountEquipment # not-yet
-C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_PetBattles.GetAbilityEffectInfo # not-yet: wowless 71427 only
 C_PetBattles.GetAbilityStateModification # not-yet: wowless 71427 only
 C_PetJournal.GetOwnedBattlePetString # not-yet: wowless 71427 only
@@ -156,7 +146,6 @@ C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
-C_Soulbinds.GetTree # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
@@ -172,13 +161,8 @@ C_TradeSkillUI.IsRecipeSearchInProgress # not-yet: wowless 71427 only
 C_TradeSkillUI.ObliterateItem # not-yet: wowless 71427 only
 C_TradeSkillUI.StopRecipeRepeat # not-yet: wowless 71427 only
 C_Traits.CloseTraitSystemInteraction # not-yet
-C_Traits.HasValidInspectData # not-yet
-C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
-C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
-C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_Trophy.MonumentCloseMonumentUI # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_VoiceChat.GetProcesses # not-yet
@@ -317,7 +301,6 @@ GetRewardNumSkillUps # not-yet: wowless 71427 only
 GetRewardSkillLineID # not-yet: wowless 71427 only
 GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
-GetScriptBucketThrottleLimits # not-yet
 GetSelectedWarGameType # not-yet: wowless 71427 only
 GetSoundEntryCount # not-yet: wowless 71427 only
 GetSpecializationSpells # not-yet: wowless 71427 only

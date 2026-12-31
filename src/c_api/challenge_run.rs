@@ -121,7 +121,7 @@ fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(super) use inputs::activate_run;
 
 pub(crate) fn register_maps(

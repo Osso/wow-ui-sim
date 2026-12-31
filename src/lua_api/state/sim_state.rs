@@ -672,11 +672,11 @@ pub struct SimState {
     /// INFERRED (retail-ui86): recorded `C_TransmogCollection`
     /// usable-refresh calls. The refresh itself is a recorded no-op;
     /// no collected/known state is mutated. Predicate UNKNOWN.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub transmog_usable_refreshes: u32,
     /// INFERRED (retail-ui86): recorded `GetAppearanceCameraIDBySource`
     /// calls (permanent 3D-gap placeholder; see transmog_collection.rs).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+    #[cfg(any(modern_retail_api, feature = "client-mists"))]
     pub transmog_camera_calls: u32,
     /// Explicit DamageMeter snapshots; combat publication is blocked pending secrecy.
     pub damage_meter: crate::c_api::c_damage_meter::DamageMeterInput,
@@ -823,7 +823,7 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) inspect_transmog: std::collections::BTreeMap<
         String,
         Vec<crate::c_api::c_transmog_collection::ItemTransmogInfo>,

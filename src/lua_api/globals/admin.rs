@@ -154,6 +154,8 @@ fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::c_character_creation::register_allied_requirements_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = crate::c_api::c_character_services::register_trial_boost_admin(builder)?;
+    #[cfg(modern_retail_api)]
+    let builder = crate::c_api::c_character_services::register_display_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_login::register_realms_button_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
@@ -1158,7 +1160,7 @@ fn register_photo_sharing(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     let b = b.set_function(
         "SetInspectTransmog",
         crate::c_api::c_transmog_collection::set_inspect_transmog,
