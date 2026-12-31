@@ -20,7 +20,7 @@ WoW frames live in two parallel systems that must stay in sync:
 - **Rust side** (`widget::Frame` + `WidgetRegistry`) — owns layout computation, rendering, and the frame tree. Each frame is a `u64`-keyed entry in a `HashMap`.
 - **Lua side** (`FrameHandle` userdata + metatables) — exposes the WoW API to addon Lua code. Each `FrameHandle` carries the same `u64` ID pointing at the Rust frame.
 
-Method calls like `:SetText()` use the ID to update Rust state directly. Child assignments (`parent.Child = frame`) are intercepted by `__newindex` to sync `children_keys` on the Rust side, enabling fast HashMap lookups without round-tripping through Lua.
+Method calls like `:SetText()` use the ID to update Rust state directly. Child assignments (`parent.Child = frame`) reach the VM store hook, which syncs `children_keys` on the Rust side, enabling fast HashMap lookups without round-tripping through Lua.
 
 ## Module Layout
 

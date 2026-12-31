@@ -10,7 +10,9 @@ The native widget metatable queries return simulator widget method tables withou
 
 - [ ] On every client, `GetFrameMetatable()`, `GetButtonMetatable()`, `GetEditBoxMetatable()` and `GetFontStringMetatable()` return the widget type's metatable, and calls create no widget. Retail, PTR and Forever also have `GetTextureMetatable()`. PTR, Mists, Wrath, Era and Anniversary behavior is **INFERRED** from the Retail decision.
 
-- [x] The metatable of an object holds no method. Its keys are `__index`, the method table, and `__newindex`, a simulator key that mirrors child keys to the widget registry. A method that an addon adds to `__index` reaches the existing objects that share it.
+- [x] The metatable of an object holds no method. Its only key is `__index`, the method table. A method that an addon adds to `__index` reaches the existing objects that share it.
+
+- [ ] An assignment `parent.Key = child` of a new key mirrors the child key to the widget registry, also when an addon replaced the metatable. An own `__newindex` of the addon takes the assignment; `rawset` is not mirrored. The VM tells the simulator about the store (`backed_store_hook`).
 
 ## How it works
 
@@ -30,7 +32,6 @@ The native widget metatable queries return simulator widget method tables withou
 
 ## Known gaps (current cycle)
 
-- [ ] `__newindex` is visible in the metatable; the wowless suite expects only `__index`. No design yet.
 - [ ] **UNKNOWN:** Retail native getter arguments, mutable metatable fields and allocation visibility; Forever per-instance identity and restriction policy.
 
 ## Out of scope

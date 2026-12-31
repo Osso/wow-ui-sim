@@ -178,7 +178,7 @@ The image supports headless tests and `screenshot` using Mesa software Vulkan. I
 
 Source-inspected 2026-10-09: [`methods.rs::frame_ref`](src/lua_api/methods.rs) caches and returns actual `Val::Table` values. [`table_builder.rs::create_frame_table`](src/lua_bridge/table_builder.rs) allocates a Lua table with native `(index, generation)` backing and a separate identity token at slot `[0]`; the frame itself is not userdata. [`from_stack.rs::FrameRef<A>`](src/lua_bridge/from_stack.rs) is a Rust-side typed handle/extraction abstraction, not the Lua value type. Method lookup evidence lives in the [method-dispatch wiki](docs/wiki/investigations/method-dispatch-refactor.md).
 
-`methods.rs::get_frame_env_for_debug`, registered as `__wow_get_frame_env`, returns a new envelope table whose slot `[1]` contains the per-frame fields table. The fields table is the frame table itself. `env_init/frames.rs::frame_newindex` raw-writes an assignment handled by this metamethod once and tags the slot as a plain table store does ([table field taint](docs/specs/table-field-taint.md)).
+`methods.rs::get_frame_env_for_debug`, registered as `__wow_get_frame_env`, returns a new envelope table whose slot `[1]` contains the per-frame fields table. The fields table is the frame table itself. An assignment is an ordinary VM table store, slot taint included ([table field taint](docs/specs/table-field-taint.md)).
 
 Public `rawget`, `rawset`, `type`, and `debug.getfenv` wrapper behavior is unverified here, including the public `debug.getfenv(frame)[1]` path. Table representation invalidates the old userdata-failure rationale; it does not establish unconditional raw-operation success, exact public `type` output, or native WoW parity.
 
@@ -200,9 +200,9 @@ WoW frames exist in **two parallel systems** that must stay in sync:
 
 `methods.rs::frame_id_from_val` requires a frame-backed Lua table and resolves its widget ID from the slot `[0]` identity token, or the table's native backing when that token is missing or invalid. `pack_id` combines the backing pair into a `u64` ID used to address Rust widget state.
 
-### Automatic Sync via `__newindex`
+### Automatic Sync of Child Keys
 
-[`env_init/frames.rs::frame_newindex`](src/lua_api/env_init/frames.rs) stores assignments it handles into the frame table. For string keys, it resolves a frame-valued assignment with `extract_frame_id` and inserts the child ID into the parent's Rust `children_keys`; non-frame values remove that key. `sync_child_key` also sets the child's `parent_key` when absent. This describes the inspected metamethod path, not proof that every public assignment or raw operation traverses it.
+After a VM store of a new key into a frame table, rilua calls `backed_store_hook`: [`env_init/frames.rs::mirror_child_key`](src/lua_api/env_init/frames.rs). For string keys, it resolves a frame-valued assignment with `extract_frame_id` and inserts the child ID into the parent's Rust `children_keys`; non-frame values remove that key. `sync_child_key` also sets the child's `parent_key` when absent. `rawset`, overwrites and an own `__newindex` of an addon do not reach it.
 
 ### XML Script Inheritance (`inherit="prepend"` / `inherit="append"`)
 
