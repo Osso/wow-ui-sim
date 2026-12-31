@@ -20,8 +20,6 @@ pub(crate) mod account_store_set_storefront;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod achievement_search_preview;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod achievement_ui_access_defaults;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod addons_beta_policy_defaults;
 pub(crate) mod adventure_journal_fallbacks;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -93,8 +91,6 @@ pub(crate) mod event_scheduler_state;
 pub(crate) mod fog_of_war_pin;
 pub(crate) mod formatting_utility_defaults;
 pub(crate) mod game_rules_namespace_fallback;
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) mod gamepad_cursor_control_defaults;
 pub(crate) mod garrison_mission_lists;
 pub(crate) mod global_frame_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
@@ -117,7 +113,6 @@ pub(crate) mod item_upgrade_availability_defaults;
 pub(crate) mod kiosk_namespace_defaults;
 pub(crate) mod layout_dirty_bridge;
 pub(crate) mod legacy_action_bar_globals;
-pub(crate) mod legacy_spell_globals;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;
@@ -168,7 +163,6 @@ pub(crate) mod proxy_object_factories;
 pub(crate) mod ptr_bank_default;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod pvp_talent_defaults;
-pub(crate) mod quest_objective_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
 pub(crate) mod restricted_actions_protected;
@@ -193,7 +187,6 @@ pub(crate) mod shared_xml_anim_mixins;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod social_queue_defaults;
 pub(crate) mod social_service_defaults;
-pub(crate) mod sound_driver_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod spell_metadata_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]

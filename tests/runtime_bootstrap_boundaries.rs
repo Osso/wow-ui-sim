@@ -34,20 +34,6 @@ fn profession_spec_defaults_are_not_runtime_bootstrap_fallbacks() {
 }
 
 #[test]
-fn legacy_spell_wrappers_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
-
-    assert!(
-        !bootstrap.contains("IsPressHoldReleaseSpell"),
-        "legacy spell wrappers must live in the explicit temporary legacy spell workaround boundary"
-    );
-    assert!(
-        !bootstrap.contains("IsSelectedSpellBookItem"),
-        "legacy spellbook selection fallback must live in the explicit temporary legacy spell workaround boundary"
-    );
-}
-
-#[test]
 fn game_time_defaults_are_not_runtime_bootstrap_fallbacks() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
@@ -89,12 +75,6 @@ fn audio_defaults_are_not_runtime_bootstrap_fallbacks() {
         !bootstrap.contains("C_Sound"),
         "C_Sound defaults must live in the explicit temporary sound workaround boundary"
     );
-    for symbol in ["MuteSoundFile", "UnmuteSoundFile"] {
-        assert!(
-            !bootstrap.contains(&format!("function {symbol}")),
-            "{symbol} default must live in the explicit temporary sound workaround boundary"
-        );
-    }
 }
 
 #[test]
@@ -488,24 +468,6 @@ fn request_load_callbacks_are_not_runtime_bootstrap_fallbacks() {
         assert!(
             !bootstrap.contains(callback),
             "{callback} must live in its C API owner or explicit temporary ObjectAPI workaround boundary, not runtime bootstrap"
-        );
-    }
-}
-
-#[test]
-fn quest_objective_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
-
-    for fallback in [
-        "GetTasksTable",
-        "SpellCanTargetQuest",
-        "GetNumAutoQuestPopUps",
-        "GetAutoQuestPopUp",
-    ] {
-        let owner = "temporary quest objective workaround";
-        assert!(
-            !bootstrap.contains(&format!("function {fallback}")),
-            "{fallback} must live in the explicit {owner} boundary, not runtime bootstrap"
         );
     }
 }

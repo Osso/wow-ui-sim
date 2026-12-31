@@ -15,7 +15,7 @@ pub const ENABLED: bool = cfg!(any(
     feature = "client-wowforever"
 ));
 
-pub(crate) const AUTO_QUEST_POPUPS_ENABLED: bool = ENABLED || cfg!(feature = "client-ptr");
+pub(crate) const AUTO_QUEST_POPUPS_ENABLED: bool = cfg!(not(feature = "client-wrath"));
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct QuestObjective {

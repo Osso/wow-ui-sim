@@ -24,7 +24,6 @@ Bounded proof for B01, B07 and B03 in the [54-row scout slice](https://github.co
 - `src/lua_api/globals/{register.rs,real/mod.rs,cooldown_probes.rs,spell_state_probes.rs}`: legacy tab/cooldown/usability publication gates.
 - `src/lua_api/globals/{missing_surface/item_socket_info.rs,quest_surface/register.rs}`: legacy global/late namespace registration gates; successor behavior unchanged.
 - `src/c_api/c_mythic_plus.rs`: legacy global/late namespace registration gates; successor behavior unchanged.
-- `src/lua_api/workarounds/temporary/legacy_spell_globals.rs`: pre-12.0.0 wrappers cannot restore retired globals under Retail.
 
 ## Tests asserting this spec
 

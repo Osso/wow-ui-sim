@@ -120,6 +120,13 @@ fn register_audio_and_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, "GetSoundEntryCount", count)?;
     }
     LuaApiMut::register_function(lua, "PlaySoundFile", play_sound_file)?;
+    #[cfg(not(feature = "client-wrath"))]
+    for (name, handler) in [
+        ("MuteSoundFile", mute_sound_file as rilua::RustFn),
+        ("UnmuteSoundFile", unmute_sound_file),
+    ] {
+        LuaApiMut::register_function(lua, name, handler)?;
+    }
     LuaApiMut::register_function(lua, "StopSound", stop_sound)?;
     LuaApiMut::register_function(lua, "LaunchURL", launch_url)?;
     LuaApiMut::register_function(lua, "CopyToClipboard", copy_to_clipboard)?;
@@ -430,10 +437,30 @@ fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {
     let path = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
     let mut sim = borrow_state_mut(state)?;
     sim.last_sound_file_requested = Some(path.clone());
+    if sim.muted_sound_files.contains(&path) {
+        return Ok(0);
+    }
     if let Some(manager) = sim.sound_manager.as_mut() {
         let _ = manager.play_sound_file(&path);
     }
     Ok(0)
+}
+
+/// UNKNOWN: the native results. `true` for both functions is the kept simulator answer.
+fn mute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(file) = val_to_string(state, stack_val(state, 1)) {
+        borrow_state_mut(state)?.muted_sound_files.insert(file);
+    }
+    state.push(Val::Bool(true));
+    Ok(1)
+}
+
+fn unmute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(file) = val_to_string(state, stack_val(state, 1)) {
+        borrow_state_mut(state)?.muted_sound_files.remove(&file);
+    }
+    state.push(Val::Bool(true));
+    Ok(1)
 }
 
 fn stop_sound(state: &mut LuaState) -> LuaResult<u32> {

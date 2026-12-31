@@ -82,7 +82,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     #[cfg(not(modern_retail_api))]
     "CanPartyLFGBackfill",
     "CanSendAuctionQuery",
-    "CanShowAchievementUI",
     "CanUseLanguage",
     "DoesCurrentZoneHaveDungeon",
     "GetCVarBool",

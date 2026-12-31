@@ -7,6 +7,7 @@ use crate::c_api::item_spell::spell_link_for_id;
 use crate::class_spellbook;
 use crate::lua_api::globals::combat_verbs::spell_id_for_spellbook_slot;
 use crate::lua_api::globals::missing_surface::get_spell_link_global;
+use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -18,6 +19,7 @@ const GLOBALS: &[Global] = &[
     ("PickupSpellBookItem", pickup_item),
     ("GetSpellLink", get_link),
     ("GetSpellTradeSkillLink", get_trade_skill_link),
+    ("IsSelectedSpellBookItem", is_selected),
     ("GetCurrentLevelSpells", get_current_level_spells),
     ("GetCurrentLevelFeatures", get_current_level_features),
 ];
@@ -27,6 +29,25 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
         LuaApiMut::register_function(lua, name, function)?;
     }
     Ok(())
+}
+
+/// The skill spell of Mining opens no window (SpellEffect 33).
+const MINING_SKILL_SPELL: u32 = 2575;
+
+/// The stock button is checked while the window that its profession spell opens is open.
+fn is_selected(state: &mut LuaState) -> LuaResult<u32> {
+    let selected = !is_pet_book(state, 2) && opens_the_open_window(state)?;
+    state.push(Val::Bool(selected));
+    Ok(1)
+}
+
+fn opens_the_open_window(state: &LuaState) -> LuaResult<bool> {
+    let slot = u32::from_stack(state, 1)?;
+    let spell = spell_id_for_spellbook_slot(state, slot).filter(|&id| id != MINING_SKILL_SPELL);
+    let Some(line) = spell.and_then(spellbook_data::profession_skill_line_for_spell) else {
+        return Ok(false);
+    };
+    Ok(borrow_state(state)?.crafting.active_base_profession_id == Some(line))
 }
 
 /// `GetCurrentLevelSpells(level) -> spellID, ...`: the spells that the banner of a new level lists

@@ -45,12 +45,9 @@ fn read_arguments(state: &LuaState) -> LuaResult<(f64, bool)> {
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "BreakUpLargeNumbers", break_up_large_numbers)?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    register_abbreviations(lua)?;
-    Ok(())
+    register_abbreviations(lua)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn register_abbreviations(lua: &mut rilua::Lua) -> LuaResult<()> {
     // LocalizationDocumentation.lua:10-39 (Retail and Forever); the breakpoint
     // model is the C_StringUtil abbreviated-number formatter.

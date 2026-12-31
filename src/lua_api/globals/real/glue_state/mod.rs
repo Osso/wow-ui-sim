@@ -16,7 +16,7 @@ mod background;
 pub(super) mod groups;
 #[cfg(feature = "retail-12-1-5")]
 mod server;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod undelete;
 
 /// Character groups of the list on Retail, PTR and Forever.
@@ -31,7 +31,11 @@ pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResu
     account::register(state)?;
     server::register(state)?;
     background::register(state)?;
-    audio::register(state)?;
+    audio::register(state)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn register_undelete(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     undelete::register(state)
 }
 
@@ -42,7 +46,7 @@ pub struct GlueHostState {
     /// Ordered character-select group records supplied by the host.
     pub character_groups: Vec<CharacterGroupInput>,
     pub timerunning_conversion: TimerunningConversionSettings,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(not(feature = "client-wrath"))]
     undelete: undelete::UndeleteStatus,
     /// R88ad.8 shared minimum-expansion state. The value Lua first observes is
     /// UNKNOWN, so the empty host input is zero (the zero-filled image storage).

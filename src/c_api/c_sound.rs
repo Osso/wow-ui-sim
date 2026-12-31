@@ -2,16 +2,18 @@
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 mod options;
+#[cfg(not(feature = "client-wrath"))]
+mod playback;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod vocal_errors;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-pub(crate) use options::HeadlessPlayback;
-#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub use options::PlaySoundRequest;
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+pub(crate) use playback::HeadlessPlayback;
 
 use super::helpers::ensure_namespace;
 use crate::c_api::item_location::read_numeric_item_slot;
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -21,10 +23,10 @@ use rilua::{LuaResult, Val};
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Sound")?;
     table_set_rust_fn_static(state, namespace, "PlaySound", play_sound)?;
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE != ClientProfile::Wrath {
         table_set_rust_fn_static(state, namespace, "PlayItemSound", play_item_sound)?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", classic_client_api))]
     super::helpers::register_namespace_function_with_flags(
         state,
         "C_Sound",
@@ -32,6 +34,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         play_supplied_vocal_error,
         3,
     )?;
+    #[cfg(not(feature = "client-wrath"))]
+    playback::register(state)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     options::register(state)?;
     Ok(())
@@ -105,7 +109,8 @@ pub(crate) fn request_sound_kit(state: &mut LuaState, sound_kit_id: u32) -> LuaR
 
 // INFERRED from the original error consumer and the existing simulator sound gates.
 // INFERRED R88h221: select recovered race/sex rows; native speech gates UNKNOWN.
-#[cfg(feature = "client-wowforever")]
+// The Classic clients have only the supplied kits: their VocalUISounds rows are not extracted.
+#[cfg(any(feature = "client-wowforever", classic_client_api))]
 fn play_supplied_vocal_error(state: &mut LuaState) -> LuaResult<u32> {
     let voice = u32::from_stack(state, 1)?;
     let kit = {
@@ -120,10 +125,11 @@ fn play_supplied_vocal_error(state: &mut LuaState) -> LuaResult<u32> {
         if !enabled {
             return Ok(0);
         }
-        sim.vocal_error_sound_kits
-            .get(&voice)
-            .copied()
-            .or_else(|| forever_vocal_kit(voice, sim.player.race_index + 1, sim.player.sex))
+        let supplied = sim.vocal_error_sound_kits.get(&voice).copied();
+        #[cfg(feature = "client-wowforever")]
+        let supplied = supplied
+            .or_else(|| forever_vocal_kit(voice, sim.player.race_index + 1, sim.player.sex));
+        supplied
     };
     match kit {
         Some(kit) => request_sound_kit(state, kit),

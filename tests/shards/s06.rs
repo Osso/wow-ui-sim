@@ -16,9 +16,6 @@ mod quest_scenario;
 #[path = "../absent_namespaces.rs"]
 mod absent_namespaces;
 
-#[path = "../achievement_ui_access_bootstrap_boundaries.rs"]
-mod achievement_ui_access_bootstrap_boundaries;
-
 #[path = "../action_bar_drag.rs"]
 mod action_bar_drag;
 

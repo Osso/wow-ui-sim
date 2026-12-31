@@ -10,10 +10,7 @@ use std::collections::BTreeSet;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[cfg(feature = "client-wowforever")]
 const WRAPPED_WORKAROUND: &str = "C_HousingCatalog.HousingMarketActionAddToCart";
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-const WRAPPED_WORKAROUND: &str = "MuteSoundFile";
 
 #[test]
 fn wrapped_temporary_lua_workaround_remains_a_gap() {

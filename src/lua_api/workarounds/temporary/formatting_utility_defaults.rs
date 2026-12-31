@@ -4,28 +4,7 @@
 //! startup Lua, but they are still shallow compatibility defaults rather than a
 //! modeled formatting subsystem.
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const GET_TEXT_DEFAULT_LUA: &str = r##"
-if GetText == nil then
-  function GetText(token)
-    if type(token) ~= "string" then
-      return token
-    end
-    local value = rawget(_G, token)
-    return value ~= nil and value or token
-  end
-end
-"##;
-
 const FORMATTING_UTILITY_DEFAULTS_LUA: &str = r##"
-BACK = BACK or "Back"
-NEXT = NEXT or "Next"
-PREVIEW = PREVIEW or "Preview"
-CUSTOMIZE = CUSTOMIZE or "Customize"
-FINISH = FINISH or "Finish"
-EVERY_X_PERCENT = EVERY_X_PERCENT or "%d%%"
-TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN = TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN or "Known"
-ERR_QUEST_SESSION_RESULT_RESYNC = ERR_QUEST_SESSION_RESULT_RESYNC or "Resync"
 CLASS_SORT_ORDER = CLASS_SORT_ORDER or { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER" }
 MAX_CLASSES = MAX_CLASSES or #CLASS_SORT_ORDER
 
@@ -61,43 +40,6 @@ if difftime == nil then
 end
 "##;
 
-/// Retail 12.0.5+ and Forever register the Rust abbreviation globals instead.
-#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
-const ABBREVIATION_DEFAULTS_LUA: &str = r##"
-if AbbreviateLargeNumbers == nil then
-  function AbbreviateLargeNumbers(value)
-    return tostring(math.floor(tonumber(value) or 0))
-  end
-end
-
-if AbbreviateNumbers == nil then
-  function AbbreviateNumbers(value)
-    return tostring(value or 0)
-  end
-end
-"##;
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-const CALCULATE_STRING_EDIT_DISTANCE_DEFAULT_LUA: &str = r##"
-if CalculateStringEditDistance == nil then
-  function CalculateStringEditDistance(firstString, secondString)
-    if type(firstString) ~= "string" or type(secondString) ~= "string" then return 0 end
-    local previous = {}
-    for column = 0, #secondString do previous[column] = column end
-    for row = 1, #firstString do
-      local current = { [0] = row }
-      for column = 1, #secondString do
-        local cost = firstString:byte(row) == secondString:byte(column) and 0 or 1
-        current[column] = math.min(previous[column] + 1, current[column - 1] + 1,
-          previous[column - 1] + cost)
-      end
-      previous = current
-    end
-    return previous[#secondString]
-  end
-end
-"##;
-
 const STRING_SPLIT_METHOD_COMPAT_LUA: &str = r##"
 do
   local stringMeta = getmetatable("")
@@ -128,15 +70,7 @@ end
 "##;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    lua.exec(GET_TEXT_DEFAULT_LUA)?;
     lua.exec(FORMATTING_UTILITY_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    lua.exec("if GetScreenDPIScale == nil then function GetScreenDPIScale() return 1 end end")?;
-    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
-    lua.exec(ABBREVIATION_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    lua.exec(CALCULATE_STRING_EDIT_DISTANCE_DEFAULT_LUA)?;
     // Preserve the verified Retail string.split alias; keep this wrapper elsewhere. Evidence: pr46-49-decomp-answers.md, sections R88y.y2.
     if !crate::client_profile::is_active_retail_12_1_5() {
         lua.exec(STRING_SPLIT_METHOD_COMPAT_LUA)?;
@@ -149,25 +83,13 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     const CLEAR_FORMATTING_DEFAULTS_PROBE: &str = r#"
-            EVERY_X_PERCENT = nil
-            TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN = nil
-            ERR_QUEST_SESSION_RESULT_RESYNC = nil
             CLASS_SORT_ORDER = nil
             MAX_CLASSES = nil
             "#;
 
     const FORMATTING_DEFAULTS_PROBE: &str = r#"
-                TOKEN_TEXT = "Resolved"
-                if GetText("TOKEN_TEXT") ~= "Resolved" then return "gettext" end
-                if GetText("MISSING_TOKEN") ~= "MISSING_TOKEN" then return "gettext_missing" end
-                if GetText(42) ~= 42 then return "gettext_passthrough" end
-                if BACK ~= "Back" or NEXT ~= "Next" or PREVIEW ~= "Preview" then return "text_defaults" end
-                if EVERY_X_PERCENT ~= "%d%%" then return "every_percent" end
-                if TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN ~= "Known" then return "transmog_known" end
-                if type(ERR_QUEST_SESSION_RESULT_RESYNC) ~= "string" or ERR_QUEST_SESSION_RESULT_RESYNC == "" then return "quest_resync" end
                 if CLASS_SORT_ORDER[1] ~= "WARRIOR" or CLASS_SORT_ORDER[13] ~= "EVOKER" then return "class_sort_order" end
                 if MAX_CLASSES ~= 13 then return "max_classes" end
-                if CalculateStringEditDistance("kitten", "sitting") ~= 3 then return "edit_distance" end
                 local split = strsplittable(",", "a,b")
                 if split[1] ~= "a" or split[2] ~= "b" then return "strsplittable" end
                 if __TABLE_UTIL__ then
@@ -182,7 +104,6 @@ mod tests {
                     local first, second = ("a,b,c"):split(",")
                     if first ~= "a" or second ~= "b" then return "split_method" end
                 end
-                if GetScreenDPIScale() ~= 1 then return "dpi" end
                 if difftime(10, 3) ~= 7 then return "difftime" end
                 ConsoleSetFontHeight(18)
                 if ConsoleGetFontHeight() ~= 18 then return "console_font" end
@@ -214,7 +135,6 @@ mod tests {
         if crate::client_profile::is_active_retail_12_1_5() {
             assert_retail_split_aliases(&env);
         }
-        assert_active_profile_formatter(&env);
     }
 
     #[cfg(not(feature = "client-wrath"))]
@@ -236,18 +156,5 @@ mod tests {
             )
             .expect("Retail string.split alias should survive defaults");
         assert_eq!(split_aliases, (true, false, true));
-    }
-
-    fn assert_active_profile_formatter(env: &WowLuaEnv) {
-        let formatted: (String, String) = env
-            .eval("return AbbreviateLargeNumbers(123.9), AbbreviateNumbers(456.7)")
-            .expect("active profile formatter should run after bootstrap reapplication");
-        let rust = cfg!(any(
-            feature = "retail-12-0-5",
-            feature = "client-wowforever"
-        ));
-        let large = if rust { "123.9" } else { "123" };
-        let expected = (large.into(), "456.7".into());
-        assert_eq!(formatted, expected);
     }
 }

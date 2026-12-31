@@ -78,34 +78,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "Dispatcher = dispatcher",
         "temporary Dispatcher surface workaround",
     ),
-    (
-        "function GetSpecializationInfoForSpecID",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function GetCharacterUndeleteStatus",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function IsCharacterTimerunning",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function ShouldShowExpansionUpgradeBanner",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function GetCharacterListGroupsInfo",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function CanAutoSetGamePadCursorControl",
-        "temporary gamepad cursor-control workaround",
-    ),
-    (
-        "function SetGamePadCursorControl",
-        "temporary gamepad cursor-control workaround",
-    ),
     ("ChatTypeInfo =", "temporary chat-window workaround"),
     (
         "function GetChatTypeIndex",
@@ -391,10 +363,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "temporary unit threat workaround",
     ),
     ("function GetSendMailPrice", "Rust mail verb surface"),
-    (
-        "function AbbreviateNumbers",
-        "temporary formatting utility workaround",
-    ),
     (
         "function BNGetInfo",
         "temporary Battle.net account workaround",

@@ -103,7 +103,6 @@ fn register_bootstrap_client_globals(
     super::real::arena_season::register(lua)?;
     #[cfg(not(feature = "client-wrath"))]
     super::real::expansion_display::register(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::global_text::register_all(lua)?;
     #[cfg(any(
         feature = "client-retail",
@@ -257,6 +256,8 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::table_freeze::register_all(lua)?;
     #[cfg(not(feature = "client-wrath"))]
     super::real::table_remove_multi::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::string_edit_distance::register(lua)?;
     #[cfg(modern_retail_api)]
     super::real::string_extensions::register_all(lua)?;
     #[cfg(not(feature = "client-wrath"))]
@@ -335,11 +336,7 @@ fn register_unit_details(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_input_and_location(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::zone_text::register_all(lua)?;
     super::real::modifier_keys::register_all(lua)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::input_interface::register_all(lua)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::player_facing::register_all(lua)?;
@@ -445,6 +442,8 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::specialization_system::register(lua)?;
     #[cfg(feature = "retail-12-1-5")]
     super::real::glue_state::register(lua.state_mut())?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::glue_state::register_undelete(lua.state_mut())?;
     #[cfg(modern_retail_api)]
     super::real::glue_state::register_groups(lua.state_mut())?;
     super::real::achievement_eligibility::register(lua)?;

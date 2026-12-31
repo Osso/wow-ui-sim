@@ -343,8 +343,6 @@ fn apply_core_foundation_addon_defaults(lua: &mut rilua::Lua) -> crate::Result<(
 
 fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::achievement_ui_access_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::achievement_search_preview::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::alert_frame_defaults::apply_bootstrap(lua)?;
@@ -387,8 +385,6 @@ fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         temporary::dropdown_list_defaults::apply_bootstrap(lua)?;
     }
     temporary::formatting_utility_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    temporary::gamepad_cursor_control_defaults::apply_bootstrap(lua)?;
     temporary::game_rules_namespace_fallback::apply_bootstrap(lua)?;
     temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
     temporary::guild_info_namespace_fallback::apply_bootstrap(lua)?;
@@ -417,7 +413,6 @@ fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::level_link_spell_lock_state::apply_bootstrap(lua)?;
     temporary::legacy_action_bar_globals::apply_bootstrap(lua)?;
-    temporary::legacy_spell_globals::apply_bootstrap(lua)?;
     temporary::legacy_talent_skill_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::modified_click_defaults::apply_bootstrap(lua)?;
@@ -450,7 +445,6 @@ fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
     temporary::profession_specs_defaults::apply_bootstrap(lua)?;
     temporary::prototype_dialog_state::apply_bootstrap(lua)?;
     temporary::proxy_object_factories::apply_bootstrap(lua)?;
-    temporary::quest_objective_defaults::apply_bootstrap(lua)?;
     #[cfg(feature = "client-wrath")]
     temporary::quest_progress_requirements::apply_bootstrap(lua)?;
     #[cfg(not(scenario_api))]
@@ -461,7 +455,6 @@ fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
 }
 
 fn apply_feature_model_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::sound_driver_defaults::apply_bootstrap(lua)?;
     temporary::static_popup_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::tracking_namespace_defaults::apply_bootstrap(lua)?;
@@ -519,10 +512,6 @@ pub(crate) fn patch_dispatcher_surface_for_addon_load(env: &crate::lua_api::Load
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn patch_achievement_search_preview_for_addon_load(env: &crate::lua_api::LoaderEnv<'_>) {
     let _ = temporary::achievement_search_preview::patch_for_addon_load(env);
-}
-
-pub(crate) fn patch_quest_objective_defaults_for_addon_load(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::quest_objective_defaults::patch_loader(env);
 }
 
 fn runtime_surface_patch_functions(folder_name: &str) -> Option<&'static [&'static str]> {
@@ -624,9 +613,6 @@ fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_
         "Blizzard_SharedTalentUI" | "Blizzard_PlayerSpells"
     ) {
         temporary::talent_edge_frame_level_sync::patch_loader(env);
-    }
-    if addon_name == "Blizzard_FrameXMLUtil" {
-        temporary::quest_objective_defaults::patch_loader(env);
     }
     patch_runtime_map_addon_surfaces(env, addon_name);
 }

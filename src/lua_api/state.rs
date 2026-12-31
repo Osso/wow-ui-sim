@@ -164,19 +164,15 @@ macro_rules! build_empty_sim_state {
             input_interface_style,
             #[cfg(feature = "client-wowforever")]
             swing_range: Default::default(),
-            #[cfg(any(
-                feature = "client-retail",
-                feature = "client-ptr",
-                feature = "client-wowforever"
-            ))]
+            #[cfg(not(feature = "client-wrath"))]
             gamepad_cursor_control_enabled: false,
             edit_mode_cache: sim_edit_mode::EditModeCacheState::new(
                 crate::c_api::c_edit_mode_cache::PROFILE,
             ),
             edit_mode_store: None,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             last_mouse_input_timestamp: None,
-            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+            #[cfg(not(any(feature = "client-wrath", feature = "client-wowforever")))]
             last_gamepad_input_timestamp: None,
             #[cfg(not(feature = "client-wrath"))]
             gx_adapter_info: crate::c_api::video_window::default_gx_adapter_info(),
@@ -453,10 +449,10 @@ macro_rules! build_empty_sim_state {
             screen_width: $runtime.screen_width,
             screen_height: $runtime.screen_height,
             physical_screen_width: $runtime.screen_width,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             screen_dpi_scale: 1.0,
             // Neutral simulator inputs. R88h204 does not establish startup values.
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             screen_dpi_sizes: (1, 1),
             physical_screen_height: $runtime.screen_height,
             // INFERRED (simulator mapping): preserve neutral legacy startup inputs.
@@ -865,11 +861,12 @@ macro_rules! build_empty_sim_state {
                 classic_client_api
             ))]
             game_message_info: crate::lua_api::globals::real::game_message_info::default_rows(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-wowforever", classic_client_api))]
             vocal_error_sound_kits: Default::default(),
             #[cfg(feature = "client-wowforever")]
             supplied_ui_colors: Some(crate::c_api::c_ui_color::default_colors()),
             last_sound_kit_requested: $runtime.last_sound_kit_requested,
+            muted_sound_files: Default::default(),
             item_sound_kits: HashMap::new(),
             #[cfg(feature = "client-wrath")]
             last_ui_error_message: None,
@@ -2182,9 +2179,9 @@ impl SimState {
         cursor_tooltips::reanchor_visible_cursor_tooltips(self, mx, my);
     }
 
-    /// `IsUsingMouse` of Retail, PTR and Forever reads the time of the last mouse input.
+    /// `IsUsingMouse` reads the time of the last mouse input.
     fn note_mouse_input(&mut self) {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        #[cfg(not(feature = "client-wrath"))]
         {
             self.last_mouse_input_timestamp = Some(self.cached_clock_ms());
         }

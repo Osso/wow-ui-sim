@@ -126,13 +126,13 @@ fn sound_queries_reject_secret_handles_from_tainted_execution() {
     "#).unwrap();
 }
 
-#[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
-fn sound_queries_keep_base_lua_defaults_on_classic_profiles() {
+fn a_classic_client_without_a_sound_device_plays_no_sound() {
     env()
         .exec(
             r#"
-        assert(C_Sound.GetSoundScaledVolume(424242) == 1)
+        assert(C_Sound.GetSoundScaledVolume(424242) == 0)
         assert(C_Sound.IsPlaying(424242) == false)
         assert(MuteSoundFile(123) == true and UnmuteSoundFile(123) == true)
     "#,

@@ -24,7 +24,7 @@ Existing inventory flags require template references, nested API sections or cap
 
 ## Sound alias root cause and model
 
-Blizzard `Blizzard_SharedXML/Mainline/Sound.lua` assigns `PlaySound = C_Sound.PlaySound`. The legacy global previously recorded numeric requests, but `sound_driver_defaults.rs` supplied a no-op namespace member. Full UI therefore lost request recording and string-name rejection. The prefork regression reproduced `None` instead of `Some(861)`; inspector and publication cases already passed.
+Blizzard `Blizzard_SharedXML/Mainline/Sound.lua` assigns `PlaySound = C_Sound.PlaySound`. The legacy global previously recorded numeric requests, but the former `sound_driver_defaults.rs` supplied a no-op namespace member. Full UI therefore lost request recording and string-name rejection. The prefork regression reproduced `None` instead of `Some(861)`; inspector and publication cases already passed.
 
 Moved the existing numeric request implementation to `src/c_api/c_sound.rs`, registered it on C_Sound and reused it from the legacy global. Removed only the replaced PlaySound stubs. Existing 12.1 options code moved unchanged to `c_sound/options.rs` with its epoch gate retained; basic sound requests remain shared across profiles. The model records the requested sound-kit ID and forwards it to an existing audio sink, if present. No Blizzard Lua changed. Bare and cached tests cover the distinct pre-/post-addon-load boundaries.
 
@@ -47,7 +47,6 @@ Owned target: `/home/osso/.cache/wow-ui-sim-targets/p730-page`. Every command us
 | Prefork `blizzard_console_` / `blizzard_debug_tools_` / `blizzard_deprecated_sound_` | 6/6, 11/11, 4/4 |
 | Integration `patch_7_3_0_sound_model::` / `utility_api::test_sound_` / `soundkit_ig_inventory_rotate_character::` | 1/1, 2/2, 2/2 |
 | Integration `patch_12_1_0_struct_shapes::patch_12_1_0_play_sound` | 1/1 options regression |
-| Lib `sound_driver_defaults::tests::` | 2/2 |
 | Python extractor / generator / validator fixtures | 33/33, 25/25, 8/8 |
 | Every retained register / extract | 42/42 registers; 39/42 extracts; inherited 12.0.5, 12.0.7, 12.1.0 failures unchanged |
 | Mists `cargo check --no-default-features --features sound,gui,casc,client-mists --tests` | Exit 0; zero non-vendor warnings |

@@ -116,20 +116,16 @@ pub struct SimState {
     pub(crate) input_interface_style: sim_input::InputInterfaceStyle,
     #[cfg(feature = "client-wowforever")]
     pub(crate) swing_range: crate::c_api::c_swing_timer::SwingRangeState,
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) gamepad_cursor_control_enabled: bool,
     pub(crate) edit_mode_cache: sim_edit_mode::EditModeCacheState,
     /// Set only in a session that saves Edit Mode changes.
     pub(crate) edit_mode_store: Option<crate::edit_mode_store::EditModeStore>,
     /// `cached_clock_ms` of the last mouse move or button; None before the first one.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub last_mouse_input_timestamp: Option<u32>,
     /// VERIFIED-neutral host seam for the last gamepad input timestamp; None maps to native zero.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(not(any(feature = "client-wrath", feature = "client-wowforever")))]
     pub last_gamepad_input_timestamp: Option<u32>,
     /// INFERRED supplied host adapters; names and classifications are scenario inputs.
     #[cfg(not(feature = "client-wrath"))]
@@ -497,10 +493,10 @@ pub struct SimState {
     pub screen_height: f32,
     pub physical_screen_width: f32,
     /// Host backend DPI scale, independent of the in-game UI scale.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub screen_dpi_scale: f32,
     /// Current and reference sizes supplied by the DPI backend, not canvas dimensions.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) screen_dpi_sizes: (u32, u32),
     pub physical_screen_height: f32,
     pub(crate) display_scale_inputs: (f64, f64, f64),
@@ -1123,11 +1119,13 @@ pub struct SimState {
     ))]
     pub(crate) game_message_info:
         HashMap<u32, crate::lua_api::globals::real::game_message_info::GameMessageInfo>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", classic_client_api))]
     pub vocal_error_sound_kits: HashMap<u32, u32>,
     #[cfg(feature = "client-wowforever")]
     pub supplied_ui_colors: Option<Vec<(String, [f64; 4])>>,
     pub last_sound_kit_requested: Option<u32>,
+    /// Files that `MuteSoundFile` silences, as the text of the file ID or path.
+    pub muted_sound_files: HashSet<String>,
     /// Supplied ordinary item sound-kit slots keyed by (item ID, ItemSoundType).
     pub item_sound_kits: HashMap<(u32, u32), u32>,
     /// Last formatted Wrath UI error requested by the modeled quest feedback path.

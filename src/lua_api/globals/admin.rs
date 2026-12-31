@@ -195,6 +195,10 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
 }
 
 fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = super::real::input_interface::register_admin(builder)?;
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = crate::c_api::c_death_recap::register_admin(builder)?;
     let builder = crate::c_api::c_death_info::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -268,8 +272,6 @@ fn register_admin_chat_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "retail-12-1-5")]
-    let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = super::admin_chat_windows::register_admin(builder)?;
     let builder = register_admin_chat_info(builder)?;
     let builder = crate::c_api::chat_channel_observations::register_admin(builder)?;
@@ -278,7 +280,6 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::c_catalog_shop_products::register_notice_admin(builder)?;
     let builder = crate::c_api::c_housing::catalog::register_limits_admin(builder)?;
     let builder = crate::c_api::c_housing::location::register_name_admin(builder)?;
-    let builder = super::real::input_interface::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::register_zone_story_admin(builder)?;
     let builder = crate::c_api::c_quest_log::register_calling_admin(builder)?;
     #[cfg(modern_retail_api)]

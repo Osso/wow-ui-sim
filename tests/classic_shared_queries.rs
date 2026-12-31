@@ -76,3 +76,109 @@ fn the_performance_tooltip_shows_the_supplied_protocols() {
         "#,
     );
 }
+
+#[test]
+fn the_game_menu_takes_the_gamepad_cursor_only_for_a_gamepad_player() {
+    run(
+        &classic_env(),
+        r#"
+        ShowUIPanel(GameMenuFrame)
+        assert(GameMenuFrame:IsShown() and not IsGamePadCursorControlEnabled(), "mouse player")
+        HideUIPanel(GameMenuFrame)
+        A_Admin.SetUsingGamepad(true)
+        ShowUIPanel(GameMenuFrame)
+        assert(IsGamePadCursorControlEnabled(), "open menu")
+        HideUIPanel(GameMenuFrame)
+        assert(not IsGamePadCursorControlEnabled(), "closed menu")
+        "#,
+    );
+}
+
+#[test]
+fn a_large_item_count_is_abbreviated_on_the_stock_button() {
+    run(
+        &classic_env(),
+        r#"
+        local button = CreateFrame("Button", "LargeCountButton", UIParent, "ItemButtonTemplate")
+        SetItemButtonCount(button, 123456, true)
+        assert(LargeCountButtonCount:GetText() == AbbreviateNumbers(123456))
+        assert(LargeCountButtonCount:GetText() ~= "123456")
+        "#,
+    );
+}
+
+#[test]
+fn text_and_spell_queries_answer_from_the_client_data() {
+    run(
+        &classic_env(),
+        r#"
+        SIM_SHARED_TOKEN, SIM_SHARED_TOKEN_FEMALE = "neutral", "female"
+        assert(GetText("SIM_SHARED_TOKEN", 2) == "neutral")
+        assert(GetText("SIM_SHARED_TOKEN", 3) == "female")
+        assert(GetText("SIM_SHARED_UNKNOWN", 3) == "SIM_SHARED_UNKNOWN")
+        local name, _, icon, _, _, _, id = GetSpellInfo(133)
+        assert(name == "Fireball" and icon and id == 133)
+        assert(GetSpellInfo(999999999) == nil)
+        assert(Sound_GameSystem_RestartSoundSystem() == nil)
+        "#,
+    );
+}
+
+#[test]
+fn an_automatic_quest_popup_is_kept_until_it_is_removed() {
+    run(
+        &classic_env(),
+        r#"
+        assert(GetNumAutoQuestPopUps() == 0)
+        A_Admin.SetQuestLogEntry(990002, "Popup fixture", true)
+        assert(AddAutoQuestPopUp(990002, "COMPLETE"))
+        local quest, kind = GetAutoQuestPopUp(1)
+        assert(GetNumAutoQuestPopUps() == 1 and quest == 990002 and kind == "COMPLETE")
+        RemoveAutoQuestPopUp(990002)
+        assert(GetNumAutoQuestPopUps() == 0)
+        "#,
+    );
+}
+
+/// Only Mists has the button of the three clients.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_achievement_button_needs_an_earned_achievement() {
+    run(
+        &classic_env(),
+        r#"
+        UpdateMicroButtons()
+        assert(AchievementMicroButton:IsEnabled(), "earned")
+        A_Admin.SetCanShowAchievementUI(false)
+        UpdateMicroButtons()
+        assert(not AchievementMicroButton:IsEnabled(), "not allowed")
+        "#,
+    );
+}
+
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_open_profession_checks_only_its_spell_book_slot() {
+    run(
+        &classic_env(),
+        r#"
+        local function selected()
+            local ids = {}
+            for tab = 1, GetNumSpellTabs() do
+                local _, _, offset, count = GetSpellTabInfo(tab)
+                for slot = offset + 1, offset + count do
+                    if IsSelectedSpellBookItem(slot, "spell") then
+                        table.insert(ids, (select(2, GetSpellBookItemInfo(slot, "spell"))))
+                    end
+                end
+            end
+            return ids
+        end
+        assert(#selected() == 0, "no window")
+        CastSpellByID(2018)
+        assert(TradeSkillFrame:IsVisible(), "window opens")
+        local ids = selected()
+        assert(#ids == 1 and ids[1] == 2018, #ids)
+        "#,
+    );
+}

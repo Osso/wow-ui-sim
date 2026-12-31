@@ -1,6 +1,6 @@
 # CalculateStringEditDistance
 
-`CalculateStringEditDistance` returns a byte-based edit distance for two strings. Its Retail and WoW Forever behavior is an inferred model; native evidence is pending R88g9.
+`CalculateStringEditDistance` returns a byte-based edit distance for two strings. Its behavior is an inferred model on every client but Wrath, which has no such function; native evidence is pending R88g9.
 
 ## What it must do
 
@@ -14,8 +14,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/string_extensions.rs` — Retail and Forever Rust provider.
-- `src/lua_api/workarounds/temporary/formatting_utility_defaults.rs` — legacy-profile fallback.
+- `src/lua_api/globals/real/string_edit_distance.rs` — the provider.
 
 ## Tests asserting this spec
 

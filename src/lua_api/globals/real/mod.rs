@@ -141,7 +141,6 @@ pub(crate) mod gaming_mouse;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod glancing;
 pub(crate) mod global_observations;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod global_text;
 pub(crate) mod glue_background;
 #[cfg(any(
@@ -178,11 +177,7 @@ pub mod guild_membership;
 #[cfg(community_api)]
 pub mod guild_rewards;
 pub(crate) mod heal_prediction;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod input_interface;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod inspect_honor;
@@ -371,6 +366,8 @@ pub(crate) mod spell_intro;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
 pub(crate) mod stdlib_arguments;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod string_edit_distance;
 #[cfg(modern_retail_api)]
 pub mod string_extensions;
 #[cfg(not(feature = "client-wrath"))]

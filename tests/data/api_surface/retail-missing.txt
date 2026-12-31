@@ -218,7 +218,6 @@ IsWargame # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-MuteSoundFile # not-yet: temporary Lua workaround
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
@@ -263,7 +262,6 @@ SetSpellbookPetAction # not-yet
 SetTurnEnabled # not-yet
 SetupFullscreenScale # not-yet
 SortGuildTradeSkill # not-yet
-Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
 StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
 SummonRandomCritter # not-yet
@@ -281,7 +279,6 @@ TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
 UnlearnSpecialization # not-yet
-UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
 VehicleAimGetNormPower # not-yet
 VehicleAimRequestAngle # not-yet

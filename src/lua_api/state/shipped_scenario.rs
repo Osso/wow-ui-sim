@@ -56,6 +56,7 @@ impl SimState {
         self.seed_forever_character();
         #[cfg(feature = "client-mists")]
         {
+            self.seed_scenario_achievements();
             self.seed_scenario_catalog_shop();
             self.seed_scenario_mists_wardrobe();
             self.seed_mists_reputation();
@@ -178,7 +179,11 @@ impl SimState {
         self.lfg_tooltip_rewards_ready = true;
     }
 
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
+    #[cfg(any(
+        feature = "retail-12-1-5",
+        feature = "client-wrath",
+        feature = "client-mists"
+    ))]
     fn seed_scenario_achievements(&mut self) {
         use crate::c_api::c_calendar::CivilDateTime;
         // Explicit example completion history, not native player defaults.
