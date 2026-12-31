@@ -3,7 +3,6 @@
 
 use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
-use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn run(env: &WowLuaEnv, lua: &str) {
@@ -11,26 +10,18 @@ fn run(env: &WowLuaEnv, lua: &str) {
     assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
 }
 
+/// `UnitPopupButtons_Shared.lua:373` of the three clients answers false for each pair.
 #[test]
-fn the_unit_menu_offers_a_pet_battle_only_to_an_eligible_pair() {
-    let env = classic_env();
+fn the_unit_menu_never_offers_a_pet_battle() {
     run(
-        &env,
+        &classic_env(),
         r#"
         A_Admin.SetTarget("Liora", 60, 1, false)
-        local button = UnitPopupPetBattleDuelButtonMixin
-        assert(not button:CanShow({unit = "target"}))
+        assert(not UnitCanPetBattle("player", "target"))
         A_Admin.SetPetBattleDuelEligibility(UnitGUID("player"), UnitGUID("target"), true)
-        assert(button:CanShow({unit = "target"}))
-        button:OnClick({unit = "target"})
+        assert(UnitCanPetBattle("player", "target"))
+        assert(not UnitPopupPetBattleDuelButtonMixin:CanShow({unit = "target"}))
         "#,
-    );
-    assert_eq!(
-        env.state().borrow().pet_battles.runtime.requests,
-        [PetBattleRequest::StartDuel {
-            unit: "target".into(),
-            exact_match: true
-        }]
     );
 }
 
