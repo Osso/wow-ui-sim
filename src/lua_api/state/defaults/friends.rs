@@ -163,6 +163,9 @@ pub(in crate::lua_api::state) fn default_backpack_items() -> HashMap<(i32, i32),
         (2, default_bag_item(159, 5)),  // Refreshing Spring Water
         (3, default_bag_item(4540, 5)), // Tough Hunk of Bread
         (4, default_bag_item(7005, 1)), // Skinning Knife
+        // Vanishing Powder: clears a talent or a glyph up to level 80.
+        #[cfg(feature = "client-mists")]
+        (16, default_bag_item(64670, 20)),
     ]
     .into_iter()
     .map(|(slot, item)| ((0, slot), item))

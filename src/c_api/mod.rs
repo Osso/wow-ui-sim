@@ -683,6 +683,8 @@ pub(crate) mod spell_tooltip_cooldown;
 pub(crate) mod spell_tooltip_cost;
 #[cfg(test)]
 mod spell_tooltip_cost_tests;
+#[cfg(feature = "client-mists")]
+pub(crate) mod talent_clear;
 pub(crate) mod talent_spell;
 pub use talent_spell::spell_id_for_talent;
 pub(crate) mod aura_cancellation;
@@ -842,6 +844,8 @@ pub(crate) mod loss_of_control;
     feature = "client-mists"
 ))]
 pub(crate) mod map_difficulty;
+#[cfg(feature = "client-mists")]
+pub(crate) mod mists_glyphs;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_talents;
 #[cfg(feature = "native-duration-formatting")]

@@ -9,6 +9,8 @@ mod health_bar;
 mod line_data;
 mod line_frames;
 mod merchant_loot;
+#[cfg(feature = "client-mists")]
+mod mists_glyphs;
 mod native_setters;
 mod owner;
 mod panel_rows;
@@ -200,6 +202,8 @@ pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) ->
         #[cfg(not(modern_retail_api))]
         tracking::register(state, metatable)?;
         panel_rows::register(state, metatable)?;
+        #[cfg(feature = "client-mists")]
+        mists_glyphs::register(state, metatable)?;
     }
     Ok(())
 }

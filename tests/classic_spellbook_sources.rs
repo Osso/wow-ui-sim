@@ -259,6 +259,37 @@ mod mists {
         );
     }
 
+    /// Portal trainers teach each mage of the faction; a death knight gets Death Gate at the end
+    /// of his start zone. Pig (28272) and Ancient Dalaran (120145) come from items.
+    #[test]
+    fn the_class_tab_holds_the_taught_spells_of_the_faction() {
+        let env = mage(2);
+        run(
+            &env,
+            r#"
+            A_Admin.SetPlayerLevel(90)
+            local alliance = { 3561, 3562, 32271, 33690, 49359, 88342, 88345, 132621 }
+            local horde = { 3567, 3563, 32272, 35715, 49358, 88344, 88346, 132627 }
+            local function check(race, present, absent)
+                A_Admin.SetPlayerRace(race)
+                local slots = tab("Mage")
+                for _, id in ipairs(present) do
+                    assert(slots[id] and C_SpellBook.IsSpellKnown(id), race .. " lacks " .. id)
+                end
+                for _, id in ipairs(absent) do
+                    assert(not slots[id] and not C_SpellBook.IsSpellKnown(id), race .. " has " .. id)
+                end
+                assert(slots[53140] and slots[53142], "Dalaran")
+                assert(not slots[28272] and not slots[120145], "spells of items")
+            end
+            check(0, alliance, horde) -- Human
+            check(1, horde, alliance) -- Orc
+            A_Admin.SetPlayerClass(6)
+            assert(tab("Death Knight")[50977], "Death Gate")
+        "#,
+        );
+    }
+
     /// Dodge 81, Block 107, Attack 88163 and Demonic Fury 109145 have Attributes[4] 0x8000
     /// (clean-room answer 274). A player who has them sees them in no tab.
     #[test]

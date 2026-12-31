@@ -1574,7 +1574,10 @@ fn publish_active_form(state: &mut LuaState, bars: &BarChanges) -> LuaResult<()>
 
 /// INFERRED: a host change of class, race, level or known spells refreshes an open Classic
 /// or Forever spellbook.
-fn notify_classic_spells_changed(state: &mut LuaState, bars: &BarChanges) -> LuaResult<()> {
+pub(crate) fn notify_classic_spells_changed(
+    state: &mut LuaState,
+    bars: &BarChanges,
+) -> LuaResult<()> {
     if crate::client_profile::LEARNS_FROM_CLASS_DATA {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
     }

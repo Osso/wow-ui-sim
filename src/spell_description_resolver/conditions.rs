@@ -212,7 +212,7 @@ fn compares(left: f64, operator: &str, right: f64) -> bool {
 fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
     let is = |test: &dyn Fn(u32) -> bool| Some(number.is_some_and(test));
     match name {
-        "s" => is(&|id| player_knows_spell(sim, id)),
+        "s" => is(&|id| player_knows_spell(sim, id) || has_glyph(sim, id)),
         "a" => is(&|id| has_aura(sim, id)),
         "c" => is(&|id| is_specialization(sim, id)),
         "l" => is(&|id| loot_role(sim) == Some(id)),
@@ -227,6 +227,18 @@ fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
         "e" | "p" | "pc" | "ws" | "we" => Some(false),
         _ => None,
     }
+}
+
+/// INFERRED: the player has the spell of a glyph while a socket has the glyph. The texts of 151
+/// class spells name such a spell.
+#[cfg(feature = "client-mists")]
+fn has_glyph(sim: &SimState, id: u32) -> bool {
+    sim.mists_glyphs.give_spell(id)
+}
+
+#[cfg(not(feature = "client-mists"))]
+fn has_glyph(_sim: &SimState, _id: u32) -> bool {
+    false
 }
 
 /// An aura of the player. INFERRED: the server sends each passive spell that the player has as an aura, also the

@@ -14,14 +14,65 @@ fn run(script: &'static str) {
 }
 
 #[test]
-fn a_glyph_of_the_list_shows_its_name() {
+fn a_glyph_of_the_list_shows_its_name_type_and_text() {
     run(r#"
         assert(C_AddOns.LoadAddOn('Blizzard_GlyphUI'))
         local button = CreateFrame('Button', nil, UIParent)
-        button.glyphID = select(5, GetGlyphInfo(1))
+        button.glyphID = 188
         GlyphFrameSpell_OnEnter(button)
-        assert(GameTooltip:IsShown())
-        assert(GameTooltipTextLeft1:GetText() == GetGlyphInfo(1), GameTooltipTextLeft1:GetText())
+        assert(GameTooltip:IsShown() and GameTooltip:NumLines() == 3)
+        assert(GameTooltipTextLeft1:GetText() == 'Glyph of Avenging Wrath')
+        assert(GameTooltipTextLeft2:GetText() == MAJOR_GLYPH)
+        assert(GameTooltipTextLeft3:GetText():find('Avenging Wrath'))
+    "#);
+}
+
+#[test]
+fn a_socket_shows_its_state_or_its_glyph() {
+    run(r#"
+        local function check(socket, ...)
+            GameTooltip:SetOwner(UIParent, 'ANCHOR_RIGHT')
+            GameTooltip:SetGlyph(socket)
+            for i, text in ipairs({...}) do
+                local found = _G['GameTooltipTextLeft' .. i]:GetText()
+                assert(found == text, socket .. ': ' .. tostring(found))
+            end
+        end
+        A_Admin.SetPlayerLevel(50)
+        check(1, GLYPH_INACTIVE, GLYPH_EMPTY_DESC)
+        assert(GameTooltip:NumLines() == 2)
+        check(6, GLYPH_INACTIVE, GLYPH_EMPTY_DESC)
+        CastGlyphByID(188)
+        assert(PlaceGlyphInSocket(2))
+        check(2, 'Glyph of Avenging Wrath', MAJOR_GLYPH)
+        assert(_G['GameTooltipTextLeft' .. GameTooltip:NumLines()]:GetText() == GLYPH_SLOT_REMOVE_TOOLTIP)
+    "#);
+}
+
+/// `$?s54924[and physical damage taken by $s2%][]` in the text of Divine Protection (498).
+#[test]
+fn the_text_of_a_spell_follows_its_glyph() {
+    run(r#"
+        A_Admin.SetPlayerClass(2)
+        A_Admin.SetPlayerLevel(90)
+        local function physical()
+            GameTooltip:SetOwner(UIParent, 'ANCHOR_RIGHT')
+            GameTooltip:SetSpellByID(498)
+            local shown = false
+            for i = 1, GameTooltip:NumLines() do
+                local text = _G['GameTooltipTextLeft' .. i]:GetText() or ''
+                shown = shown or text:find('and physical damage taken by', 1, true) ~= nil
+            end
+            return shown
+        end
+        assert(not physical())
+        CastGlyphByID(186)
+        assert(PlaceGlyphInSocket(2))
+        assert(physical())
+        A_Admin.AddBagItem(0, 16, 79249, 1)
+        RemoveGlyphFromSocket(2)
+        assert(select(4, GetGlyphSocketInfo(2)) == nil)
+        assert(not physical())
     "#);
 }
 

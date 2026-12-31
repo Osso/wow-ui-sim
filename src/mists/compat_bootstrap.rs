@@ -8,6 +8,7 @@ const MISTS_COMPAT_BOOTSTRAP_LUA: &str = include_str!("compat_bootstrap.lua");
 
 pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::mists_talents::register(lua)?;
+    crate::c_api::mists_glyphs::register(lua)?;
     crate::lua_api::globals::real::mists_pet_specialization::register(lua)?;
     crate::lua_api::globals::real::mists_eclipse::register(lua)?;
     crate::lua_api::globals::real::mists_pvp_queues::register(lua)?;

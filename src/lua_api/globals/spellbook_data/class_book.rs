@@ -76,11 +76,33 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
             off_spec_lines.push(off_spec_line(sim, tab, specialization, spells));
         }
     }
+    #[cfg(feature = "client-mists")]
+    add_talent_spells(sim, &mut lines);
     add_unlisted_spells(sim, &mut lines);
     lines.append(&mut off_spec_lines);
     #[cfg(feature = "client-mists")]
     put_in_mists_order(&mut lines, sim.player.level);
     lines
+}
+
+/// The spells of the learned talents are in the tab of the specialization, or without one in that of
+/// the class: the last line so far. VERIFIED code (answer 637).
+#[cfg(feature = "client-mists")]
+fn add_talent_spells(sim: &SimState, lines: &mut [Line]) {
+    if let Some(own_line) = lines.last_mut() {
+        let talents = sim.mists_talents.granted().iter();
+        let spells = own_line.spells.iter().copied();
+        let spells = spells.chain(talents.map(|talent| (talent.spell_id, 0)));
+        own_line.spells = sorted_by_name(spells);
+    }
+}
+
+fn is_passive(id: u32) -> bool {
+    #[cfg(feature = "client-mists")]
+    if crate::c_api::mists_talents::is_passive_talent(id) {
+        return true;
+    }
+    class_spellbook::spell(id).is_some_and(|known| known.passive)
 }
 
 /// Drops the hidden spells of each tab and moves, in the name order that the tab has,
@@ -93,10 +115,9 @@ fn put_in_mists_order(lines: &mut [Line], player_level: i32) {
         line.spells
             .retain(|&(id, _)| !class_spellbook::is_hidden(id));
         line.spells.sort_by_key(|&(id, future_level)| {
-            let (level, passive) =
-                class_spellbook::spell(id).map_or((0, false), |spell| (spell.level, spell.passive));
+            let level = class_spellbook::spell(id).map_or(0, |spell| spell.level);
             let later_level = if level > player_level { level } else { 0 };
-            (future_level != 0, later_level, passive)
+            (future_level != 0, later_level, is_passive(id))
         });
     }
 }
@@ -200,7 +221,7 @@ fn sorted_by_name(spells: impl Iterator<Item = Item>) -> Vec<Item> {
 }
 
 fn entry(&(spell_id, available_level): &Item) -> SpellBookEntry {
-    let entry = if class_spellbook::spell(spell_id).is_some_and(|known| known.passive) {
+    let entry = if is_passive(spell_id) {
         passive(spell_id)
     } else {
         spell(spell_id)
