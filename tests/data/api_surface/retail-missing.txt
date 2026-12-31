@@ -5,23 +5,17 @@ AutoChooseCurrentGraphicsSetting # not-yet
 BNTokenFindName # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
-C_Debug.DashboardIsEnabled # not-yet
 C_Debug.FrameXMLDebug # not-yet
 C_Debug.ToggleDebugCharInfo # not-yet
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
-C_PetJournal.IsJournalReadOnly # not-yet
-C_PetJournal.PetIsCapturable # not-yet
-C_PetJournal.PetIsUsable # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-CanGamePadControlCursor # not-yet
-CanSwitchVehicleSeats # not-yet
 ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
 ClearAchievementSearchString # not-yet
@@ -38,31 +32,19 @@ GetMonitorAspectRatio # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumModifiedClickActions # not-yet
 GetPendingInviteConfirmations # not-yet
-GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
-GetPetTimeRemaining # not-yet
 GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround
 GetVideoCaps # not-yet
 IsBNLogin # not-yet
-IsGamePadFreelookEnabled # not-yet
-IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
-IsUsingVehicleControls # not-yet
-IsVehicleAimPowerAdjustable # not-yet
 OpenTrainer # not-yet
-PetStopAttack # not-yet
-SetGamePadFreeLook # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet
-SetMoveEnabled # not-yet
 SetSelectedScreenResolutionIndex # not-yet
-SetSpellbookPetAction # not-yet
-SetTurnEnabled # not-yet
 SetupFullscreenScale # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
-SummonRandomCritter # not-yet
 ToggleAnimKitDisplay # not-yet
 ToggleCollision # not-yet
 ToggleCollisionDisplay # not-yet
@@ -72,8 +54,5 @@ TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
 UpdateInventoryAlertStatus # not-yet
-VehicleAimGetNormPower # not-yet
-VehicleAimRequestAngle # not-yet
-VehicleAimSetNormPower # not-yet
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet

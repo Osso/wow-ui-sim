@@ -2,6 +2,5 @@
   "wt-global-api-C_ConfigurationWarnings.GetConfigurationWarningSeen-126",
   "wt-global-api-C_ConfigurationWarnings.GetConfigurationWarningString-127",
   "wt-global-api-C_ConfigurationWarnings.GetConfigurationWarnings-128",
-  "wt-global-api-C_ConfigurationWarnings.SetConfigurationWarningSeen-129",
-  "wt-global-api-C_Debug.DashboardIsEnabled-35"
+  "wt-global-api-C_ConfigurationWarnings.SetConfigurationWarningSeen-129"
 ]

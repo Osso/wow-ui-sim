@@ -1,6 +1,8 @@
 //! Vehicle pitch from supplied Vehicle row observations and elapsed time.
 
 use super::{VehiclePitch, VehicleSeatState};
+#[cfg(modern_retail_api)]
+use crate::c_api::helpers::{checked, push_false, usage_number};
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
@@ -81,6 +83,17 @@ pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     }
     #[cfg(not(vanilla_client_api))]
     LuaApiMut::register_function(lua, "IsVehicleAimAngleAdjustable", is_aim_angle_adjustable)?;
+    #[cfg(modern_retail_api)]
+    {
+        LuaApiMut::register_function(lua, "VehicleAimRequestAngle", request_angle)?;
+        // The modeled vehicles have no aim power: no value can be set, and it reads as 0 (INFERRED).
+        LuaApiMut::register_function(lua, "IsVehicleAimPowerAdjustable", push_false::<()>)?;
+        LuaApiMut::register_function(lua, "VehicleAimSetNormPower", checked::<()>)?;
+        LuaApiMut::register_function(lua, "VehicleAimGetNormPower", |state| {
+            state.push(Val::Num(0.0));
+            Ok(1)
+        })?;
+    }
     #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(lua, "VehicleAimRequestNormAngle", request_normalized_angle)?;
     Ok(())
@@ -98,6 +111,20 @@ fn is_aim_angle_adjustable(state: &mut LuaState) -> LuaResult<u32> {
         (false, _) => Val::Bool(adjustable),
     });
     Ok(1)
+}
+
+/// `VehicleAimRequestAngle(radians)`. VERIFIED (clean-room answer 651i): the vehicle comes before the
+/// argument, so nothing is checked without one. INFERRED: the angle is that of the pitch.
+#[cfg(modern_retail_api)]
+fn request_angle(state: &mut LuaState) -> LuaResult<u32> {
+    if borrow_state(state)?.vehicle_seats.pitch.is_none() {
+        return Ok(0);
+    }
+    let radians = usage_number(state, 1, "Usage: VehicleAimRequestAngle(angle)")?;
+    if radians.is_finite() {
+        update_angle(state, |pitch| radians - pitch.radians)?;
+    }
+    Ok(0)
 }
 
 /// The pitch slider of the Wrath vehicle bar: 0 is the lowest angle and 1 the highest, as in the

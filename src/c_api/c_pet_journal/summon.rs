@@ -5,6 +5,8 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::math_extensions::random_index;
 use crate::lua_api::globals::real::protected_globals::refused_inside;
+#[cfg(modern_retail_api)]
+use crate::lua_api::globals::real::stdlib_arguments::text_argument;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -30,7 +32,50 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
             random_favorite_guid,
         )?;
     }
+    #[cfg(modern_retail_api)]
+    register_old_queries(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "DismissSummonedPet", dismiss_pet)
+}
+
+/// No stock file calls these (clean-room answer 651i).
+#[cfg(modern_retail_api)]
+fn register_old_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // INFERRED: the journal is writable, as `IsJournalUnlocked` says.
+    let read_only = crate::c_api::helpers::push_false::<()>;
+    table_set_rust_fn_static(state, namespace, "IsJournalReadOnly", read_only)?;
+    table_set_rust_fn_static(state, namespace, "PetIsCapturable", is_capturable)?;
+    table_set_rust_fn_static(state, namespace, "PetIsUsable", is_usable)?;
+    let globals = state.global;
+    table_set_rust_fn_static(state, globals, "SummonRandomCritter", summon_random_critter)
+}
+
+/// The usage texts are those of the client.
+#[cfg(modern_retail_api)]
+fn required_guid(state: &LuaState, usage: &str) -> LuaResult<String> {
+    text_argument(state, 1).ok_or_else(|| rilua::runtime_error(usage))
+}
+
+/// INFERRED: false, because the journal knows no wild pet that the player could capture.
+#[cfg(modern_retail_api)]
+fn is_capturable(state: &mut LuaState) -> LuaResult<u32> {
+    required_guid(state, "Usage: PetIsCaptureable(petGUID)")?;
+    state.push(Val::Bool(false));
+    Ok(1)
+}
+
+/// INFERRED: an owned pet is usable. VERIFIED: false for an unknown GUID.
+#[cfg(modern_retail_api)]
+fn is_usable(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = required_guid(state, "Usage: PetIsUsable(ID)")?;
+    let usable = owns_pet(state, &guid);
+    state.push(Val::Bool(usable));
+    Ok(1)
+}
+
+/// The client ignores the arguments and picks from all pets. Its result value is UNKNOWN.
+#[cfg(modern_retail_api)]
+fn summon_random_critter(state: &mut LuaState) -> LuaResult<u32> {
+    summon_random_owned_pet(state, false, "SummonRandomCritter")
 }
 
 // R88h175 (Retail 70688): first matching owned entry, followed by the catalog.
@@ -118,6 +163,14 @@ pub(super) fn request_owned_pet(
 
 fn summon_random_pet(state: &mut LuaState) -> LuaResult<u32> {
     let favorites = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    summon_random_owned_pet(state, favorites, "C_PetJournal.SummonRandomPet")
+}
+
+fn summon_random_owned_pet(
+    state: &mut LuaState,
+    favorites: bool,
+    function: &str,
+) -> LuaResult<u32> {
     let candidates: Vec<_> = borrow_state(state)?
         .world
         .pets
@@ -126,7 +179,7 @@ fn summon_random_pet(state: &mut LuaState) -> LuaResult<u32> {
         .map(|pet| pet.pet_id.clone())
         .collect();
     if let Some(guid) = choose_random_pet(state, &candidates)?
-        && !refused_inside(state, "C_PetJournal.SummonRandomPet")?
+        && !refused_inside(state, function)?
     {
         change_pet(state, Some(guid))?;
     }

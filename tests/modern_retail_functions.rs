@@ -9,6 +9,40 @@ use wow_ui_sim::lua_api::state::GossipQuestRow;
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
     (
+        "pets, vehicles and movement",
+        r##"
+        assert(C_Debug.DashboardIsEnabled() == false and C_PetJournal.IsJournalReadOnly() == false)
+        local pet = C_PetJournal.GetOwnedPetIDs()[1]
+        assert(C_PetJournal.PetIsUsable(pet) == true and C_PetJournal.PetIsCapturable(pet) == false)
+        assert(C_PetJournal.PetIsUsable("BattlePet-0-000000000000") == false)
+        assert(not pcall(C_PetJournal.PetIsUsable) and not pcall(C_PetJournal.PetIsCapturable))
+        SummonRandomCritter()
+        assert(C_PetJournal.GetSummonedPetGUID() ~= nil)
+        for _, query in ipairs({
+            CanSwitchVehicleSeats, IsUsingVehicleControls, IsVehicleAimPowerAdjustable,
+            CanGamePadControlCursor, IsGamePadFreelookEnabled, IsPetAttackActive,
+        }) do
+            assert(query() == false)
+        end
+        assert(VehicleAimGetNormPower() == 0 and select("#", VehicleAimRequestAngle()) == 0)
+        assert(select("#", VehicleAimSetNormPower(1)) == 0)
+        assert(GetPetTimeRemaining() == nil and GetPetActionsUsable() == IsPetActive())
+        assert(select("#", PetStopAttack()) == 0)
+        assert(select("#", SetSpellbookPetAction(1)) == 0 and not pcall(SetSpellbookPetAction, 8))
+        SetGamePadFreeLook(true)
+        assert(IsGamePadFreelookEnabled() == true)
+        SetGamePadFreeLook()
+        assert(IsGamePadFreelookEnabled() == false)
+        SetMoveEnabled(false)
+        MoveForwardStart()
+        assert(IsPlayerMoving() == false)
+        SetMoveEnabled(true)
+        assert(IsPlayerMoving() == true)
+        MoveForwardStop()
+        SetTurnEnabled(true)
+        "##,
+    ),
+    (
         "loot, trade and archaeology",
         r##"
         assert(next(GetLootInfo()) == nil and select("#", GetLootSourceInfo(1)) == 0)
@@ -531,7 +565,7 @@ fn forever_has_pet_items_but_no_pet_battles() {
         C_PetJournal.SetPetLoadOutInfo(1, C_PetJournal.GetOwnedPetIDs()[1] or "")
         local petID, _, _, _, locked = C_PetJournal.GetPetLoadOutInfo(1)
         assert(petID == nil and locked)
-        assert(C_PetJournal.GetPetTeamAverageLevel() == nil)
+        assert(C_PetJournal.GetPetTeamAverageLevel() == 0)
         assert(GetBattlefieldTeamInfo(0) == nil and select(2, GetBattlefieldTeamInfo(0)) == 0)
         "##,
     )

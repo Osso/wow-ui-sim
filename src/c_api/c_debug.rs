@@ -1,7 +1,7 @@
 //! `C_Debug` without debug data: the public client reads no map objects, moves nobody and opens no
 //! menu (clean-room 549). Contract: `docs/specs/c-debug.md`.
 
-use super::helpers::register_methods;
+use super::helpers::{push_false, register_methods};
 use super::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::methods::create_table;
 use rilua::vm::state::LuaState;
@@ -17,6 +17,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             ("TeleportToMapDebugObject", teleport_to_map_debug_object),
             ("TeleportToMapLocation", teleport_to_map_location),
             ("ToggleWindDebugMenu", |_| Ok(0)),
+            // INFERRED (clean-room answer 651i): false in the public client.
+            ("DashboardIsEnabled", push_false::<()>),
         ],
     )
 }

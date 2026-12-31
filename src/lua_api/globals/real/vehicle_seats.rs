@@ -99,6 +99,14 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         "PlayerVehicleHasComboPoints",
         player_vehicle_has_combo_points,
     )?;
+    #[cfg(modern_retail_api)]
+    {
+        // INFERRED (clean-room answer 651i): the plural name and the unit query of the player.
+        LuaApiMut::register_function(lua, "CanSwitchVehicleSeats", can_switch_vehicle_seat)?;
+        LuaApiMut::register_function(lua, "IsUsingVehicleControls", |state| {
+            push_player_vehicle_flag(state, true, |sim| sim.player.controlling_vehicle)
+        })?;
+    }
     pitch::register(lua)?;
     register_seat_bindings(lua)
 }

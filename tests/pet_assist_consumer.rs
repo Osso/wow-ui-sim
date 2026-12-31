@@ -191,6 +191,7 @@ fn retail_pet_attack_resets_cursor_70688(env: &WowLuaEnv) {
     let previous = env.state().borrow().pet.order.clone();
     env.exec("SetCursor('INSPECT_CURSOR'); cursorCount = 0; assert(select('#', PetAttack('missing')) == 0); assert(cursorCount == 1)").unwrap();
     assert_eq!(env.state().borrow().pet.order, previous);
+    env.exec("assert(IsPetAttackActive()); PetStopAttack(); assert(not IsPetAttackActive())").unwrap();
 }
 }
 

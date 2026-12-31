@@ -14,7 +14,6 @@ C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet:
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
-C_Debug.DashboardIsEnabled # not-yet: wowless 71427 only
 C_Debug.FrameXMLDebug # not-yet: wowless 71427 only
 C_Debug.ToggleDebugCharInfo # not-yet: wowless 71427 only
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
@@ -23,9 +22,6 @@ C_HousingDecor.GetDecorDebugInfoForGUID # not-yet: wowless 71427 only
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet: wowless 71427 only
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
-C_PetJournal.IsJournalReadOnly # not-yet: wowless 71427 only
-C_PetJournal.PetIsCapturable # not-yet: wowless 71427 only
-C_PetJournal.PetIsUsable # not-yet: wowless 71427 only
 C_PingSecure.ClearPendingPingInfo # documented by Blizzard, not in the client (answer 434)
 C_PingSecure.GetTargetWorldPing # documented by Blizzard, not in the client (answer 434)
 C_PingSecure.GetTargetWorldPingAndSend # documented by Blizzard, not in the client (answer 434)
@@ -36,8 +32,6 @@ C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua worka
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
 C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-CanGamePadControlCursor # not-yet: wowless 71427 only
-CanSwitchVehicleSeats # not-yet: wowless 71427 only
 ChannelSetAllSilent # not-yet: wowless 71427 only
 ChannelSetPartyMemberSilent # not-yet: wowless 71427 only
 ClearAchievementSearchString # not-yet: wowless 71427 only
@@ -54,31 +48,19 @@ GetMonitorAspectRatio # not-yet: wowless 71427 only
 GetNumComparisonCompletedAchievements # not-yet: wowless 71427 only
 GetNumModifiedClickActions # not-yet: wowless 71427 only
 GetPendingInviteConfirmations # not-yet: wowless 71427 only
-GetPetActionsUsable # not-yet: wowless 71427 only
-GetPetTimeRemaining # not-yet: wowless 71427 only
 GetRunningMacro # not-yet: wowless 71427 only
 GetRunningMacroButton # not-yet: wowless 71427 only
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
 GetVideoCaps # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
-IsGamePadFreelookEnabled # not-yet: wowless 71427 only
-IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
-IsUsingVehicleControls # not-yet: wowless 71427 only
-IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
 OpenTrainer # not-yet: wowless 71427 only
-PetStopAttack # not-yet: wowless 71427 only
-SetGamePadFreeLook # not-yet: wowless 71427 only
 SetMacroItem # not-yet: wowless 71427 only
 SetMacroSpell # not-yet: wowless 71427 only
-SetMoveEnabled # not-yet: wowless 71427 only
 SetSelectedScreenResolutionIndex # not-yet: wowless 71427 only
-SetSpellbookPetAction # not-yet: wowless 71427 only
-SetTurnEnabled # not-yet: wowless 71427 only
 SetupFullscreenScale # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
-SummonRandomCritter # not-yet: wowless 71427 only
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
@@ -91,9 +73,6 @@ TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
 UpdateInventoryAlertStatus # not-yet: wowless 71427 only
-VehicleAimGetNormPower # not-yet: wowless 71427 only
-VehicleAimRequestAngle # not-yet: wowless 71427 only
-VehicleAimSetNormPower # not-yet: wowless 71427 only
 debugstack # not-yet: temporary Lua workaround; wowless 71427 only
 loadstring_untainted # not-yet: wowless 71427 only
 string.concat # not-yet: wowless 71427 only

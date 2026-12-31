@@ -305,6 +305,10 @@ pub struct MovementState {
     pub mouselook_held: bool,
     /// `TurnOrActionStart` holds mouse look.
     pub turn_or_action_held: bool,
+    /// `SetMoveEnabled` took the movement input away.
+    pub move_disabled: bool,
+    /// `SetGamePadFreeLook`: the camera mode of the gamepad.
+    pub gamepad_free_look: bool,
     /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
     pub walking: bool,
@@ -332,7 +336,8 @@ impl MovementState {
     }
 
     pub fn refresh_translation(&mut self) {
-        let ground_input = self.manual_moving || self.auto_running || self.steering;
+        let ground_command = self.manual_moving || self.auto_running || self.steering;
+        let ground_input = ground_command && !self.move_disabled;
         // INFERRED: only flight or swimming turns a descent request into translation.
         let descent_moves = self.descending && (self.flying || self.swimming);
         self.moving = ground_input || descent_moves;

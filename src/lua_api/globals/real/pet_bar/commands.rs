@@ -40,7 +40,60 @@ pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, *name, *function)?;
     }
+    #[cfg(modern_retail_api)]
+    register_old_queries(lua)?;
     register_orders(lua)
+}
+
+/// No stock file calls these (clean-room answer 651i).
+#[cfg(modern_retail_api)]
+fn register_old_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use crate::c_api::helpers::push_nil;
+    // INFERRED: usable while a pet is there. VERIFIED: false without a player.
+    LuaApiMut::register_function(lua, "GetPetActionsUsable", is_active)?;
+    // No modeled pet has a timer.
+    LuaApiMut::register_function(lua, "GetPetTimeRemaining", push_nil::<()>)?;
+    LuaApiMut::register_function(lua, "IsPetAttackActive", is_attack_active)?;
+    LuaApiMut::register_function(lua, "PetStopAttack", stop_attack)?;
+    LuaApiMut::register_function(lua, "SetSpellbookPetAction", set_spellbook_action)?;
+    Ok(())
+}
+
+#[cfg(modern_retail_api)]
+fn attacks(pet: &PetState) -> bool {
+    pet.is_present() && matches!(pet.order, Some(PetOrder::Attack(_)))
+}
+
+#[cfg(modern_retail_api)]
+fn is_attack_active(state: &mut LuaState) -> LuaResult<u32> {
+    let active = attacks(&borrow_state(state)?.pet);
+    state.push(Val::Bool(active));
+    Ok(1)
+}
+
+/// VERIFIED: nothing happens without an attack. INFERRED: the pet follows the player again.
+#[cfg(modern_retail_api)]
+fn stop_attack(state: &mut LuaState) -> LuaResult<u32> {
+    if !attacks(&borrow_state(state)?.pet) {
+        return Ok(0);
+    }
+    borrow_state_mut(state)?.pet.order = Some(PetOrder::Follow);
+    fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
+    Ok(0)
+}
+
+/// `SetSpellbookPetAction(slot, target)`. Only the slot check is known; the command of each slot is
+/// UNKNOWN, so an accepted call does nothing. INFERRED: the error texts.
+#[cfg(modern_retail_api)]
+fn set_spellbook_action(state: &mut LuaState) -> LuaResult<u32> {
+    let usage = "Usage: SetSpellbookPetAction(slot, target)";
+    let slot = crate::lua_api::globals::real::stdlib_arguments::usage_integer(state, usage)?;
+    match slot {
+        1..=7 => Ok(0),
+        _ => Err(rilua::runtime_error(
+            "Invalid slot in SetSpellbookPetAction",
+        )),
+    }
 }
 
 /// Wrath calls these in `FrameXML/ChatFrame.lua:1337-1378` and `UnitPopup.lua:796-808,1274`;

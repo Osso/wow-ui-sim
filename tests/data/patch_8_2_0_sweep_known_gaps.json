@@ -9,7 +9,5 @@
   "wt-global-api-C_ClubFinder.ClearClubApplicantsCache-63",
   "wt-global-api-C_ClubFinder.ClearClubFinderPostingsCache-64",
   "wt-global-api-C_EncounterJournal.SetPreviewMythicPlusLevel-86",
-  "wt-global-api-C_EncounterJournal.SetPreviewPvpTier-87",
-  "wt-global-api-SetMoveEnabled-142",
-  "wt-global-api-SetTurnEnabled-143"
+  "wt-global-api-C_EncounterJournal.SetPreviewPvpTier-87"
 ]
