@@ -42,20 +42,39 @@ fn a_spell_that_needs_a_form_names_it_in_red_outside_of_it() {
     assert!(has(&rows, "!Requires Cat Form"), "{rows:?}");
 }
 
+/// The color of the name in the tool row. Retail and PTR keep the color code in the text; the
+/// tooltip data of the other clients has color segments.
+fn tool_is_red(env: &WowLuaEnv) -> bool {
+    env.eval(&format!(
+        r#"
+        for _, line in ipairs(C_TooltipInfo.GetSpellByID({ENCHANT_BRACER}).lines) do
+            if line.leftText:find("^Tools: ") then
+                assert(line.leftText:find("{ROD}", 1, true), line.leftText)
+                for _, segment in ipairs(line.leftColorSegments or {{}}) do
+                    if segment.text == "{ROD}" then return segment.color.g < 0.2 end
+                end
+                return line.leftText:find("|cffff%x%x%x%x{ROD}|r") ~= nil
+            end
+        end
+        error("no tools row")
+        "#
+    ))
+    .unwrap()
+}
+
 #[test]
 fn an_enchantment_names_its_tool_and_no_worn_item() {
     let env = tooltip_env(ROGUE, 90);
     env.exec("A_Admin.ClearBags()").unwrap();
     let rows = spell_rows(&env, ENCHANT_BRACER);
-    let shown = |start: &str| rows.iter().find(|row| row.starts_with(start));
-    let tools = shown("Tools: ").expect("no tools row");
     assert!(
-        tools.starts_with("Tools: |cff") && tools.contains(ROD),
-        "{tools}"
+        !rows.iter().any(|row| row.starts_with("Requires")),
+        "{rows:?}"
     );
-    assert!(shown("Requires").is_none(), "{rows:?}");
+    assert!(tool_is_red(&env), "{rows:?}");
 
     env.exec("A_Admin.AddBagItem(0, 1, 6218)").unwrap();
+    assert!(!tool_is_red(&env));
     let rows = spell_rows(&env, ENCHANT_BRACER);
     assert!(has(&rows, &format!("Tools: {ROD}")), "{rows:?}");
 }

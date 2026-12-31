@@ -2,7 +2,6 @@
 //! code of the classic clients plays for an added aura.
 
 use super::AuraSoundRegistration;
-use super::playback::TRIGGER_ADDED;
 use crate::c_api::helpers::set_table_array;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set_static, val_to_string,
@@ -45,7 +44,7 @@ fn registered_sounds(
         .private_aura_sound_registrations
         .registrations
         .iter()
-        .filter(|(_, sound)| sound.trigger == TRIGGER_ADDED && sound.unit_token == unit)
+        .filter(|(_, sound)| sound.unit_token == unit)
         .filter(|(_, sound)| spell == Val::Num(f64::from(sound.spell_id)))
         .collect();
     sounds.sort_unstable_by_key(|(id, _)| **id);

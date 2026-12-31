@@ -1,7 +1,7 @@
 //! WM63 O17 §1: `SetOwner` anchor mode table, parser default and default
-//! displacements for Retail/PTR. Spec: `docs/specs/tooltip-owner-anchors.md`.
-#![cfg(any(feature = "client-retail", feature = "client-ptr"))]
+//! displacements. Spec: `docs/specs/tooltip-owner-anchors.md`.
 
+#[cfg(feature = "retail-12-1-5")]
 mod tooltip_full_env_helpers;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -113,6 +113,7 @@ fn tooltip_owner_anchor_absent_empty_and_unknown_names_select_left() {
 
 /// O17 §1 through the original `TotemButtonMixin:OnEnter` consumer, which
 /// passes `ANCHOR_BOTTOMRIGHT` for a plain button owner.
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn tooltip_owner_anchor_totem_button_enter_anchors_bottomright() {
     let env = tooltip_full_env_helpers::setup_full_env();

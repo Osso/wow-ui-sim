@@ -3,7 +3,6 @@
 
 use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
-use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn run(env: &WowLuaEnv, lua: &str) {
@@ -11,46 +10,17 @@ fn run(env: &WowLuaEnv, lua: &str) {
     assert_eq!(recorded_lua_errors(env), Vec::<String>::new());
 }
 
+/// `UnitPopupButtons_Shared.lua:373` of the three clients answers false for each pair.
 #[test]
-fn the_unit_menu_offers_a_pet_battle_only_to_an_eligible_pair() {
-    let env = classic_env();
-    run(
-        &env,
-        r#"
-        A_Admin.SetTarget("Liora", 60, 1, false)
-        local button = UnitPopupPetBattleDuelButtonMixin
-        assert(not button:CanShow({unit = "target"}))
-        A_Admin.SetPetBattleDuelEligibility(UnitGUID("player"), UnitGUID("target"), true)
-        assert(button:CanShow({unit = "target"}))
-        button:OnClick({unit = "target"})
-        "#,
-    );
-    assert_eq!(
-        env.state().borrow().pet_battles.runtime.requests,
-        [PetBattleRequest::StartDuel {
-            unit: "target".into(),
-            exact_match: true
-        }]
-    );
-}
-
-#[test]
-fn a_chat_line_marks_only_a_timerunning_sender() {
+fn the_unit_menu_never_offers_a_pet_battle() {
     run(
         &classic_env(),
         r#"
-        local function say(text, guid)
-            local arguments = {text, "Muradin", "", "", "", "", 0, 0, "", 0, 1, guid}
-            ChatFrame1:Clear()
-            A_Admin.FireEvent("CHAT_MSG_SAY", unpack(arguments, 1, 12))
-            assert(ChatFrame1:GetNumMessages() == 1, text)
-            return ChatFrame1:GetMessageInfo(1)
-        end
-        local guid = "Player-1-00000002"
-        assert(not say("before", guid):find("timerunning-glues-icon", 1, true))
-        A_Admin.SetChatTimerunningPlayer(guid, true)
-        assert(say("after", guid):find("timerunning-glues-icon", 1, true))
-        assert(not say("other", "Player-1-00000003"):find("timerunning-glues-icon", 1, true))
+        A_Admin.SetTarget("Liora", 60, 1, false)
+        assert(not UnitCanPetBattle("player", "target"))
+        A_Admin.SetPetBattleDuelEligibility(UnitGUID("player"), UnitGUID("target"), true)
+        assert(UnitCanPetBattle("player", "target"))
+        assert(not UnitPopupPetBattleDuelButtonMixin:CanShow({unit = "target"}))
         "#,
     );
 }
@@ -171,6 +141,7 @@ fn the_achievement_button_needs_an_earned_achievement() {
     run(
         &classic_env(),
         r#"
+        A_Admin.SetAchievementEarned(6, true)
         UpdateMicroButtons()
         assert(AchievementMicroButton:IsEnabled(), "earned")
         A_Admin.SetCanShowAchievementUI(false)

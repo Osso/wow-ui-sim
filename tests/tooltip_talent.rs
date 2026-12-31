@@ -10,8 +10,8 @@ fn env() -> WowLuaEnv {
 const TALENT_SPELL_PAIRS: &[(u32, u32)] = if cfg!(feature = "client-wowforever") {
     &[(134816, 5923), (134817, 1224553)]
 } else if cfg!(feature = "client-mists") {
-    // Repentance and Blinding Light, by the talent IDs of `C_SpecializationInfo.GetTalentInfo`.
-    &[(17575, 20066), (17577, 115750)]
+    // Repentance and Evil is a Point of View: rows of the client table `Talent`, 5.5.4.70268.
+    &[(17575, 20066), (17577, 110301)]
 } else {
     &[(122583, 467911)]
 };

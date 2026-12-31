@@ -1,10 +1,13 @@
-//! INFERRED sound registration/removal model with tick-diffed aura-change playback.
+//! INFERRED sound registration/removal model with tick-diffed aura-change playback. On the classic
+//! clients the stock `Blizzard_PrivateAurasUI.lua` plays the sounds of an added aura.
 
-#[cfg(any(feature = "client-mists", vanilla_client_api))]
+#[cfg(classic_client_api)]
 mod applied;
 mod inputs;
+#[cfg(not(classic_client_api))]
 pub(crate) mod playback;
 pub use inputs::{AuraSoundRegistration, PrivateAuraSoundRegistrations};
+#[cfg(not(classic_client_api))]
 pub use playback::AuraSoundPlayback;
 
 use crate::lua_api::methods::borrow_state_mut;
@@ -40,7 +43,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "RemoveAuraSound",
         remove_private_aura_applied_sound,
     )?;
-    #[cfg(any(feature = "client-mists", vanilla_client_api))]
+    #[cfg(classic_client_api)]
     applied::register(state)?;
     Ok(())
 }

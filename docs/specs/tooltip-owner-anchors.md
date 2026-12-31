@@ -1,9 +1,9 @@
 # Tooltip owner anchors
 
-`GameTooltip:SetOwner(owner, anchor, xOffset, yOffset)` placement contract for
-Retail, from the Retail 12.1.5 / 70688 native decode WM63 O17 §1. The point
-pairs and defaults are **VERIFIED for Retail**; PTR shares the implementation,
-but native PTR applicability is **INFERRED**, not independently verified. The
+`GameTooltip:SetOwner(owner, anchor, xOffset, yOffset)` placement contract of
+all clients. The point pairs, the default mode and the default displacements are
+**VERIFIED** for Retail 70688, Forever 70707 and Mists 70631 (WM63 O17 §1, clean
+room answer 652) and **INFERRED** for PTR, Era, Anniversary and Wrath. The
 lifecycle half (clear, hide, reassignment) is a
 [separate spec](tooltip-owner-lifecycle.md). Screen clamping is not modelled:
 the native final rendered rectangle after clamping is UNKNOWN, so no anchor
@@ -65,9 +65,11 @@ owner.
 
 ### Profile scope
 
+- [ ] The point pairs, the zero displacements and the name parsing are the same on each client.
 - [x] Retail and Forever require an owner. A missing owner raises `Usage: <name>:SetOwner(region)` without changing the tooltip. An unnamed tooltip uses its type name.
 - [x] Forever stores `ANCHOR_LEFT` when the owner is valid and the anchor is omitted or unrecognized. An unrecognized name does not report an error.
-- The Forever point pairs and caller-specific error prefixes remain unknown. Clean-room item 41 verifies argument handling on Retail 70688 (`0x142848255`, `0x1428465e7`) and Forever 70707 (`0x14285d905`, `0x14285bc97`).
+- `SetOwner` has no test of the screen edge and never takes another pair (VERIFIED, 652).
+- The caller-specific error prefixes on Forever remain unknown. Clean-room item 41 verifies argument handling on Retail 70688 (`0x142848255`, `0x1428465e7`) and Forever 70707 (`0x14285d905`, `0x14285bc97`).
 
 ## How it works
 
@@ -93,7 +95,7 @@ owner.
   profile-selected global `GameTooltip`.
 - `tests/tooltip_set_owner.rs` — `ANCHOR_NONE`, `ANCHOR_PRESERVE`, `RIGHT`
   offsets, omitted anchor mode, missing owner rejection, and cursor following with a known mouse position.
-- `tests/tooltip_text_layout.rs` — unrecognized anchor defaults without a warning on Retail and Forever.
+- `tests/tooltip_text_layout.rs` — unrecognized anchor defaults without a warning.
 - `tests/tooltip_lifecycle_owner_lane.rs` — all three cursor modes with
   offsets, cursor movement, and the `GameTooltip_ShowSimpleTooltip`
   `ANCHOR_BOTTOMRIGHT` consumer.

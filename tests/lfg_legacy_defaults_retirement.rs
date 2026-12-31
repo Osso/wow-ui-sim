@@ -165,9 +165,16 @@ fn get_dungeon_info_reads_the_row_of_the_group_finder() {
     env()
         .exec(
             r#"
-        for _, id in ipairs(C_LFGInfo.GetLevelUpInstances(72, false)) do
-            assert(C_LFGInfo.GetDungeonInfo(id).name == (GetLFGDungeonInfo(id)))
+        local count = 0
+        for level = 1, 90 do
+            for _, isRaid in ipairs({ false, true }) do
+                for _, id in ipairs(C_LFGInfo.GetLevelUpInstances(level, isRaid)) do
+                    assert(C_LFGInfo.GetDungeonInfo(id).name == (GetLFGDungeonInfo(id)), id)
+                    count = count + 1
+                end
+            end
         end
+        assert(count > 50, count)
         local azjol = C_LFGInfo.GetDungeonInfo(204)
         assert(azjol.name == "Azjol-Nerub" and azjol.iconID == 237593)
         assert(azjol.link == "|cff66bbff|Hjournal:0:272:1|h[Azjol-Nerub]|h|r", azjol.link)

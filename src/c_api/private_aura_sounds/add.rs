@@ -200,6 +200,7 @@ fn allocate_id(sounds: &mut PrivateAuraSoundRegistrations) -> Option<u32> {
 }
 
 fn register_sound(state: &mut LuaState, registration: AuraSoundRegistration) -> LuaResult<u32> {
+    #[cfg(not(classic_client_api))]
     super::playback::observe_unit(state, &registration.unit_token);
     let id = {
         let mut sim = borrow_state_mut(state)?;

@@ -1,3 +1,4 @@
+#![cfg(modern_retail_api)]
 use wow_ui_sim::c_api::charge_state::SpellChargeState;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -16,12 +17,6 @@ fn test_spell_override_maw_epoch_and_explicit_charge_state() {
     );
     // data/patch-api/sources/12.0.7-wikitext-register.json records this removal;
     // Forever shares it through maw-power-rarity-info (a9ffb9d1b0).
-    let maw_expression = if cfg!(feature = "maw-power-rarity-info") {
-        "C_Spell.GetMawPowerBorderAtlasBySpellID == nil"
-    } else {
-        // Preserve the earlier-profile fixture baseline, not a native contract claim.
-        "C_Spell.GetMawPowerBorderAtlasBySpellID(116) == nil"
-    };
     let (override_id, maw_atlas_is_nil, current, max, start, duration, mod_rate): (
         i64,
         bool,
@@ -31,16 +26,16 @@ fn test_spell_override_maw_epoch_and_explicit_charge_state() {
         i64,
         f64,
     ) = env
-        .eval(&format!(
+        .eval(
             "local charges = C_Spell.GetSpellCharges(19750)
              return C_Spell.GetOverrideSpell(116),
-                    {maw_expression},
+                    C_Spell.GetMawPowerBorderAtlasBySpellID == nil,
                     charges.currentCharges,
                     charges.maxCharges,
                     charges.cooldownStartTime,
                     charges.cooldownDuration,
                     charges.chargeModRate",
-        ))
+        )
         .unwrap();
 
     assert_eq!(override_id, 116);
