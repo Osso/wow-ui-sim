@@ -548,10 +548,26 @@ fn push_unit_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<u32> {
     let Some(cast_info) = extract_cast_info(state, slot)? else {
         return Ok(0);
     };
-    if matches!(slot, CastSlot::Channeling) {
-        return Ok(push_channel_info(state, &cast_info));
+    let count = match slot {
+        CastSlot::Casting => push_cast_info(state, &cast_info),
+        CastSlot::Channeling => push_channel_info(state, &cast_info),
+    };
+    if own_cast_is_secret(cast_info.spell_id) {
+        return Ok(finish_secret_returns(state, count));
     }
-    Ok(push_cast_info(state, &cast_info))
+    Ok(count)
+}
+
+/// A cast of the player is public, except of a spell that the client flags always secret.
+#[cfg(modern_retail_api)]
+fn own_cast_is_secret(spell_id: u32) -> bool {
+    use crate::c_api::c_secrets::{ALWAYS_SECRET, classify_cast_secrecy};
+    classify_cast_secrecy(spell_id) == ALWAYS_SECRET
+}
+
+#[cfg(not(modern_retail_api))]
+fn own_cast_is_secret(_spell_id: u32) -> bool {
+    false
 }
 
 fn extract_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<Option<CastInfoSnapshot>> {

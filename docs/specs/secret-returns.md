@@ -28,8 +28,8 @@ for results that depend on a restriction.
 - [ ] `C_Secrets.ShouldUnitHealthMaxBeSecret`, `ShouldUnitPowerBeSecret`, `ShouldUnitPowerMaxBeSecret`
   and `GetPowerTypeSecrecy` give the same decisions to every caller.
 - [ ] `C_Secrets.ShouldUnitSpellCastBeSecret(unit, spell)` is false for the player and the units of
-  the player. INFERRED: `GetSpellCastSecrecy` is contextual for every spell; the spells that the
-  client flags are not known. The simulator has only casts of the player, which are public.
+  the player. A spell that the client flags takes priority, see [secret casts and auras](spell-secrecy.md).
+  The simulator has only casts of the player.
 
 ## Difference from the client
 

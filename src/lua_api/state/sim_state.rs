@@ -434,9 +434,6 @@ pub struct SimState {
     /// Host-supplied socket metadata copied from a selected bag instance.
     pub item_tooltip_socket_projections: HashMap<u64, Vec<sim_inventory::ItemSocketProjectionRow>>,
     pub blocked_auras_by_unit: HashMap<String, HashSet<i32>>,
-    /// Explicit test scenario only; no combat or spell-secrecy inference.
-    #[cfg(feature = "client-wowforever")]
-    pub auras_secret_in_context: bool,
     /// Explicit stat-output policy input; no combat or aura activation inference.
     pub unit_stats_restricted: bool,
     /// Explicit weapon contributions keyed by existing unit GUID; rows do not create units.

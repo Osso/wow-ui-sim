@@ -1,9 +1,11 @@
 //! C_Secrets describes current output policies, independently of caller taint.
 //! Contract: cached SecretPredicateAPIDocumentation.lua (not SecretsDocumentation.lua).
-//! Missing native spell-cast attributes and comparison/totem restriction models are explicitly
-//! distinguished from modeled restrictions.
+//! Missing native comparison/totem restriction models are explicitly distinguished from modeled
+//! restrictions.
 
-use super::should_auras_be_secret;
+use super::{
+    ALWAYS_SECRET, CONTEXTUALLY_SECRET, NEVER_SECRET, classify_cast_secrecy, should_auras_be_secret,
+};
 use crate::c_api::{c_spell, c_spell_book, charge_state, unit_aura_access};
 use crate::lua_api::globals::real::unit_secret_predicates::{
     power_type_is_never_secret, unit_health_max_is_secret, unit_power_is_secret,
@@ -18,8 +20,6 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-const NEVER_SECRET: f64 = 0.0;
-const CONTEXTUALLY_SECRET: f64 = 2.0;
 type Query = fn(&mut LuaState) -> LuaResult<u32>;
 
 const QUERIES: &[(&str, Query)] = &[
@@ -141,8 +141,8 @@ fn push_bool(state: &mut LuaState, flag: bool) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn push_level(state: &mut LuaState, level: f64) -> LuaResult<u32> {
-    state.push(Val::Num(level));
+fn push_level(state: &mut LuaState, level: i32) -> LuaResult<u32> {
+    state.push(Val::Num(f64::from(level)));
     Ok(1)
 }
 
@@ -234,9 +234,11 @@ fn get_power_type_secrecy(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_spell_cast_secrecy(state: &mut LuaState) -> LuaResult<u32> {
-    read_spell(state, 1)?;
-    // INFERRED: no spell is flagged; which spells the client flags is not known.
-    push_level(state, CONTEXTUALLY_SECRET)
+    let spell = read_spell(state, 1)?;
+    push_level(
+        state,
+        spell.map_or(CONTEXTUALLY_SECRET, classify_cast_secrecy),
+    )
 }
 
 fn should_unit_health_max_be_secret(state: &mut LuaState) -> LuaResult<u32> {
@@ -295,9 +297,13 @@ fn should_unit_threat_values_be_secret(state: &mut LuaState) -> LuaResult<u32> {
 
 fn should_unit_spell_cast_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     let unit = read_unit(state, 1)?;
-    read_spell(state, 2)?;
-    let own = unit_misc::unit_belongs_to_player(&*borrow_state(state)?, &unit);
-    push_bool(state, !own)
+    let spell = read_spell(state, 2)?;
+    let secret = match spell.map_or(CONTEXTUALLY_SECRET, classify_cast_secrecy) {
+        NEVER_SECRET => false,
+        ALWAYS_SECRET => true,
+        _ => !unit_misc::unit_belongs_to_player(&*borrow_state(state)?, &unit),
+    };
+    push_bool(state, secret)
 }
 
 fn should_totem_slot_be_secret(state: &mut LuaState) -> LuaResult<u32> {

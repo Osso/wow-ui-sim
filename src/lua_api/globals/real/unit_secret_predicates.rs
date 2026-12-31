@@ -16,8 +16,6 @@ use rilua::table_security::{
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const RETAIL_12_1_0: bool = cfg!(feature = "retail-12-1-0");
-
 /// A secret number is plain for a caller that may read secrets.
 pub(crate) fn number_for_caller(state: &mut LuaState, value: f64, secret: bool) -> Val {
     if secret && !rilua::table_security::can_access_secrets(state) {
@@ -134,7 +132,7 @@ pub(crate) fn finish_possession_restricted(
     let controlled = matches!(unit, "player" | "pet" | "vehicle");
     let policy_active = {
         let sim = borrow_state(state)?;
-        RETAIL_12_1_0 && crate::c_api::unit_aura_access::aura_secrecy_policy_active(&sim)
+        crate::c_api::unit_aura_access::aura_secrecy_policy_active(&sim)
     };
     if !controlled && policy_active {
         wrap_returns(state, count);

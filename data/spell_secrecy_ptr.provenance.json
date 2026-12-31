@@ -1,0 +1,17 @@
+{
+  "build": "12.1.7.70668",
+  "spell_misc_url": "https://wago.tools/db2/SpellMisc/csv?build=12.1.7.70668",
+  "spell_misc_sha256": "8f6c5c8e9263e4140f207c0f71ad66dd52be3f6edb8a983ae73c4e8db76ea559",
+  "definitions_repository": "https://github.com/wowdev/WoWDBDefs",
+  "definitions_tree_sha": "f7071517cd5f0d04e0abe90cdd377ad08e9cf2e3",
+  "definitions_path": "meta/flags/SpellAttributes15.dbdf",
+  "definitions_blob_sha": "9efde98848c8cdfd966e46f7504623b86c91be2f",
+  "difficulty_id": 0,
+  "flagged_spells": 84,
+  "spells_by_flag": {
+    "CAST_ALWAYS_SECRET": 4,
+    "CAST_NEVER_SECRET": 4,
+    "AURA_ALWAYS_SECRET": 10,
+    "AURA_NEVER_SECRET": 75
+  }
+}

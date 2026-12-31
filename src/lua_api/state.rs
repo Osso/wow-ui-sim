@@ -405,8 +405,6 @@ macro_rules! build_empty_sim_state {
             equipped_item_durability: ::std::collections::HashMap::new(),
             item_tooltip_socket_projections: ::std::collections::HashMap::new(),
             blocked_auras_by_unit: $collections.blocked_auras_by_unit,
-            #[cfg(feature = "client-wowforever")]
-            auras_secret_in_context: false,
             unit_stats_restricted: false,
             #[cfg(feature = "explicit-stat-inputs")]
             weapon_attack_power: ::std::collections::HashMap::new(),
