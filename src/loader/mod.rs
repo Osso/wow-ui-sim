@@ -15,6 +15,8 @@ pub(crate) mod helpers;
 pub(crate) mod helpers_anim;
 mod load_addon_trace;
 pub(crate) mod lua_file;
+#[cfg(test)]
+mod on_demand_saved_variables_tests;
 pub(crate) mod own_text;
 pub(crate) mod precompiled;
 pub(crate) mod region_template;
@@ -513,6 +515,28 @@ pub(crate) fn trace_load_result_diagnostics(
 /// Load an addon from a parsed TOC.
 pub fn load_addon_from_toc(env: &LoaderEnv<'_>, toc: &TocFile) -> Result<LoadResult, LoadError> {
     addon::load_addon_internal(env, toc, None)
+}
+
+/// Load an addon that the running game requests. Its saved variables take the path of the
+/// startup addons; the session save finds them in `SimState::on_demand_saved_variables`.
+pub(crate) fn load_addon_on_demand(
+    env: &LoaderEnv<'_>,
+    toc: &TocFile,
+) -> Result<LoadResult, LoadError> {
+    // Each load has its own manager, because the addon files can load other addons.
+    let mut manager = env
+        .state()
+        .borrow()
+        .on_demand_saved_variables
+        .as_ref()
+        .map(|loaded| loaded.for_on_demand_addons());
+    let result = addon::load_addon_internal(env, toc, manager.as_mut());
+    if let Some(manager) = manager
+        && let Some(loaded) = &mut env.state().borrow_mut().on_demand_saved_variables
+    {
+        loaded.absorb(manager);
+    }
+    result
 }
 
 /// Execute only startup bootstrap files without marking the addon fully loaded.

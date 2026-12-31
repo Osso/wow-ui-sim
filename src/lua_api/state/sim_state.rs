@@ -1272,6 +1272,10 @@ pub struct SimState {
     pub(crate) xml_intrinsics: HashMap<String, crate::xml::XmlIntrinsic>,
     pub(crate) toc_file_locations: HashMap<String, usize>,
     pub runtime_addon_diagnostics: LoadDiagnostics,
+    /// The saved variables of the addons that loaded during the game, until the session save.
+    /// `None` without persistence.
+    pub(crate) on_demand_saved_variables:
+        Option<Box<crate::saved_variables::SavedVariablesManager>>,
     pub(crate) visibility_queue: super::visibility_queue::VisibilityQueue,
     pub(crate) attribute_permissions: super::attribute_permissions::AttributePermissions,
     pub anim_sync_times: HashMap<String, std::time::Duration>,

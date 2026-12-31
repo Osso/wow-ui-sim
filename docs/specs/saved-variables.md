@@ -76,8 +76,11 @@ of the table-size cache is a log line and does not fail the loaded input. Failur
 one scope does not prevent the other scope from being attempted. ReloadUI clears
 the environment's successful input-attempt state before reading simulator-owned
 files; failed declared-source information survives partial-VM recovery.
-The `C_AddOns` runtime load-on-demand path currently lacks the persistence manager;
-see [ReloadUI](reload-ui.md).
+An addon that loads during the game (`C_AddOns.LoadAddOn` and the stock calls) uses
+the same path as a startup addon: both scopes are loaded before its `ADDON_LOADED`
+event, and Quit and [ReloadUI](reload-ui.md) save them. An addon that does not load
+in a session keeps its files unchanged. Tests:
+[on_demand_saved_variables_tests.rs](../../src/loader/on_demand_saved_variables_tests.rs).
 
 ## Serialization
 

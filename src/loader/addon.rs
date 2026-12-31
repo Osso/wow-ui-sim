@@ -227,6 +227,12 @@ pub fn load_addon_internal(
     } else {
         EnvironmentPass::Normal
     };
+    if let Some(manager) = saved_vars_mgr.as_deref() {
+        env.state()
+            .borrow_mut()
+            .on_demand_saved_variables
+            .get_or_insert_with(|| Box::new(manager.for_on_demand_addons()));
+    }
     let mut secure_load_path = HashSet::new();
     load_addon_internal_with_pass(env, toc, saved_vars_mgr, pass, &mut secure_load_path)
 }
@@ -407,7 +413,7 @@ fn finish_bindings_and_saved_variables(
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         maybe_init_saved_variables(env, toc, folder_name, saved_vars_mgr, result);
     } else {
-        maybe_restore_clobbered_saved_variables(env, folder_name, saved_vars_mgr);
+        maybe_restore_clobbered_saved_variables(env, folder_name);
     }
 }
 
