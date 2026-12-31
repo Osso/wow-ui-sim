@@ -4,7 +4,7 @@ use super::super::super::core_state::alpha::store_region_alpha;
 use super::super::shared::{
     rgba_from_stack, rgba_with_alpha_presence_from_stack, val_to_bool, val_to_f64,
 };
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
@@ -118,7 +118,7 @@ fn store_raw_vertex_color(sim: &mut crate::lua_api::SimState, id: u64, color: Co
     }
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(super) fn set_vertex_color_from_boolean(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let Val::Bool(condition) = stack_val(state, 2) else {
@@ -138,7 +138,7 @@ pub(super) fn set_vertex_color_from_boolean(state: &mut LuaState) -> LuaResult<u
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn require_rgba_color(state: &mut LuaState, index: i32) -> LuaResult<crate::widget::Color> {
     let value = stack_val(state, index);
     if !matches!(value, Val::Table(_)) {

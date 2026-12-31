@@ -90,3 +90,10 @@ fn math_extensions_publish_documented_numeric_operations() {
     assert!(infinite);
     assert!(nan);
 }
+
+#[test]
+fn clamp_returns_the_maximum_for_inverted_bounds() {
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    let clamped: f64 = env.eval("return math.clamp(0, 100, 50)").unwrap();
+    assert_eq!(clamped, 50.0);
+}

@@ -22,12 +22,10 @@ pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     table_set_rust_fn_static(state, table, "AddRoleset", add_roleset)?;
     table_set_rust_fn_static(state, table, "GetRolesetNames", get_roleset_names)?;
     table_set_rust_fn_static(state, table, "RemoveRoleset", remove_roleset)?;
-    #[cfg(feature = "retail-12-1-0")]
     table_set_rust_fn_static(state, table, "IsRolesetFiltered", is_roleset_filtered)?;
     table_set_rust_fn_static(state, table, "SetRolesets", set_rolesets)
 }
 
-#[cfg(feature = "retail-12-1-0")]
 fn is_roleset_filtered(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let filtered = borrow_state(state)?

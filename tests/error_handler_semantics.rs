@@ -567,6 +567,10 @@ fn failed_xml_handler_markers_report_nil_calls_on_dispatch() {
     load_test_xml(&env, "FailedHandlerMarkerReview", FAILED_HANDLER_XML);
     env.exec(FAILED_HANDLER_LUA).unwrap();
     env.fire_event("PLAYER_LOGIN").unwrap();
+    // The events of an add-on that loads on demand.
+    env.loader_env()
+        .fire_event_with_args("PLAYER_LOGIN", &[])
+        .unwrap();
     env.fire_on_update(0.016).unwrap();
     env.exec(
         r#"
@@ -574,7 +578,7 @@ fn failed_xml_handler_markers_report_nil_calls_on_dispatch() {
         for _, message in ipairs(RawLoadErrors) do
             if tostring(message) == "attempt to call a nil value" then nil_calls = nil_calls + 1 end
         end
-        assert(nil_calls == 3, tostring(nil_calls))
+        assert(nil_calls == 4, tostring(nil_calls))
         "#,
     )
     .unwrap();

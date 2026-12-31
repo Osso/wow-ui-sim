@@ -35,10 +35,8 @@ const HIERARCHY_ASPECTS_AT_CREATION: &str = r#"
         end
         local grandchild = frame:CreateTexture()
         assert(grandchild:GetForbiddenAspects() == 45, 'hierarchy inheritance remains transitive')
-        local slider = CreateFrame('Slider', nil, parent)
         local editBox = CreateFrame('EditBox', nil, parent)
-        assert(slider.Low:GetForbiddenAspects() == 45)
-        assert(editBox.Text:GetForbiddenAspects() == 45, 'native default regions inherit before lookup')
+        assert(editBox:GetRegions():GetForbiddenAspects() == 45, 'native default regions inherit before lookup')
         parent:AddForbiddenAspects(e.RemoveSecretAspects)
         assert(bit.band(parent:GetInheritableForbiddenAspects(path.Layout), e.RemoveSecretAspects) == 0)
         assert(bit.band(frame:GetForbiddenAspects(), e.RemoveSecretAspects) == 0, 'non-inheritable additions stay local')

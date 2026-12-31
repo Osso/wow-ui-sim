@@ -44,6 +44,7 @@ impl SimState {
     /// in the new environment, or names a frame that no longer exists.
     fn discard_frame_handles(&mut self) {
         self.ping_radial_frame = None;
+        self.click_frames.clear();
         // The next navigation update creates the frame again (answer 183).
         self.navigation_frame_active = false;
         #[cfg(feature = "client-wrath")]
@@ -59,6 +60,7 @@ impl SimState {
         self.font_dependents.clear();
         self.tooltips.clear();
         self.quest_blobs.clear();
+        self.off_screen_max_snapshots.clear();
         self.fog_of_war_frames.clear();
         self.unit_position_frames.clear();
         self.message_frames.clear();

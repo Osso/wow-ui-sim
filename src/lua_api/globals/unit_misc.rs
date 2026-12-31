@@ -1,10 +1,5 @@
 //! Misc unit globals that do not fit the core group-query bucket.
 
-#[cfg(not(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-)))]
-use crate::lua_api::globals::security::secret_values::mark_secret_value;
 use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::methods::{borrow_state, create_string, create_string_static, create_table};
 use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
@@ -38,23 +33,16 @@ pub(crate) fn unit_identity_is_secret(state: &mut LuaState, unit: &str) -> LuaRe
     )
 }
 
+/// Only Retail and PTR return a secret identity as a secret value.
 pub(crate) fn identity_output(state: &mut LuaState, text: &str, secret: bool) -> Val {
-    #[cfg(all(
+    let wraps_secrets = cfg!(all(
         feature = "retail-12-0-5",
         any(feature = "profile-retail", feature = "client-ptr")
-    ))]
-    if secret {
+    ));
+    if secret && wraps_secrets {
         return rilua::table_security::wrap_host_secret_string(state, text);
     }
-    let value = create_string(state, text);
-    #[cfg(not(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    )))]
-    if secret {
-        mark_secret_value(state, value);
-    }
-    value
+    create_string(state, text)
 }
 
 /// Unit identity lookups accept case-insensitive unit tokens (inferred native behavior).

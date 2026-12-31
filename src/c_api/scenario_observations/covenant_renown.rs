@@ -1,5 +1,6 @@
 //! INFERRED local Covenant progress and reward catalog from the Retail/Forever
 //! CovenantSanctumDocumentation.lua:65–171. Server eligibility is supplied.
+use super::renown_levels::LEVELS;
 use super::{borrow_state, borrow_state_mut, project, register_methods, set_table_array};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -8,6 +9,10 @@ use crate::lua_bridge::{TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::BTreeMap;
+
+/// `Enum.RenownRewardsFlags`.
+const MILESTONE: u32 = 1;
+const CAPSTONE: u32 = 2;
 
 #[derive(Debug, Default)]
 struct Progress {
@@ -149,40 +154,34 @@ fn request_catch_up(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// The levels of a covenant without supplied progress. VERIFIED (answer 523-F, table
-/// `RenownRewards` of Retail 12.1.5 and PTR 12.1.7): the four covenants have the same 80 levels and
-/// flags; the table of Forever has no covenant. INFERRED: each level above the renown, here 0, is
-/// locked.
-fn table_levels(covenant: u32) -> Vec<Level> {
-    if !ACTIVE.uses_retail_model() || !(1..=4).contains(&covenant) {
-        return Vec::new();
-    }
-    (1..=80)
-        .map(|level| Level {
+/// The levels of the client table for a covenant without supplied level rows.
+/// VERIFIED on Retail, PTR and Forever (clean-room 413, 416): one entry for each level with a
+/// reward row, the flags of all its rows, `locked` above the current level.
+fn table_levels(covenant: u32, current: u32) -> Vec<Level> {
+    let rows = LEVELS.iter().find(|(id, _)| *id == covenant);
+    rows.map_or(&[][..], |(_, levels)| *levels)
+        .iter()
+        .map(|&(level, flags)| Level {
             level,
-            locked: true,
-            milestone: MILESTONES.contains(&level),
-            capstone: CAPSTONES.contains(&level),
+            locked: level > current,
+            milestone: flags & MILESTONE != 0,
+            capstone: flags & CAPSTONE != 0,
         })
         .collect()
 }
 
-/// The levels with bit 0 of the row flags.
-const MILESTONES: [u32; 4] = [22, 40, 58, 80];
-/// The levels with bit 1 of the row flags.
-const CAPSTONES: [u32; 44] = [
-    3, 7, 9, 10, 13, 18, 21, 25, 28, 29, 30, 31, 34, 41, 42, 43, 45, 46, 47, 48, 49, 51, 53, 54,
-    55, 57, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 77, 78, 79,
-];
-
 fn levels(state: &mut LuaState) -> LuaResult<u32> {
     let id = selector(state, 1)?;
-    let rows = borrow_state(state)?
-        .scenario_observations
-        .covenant_renown
-        .progress
-        .get(&id)
-        .map_or_else(|| table_levels(id), |p| p.levels.clone());
+    let rows = {
+        let sim = borrow_state(state)?;
+        let model = &sim.scenario_observations.covenant_renown;
+        // The current level is one value for all covenants, and 1 without data (clean-room 416).
+        let current = model.active_progress().map_or(1, |p| p.level);
+        model
+            .progress
+            .get(&id)
+            .map_or_else(|| table_levels(id, current), |p| p.levels.clone())
+    };
     let array = create_table(state);
     state.push(array);
     for (i, row) in rows.into_iter().enumerate() {

@@ -583,55 +583,71 @@ fn test_create_button_has_text_fontstring() {
 }
 
 // ============================================================================
-// Slider Child Element Tests
+// Values of New Objects
 // ============================================================================
 
+/// The wowless data has these values for all clients that it lists.
 #[test]
-fn test_create_slider_has_children() {
-    let env = WowLuaEnv::new().unwrap();
-
-    env.exec(
-        r#"
-        local slider = CreateFrame("Slider", "TestSliderChildren", UIParent)
-        slider:SetSize(200, 20)
-    "#,
-    )
-    .unwrap();
-
-    let has_low: bool = env.eval("return TestSliderChildren.Low ~= nil").unwrap();
-    let has_high: bool = env.eval("return TestSliderChildren.High ~= nil").unwrap();
-    let has_text: bool = env.eval("return TestSliderChildren.Text ~= nil").unwrap();
-    assert!(has_low, "Slider should have Low fontstring");
-    assert!(has_high, "Slider should have High fontstring");
-    assert!(has_text, "Slider should have Text fontstring");
+fn a_new_object_has_the_values_of_the_client() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local function check(expected, ...)
+            local found = table.concat({ ... }, ' ')
+            assert(found == expected, found)
+        end
+        local slider = CreateFrame('Slider')
+        local _, most = slider:GetMinMaxValues()
+        check('VERTICAL 0', slider:GetOrientation(), most)
+        assert(math.abs(slider:GetValueStep() - 0.001) < 1e-6)
+        local bar = CreateFrame('StatusBar')
+        _, most = bar:GetMinMaxValues()
+        check('HORIZONTAL 0', bar:GetOrientation(), most)
+        check('4', CreateFrame('Frame'):CreateLine():GetThickness())
+        check('MEDIUM', CreateFrame('GameTooltip'):GetFrameStrata())
+        local group = CreateFrame('Frame'):CreateAnimationGroup()
+        check('0', group:CreateAnimation('Alpha'):GetToAlpha())
+        check('99', group:CreateAnimation('Path'):CreateControlPoint():GetOrder())
+        assert(CreateFrame('PlayerModel'):GetDoBlend() == true)
+        "#,
+        )
+        .unwrap();
 }
 
 #[test]
-fn test_create_slider_default_fontstrings_are_anchored() {
-    let env = WowLuaEnv::new().unwrap();
-
-    env.exec(
-        r#"
-        local slider = CreateFrame("Slider", "TestSliderAnchoredChildren", UIParent)
-        slider:SetSize(200, 20)
-    "#,
-    )
-    .unwrap();
-
-    let anchored: bool = env
-        .eval(
+#[cfg(not(feature = "client-wrath"))]
+fn a_new_model_and_browser_have_the_values_of_the_client() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
             r#"
-            local lowPoint, _, lowRelative = TestSliderAnchoredChildren.Low:GetPoint()
-            local highPoint, _, highRelative = TestSliderAnchoredChildren.High:GetPoint()
-            local textPoint, _, textRelative = TestSliderAnchoredChildren.Text:GetPoint()
-            return lowPoint == "TOPLEFT" and lowRelative == "BOTTOMLEFT"
-               and highPoint == "TOPRIGHT" and highRelative == "BOTTOMRIGHT"
-               and textPoint == "BOTTOM" and textRelative == "TOP"
-            "#,
+        assert(CreateFrame('Model'):GetFogFar() == 1)
+        local scene = CreateFrame('ModelScene')
+        assert(scene:GetFogNear() == 1e7 and scene:GetFogFar() == 1e8)
+        local browser = CreateFrame('Browser')
+        assert(browser:IsResizable() and browser:IsMouseWheelEnabled())
+        assert(browser:IsMouseMotionEnabled() and browser:IsMouseClickEnabled())
+        "#,
         )
         .unwrap();
+}
 
-    assert!(anchored, "Slider label fontstrings should have points");
+#[test]
+fn a_new_slider_or_edit_box_has_no_keys_for_its_regions() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        for _, kind in ipairs({ 'Slider', 'EditBox' }) do
+            local object = CreateFrame(kind)
+            local key = next(object)
+            assert(key == 0 and next(object, key) == nil, kind)
+        end
+        assert(CreateFrame('Slider'):GetRegions() == nil)
+        "#,
+        )
+        .unwrap();
 }
 
 // ============================================================================

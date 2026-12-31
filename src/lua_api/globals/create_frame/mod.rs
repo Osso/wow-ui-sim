@@ -281,7 +281,6 @@ fn apply_runtime_frame_templates(
     template_initializer: Val,
     initial_flags: Option<InitialFrameFlags>,
 ) -> LuaResult<()> {
-    template_chain::ensure_runtime_slider_children(state, frame_id)?;
     template_chain::apply_runtime_template_chain_with_initializer(
         state,
         frame_id,

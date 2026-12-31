@@ -1337,6 +1337,16 @@ pub(crate) fn current_rust_args(state: &LuaState) -> Vec<Val> {
         .collect()
 }
 
+/// Call `function` from a native function and push its results as those of the native function.
+pub(crate) fn call_and_push(state: &mut LuaState, function: Val, args: &[Val]) -> LuaResult<u32> {
+    let results = crate::lua_api::methods::call_function_state_multi(state, function, args)?;
+    let count = results.len() as u32;
+    for value in results {
+        state.push(value);
+    }
+    Ok(count)
+}
+
 const CHAINED_SCRIPT_HANDLER_NAME: &str = "ChainedScriptHandler";
 
 /// VERIFIED (C3b/F4): XML inherit chains call each part directly in one

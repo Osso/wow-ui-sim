@@ -137,7 +137,7 @@ fn runtime_surface_arguments(secure_call: Val) -> [Val; 12] {
         Val::Bool(retire_glue_owner_defaults),
         Val::Bool(retire_map_canvas_repairs),
         Val::Bool(retire_map_canvas_repairs),
-        Val::Bool(ACTIVE.uses_wowless_pass_geometry()),
+        Val::Bool(ACTIVE.shares_retail_12_api()),
         secure_call,
     ]
 }

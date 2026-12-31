@@ -32,7 +32,7 @@ fn model_storage_defaults_do_not_allocate_until_non_default_mutation() {
         local left, right, top, bottom = frame:GetViewInsets()
         assert(scale == 1 and x == 0 and y == 0 and z == 0 and facing == 0)
         assert(displayInfo == 0 and fileID == 0 and alpha == 1)
-        assert(blend == false and keep == false)
+        assert(blend == true and keep == false)
         assert(left == 0 and right == 0 and top == 0 and bottom == 0)
         "#,
     )
@@ -479,4 +479,91 @@ fn test_player_model_specific_methods_persist_state() {
     let state = env.state().borrow();
     let frame = state.widgets.get(model_id).unwrap();
     assert_eq!(frame.model_state().player_model_state.active_anim_kit, None);
+}
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn model_switches_and_view_values_read_back() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        ItemUtil = {CreateItemTransmogInfo = function(id) return {appearanceID = id} end}
+        local model = CreateFrame("DressUpModel", nil, UIParent)
+        assert(model:GetDoBlend() == true, "new model blends")
+        model:SetDoBlend(false)
+        assert(model:GetDoBlend() == false, "SetDoBlend(false) is kept")
+        assert(model:GetAutoDress() == true, "a new model dresses")
+        model:SetAutoDress(false)
+        assert(model:GetAutoDress() == false)
+        for _, name in ipairs({"ObeyHideInTransmogFlag", "UseTransmogChoices", "UseTransmogSkin"}) do
+            assert(model["Get" .. name](model) == false, name)
+            model["Set" .. name](model, true)
+            assert(model["Get" .. name](model) == true, name)
+        end
+        model:SetViewTranslation(3, -4)
+        local x, y = model:GetViewTranslation()
+        assert(x == 3 and y == -4, "view translation")
+        assert(model:GetModelDrawLayer() == "ARTWORK")
+        model:SetModelDrawLayer("OVERLAY")
+        local layer, sublayer = model:GetModelDrawLayer()
+        assert(layer == "OVERLAY" and sublayer == 0, "draw layer")
+        assert(#model:GetItemTransmogInfoList() == 19, "one entry for each slot")
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn actor_values_read_back() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local scene = CreateFrame("ModelScene", nil, UIParent)
+        local actor = scene:CreateActor()
+        assert(actor:GetAnimationBlendOperation() == 1, "a new actor blends animations")
+        actor:SetAnimationBlendOperation(0)
+        assert(actor:GetAnimationBlendOperation() == 0)
+        assert(not pcall(actor.SetAnimationBlendOperation, actor, 2), "no such operation")
+        actor:SetAnimation(69, 2)
+        assert(actor:GetAnimation() == 69 and actor:GetAnimationVariation() == 2)
+        actor:SetSpellVisualKit(1234)
+        assert(actor:GetSpellVisualKit() == 1234)
+        actor:SetSpellVisualKit()
+        assert(actor:GetSpellVisualKit() == 0)
+        actor:SetUseCenterForOrigin(true, false, true)
+        local x, y, z = actor:IsUsingCenterForOrigin()
+        assert(x == true and y == false and z == true, "center for origin")
+        assert(actor:GetModelPath() == "", "no model")
+        assert(actor:SetModelByPath("Creature\\Murloc\\Murloc.m2") == true)
+        assert(actor:GetModelPath() == "Creature\\Murloc\\Murloc.m2")
+        assert(actor:SetModelByPath(1234) == true and actor:GetModelFileID() == 1234)
+        assert(actor:GetModelPath() == "", "the file ID replaces the path")
+        local rider = scene:CreateActor()
+        assert(actor:AttachToMount(rider, 91) == false, "no model to attach to")
+        assert(actor:CalculateMountScale(rider) == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn dress_restores_the_preview_after_undress_slot() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        ItemUtil = {CreateItemTransmogInfo = function(id) return {appearanceID = id} end}
+        local actor = CreateFrame("ModelScene", nil, UIParent):CreateActor()
+        local info = {appearanceID = 77, secondaryAppearanceID = 0, illusionID = 0}
+        assert(actor:SetItemTransmogInfo(info, 1) == 0)
+        assert(actor:GetItemTransmogInfoList()[1].appearanceID == 77)
+        actor:DressPlayerSlot(1)
+        assert(actor:GetItemTransmogInfoList()[1].appearanceID == 0, "slot of the player")
+        actor:SetItemTransmogInfo(info, 1)
+        actor:Dress()
+        assert(actor:GetItemTransmogInfoList()[1].appearanceID == 0, "all slots of the player")
+        "#,
+    )
+    .unwrap();
 }

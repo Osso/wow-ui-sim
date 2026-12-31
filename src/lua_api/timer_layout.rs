@@ -190,7 +190,26 @@ fn enqueue_rust_event_timer(
     app.sim_state.borrow_mut().rilua_timers.push_back(timer);
 }
 
-/// Remove a timer callback from the registry table (called after firing/cancel).
+/// Key of the callback argument in the callback table. Timer ids are positive.
+fn argument_key(timer_id: u64) -> f64 {
+    -(timer_id as f64)
+}
+
+/// Keep the callback argument of a pending timer alive: `RiluaPendingTimer` is not visible to the collector.
+fn store_callback_argument(state: &mut LuaState, timer: &RiluaPendingTimer) -> LuaResult<()> {
+    let Some(argument) = timer.callback_arg else {
+        return Ok(());
+    };
+    let table = timer_callback_table(state);
+    if let Some(callbacks) = state.gc.tables.get_mut(table) {
+        let key = Val::Num(argument_key(timer.id));
+        callbacks.raw_set(key, argument, &state.gc.string_arena)?;
+    }
+    state.gc.barrier_back(table);
+    Ok(())
+}
+
+/// Remove a timer callback and its argument from the registry table (called after firing/cancel).
 pub fn remove_timer_callback(state: &mut LuaState, timer_id: u64) {
     if super::handler_timing::is_enabled() {
         if let Some(app) = state.app_data::<WowLuaAppData>() {
@@ -210,7 +229,9 @@ pub fn remove_timer_callback(state: &mut LuaState, timer_id: u64) {
         _ => return,
     };
     if let Some(t) = state.gc.tables.get_mut(callback_table) {
-        let _ = t.raw_set(Val::Num(timer_id as f64), Val::Nil, &state.gc.string_arena);
+        for key in [timer_id as f64, argument_key(timer_id)] {
+            let _ = t.raw_set(Val::Num(key), Val::Nil, &state.gc.string_arena);
+        }
     }
     state.gc.barrier_back(callback_table);
 }
@@ -340,8 +361,8 @@ fn bind_timer_container_handle(state: &mut LuaState, container: Val, handle: Val
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn registration_result(state: &mut LuaState, id: u64, callback: Val) -> LuaResult<(Val, Val)> {
     let handle = create_timer_handle_table(state, id)?;
-    let proxy = create_timer_container_proxy(state, callback)?;
     bind_timer_container_handle(state, callback, handle)?;
+    let proxy = create_timer_container_proxy(state, callback)?;
     Ok((callback, proxy))
 }
 
@@ -496,6 +517,7 @@ fn parse_validated_seconds(state: &LuaState, fn_name: &str) -> LuaResult<f64> {
 
 /// Read the current addon index and enqueue `timer` onto `rilua_timers`.
 fn enqueue_timer(state: &mut LuaState, mut timer: RiluaPendingTimer) -> LuaResult<()> {
+    store_callback_argument(state, &timer)?;
     let app = state
         .app_data::<WowLuaAppData>()
         .ok_or_else(|| runtime_error("missing WowLuaAppData"))?;
@@ -615,8 +637,8 @@ pub fn register_layout_fns_on_table(
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_c_timer(lua)?;
     register_layout_globals(lua)?;
-    if !crate::client_profile::is_active_retail_12_1_5() {
-        // temporary: master's formatter and install point outside Retail 12.1.5.
+    if !cfg!(modern_retail_api) {
+        // temporary: master's formatter and install point on the classic clients.
         crate::lua_api::string_format_legacy::patch_string_format(lua)?;
     }
     Ok(())

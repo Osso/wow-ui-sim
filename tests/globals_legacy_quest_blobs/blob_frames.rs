@@ -439,3 +439,35 @@ const SCENARIO_BLOB_TEST: &str = r#"
     ScenarioBlobTest:SetPoint('CENTER')
     ScenarioBlobTest:Show()
 "#;
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn draw_all_draws_the_quests_of_the_log_and_the_count_follows_the_mouse() {
+    let env = env();
+    env.exec(
+        r#"
+        local poi = CreateFrame("QuestPOIFrame", "DrawAllPOI", UIParent)
+        poi:SetMapID(EXPEDITION_MAP)
+        poi:EnableMerging(true)
+        poi:EnableSmoothing(true)
+        poi:SetMergeThreshold(0.1)
+        poi:SetNumSplinePoints(8)
+        assert(poi:GetNumTooltips() == 0)
+        poi:DrawBlob(80000, true)
+        poi:UpdateMouseOverTooltip(0.45, 0.58)
+        assert(poi:GetNumTooltips() == 1, "one area under the mouse")
+        poi:UpdateMouseOverTooltip(0.1, 0.1)
+        assert(poi:GetNumTooltips() == 0, "no area under the mouse")
+        poi:DrawNone()
+        poi:DrawAll()
+    "#,
+    )
+    .unwrap();
+
+    let state = env.state().borrow();
+    let entries = &state.quest_log_entries.entries;
+    let log: Vec<u32> = entries.iter().map(|entry| entry.quest_id as u32).collect();
+    assert!(!log.is_empty(), "the quest log has quests");
+    let poi_id = state.widgets.get_id_by_name("DrawAllPOI").unwrap();
+    assert_eq!(state.quest_blobs[&poi_id].active_quests, log);
+}

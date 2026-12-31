@@ -411,6 +411,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "explicit-stat-inputs")]
             weapon_attack_power: ::std::collections::HashMap::new(),
             quest_blobs: $collections.quest_blobs,
+            off_screen_max_snapshots: $collections.off_screen_max_snapshots,
             minimap_quest_blob_inside: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             zone_story_info: HashMap::new(),
@@ -1809,6 +1810,7 @@ struct EmptyStateCollections {
     tooltips: HashMap<u64, TooltipData>,
     blocked_auras_by_unit: HashMap<String, HashSet<i32>>,
     quest_blobs: HashMap<u64, QuestBlobState>,
+    off_screen_max_snapshots: HashMap<u64, f64>,
     fog_of_war_frames: HashMap<u64, FogOfWarFrameState>,
     unit_position_frames: HashMap<u64, UnitPositionFrameState>,
     pending_player_reports: HashMap<i64, PendingPlayerReport>,

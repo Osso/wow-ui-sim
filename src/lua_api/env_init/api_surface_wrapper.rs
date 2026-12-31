@@ -2,9 +2,8 @@
 //! (`docs/specs/native-name-gate.md`). Declared API functions stay Rust C closures;
 //! names of the keep list become Lua closures; each other name is removed.
 
-use crate::lua_api::methods::call_function_state_multi;
 use crate::lua_api::script_helpers::{
-    current_rust_args, new_rust_script_closure, rust_closure_upvalues,
+    call_and_push, current_rust_args, new_rust_script_closure, rust_closure_upvalues,
 };
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::LuaApiMut;
@@ -117,10 +116,5 @@ fn lua_source(state: &LuaState, function: Val) -> &str {
 fn forward_to_lua(state: &mut LuaState) -> LuaResult<u32> {
     let original = rust_closure_upvalues(state)?[0];
     let arguments = current_rust_args(state);
-    let results = call_function_state_multi(state, original, &arguments)?;
-    let count = results.len() as u32;
-    for value in results {
-        state.push(value);
-    }
-    Ok(count)
+    call_and_push(state, original, &arguments)
 }

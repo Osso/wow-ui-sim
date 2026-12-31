@@ -217,6 +217,7 @@ pub(crate) const CLIENT_BUILD: &str = if cfg!(feature = "client-wowforever") {
 /// reads `Locale.ClientDisplayExpansion`, which is 0 for Forever 1.60.1.70707
 /// enUS and 11 for Retail 12.1.5.70783 and PTR 12.1.7.70493 enUS. INFERRED for
 /// the other clients: the expansion that they run.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 = ACTIVE.current_expansion_level() as u32;
 
 pub(crate) const CLIENT_INTERFACE: u32 =
@@ -337,8 +338,8 @@ impl ClientProfile {
     }
 
     /// Wowless-pass W1/W4 gates with native evidence on Retail and Forever
-    /// only (cleanroom-answer-1/-2). PTR keeps its base behavior, including
-    /// nil-member diagnostics, until profile evidence is supplied.
+    /// only (cleanroom-answer-1/-2). PTR keeps its base behavior
+    /// until profile evidence is supplied.
     pub const fn uses_wowless_pass_geometry(self) -> bool {
         matches!(self, Self::Retail | Self::WowForever)
     }

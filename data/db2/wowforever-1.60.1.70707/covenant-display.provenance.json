@@ -1,0 +1,21 @@
+{
+  "product": "wowf",
+  "build": "1.60.1.70707",
+  "locale": "enUS",
+  "sources": {
+    "Covenant": {
+      "url": "https://wago.tools/db2/Covenant/csv?build=1.60.1.70707",
+      "sha256": "b7f88839d52327bbc9dfa88d8a34a8239f4d68597fe936de397215dea44568aa"
+    },
+    "UiCovenantDisplayInfo": {
+      "url": "https://wago.tools/db2/UiCovenantDisplayInfo/csv?build=1.60.1.70707",
+      "sha256": "714dd623bfac97eec77a57ff62ec7808ae2d429ca067874e4372eccc825ad73b"
+    },
+    "UiTextureKit": {
+      "url": "https://wago.tools/db2/UiTextureKit/csv?build=1.60.1.70707",
+      "sha256": "c540e8e70fe7732a02e8584eb890d7b3f599f46fa86dea76e7a3a73bb366f11b"
+    }
+  },
+  "output": "covenant-display.json",
+  "output_sha256": "377816bef57f548166788b621e10691f6366e8f7dcef36038f1d659fd0a81332"
+}

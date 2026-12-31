@@ -1,0 +1,38 @@
+[
+  {
+    "id": 46,
+    "name": "[DNT] 1.60.0 PvP Rank",
+    "textureKit": "storm",
+    "factionId": 2800,
+    "sounds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "id": 48,
+    "name": "[DNT] 1.60 Legacy Rank",
+    "textureKit": "storm",
+    "factionId": 2802,
+    "sounds": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+]

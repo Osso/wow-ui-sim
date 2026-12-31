@@ -1,4 +1,4 @@
-#![cfg(feature = "client-ptr")]
+#![cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
 
 use crate::common::blizzard_addon_harness::{
     blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,

@@ -1,6 +1,6 @@
 //! 12.1.0 `Frame:ResizeToBoundsRect()`: "an addon-safe API ... to resize a frame
 //! to match the bounds of its children."
-#![cfg(feature = "retail-12-1-0")]
+#![cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

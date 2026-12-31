@@ -5,9 +5,8 @@ use crate::lua_api::frame::methods::core_state::identity::is_internal_generated_
 use crate::lua_api::globals::template::direct::starts_with_parent_key;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, frame_ref, get_or_create_frame_fields,
-    sync_child_to_rilua,
 };
-use crate::widget::{AnchorPoint, Frame, FrameStrata, WidgetType};
+use crate::widget::{Frame, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::borrow::Cow;
@@ -21,12 +20,13 @@ fn build_initial_frame(
     id: Option<i32>,
 ) -> LuaResult<Frame> {
     let mut frame = Frame::new(widget_type, name, parent_id);
-    if widget_type == WidgetType::GameTooltip {
-        frame.frame_strata = FrameStrata::Tooltip;
-        frame.has_fixed_frame_strata = true;
+    let native = crate::xml::native_type_spelling(frame_type);
+    if matches!(native, Some("Browser" | "Checkout")) {
+        frame.set_mouse_enabled(true);
+        frame.mouse_wheel_enabled = true;
+        frame.resizable = true;
     }
     if should_preserve_object_type_name(widget_type, frame_type) {
-        let native = crate::xml::native_type_spelling(frame_type);
         frame.object_type_name = Some(native.unwrap_or(frame_type).to_string());
     }
     apply_addon_ownership(state, parent_id, &mut frame)?;
@@ -41,7 +41,7 @@ fn initialize_created_frame(
     widget_type: WidgetType,
     frame_id: u64,
 ) -> LuaResult<()> {
-    install_default_children(state, widget_type, frame_id)?;
+    install_editbox_text(state, widget_type, frame_id)?;
     mark_loading_forbidden_object_table_scope(state, frame_id)?;
     Ok(())
 }
@@ -136,61 +136,16 @@ pub(crate) fn mark_frame_uses_forbidden_object_table(state: &mut LuaState, frame
     }
 }
 
-fn install_default_children(
-    state: &mut LuaState,
-    widget_type: WidgetType,
-    frame_id: u64,
-) -> LuaResult<()> {
+/// The text of an EditBox is a region without a key.
+fn install_editbox_text(state: &LuaState, widget_type: WidgetType, frame_id: u64) -> LuaResult<()> {
     if widget_type == WidgetType::EditBox {
-        register_named_child(state, frame_id, "Text", WidgetType::FontString, false)?;
-        return Ok(());
-    }
-
-    if widget_type != WidgetType::Slider {
-        return Ok(());
-    }
-
-    for key in ["Low", "High", "Text"] {
-        register_named_child(state, frame_id, key, WidgetType::FontString, true)?;
+        let text = Frame::new(WidgetType::FontString, None, Some(frame_id));
+        let text_id = text.id;
+        let mut sim = borrow_state_mut(state)?;
+        sim.widgets.register(text);
+        sim.widgets.add_child(frame_id, text_id);
     }
     Ok(())
-}
-
-fn register_named_child(
-    state: &mut LuaState,
-    parent_id: u64,
-    key: &str,
-    child_type: WidgetType,
-    anchor_slider_label: bool,
-) -> LuaResult<u64> {
-    let mut child = Frame::new(child_type, None, Some(parent_id));
-    child.parent_key = Some(key.to_string());
-    if anchor_slider_label {
-        anchor_slider_label_child(&mut child, parent_id, key);
-    }
-    let child_id = child.id;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.widgets.register(child);
-        sim.widgets.add_child(parent_id, child_id);
-        if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
-            parent.children_keys.insert(key.to_string(), child_id);
-        }
-    }
-    sync_child_to_rilua(state, parent_id, key, child_id)?;
-    Ok(child_id)
-}
-
-fn anchor_slider_label_child(child: &mut Frame, parent_id: u64, key: &str) {
-    let anchor = match key {
-        "Low" => Some((AnchorPoint::TopLeft, AnchorPoint::BottomLeft)),
-        "High" => Some((AnchorPoint::TopRight, AnchorPoint::BottomRight)),
-        "Text" => Some((AnchorPoint::Bottom, AnchorPoint::Top)),
-        _ => None,
-    };
-    if let Some((point, relative_point)) = anchor {
-        child.set_point(point, Some(parent_id as usize), relative_point, 0.0, 0.0);
-    }
 }
 
 fn should_preserve_object_type_name(widget_type: WidgetType, frame_type: &str) -> bool {

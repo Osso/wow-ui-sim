@@ -1,7 +1,4 @@
 [
   "wt-global-api-C_Item.GetItemUpgradeInfo-111",
-  "wt-global-api-UpdateUIParentPosition-145",
-  "wt-widgets-FontString:OnColorsUpdated-168",
-  "wt-widgets-TabardModel:GetLowerBorderFile-171",
-  "wt-widgets-TabardModel:GetUpperBorderFile-172"
+  "wt-global-api-UpdateUIParentPosition-145"
 ]

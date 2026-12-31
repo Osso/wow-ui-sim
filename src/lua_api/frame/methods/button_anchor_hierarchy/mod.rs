@@ -549,6 +549,13 @@ fn register_animation_config(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         table_set_rust_fn_static(state, table, name, func)?;
     }
     table_set_rust_fn_static(state, table, "SetScale", animations::set_scale_dispatch)?;
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn_static(
+        state,
+        table,
+        "SetSmoothProgress",
+        animations::animation_set_smooth_progress,
+    )?;
     #[cfg(feature = "client-wrath")]
     register_methods(state, table, ALPHA_CHANGE_METHODS)?;
     #[cfg(modern_retail_api)]

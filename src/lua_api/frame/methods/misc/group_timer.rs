@@ -19,6 +19,8 @@ use rilua::{LuaResult, Val};
 
 pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     register_methods(state, mt, GROUP_TIMER_METHODS)?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_methods(state, mt, BLOB_METHODS)?;
     Ok(())
 }
 
@@ -478,7 +480,78 @@ pub fn draw_none(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(crate) const SCENARIO_POI_METHODS: &[(&str, RustFn)] = &[("DrawAll", draw_all_scenario_blobs)];
+pub(crate) const SCENARIO_POI_METHODS: &[(&str, RustFn)] = &[
+    ("DrawAll", draw_all_scenario_blobs),
+    // No scenario area has a text of its own here; the stock provider shows the scenario step.
+    ("GetScenarioTooltipText", |state| {
+        state.push(Val::Nil);
+        Ok(1)
+    }),
+];
+
+/// `FrameAPIBlobDocumentation.lua`: the drawing options of the areas. The simulator draws each
+/// supplied polygon as it is, so merging, smoothing and splines change nothing.
+#[cfg(not(feature = "client-wrath"))]
+const BLOB_METHODS: &[MethodBinding] = &[
+    method!("DrawAll", draw_all_quest_blobs),
+    method!("GetNumTooltips", get_num_tooltips),
+    method!("EnableMerging", accept_blob_switch),
+    method!("EnableSmoothing", accept_blob_switch),
+    method!("SetMergeThreshold", accept_blob_number),
+    method!("SetNumSplinePoints", accept_blob_number),
+];
+
+#[cfg(not(feature = "client-wrath"))]
+fn accept_blob_switch(state: &mut LuaState) -> LuaResult<u32> {
+    frame_id_from_stack(state, 1)?;
+    Ok(0)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn accept_blob_number(state: &mut LuaState) -> LuaResult<u32> {
+    frame_id_from_stack(state, 1)?;
+    f64::from_stack(state, 2)?;
+    Ok(0)
+}
+
+/// INFERRED: the areas of each quest in the log. An `ArchaeologyDigSiteFrame` has no areas here.
+#[cfg(not(feature = "client-wrath"))]
+fn draw_all_quest_blobs(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let draws_quests = sim
+        .widgets
+        .get(id)
+        .and_then(|frame| frame.object_type_name.as_deref())
+        == Some("QuestPOIFrame");
+    if !draws_quests {
+        return Ok(0);
+    }
+    let entries = &sim.quest_log_entries.entries;
+    let quests: Vec<u32> = entries
+        .iter()
+        .filter_map(|entry| u32::try_from(entry.quest_id).ok())
+        .collect();
+    let blob = sim.quest_blobs.entry(id).or_default();
+    for quest in quests {
+        blob.insert_active_quest(quest);
+    }
+    Ok(0)
+}
+
+/// INFERRED: the count of the last `UpdateMouseOverTooltip`.
+#[cfg(not(feature = "client-wrath"))]
+fn get_num_tooltips(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let count = {
+        let sim = borrow_state(state)?;
+        sim.quest_blobs
+            .get(&id)
+            .map_or(0, |blob| blob.tooltip_count)
+    };
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
 
 // R88h195: DrawAll projects areas, not point icons. The host supplies vertices
 // already projected into each compatible map's top-left normalized space.
@@ -529,6 +602,11 @@ pub fn update_mouse_over_tooltip(state: &mut LuaState) -> LuaResult<u32> {
             quest_poi_blobs::hit_test_blobs(&blob_state.active_quests, blob_state.map_id, x, y)
         })
     };
+    borrow_state_mut(state)?
+        .quest_blobs
+        .entry(id)
+        .or_default()
+        .tooltip_count = hit.map_or(0, |(_, count)| count);
     let Some((quest_id, count)) = hit else {
         return Ok(0);
     };

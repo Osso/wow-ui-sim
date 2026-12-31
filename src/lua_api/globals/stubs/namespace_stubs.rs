@@ -233,7 +233,6 @@ static NAMESPACE_EMPTY_TABLE_STUBS: &[NsStub] = &[
     ),
     // C_GossipInfo GetActiveQuests / GetAvailableQuests / GetOptions are
     // SimState-backed in missing_surface/gossip_info.rs, not stubs.
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     (
         "C_EncounterJournal",
         "GetDungeonEntrancesForMap",

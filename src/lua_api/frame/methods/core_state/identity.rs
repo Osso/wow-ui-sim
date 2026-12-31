@@ -5,10 +5,11 @@ use super::helpers::frame_id;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_native_widget};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_data_profile::native_widget::NativeWidget;
 
 const INTERNAL_GENERATED_NAME_PREFIXES: &[&str] = &[
     "__tpl_",
@@ -209,30 +210,47 @@ pub fn is_object_type(state: &mut LuaState) -> LuaResult<u32> {
     let requested = String::from_stack(state, 2)?;
     let result = {
         let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .map(|frame| {
-                if matches!(frame.widget_type, crate::widget::WidgetType::WorldFrame) {
-                    return requested.eq_ignore_ascii_case("WorldFrame")
-                        || requested.eq_ignore_ascii_case("Region");
-                }
-                if requested.eq_ignore_ascii_case("Region") {
-                    return true;
-                }
-                let actual = frame
-                    .object_type_name
-                    .as_deref()
-                    .unwrap_or(frame.widget_type.as_str());
-                actual.eq_ignore_ascii_case(&requested)
-                    || frame.widget_type.as_str().eq_ignore_ascii_case(&requested)
-                    || widget_type_inherits(frame.widget_type, &requested)
-                    || (requested.eq_ignore_ascii_case("Animation")
-                        && sim.anim_frame_to_anim.contains_key(&id))
-            })
-            .unwrap_or(false)
+        match sim.widgets.get(id) {
+            Some(frame) => {
+                let is_animation = sim.anim_frame_to_anim.contains_key(&id);
+                object_type_matches(frame, is_animation, &requested)?
+            }
+            None => false,
+        }
     };
     state.push(Val::Bool(result));
     Ok(1)
+}
+
+/// The type names come from the native list of the client (`docs/specs/method-surface-baselines.md`).
+fn object_type_matches(
+    frame: &crate::widget::Frame,
+    is_animation: bool,
+    requested: &str,
+) -> LuaResult<bool> {
+    if matches!(frame.widget_type, crate::widget::WidgetType::WorldFrame) {
+        let region = NativeWidget::find("Region");
+        return Ok(requested.eq_ignore_ascii_case("WorldFrame")
+            || requested.eq_ignore_ascii_case("Region")
+            || region.is_some_and(|region| region.is_object_type(requested)));
+    }
+    if object_type_name(frame).eq_ignore_ascii_case(requested) {
+        return Ok(true);
+    }
+    Ok(match frame_native_widget(frame)? {
+        Some(native) => native.is_object_type(requested),
+        None => {
+            (is_animation && requested.eq_ignore_ascii_case("Animation"))
+                || wrath_object_type_matches(frame.widget_type, requested)
+        }
+    })
+}
+
+/// Wrath has no native list.
+fn wrath_object_type_matches(widget_type: crate::widget::WidgetType, requested: &str) -> bool {
+    requested.eq_ignore_ascii_case("Region")
+        || widget_type.as_str().eq_ignore_ascii_case(requested)
+        || widget_type_inherits(widget_type, requested)
 }
 
 fn widget_type_inherits(widget_type: crate::widget::WidgetType, requested: &str) -> bool {

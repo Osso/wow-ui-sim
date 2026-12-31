@@ -60,7 +60,7 @@ pub fn register_all(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> 
     )) {
         rolesets::register(state, table)?;
     }
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     register_patch_12_1_methods(state, table)?;
     #[cfg(feature = "forbidden-aspects")]
     register_forbidden_aspect_methods(state, table)?;
@@ -69,7 +69,7 @@ pub fn register_all(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> 
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn register_patch_12_1_methods(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "ClearScripts", clear_scripts)?;
     Ok(())
@@ -190,7 +190,7 @@ fn get_on_update_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn clear_scripts(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     crate::lua_api::script_helpers::remove_all_scripts(state, id);
@@ -277,6 +277,8 @@ fn register_text_measurement(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         "GetUnboundedStringWidth",
         text::get_unbounded_string_width,
     )?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_text_letters(state, table)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
@@ -285,6 +287,24 @@ fn register_text_measurement(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         text::get_unbounded_string_width_for_text,
     )?;
     Ok(())
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn register_text_letters(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
+    use text::letters;
+    table_set_rust_fn_static(state, table, "OnColorsUpdated", letters::on_colors_updated)?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "FindCharacterIndexAtCoordinate",
+        letters::find_character_index_at_coordinate,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "CalculateScreenAreaFromCharacterSpan",
+        letters::calculate_screen_area_from_character_span,
+    )
 }
 
 fn register_text_alignment(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
@@ -330,7 +350,7 @@ fn register_text_scaling(state: &mut LuaState, table: GcRef<Table>) -> LuaResult
             text::set_scale_animation_mode,
         )?;
     }
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     {
         table_set_rust_fn_static(state, table, "GetSmoothScaling", text::get_smooth_scaling)?;
         table_set_rust_fn_static(state, table, "SetSmoothScaling", text::set_smooth_scaling)?;
@@ -353,7 +373,7 @@ fn register_text_colors(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<
     table_set_rust_fn_static(state, table, "SetTextColor", text::set_text_color)?;
     table_set_rust_fn_static(state, table, "GetTextColor", text::get_text_color)?;
     table_set_rust_fn_static(state, table, "SetFixedColor", text::set_fixed_color)?;
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         table,
@@ -443,12 +463,7 @@ fn register_attribute_core(state: &mut LuaState, table: GcRef<Table>) -> LuaResu
 }
 
 fn register_call_method(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
-    let source = if crate::client_profile::ACTIVE.uses_retail_model() {
-        CALL_METHOD_RETAIL_LUA
-    } else {
-        CALL_METHOD_LUA
-    };
-    let loader = state.load(source)?;
+    let loader = state.load(CALL_METHOD_LUA)?;
     let closure = call_function_state(state, Val::Function(loader.gc_ref()), &[])?;
     let key = Val::Str(state.gc.intern_string_static(b"CallMethod"));
     if let Some(methods) = state.gc.tables.get_mut(table) {
@@ -458,25 +473,7 @@ fn register_call_method(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<
     Ok(())
 }
 
-// R88ae.4: Retail execution taint never marks ordinary values secret.
-const CALL_METHOD_RETAIL_LUA: &str = r##"
-return function(frame, methodName, ...)
-    local callerTaint = debug.getstacktaint()
-    forceinsecure()
-    if callerTaint ~= nil then
-        debug.setstacktaint(callerTaint)
-    end
-    if type(methodName) ~= "string" then
-        error("Method name must be a string")
-    end
-    local method = frame[methodName]
-    if type(method) ~= "function" then
-        error("Invalid method '" .. methodName .. "'")
-    end
-    return method(frame, ...)
-end
-"##;
-
+// R88ae.4: execution taint never marks ordinary values secret.
 const CALL_METHOD_LUA: &str = r##"
 return function(frame, methodName, ...)
     local callerTaint = debug.getstacktaint()
@@ -491,29 +488,7 @@ return function(frame, methodName, ...)
     if type(method) ~= "function" then
         error("Invalid method '" .. methodName .. "'")
     end
-    if callerTaint ~= nil then
-        __sim_mark_secret_value(...)
-    end
-
-    local function pack(...)
-        return { n = select("#", ...), ... }
-    end
-    local results = pack(method(frame, ...))
-    if callerTaint ~= nil then
-        for index = 1, select("#", ...) do
-            local value = select(index, ...)
-            if type(value) == "string" then
-                __sim_mark_secret_value(value)
-            end
-        end
-        for index = 1, results.n do
-            local value = results[index]
-            if type(value) == "string" then
-                __sim_mark_secret_value(value)
-            end
-        end
-    end
-    return unpack(results, 1, results.n)
+    return method(frame, ...)
 end
 "##;
 

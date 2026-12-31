@@ -13,7 +13,7 @@ Cached PTR `Blizzard_APIDocumentationGenerated` declarations establish these bin
 
 The same source does not annotate `Region:IsMouseOver`; no global focus query is included in this slice.
 
-VERIFIED in pinned PTR build 70493: `SimpleScriptRegionAPIDocumentation.lua:106–126` declares `FocusEnter` and `FocusExit` with `fromMouseMotion` defaulting to `true`; lines 596–616 declare `MouseDown` and `MouseUp` with `button` defaulting to `LeftButton`. All four declarations mark the functions protected, disallow secret arguments, and check `ScriptedInput` on `self`. These declarations are not native runtime observations.
+VERIFIED in pinned PTR build 70493: `SimpleScriptRegionAPIDocumentation.lua:106–126` declares `FocusEnter` and `FocusExit` with `fromMouseMotion` defaulting to `true`; lines 596–616 declare `MouseDown` and `MouseUp` with `button` defaulting to `LeftButton`. All four declarations mark the functions protected, disallow secret arguments, and check `ScriptedInput` on `self`. These declarations are not native runtime observations. Forever 1.60.1 has the same four declarations, so both clients use the same methods.
 
 ## What it must do
 
