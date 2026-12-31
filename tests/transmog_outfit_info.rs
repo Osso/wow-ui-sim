@@ -102,3 +102,19 @@ fn transmog_outfit_info_methods_track_outfit_and_sheathe_state() {
         .expect("C_TransmogOutfitInfo methods should be queryable");
     assert_eq!(result, "ok");
 }
+
+/// The stock callers pass the slot ID less one.
+#[test]
+fn an_inventory_slot_selects_its_outfit_slot() {
+    env()
+        .exec(
+            r#"
+        local api = C_TransmogOutfitInfo
+        assert(api.GetTransmogOutfitSlotFromInventorySlot(0) == Enum.TransmogOutfitSlot.Head)
+        assert(api.GetTransmogOutfitSlotFromInventorySlot(16) == Enum.TransmogOutfitSlot.WeaponOffHand)
+        assert(api.GetTransmogOutfitSlotFromInventorySlot(-1) == nil)
+        assert(api.GetLinkedSlotInfo(Enum.TransmogOutfitSlot.WeaponRanged) == nil)
+        "#,
+        )
+        .unwrap();
+}
