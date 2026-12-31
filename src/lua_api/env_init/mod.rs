@@ -156,7 +156,6 @@ fn register_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     trace_debug_getter_values(lua, "before_temporary_bootstrap");
     crate::c_api::luaobject::register_runtime(lua)?;
     crate::c_api::c_combat_log::filter_records::register_filters(lua)?;
-    #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_function_containers::register(lua.state_mut())?;
     crate::lua_api::workarounds::apply_temporary_bootstrap(lua)?;
     trace_debug_getter_values(lua, "after_temporary_bootstrap");

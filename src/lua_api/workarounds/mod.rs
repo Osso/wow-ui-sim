@@ -286,11 +286,6 @@ fn apply_feature_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::R
 }
 
 fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    apply_feature_progression_defaults(lua)
-}
-
-fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::proxy_object_factories::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
     temporary::scripted_animation_effect_defaults::apply_bootstrap(lua)?;
     Ok(())

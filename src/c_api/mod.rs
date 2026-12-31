@@ -20,7 +20,6 @@ pub(crate) mod c_encounter_journal_difficulty;
 pub(crate) mod c_encounter_journal_loot;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_flyout;
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_function_containers;
 pub mod c_gossip_dialog;
 #[cfg(not(feature = "client-wrath"))]

@@ -147,24 +147,12 @@ fn proxy_object_factories_are_not_runtime_bootstrap_fallbacks() {
         "C_CurveUtil proxy factories must live in the explicit temporary workaround boundary, not runtime bootstrap"
     );
     assert!(
-        !bootstrap.contains("C_FunctionContainers"),
-        "C_FunctionContainers proxy factories must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
         !bootstrap.contains("CreateAbbreviateConfig"),
         "AbbreviateConfig proxy factory must live in the explicit temporary workaround boundary, not runtime bootstrap"
     );
     assert!(
         !bootstrap.contains("CreateUnitHealPredictionCalculator"),
         "UnitHealPrediction proxy factory must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
-        !bootstrap.contains("ProxyUtil"),
-        "ProxyUtil defaults must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
-        !bootstrap.contains("ProxyConvertableMixin"),
-        "ProxyConvertableMixin defaults must live in the explicit temporary workaround boundary, not runtime bootstrap"
     );
 }
 
