@@ -178,6 +178,8 @@ mod mists {
         run(
             &classic_env(),
             r#"
+            -- A full group gets the question about a raid group instead of the invitation.
+            A_Admin.SetPartySize(2)
             local lfg = C_LFGList
             local raids = 3
             assert(lfg.CreateListing({activityIDs = {lfg.GetAvailableActivities(raids)[1]}}))
