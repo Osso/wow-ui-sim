@@ -43,12 +43,12 @@ fn manager_registers_unit_target_for_say_if_targeted() {
         .eval(
             r#"
             local expected = 'Blizzard_CombatAudioAlerts/Blizzard_CombatAudioAlertManager.lua'
-            local source = debug.getinfo(CombatAudioAlertManagerMixin.RefreshEvents, 'S').source
+            local source = debug.getinfo(CombatAudioAlertManagerMixin.UpdateSpecSpecificSettings, 'S').source
             assert(source:sub(-#expected) == expected, source)
             local setting = Enum.CombatAudioAlertSpecSetting.SayIfTargeted
             assert(C_CombatAudioAlert.SetSpecSetting(setting, 1))
             CombatAudioAlertManager.initDone = true
-            local ok, err = pcall(function() CombatAudioAlertManager:RefreshEvents(false) end)
+            local ok, err = pcall(function() CombatAudioAlertManager:UpdateSpecSpecificSettings(false) end)
             return string.format('ok=%s unit_target=%s err=%s', tostring(ok),
                 tostring(CombatAudioAlertManager:IsEventRegistered('UNIT_TARGET')), tostring(err))
             "#,

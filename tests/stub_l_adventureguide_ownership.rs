@@ -1,9 +1,7 @@
-//! Retail default-state PRESERVATION through the original XML microbutton.
+//! PTR default-state PRESERVATION through the original XML microbutton.
 //! No alternate native availability state or RED claim: current producers are constants.
-#![cfg(all(
-    not(any(feature = "client-retail", feature = "client-wowforever")),
-    feature = "optional-tests"
-))]
+//! Wrath has no micro menu addon, and the Classic clients have another `SetItemRef`.
+#![cfg(all(feature = "client-ptr", feature = "optional-tests"))]
 
 use crate::common::blizzard_addon_harness::{blizzard_ui_dir, new_blizzard_addon_env};
 use wow_ui_sim::loader::{
@@ -32,11 +30,8 @@ fn original_micromenu_preserves_adventureguide_is_available() {
     }
     for (name, toc_name) in [
         ("Blizzard_FrameXMLUtil", "Blizzard_FrameXMLUtil.toc"),
-        ("Blizzard_MicroMenu", "Blizzard_MicroMenu_Mainline.toc"),
-        (
-            "Blizzard_UIPanels_Game",
-            "Blizzard_UIPanels_Game_Mainline.toc",
-        ),
+        ("Blizzard_MicroMenu", "Blizzard_MicroMenu.toc"),
+        ("Blizzard_UIPanels_Game", "Blizzard_UIPanels_Game.toc"),
     ] {
         let addon = startup
             .iter()
