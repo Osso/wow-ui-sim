@@ -1034,6 +1034,9 @@ pub struct SimState {
     pub nearest_target_world: Option<sim_input::NearestTargetWorld>,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) nearest_target_list: Option<sim_input::NearestTargetList>,
+    /// `TargetDirection*` chose a target, and `TargetDirectionFinished` did not follow.
+    #[cfg(feature = "retail-12-1-5")]
+    pub(crate) holds_target_direction: bool,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,
     /// Modeled setting only; not linked to CVar state or audio playback.

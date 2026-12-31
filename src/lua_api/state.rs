@@ -833,6 +833,8 @@ macro_rules! build_empty_sim_state {
             nearest_target_world: None,
             #[cfg(feature = "retail-12-1-5")]
             nearest_target_list: None,
+            #[cfg(feature = "retail-12-1-5")]
+            holds_target_direction: false,
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
             #[cfg(classic_client_api)]

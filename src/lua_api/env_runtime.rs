@@ -391,6 +391,7 @@ impl WowLuaEnv {
     fn deliver_service_replies(&self) -> Result<()> {
         let mut lua = self.lua.borrow_mut();
         crate::c_api::c_housing::service_requests::deliver_replies(lua.state_mut())?;
+        crate::c_api::c_voice_chat_login::deliver_logout(lua.state_mut())?;
         #[cfg(feature = "client-ptr")]
         crate::c_api::ptr_functions::deliver_replies(lua.state_mut())?;
         Ok(())
