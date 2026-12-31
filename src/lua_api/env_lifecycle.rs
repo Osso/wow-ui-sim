@@ -286,11 +286,10 @@ impl WowLuaEnv {
         if !closing_client && self.state.borrow().in_world {
             self.fire_event("LOADING_SCREEN_ENABLED")?;
         }
-        match ACTIVE {
-            ClientProfile::Wrath => self.fire_wrath_reload_shutdown()?,
-            ClientProfile::WowForever => self.fire_forever_shutdown(closing_client)?,
-            _ if closing_client => return Ok(()),
-            _ => self.leave_world()?,
+        if ACTIVE == ClientProfile::Wrath {
+            self.fire_wrath_reload_shutdown()?;
+        } else {
+            self.fire_shared_shutdown(closing_client)?;
         }
         // Normal event delivery reports callback errors and continues other listeners.
         // Keep that behavior while preventing a failed shutdown from producing a save.
@@ -303,20 +302,15 @@ impl WowLuaEnv {
         Ok(())
     }
 
-    fn fire_forever_shutdown(&self, closing_client: bool) -> Result<()> {
-        // Researched best guess, not measured native chronology. See
-        // docs/specs/saved-variables-native-evidence.md#shutdown-evidence.
-        self.leave_world()?;
-        self.fire_event("PLAYER_LOGOUT")?;
-        self.fire_event_with_args("ADDONS_UNLOADING", &[Val::Bool(closing_client)])
-    }
-
-    fn leave_world(&self) -> Result<()> {
+    /// VERIFIED order for a Forever reload (answer 452). See
+    /// docs/specs/saved-variables-native-evidence.md#shutdown-evidence.
+    fn fire_shared_shutdown(&self, closing_client: bool) -> Result<()> {
         let was_in_world = std::mem::take(&mut self.state.borrow_mut().in_world);
         if was_in_world {
             self.fire_event("PLAYER_LEAVING_WORLD")?;
         }
-        Ok(())
+        self.fire_event_with_args("ADDONS_UNLOADING", &[Val::Bool(closing_client)])?;
+        self.fire_event("PLAYER_LOGOUT")
     }
 }
 

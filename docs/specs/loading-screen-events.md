@@ -21,8 +21,8 @@ Anniversary and Wrath have the same rules, INFERRED.
   `LOADING_SCREEN_DISABLED` after `PLAYER_ENTERING_WORLD`, INFERRED. The simulator has no
   instance change: `A_Admin.SetInstanceInfo` changes only the data.
 
-The place of the events that Wrath and Forever also send in the old UI (`PLAYER_REGEN_ENABLED`,
-`PLAYER_LOGOUT`, `ADDONS_UNLOADING`) comes from [session finalization](session-finalization.md).
+The place of the other events of the old UI (`ADDONS_UNLOADING`, `PLAYER_LOGOUT`, and
+`PLAYER_REGEN_ENABLED` on Wrath) comes from [session finalization](session-finalization.md).
 The login events after `LOADING_SCREEN_DISABLED`, for example `BAG_UPDATE_DELAYED`, keep their
 order; their native place relative to it is UNKNOWN.
 
