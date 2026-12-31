@@ -236,7 +236,7 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::chat_lines::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
-    let builder = register_admin_chat_info(builder)?;
+    let builder = register_admin_chat_and_guild(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::performance_bar::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -267,9 +267,10 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
 }
 
 #[cfg(not(feature = "client-wrath"))]
-fn register_admin_chat_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
+fn register_admin_chat_and_guild(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
+    let builder = crate::c_api::guild_trade_skills::register_admin(builder)?;
     let builder = crate::c_api::chat_decoration::register_admin(builder)?;
     crate::c_api::c_chat_info::register_cautionary_admin(builder)
 }
@@ -292,7 +293,6 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::c_prof_specs_skill_lines::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_player_mentorship::register_admin(builder)?;
-    let builder = crate::c_api::guild_trade_skills::register_admin(builder)?;
     let builder = crate::c_api::register_ping_defaults_admin(builder)?;
     let builder = crate::c_api::c_addons::register_admin(builder)?;
     let builder = crate::c_api::c_azerite_empowered_item::catalog::register_admin(builder)?;

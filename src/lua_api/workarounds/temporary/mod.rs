@@ -92,8 +92,6 @@ pub(crate) mod startup_windows;
 pub(crate) mod store_glue_state;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod talent_edge_frame_level_sync;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod trade_skill_ui_fallbacks;
 #[cfg(any(test, not(modern_retail_api)))]
 pub(crate) mod transmog_sets_defaults;
 pub(crate) mod vignette_pin_template;

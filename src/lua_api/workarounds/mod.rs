@@ -292,7 +292,6 @@ fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(not(modern_retail_api))]
 fn apply_feature_ui_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::trade_skill_ui_fallbacks::apply_bootstrap(lua)?;
     Ok(())
 }
 

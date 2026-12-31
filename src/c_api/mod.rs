@@ -479,7 +479,7 @@ pub(crate) mod guild_achievements;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod guild_bank_capability;
 pub(crate) mod guild_rank_order;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
 pub(crate) mod lfg_dungeon_catalog;
@@ -1067,7 +1067,7 @@ fn register_profile_world_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     guild_trade_skills::register(state)?;
     #[cfg(modern_retail_api)]
     startup_service_observations::register(state)?;

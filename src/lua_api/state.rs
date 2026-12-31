@@ -230,7 +230,7 @@ macro_rules! build_empty_sim_state {
     #[cfg(feature = "client-wowforever")]
     ping_world_hits: Default::default(),
             profession_spec_inputs: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             guild_trade_skills_enabled: false,
             wrath_glyph_sockets: Default::default(),
             wrath_unspent_talent_points: Default::default(),
