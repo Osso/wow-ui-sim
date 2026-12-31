@@ -6,7 +6,7 @@ use super::timer_processing::{reschedule_timer, timer_should_wait};
 use crate::Result;
 use crate::font::WowFontSystem;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_text_after_display_change;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, registry_get};
+use crate::lua_api::methods::{borrow_state, registry_get};
 use crate::lua_bridge::table_set_rust_fn_static;
 use crate::screen::ScreenKind;
 use rilua::vm::closure::RustFn;
@@ -793,7 +793,7 @@ pub(crate) fn set_display_size_from_lua(
             "window aspect ratio exceeds UI canvas range",
         ));
     }
-    let mut model = borrow_state_mut(lua_state)?;
+    let mut model = crate::lua_api::methods::borrow_state_mut(lua_state)?;
     update_screen_dimensions(&mut model, canvas, (width, height));
     drop(model);
     refresh_text_after_display_change(lua_state);
