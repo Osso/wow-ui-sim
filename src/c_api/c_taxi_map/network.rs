@@ -34,7 +34,6 @@ struct NetworkNode {
     id: u32,
     continent: i32,
     world: (f32, f32),
-    flight_map_offset: (f64, f64),
     flags: u8,
     name: &'static str,
 }
@@ -45,7 +44,7 @@ struct Hop {
     cost: u64,
 }
 
-/// A network node on the taxi map, y from the bottom.
+/// A network node on the taxi map, y from the top.
 struct PlacedNode {
     node: NetworkNode,
     ui_map: i32,
@@ -91,16 +90,13 @@ fn number<T: FromStr>(text: &str) -> T {
 }
 
 fn network_nodes() -> impl Iterator<Item = NetworkNode> {
-    fields("N").map(
-        |[id, continent, x, y, offset_x, offset_y, flags, name]| NetworkNode {
-            id: number(id),
-            continent: number(continent),
-            world: (number(x), number(y)),
-            flight_map_offset: (number(offset_x), number(offset_y)),
-            flags: number(flags),
-            name,
-        },
-    )
+    fields("N").map(|[id, continent, x, y, flags, name]| NetworkNode {
+        id: number(id),
+        continent: number(continent),
+        world: (number(x), number(y)),
+        flags: number(flags),
+        name,
+    })
 }
 
 fn network_hops() -> impl Iterator<Item = Hop> {
@@ -129,11 +125,10 @@ fn nodes_on_map_of(sim: &SimState, current: u32) -> Option<Vec<PlacedNode>> {
 
 fn place(sim: &SimState, node: NetworkNode) -> Option<PlacedNode> {
     let (ui_map, (x, y)) = taxi_map_position(sim, node.continent, node.world)?;
-    let (offset_x, offset_y) = node.flight_map_offset;
     Some(PlacedNode {
         ui_map,
-        x: f64::from(x) + offset_x,
-        y: 1.0 - f64::from(y) + offset_y,
+        x: f64::from(x),
+        y: f64::from(y),
         node,
     })
 }

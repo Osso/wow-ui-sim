@@ -76,12 +76,13 @@ fn stock_window_shows_the_flight_masters_of_the_client() {
         assert(TaxiNodeName(4) == "Ironforge, Dun Morogh" and TaxiNodeGetType(4) == "REACHABLE")
         assert(TaxiNodeCost(4) == 50 and TaxiIsDirectFlight(4))
         local x, y = TaxiNodePosition(4)
-        local expectedX, expectedY = .508, .5119
-        if TaxiFrame.InsetBg then expectedX, expectedY = .4662, .4065 end
+        local expectedX, expectedY = .508, .4881
+        if TaxiFrame.InsetBg then expectedX, expectedY = .4662, .5935 end
         assert(math.abs(x - expectedX) < .0001 and math.abs(y - expectedY) < .0001, x .. " " .. y)
         local point, map, corner, px, py = TaxiButton4:GetPoint(1)
         assert(TaxiButton4:IsVisible() and corner == "BOTTOMLEFT")
         assert(px == floor(x * TAXI_MAP_WIDTH + .5) and py == floor((1 - y) * TAXI_MAP_HEIGHT + .5))
+        assert(TaxiButton4:GetBottom() > TaxiButton1:GetTop(), "Ironforge is north of Stormwind")
         "#,
     );
 }

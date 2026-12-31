@@ -3,7 +3,7 @@
 
 Usage: tools/gen_taxi_network.py [--cache DIR]
 Writes data/taxi_network/<client>.tsv. Rows:
-  N  node ID, continent, world x, world y, flight map offset x and y, flags, name
+  N  node ID, continent, world x, world y, flags, name
   P  from node, to node, cost in copper
 Nodes without a faction flag (transports, quests, tests) and their paths are left out.
 """
@@ -16,7 +16,7 @@ from classic_db2 import Tables
 OUTPUT = Path(__file__).resolve().parent.parent / "data/taxi_network"
 CLIENTS = ("era", "mists")
 FACTIONS = 1 | 2
-NODE_COLUMNS = ("ContinentID", "Pos_0", "Pos_1", "FlightMapOffset_0", "FlightMapOffset_1")
+NODE_COLUMNS = ("ContinentID", "Pos_0", "Pos_1")
 
 
 def faction_flags(row):
