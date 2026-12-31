@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from classic_db2 import Tables
+from classic_db2 import Tables, table_file
 from gen_cast_times import ROOT
 from gen_spell_ranges import check_use_all_spells, packed, spell_sets
 
@@ -53,7 +53,7 @@ class SpellRangesTest(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         folder = Path(directory.name)
         for table, text in CSV_FILES.items():
-            (folder / f"mists-{table}.csv").write_text(text)
+            table_file(folder, "mists", table).write_text(text)
         self.tables = Tables("mists", folder)
 
     def test_a_file_has_the_values_of_its_source_tables(self):

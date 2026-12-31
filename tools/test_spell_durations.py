@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from classic_db2 import Tables
+from classic_db2 import Tables, table_file
 from spell_durations import DurationForms, SpellDurations, STRING_FILES
 
 TABLE = Path(__file__).resolve().parent.parent / "tests/data/spell_duration_texts.tsv"
@@ -32,7 +32,7 @@ POWER = "SpellID,PowerType,ManaCost,OptionalCost\n10,3,25,0\n11,4,1,4\n11,3,25,0
 def durations(client):
     with tempfile.TemporaryDirectory() as cache:
         for table, rows in {"SpellDuration": DURATIONS[client], "SpellMisc": MISC, "SpellPower": POWER}.items():
-            (Path(cache) / f"{client}-{table}.csv").write_text(rows)
+            table_file(cache, client, table, "1").write_text(rows)
         tables = Tables(client, cache, "1")
         return SpellDurations(tables, {int(row["SpellID"]): row for row in tables.rows("SpellMisc")})
 

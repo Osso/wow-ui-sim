@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from classic_db2 import BUILDS, MAINLINE_BUILDS
+from classic_db2 import BUILDS, MAINLINE_BUILDS, table_file
 from gen_cast_times import CAST_TIME_RECORD, ROOT, write_cast_times
 
 SPELL_CAST_TIMES = """ID,Base,PerLevel
@@ -37,8 +37,8 @@ class CastTimesTest(unittest.TestCase):
     def test_a_file_has_the_times_of_its_source_table(self):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
-            (folder / "era-SpellCastTimes.csv").write_text(SPELL_CAST_TIMES)
-            (folder / "era-SpellMisc.csv").write_text(SPELL_MISC)
+            table_file(folder, "era", "SpellCastTimes").write_text(SPELL_CAST_TIMES)
+            table_file(folder, "era", "SpellMisc").write_text(SPELL_MISC)
             provenance = write_cast_times("era", folder, folder)
             self.assertEqual(records(folder / "era.bin"), [(133, 1500), (8690, 10000), (700000, 1500)])
             self.assertEqual(provenance["rows"], 3)

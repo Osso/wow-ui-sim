@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from classic_db2 import MAINLINE_BUILDS, Tables
+from classic_db2 import MAINLINE_BUILDS, Tables, table_file
 from gen_spell_table import (
     ANY_UNIT,
     ATTACK_ACTION,
@@ -104,7 +104,7 @@ def flags_of(client, effects, mask=0):
         ):
             header = SOURCES[table].partition("\n")[0]
             text = "\n".join([header, *rows, ""])
-            (folder / f"{client}-{table}.csv").write_text(text)
+            table_file(folder, client, table).write_text(text)
         return target_flags(Tables(client, folder)).get(1, 0)
 
 
@@ -113,7 +113,7 @@ class SpellTableTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             for table, text in SOURCES.items():
-                (folder / f"era-{table}.csv").write_text(text)
+                table_file(folder, "era", table).write_text(text)
             write_table("era", folder, folder)
             data = (folder / "spells_era.bin").read_bytes()
             self.assertEqual(read_table(data), ROWS)
@@ -126,8 +126,8 @@ class SpellTableTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             for client in CLIENTS:
-                (folder / f"{client}-SpellTargetRestrictions.csv").write_text(TARGETS)
-                (folder / f"{client}-SpellEffect.csv").write_text(SPELL_EFFECT)
+                table_file(folder, client, "SpellTargetRestrictions").write_text(TARGETS)
+                table_file(folder, client, "SpellEffect").write_text(SPELL_EFFECT)
                 with self.subTest(client):
                     expected = CORPSE_ALLY if client in MAINLINE_BUILDS else 0
                     flags = target_flags(Tables(client, folder))[44511]
@@ -184,9 +184,9 @@ class SpellTableTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)
             for table, text in SOURCES.items():
-                (folder / f"era-{table}.csv").write_text(text)
+                table_file(folder, "era", table).write_text(text)
             for table, *names in columns:
-                path, header = folder / f"era-{table}.csv", SOURCES[table].partition("\n")[0]
+                path, header = table_file(folder, "era", table), SOURCES[table].partition("\n")[0]
                 for column in names:
                     other = [column + "x" if c == column else c for c in header.split(",")]
                     path.write_text(SOURCES[table].replace(header, ",".join(other), 1))
