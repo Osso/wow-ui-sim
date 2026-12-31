@@ -1,0 +1,80 @@
+{
+  "era": {
+    "build": "1.15.9.70003",
+    "sha256": {
+      "ChrRaces": "a65f987f193cade9f65ae6a212f9ed38d8291dc75b402f3940a296cdb1ee1e8c",
+      "Faction": "4402641ccf4f3b0153524b9eaf5378479c0c92e8b6ade12db5e36b65495fd291",
+      "ItemSet": "7e1164cc35e83c1899846b1f80b03ef97f0a837e3cc6f427b38d1d2a3f40c42a",
+      "ItemSparse": "eef48b88d1af6ea23872155819dc59342204b2f34c0b613df0405ef06f7a5145",
+      "SkillLine": "34174f71609dc0d2236b34613bcc5b5d551c74e3f3a5a70994b825545c28baaf",
+      "SpellItemEnchantment": "285c67db58fbe4838bc3ac329a480d0f8218917a22ddd5817f4ae2acd1acb8fe",
+      "SpellName": "5ac8f81bc9b8aae4838c40cceb2e97bf5ca461838d9133eb2dd602cc7b0ebdd8"
+    },
+    "source": "https://wago.tools/db2"
+  },
+  "mists": {
+    "build": "5.5.4.70268",
+    "sha256": {
+      "ChrRaces": "aa198c2338519f9b0d130e9d3309c1ed1560149d0c5910e97b74eb42aafb5d30",
+      "Faction": "6d9b0bf59bac4579848d2e1800f691b1bbffb5fa39ef3d204bbb24901a98dc6f",
+      "ItemSet": "36c4e2cee04b54ce09a2c3b09e84c9c644ae5ef9c4340bb942254b5df5242420",
+      "ItemSparse": "2140e41dc7956e3904c44948fb4cdd5bd79985837bca944e8955763130ca65bf",
+      "SkillLine": "6a0213cfc8a3ad069a7daeaa3e009c8ea9d199f6d76400dd7c585ff1c6d32779",
+      "SpellItemEnchantment": "0cc2e4b28aaed5781319f33a8cc23255bb7deb9e53031525682254247dc94018",
+      "SpellName": "b70700fa0e6d0610416ac930e3bc5784ddc26748c96abcf32cb13dfdc76e6c1e"
+    },
+    "source": "https://wago.tools/db2"
+  },
+  "ptr": {
+    "build": "12.1.7.70493",
+    "sha256": {
+      "ChrRaces": "da338ff08023e4a1676981c2f6697f459dc5227939f04ae3784e557d55f11cdb",
+      "Faction": "f08f101374887c4c7a3013b60d6aff03bca89bcf6146b2221ce7fd70d3e89713",
+      "ItemSet": "0ae48ff20e117ba0d4bc30d6934819b752785cca0d61cbb0b5812ed99bd19bc6",
+      "ItemSparse": "bad68071204e905bebe3c48debe24ffe1a10b504a8bc2b9a678f92113e2bbedc",
+      "SkillLine": "883c81f20df80caf97c49264b6c80370a2049eaad5ff5f3de744ecaa2c79fb45",
+      "SpellItemEnchantment": "8df63d2f10c0be0bf699c8be15ee86c3d75a9347d70016e2198676dd6801ceda",
+      "SpellName": "506173317f588e4b0f6adfcd2c84f7267709eb3563c3e84d964563dd3ceff375"
+    },
+    "source": "https://wago.tools/db2"
+  },
+  "retail": {
+    "build": "12.1.5.70783",
+    "sha256": {
+      "ChrRaces": "d21a2b58e9e332b12972a16074039077cf4d55f8a4ff14b9766295d7764d3a83",
+      "Faction": "56f0cce6997149f1818afa80356bce21b97a99fe28b690bb81b5555140538e7c",
+      "ItemSet": "0ae48ff20e117ba0d4bc30d6934819b752785cca0d61cbb0b5812ed99bd19bc6",
+      "ItemSparse": "89910dad9e9a56a4446a0f8ad9c64f79c10267c26ee4f866bd7265db32e433a8",
+      "SkillLine": "fefa339fbbaec7de820efcc8650eab142fda67aebf47e3753dcb41aac54932ee",
+      "SpellItemEnchantment": "8df63d2f10c0be0bf699c8be15ee86c3d75a9347d70016e2198676dd6801ceda",
+      "SpellName": "1b8fcd3546d042f9897ddd2897ff53f7f60c72d5aba9ccf5cfb372134af6226a"
+    },
+    "source": "https://wago.tools/db2"
+  },
+  "wowforever": {
+    "build": "1.60.1.70707",
+    "sha256": {
+      "ChrRaces": "5e595ec3d19a134d5ea9145a66ecb4c8dd25e8001a704da9ac145630aafcc51c",
+      "Faction": "8d83f21f58cd2835a49085d58fab481305220d1d26c5e99d148583a48a137d6c",
+      "ItemSet": "227cea07f3595d34662640c5c761e56c6a3ea2867b84ec5ef53cceccab3298db",
+      "ItemSparse": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359",
+      "SkillLine": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7",
+      "SpellItemEnchantment": "5cab2410297859ad6f7a679af477c14b34c3754716d612e28fd9fabe30f68095",
+      "SpellName": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14"
+    },
+    "source": "https://wago.tools/db2"
+  },
+  "wrath": {
+    "build": "3.4.3.53788",
+    "sha256": {
+      "ChrRaces": "c0249902a15edad74d41ec9e8b5cb345b33aa8e9fb647949d4575c7fbc00e09b",
+      "Faction": "d4c0fd383bef141ad222d29b3e63a0287b9abcbce61550f5f34ac1c5ffe8b0f9",
+      "ItemSet": "b1801ce45a874e151ef6b9ea3a1a701ee2f2392dee2b8165614ea6f2cb1fdc74",
+      "ItemSparse": "dd634d8e114f60520225c4541192074362371dc6aeff066faa6602b30ee1b76d",
+      "SkillLine": "6e4f1e6c556da70d0753c9cf20c2083c4dff71436a755e3f4144e06ef95ad9a3",
+      "SpellItemEnchantment": "0a81488ffea775ef1a3a92111020052be37b20c143e1b081a7f6274233a3b12f",
+      "SpellName": "d78c8c02b7eddde9ad6b1cdc2ce910d059f0098ebc44d17d83b5aabf4b891544"
+    },
+    "source": "https://wago.tools/db2"
+  }
+}

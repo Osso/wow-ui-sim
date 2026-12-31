@@ -18,7 +18,7 @@ The rules are VERIFIED on Retail, PTR, Forever and Mists by the clean room answe
 - [ ] The row, `C_Item.IsBound`, `C_Item.IsBoundToAccountUntilEquip` and the bound value of a buyback item read this one state.
 - [ ] The account bank takes an item with the account flag from the bulk deposit.
 - [ ] Unique has two independent rows. The first: "Unique-Equipped" for the flag, else `MaxCount` 1, else `MaxCount` above 1 with the number. The items 122270 and 122284 never have it. The second: the limit category; bit 0 of its flags selects the text.
-- [ ] Durability, classes, required level, in this order. On Retail, PTR and Forever they stand behind the effects, on the other clients between the sockets and the effects. In both, the remaining cooldown stands behind them.
+- [ ] Durability, classes, required level, in this order; [other requirements](tooltip-item-requirement-rows.md) stand between and behind them. On Retail, PTR and Forever they stand behind the effects, on the other clients between the sockets and the effects. In both, the remaining cooldown stands behind them.
 - [ ] Durability: the supplied values of an owned item, else the full value of the table. Without both there is no row, thus none on Retail, PTR and Forever, whose source is UNKNOWN. The shown value is not above the maximum. The row is red at 0 only.
 - [ ] Classes: the names in the mask that this client has, separated by a comma. A mask with all classes gives no row. The row is red when the class of the player is not in it.
 - [ ] Required level: from level 2, red when the player is below it. All requirement rows have the type `UsageRequirement`; its use on Mists is INFERRED.
@@ -26,7 +26,7 @@ The rules are VERIFIED on Retail, PTR, Forever and Mists by the clean room answe
 
 ## Known gaps
 
-- Races, specialization, skill and reputation rows; heirloom level ranges.
+- The specialization row; heirloom level ranges.
 - The item flag that removes the quotes of a description, the creator row, and the open and read hints.
 - The kind of a requirement (`TooltipDataUsageRequirementType`) is not in the line: its public field name is UNKNOWN.
 - The quantity of a limit category that a bonus changes.

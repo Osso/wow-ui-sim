@@ -1,18 +1,21 @@
 //! The set block of an item tooltip. See `docs/specs/tooltip-item-set-block.md`.
 
+use super::append_line;
 use super::builders::{
     client_color_or_fallback, format_text, push_tooltip_line, tooltip_detail_color,
 };
+use super::item_detail_lines::{condition_color, required_text};
 use super::spell::tooltip_line_count;
-use super::{append_line, global_text};
+use super::use_requirement_lines::{has_skill, skill_text};
 use crate::c_api::spell_base::active_spec_id;
 use crate::items;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_string, table_get};
 use crate::spell_description_resolver::resolve_spell_description;
 use crate::spell_descriptions::client_spell_description;
+use crate::use_requirements::{self, SkillRequirement};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 use sim_data_profile::item_set_table::{ItemSet, SetBonus, item_set};
 
 const LINE_TYPE_NONE: f64 = 0.0;
@@ -25,6 +28,8 @@ type Color = (f64, f64, f64);
 struct ShownSet {
     name: &'static str,
     is_legacy: bool,
+    /// The needed skill, and whether the player has it.
+    skill: Option<(SkillRequirement, bool)>,
     /// Name, and whether the player wears the piece.
     pieces: Vec<(&'static str, bool)>,
     /// Text and number of pieces.
@@ -45,7 +50,8 @@ pub(super) fn append_item_set_lines(
     };
     let shown = shown_set(&*borrow_state(state)?, set_id, &set);
     let worn = shown.pieces.iter().filter(|(_, is_worn)| *is_worn).count();
-    append_pieces(state, tooltip, &shown, worn)?;
+    append_title(state, tooltip, &shown, worn)?;
+    append_pieces(state, tooltip, &shown);
     append_bonuses(state, tooltip, &shown, worn)
 }
 
@@ -65,6 +71,10 @@ fn shown_set(sim: &SimState, set_id: u32, set: &ItemSet) -> ShownSet {
     ShownSet {
         name: set.name,
         is_legacy: set.is_legacy,
+        skill: use_requirements::of_set(set_id).map(|skill| {
+            let is_met = has_skill(sim, &skill);
+            (skill, is_met)
+        }),
         pieces: shown_pieces(sim, set_id, &set.pieces),
         bonuses: bonuses.collect(),
         lacks_specialization,
@@ -102,16 +112,26 @@ fn slot_type(sim: &SimState, item_id: u32) -> Option<u8> {
     Some(if slot == ROBE { CHEST } else { slot })
 }
 
-fn append_pieces(state: &mut LuaState, tooltip: Val, set: &ShownSet, worn: usize) -> LuaResult<()> {
+/// The name of the set, and the skill that it needs.
+fn append_title(state: &mut LuaState, tooltip: Val, set: &ShownSet, worn: usize) -> LuaResult<()> {
     let gold = client_color_or_fallback(state, b"NORMAL_FONT_COLOR", (1.0, 0.82, 0.0));
-    let yellow = client_color_or_fallback(state, b"SET_ITEM_COLOR", (1.0, 1.0, 0.59));
-    let gray = disabled_color(state);
     let format = required_text(state, "ITEM_SET_NAME")?;
     let name = create_string(state, set.name);
     let counts = [worn, set.pieces.len()].map(|count| Val::Num(count as f64));
     let title = format_text(state, &format, &[name, counts[0], counts[1]])?;
     append_line(state, tooltip, LINE_TYPE_BLANK, " ", None);
     append_line(state, tooltip, LINE_TYPE_NONE, &title, Some(gold));
+    if let Some((skill, is_met)) = &set.skill {
+        let text = skill_text(state, skill, ["ITEM_REQ_SKILL", "ITEM_MIN_SKILL"])?;
+        let color = condition_color(state, *is_met);
+        append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
+    }
+    Ok(())
+}
+
+fn append_pieces(state: &mut LuaState, tooltip: Val, set: &ShownSet) {
+    let yellow = client_color_or_fallback(state, b"SET_ITEM_COLOR", (1.0, 1.0, 0.59));
+    let gray = disabled_color(state);
     for (name, is_worn) in &set.pieces {
         let color = if *is_worn { yellow } else { gray };
         append_line(
@@ -122,7 +142,6 @@ fn append_pieces(state: &mut LuaState, tooltip: Val, set: &ShownSet, worn: usize
             Some(color),
         );
     }
-    Ok(())
 }
 
 fn append_bonuses(
@@ -180,8 +199,4 @@ fn append_wrapped(state: &mut LuaState, tooltip: Val, text: &str, color: Color) 
 
 fn disabled_color(state: &mut LuaState) -> Color {
     client_color_or_fallback(state, b"DISABLED_FONT_COLOR", (0.5, 0.5, 0.5))
-}
-
-fn required_text(state: &mut LuaState, key: &str) -> LuaResult<String> {
-    global_text(state, key).ok_or_else(|| runtime_error(format!("missing global string {key}")))
 }

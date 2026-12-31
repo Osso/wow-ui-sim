@@ -20,6 +20,7 @@ mod spell_cost_range;
 mod spell_requirement_lines;
 mod trait_entry;
 mod unit;
+mod use_requirement_lines;
 
 use super::ensure_namespace;
 use crate::lua_api::methods::{

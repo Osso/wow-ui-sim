@@ -1,4 +1,6 @@
 use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::weapon_enchants::{TEMPORARY_ENCHANT_TYPE, WeaponEnchant};
+use crate::lua_api::SimState;
 use crate::lua_api::globals::inventory_slot;
 use crate::lua_api::globals::targeting_verbs::unit_record;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -170,6 +172,13 @@ fn weapon_enchant_slot(inventory_slot: i32) -> Option<usize> {
     }
 }
 
+/// The temporary enchant of the item in an inventory slot.
+pub(crate) fn temporary_enchant(sim: &SimState, inventory_slot: i32) -> Option<&WeaponEnchant> {
+    sim.weapon_enchants[weapon_enchant_slot(inventory_slot)?]
+        .iter()
+        .find(|enchant| enchant.enchant_type == TEMPORARY_ENCHANT_TYPE)
+}
+
 /// Removes the temporary enchants of a weapon slot.
 #[cfg(feature = "temporary-enchant-cancel")]
 fn cancel_temporary_enchantment(state: &mut LuaState) -> LuaResult<u32> {
@@ -182,13 +191,8 @@ fn cancel_temporary_enchantment(state: &mut LuaState) -> LuaResult<u32> {
 /// `TemporaryItemEnchantInfo` for the slot's temporary enchant, or nothing.
 /// INFERRED: enchants without remaining time have no expiration time.
 fn get_temporary_enchantment_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(weapon_slot) = weapon_enchant_slot(i32::from_stack(state, 1)?) else {
-        return Ok(0);
-    };
-    let enchant = borrow_state(state)?.weapon_enchants[weapon_slot]
-        .iter()
-        .find(|enchant| enchant.enchant_type == super::weapon_enchants::TEMPORARY_ENCHANT_TYPE)
-        .cloned();
+    let slot = i32::from_stack(state, 1)?;
+    let enchant = temporary_enchant(&borrow_state(state)?, slot).cloned();
     let Some(enchant) = enchant else {
         return Ok(0);
     };

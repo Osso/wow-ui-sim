@@ -2,7 +2,7 @@ use super::super::{
     LINE_TYPE_EQUIP_SLOT, LINE_TYPE_ITEM_NAME, LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_ITEM,
     set_table_array,
 };
-use super::enchantment_line::append_enchantment_line;
+use super::enchantment_line::{append_enchantment_lines, append_temporary_enchant_line};
 use super::item_detail_lines::{
     append_description_line, append_possession_lines, append_requirement_lines,
 };
@@ -12,6 +12,7 @@ use super::item_effect_lines::{
 use super::item_level_line::append_item_level_line;
 use super::item_set_lines::append_item_set_lines;
 use super::socket_lines::append_socket_lines;
+use crate::c_api::c_paper_doll_info::temporary_enchant;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::helpers::{item_class_name, item_subclass_name};
@@ -22,6 +23,7 @@ use crate::c_api::item_spell::item_equip::{dual_wield, identity_at};
 use crate::c_api::item_spell::{equip_location_token, equipped_from_bag_item};
 use crate::c_api::item_spell::{item_link_for_id, item_link_for_parsed};
 use crate::c_api::socket_types::socket_rows;
+use crate::c_api::weapon_enchants::WeaponEnchant;
 use crate::client_profile::ACTIVE;
 use crate::item_values::{ValueLine, damage_and_armor_lines, item_values, resistance_lines};
 use crate::items;
@@ -959,6 +961,7 @@ pub(crate) struct OwnedPresentation {
     gems: [u32; 3],
     /// Permanent enchantment, 0 without one.
     enchantment: u32,
+    temporary_enchant: Option<WeaponEnchant>,
     pub level: Option<u32>,
     pub charges_left: u32,
     pub cooldown_left_ms: Option<u64>,
@@ -992,6 +995,10 @@ impl OwnedPresentation {
         Self {
             is_bound: is_bound_at(sim, place),
             durability,
+            temporary_enchant: match place {
+                ItemSlot::Bag(..) => None,
+                ItemSlot::Equipment(slot) => temporary_enchant(sim, slot).cloned(),
+            },
             ..Self::of_item(sim, item_id, identity, worn.as_ref())
         }
     }
@@ -1006,6 +1013,7 @@ impl OwnedPresentation {
             supplied_sockets: sim.inventory().owned_socket_rows(identity).to_vec(),
             gems: worn.map(EquippedItem::gem_ids).unwrap_or_default(),
             enchantment: worn.map_or(0, EquippedItem::enchant_id),
+            temporary_enchant: None,
             level: crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity),
             charges_left: charges_left(sim, item_id, identity),
             cooldown_left_ms: item_cooldown_left_ms(sim, item_id),
@@ -1273,13 +1281,28 @@ fn populate_item_tooltip_lines(
     let values = item_value_lines(state, item_id, item);
     push_value_lines(state, tooltip, values, &mut next_index);
     push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
-    append_enchantment_line(state, tooltip, source.enchantment());
+    let enchantments = append_enchantments(state, tooltip, source);
+    report_line_error(state, enchantments);
     append_socket_lines(state, tooltip, item_id, &source.sockets(item));
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
     append_description_line(state, tooltip, item_id);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;
+}
+
+/// The permanent and the temporary enchantment.
+fn append_enchantments(
+    state: &mut LuaState,
+    tooltip: Val,
+    source: ItemSource<'_>,
+) -> LuaResult<()> {
+    append_enchantment_lines(state, tooltip, source.enchantment())?;
+    let owned = source.owned();
+    match owned.and_then(|owned| owned.temporary_enchant.as_ref()) {
+        Some(enchant) => append_temporary_enchant_line(state, tooltip, enchant),
+        None => Ok(()),
+    }
 }
 
 /// An error in one group of rows does not take the other rows away.

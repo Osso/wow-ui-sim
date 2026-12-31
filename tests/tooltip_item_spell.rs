@@ -911,6 +911,8 @@ mod item_detail_lines;
 mod item_set_lines;
 #[path = "tooltip_item_spell/spell_requirements.rs"]
 mod spell_requirements;
+#[path = "tooltip_item_spell/use_requirement_lines.rs"]
+mod use_requirement_lines;
 
 #[path = "tooltip_item_spell/item_level_line.rs"]
 mod item_level_line;

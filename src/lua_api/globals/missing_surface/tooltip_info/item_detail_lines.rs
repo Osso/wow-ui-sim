@@ -7,6 +7,9 @@ use super::builders::{
     tooltip_detail_color,
 };
 use super::spell::tooltip_line_count;
+use super::use_requirement_lines::{
+    append_ability_line, append_races_line, append_skill_line, append_standing_line,
+};
 use super::{append_line, global_text};
 use crate::c_api::class_catalog;
 use crate::c_api::item_spell::item_bound::{bind, is_quest_binding};
@@ -14,6 +17,7 @@ use crate::c_api::item_spell::item_limits::uniqueness;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::ItemInfo;
 use crate::lua_api::methods::{borrow_state, create_string, table_get};
+use crate::use_requirements;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use sim_data_profile::item_detail_table::{ItemDetails, item_details};
@@ -139,7 +143,8 @@ fn append_plain_line(state: &mut LuaState, tooltip: Val, text: &str) {
     append_line(state, tooltip, LINE_TYPE_NONE, text, color);
 }
 
-/// The durability, the classes and the level.
+/// The durability, and what the player must be, have and know. VERIFIED order (clean room answer 587);
+/// INFERRED: the ability stands before the skill on each client, as on Mists.
 pub(super) fn append_requirement_lines(
     state: &mut LuaState,
     tooltip: Val,
@@ -149,8 +154,22 @@ pub(super) fn append_requirement_lines(
 ) -> LuaResult<()> {
     let details = item_details(item_id);
     append_durability_line(state, tooltip, &details, owned)?;
+    let needed = use_requirements::of_item(item_id);
+    if let Some(races) = &needed.races {
+        append_races_line(state, tooltip, races)?;
+    }
     append_classes_line(state, tooltip, details.class_mask)?;
-    append_level_line(state, tooltip, u32::from(item.required_level))
+    append_level_line(state, tooltip, u32::from(item.required_level))?;
+    if let Some(ability) = &needed.ability {
+        append_ability_line(state, tooltip, ability)?;
+    }
+    if let Some(skill) = &needed.skill {
+        append_skill_line(state, tooltip, skill)?;
+    }
+    if let Some(standing) = &needed.standing {
+        append_standing_line(state, tooltip, standing)?;
+    }
+    Ok(())
 }
 
 /// Retail, PTR and Forever have no maximum in their item rows; there only a supplied durability
@@ -214,7 +233,7 @@ fn append_level_line(state: &mut LuaState, tooltip: Val, level: u32) -> LuaResul
     Ok(())
 }
 
-fn append_requirement(state: &mut LuaState, tooltip: Val, text: &str, is_met: bool) {
+pub(super) fn append_requirement(state: &mut LuaState, tooltip: Val, text: &str, is_met: bool) {
     let color = condition_color(state, is_met);
     append_line(
         state,
@@ -225,7 +244,7 @@ fn append_requirement(state: &mut LuaState, tooltip: Val, text: &str, is_met: bo
     );
 }
 
-fn condition_color(state: &mut LuaState, is_met: bool) -> (f64, f64, f64) {
+pub(super) fn condition_color(state: &mut LuaState, is_met: bool) -> (f64, f64, f64) {
     if is_met {
         tooltip_detail_color(state)
     } else {
@@ -254,6 +273,6 @@ pub(super) fn append_description_line(state: &mut LuaState, tooltip: Val, item_i
     );
 }
 
-fn required_text(state: &mut LuaState, key: &str) -> LuaResult<String> {
+pub(super) fn required_text(state: &mut LuaState, key: &str) -> LuaResult<String> {
     global_text(state, key).ok_or_else(|| runtime_error(format!("missing global string {key}")))
 }

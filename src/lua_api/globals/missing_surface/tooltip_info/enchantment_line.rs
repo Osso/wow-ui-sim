@@ -1,36 +1,108 @@
-//! The row of the permanent enchantment of an item. See `docs/specs/tooltip-item-enchantment.md`.
+//! The rows of the enchantments of an item. See `docs/specs/tooltip-item-enchantment.md`.
 
-use super::{append_line, global_text, named_color};
+use super::builders::client_color_or_fallback;
+use super::cooldown_text::enchant_time_text;
+use super::item_detail_lines::condition_color;
+use super::use_requirement_lines::{has_skill, skill_text};
+use super::{append_line, format_global_numeric, global_text};
+use crate::c_api::weapon_enchants::WeaponEnchant;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
 use crate::socket_texts::enchantment_text;
-use rilua::Val;
+use crate::use_requirements;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
+const LINE_TYPE_NONE: f64 = 0.0;
 const LINE_TYPE_ITEM_ENCHANTMENT_PERMANENT: f64 = 15.0;
+const MILLISECONDS: f64 = 1000.0;
 
-/// 0 is no enchantment. One without a text has no row.
-pub(super) fn append_enchantment_line(state: &mut LuaState, tooltip: Val, enchantment: u32) {
+/// The permanent enchantment, and what the player lacks for it. 0 is no enchantment. One without a
+/// text has no row.
+pub(super) fn append_enchantment_lines(
+    state: &mut LuaState,
+    tooltip: Val,
+    enchantment: u32,
+) -> LuaResult<()> {
     if enchantment == 0 {
-        return;
+        return Ok(());
     }
-    let level = borrow_state(state).map_or(1, |sim| sim.player.level);
-    let level = u32::try_from(level).unwrap_or(1);
+    let level = player_level(state)?;
     let Some(text) = enchantment_text(enchantment, level) else {
-        return;
+        return Ok(());
     };
     let text = match prefix_format(state) {
         Some(format) => format.replacen("%s", &text, 1),
         None => text,
     };
-    let color = named_color(state, "FRIENDLY_STATUS_COLOR");
-    append_line(
-        state,
-        tooltip,
-        LINE_TYPE_ITEM_ENCHANTMENT_PERMANENT,
-        &text,
-        color,
-    );
+    let missing = missing_requirements(state, enchantment, level)?;
+    let color = if missing.is_empty() {
+        green(state)
+    } else {
+        condition_color(state, false)
+    };
+    let line_type = LINE_TYPE_ITEM_ENCHANTMENT_PERMANENT;
+    append_line(state, tooltip, line_type, &text, Some(color));
+    for text in missing {
+        append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
+    }
+    Ok(())
+}
+
+/// The texts of the skill and of the level that the player does not have. INFERRED: a met
+/// requirement has no row.
+fn missing_requirements(
+    state: &mut LuaState,
+    enchantment: u32,
+    player_level: u32,
+) -> LuaResult<Vec<String>> {
+    let (skill, level) = use_requirements::of_enchantment(enchantment);
+    let missing_skill = {
+        let sim = borrow_state(state)?;
+        skill.filter(|skill| !has_skill(&sim, skill))
+    };
+    let mut missing = Vec::new();
+    if let Some(skill) = missing_skill {
+        let keys = ["ENCHANT_ITEM_REQ_SKILL", "ENCHANT_ITEM_MIN_SKILL"];
+        missing.push(skill_text(state, &skill, keys)?);
+    }
+    if player_level < level {
+        let level = f64::from(level);
+        missing.push(format_global_numeric(
+            state,
+            "ENCHANT_ITEM_REQ_LEVEL",
+            level,
+        )?);
+    }
+    Ok(missing)
+}
+
+/// For example an oil or a poison on a weapon. VERIFIED on Retail (clean room answer 592): only an
+/// enchantment with a time has the text with the time.
+pub(super) fn append_temporary_enchant_line(
+    state: &mut LuaState,
+    tooltip: Val,
+    enchant: &WeaponEnchant,
+) -> LuaResult<()> {
+    let level = player_level(state)?;
+    let Some(mut text) = enchantment_text(enchant.enchant_id, level) else {
+        return Ok(());
+    };
+    if enchant.time_left > 0.0 {
+        text = enchant_time_text(state, &text, enchant.time_left / MILLISECONDS)?;
+    }
+    let color = green(state);
+    append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
+    Ok(())
+}
+
+fn player_level(state: &mut LuaState) -> LuaResult<u32> {
+    let level = borrow_state(state)?.player.level;
+    Ok(u32::try_from(level).unwrap_or(1))
+}
+
+fn green(state: &mut LuaState) -> (f64, f64, f64) {
+    client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0))
 }
 
 /// VERIFIED on Retail, PTR and Forever (clean room answer 592). INFERRED: Mists has the prefix too, and
