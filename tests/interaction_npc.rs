@@ -45,6 +45,27 @@ fn a_mailbox_is_no_npc() {
         .unwrap();
 }
 
+/// The stock gossip window calls `CloseGossip` when the quest panel takes its place.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_offer_keeps_both_units_when_the_gossip_window_closes() {
+    env()
+        .exec(
+            r#"
+            A_Admin.SetInteractionNPC(Kind.QuestGiver, "Marshal Dughan", 240)
+            A_Admin.OpenQuestNpc(80003, "An offer")
+            C_GossipInfo.SelectAvailableQuest(80003)
+            C_GossipInfo.CloseGossip()
+            CheckUnit("npc", "Marshal Dughan")
+            CheckUnit("questnpc", "Marshal Dughan")
+            CloseQuest()
+            CheckUnit("npc", nil)
+            CheckUnit("questnpc", nil)
+            "#,
+        )
+        .unwrap();
+}
+
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn only_the_quest_window_has_a_quest_npc_and_both_are_gone_at_its_close_event() {

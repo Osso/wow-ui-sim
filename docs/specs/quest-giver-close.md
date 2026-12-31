@@ -40,4 +40,4 @@ Native code also dispatches `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(0)` and, exce
 ## Known gaps (current cycle)
 
 - [ ] Giver types that close a decline at once are not modeled.
-- [ ] A gossip window that the quest panel replaces calls `CloseGossip`, which also clears `questnpc` and an open progress or reward dialog.
+- [ ] A gossip window that the quest panel replaces calls `CloseGossip`, which also clears an open progress or reward dialog.

@@ -72,7 +72,10 @@ impl SimState {
                 let of_type = |kind| Some((kind, self.npc_of(kind)?));
                 Some(open.filter_map(of_type).max_by_key(|(kind, _)| *kind)?.1)
             })
-            .or_else(|| self.quest_giver().filter(|_| self.gossip.active))
+            .or_else(|| {
+                let talks = self.gossip.active || self.quest_window_is_open();
+                self.quest_giver().filter(|_| talks)
+            })
     }
 
     /// The `questnpc` unit. VERIFIED (answer 654): the quest window sets it, plain gossip
@@ -83,7 +86,7 @@ impl SimState {
 
     #[cfg(not(feature = "client-wrath"))]
     fn quest_window_is_open(&self) -> bool {
-        self.gossip.active && super::globals::real::quest_giver::is_open(self)
+        super::globals::real::quest_giver::is_open(self)
     }
 
     /// Gap: the Wrath quest window has no state of its own.
