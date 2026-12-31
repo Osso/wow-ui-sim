@@ -184,13 +184,11 @@ GetCurrentEventID # not-yet
 GetCurrentScaledResolution # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
-GetEquipmentNameFromSpell # not-yet
 GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFlexRaidDungeonInfo # not-yet
 GetFlyoutID # not-yet
-GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetGMTicket # not-yet
 GetGuildBankBonusDepositMoney # not-yet
@@ -200,7 +198,6 @@ GetGuildNewsSort # not-yet
 GetGuildRosterLargestAchievementPoints # not-yet
 GetGuildTradeSkillInfo # not-yet
 GetInspectTalent # not-yet
-GetJournalInfoForSpellConfirmation # not-yet
 GetLFGDungeonRewardCapBarInfo # not-yet
 GetLFGRoleUpdateMember # not-yet
 GetLFRChoiceOrder # not-yet
@@ -298,7 +295,6 @@ QuestLogRewardHasTreasurePicker # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
 RefreshLFGList # not-yet
-ReleaseAction # not-yet
 RemovePvpTalent # not-yet
 RemoveTalent # not-yet
 ReportBug # not-yet
@@ -360,6 +356,5 @@ UpdateInventoryAlertStatus # not-yet
 VehicleAimGetNormPower # not-yet
 VehicleAimRequestAngle # not-yet
 VehicleAimSetNormPower # not-yet
-ViewGuildRecipes # not-yet
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet

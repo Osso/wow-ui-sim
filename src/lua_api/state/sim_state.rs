@@ -106,6 +106,9 @@ pub struct SimState {
         u64,
         crate::lua_api::globals::real::spell_confirmation_prompts::SpellConfirmationPrompt,
     >,
+    /// The journal instance and encounter of a bonus roll spell. The host supplies them.
+    #[cfg(modern_retail_api)]
+    pub(crate) spell_journal_info: HashMap<i32, (i32, i32)>,
     #[cfg(feature = "nameplate-hit-test-insets")]
     pub(crate) nameplate_hit_test_insets: crate::c_api::c_nameplate_manager::NamePlateHitTestInsets,
     pub(crate) input_interface_style: sim_input::InputInterfaceStyle,

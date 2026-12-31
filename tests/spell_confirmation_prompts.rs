@@ -41,6 +41,23 @@ fn create_prompt_env() -> WowLuaEnv {
     env
 }
 
+#[test]
+fn a_bonus_roll_spell_has_its_journal_row() {
+    let env = create_prompt_env();
+    env.exec(
+        r##"
+        assert(select("#", GetJournalInfoForSpellConfirmation(460101)) == 0)
+        A_Admin.SetSpellJournalInfo(460101, 1273, 2607)
+        assert(strjoin(" ", GetJournalInfoForSpellConfirmation("460101")) == "1273 2607")
+        assert(select("#", GetJournalInfoForSpellConfirmation(460202)) == 0)
+        local ok, message = pcall(GetJournalInfoForSpellConfirmation)
+        assert(not ok)
+        assert(message:find("Usage: GetJournalInfoForSpellConfirmation(spellID)", 1, true))
+        "##,
+    )
+    .unwrap();
+}
+
 fn require_prompt_actions(env: &WowLuaEnv) {
     env.eval::<()>(
         r#"

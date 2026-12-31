@@ -53,6 +53,10 @@ pub struct CraftingState {
     pub secondary_profession_selection_skill_line: Option<i32>,
     /// Supplied Garrison NPC trade-skill interaction; independent of the base skill.
     pub garrison_trade_skill_npc_open: bool,
+    /// Skill lines of which the guild has recipes. The host supplies them.
+    pub guild_recipe_lines: BTreeSet<i32>,
+    /// The open window shows the recipes of the guild, not those of the player.
+    pub shows_guild_recipes: bool,
     /// Ranks that differ from the start of the simulator, by skill line. Read them with
     /// `profession_data::skill_lines::line_rank`.
     pub skill_ranks: HashMap<i32, LineRank>,

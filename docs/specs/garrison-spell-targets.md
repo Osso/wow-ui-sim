@@ -9,6 +9,7 @@ Source: clean room answer 398. VERIFIED means on Retail, PTR and Forever. How a 
 - [ ] VERIFIED: the three clients have `SpellCanTargetGarrisonFollower(followerID)`, `SpellCanTargetGarrisonFollowerAbility(followerID, garrAbilityID)`, `SpellCanTargetGarrisonMission()` and `ItemCanTargetGarrisonFollowerAbility(followerID, garrAbilityID)`. The other clients do not have them here.
 - [ ] VERIFIED: without a waiting spell, or with one that does not target followers or missions, the results are `false, 2` for the follower, `false, 3` for the ability and `false` for the mission.
 - [ ] VERIFIED: `SpellCanTargetGarrisonFollower` and `SpellCanTargetGarrisonMission` raise no error for any argument.
+- [ ] VERIFIED (answer 543): `GetEquipmentNameFromSpell()` and `GetFollowerTypeIDFromSpell()` read no argument. Without such a spell they give no value.
 - [ ] VERIFIED: the ability ID, and for the item function also the follower ID, must be a number or a numeric string. If not, the function raises `Usage: <name>(followerID, garrAbilityID)`.
 - [ ] VERIFIED: after that check, the item function returns no values without an item on the cursor. INFERRED: an item ID from `C_Item.PickupItem` is no item for it.
 - [ ] INFERRED: an item without a use spell gives `false, 2`.

@@ -106,7 +106,6 @@ C_HousingExpertMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetCurrentNeighborhoodTextureSuffix # not-yet: temporary Lua workaround
-C_Item.ConfirmDeleteItem # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
@@ -193,12 +192,10 @@ GetCurrentEventID # not-yet
 GetCurrentScaledResolution # not-yet: wowless 71427 only
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet: wowless 71427 only
-GetEquipmentNameFromSpell # not-yet: wowless 71427 only
 GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet: wowless 71427 only
 GetFailedTalentIDs # not-yet: wowless 71427 only
 GetFlexRaidDungeonInfo # not-yet: wowless 71427 only
-GetFollowerTypeIDFromSpell # not-yet: wowless 71427 only
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetGMTicket # not-yet: wowless 71427 only
 GetGuildBankBonusDepositMoney # not-yet: wowless 71427 only
@@ -208,7 +205,6 @@ GetGuildNewsSort # not-yet: wowless 71427 only
 GetGuildRosterLargestAchievementPoints # not-yet: wowless 71427 only
 GetGuildTradeSkillInfo # not-yet: wowless 71427 only
 GetInspectTalent # not-yet: wowless 71427 only
-GetJournalInfoForSpellConfirmation # not-yet: wowless 71427 only
 GetLFGDungeonRewardCapBarInfo # not-yet: wowless 71427 only
 GetLFGRoleUpdateMember # not-yet: wowless 71427 only
 GetLFRChoiceOrder # not-yet: wowless 71427 only
@@ -304,7 +300,6 @@ QuestLogRewardHasTreasurePicker # not-yet: wowless 71427 only
 RaidProfileExists # not-yet: wowless 71427 only
 RaidProfileHasUnsavedChanges # not-yet: wowless 71427 only
 RefreshLFGList # not-yet: wowless 71427 only
-ReleaseAction # not-yet: wowless 71427 only
 RemovePvpTalent # not-yet: wowless 71427 only
 RemoveTalent # not-yet: wowless 71427 only
 ReportBug # not-yet
@@ -367,7 +362,6 @@ UpdateInventoryAlertStatus # not-yet: wowless 71427 only
 VehicleAimGetNormPower # not-yet: wowless 71427 only
 VehicleAimRequestAngle # not-yet: wowless 71427 only
 VehicleAimSetNormPower # not-yet: wowless 71427 only
-ViewGuildRecipes # not-yet: wowless 71427 only
 debugstack # not-yet: temporary Lua workaround; wowless 71427 only
 loadstring_untainted # not-yet: wowless 71427 only
 string.concat # not-yet: wowless 71427 only

@@ -3,7 +3,8 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn listen(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         channelEvents = {}
         local listener = CreateFrame('Frame')
         for _, event in ipairs({'UNIT_SPELLCAST_CHANNEL_START','UNIT_SPELLCAST_CHANNEL_UPDATE',
@@ -19,7 +20,9 @@ fn listen(env: &WowLuaEnv) {
             channelEvents[#channelEvents+1] = row
             if restartOn == event then restartOn=nil; CastSpellByID(19750) end
         end)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 fn advance(env: &WowLuaEnv, seconds: u64) {
@@ -51,16 +54,20 @@ fn channel_inputs_update_complete_and_preserve_identity() {
         end
     "#).unwrap();
     advance(&env, 3);
-    env.exec("assert(UnitChannelInfo('player') ~= nil and #channelEvents == 2)").unwrap();
+    env.exec("assert(UnitChannelInfo('player') ~= nil and #channelEvents == 2)")
+        .unwrap();
     advance(&env, 2);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(UnitChannelInfo('player') == nil)
         local stop = channelEvents[3]
         assert(stop.event == 'UNIT_SPELLCAST_CHANNEL_STOP' and stop.n == 5)
         assert(stop[2] == channelEvents[1][2] and stop[4] == nil)
         assert(stop[5] == channelEvents[1][4] and stop.channel == nil)
         assert(not A_Admin.StopChannel())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     advance(&env, 10);
     env.exec("assert(#channelEvents == 3)").unwrap();
 }
@@ -94,22 +101,56 @@ fn empower_inputs_expose_milliseconds_and_finish_after_hold() {
         assert(channelEvents[1][4] == channelEvents[2][4])
     "#).unwrap();
     advance(&env, 5);
-    env.exec("assert(UnitChannelInfo('player') ~= nil and #channelEvents == 2)").unwrap();
+    env.exec("assert(UnitChannelInfo('player') ~= nil and #channelEvents == 2)")
+        .unwrap();
     advance(&env, 3);
-    env.exec(r#"
+    env.exec(
+        r#"
         local stop = channelEvents[3]
         assert(stop.event == 'UNIT_SPELLCAST_EMPOWER_STOP' and stop.n == 6)
         assert(stop[4] == true and stop[5] == nil and stop[6] == originalChannel[11])
         assert(stop.channel == nil and UnitChannelInfo('player') == nil)
         assert(GetUnitEmpowerHoldAtMaxTime('player') == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_released_action_ends_only_its_empowered_spell() {
+    let env = WowLuaEnv::new().unwrap();
+    listen(&env);
+    env.exec(
+        r#"
+        A_Admin.SetActionSlot(1, 357208)
+        A_Admin.SetActionSlot(2, 19750)
+        ReleaseAction(1)
+        assert(#channelEvents == 0, "nothing is held")
+        A_Admin.StartEmpower(357208, "Synthetic empower", "Interface/Icons/Spell_Fire_Fire", {0.8, 1.2}, 2)
+        ReleaseAction(2)
+        ReleaseAction(0)
+        ReleaseAction(1, "party4")
+        assert(UnitChannelInfo("player"))
+        ReleaseAction(1, "")
+        assert(UnitChannelInfo("player") == nil)
+        assert(channelEvents[2].event == "UNIT_SPELLCAST_EMPOWER_STOP" and channelEvents[2][4] == false)
+        local ok, message = pcall(ReleaseAction)
+        assert(not ok and message:find("Usage: ReleaseAction(slot, [, target] [, button])", 1, true))
+        A_Admin.StartEmpower(357208, "Synthetic empower", "Interface/Icons/Spell_Fire_Fire", {0.8, 1.2}, 2)
+        "#,
+    )
+    .unwrap();
+    advance(&env, 1);
+    env.exec("ReleaseAction(1); assert(channelEvents[4][4] == true)")
+        .unwrap();
 }
 
 #[test]
 fn channel_inputs_validate_atomically_and_isolate_modes() {
     let env = WowLuaEnv::new().unwrap();
     listen(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.StartChannel(15407, 'Channel', '', 5)
         local id = select(11, UnitChannelInfo('player'))
         for _, duration in ipairs({-1, 0, math.huge, 0/0, '5', 1e308}) do
@@ -151,14 +192,17 @@ fn channel_inputs_validate_atomically_and_isolate_modes() {
         local _, expectedClass, expectedID = UnitClass('player')
         assert(class == expectedClass and classID == expectedID)
         assert(UnitNameFromGUID('unknown') == nil and UnitClassFromGUID('unknown') == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn channel_replacement_callbacks_preserve_new_modes_and_cancel_spec() {
     let env = WowLuaEnv::new().unwrap();
     listen(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         CastSpellByID(19750)
         A_Admin.StartChannel(15407, 'Channel', '', 3)
         assert(UnitCastingInfo('player') == nil)
@@ -170,9 +214,12 @@ fn channel_replacement_callbacks_preserve_new_modes_and_cancel_spec() {
         assert(UnitChannelInfo('player') == nil and UnitCastingInfo('player') ~= nil)
         A_Admin.StartEmpower(357208, 'Empower', '', {1}, 1)
         restartOn = 'UNIT_SPELLCAST_EMPOWER_STOP'
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     advance(&env, 3);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(UnitChannelInfo('player') == nil and UnitCastingInfo('player') ~= nil)
         A_Admin.StartChannel(15407, 'Channel', '', 10)
         A_Admin.LearnSpell(82326)
@@ -185,6 +232,8 @@ fn channel_replacement_callbacks_preserve_new_modes_and_cancel_spec() {
         assert(C_SpecializationInfo.SetSpecialization(2))
         A_Admin.StartChannel(15407, 'Channel', '', 10)
         assert(UnitCastingInfo('player') == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_eq!(env.state().borrow().player.pending_spec_change, None);
 }

@@ -156,6 +156,8 @@ macro_rules! build_empty_sim_state {
             private_aura_anchors: crate::c_api::private_aura_anchors::PrivateAuraAnchors::default(),
             private_aura_data: Default::default(),
             pending_spell_confirmation_prompts: HashMap::new(),
+            #[cfg(modern_retail_api)]
+            spell_journal_info: HashMap::new(),
             #[cfg(feature = "nameplate-hit-test-insets")]
             nameplate_hit_test_insets:
                 crate::c_api::c_nameplate_manager::NamePlateHitTestInsets::default(),

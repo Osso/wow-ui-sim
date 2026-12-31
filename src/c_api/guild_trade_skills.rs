@@ -1,7 +1,7 @@
 //! Host-supplied guild profession-roster capability.
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -12,7 +12,22 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetGuildTradeSkillsEnabled", set_enabled)
+    builder
+        .set_function("SetGuildTradeSkillsEnabled", set_enabled)?
+        .set_function("SetGuildRecipeLine", set_recipe_line)
+}
+
+/// `A_Admin.SetGuildRecipeLine(skillLineID, available)`: whether the guild has recipes of the line.
+fn set_recipe_line(state: &mut LuaState) -> LuaResult<u32> {
+    let skill_line_id = i32::from_stack(state, 1)?;
+    let is_available = bool::from_stack(state, 2)?;
+    let lines = &mut borrow_state_mut(state)?.crafting.guild_recipe_lines;
+    if is_available {
+        lines.insert(skill_line_id);
+    } else {
+        lines.remove(&skill_line_id);
+    }
+    Ok(0)
 }
 
 fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {

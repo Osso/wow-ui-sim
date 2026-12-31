@@ -33,6 +33,8 @@ const REFUSALS: &str = r#"
     expect("2 false 3", SpellCanTargetGarrisonFollowerAbility(0, 0))
     expect("2 false 3", SpellCanTargetGarrisonFollowerAbility(nil, "12"))
     expect("1 false", SpellCanTargetGarrisonMission())
+    expect("0 ", GetEquipmentNameFromSpell())
+    expect("0 ", GetFollowerTypeIDFromSpell())
 "#;
 
 #[test]

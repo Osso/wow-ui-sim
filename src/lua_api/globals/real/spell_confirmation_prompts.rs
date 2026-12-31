@@ -1,12 +1,18 @@
 //! Explicit pending prompts only; lifecycle policy is inferred, not native-verified.
 //! See docs/specs/spell-confirmation-prompts.md.
 
+#[cfg(modern_retail_api)]
+use crate::c_api::number_argument::truncated_integer;
 use crate::client_profile::{ACTIVE, ClientProfile};
+#[cfg(modern_retail_api)]
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get_static, table_set_num,
     table_set_static,
 };
+#[cfg(modern_retail_api)]
+use crate::lua_bridge::FromStack;
 use crate::lua_bridge::{TableBuilder, stack_val};
 use rilua::table_security::check_table_access;
 use rilua::vm::state::LuaState;
@@ -175,7 +181,41 @@ fn remove_prompt(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The argument and the two values are VERIFIED on Retail and Forever (answer 543): they come from the
+/// spell effects of the client data, not from an open prompt. We do not have those effects, so the
+/// host supplies the pair. INFERRED: another spell gives no value.
+#[cfg(modern_retail_api)]
+fn journal_info(state: &mut LuaState) -> LuaResult<u32> {
+    let value = stack_val(state, 1);
+    let number = coerce_number(state, value)
+        .ok_or_else(|| runtime_error("Usage: GetJournalInfoForSpellConfirmation(spellID)"))?;
+    let spell_id = truncated_integer(number)?;
+    let row = borrow_state(state)?
+        .spell_journal_info
+        .get(&spell_id)
+        .copied();
+    let Some((instance_id, encounter_id)) = row else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(instance_id)));
+    state.push(Val::Num(f64::from(encounter_id)));
+    Ok(2)
+}
+
+/// `A_Admin.SetSpellJournalInfo(spellID, instanceID, encounterID)`.
+#[cfg(modern_retail_api)]
+fn supply_journal_info(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = i32::from_stack(state, 1)?;
+    let pair = (i32::from_stack(state, 2)?, i32::from_stack(state, 3)?);
+    borrow_state_mut(state)?
+        .spell_journal_info
+        .insert(spell_id, pair);
+    Ok(0)
+}
+
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(modern_retail_api)]
+    let builder = builder.set_function("SetSpellJournalInfo", supply_journal_info)?;
     builder.set_function("QueueSpellConfirmationPrompt", queue_prompt)
 }
 
@@ -183,6 +223,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
+    #[cfg(modern_retail_api)]
+    LuaApiMut::register_function(lua, "GetJournalInfoForSpellConfirmation", journal_info)?;
     LuaApiMut::register_function(lua, "GetSpellConfirmationPromptsInfo", get_prompts)?;
     LuaApiMut::register_function(lua, "AcceptSpellConfirmationPrompt", remove_prompt)?;
     LuaApiMut::register_function(lua, "DeclineSpellConfirmationPrompt", remove_prompt)

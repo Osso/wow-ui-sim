@@ -66,7 +66,10 @@ pub(crate) fn checked_range(
 
 /// The spell of the action and the unit that its macro names. An equipment set, a battle pet, a
 /// flyout and an empty slot have no spell.
-fn action_spell(state: &mut LuaState, slot: u32) -> LuaResult<(Option<u32>, Option<String>)> {
+pub(crate) fn action_spell(
+    state: &mut LuaState,
+    slot: u32,
+) -> LuaResult<(Option<u32>, Option<String>)> {
     if let Some((_, resolved)) = resolve_slot_macro(state, slot)? {
         let spell = resolved.target().and_then(MacroTarget::spell);
         return Ok((spell, resolved.into_unit()));
