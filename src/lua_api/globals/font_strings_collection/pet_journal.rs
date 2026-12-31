@@ -351,7 +351,8 @@ fn pet_get_loadout_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
-    state.push(Val::Bool(false));
+    // Forever cannot open a slot (`register_locked_loadout`).
+    state.push(Val::Bool(cfg!(feature = "client-wowforever")));
     Ok(5)
 }
 

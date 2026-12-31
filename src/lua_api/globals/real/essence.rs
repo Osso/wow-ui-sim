@@ -46,7 +46,9 @@ pub(crate) fn partial_power(state: &mut LuaState) -> LuaResult<u32> {
     let _unmodified = Option::<bool>::from_stack(state, 3)?;
     let partial = read_partial_power(state, &unit, power)?;
     state.push(Val::Num(partial));
-    Ok(1)
+    Ok(super::unit_secret_predicates::finish_power(
+        state, &unit, power, 1,
+    ))
 }
 
 fn read_partial_power(state: &LuaState, unit: &str, power: Option<i32>) -> LuaResult<f64> {

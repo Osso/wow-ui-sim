@@ -14,6 +14,7 @@ pub fn emit() {
     emit_classic_client_api();
     emit_vanilla_client_api();
     emit_chat_lockdown_api();
+    emit_unit_secrecy_api();
     emit_collections_api();
     emit_scenario_api();
     emit_group_finder_api();
@@ -143,6 +144,18 @@ fn emit_chat_lockdown_api() {
         println!("cargo:rerun-if-env-changed={variable}");
         if std::env::var_os(variable).is_some() {
             println!("cargo:rustc-cfg=chat_lockdown_api");
+        }
+    }
+}
+
+/// The clients that give the results of unit functions as secret values.
+fn emit_unit_secrecy_api() {
+    println!("cargo:rustc-check-cfg=cfg(unit_secrecy_api)");
+    for feature in ["RETAIL_12_0_5", "CLIENT_WOWFOREVER"] {
+        let variable = format!("CARGO_FEATURE_{feature}");
+        println!("cargo:rerun-if-env-changed={variable}");
+        if std::env::var_os(variable).is_some() {
+            println!("cargo:rustc-cfg=unit_secrecy_api");
         }
     }
 }

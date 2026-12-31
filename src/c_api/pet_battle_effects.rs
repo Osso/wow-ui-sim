@@ -58,6 +58,7 @@ pub(super) fn state_ids() -> &'static BTreeMap<String, u32> {
     &CATALOG.state_ids
 }
 
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn turn_count(id: i32) -> Val {
     let count = u32::try_from(id)
         .ok()

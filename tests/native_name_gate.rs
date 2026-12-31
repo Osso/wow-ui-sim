@@ -4,6 +4,9 @@
 #[path = "common/prefork_full_ui_preload.rs"]
 mod preload;
 
+use rilua::vm::closure::Closure;
+use rilua::vm::state::LuaState;
+use rilua::{LuaApiMut, LuaResult, Val};
 use sim_data_profile::{api_profile, native_keep};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -12,7 +15,6 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// that has a second name too: a stock file can give a native function its own name.
 const PUBLISHED: &str = r#"
 local uses, rows = {}, {}
-local hooked = __wow_hooksecurefunc_wrapper_ids
 
 local function visit(prefix, tbl)
     for key, value in pairs(tbl) do
@@ -34,11 +36,23 @@ end
 
 for value, names in pairs(uses) do
     local source = debug.getinfo(value, "S").source
-    local stock = source:find("AddOns", 1, true) or hooked[value] ~= nil
+    local stock = source:find("AddOns", 1, true) or __is_hooked_function(value)
     if not stock then rows[#rows + 1] = table.concat(names, "|") end
 end
 return table.concat(rows, "\n")
 "#;
+
+fn is_hooked_function(state: &mut LuaState) -> LuaResult<u32> {
+    let hooked = match state.stack_get(state.base) {
+        Val::Function(function) => matches!(
+            state.gc.closures.get(function),
+            Some(Closure::Rust(closure)) if closure.name == "HookedFunction"
+        ),
+        _ => false,
+    };
+    state.push(Val::Bool(hooked));
+    Ok(1)
+}
 
 fn is_allowed(name: &str) -> bool {
     let member = name.rsplit('.').next().unwrap_or(name);
@@ -47,6 +61,10 @@ fn is_allowed(name: &str) -> bool {
 
 /// The rows of our own functions; each row has all names of one function.
 fn own_functions(env: &WowLuaEnv) -> Vec<Vec<String>> {
+    env.loader_env()
+        .rilua_mut()
+        .register_function("__is_hooked_function", is_hooked_function)
+        .expect("register the hook test");
     let rows: String = env.eval(PUBLISHED).expect("read published functions");
     let split = |row: &str| row.split('|').map(str::to_owned).collect();
     rows.lines().map(split).collect()

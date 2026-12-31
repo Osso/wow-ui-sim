@@ -74,6 +74,18 @@ pub(crate) const TABARD_MODEL_METHODS: &[(&str, rilua::RustFn)] = &[
     ("GetLowerEmblemTexture", lower_emblem),
     ("IsGuildTabard", is_guild),
     ("CanSaveTabardNow", can_save),
+    ("Save", save),
+    ("GetUpperEmblemFile", |state| {
+        push_emblem_file(state, |emblem| emblem.0)
+    }),
+    ("GetLowerEmblemFile", |state| {
+        push_emblem_file(state, |emblem| emblem.1)
+    }),
+    // The native palettes are unknown, so no background and no border has a file.
+    ("GetUpperBackgroundFileName", no_file),
+    ("GetLowerBackgroundFileName", no_file),
+    ("GetUpperBorderFile", no_file),
+    ("GetLowerBorderFile", no_file),
 ];
 
 fn initialize(state: &mut LuaState) -> LuaResult<u32> {
@@ -119,6 +131,34 @@ fn upper_emblem(state: &mut LuaState) -> LuaResult<u32> {
 }
 fn lower_emblem(state: &mut LuaState) -> LuaResult<u32> {
     assign_emblem(state, false)
+}
+
+fn push_emblem_file(state: &mut LuaState, half: fn((u32, u32)) -> u32) -> LuaResult<u32> {
+    let file = {
+        let sim = borrow_state(state)?;
+        let vendor = &sim.tabard_vendor;
+        vendor.emblems.get(vendor.selected).copied().map_or(0, half)
+    };
+    state.push(Val::Num(f64::from(file)));
+    Ok(1)
+}
+
+fn no_file(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(0.0));
+    Ok(1)
+}
+
+/// INFERRED: a permitted save waits for the server, which `TABARD_SAVE_PENDING` tells the stock
+/// window (`TabardFrame.lua:63`). No guild server answers here.
+fn save(state: &mut LuaState) -> LuaResult<u32> {
+    if borrow_state(state)?.tabard_vendor.can_save {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "TABARD_SAVE_PENDING",
+            &[],
+        )?;
+    }
+    Ok(0)
 }
 
 fn is_guild(state: &mut LuaState) -> LuaResult<u32> {

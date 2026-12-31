@@ -1,6 +1,7 @@
 //! Duration timing and bounded secret-access policy; native-unverified choices are in the spec.
 use super::install_method;
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::unit_secret_predicates::{hide_result, secret_copy};
 use crate::lua_api::methods::{borrow_state, create_table, table_get, table_set};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::table_security::{is_secret_value, unwrap_secret, wrap_secret};
@@ -188,6 +189,20 @@ fn read_timing(state: &LuaState, object: Val) -> LuaResult<Timing> {
     })
 }
 
+/// The timing without an access check: a caller never returns it to Lua without a secret wrapper.
+fn inspect_timing(state: &LuaState, object: Val) -> LuaResult<Timing> {
+    let read_number = |slot| match read_slot(state, object, slot) {
+        Val::Num(value) => Ok(value),
+        secret => rilua::table_security::inspect_host_secret_number(state, secret, Ok),
+    };
+    Ok(Timing {
+        endpoint: read_number(ENDPOINT)?,
+        duration: read_number(DURATION)?,
+        rate: read_number(RATE)?,
+        from_end: read_from_end(state, object),
+    })
+}
+
 /// The elapsed `RealTime` fraction, 0 to 1, for a Rust widget sink, never for return to Lua.
 pub(super) fn read_widget_elapsed_fraction(state: &mut LuaState, object: Val) -> LuaResult<f64> {
     let now = clock_time(state, object)?;
@@ -201,16 +216,7 @@ pub(super) fn read_widget_elapsed_fraction(state: &mut LuaState, object: Val) ->
 /// Read `RealTime` timing into a Rust widget sink, never for return to Lua. The start of an
 /// end-set object has no limit here: the widget applies its own and keeps the end (answer 222 A3).
 pub(super) fn read_widget_timing(state: &LuaState, object: Val) -> LuaResult<[f64; 3]> {
-    let read_number = |slot| match read_slot(state, object, slot) {
-        Val::Num(value) => Ok(value),
-        secret => rilua::table_security::inspect_host_secret_number(state, secret, Ok),
-    };
-    let timing = Timing {
-        endpoint: read_number(ENDPOINT)?,
-        duration: read_number(DURATION)?,
-        rate: read_number(RATE)?,
-        from_end: read_from_end(state, object),
-    };
+    let timing = inspect_timing(state, object)?;
     Ok([timing.unlimited_start(), timing.duration, timing.rate])
 }
 
@@ -491,9 +497,25 @@ fn query(state: &mut LuaState, kind: Query) -> LuaResult<u32> {
         | Query::RemainingPercent => Option::<i32>::from_stack(state, 2)?.unwrap_or(0),
         _ => 0,
     };
-    let value = read_query_value(state, object, kind, modifier)?;
+    let timing = inspect_timing(state, object)?;
+    let value = timing_value(state, object, timing, kind, modifier)?;
+    let value = if hides_timing(state, object) {
+        secret_copy(state, value)
+    } else {
+        value
+    };
     state.push(value);
     Ok(1)
+}
+
+pub(super) fn hide_timing(state: &mut LuaState, object: Val) -> LuaResult<()> {
+    let timing = inspect_timing(state, object)?;
+    write_timing(state, object, timing, true)
+}
+
+/// A caller that may not read secrets gets secret results (Blizzard's notes to 12.0.0, December 10).
+fn hides_timing(state: &LuaState, object: Val) -> bool {
+    has_secret_values(state, object) && !rilua::table_security::can_access_secrets(state)
 }
 
 /// Read timing and the bound clock without resolving replaceable Lua methods.
@@ -504,6 +526,27 @@ pub(crate) fn read_query_value(
     modifier: i32,
 ) -> LuaResult<Val> {
     let timing = read_timing(state, object)?;
+    timing_value(state, object, timing, kind, modifier)
+}
+
+/// A duration for `Evaluate*` and `Format*`, which hide their own result.
+pub(super) fn inspect_duration(
+    state: &mut LuaState,
+    object: Val,
+    kind: Query,
+    modifier: i32,
+) -> LuaResult<f64> {
+    let timing = inspect_timing(state, object)?;
+    duration_value(state, object, timing, kind, modifier)
+}
+
+fn timing_value(
+    state: &mut LuaState,
+    object: Val,
+    timing: Timing,
+    kind: Query,
+    modifier: i32,
+) -> LuaResult<Val> {
     let value = match kind {
         Query::Start => Val::Num(timing.span(modifier)?.start),
         Query::End => Val::Num(timing.span(modifier)?.end),
@@ -518,19 +561,16 @@ pub(crate) fn read_query_value(
     Ok(value)
 }
 
-fn evaluate_with_curve(state: &mut LuaState, getter: &str) -> LuaResult<u32> {
-    use crate::lua_api::methods::{call_function_state, create_string};
+fn evaluate_with_curve(state: &mut LuaState, kind: Query) -> LuaResult<u32> {
     let object = super::require_duration(state, 1)?;
     let curve = stack_val(state, 2);
-    let modifier = stack_val(state, 3);
-    let key = create_string(state, getter);
-    let method = state.gettable(object, key)?;
-    let value = call_function_state(state, method, &[object, modifier])?;
-    let Val::Num(value) = value else {
-        return Err(rilua::runtime_error("duration query must return a number"));
-    };
+    let modifier = Option::<i32>::from_stack(state, 3)?.unwrap_or(0);
+    let value = inspect_duration(state, object, kind, modifier)?;
     let result = crate::c_api::c_curve_util::evaluate_curve_value(state, curve, value)?;
     state.push(result);
+    if hides_timing(state, object) {
+        hide_result(state, state.top - 1);
+    }
     Ok(1)
 }
 
@@ -549,19 +589,19 @@ pub(super) fn register(state: &mut LuaState, methods: Val) {
         ("GetElapsedPercent", |s| query(s, Query::ElapsedPercent)),
         ("GetRemainingPercent", |s| query(s, Query::RemainingPercent)),
         ("EvaluateElapsedDuration", |s| {
-            evaluate_with_curve(s, "GetElapsedDuration")
+            evaluate_with_curve(s, Query::Elapsed)
         }),
         ("EvaluateRemainingDuration", |s| {
-            evaluate_with_curve(s, "GetRemainingDuration")
+            evaluate_with_curve(s, Query::Remaining)
         }),
         ("EvaluateTotalDuration", |s| {
-            evaluate_with_curve(s, "GetTotalDuration")
+            evaluate_with_curve(s, Query::Total)
         }),
         ("EvaluateElapsedPercent", |s| {
-            evaluate_with_curve(s, "GetElapsedPercent")
+            evaluate_with_curve(s, Query::ElapsedPercent)
         }),
         ("EvaluateRemainingPercent", |s| {
-            evaluate_with_curve(s, "GetRemainingPercent")
+            evaluate_with_curve(s, Query::RemainingPercent)
         }),
         ("GetModRate", |s| query(s, Query::Rate)),
         ("GetClockTime", |s| query(s, Query::Clock)),

@@ -1,5 +1,5 @@
 //! W11: the offline kiosk returns no values, not a single false value.
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(modern_retail_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -37,7 +37,7 @@ fn enabled_session_reports_supplied_state() {
     .unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 const ACTIVE_BRANCH_SCRIPT: &str = r#"
         A_Admin.SetManualClock(0)
         A_Admin.SetKioskSession({enabled = true, competitive = false})
@@ -77,11 +77,11 @@ fn enabled_session_runs_verified_active_branch() {
         "#,
     )
     .unwrap();
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     env.exec(ACTIVE_BRANCH_SCRIPT).unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 #[test]
 fn explicit_kiosk_session_is_independent_of_event_activity() {
     let env = WowLuaEnv::new().unwrap();

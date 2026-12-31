@@ -30,6 +30,11 @@ pub(super) fn init_registry_tables(
     register_script_error_reporter(lua_state);
     lua_state.callback_error_reporter = Some(report_callback_error);
     register_chained_script_builder(lua_state);
+    register_registry_function(
+        lua_state,
+        "__wow_hooked_function",
+        super::hooked_function::build_hooked_function,
+    );
     register_registry_function(lua_state, "__wow_texture_file_size", texture_file_size);
     register_registry_function(lua_state, ERROR_WRAPPER_KEY, call_global_error_handler);
     super::super::on_update::register(lua_state, state)

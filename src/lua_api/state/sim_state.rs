@@ -426,15 +426,14 @@ pub struct SimState {
     /// Host-supplied socket metadata copied from a selected bag instance.
     pub item_tooltip_socket_projections: HashMap<u64, Vec<sim_inventory::ItemSocketProjectionRow>>,
     pub blocked_auras_by_unit: HashMap<String, HashSet<i32>>,
-    /// Explicit test scenario only; no combat or spell-secrecy inference.
-    #[cfg(feature = "client-wowforever")]
-    pub auras_secret_in_context: bool,
     /// Explicit stat-output policy input; no combat or aura activation inference.
     pub unit_stats_restricted: bool,
     /// Explicit weapon contributions keyed by existing unit GUID; rows do not create units.
     #[cfg(feature = "explicit-stat-inputs")]
     pub weapon_attack_power: HashMap<String, crate::lua_api::state_types::WeaponAttackPower>,
     pub quest_blobs: HashMap<u64, QuestBlobState>,
+    /// `SetMaxSnapshots` of each OffScreenFrame.
+    pub off_screen_max_snapshots: HashMap<u64, f64>,
     /// Supplied per-quest minimap containment observations.
     pub minimap_quest_blob_inside: HashMap<i32, bool>,
     /// INFERRED (R88el (native evidence pending)); only explicit map-story inputs are returned.
@@ -974,16 +973,10 @@ pub struct SimState {
     /// Retail PartyInfo roster input used by `GetGroupMemberCounts`.
     pub group_member_counts: GroupMemberCountsState,
     /// INFERRED: host-owned identity classification; no automatic context inference.
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
+    #[cfg(unit_secrecy_api)]
     pub identity_secret_guids: HashSet<String>,
-    /// Explicit host instance/group/control context; no token-name classification.
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
+    /// Explicit host group/control context; no token-name classification.
+    #[cfg(unit_secrecy_api)]
     pub instance_identity:
         crate::lua_api::globals::real::instanced_identity::InstanceIdentityContext,
     #[cfg(feature = "client-wrath")]

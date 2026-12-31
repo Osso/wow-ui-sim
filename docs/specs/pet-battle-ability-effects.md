@@ -13,6 +13,7 @@ The original Pet Journal and floating battle-pet ability tooltip parse the same 
 - [ ] VERIFIED (70688 native, R88h157): `GetAbilityStateModification(abilityID, stateID)` publishes the matched row value, or numeric zero when no row matches.
 - [ ] VERIFIED (70688 native, R88h258): present BattlePetAbility record publishes the mask-2 Flags test as its eighth Boolean. INFERRED for matching-key Retail 70783 data; preserve the explicit supplied battle-runtime result. Stock tooltip hides both family hint rows on truthy eighth result, not based on ability description.
 - [ ] VERIFIED (70783 UI, R88h157): `Blizzard_Collections/Shared/Blizzard_PetCollection.lua:1537–1578,1623–1630` uses health and max health 100, power and speed 0 without a pet ID (including Metal Fist and Overtune). With a pet ID it reads the pet's stats. These inputs are not ability stats.
+- [ ] Forever has no ability tables (VERIFIED: build 1.60.1.70707), so each ability gives nil for a parameter and zero for a state modification.
 
 ## How it works
 

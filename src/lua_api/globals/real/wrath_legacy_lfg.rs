@@ -1,5 +1,5 @@
 //! Wrath projection of existing dungeon state; no changes to other profiles.
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, create_string, create_table};
 use crate::lua_api::state_types::LfdDungeonInfo;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -110,12 +110,6 @@ fn get_lfr_choice_order(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn set_lfg_comment(state: &mut LuaState) -> LuaResult<u32> {
-    let comment = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    borrow_state_mut(state)?.lfg_comment = comment;
-    Ok(0)
-}
-
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(
         lua,
@@ -129,7 +123,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         crate::lua_api::globals::battlefield_lfg_probes::get_lfg_lock_list,
     )?;
     LuaApiMut::register_function(lua, "GetLFRChoiceOrder", get_lfr_choice_order)?;
-    LuaApiMut::register_function(lua, "SetLFGComment", set_lfg_comment)?;
     LuaApiMut::register_function(
         lua,
         "SetLFGHeaderCollapsed",

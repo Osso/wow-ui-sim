@@ -1,6 +1,7 @@
 //! Typed 12.0.5 abbreviated formatters implementing the documented NumericFormatter interface.
 //! Wrath keeps only the AbbreviateConfig model of the parent module.
 use super::model::Breakpoint;
+use crate::lua_api::globals::real::unit_secret_predicates::inspect_number_argument;
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{call_function_state, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -198,8 +199,7 @@ fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
 /// default rows of `options.locale` or `GetLocale()`.
 pub(crate) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
-    let secret = is_secret_value(state, input);
-    let Val::Num(number) = unwrap_secret(state, input)? else {
+    let Some((number, secret)) = inspect_number_argument(state, input) else {
         return Err(runtime_error("number abbreviation requires a number"));
     };
     let rows = option_rows(state, stack_val(state, 2))?;

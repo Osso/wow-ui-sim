@@ -9,7 +9,6 @@ mod gc_root_tests;
 mod parser;
 mod runtime;
 mod runtime_loader_effects;
-mod runtime_synthetic_children;
 
 pub(super) use fast_types::{FastHandlerRef, FastLiteralValue, FastScriptInstall};
 
@@ -117,8 +116,6 @@ fn apply_child_template_chain(
 pub(crate) fn fire_template_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
     runtime::fire_frame_on_load(state, frame_id)
 }
-
-pub(crate) use runtime_synthetic_children::ensure_runtime_slider_children;
 
 pub(crate) fn apply_runtime_template_chain_with_frame_overrides(
     state: &mut LuaState,

@@ -31,6 +31,7 @@ const MAX_REWARD_CURRENCIES: f64 = 4.0;
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "GetQuestCurrencyID", dialog_currency_id)?;
+        LuaApiMut::register_function(lua, "GetMaxRewardCurrencies", max_reward_currencies)?;
     }
     if !ACTIVE.is_classic() {
         return Ok(());

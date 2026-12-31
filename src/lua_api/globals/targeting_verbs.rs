@@ -390,7 +390,7 @@ pub fn get_raid_target_index(state: &mut LuaState) -> LuaResult<u32> {
         None => None,
     };
     state.push(icon.map_or(rilua::Val::Nil, |icon| rilua::Val::Num(icon as f64)));
-    Ok(1)
+    Ok(crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns(state, 1))
 }
 
 /// Search the eight user markers, including the starting index; zero means exhausted.

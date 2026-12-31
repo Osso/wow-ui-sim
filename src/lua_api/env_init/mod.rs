@@ -8,6 +8,7 @@ mod bootstrap;
 mod enums;
 mod frames;
 mod freeze_globals;
+mod hooked_function;
 mod registry;
 mod runtime;
 
@@ -97,8 +98,10 @@ fn initialize_bootstrap_registry_and_secure_base(
         super::globals::real::table_extensions::register_wipe(lua.state_mut())?;
         super::globals::real::string_extensions::register_trim(lua.state_mut())?;
     }
+    #[cfg(ptr_forever_api)]
+    super::globals::real::string_extensions::register_concat(lua.state_mut())?;
     bootstrap::init_shared_bootstrap(lua)?;
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if cfg!(modern_retail_api) {
         // R88ag/R88af.3 formatter; other profiles keep master's patch (timer_layout). Evidence: pr46-49-decomp-answers.md, sections R88ag, R88af.3.
         crate::lua_api::string_format::patch_string_format(lua)?;
     }

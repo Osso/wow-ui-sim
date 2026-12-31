@@ -17,7 +17,7 @@ const FIXTURE: &str = r#"<Ui>
             <Frames><Frame parentKey="Child"/></Frames>
             <Scripts><OnLoad function="ScopeLoaded"/></Scripts>
         </Frame>
-        <Slider name="ScopeLockedSlider" virtual="true"/>
+        <EditBox name="ScopeLockedEditBox" virtual="true"/>
     </ScopedModifier>
     <Frame name="ScopeControl" virtual="true">
         <KeyValues><KeyValue key="control" value="true" type="boolean"/></KeyValues>
@@ -98,8 +98,8 @@ fn a_secure_caller_gets_a_fully_locked_down_frame() {
         assertLocked(frame)
         assertLocked(frame.Child)
         assert(table.concat(ScopeLoads, ",") == "true")
-        local slider = CreateFrame("Slider", nil, nil, "ScopeLockedSlider")
-        assert(slider.Low:IsForbidden(), "a default child has the state of its parent")
+        local editBox = CreateFrame("EditBox", nil, nil, "ScopeLockedEditBox")
+        assert(editBox:GetRegions():IsForbidden(), "a default child has the state of its parent")
         "#,
         )
         .unwrap();

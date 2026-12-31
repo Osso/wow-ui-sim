@@ -86,6 +86,38 @@ fn spellbook_glyph_icon_tracks_cast_lifecycle(env: &WowLuaEnv) {
 }
 }
 
+/// The stock spellbook calls `ShowGlyphActivation` on `ACTIVATE_GLYPH`
+/// (`Blizzard_SpellBookFrame.lua:139-144, 274-292`).
+const GLYPH_ACTIVATION_EVENT: &str = r#"
+    local listener = CreateFrame('Frame')
+    listener:RegisterEvent('ACTIVATE_GLYPH')
+    listener:SetScript('OnEvent', function(_, _, spellID)
+        assert(spellID == 133, 'the event has the spell ID')
+        Gap80GlyphItem:ShowGlyphActivation()
+    end)
+"#;
+
+prefork_full_ui_case! {
+fn spellbook_shows_glyph_activation_from_attach_call(env: &WowLuaEnv) {
+    env.exec(GLYPH_START).unwrap();
+    env.exec(GLYPH_ACTIVATION_EVENT).unwrap();
+    for (removal, icon_shown) in [(false, true), (true, false)] {
+        {
+            let mut state = env.state().borrow_mut();
+            state.glyph.pending_glyph_name = Some("Glyph".to_string());
+            state.glyph.pending_glyph_removal = removal;
+        }
+        let shown: bool = env.eval(r#"
+            Gap80GlyphItem.Button.GlyphActivateHighlight:Hide()
+            AttachGlyphToSpell(133)
+            assert(Gap80GlyphItem.Button.GlyphActivateHighlight:IsShown(), 'activation starts')
+            return Gap80GlyphItem.Button.GlyphIcon:IsShown()
+        "#).unwrap();
+        assert_eq!(shown, icon_shown, "predicted icon, removal={removal}");
+    }
+}
+}
+
 const SHARE_QUEST: &str = r#"
     A_Admin.SetPartySize(1)
     A_Admin.SetPartyMember(1, 'Quest Partner', 1, 30)

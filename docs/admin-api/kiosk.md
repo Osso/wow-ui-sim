@@ -1,6 +1,6 @@
 # Kiosk session input (A_Admin)
 
-`A_Admin.SetKioskSession(session)` supplies kiosk-session state to Retail and WoW Forever scenarios. This is a simulator-only setter. **INFERRED (R88fd (native evidence pending)):** no supplied session means kiosk mode and competitive mode are disabled, and `Kiosk.GetKioskLoginInfo()` returns no values.
+`A_Admin.SetKioskSession(session)` supplies kiosk-session state to Retail, PTR and WoW Forever scenarios. This is a simulator-only setter. **INFERRED (R88fd (native evidence pending)):** no supplied session means kiosk mode and competitive mode are disabled, and `Kiosk.GetKioskLoginInfo()` returns no values.
 
 ```lua
 A_Admin.SetKioskSession({

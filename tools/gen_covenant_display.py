@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Project the covenant display catalog from full wago DB2 CSV exports.
+"""Project the covenant catalog from full wago DB2 CSV exports.
+
+One record for each row of Covenant, in ID order. A covenant without a UiCovenantDisplayInfo row
+gets an empty texture kit and no sounds.
 
 Usage: gen_covenant_display.py <csv dir> <output>
 """
@@ -14,8 +17,6 @@ def rows(directory, table):
         return list(csv.DictReader(source))
 
 
-# The four Shadowlands covenants; later Covenant rows are renown factions.
-COVENANTS = ("1", "2", "3", "4")
 SOUNDS = (
     "CelebrationSoundKitID", "AnimaChannelSelectSoundKitID", "AnimaChannelActiveSoundKitID",
     "AnimaGemsFullSoundKitID", "AnimaNewGemSoundKitID", "AnimaReinforceSelectSoundKitID",
@@ -25,14 +26,17 @@ SOUNDS = (
 
 
 def project(directory):
-    covenants = {row["ID"]: row for row in rows(directory, "Covenant") if row["ID"] in COVENANTS}
+    infos = {row["CovenantID"]: row for row in rows(directory, "UiCovenantDisplayInfo")}
     kits = {row["ID"]: row["KitPrefix"] for row in rows(directory, "UiTextureKit")}
-    displays = [{
-        "id": int(covenant["ID"]), "name": covenant["Name_lang"],
-        "textureKit": kits[info["UiTextureKitID"]], "factionId": int(covenant["FactionID"]),
-        "sounds": [int(info[column]) for column in SOUNDS],
-    } for info in rows(directory, "UiCovenantDisplayInfo")
-        if (covenant := covenants.get(info["CovenantID"]))]
+    displays = []
+    for covenant in rows(directory, "Covenant"):
+        info = infos.get(covenant["ID"])
+        displays.append({
+            "id": int(covenant["ID"]), "name": covenant["Name_lang"],
+            "textureKit": kits[info["UiTextureKitID"]] if info else "",
+            "factionId": int(covenant["FactionID"]),
+            "sounds": [int(info[column]) if info else 0 for column in SOUNDS],
+        })
     displays.sort(key=lambda row: row["id"])
     return json.dumps(displays, ensure_ascii=False, indent=2) + "\n"
 

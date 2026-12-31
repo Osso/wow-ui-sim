@@ -8,6 +8,8 @@ mod access_restrictions;
 mod attributes;
 pub(crate) mod callbacks;
 mod events;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) use events::callback_denied;
 pub(crate) use events::{
     accept_xml_script, client_has_script, every_frame_accepts_xml_script, script_owner_label,
 };
@@ -60,7 +62,7 @@ pub fn register_all(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> 
     )) {
         rolesets::register(state, table)?;
     }
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     register_patch_12_1_methods(state, table)?;
     #[cfg(feature = "forbidden-aspects")]
     register_forbidden_aspect_methods(state, table)?;
@@ -69,7 +71,7 @@ pub fn register_all(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> 
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn register_patch_12_1_methods(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "ClearScripts", clear_scripts)?;
     Ok(())
@@ -190,7 +192,7 @@ fn get_on_update_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn clear_scripts(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     crate::lua_api::script_helpers::remove_all_scripts(state, id);
@@ -277,6 +279,8 @@ fn register_text_measurement(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         "GetUnboundedStringWidth",
         text::get_unbounded_string_width,
     )?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_text_letters(state, table)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
@@ -285,6 +289,24 @@ fn register_text_measurement(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         text::get_unbounded_string_width_for_text,
     )?;
     Ok(())
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn register_text_letters(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
+    use text::letters;
+    table_set_rust_fn_static(state, table, "OnColorsUpdated", letters::on_colors_updated)?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "FindCharacterIndexAtCoordinate",
+        letters::find_character_index_at_coordinate,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "CalculateScreenAreaFromCharacterSpan",
+        letters::calculate_screen_area_from_character_span,
+    )
 }
 
 fn register_text_alignment(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
@@ -330,7 +352,7 @@ fn register_text_scaling(state: &mut LuaState, table: GcRef<Table>) -> LuaResult
             text::set_scale_animation_mode,
         )?;
     }
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     {
         table_set_rust_fn_static(state, table, "GetSmoothScaling", text::get_smooth_scaling)?;
         table_set_rust_fn_static(state, table, "SetSmoothScaling", text::set_smooth_scaling)?;
@@ -353,7 +375,7 @@ fn register_text_colors(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<
     table_set_rust_fn_static(state, table, "SetTextColor", text::set_text_color)?;
     table_set_rust_fn_static(state, table, "GetTextColor", text::get_text_color)?;
     table_set_rust_fn_static(state, table, "SetFixedColor", text::set_fixed_color)?;
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         table,

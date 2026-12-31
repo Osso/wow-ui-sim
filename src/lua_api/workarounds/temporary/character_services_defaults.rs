@@ -82,6 +82,15 @@ if rawget(C_CharacterServices, "GetCharacterServiceDisplayInfo") == nil then
 end
 "#;
 
+/// Both names are registered on Forever 70707 (VERIFIED, answer 648), and the stock super-district
+/// selector of PTR and Forever calls them. User-approved, not native evidence: no destinations
+/// until character transfers are modeled.
+#[cfg(ptr_forever_api)]
+const TRANSFER_DESTINATION_DEFAULTS_LUA: &str = r#"
+function C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations() return {} end
+function C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations() return {} end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CHARACTER_SERVICES_DEFAULTS_LUA)?;
     #[cfg(not(modern_retail_api))]
@@ -92,12 +101,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(LEGACY_LIVE_COPY_DEFAULTS_LUA)?;
     #[cfg(not(feature = "retail-12-1-5"))]
     lua.exec(SERVICE_DISPLAY_DEFAULT_LUA)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
-        // User-approved, not native evidence: no paid-transfer destinations until VAS transfers are modeled.
-        lua.exec(
-            "function C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations() return {} end",
-        )?;
-    }
+    #[cfg(ptr_forever_api)]
+    lua.exec(TRANSFER_DESTINATION_DEFAULTS_LUA)?;
     Ok(())
 }
 

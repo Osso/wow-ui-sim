@@ -5,13 +5,13 @@ from pathlib import Path
 import tempfile
 import unittest
 
-GENERATOR = Path(__file__).resolve().parents[1] / "gen_spell_aura_secrecy.py"
-spec = importlib.util.spec_from_file_location("gen_spell_aura_secrecy", GENERATOR)
+GENERATOR = Path(__file__).resolve().parents[1] / "gen_spell_secrecy.py"
+spec = importlib.util.spec_from_file_location("gen_spell_secrecy", GENERATOR)
 generator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(generator)
 
 
-class SpellAuraSecrecyGenerationTests(unittest.TestCase):
+class SpellSecrecyGenerationTests(unittest.TestCase):
     def test_base_rows_keep_both_flags_and_ignore_other_difficulties(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "SpellMisc.csv"
@@ -21,7 +21,7 @@ class SpellAuraSecrecyGenerationTests(unittest.TestCase):
                 "1317008,0,-942733312\n1126,2,0\n77,1,33554432\n"
             )
             self.assertEqual(
-                generator.read_base_aura_flags(path, 0x2000000, 0x4000000),
+                generator.read_base_flags(path, 0x6000000),
                 [(1126, 0x4000000), (343960, 0x2000000), (1317008, 0x6000000)],
             )
 
@@ -30,20 +30,21 @@ class SpellAuraSecrecyGenerationTests(unittest.TestCase):
             path = Path(directory) / "SpellMisc.csv"
             path.write_text("SpellID,DifficultyID,Attributes_15\n1126,0,0\n1126,0,67108864\n")
             with self.assertRaisesRegex(ValueError, "conflicting base rows for spell 1126"):
-                generator.read_base_aura_flags(path, 0x2000000, 0x4000000)
+                generator.read_base_flags(path, 0x6000000)
 
     def test_missing_source_columns_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "SpellMisc.csv"
             path.write_text("SpellID,DifficultyID\n1126,0\n")
             with self.assertRaisesRegex(ValueError, "missing columns"):
-                generator.read_base_aura_flags(path, 0x2000000, 0x4000000)
+                generator.read_base_flags(path, 0x6000000)
 
     def test_flag_definition_contents_must_match_pinned_blob(self):
         with tempfile.TemporaryDirectory() as directory:
             flags = Path(directory) / "flags.dbdf"
-            flags.write_text("0x2000000 AURA_ALWAYS_SECRET\n0x4000000 AURA_NEVER_SECRET\n")
-            self.assertEqual(generator.read_flag_definitions(flags), (0x2000000, 0x4000000))
+            definitions = {name: 1 << bit for bit, name in enumerate(generator.FLAG_NAMES, 23)}
+            flags.write_text("".join(f"{bit:#x} {name}\n" for name, bit in definitions.items()))
+            self.assertEqual(generator.read_flag_definitions(flags), definitions)
             data = flags.read_bytes()
             blob_sha = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
             tree = Path(directory) / "tree.json"

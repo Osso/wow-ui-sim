@@ -55,8 +55,8 @@ fn classify_unit(env: &WowLuaEnv, unit: &str) -> String {
 #[test]
 fn roster_names_follow_public_state_and_instance_group_exemption() {
     let env = roster_env();
-    for on_instanced_map in [false, true] {
-        env.state().borrow_mut().instance_identity.on_instanced_map = on_instanced_map;
+    for map_restriction in [0, 2] {
+        env.state().borrow_mut().restricted_actions[4] = map_restriction;
         env.exec(
             r#"
             local name = GetRaidRosterInfo(2)

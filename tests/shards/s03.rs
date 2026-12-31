@@ -787,6 +787,12 @@ mod scroll_widgets_minimal;
 #[path = "../seconds_formatter_native.rs"]
 mod seconds_formatter_native;
 
+#[path = "../secret_display_inputs.rs"]
+mod secret_display_inputs;
+
+#[path = "../secret_returns.rs"]
+mod secret_returns;
+
 #[path = "../secretwrap_taint_r12.rs"]
 mod secretwrap_taint_r12;
 
@@ -1031,6 +1037,9 @@ mod wrath_auction_fixture;
 
 #[path = "../wrath_friends_legacy.rs"]
 mod wrath_friends_legacy;
+
+#[path = "../wrath_knowledge_base.rs"]
+mod wrath_knowledge_base;
 
 #[path = "../wrath_macro_panel.rs"]
 mod wrath_macro_panel;

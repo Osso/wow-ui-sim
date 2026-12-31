@@ -69,7 +69,7 @@ fn get_current_event_info(state: &mut LuaState) -> LuaResult<u32> {
         };
         state.push(value);
     }
-    Ok(count)
+    Ok(crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns(state, count))
 }
 
 /// Dispatch explicitly supplied simulator payloads; names and layouts come from WM49-C.

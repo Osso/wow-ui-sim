@@ -17,6 +17,9 @@ const MOVIE_OPEN_FAILED_CODE: u32 = 4;
 const MOVIE_MAX_RESULT_CODE: u32 = MOVIE_OPEN_FAILED_CODE;
 const START_MOVIE_USAGE: &str =
     "Usage: local success, returnCode = self:StartMovie(movieID [, looping])";
+#[cfg(not(feature = "client-wrath"))]
+const START_MOVIE_BY_NAME_USAGE: &str =
+    "Usage: local success, returnCode = self:StartMovieByName(movieName [, looping, resolution])";
 
 fn enable_subtitles(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -60,6 +63,19 @@ fn start_movie(state: &mut LuaState) -> LuaResult<u32> {
     drop(sim);
     state.push(Val::Bool(result_code == MOVIE_SUCCESS_CODE));
     state.push(Val::Num(f64::from(result_code)));
+    Ok(2)
+}
+
+/// INFERRED: a movie name selects a file, and the simulator has no video file.
+#[cfg(not(feature = "client-wrath"))]
+fn start_movie_by_name(state: &mut LuaState) -> LuaResult<u32> {
+    let frame_id = frame_id_from_stack(state, 1)?;
+    if !matches!(stack_val(state, 2), Val::Str(_)) {
+        return Err(runtime_error(START_MOVIE_BY_NAME_USAGE));
+    }
+    require_movie_frame(state, frame_id, "StartMovieByName")?;
+    state.push(Val::Bool(false));
+    state.push(Val::Num(f64::from(MOVIE_OPEN_FAILED_CODE)));
     Ok(2)
 }
 
@@ -146,5 +162,7 @@ fn dispatch_pending_movie_finishes(state: &mut LuaState) -> LuaResult<()> {
 pub(super) fn register_movie(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, metatable, "EnableSubtitles", enable_subtitles)?;
     table_set_rust_fn_static(state, metatable, "StartMovie", start_movie)?;
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn_static(state, metatable, "StartMovieByName", start_movie_by_name)?;
     table_set_rust_fn_static(state, metatable, "StopMovie", stop_movie)
 }

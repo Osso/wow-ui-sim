@@ -397,12 +397,11 @@ macro_rules! build_empty_sim_state {
             equipped_item_durability: ::std::collections::HashMap::new(),
             item_tooltip_socket_projections: ::std::collections::HashMap::new(),
             blocked_auras_by_unit: $collections.blocked_auras_by_unit,
-            #[cfg(feature = "client-wowforever")]
-            auras_secret_in_context: false,
             unit_stats_restricted: false,
             #[cfg(feature = "explicit-stat-inputs")]
             weapon_attack_power: ::std::collections::HashMap::new(),
             quest_blobs: $collections.quest_blobs,
+            off_screen_max_snapshots: $collections.off_screen_max_snapshots,
             minimap_quest_blob_inside: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             zone_story_info: HashMap::new(),
@@ -783,15 +782,9 @@ macro_rules! build_empty_sim_state {
             home_subgroup_roster: None,
             instance_subgroup_roster: None,
             group_member_counts: GroupMemberCountsState::default(),
-            #[cfg(all(
-                feature = "retail-12-0-5",
-                any(feature = "profile-retail", feature = "client-ptr")
-            ))]
+            #[cfg(unit_secrecy_api)]
             identity_secret_guids: HashSet::new(),
-            #[cfg(all(
-                feature = "retail-12-0-5",
-                any(feature = "profile-retail", feature = "client-ptr")
-            ))]
+            #[cfg(unit_secrecy_api)]
             instance_identity: Default::default(),
             wrath_relic_slot: Default::default(),
             #[cfg(feature = "client-wrath")]
@@ -1796,6 +1789,7 @@ struct EmptyStateCollections {
     tooltips: HashMap<u64, TooltipData>,
     blocked_auras_by_unit: HashMap<String, HashSet<i32>>,
     quest_blobs: HashMap<u64, QuestBlobState>,
+    off_screen_max_snapshots: HashMap<u64, f64>,
     fog_of_war_frames: HashMap<u64, FogOfWarFrameState>,
     unit_position_frames: HashMap<u64, UnitPositionFrameState>,
     pending_player_reports: HashMap<i64, PendingPlayerReport>,

@@ -261,6 +261,8 @@ fn query_guild_news(state: &mut LuaState) -> LuaResult<u32> {
 /// `CommunitiesGuildNewsFrame_OnShow` relies on to call `_Update` and seed
 /// at least the MOTD entry into the data provider.
 fn guild_news_sort(state: &mut LuaState) -> LuaResult<u32> {
+    let mode = Option::<f64>::from_stack(state, 1)?;
+    borrow_state_mut(state)?.world.guild_news_sorted = mode.is_some_and(|mode| mode != 0.0);
     dispatch_event_now(state, "GUILD_NEWS_UPDATE", &[])?;
     Ok(0)
 }

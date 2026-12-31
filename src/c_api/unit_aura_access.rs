@@ -24,10 +24,9 @@ use rilua::table_security::wrap_secret;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-/// EMULATED (WM105 §2): the read-only generated-secrecy-policy byte is `1` in
-/// this build, and any nonzero value enables the state tests. No runtime writer
-/// was recovered, so the shipped value is the modelled one.
-pub(crate) const GENERATED_SECRECY_POLICY_ENABLED: bool = true;
+/// The secrecy byte of the build, which is not zero on Retail, PTR and Forever (WM105 §2 and
+/// answer 644). The classic clients have no secret auras.
+pub(crate) const GENERATED_SECRECY_POLICY_ENABLED: bool = cfg!(modern_retail_api);
 
 /// `AddOnRestrictionType` entries the aura gate reads (WM105 §1).
 const AURA_RESTRICTION_TYPES: usize = 4;
@@ -45,7 +44,7 @@ pub(crate) fn aura_secrecy_policy_active(sim: &SimState) -> bool {
 
 pub(crate) fn auras_restricted(state: &LuaState) -> LuaResult<bool> {
     let sim = borrow_state(state)?;
-    Ok(cfg!(feature = "retail-12-1-0") && aura_secrecy_policy_active(&sim))
+    Ok(aura_secrecy_policy_active(&sim))
 }
 
 /// `Enum.ScriptObjectAccessRestriction.DenyTaintedAccessWhenAurasAreSecret`.
@@ -57,17 +56,7 @@ pub(crate) fn aura_access_restriction_active(sim: &SimState, frame: &Frame) -> b
 }
 
 pub(crate) fn aura_access_mask_active(sim: &SimState, mask: u32) -> bool {
-    mask & DENY_TAINTED_ACCESS_WHEN_AURAS_SECRET != 0 && auras_secret_for_objects(sim)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn auras_secret_for_objects(sim: &SimState) -> bool {
-    sim.auras_secret_in_context
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-fn auras_secret_for_objects(sim: &SimState) -> bool {
-    cfg!(feature = "retail-12-1-0") && aura_secrecy_policy_active(sim)
+    mask & DENY_TAINTED_ACCESS_WHEN_AURAS_SECRET != 0 && aura_secrecy_policy_active(sim)
 }
 
 /// Native script-object resolution: tainted code cannot reach an object whose
@@ -76,9 +65,6 @@ fn auras_secret_for_objects(sim: &SimState) -> bool {
 /// The text is the client's forbidden-object template, which names no addon
 /// (S9 (e)); that this path uses it is best-guess.
 pub(crate) fn ensure_script_object_accessible(state: &LuaState, id: u64) -> LuaResult<()> {
-    if !cfg!(feature = "retail-12-1-0") {
-        return Ok(());
-    }
     let restricted = {
         let sim = borrow_state(state)?;
         aura_secrecy_policy_active(&sim)
@@ -116,12 +102,14 @@ pub(crate) fn require_unit_aura_access(state: &LuaState, api_name: &str) -> LuaR
 
 /// Apply WM61 S3 field publication while preserving the outer table value.
 pub(crate) fn finish_aura_data(state: &mut LuaState, aura_data: Val) -> LuaResult<Val> {
-    if !auras_restricted(state)? || matches!(aura_data, Val::Nil) {
+    if !GENERATED_SECRECY_POLICY_ENABLED || matches!(aura_data, Val::Nil) {
         return Ok(aura_data);
     }
-    if let Val::Num(spell_id) = table_get(state, aura_data, "spellId")
-        && !spell_keyed_aura_is_secret(state, spell_id as i32)?
-    {
+    let secret = match table_get(state, aura_data, "spellId") {
+        Val::Num(spell_id) => spell_keyed_aura_is_secret(state, spell_id as i32)?,
+        _ => auras_restricted(state)?,
+    };
+    if !secret {
         return Ok(aura_data);
     }
     state.push(aura_data);
@@ -174,40 +162,29 @@ pub(crate) fn finish_spell_keyed_aura_data(
 
 /// WM61 S8 pre-lookup gate for the ID-based spell queries.
 pub(crate) fn reject_spell_keyed_lookup(state: &LuaState, spell_id: u32) -> LuaResult<bool> {
-    if !auras_restricted(state)? || rilua::api::state_is_secure(state) {
-        return Ok(false);
-    }
-    #[cfg(feature = "retail-12-1-0")]
-    {
-        Ok(super::c_secrets::classify_aura_secrecy(spell_id)? != super::c_secrets::NEVER_SECRET)
-    }
-    #[cfg(not(feature = "retail-12-1-0"))]
-    {
-        let _ = spell_id;
-        auras_restricted(state)
-    }
+    Ok(auras_restricted(state)?
+        && !rilua::api::state_is_secure(state)
+        && spell_keyed_aura_is_secret(state, spell_id as i32)?)
 }
 
 /// WM105 §5: the S8 `ContextuallySecret` outcome reads the same policy flag and
 /// the same four restriction entries as the aura gate. `AlwaysSecret` is secret
 /// for every caller; `NeverSecret` stays public.
+#[cfg(modern_retail_api)]
 pub(crate) fn spell_keyed_aura_is_secret(state: &LuaState, spell_id: i32) -> LuaResult<bool> {
-    #[cfg(feature = "retail-12-1-0")]
-    {
-        let Ok(spell_id) = u32::try_from(spell_id) else {
-            return Ok(false);
-        };
-        Ok(match super::c_secrets::classify_aura_secrecy(spell_id)? {
-            super::c_secrets::NEVER_SECRET => false,
-            super::c_secrets::ALWAYS_SECRET => true,
-            _ => auras_restricted(state)?,
-        })
-    }
-    #[cfg(not(feature = "retail-12-1-0"))]
-    {
-        let _ = spell_id;
-        auras_restricted(state)
-    }
+    let Ok(spell_id) = u32::try_from(spell_id) else {
+        return Ok(false);
+    };
+    Ok(match super::c_secrets::classify_aura_secrecy(spell_id) {
+        super::c_secrets::NEVER_SECRET => false,
+        super::c_secrets::ALWAYS_SECRET => true,
+        _ => auras_restricted(state)?,
+    })
+}
+
+#[cfg(not(modern_retail_api))]
+pub(crate) fn spell_keyed_aura_is_secret(_state: &LuaState, _spell_id: i32) -> LuaResult<bool> {
+    Ok(false)
 }
 
 /// `UNIT_AURA` update info while auras are secret. INFERRED: the unit token

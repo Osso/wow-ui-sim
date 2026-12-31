@@ -5,6 +5,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn animation_object_type_recognizes_registered_subtypes_and_preserves_exact_names() {
     let env = WowLuaEnv::new().unwrap();
+    let wrath = cfg!(feature = "client-wrath");
+    env.exec(&format!("HAS_NO_NATIVE_LIST = {wrath}")).unwrap();
     env.exec(
         r#"
         local owner = CreateFrame('Frame')
@@ -19,7 +21,7 @@ fn animation_object_type_recognizes_registered_subtypes_and_preserves_exact_name
             assert(select('#', animation:IsObjectType('Animation')) == 1)
             assert(not animation:IsObjectType('AnimationGroup'))
             assert(not animation:IsObjectType('Button'))
-            assert(animation:IsObjectType('Region'), 'preserve existing backing classification')
+            assert(animation:IsObjectType('Region') == HAS_NO_NATIVE_LIST)
         end
         assert(group:GetObjectType() == 'AnimationGroup')
         assert(group:IsObjectType('AnimationGroup'))
@@ -32,6 +34,40 @@ fn animation_object_type_recognizes_registered_subtypes_and_preserves_exact_name
         lookalike.GetDuration = function() return 1 end
         assert(not lookalike:IsObjectType('Animation'), 'methods do not create animation state')
         assert(not owner:IsObjectType('Animation'))
+        "#,
+    )
+    .unwrap();
+}
+
+/// Wowless `generated.uiobjects.*.isa`. Wrath has no native list.
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn object_type_names_follow_the_native_type_tree() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local names = { 'Object', 'Region', 'SimpleRegion', 'Frame', 'Button', 'Texture', 'FontString',
+            'Animation', 'Scale', 'UIObject', 'ScriptObject', 'LayeredRegion', 'TextureBase' }
+        local function check(object, expected)
+            local found = {}
+            for _, name in ipairs(names) do
+                local matches = object:IsObjectType(name)
+                assert(matches == object:IsObjectType(name:lower()), name)
+                if matches then found[#found + 1] = name end
+            end
+            found = table.concat(found, ' ')
+            assert(found == expected, object:GetObjectType() .. ': ' .. found)
+        end
+        local frame = CreateFrame('Frame')
+        local group = frame:CreateAnimationGroup()
+        check(frame, 'Object Region Frame')
+        check(CreateFrame('CheckButton'), 'Object Region Frame Button')
+        check(frame:CreateTexture(), 'Object Region SimpleRegion Texture')
+        check(frame:CreateLine(), 'Object Region SimpleRegion Texture')
+        check(frame:CreateFontString(), 'Object Region SimpleRegion FontString')
+        check(group, 'Object')
+        check(group:CreateAnimation('LineScale'), 'Object Animation Scale')
+        check(WorldFrame, 'Object Region')
         "#,
     )
     .unwrap();

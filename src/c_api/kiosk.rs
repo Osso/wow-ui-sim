@@ -4,7 +4,8 @@
 //! sets. Host-supplied session inputs remain simulator scenario state.
 //!
 //! INFERRED (R88fd (native evidence pending)): host-supplied kiosk session inputs.
-//! Verified active Forever behavior follows cleanroom-answer (2026-12-16).
+//! Verified active Forever behavior follows cleanroom-answer (2026-12-16). PTR 70668 has the 16
+//! functions of Forever (VERIFIED, answer 648); their behavior as on Forever is INFERRED.
 //! Retail has no native reconstruction: active calls keep the prior zero-result
 //! preservation and remain UNKNOWN.
 
@@ -18,12 +19,12 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 
 const LOBBY_MODE: u8 = 0;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 const ACTIVE_MODE: u8 = 1;
 const EXPIRED_MODE: u8 = 2;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 const THRESHOLD1: f32 = 300.0;
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 const THRESHOLD2: f32 = 60.0;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -90,14 +91,14 @@ fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()
 }
 
 fn register_profile_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(not(ptr_forever_api))]
     table_set_rust_fn_static(
         state,
         namespace,
         "GetCharacterTemplateSetIndex",
         zero_result,
     )?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     {
         for name in [
             "GetCharacterTemplateSetID",
@@ -122,19 +123,19 @@ fn zero_result(_state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn start_session(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     {
-        forever_start_session(state)
+        begin_session(state)
     }
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(ptr_forever_api))]
     {
         let _ = state;
         Ok(0)
     }
 }
 
-#[cfg(feature = "client-wowforever")]
-fn forever_start_session(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(ptr_forever_api)]
+fn begin_session(state: &mut LuaState) -> LuaResult<u32> {
     let Some(duration) = start_duration(state) else {
         return Ok(0);
     };
@@ -155,7 +156,7 @@ fn forever_start_session(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn start_duration(state: &LuaState) -> Option<f32> {
     match stack_val(state, 1) {
         Val::Num(value) if value.is_finite() && value >= 0.0 => Some(value as f32),
@@ -164,19 +165,19 @@ fn start_duration(state: &LuaState) -> Option<f32> {
 }
 
 fn shutdown_session(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     {
-        forever_shutdown_session(state)
+        end_session(state)
     }
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(ptr_forever_api))]
     {
         let _ = state;
         Ok(0)
     }
 }
 
-#[cfg(feature = "client-wowforever")]
-fn forever_shutdown_session(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(ptr_forever_api)]
+fn end_session(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if !sim.kiosk_session.enabled {
         return Ok(0);
@@ -195,7 +196,7 @@ fn forever_shutdown_session(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn get_seconds_remaining(state: &mut LuaState) -> LuaResult<u32> {
     let remaining = {
         let sim = borrow_state(state)?;
@@ -221,7 +222,7 @@ fn is_housing_reset_pending(state: &mut LuaState) -> LuaResult<u32> {
     boolean_session_query(state, |session| session.housing_reset_pending)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn boolean_session_query(
     state: &mut LuaState,
     read: impl FnOnce(&KioskSession) -> bool,
@@ -237,7 +238,7 @@ fn boolean_session_query(
     Ok(1)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(ptr_forever_api))]
 fn boolean_session_query(
     _state: &mut LuaState,
     _read: impl FnOnce(&KioskSession) -> bool,

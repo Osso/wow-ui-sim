@@ -23,6 +23,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
         answer_subscription_offer,
     )?;
     LuaApiMut::register_function(lua, "IsUsingFixedTimeStep", is_using_fixed_time_step)?;
+    #[cfg(modern_retail_api)]
+    super::absent_help_service::register(lua)?;
     Ok(())
 }
 

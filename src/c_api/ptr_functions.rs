@@ -78,6 +78,7 @@ fn leave_instance_by_spell(state: &mut LuaState) -> LuaResult<u32> {
             args: vec![EventArg::Boolean(false), EventArg::Boolean(false)],
         });
     }
+    super::restricted_actions::follow_instance(state)?;
     Ok(0)
 }
 

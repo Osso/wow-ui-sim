@@ -836,6 +836,8 @@ const SCENARIO_GUILD_CLUB_ID: &str = "guild-0";
 /// by `SimState::Default`.
 #[derive(Debug, Default, Clone)]
 pub struct WorldState {
+    /// The last `GuildNewsSort` asked for another order than 0, the normal one.
+    pub guild_news_sorted: bool,
     pub guild_recipe_members: HashMap<(i32, i32), Vec<GuildRecipeMember>>,
     pub active_guild_recipe: Option<(i32, i32)>,
     pub friend_of_friend_rows: HashMap<i32, Vec<FriendOfFriend>>,
@@ -1094,6 +1096,7 @@ impl WorldState {
 pub struct GuildMember {
     pub name: String,
     pub guid: Option<String>,
+    /// One-based position in `WorldState::guild_ranks`; 1 is the guild master.
     pub rank_index: i32,
     pub online: bool,
     /// Hours since the last logout of an offline member.

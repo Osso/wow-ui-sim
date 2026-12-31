@@ -177,6 +177,8 @@ pub(crate) mod guild_bank_withdrawal;
 pub mod guild_invites;
 pub mod guild_logo;
 pub mod guild_membership;
+#[cfg(modern_retail_api)]
+pub(crate) mod guild_old_queries;
 #[cfg(community_api)]
 pub mod guild_rewards;
 pub(crate) mod heal_prediction;
@@ -190,10 +192,7 @@ pub(crate) mod inspect_honor;
     feature = "client-wowforever"
 ))]
 pub(crate) mod instance_legacy;
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
+#[cfg(unit_secrecy_api)]
 pub mod instanced_identity;
 #[cfg(feature = "interaction-dialogs")]
 pub mod interaction_dialogs;

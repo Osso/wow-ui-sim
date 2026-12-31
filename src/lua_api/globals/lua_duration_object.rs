@@ -10,12 +10,10 @@ pub(crate) mod core;
 ))]
 pub(crate) mod formatting;
 
-use crate::lua_api::methods::{call_function_state, create_table, registry_set, table_set_static};
+use crate::lua_api::methods::{call_function_state, create_table, table_set_static};
 use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-
-const METHODS_KEY: &'static str = "__duration_obj_methods";
 
 pub(crate) struct DurationObject;
 
@@ -89,6 +87,12 @@ pub(crate) fn push_timed_duration_object_with_rate(
     rate: f64,
 ) -> LuaResult<u32> {
     push_configured_duration_object(state, b"SetTimeFromStart", [start, seconds, rate])
+}
+
+/// Make the timing of the new object on the top of the stack secret.
+pub(crate) fn hide_duration_timing(state: &mut LuaState) -> LuaResult<()> {
+    let duration = state.stack_get(state.top - 1);
+    core::hide_timing(state, duration)
 }
 
 /// Push a rate 1 snapshot that holds its end, not its start.
@@ -248,7 +252,6 @@ fn ensure_type(state: &mut LuaState) -> LuaResult<()> {
         feature = "client-anniversary"
     ))]
     formatting::register(state, methods);
-    registry_set(state, METHODS_KEY, methods);
     Ok(())
 }
 

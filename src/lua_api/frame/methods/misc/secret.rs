@@ -19,6 +19,7 @@ use rilua::{LuaResult, Val};
 
 const OBJECT_SECRET_ASPECT: u32 = 1;
 pub(crate) const TEXT_SECRET_ASPECT: u32 = 8;
+pub(crate) const BAR_VALUE_SECRET_ASPECT: u32 = 16384;
 
 pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     #[cfg(feature = "forbidden-aspects")]
@@ -205,6 +206,20 @@ fn frame_secret_aspects(widgets: &crate::widget::WidgetRegistry, id: u64) -> u32
         0
     };
     frame.explicit_secret_aspects | derived
+}
+
+/// A secret argument marks the aspect of the widget (`SecretArgumentsAddAspect`).
+pub(crate) fn mark_secret_aspect(state: &LuaState, id: u64, aspect: u32) -> LuaResult<()> {
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let frame = sim
+        .widgets
+        .get_mut(id)
+        .ok_or_else(|| rilua::runtime_error("invalid frame"))?;
+    if frame.prevent_secret_values {
+        return Err(rilua::runtime_error("object prevents secret values"));
+    }
+    frame.explicit_secret_aspects |= aspect;
+    Ok(())
 }
 
 pub(crate) fn uses_recorded_secret_state() -> bool {

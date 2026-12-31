@@ -102,7 +102,7 @@ fn restriction_only_denies_tainted_access_when_aura_context_is_active() {
     .unwrap();
     env.exec("ContextRestrictedCaller(); assert(ContextRestrictedResult == true)")
         .unwrap();
-    env.state().borrow_mut().auras_secret_in_context = true;
+    env.state().borrow_mut().restricted_actions[0] = 2;
     env.exec(
         r#"
         assert(ContextRestricted:CanBeAccessedInContext() == true)
@@ -112,16 +112,9 @@ fn restriction_only_denies_tainted_access_when_aura_context_is_active() {
         "#,
     )
     .unwrap();
-    env.state().borrow_mut().auras_secret_in_context = false;
+    env.state().borrow_mut().restricted_actions[0] = 0;
     env.exec("ContextRestrictedCaller(); assert(ContextRestrictedResult == true)")
         .unwrap();
-    assert!(
-        !WowLuaEnv::new()
-            .unwrap()
-            .state()
-            .borrow()
-            .auras_secret_in_context
-    );
 }
 
 #[test]

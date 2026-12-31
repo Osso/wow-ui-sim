@@ -15,6 +15,15 @@ pub(crate) fn register_trim(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "trim", trim)
 }
 
+/// `string.concat` is `strconcat` (VERIFIED as registered on PTR 70668, answer 648). Retail 12.1.5
+/// installs it with its secure copy of the library.
+#[cfg(ptr_forever_api)]
+pub(crate) fn register_concat(state: &mut LuaState) -> LuaResult<()> {
+    let table = string_library(state)?;
+    let concat = crate::lua_api::globals::missing_surface::strconcat;
+    table_set_rust_fn_static(state, table, "concat", concat)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
     let table = string_library(state)?;

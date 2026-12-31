@@ -10,6 +10,16 @@ const FIRST_LINE: i32 = if cfg!(feature = "client-wrath") { 0 } else { 1 };
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     let globals = state.global;
+    table_set_rust_fn_static(
+        state,
+        globals,
+        "CanJoinBattlefieldAsGroup",
+        can_join_as_group,
+    )?;
+    // Retail, PTR and Forever have no other function of this window and no battlemaster.
+    if cfg!(modern_retail_api) {
+        return Ok(());
+    }
     let (selection_table, get_name, set_name) = if cfg!(feature = "client-wrath") {
         (globals, "GetSelectedBattlefield", "SetSelectedBattlefield")
     } else {
@@ -24,7 +34,6 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     for (name, func) in [
         ("GetNumBattlefields", instance_count as rilua::RustFn),
         ("GetBattlefieldInstanceInfo", instance_info),
-        ("CanJoinBattlefieldAsGroup", can_join_as_group),
     ] {
         table_set_rust_fn_static(state, globals, name, func)?;
     }

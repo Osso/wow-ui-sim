@@ -10,36 +10,15 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 const UNKNOWN_CREATURE_GUID: &str = "Creature-0000-00000000";
 
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
 pub(crate) fn unit_identity_is_secret(state: &mut LuaState, unit: &str) -> LuaResult<bool> {
-    let sim = borrow_state(state)?;
-    Ok(unit_identity_is_secret_in_state(&sim, unit))
+    Ok(unit_identity_is_secret_in_state(
+        &*borrow_state(state)?,
+        unit,
+    ))
 }
 
-#[cfg(not(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-)))]
-pub(crate) fn unit_identity_is_secret(state: &mut LuaState, unit: &str) -> LuaResult<bool> {
-    let sim = borrow_state(state)?;
-    let unit = super::unit_api::resolve_mouseover(&sim, unit);
-    // WM91: ordinary Forever party tokens bypass explicit identity secrecy.
-    Ok(
-        crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
-            && crate::lua_api::globals::unit_api::parse_party_index(unit).is_some(),
-    )
-}
-
-/// Only Retail and PTR return a secret identity as a secret value.
 pub(crate) fn identity_output(state: &mut LuaState, text: &str, secret: bool) -> Val {
-    let wraps_secrets = cfg!(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ));
-    if secret && wraps_secrets {
+    if secret {
         return rilua::table_security::wrap_host_secret_string(state, text);
     }
     create_string(state, text)
@@ -179,16 +158,7 @@ fn unit_guid(state: &mut LuaState) -> LuaResult<u32> {
         };
         existing_guid_for_unit(&sim, &unit)
     };
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
     let secret = unit_identity_is_secret(state, &unit)?;
-    #[cfg(not(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    )))]
-    let secret = false;
     let result = guid
         .map(|guid| identity_output(state, &guid, secret))
         .unwrap_or(Val::Nil);
@@ -198,7 +168,6 @@ fn unit_guid(state: &mut LuaState) -> LuaResult<u32> {
 
 fn unit_creature_id(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    #[cfg(feature = "retail-12-0-5")]
     if unit_identity_is_secret(state, &unit)? {
         state.push(Val::Nil);
         return Ok(1);
@@ -283,15 +252,30 @@ fn species_with_creature(species: &str, creature: &str, wanted: i32) -> Option<u
     (creature.parse() == Ok(wanted)).then(|| species.parse().ok())?
 }
 
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
+#[cfg(unit_secrecy_api)]
 pub(crate) fn unit_identity_is_secret_in_state(
     sim: &crate::lua_api::state::SimState,
     unit: &str,
 ) -> bool {
     super::real::instanced_identity::identity_is_secret(sim, unit)
+}
+
+#[cfg(not(unit_secrecy_api))]
+pub(crate) fn unit_identity_is_secret_in_state(
+    _sim: &crate::lua_api::state::SimState,
+    _unit: &str,
+) -> bool {
+    false
+}
+
+/// The player, a unit under the player's control, or one that the player owns.
+pub(crate) fn unit_belongs_to_player(sim: &crate::lua_api::state::SimState, unit: &str) -> bool {
+    let Some(guid) = existing_guid_for_unit(sim, unit) else {
+        return false;
+    };
+    let token = super::unit_api::canonical_unit(sim, unit);
+    matches!(token, "player" | "self" | "pet" | "vehicle")
+        || sim.player_owned_or_controlled_unit_guids.contains(&guid)
 }
 
 pub(crate) fn existing_guid_for_unit(
@@ -390,10 +374,7 @@ fn party_token_from_guid(sim: &crate::lua_api::state::SimState, guid: &str) -> O
     if !sim.party_group_active {
         return None;
     }
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
+    #[cfg(unit_secrecy_api)]
     if sim.identity_secret_guids.contains(guid) {
         return None;
     }
@@ -597,7 +578,7 @@ fn get_arena_opponent_spec(state: &mut LuaState) -> LuaResult<u32> {
         .get(&format!("arena{index}"))
         .map_or(0, |opponent| opponent.spec_id);
     state.push(Val::Num(f64::from(spec_id)));
-    Ok(1)
+    Ok(crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns(state, 1))
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

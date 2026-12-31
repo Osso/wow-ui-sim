@@ -180,12 +180,22 @@ fn restriction_never_fabricates_missing_spell_action_or_book_charge_data() {
 }
 
 #[test]
-fn restriction_does_not_make_charge_durations_or_their_timing_secret() {
+fn charge_durations_follow_the_restriction_and_the_object_stays_public() {
     let env = seed_charge_fixture(false);
     for restricted in [false, true] {
         env.state().borrow_mut().cooldowns_restricted = restricted;
+        env.exec(&format!("ChargeRestricted = {restricted}"))
+            .unwrap();
         env.exec(
             r#"
+            local expected = {12, 40, 20, 2, 52}
+            local function values(duration)
+                return {duration:GetStartTime(), duration:GetTotalDuration(),
+                    duration:GetTotalDuration(1), duration:GetModRate(), duration:GetEndTime()}
+            end
+            for index, value in ipairs(values(C_Spell.GetSpellChargeDuration(19750))) do
+                assert(value == expected[index])
+            end
             local function addon()
                 for _, query in ipairs({
                     function() return C_Spell.GetSpellChargeDuration(19750) end,
@@ -194,11 +204,10 @@ fn restriction_does_not_make_charge_durations_or_their_timing_secret() {
                 }) do
                     local duration = query()
                     assert(duration ~= nil and not issecretvalue(duration))
-                    local values = {duration:GetStartTime(), duration:GetTotalDuration(),
-                        duration:GetTotalDuration(1), duration:GetModRate(), duration:GetEndTime()}
-                    local expected = {12, 40, 20, 2, 52}
-                    for index, value in ipairs(values) do
-                        assert(not issecretvalue(value) and value == expected[index])
+                    assert(duration:HasSecretValues() == ChargeRestricted)
+                    for index, value in ipairs(values(duration)) do
+                        assert(issecretvalue(value) == ChargeRestricted)
+                        assert(ChargeRestricted or value == expected[index])
                     end
                     assert(debug.getstacktaint() == 'CooldownDurationProbe')
                 end
@@ -207,7 +216,7 @@ fn restriction_does_not_make_charge_durations_or_their_timing_secret() {
             addon()
             "#,
         )
-        .expect("no return-secret annotation on charge durations; original timing preserved");
+        .expect("charge durations use the cooldown classifier");
     }
 }
 
@@ -517,14 +526,15 @@ mod ssp1 {
         }
     }
 
-    fn assert_duration(env: &WowLuaEnv, expected: [f64; 5]) {
-        env.exec(
+    fn assert_duration(env: &WowLuaEnv, expected: [f64; 5], restricted: bool) {
+        env.exec(&format!(
             r#"
             assert(Ssp1Count == 1 and Ssp1Result ~= nil)
-            assert(not issecretvalue(Ssp1Result) and not Ssp1Result:HasSecretValues())
-        "#,
-        )
-        .expect("existing ordinary duration object policy");
+            assert(not issecretvalue(Ssp1Result))
+            assert(Ssp1Result:HasSecretValues() == {restricted})
+        "#
+        ))
+        .expect("a public object whose timing follows the restriction");
         for (method, expected) in [
             "GetStartTime()",
             "GetTotalDuration()",
@@ -537,10 +547,11 @@ mod ssp1 {
         {
             env.exec(&format!(
                 r#"
+                assert(Ssp1Result:{method} == {expected})
                 local function addon()
                     local value = Ssp1Result:{method}
-                    assert(not issecretvalue(value) and canaccessvalue(value))
-                    assert(value == {expected})
+                    assert(issecretvalue(value) == {restricted})
+                    assert({restricted} or value == {expected})
                     assert(debug.getstacktaint() == 'Ssp1DurationProbe')
                 end
                 debug.setobjecttaint(addon, 'Ssp1DurationProbe'); addon()
@@ -557,24 +568,24 @@ mod ssp1 {
             for tainted in [false, true] {
                 for selector in ["19750", "Ssp1Selector"] {
                     capture(&env, &format!("C_Spell.{api}({selector})"), tainted);
-                    assert_duration(&env, expected);
+                    assert_duration(&env, expected, restricted);
                 }
             }
         }
     }
 
     #[test]
-    fn charge_duration_secret_numeric_selector_keeps_public_rate_snapshot() {
+    fn charge_duration_secret_numeric_selector_keeps_rate_snapshot() {
         exercise_duration("GetSpellChargeDuration", [12.0, 40.0, 20.0, 2.0, 52.0]);
     }
 
     #[test]
-    fn cooldown_duration_secret_numeric_selector_keeps_public_snapshot() {
+    fn cooldown_duration_secret_numeric_selector_keeps_snapshot() {
         exercise_duration("GetSpellCooldownDuration", [12.0, 80.0, 80.0, 1.0, 92.0]);
     }
 
     #[test]
-    fn loc_duration_secret_numeric_selector_keeps_public_rate_snapshot() {
+    fn loc_duration_secret_numeric_selector_keeps_rate_snapshot() {
         exercise_duration(
             "GetSpellLossOfControlCooldownDuration",
             [14.0, 24.0, 12.0, 2.0, 38.0],
@@ -647,7 +658,7 @@ mod ssp1 {
             &format!("C_Spell.GetSpellCooldownDuration({selector})"),
             tainted,
         );
-        assert_duration(env, [0.0, 0.0, 0.0, 1.0, 0.0]);
+        assert_duration(env, [0.0, 0.0, 0.0, 1.0, 0.0], restricted);
     }
 
     fn load_original_action_button_consumer(env: &WowLuaEnv) {

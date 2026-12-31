@@ -216,11 +216,11 @@ macro_rules! frame_defaults {
                 // Slider
                 slider_value: 0.0,
                 slider_min: 0.0,
-                slider_max: 100.0,
-                slider_step: 1.0,
+                slider_max: 0.0,
+                slider_step: 0.001,
                 slider_orientation: "HORIZONTAL".to_string(),
                 slider_obey_step_on_drag: false,
-                slider_steps_per_page: 1,
+                slider_steps_per_page: 0,
                 slider_scroll_percentage: 0.0,
                 slider_visible_extent_percentage: 0.0,
                 slider_pan_extent_percentage: 0.0,
@@ -231,7 +231,7 @@ macro_rules! frame_defaults {
                 statusbar_has_range: false,
                 statusbar_timer_direction: None,
                 statusbar_min: 0.0,
-                statusbar_max: 1.0,
+                statusbar_max: 0.0,
                 statusbar_interpolated_value: 0.0,
                 statusbar_interpolation_target: None,
                 statusbar_bar_id: None,
@@ -283,7 +283,7 @@ macro_rules! frame_defaults {
                 // Line
                 line_start: None,
                 line_end: None,
-                line_thickness: 1.0,
+                line_thickness: 4.0,
                 line_hit_thickness: 0.0,
                 line_presentation: Default::default(),
 

@@ -37,7 +37,9 @@ Source: wowless `10b4a6c1b19c`, product `wow`, build 12.1.5.70783: the last capt
 Source: the wowless capture `wowf` 1.60.1.71427.
 
 - [ ] Each captured default replaces the value of `src/cvars.yaml`, which holds Retail values. So enemy nameplates start hidden, whispers show inline, and the camera distance factor is `1.000000`.
-- [ ] `showTutorials`, `lockActionBars` and `GamePadEnable` keep the simulator choice `"0"` (captured: `"1"`): the simulator has no gamepad.
+- [ ] `showTutorials` and `lockActionBars` keep the simulator choice `"0"` (captured: `"1"`).
+- [ ] `GamePadEnable` is `"1"` (VERIFIED, answer 648, 70707), so `C_GamePad.IsEnabled` is true. The interface stays the mouse and keyboard one: the stock files ask `C_InputInterfaceStyle.GetCurrentStyle` ([interface style](forever-input-interface-style.md)).
+- [ ] Seven `encounterTimeline*` CVars have the defaults that 70707 registers (VERIFIED, answer 648). The capture of the later build 71427 has no default for them.
 - [ ] The values with evidence from the native 69913 and 70707 builds (`FOREVER_PROFILE_CVARS`) win over the capture.
 
 ## Classic clients

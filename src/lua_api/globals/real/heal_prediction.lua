@@ -31,7 +31,6 @@
     self._incomingHealOverflowPercent = 1
     self._maximumHealthMode = 0
     self._predictedValues = healPredictionDefaultValues()
-    self._hasSecretValues = false
   end
 
   function healPredictionMethods:GetIncomingHeals()
@@ -130,6 +129,7 @@
   end
 
   function healPredictionMethods:SetToDefaults()
-    self:Reset()
+    healPredictionMethods.Reset(self)
+    self._hasSecretValues = false
   end
 

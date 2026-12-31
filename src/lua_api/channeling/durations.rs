@@ -1,5 +1,7 @@
 //! Duration snapshots from the modeled player cast/channel timeline.
-use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
+use crate::lua_api::globals::lua_duration_object::{
+    hide_duration_timing, push_timed_duration_object,
+};
 use crate::lua_api::methods::{borrow_state, table_set_num};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -20,8 +22,13 @@ pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "UnitEmpoweredStagePercentages", stage_percentages)
 }
 
+/// `SecretReturns` in the documentation, unlike the channel functions.
 fn casting(state: &mut LuaState) -> LuaResult<u32> {
-    push_duration(state, DurationKind::Cast)
+    let count = push_duration(state, DurationKind::Cast)?;
+    if count == 1 && !rilua::table_security::can_access_secrets(state) {
+        hide_duration_timing(state)?;
+    }
+    Ok(count)
 }
 
 fn channel(state: &mut LuaState) -> LuaResult<u32> {

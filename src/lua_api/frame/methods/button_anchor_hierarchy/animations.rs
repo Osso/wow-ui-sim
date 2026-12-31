@@ -622,6 +622,18 @@ pub(super) fn animation_get_smooth_progress(state: &mut LuaState) -> LuaResult<u
     })
 }
 
+/// INFERRED: the value that `GetSmoothProgress` returns until the next step stores its own.
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn animation_set_smooth_progress(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Num(progress) = stack_val(state, 2) else {
+        return Err(rilua::runtime_error(
+            "Usage: self:SetSmoothProgress(durationSec)",
+        ));
+    };
+    with_animation_state_mut(state, |a| a.smooth_progress = progress)?;
+    Ok(0)
+}
+
 fn push_group_or_animation(
     state: &mut LuaState,
     of_group: impl FnOnce(&AnimGroupState) -> f64,

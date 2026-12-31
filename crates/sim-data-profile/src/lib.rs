@@ -353,8 +353,16 @@ pub mod global_colors;
 pub mod global_color_rows;
 
 #[cfg(feature = "aura-containers")]
-#[path = "../data/spell_aura_secrecy.rs"]
-pub mod spell_aura_secrecy;
+#[cfg_attr(feature = "client-ptr", path = "../data/spell_secrecy_ptr.rs")]
+#[cfg_attr(
+    feature = "client-wowforever",
+    path = "../data/spell_secrecy_wowforever.rs"
+)]
+#[cfg_attr(
+    not(any(feature = "client-ptr", feature = "client-wowforever")),
+    path = "../data/spell_secrecy_retail.rs"
+)]
+pub mod spell_secrecy;
 
 // PTR compiles the Retail models over PTR rows.
 #[cfg(feature = "client-ptr")]

@@ -30,7 +30,7 @@ pub(crate) fn snapshot(sim: &SimState, spell_id: u32, now: f64) -> SpellCooldown
     SpellCooldownSnapshot {
         start,
         duration,
-        restricted: super::charge_state::cooldowns_are_restricted(sim),
+        restricted: super::charge_state::cooldown_is_secret(sim, Some(spell_id)),
         recovery_remaining,
         is_on_gcd,
     }

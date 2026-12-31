@@ -911,44 +911,18 @@ if table.wipe == nil then
   end
 end
 
-__wow_hooksecurefunc_registry = __wow_hooksecurefunc_registry or {}
-__wow_hooksecurefunc_wrapper_ids = __wow_hooksecurefunc_wrapper_ids or {}
-
 -- The functions that `setsecurehookforbidden` marked. The keys are weak: a mark does
 -- not keep its function alive.
 local forbiddenHooks = __wow_registry["__secure_hook_forbidden"] or setmetatable({}, { __mode = "k" })
 __wow_registry["__secure_hook_forbidden"] = forbiddenHooks
 
--- Retail securecallfunction preserves caller taint for secret-value flows.
 local callSecureHookFactory = securecall
-local function installSecureHookWrapper(object, key, hookId)
-  local function wrapper(...)
-    local entry = __wow_hooksecurefunc_registry[hookId]
-    local function packResults(...)
-      return { n = select("#", ...), ... }
-    end
-    local function unpackResults(list, first, last)
-      first = first or 1
-      last = last or list.n or #list
-      if first > last then
-        return
-      end
-      return list[first], unpackResults(list, first + 1, last)
-    end
-    local results = packResults(entry.original(...))
-    for _, registeredCallback in ipairs(entry.callbacks) do
-      if type(registeredCallback) == "function" then
-        pcall(registeredCallback, ...)
-      end
-    end
-    return unpackResults(results, 1, results.n)
-  end
-  __wow_hooksecurefunc_wrapper_ids[wrapper] = hookId
+local function storeHookedFunction(object, key, replacement)
   -- A hook keeps the tag of the key that it replaces; this store is secure and
   -- would clear it. A named view stores into its frame, which holds the tags.
   local target = __wow_named_forbidden_views[object] or object
   local secure, source = issecurevariable(target, key)
-  target[key] = wrapper
+  target[key] = replacement
   if not secure then
     __sim_mark_slot_taint(target, key, source)
   end
@@ -982,25 +956,8 @@ function hooksecurefunc(target, methodName, hook)
     return
   end
 
-  local existingId = __wow_hooksecurefunc_wrapper_ids[original]
-  local existingEntry = existingId and __wow_hooksecurefunc_registry[existingId]
-  -- Inherited/copied wrappers are callees, not this target's registration.
-  local sameBinding = existingEntry and rawequal(existingEntry.target[1], object) and existingEntry.key == key
-  if sameBinding then
-    table.insert(existingEntry.callbacks, callback)
-    return
-  end
-
-  local hookId = #__wow_hooksecurefunc_registry + 1
-  __wow_hooksecurefunc_registry[hookId] = {
-    -- Registration metadata must not keep an otherwise dead target alive.
-    target = setmetatable({ object }, { __mode = "v" }),
-    key = key,
-    original = original,
-    callbacks = { callback },
-  }
-
-  callSecureHookFactory(installSecureHookWrapper, object, key, hookId)
+  local replacement = __wow_registry["__wow_hooked_function"](original, callback)
+  callSecureHookFactory(storeHookedFunction, object, key, replacement)
 end
 
 if getn == nil then

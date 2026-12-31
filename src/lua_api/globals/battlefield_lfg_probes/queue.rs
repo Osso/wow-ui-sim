@@ -258,6 +258,15 @@ fn selected_wing_is_queued(state: &LuaState, category: i32) -> LuaResult<bool> {
         .is_some_and(|ids| ids.contains(&id)))
 }
 
+/// `SetLFGComment(text)`.
+#[cfg(any(modern_retail_api, feature = "client-wrath"))]
+pub(super) fn set_lfg_comment(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let comment = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    borrow_state_mut(state)?.lfg_comment = comment;
+    Ok(0)
+}
+
 /// `GetLFGInfoServer(category[, lfgID])` feeds Blizzard's Lua `GetLFGMode`.
 /// Projects active queue membership and the supplied suspension separately.
 pub(super) fn get_lfg_info_server(state: &mut LuaState) -> LuaResult<u32> {

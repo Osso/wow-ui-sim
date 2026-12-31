@@ -42,6 +42,29 @@ fn ui_map_point_env() -> WowLuaEnv {
 // C_Map
 // ============================================================================
 
+/// Wowless `generated.apiNamespaces.C_Map.GetMapInfo.genusage`.
+#[test]
+fn get_map_info_argument_errors_have_the_native_text() {
+    env()
+        .exec(
+            r#"
+            local usage = "Usage: local info = C_Map.GetMapInfo(uiMapID))"
+            local missing = "bad argument #1 to '?' (" .. usage
+            local range = "bad argument #1 to '?' (outside of expected range -2147483648 to 2147483647 - " .. usage
+            local function check(expected, ...)
+                local ok, message = pcall(C_Map.GetMapInfo, ...)
+                assert(not ok and message == expected, tostring(message))
+            end
+            check(missing)
+            check(missing, nil)
+            for _, value in ipairs({ {}, 1 / 0, 0 / 0, 2 ^ 31 }) do
+                check(range, value)
+            end
+            "#,
+        )
+        .unwrap();
+}
+
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_get_area_info() {

@@ -163,6 +163,17 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "ReleasePetByID", release_pet)
 }
 
+/// VERIFIED (SpellName of 1.60.1.70707): Forever has no spell 119467, which opens the first slot.
+/// Thus no slot takes a pet and a team has no level.
+#[cfg(feature = "client-wowforever")]
+pub(super) fn register_locked_loadout(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "SetPetLoadOutInfo", |_| Ok(0))?;
+    table_set_rust_fn_static(state, ns, "GetPetTeamAverageLevel", |state| {
+        state.push(Val::Nil);
+        Ok(1)
+    })
+}
+
 fn publish_list_update(state: &mut LuaState) {
     fire_named_event_state(state, "PET_JOURNAL_LIST_UPDATE", &[]);
 }

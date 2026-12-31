@@ -196,6 +196,25 @@ fn test_event_utils_rejects_non_event_method_names() {
     );
 }
 
+/// Clean-room answer 413. INFERRED: a value that is no text is a missing name.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn event_name_of_is_event_valid_is_required() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local usage = 'Usage: local valid = C_EventUtils.IsEventValid(eventName)'
+        for _, name in ipairs({false, {}}) do
+            local ok, message = pcall(C_EventUtils.IsEventValid, name)
+            assert(not ok and message:find(usage, 1, true), message)
+        end
+        assert(not pcall(C_EventUtils.IsEventValid))
+        assert(C_EventUtils.IsEventValid(5) == false)
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_camera_zoom_globals_are_available() {
     let env = WowLuaEnv::new().unwrap();

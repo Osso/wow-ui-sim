@@ -95,7 +95,8 @@ fn swipe_sweep(f: &wow_ui_sim::widget::Frame, progress: f32) -> [f32; 2] {
     }
 }
 
-/// The edge stands at the moving side of the swipe, the same with and without `reverse`.
+/// The edge stands at the moving side of the swipe, the same with and without `reverse`. The frame
+/// cuts the scaled picture: it shows the middle 70.7 % of a plain edge and all of a circular edge.
 pub(super) fn emit_cooldown_edge_overlay(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
     let f = frame.widget;
     if !f.cooldown_draw_edge {
@@ -119,21 +120,9 @@ pub(super) fn emit_cooldown_edge_overlay(batch: &mut QuadBatch, frame: &FrameQua
         frame.bounds,
         frame.bounds.size(),
         angle,
-        edge_size(f),
+        f.cooldown_edge_scale as f32,
     );
     clip_deformed_texture(batch, start, frame.bounds);
-}
-
-/// The size of the whole edge texture, in frame sizes. The frame shows the middle 70.7 % of a
-/// plain edge, so that it reaches the corners, and all of a circular edge.
-/// ASSUMPTION: `SetEdgeScale` multiplies both.
-fn edge_size(f: &Frame) -> f32 {
-    let shown = if f.cooldown_use_circular_edge {
-        1.0
-    } else {
-        std::f32::consts::FRAC_1_SQRT_2
-    };
-    f.cooldown_edge_scale as f32 / shown
 }
 
 /// Scale the vertices of a quad on `bounds` and turn them clockwise about its center.
@@ -309,20 +298,48 @@ pub(super) fn cooldown_countdown_text(
     if f.cooldown_has_countdown_formatter {
         return f.cooldown_formatted_countdown_text.clone();
     }
-    let threshold = f.cooldown_countdown_abbrev_threshold_seconds;
-    if f.cooldown_use_aura_display_time {
-        return Some(format!("{}", remaining.ceil() as i64));
-    }
-    if (60.0..=3600.0).contains(&threshold) && remaining < threshold {
-        let seconds = remaining.ceil() as i64;
-        return Some(format!("{}:{:02}", seconds / 60, seconds % 60));
-    }
-    let decimal_threshold = f.cooldown_countdown_milliseconds_threshold_seconds;
-    if remaining < decimal_threshold {
-        Some(format!("{remaining:.1}"))
+    let exact = f.cooldown_use_aura_display_time;
+    let has_decimal = remaining < f.cooldown_countdown_milliseconds_threshold_seconds;
+    let seconds = if exact || has_decimal {
+        remaining
     } else {
-        Some(format!("{}", remaining.ceil() as i64))
+        remaining.ceil()
+    };
+    let threshold = f.cooldown_countdown_abbrev_threshold_seconds;
+    if threshold < 3600.0 && (60.0..threshold).contains(&seconds) {
+        let seconds = seconds as i64;
+        let text = duration_text("MIN_SEC", "%d", &(seconds / 60).to_string())?;
+        return Some(text.replacen("%02d", &format!("{:02}", seconds % 60), 1));
     }
+    if has_decimal {
+        return duration_text("TEN_SEC", "%.1f", &format!("{remaining:.1}"));
+    }
+    largest_unit_text(seconds, !exact)
+}
+
+/// The global string `COOLDOWN_DURATION_` + `unit` of the client with a value.
+fn duration_text(unit: &str, placeholder: &str, value: &str) -> Option<String> {
+    let pattern =
+        wow_ui_sim::global_strings::get_global_string(&format!("COOLDOWN_DURATION_{unit}"))?;
+    Some(pattern.replacen(placeholder, value, 1))
+}
+
+/// Rounding up goes from unit to unit, so 3541 seconds are 60 minutes and thus one hour.
+fn largest_unit_text(seconds: f64, round_up: bool) -> Option<String> {
+    let mut count = seconds as i64;
+    let mut unit = "SEC";
+    for (size, next) in [(60, "MIN"), (60, "HOURS"), (24, "DAYS")] {
+        if count < size {
+            break;
+        }
+        count = if round_up {
+            (count + size - 1) / size
+        } else {
+            count / size
+        };
+        unit = next;
+    }
+    duration_text(unit, "%d", &count.to_string())
 }
 
 #[cfg(test)]
@@ -520,7 +537,7 @@ mod tests {
     fn the_edge_turns_with_the_progress_and_the_rotation() {
         let near = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).abs().max((a[1] - b[1]).abs()) < 0.01;
         let mut cooldown = edge_cooldown();
-        cooldown.cooldown_use_circular_edge = true;
+        cooldown.cooldown_edge_scale = 1.0;
         for (reverse, rotation, elapsed, top_left) in [
             (false, 0.0, 0.0, [0.0, 0.0]),
             (false, 0.0, 2.5, [0.0, 1.0]),
@@ -538,12 +555,12 @@ mod tests {
         assert!(drawn_edge(&cooldown, 10.0).1.is_empty(), "finished");
     }
 
-    /// A plain edge shows its middle 70.7 % and stays in the frame at each angle.
+    /// The first scale is the one of a plain edge. The edge stays in the frame at each angle.
     #[test]
-    fn a_plain_edge_is_cropped_and_a_circular_edge_is_not() {
+    fn a_larger_edge_scale_shows_a_smaller_part_of_the_texture() {
         let mut cooldown = edge_cooldown();
-        for (circular, first) in [(false, 0.1464), (true, 0.0)] {
-            cooldown.cooldown_use_circular_edge = circular;
+        for (scale, first) in [(std::f64::consts::SQRT_2, 0.1464), (1.0, 0.0), (2.0, 0.25)] {
+            cooldown.cooldown_edge_scale = scale;
             let shown = shown_at(&drawn_edge(&cooldown, 0.0).1, [0.0, 0.0]);
             assert!((shown[0] - first).abs() < 0.001 && (shown[1] - first).abs() < 0.001);
             let turned = drawn_edge(&cooldown, 1.25).1;
@@ -698,16 +715,11 @@ mod tests {
             Some("2.4")
         );
 
-        cooldown.cooldown_countdown_abbrev_threshold_seconds = 60.0;
-        assert_eq!(
-            cooldown_countdown_text(&cooldown, 8.2).as_deref(),
-            Some("0:09")
-        );
-
         cooldown.cooldown_use_aura_display_time = true;
+        cooldown.cooldown_countdown_milliseconds_threshold_seconds = 0.0;
         assert_eq!(
             cooldown_countdown_text(&cooldown, 8.2).as_deref(),
-            Some("9")
+            Some("8")
         );
 
         cooldown.cooldown_has_countdown_formatter = true;
@@ -716,5 +728,33 @@ mod tests {
             cooldown_countdown_text(&cooldown, 8.2).as_deref(),
             Some("custom")
         );
+    }
+
+    /// The table of clean-room answer 650 with the default thresholds.
+    #[test]
+    fn countdown_text_changes_its_unit_and_its_rounding_with_the_time() {
+        let mut cooldown = Frame::new(WidgetType::Cooldown, None, None);
+        for (exact, remaining, expected) in [
+            (false, 45.0, "45"),
+            (false, 59.5, "1:00"),
+            (false, 90.0, "1:30"),
+            (false, 119.0, "1:59"),
+            (false, 119.5, "2m"),
+            (false, 121.0, "3m"),
+            (false, 3541.0, "1h"),
+            (false, 90000.0, "2d"),
+            (true, 0.9, "0"),
+            (true, 90.5, "1:30"),
+            (true, 119.9, "1:59"),
+            (true, 150.0, "2m"),
+            (true, 90000.0, "1d"),
+        ] {
+            cooldown.cooldown_use_aura_display_time = exact;
+            assert_eq!(
+                cooldown_countdown_text(&cooldown, remaining).as_deref(),
+                Some(expected),
+                "aura mode {exact}, {remaining} s"
+            );
+        }
     }
 }

@@ -4,7 +4,6 @@
 //! they must be registered before Blizzard source loads.
 
 use super::stdlib_arguments::{coerce_number, detailed_usage_error, optional_int32, usage_error};
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{call_function_state, table_get};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -98,11 +97,6 @@ fn clamp(state: &mut LuaState) -> LuaResult<u32> {
     let value = number(state, 1, USAGE)?;
     let minimum = number(state, 2, USAGE)?;
     let maximum = number(state, 3, USAGE)?;
-    if ACTIVE == ClientProfile::Ptr {
-        checked_range(minimum, maximum)?;
-        state.push(Val::Num(value.max(minimum).min(maximum)));
-        return Ok(1);
-    }
     let lower_bounded = if value < minimum { minimum } else { value };
     let result = if lower_bounded > maximum {
         maximum

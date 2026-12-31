@@ -1,9 +1,8 @@
 //! The rows and columns of the score as value lists. VERIFIED: the captures of Mists and Era have
-//! these globals, Retail and PTR only `GetBattlefieldTeamInfo`; the order of the values is that of the
+//! these globals, Retail, PTR and Forever only `GetBattlefieldTeamInfo`; the order of the values is that of the
 //! stock `WorldStateFrame.lua` (Vanilla:130,175,219,270; TBC:215,276,310).
 
 use super::{Score, StatColumn};
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -11,9 +10,7 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let global = state.global;
-    if ACTIVE != ClientProfile::WowForever {
-        table_set_rust_fn_static(state, global, "GetBattlefieldTeamInfo", team_info)?;
-    }
+    table_set_rust_fn_static(state, global, "GetBattlefieldTeamInfo", team_info)?;
     if cfg!(classic_client_api) {
         table_set_rust_fn_static(state, global, "GetBattlefieldScore", score)?;
         table_set_rust_fn_static(state, global, "GetBattlefieldStatData", stat_data)?;

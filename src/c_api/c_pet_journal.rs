@@ -77,7 +77,8 @@ fn register_forever_journal(
         namespace,
         "GetBattlePetLink",
         forever_battle_pet_link,
-    )
+    )?;
+    mutations::register_locked_loadout(state, namespace)
 }
 
 #[cfg(feature = "retail-12-1-5")]

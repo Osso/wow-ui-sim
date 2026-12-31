@@ -94,7 +94,7 @@ fn read_cursor_coordinate(state: &LuaState, index: i32) -> LuaResult<f32> {
 
 /// `GetClickFrame(name)`: the frame in the global `name` whose own name is exactly `name`
 /// (clean-room answer 413, part 2). A found frame stays, also when the global changes later.
-/// UNKNOWN: when the client empties that cache; here it lives as long as the Lua state.
+/// UNKNOWN: when the client empties that cache. A UI reload empties it, because the frames are gone.
 fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
     let argument = crate::lua_bridge::stack_val(state, 1);
     let name = match argument {

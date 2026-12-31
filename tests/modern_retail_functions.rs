@@ -7,6 +7,78 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
     (
+        "old guild queries",
+        r##"
+        A_Admin.SetGuildInfo("Test Guild", "Officer", 1)
+        local flags = {}
+        for index = 1, 21 do flags[index] = index == 18 end
+        A_Admin.SetGuildRanks({{name = "Leader", flags = {}}, {name = "Officer", flags = flags},
+            {name = "Member", flags = {}}, {name = "Initiate", flags = {}}})
+        A_Admin.SetGuildRoster([[[
+            {"name": "Own", "guid": "Player-1-1", "rank_index": 2, "online": true},
+            {"name": "Leader", "guid": "Player-1-2", "rank_index": 1, "online": true},
+            {"name": "Low", "guid": "Player-1-3", "rank_index": 4, "online": true}]]])
+        assert(IsInAuthenticatedRank() == true and GuildMasterAbsent() == false)
+        A_Admin.SetCanReplaceGuildMaster(true)
+        assert(GuildMasterAbsent() == true)
+        GuildControlSetRank(3)
+        assert(GuildControlGetRank() == 3)
+
+        assert(GetPromotionRank(3) == 3 and GetDemotionRank(3) == nil)
+        assert(GetPromotionRank(2) == nil and GetPromotionRank(9) == nil)
+        assert(select("#", SetGuildMemberRank(3, 3)) == 0)
+        assert(select(3, GetGuildRosterInfo(3)) == 2)
+        assert(GetPromotionRank(3) == nil and GetDemotionRank("3") == 4)
+        SetGuildMemberRank(3, 1)
+        SetGuildMemberRank(9, 3)
+        assert(select(3, GetGuildRosterInfo(3)) == 2)
+        assert(not pcall(GetPromotionRank) and not pcall(SetGuildMemberRank, 3))
+
+        GuildNewsSort(1)
+        assert(GetGuildNewsSort() == true)
+        GuildNewsSort(0)
+        assert(GetGuildNewsSort() == false)
+        assert(select("#", GetGuildNewsMemberName(GetNumGuildNews() + 1, 1)) == 0)
+        assert(select("#", CloseGuildRoster()) == 0)
+        assert(GetGuildBankBonusDepositMoney() == 0)
+        assert(GetGuildRosterLargestAchievementPoints() == 0)
+        assert(select("#", GetGuildMemberRecipes("Low", 171)) == 0)
+        assert(not pcall(GetGuildMemberRecipes, "Low"))
+
+        assert(GetNumGuildTradeSkill() == 0 and select("#", GetGuildTradeSkillInfo(1)) == 0)
+        for _, name in ipairs({"CollapseGuildTradeSkillHeader", "ExpandGuildTradeSkillHeader",
+            "SetGuildTradeSkillCategoryFilter"}) do
+            assert(select("#", _G[name](-1)) == 0 and not pcall(_G[name], "x"), name)
+        end
+        for _, name in ipairs({"SetGuildTradeSkillItemNameFilter", "SortGuildTradeSkill"}) do
+            assert(select("#", _G[name]("name")) == 0 and not pcall(_G[name]), name)
+        end
+        "##,
+    ),
+    (
+        "help service",
+        r##"
+        for _, name in ipairs({"GMEuropaBugsEnabled", "GMEuropaComplaintsEnabled",
+            "GMEuropaSuggestionsEnabled", "GMEuropaTicketsEnabled",
+            "GMItemRestorationButtonEnabled", "GMQuickTicketSystemEnabled",
+            "GMQuickTicketSystemThrottled"}) do
+            assert(_G[name]() == false, name)
+        end
+        assert(select("#", GetGMTicket()) == 0 and select("#", GMResponseResolve()) == 0)
+        assert(select("#", GMReportLag("1")) == 0 and not pcall(GMReportLag))
+        assert(select("#", GMSurveyQuestion(1)) == 1 and GMSurveyQuestion(1) == nil)
+        assert(select("#", GMSurveyAnswer(1, 1)) == 1 and not pcall(GMSurveyAnswer, 1))
+        assert(GMSurveyNumAnswers(1) == 0)
+        GMSurveyAnswerSubmit(15, 3, "good")
+        assert(not pcall(GMSurveyAnswerSubmit, 16, 3, "good"))
+        assert(not pcall(GMSurveyAnswerSubmit, 1, 3))
+        GMSurveyCommentSubmit("")
+        GMSurveySubmit()
+        local ok, err = pcall(GMRequestPlayerInfo, "Uther")
+        assert(not ok and err:find("Access Denied"), err)
+        "##,
+    ),
+    (
         "artifact respec",
         r##"
         assert(select("#", C_ArtifactUI.GetRespecArtifactInfo()) == 0)
@@ -119,6 +191,17 @@ const GROUPS: &[(&str, &str)] = &[
         "##,
     ),
     (
+        "old battleground, quest and group finder calls",
+        r##"
+        assert(CanJoinBattlefieldAsGroup() == false)
+        assert(GetNumBattlefieldVehicles() == 0)
+        assert(GetBattlefieldMapIconScale() == 1)
+        assert(GetMaxRewardCurrencies() == 4)
+        SetLFGComment("summoner")
+        assert(select(6, GetLFGInfoServer(LE_LFG_CATEGORY_LFD)) == "summoner")
+        "##,
+    ),
+    (
         "services that the simulator does not have",
         r##"
         assert(C_CatalogShop.BulkPurchaseProducts({ 1 }) == false)
@@ -155,6 +238,30 @@ fn each_group_answers_from_its_state() {
         })
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The item is a row of the Forever tables; its ability and loadout tables are empty.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_has_pet_items_but_no_pet_battles() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local name, icon, _, creature, _, _, _, _, _, _, _, display, species =
+            C_PetJournal.GetPetInfoByItemID(8485)
+        assert(name == "Bombay" and icon == 132599 and creature == 7385)
+        assert(display == 5556 and species == 40)
+        assert(select("#", C_PetJournal.GetPetInfoByItemID(6948)) == 0)
+        assert(C_PetBattles.GetAbilityEffectInfo(119, 1, 1, "points") == nil)
+        assert(C_PetBattles.GetAbilityStateModification(119, 1) == 0)
+        C_PetJournal.SetPetLoadOutInfo(1, C_PetJournal.GetOwnedPetIDs()[1] or "")
+        local petID, _, _, _, locked = C_PetJournal.GetPetLoadOutInfo(1)
+        assert(petID == nil and locked)
+        assert(C_PetJournal.GetPetTeamAverageLevel() == nil)
+        assert(GetBattlefieldTeamInfo(0) == nil and select(2, GetBattlefieldTeamInfo(0)) == 0)
+        "##,
+    )
+    .unwrap();
 }
 
 #[test]

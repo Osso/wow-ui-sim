@@ -544,7 +544,7 @@ pub fn remove_script(state: &mut LuaState, widget_id: u64, handler_name: &str) {
     remove_script_binding(state, widget_id, handler_name, ScriptBinding::Normal);
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub fn remove_all_scripts(state: &mut LuaState, widget_id: u64) {
     for binding in [
         ScriptBinding::Precall,
@@ -1335,6 +1335,16 @@ pub(crate) fn current_rust_args(state: &LuaState) -> Vec<Val> {
     (state.base..state.top)
         .map(|slot| state.stack_get(slot))
         .collect()
+}
+
+/// Call `function` from a native function and push its results as those of the native function.
+pub(crate) fn call_and_push(state: &mut LuaState, function: Val, args: &[Val]) -> LuaResult<u32> {
+    let results = crate::lua_api::methods::call_function_state_multi(state, function, args)?;
+    let count = results.len() as u32;
+    for value in results {
+        state.push(value);
+    }
+    Ok(count)
 }
 
 const CHAINED_SCRIPT_HANDLER_NAME: &str = "ChainedScriptHandler";

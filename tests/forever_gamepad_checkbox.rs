@@ -21,7 +21,6 @@ fn startup() -> WowLuaEnv {
     });
     load_game_ui(&env);
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
-    env.exec("C_CVar.SetCVar('GamePadEnable', '1')").unwrap();
     env
 }
 

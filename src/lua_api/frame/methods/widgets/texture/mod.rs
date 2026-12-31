@@ -53,7 +53,7 @@ const TEXTURE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     // Color + blend
     ("SetColorTexture", color::set_color_texture),
     ("SetVertexColor", color::set_vertex_color),
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     (
         "SetVertexColorFromBoolean",
         color::set_vertex_color_from_boolean,

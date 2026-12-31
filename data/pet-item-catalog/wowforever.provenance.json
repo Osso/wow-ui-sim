@@ -1,0 +1,22 @@
+{
+  "PROVENANCE": "Wago DB2 CSV, build 1.60.1.70707, enUS; WM78/WM78b/WM78c selection; SpellName presence EMULATED",
+  "generator": "python3 tools/generate_pet_item_catalog.py --build 1.60.1.70707 <csv_dir> <output> <provenance>",
+  "inputs": {
+    "ItemSparse.csv": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359",
+    "ItemXItemEffect.csv": "ad4b7a82731a4d9c5d8ede4c68f08fa0fa8a144fdc7bc991f03e0160e3e53f34",
+    "ItemEffect.csv": "762585151e8c88776e619736c81f32683135063fecbd832574478d50c3a922d7",
+    "SpellName.csv": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14",
+    "SpellEffect.csv": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
+    "SummonProperties.csv": "37e05bcb46df1d00c8e766b6d952e454b9e596080a31fde12f559f78556257a5",
+    "BattlePetSpecies.csv": "4ae1696ba1e3e9ac429d56ae43762fbd5855df79b48a08b655e44c7afdbae7ff",
+    "Creature.csv": "ca271c00adf0c005361f56454c02ccae314b6c8cc32cbea170e8c75b96d920d6",
+    "CreatureXDisplayInfo.csv": "a87eac1b57a02d778488745890777a2b2f56c451700343739701d3209369f174"
+  },
+  "output_sha256": "8a153d53012a44dbdd0d09c41ebbdebf6c5e9607089dcc508bc56740cc8d923d",
+  "records": 95,
+  "unresolved_equal_order_displays": [],
+  "notes": [
+    "EMULATED: SpellName IDs approximate spell presence; native presence equivalence is unverified.",
+    "Equal lowest OrderIndex with distinct displays has no known winner."
+  ]
+}

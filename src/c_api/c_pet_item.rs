@@ -1,4 +1,4 @@
-//! Retail and PTR pet-item lookup from the pinned WM78 data chain.
+//! Retail, PTR and Forever pet-item lookup from the pinned WM78 data chain.
 //!
 //! `GetPetInfoByItemID` is absent from both pinned `Blizzard_APIDocumentationGenerated`
 //! caches (`PetJournalInfoDocumentation.lua` jumps from `GetPetInfoTableBySpeciesID` to
@@ -8,8 +8,8 @@
 //! and speciesID (13), and the PTR `Blizzard_SharedXML/LinkUtil.lua:127` reads the displayID.
 //!
 //! The catalog is profile-selected generated data: Retail reads the 12.1.5.70391 export and
-//! PTR reads the 12.1.7.70493 export that matches its pinned UI cache. Both files are produced
-//! by `tools/generate_pet_item_catalog.py --build <build>`; see `docs/specs/pet-info-by-item.md`.
+//! PTR reads the 12.1.7.70493 export that matches its pinned UI cache. Forever reads the
+//! 1.60.1.70707 export. The files are produced by `tools/generate_pet_item_catalog.py --build <build>`; see `docs/specs/pet-info-by-item.md`.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -41,7 +41,9 @@ pub(crate) struct PetItem {
 
 #[cfg(feature = "client-ptr")]
 const CATALOG_JSON: &str = include_str!("../../data/pet-item-catalog/ptr.json");
-#[cfg(not(feature = "client-ptr"))]
+#[cfg(feature = "client-wowforever")]
+const CATALOG_JSON: &str = include_str!("../../data/pet-item-catalog/wowforever.json");
+#[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 const CATALOG_JSON: &str = include_str!("../../data/pet-item-catalog/retail.json");
 
 fn catalog() -> &'static HashMap<u32, PetItem> {
@@ -78,11 +80,10 @@ fn same_species_metadata(a: &PetItem, b: &PetItem) -> bool {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) && cfg!(feature = "retail-12-1-5")
-    {
+    if cfg!(any(
+        feature = "retail-12-1-5",
+        feature = "client-wowforever"
+    )) {
         let namespace = super::ensure_namespace(state, "C_PetJournal")?;
         table_set_rust_fn_static(state, namespace, "GetPetInfoByItemID", get_pet_info_by_item)?;
     }

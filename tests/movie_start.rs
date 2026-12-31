@@ -41,6 +41,22 @@ fn a_start_without_a_video_file_fails_with_its_code() {
 }
 
 #[test]
+#[cfg(not(feature = "client-wrath"))]
+fn a_start_by_name_without_a_video_file_fails() {
+    env_with_movie_frame()
+        .exec(
+            r#"
+            local success, code = Movie:StartMovieByName("Interface\\Cinematics\\Logo")
+            assert(success == false and code == 4)
+            Movie:StopMovie()
+            assert(Finished == 0, "no movie ran")
+            assert(not pcall(Movie.StartMovieByName, Movie))
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
 fn stop_finishes_a_running_movie_once() {
     let env = env_with_movie_frame();
     env.state()

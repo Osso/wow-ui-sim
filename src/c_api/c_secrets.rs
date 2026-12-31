@@ -13,7 +13,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 #[cfg(modern_retail_api)]
-use sim_data_profile::spell_aura_secrecy as attributes;
+use sim_data_profile::spell_secrecy as attributes;
 
 #[cfg(modern_retail_api)]
 pub(crate) const NEVER_SECRET: i32 = 0;
@@ -41,22 +41,9 @@ const SHOULD_UNIT_SPELL_CASTING_BE_SECRET_USAGE: &str =
 #[cfg(modern_retail_api)]
 fn should_unit_spell_casting_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     let unit = read_spell_casting_unit(state, 1)?;
-    let should_be_secret = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        match crate::lua_api::globals::unit_misc::existing_guid_for_unit(&sim, &unit) {
-            None => true,
-            Some(unit_guid) => {
-                let player_guid =
-                    crate::lua_api::globals::unit_misc::existing_guid_for_unit(&sim, "player");
-                let belongs_to_player = player_guid.as_deref() == Some(unit_guid.as_str())
-                    || sim
-                        .player_owned_or_controlled_unit_guids
-                        .contains(&unit_guid);
-                !belongs_to_player
-            }
-        }
-    };
-    state.push(Val::Bool(should_be_secret));
+    let own =
+        crate::lua_api::globals::unit_misc::unit_belongs_to_player(&*borrow_state(state)?, &unit);
+    state.push(Val::Bool(!own));
     Ok(1)
 }
 
@@ -109,19 +96,49 @@ fn get_spell_aura_secrecy(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let secrecy = classify_aura_secrecy(spell_id)?;
+    let secrecy = classify_aura_secrecy(spell_id);
     state.push(Val::Num(f64::from(secrecy)));
     Ok(1)
 }
 
 #[cfg(modern_retail_api)]
-pub(crate) fn classify_aura_secrecy(spell_id: u32) -> LuaResult<i32> {
-    let flags = attributes::aura_flags(spell_id);
-    Ok(if flags & attributes::AURA_ALWAYS_SECRET != 0 {
+pub(crate) fn classify_aura_secrecy(spell_id: u32) -> i32 {
+    secrecy_level(
+        spell_id,
+        attributes::AURA_ALWAYS_SECRET,
+        attributes::AURA_NEVER_SECRET,
+    )
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn classify_cast_secrecy(spell_id: u32) -> i32 {
+    secrecy_level(
+        spell_id,
+        attributes::CAST_ALWAYS_SECRET,
+        attributes::CAST_NEVER_SECRET,
+    )
+}
+
+#[cfg(modern_retail_api)]
+pub(crate) fn classify_cooldown_secrecy(spell_id: u32) -> i32 {
+    secrecy_level(
+        spell_id,
+        attributes::COOLDOWN_ALWAYS_SECRET,
+        attributes::COOLDOWN_NEVER_SECRET,
+    )
+}
+
+#[cfg(modern_retail_api)]
+fn secrecy_level(spell_id: u32, always: u32, never: u32) -> i32 {
+    let table = attributes::SPELL_SECRECY_FLAGS;
+    let flags = table
+        .binary_search_by_key(&spell_id, |&(id, _)| id)
+        .map_or(0, |index| table[index].1);
+    if flags & always != 0 {
         ALWAYS_SECRET
-    } else if flags & attributes::AURA_NEVER_SECRET != 0 {
+    } else if flags & never != 0 {
         NEVER_SECRET
     } else {
         CONTEXTUALLY_SECRET
-    })
+    }
 }

@@ -96,8 +96,8 @@ fn own_token(sim: &SimState, guid: &str) -> Option<&'static str> {
     PARTY_TOKENS.get(index).map(String::as_str)
 }
 
-/// Each token that names the unit now: its own one, then `target` and `focus`. A change of the unit
-/// is an event for each of them.
+/// Each token that names the unit now: its own one, in a raid `raidN`, then `target` and `focus`.
+/// A change of the unit is an event for each of them.
 pub(crate) fn tokens_of_unit(sim: &SimState, unit: &str) -> Vec<String> {
     let own = canonical_unit(sim, unit);
     let guid = existing_guid_for_unit(sim, own);
@@ -105,10 +105,19 @@ pub(crate) fn tokens_of_unit(sim: &SimState, unit: &str) -> Vec<String> {
         let selected = selected_unit(sim, token);
         *token != own && selected.is_some_and(|selected| Some(&selected.guid) == guid.as_ref())
     });
-    std::iter::once(own)
-        .chain(selections)
-        .map(str::to_owned)
+    std::iter::once(own.to_owned())
+        .chain(raid_token(sim, own))
+        .chain(selections.map(str::to_owned))
         .collect()
+}
+
+/// `raidN` of the player or a member, when `own` is another token of the unit.
+fn raid_token(sim: &SimState, own: &str) -> Option<String> {
+    if matches!(own, "pet" | "vehicle") {
+        return None;
+    }
+    let token = format!("raid{}", raid_roster_index(sim, own)?);
+    (token != own).then_some(token)
 }
 
 pub(crate) fn raid_roster_index(sim: &SimState, unit: &str) -> Option<usize> {

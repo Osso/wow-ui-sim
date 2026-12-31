@@ -11,18 +11,24 @@ pub(crate) fn cast_guid(cast_id: u32) -> String {
     format!("Cast-Sim-{cast_id}")
 }
 
-pub(crate) fn player_cast_args(
-    cast_id: u32,
-    spell_id: u32,
-    mut lua_string: impl FnMut(&str) -> Val,
-) -> [Val; 4] {
-    let guid = cast_guid(cast_id);
+pub(crate) fn player_cast_args(state: &mut LuaState, cast_id: u32, spell_id: u32) -> [Val; 4] {
+    let guid = create_string(state, &cast_guid(cast_id));
     [
-        lua_string("player"),
-        lua_string(&guid),
-        Val::Num(spell_id as f64),
+        create_string(state, "player"),
+        cast_value(state, spell_id, guid),
+        cast_value(state, spell_id, Val::Num(spell_id as f64)),
         Val::Num(cast_id as f64),
     ]
+}
+
+/// An event value about a cast of the player: secret for a spell that the client flags so. The unit
+/// and the cast bar ID stay public (`docs/specs/spell-secrecy.md`).
+pub(crate) fn cast_value(state: &mut LuaState, spell_id: u32, value: Val) -> Val {
+    if super::globals::utility_system_spell::own_cast_is_secret(spell_id) {
+        super::globals::real::unit_secret_predicates::secret_copy(state, value)
+    } else {
+        value
+    }
 }
 
 /// The name and rank that the 3.3.5 cast queries and events give. The rank is empty for a spell
@@ -34,10 +40,10 @@ pub(crate) fn spell_name_and_rank(spell_id: u32) -> Option<(&'static str, &'stat
 }
 
 pub(crate) fn build_player_cast_event_args(
+    state: &mut LuaState,
     event: &str,
     cast_id: u32,
     spell_id: u32,
-    mut lua_string: impl FnMut(&str) -> Val,
 ) -> Vec<Val> {
     let channel_event = matches!(
         event,
@@ -46,7 +52,7 @@ pub(crate) fn build_player_cast_event_args(
             | "UNIT_SPELLCAST_CHANNEL_STOP"
     );
     if ACTIVE != ClientProfile::Wrath {
-        let mut args = player_cast_args(cast_id, spell_id, lua_string);
+        let mut args = player_cast_args(state, cast_id, spell_id);
         // VERIFIED on Mists (clean room request 106), INFERRED on Era and Anniversary.
         if channel_event && !ACTIVE.shares_retail_12_api() {
             args[1] = Val::Nil;
@@ -58,13 +64,13 @@ pub(crate) fn build_player_cast_event_args(
         return args.to_vec();
     }
     let Some((name, rank)) = spell_name_and_rank(spell_id) else {
-        return vec![lua_string("player")];
+        return vec![create_string(state, "player")];
     };
     let cast_count = if channel_event { 0 } else { cast_id };
     vec![
-        lua_string("player"),
-        lua_string(name),
-        lua_string(rank),
+        create_string(state, "player"),
+        create_string(state, name),
+        create_string(state, rank),
         Val::Num(cast_count as f64),
     ]
 }
@@ -80,9 +86,9 @@ pub(crate) fn fire_player_cast_sent(
     target_name: Option<&str>,
 ) {
     let event = "UNIT_SPELLCAST_SENT";
-    let mut args =
-        build_player_cast_event_args(event, cast_id, spell_id, |text| create_string(state, text));
+    let mut args = build_player_cast_event_args(state, event, cast_id, spell_id);
     let target = target_name.map_or(Val::Nil, |name| create_string(state, name));
+    let target = cast_value(state, spell_id, target);
     if ACTIVE != ClientProfile::Wrath {
         args = vec![args[0], target, args[1], args[2]];
     } else if args.len() > 1 {
@@ -129,8 +135,7 @@ pub(crate) fn fire_player_cast_event(
     cast_id: u32,
     spell_id: u32,
 ) {
-    let args =
-        build_player_cast_event_args(event, cast_id, spell_id, |text| create_string(state, text));
+    let args = build_player_cast_event_args(state, event, cast_id, spell_id);
     fire_named_event_state(state, event, &args);
 }
 
@@ -138,8 +143,7 @@ pub(crate) fn fire_player_cast_event(
 /// `pet`.
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn fire_pet_cast_event(state: &mut LuaState, event: &str, cast_id: u32, spell_id: u32) {
-    let mut args =
-        build_player_cast_event_args(event, cast_id, spell_id, |text| create_string(state, text));
+    let mut args = build_player_cast_event_args(state, event, cast_id, spell_id);
     args[0] = create_string(state, "pet");
     fire_named_event_state(state, event, &args);
 }
@@ -185,16 +189,16 @@ fn fire_player_cast_interrupted(
         let sim = super::methods::borrow_state(state)?;
         super::globals::unit_misc::guid_for_unit(&sim, "player")
     };
-    let [unit, guid, spell, bar_id] =
-        player_cast_args(cast_id, spell_id, |text| create_string(state, text));
+    let [unit, guid, spell, bar_id] = player_cast_args(state, cast_id, spell_id);
     let actor = create_string(state, &interrupted_by);
+    let actor = cast_value(state, spell_id, actor);
     fire_named_event_state(
         state,
         "UNIT_SPELLCAST_INTERRUPTED",
         &[unit, guid, spell, actor, bar_id],
     );
     // Recreate Lua values after callbacks; IDs still describe the canceled cast.
-    let stopped = player_cast_args(cast_id, spell_id, |text| create_string(state, text));
+    let stopped = player_cast_args(state, cast_id, spell_id);
     fire_named_event_state(state, "UNIT_SPELLCAST_STOP", &stopped);
     Ok(())
 }

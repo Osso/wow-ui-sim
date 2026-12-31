@@ -21,3 +21,4 @@ Functions of the PTR 12.1.7 API documentation that the other clients do not have
 
 - `GetSelectionGroupInfo` is empty for each product: the simulator has no selection groups.
 - `ShouldDisplayUsesTemporaryCharactersWarningText` is false for each product: the three product types with the warning are UNKNOWN.
+- [ ] `GetGameFamily()` is `"mainline"` and `GetGameType()` is `"standard"`: the names that `AllowLoadGameType` in a TOC file accepts ([warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/API:GetGameFamily)). VERIFIED: both are registered on 70668 (answer 648). INFERRED: the lowercase text.

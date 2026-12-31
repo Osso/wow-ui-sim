@@ -1,6 +1,6 @@
 # Pet information by item
 
-Retail 12.1.5 and PTR 12.1.7 expose `C_PetJournal.GetPetInfoByItemID`, which identifies a pet
+Retail 12.1.5, PTR 12.1.7 and Forever 1.60.1 expose `C_PetJournal.GetPetInfoByItemID`, which identifies a pet
 learned by an item and supplies its species data to the selected PlayerChoice reward consumer.
 
 Neither pinned `Blizzard_APIDocumentationGenerated` cache declares it:
@@ -33,7 +33,8 @@ pinned consumers:
 
 - The catalog is profile-selected generated data. An `include_str!` cfg in
   `src/c_api/c_pet_item.rs` embeds `data/pet-item-catalog/ptr.json` when the `client-ptr` feature
-  is enabled and `data/pet-item-catalog/retail.json` otherwise, so each profile answers from the
+  is enabled, `wowforever.json` for `client-wowforever` and `data/pet-item-catalog/retail.json`
+  otherwise, so each profile answers from the
   build its pinned UI cache was taken from.
 - [C API and Lua boundary](../lua-api.md)
 
@@ -48,11 +49,14 @@ pinned consumers:
   284103, 286652-286655, 286661), removes none, and changes 3 records: item 277270 renames
   `Kirin Tor Kitty` to `Bewitching Familiar` with a new source line, and items 274923 and 275020
   change description text. `output_sha256` is `ad18acfe...9009397014`.
-- `src/c_api/c_pet_item.rs` — Retail and PTR namespace registration, profile-selected catalog,
+- `data/pet-item-catalog/wowforever.json` and `wowforever.provenance.json` — 1.60.1.70707 export, 95
+  records.
+- `src/c_api/c_pet_item.rs` — namespace registration, profile-selected catalog,
   argument parsing, and tuple projection.
 
 ## Tests asserting this spec
 
+- `tests/modern_retail_functions.rs::forever_has_pet_items_but_no_pet_battles` — Forever item 8485.
 - `tests/mount_item_player_choice.rs` — original consumer, non-pet control, tuple, and argument checks.
 - `tests/mount_item_player_choice.rs::pet_item_catalog_answers_from_pinned_retail_build` — Retail keeps the 70391 name and source for item 277270 and has no record for 283375.
 - `tests/mount_item_player_choice.rs::pet_item_catalog_answers_from_pinned_ptr_build` — PTR answers 277270 as `Bewitching Familiar` with the 70493 source line and resolves the 70493-only item 283375.

@@ -1,9 +1,3 @@
 [
-  "wt-cvars-DefragmentGPU-258",
-  "wt-widgets-ModelSceneActor:AttachToMount-177",
-  "wt-widgets-ModelSceneActor:CalculateMountScale-178",
-  "wt-widgets-ModelSceneActor:Dress-179",
-  "wt-widgets-ModelSceneActor:GetAutoDress-180",
-  "wt-widgets-ModelSceneActor:GetUseTransmogSkin-183",
-  "wt-widgets-ModelSceneActor:SetPlayerModelFromGlues-185"
+  "wt-cvars-DefragmentGPU-258"
 ]

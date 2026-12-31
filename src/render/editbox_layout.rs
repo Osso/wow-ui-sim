@@ -1,5 +1,8 @@
 //! Content-relative EditBox caret and selection geometry from the renderer's shaping inputs.
 
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod letters;
+
 use std::ops::Range;
 
 use cosmic_text::{Buffer, Cursor, Edit, Editor, LayoutRun};

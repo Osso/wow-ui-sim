@@ -96,12 +96,15 @@ pub(super) fn set_instance_info(state: &mut LuaState) -> LuaResult<u32> {
     st.world.instance_lfg_dungeon_id = lfg_dungeon_id;
     st.world.instance_is_dynamic = is_dynamic;
     st.world.in_instance = true;
+    drop(st);
+    crate::c_api::restricted_actions::follow_instance(state)?;
     Ok(0)
 }
 
 pub(super) fn set_in_instance(state: &mut LuaState) -> LuaResult<u32> {
     let v = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.world.in_instance = v;
+    crate::c_api::restricted_actions::follow_instance(state)?;
     Ok(0)
 }
 

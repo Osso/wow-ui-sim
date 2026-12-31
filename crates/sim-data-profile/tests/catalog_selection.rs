@@ -134,16 +134,3 @@ fn map_and_stat_labels_distinguish_the_selected_language_table() {
     #[cfg(feature = "client-wrath")]
     assert_eq!(labels, (Some("Map"), Some("[PH]")));
 }
-
-#[cfg(feature = "aura-containers")]
-#[test]
-fn aura_attributes_keep_both_flags_before_classification() {
-    use sim_data_profile::spell_aura_secrecy::aura_flags;
-
-    const ALWAYS: u32 = 0x0200_0000;
-    const NEVER: u32 = 0x0400_0000;
-    assert_eq!(aura_flags(1317008), ALWAYS | NEVER);
-    assert_eq!(aura_flags(1283894), ALWAYS);
-    assert_eq!(aura_flags(1313593), NEVER);
-    assert_eq!(aura_flags(1317009), 0);
-}

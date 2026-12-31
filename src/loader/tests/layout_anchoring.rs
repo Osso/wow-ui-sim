@@ -245,6 +245,34 @@ fn test_clear_point_specific() {
     t.assert_lua_str("return REMAINING", "BOTTOMRIGHT");
 }
 
+/// Wowless `uiobjects.Region.ClearPoint` and `Region.transitivelydirty`.
+#[test]
+fn clear_point_keeps_the_rectangle_until_another_change() {
+    let (t, _) = load_test_lua(
+        "layout-clearpoint-rect",
+        r#"
+        local parent = CreateFrame("Frame", nil, UIParent)
+        parent:SetPoint("TOPLEFT", 10, -10)
+        parent:SetPoint("BOTTOMRIGHT", UIParent, "TOPLEFT", 110, -60)
+        local child = CreateFrame("Frame", nil, parent)
+        child:SetAllPoints()
+        child:GetRect()
+        parent:ClearPoint("TOPLEFT")
+        AT_ONCE = parent:IsRectValid() and child:IsRectValid()
+        WIDTH = child:GetWidth()
+        AFTER_QUERY = parent:IsRectValid() and child:IsRectValid()
+        parent:SetPoint("LEFT", UIParent, "TOPLEFT", 60, -35)
+        AFTER_CHANGE = parent:IsRectValid() or child:IsRectValid()
+        NEW_WIDTH = child:GetWidth()
+    "#,
+    );
+    t.assert_lua_true("return AT_ONCE", "ClearPoint keeps both rectangles valid");
+    assert_eq!(t.env.eval::<f64>("return WIDTH").unwrap().round(), 100.0);
+    t.assert_lua_true("return AFTER_QUERY", "a query keeps both valid");
+    assert!(!t.env.eval::<bool>("return AFTER_CHANGE").unwrap());
+    assert_eq!(t.env.eval::<f64>("return NEW_WIDTH").unwrap().round(), 50.0);
+}
+
 #[test]
 fn test_clear_point_nonexistent_is_silent() {
     let (t, _) = load_test_lua(

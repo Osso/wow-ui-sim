@@ -1,8 +1,8 @@
 //! Cooldown widget methods.
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod countdown_formatter;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use countdown_formatter::tick_countdown_formatters;
 mod timing;
 pub(crate) use timing::tick_cooldowns;
@@ -16,11 +16,11 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
-use crate::lua_api::frame::methods::secret_origin::{require_readable, require_timing_readable};
 use crate::lua_api::globals::lua_duration_object::{
     duration_has_secret_values, is_duration_object, read_cooldown_widget_timing,
 };
 use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_error};
+use crate::lua_api::globals::real::unit_secret_predicates::number_for_caller;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
     frame_ref, sync_child_to_rilua, table_get,
@@ -38,10 +38,10 @@ const UPDATE_COOLDOWN_VISIBILITY: bool = !matches!(ACTIVE, ClientProfile::Wrath)
 const SET_COOLDOWN_USAGE: &str = "Usage: self:SetCooldown(start, duration [, modRate])";
 const SET_COOLDOWN_UNIX_USAGE: &str = "Usage: self:SetCooldownUNIX(start, duration [, modRate])";
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 const FORMATTER_ROOTS: &str = "__cooldown_countdown_formatter_roots";
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn set_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::lua_duration_object::formatting::identify_formatter;
     use crate::lua_api::methods::{create_table, registry_get, registry_set, table_set};
@@ -67,7 +67,7 @@ fn set_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn get_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let roots = crate::lua_api::methods::registry_get(state, FORMATTER_ROOTS);
@@ -354,38 +354,34 @@ fn public_times(frame: &crate::widget::Frame) -> (f64, f64) {
 }
 
 pub(super) fn get_cooldown_times(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    require_timing_readable(state, id)?;
-    let sim = borrow_state(state)?;
-    let (s, d) = sim.widgets.get(id).map(public_times).unwrap_or((0.0, 0.0));
-    drop(sim);
-    (s, d).into_stack(state)
+    push_timing_numbers(state, |frame| <[f64; 2]>::from(public_times(frame)))
 }
 
 pub(super) fn get_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    require_timing_readable(state, id)?;
-    let sim = borrow_state(state)?;
-    let v = sim
-        .widgets
-        .get(id)
-        .map(|f| public_times(f).1)
-        .unwrap_or(0.0);
-    drop(sim);
-    v.into_stack(state)
+    push_timing_numbers(state, |frame| [public_times(frame).1])
 }
 
 pub(super) fn get_cooldown_display_duration(state: &mut LuaState) -> LuaResult<u32> {
+    push_timing_numbers(state, |frame| [frame.cooldown_display_duration_ms])
+}
+
+/// Secret for an add-on after secret timing (`SecretReturnsForAspect` Cooldown).
+fn push_timing_numbers<const N: usize>(
+    state: &mut LuaState,
+    read: impl Fn(&crate::widget::Frame) -> [f64; N],
+) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    require_timing_readable(state, id)?;
-    let sim = borrow_state(state)?;
-    let v = sim
+    let (numbers, secret) = borrow_state(state)?
         .widgets
         .get(id)
-        .map(|f| f.cooldown_display_duration_ms)
-        .unwrap_or(0.0);
-    drop(sim);
-    v.into_stack(state)
+        .map_or(([0.0; N], false), |frame| {
+            (read(frame), frame.secret_timing)
+        });
+    for number in numbers {
+        let value = number_for_caller(state, number, secret);
+        state.push(value);
+    }
+    Ok(N as u32)
 }
 
 pub(super) fn clear(state: &mut LuaState) -> LuaResult<u32> {
@@ -544,7 +540,8 @@ pub(super) fn set_edge_scale(state: &mut LuaState) -> LuaResult<u32> {
     let scale = val_to_f64(stack_val(state, 2));
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_edge_scale = scale;
+        // The client stores the reciprocal, which has the same limits.
+        f.cooldown_edge_scale = scale.clamp(0.001, 1000.0);
     }
     Ok(0)
 }
@@ -610,7 +607,7 @@ pub(super) fn set_use_circular_edge(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = val_to_bool(stack_val(state, 2));
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_use_circular_edge = enabled;
+        f.cooldown_edge_scale = crate::widget::cooldown_state::edge_scale(enabled);
     }
     Ok(0)
 }
@@ -620,7 +617,9 @@ pub(super) fn set_countdown_abbrev_threshold(state: &mut LuaState) -> LuaResult<
     let threshold = val_to_f64(stack_val(state, 2));
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
-        f.cooldown_countdown_abbrev_threshold_seconds = threshold;
+        // The client keeps the low 32 bits of whole milliseconds (clean-room answer 650).
+        let milliseconds = (threshold * 1000.0) as i64 as u32;
+        f.cooldown_countdown_abbrev_threshold_seconds = f64::from(milliseconds) / 1000.0;
     }
     Ok(0)
 }
@@ -761,13 +760,11 @@ fn read_cooldown_timing(
     object: Val,
     secret: bool,
 ) -> LuaResult<Option<[f64; 3]>> {
-    // INFERRED (R88h192, R88h207 pending): only native duration objects can
-    // transfer secret timing to the Retail widget. Lua getters remain guarded.
-    if secret && ACTIVE.uses_retail_model() {
+    // Only native duration objects can transfer secret timing to the widget.
+    if secret {
         let timing = read_cooldown_widget_timing(state)?;
         return Ok((timing[1] != 0.0).then_some(timing));
     }
-    require_readable(state, secret)?;
     match call_duration_method(state, object, "IsZero")? {
         Val::Bool(true) => Ok(None),
         // `GetStartTime` of an end-set object can be limited to 0, and start + duration is then
@@ -813,7 +810,7 @@ fn apply_zero_duration(state: &mut LuaState, id: u64, secret: bool) -> LuaResult
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         if !preserve {
             frame.secret_timing = secret;
-        } else if secret && ACTIVE.uses_retail_model() {
+        } else if secret {
             // A public readout would distinguish a secret zero from a nonzero input.
             frame.secret_timing = true;
         }
@@ -910,9 +907,9 @@ const COOLDOWN_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetReverse", set_reverse),
     ("GetReverse", get_reverse),
     // Countdown number formatting
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     ("SetCountdownFormatter", set_countdown_formatter),
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     ("GetCountdownFormatter", get_countdown_formatter),
     ("SetHideCountdownNumbers", set_hide_countdown_numbers),
     ("GetHideCountdownNumbers", get_hide_countdown_numbers),

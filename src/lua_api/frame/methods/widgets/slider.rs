@@ -273,7 +273,7 @@ const EXPONENTIAL_EASE_OUT: f64 = 1.0;
 
 pub(super) fn shared_set_value(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let value = val_to_f64(stack_val(state, 2));
+    let value = read_bar_number(state, id, 2)?;
     let wtype = borrow_state(state)?.widgets.get(id).map(|f| f.widget_type);
     match wtype {
         Some(WidgetType::Slider) => {
@@ -345,9 +345,10 @@ fn fire_value_changed(
         return Ok(());
     }
     let frame = frame_ref(state, id)?;
+    let value = script_number(state, id, value)?;
     let args = [
         frame,
-        Val::Num(value),
+        value,
         Val::Bool(treat_as_mouse_event.unwrap_or(false)),
     ];
     let arg_count = if treat_as_mouse_event.is_some() { 3 } else { 2 };
@@ -358,9 +359,16 @@ fn fire_value_changed(
     })
 }
 
+/// The number for the handlers of a bar, which can be of an add-on.
+fn script_number(state: &mut LuaState, id: u64, value: f64) -> LuaResult<Val> {
+    if bar_value_is_secret(state, id)? {
+        return Ok(rilua::table_security::wrap_host_secret_number(state, value));
+    }
+    Ok(Val::Num(value))
+}
+
 pub(super) fn shared_get_value(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    crate::lua_api::frame::methods::secret_origin::require_timing_readable(state, id)?;
     let sim = borrow_state(state)?;
     let v = sim
         .widgets
@@ -372,15 +380,58 @@ pub(super) fn shared_get_value(state: &mut LuaState) -> LuaResult<u32> {
         })
         .unwrap_or(0.0);
     drop(sim);
-    v.into_stack(state)
+    push_bar_number(state, id, v)?;
+    Ok(1)
 }
 
 pub(super) fn shared_set_min_max_values(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let min = val_to_f64(stack_val(state, 2));
-    let max = val_to_f64(stack_val(state, 3));
+    let min = read_bar_number(state, id, 2)?;
+    let max = read_bar_number(state, id, 3)?;
     set_widget_range(state, id, min, max)?;
     Ok(0)
+}
+
+/// A StatusBar takes secret numbers from every caller and keeps the mark; a Slider takes them only
+/// from secure code (`SimpleStatusBarAPIDocumentation.lua`, `SimpleSliderAPIDocumentation.lua`).
+fn read_bar_number(state: &mut LuaState, id: u64, index: i32) -> LuaResult<f64> {
+    use crate::lua_api::frame::methods::misc::secret::{
+        BAR_VALUE_SECRET_ASPECT, mark_secret_aspect,
+    };
+    use crate::lua_api::frame::methods::secret_origin::{read_display_input, unwrap_input};
+    let input = stack_val(state, index);
+    if !matches!(input, Val::Userdata(_)) {
+        return Ok(val_to_f64(input));
+    }
+    let is_bar = borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.widget_type == WidgetType::StatusBar);
+    if !is_bar {
+        return Ok(val_to_f64(unwrap_input(state, input)?.0));
+    }
+    let (value, secret) = read_display_input(state, input)?;
+    if secret {
+        mark_secret_aspect(state, id, BAR_VALUE_SECRET_ASPECT)?;
+    }
+    Ok(val_to_f64(value))
+}
+
+fn bar_value_is_secret(state: &LuaState, id: u64) -> LuaResult<bool> {
+    use crate::lua_api::frame::methods::misc::secret::BAR_VALUE_SECRET_ASPECT;
+    Ok(borrow_state(state)?.widgets.get(id).is_some_and(|frame| {
+        frame.secret_timing || frame.explicit_secret_aspects & BAR_VALUE_SECRET_ASPECT != 0
+    }))
+}
+
+/// A value of a bar for the caller: secret if the bar got a secret and the caller is an add-on.
+pub(super) fn push_bar_number(state: &mut LuaState, id: u64, value: f64) -> LuaResult<()> {
+    let secret = bar_value_is_secret(state, id)?;
+    let value = crate::lua_api::globals::real::unit_secret_predicates::number_for_caller(
+        state, value, secret,
+    );
+    state.push(value);
+    Ok(())
 }
 
 /// A changed range runs `OnMinMaxChanged`, and then the old value applies again. A StatusBar:
@@ -490,7 +541,9 @@ fn fire_range_changed(state: &mut LuaState, id: u64, min: f64, max: f64) -> LuaR
         return Ok(());
     }
     let frame = frame_ref(state, id)?;
-    let args = [frame, Val::Num(min), Val::Num(max)];
+    let min = script_number(state, id, min)?;
+    let max = script_number(state, id, max)?;
+    let args = [frame, min, max];
     for_each_dispatch_script(state, &handlers, &args, |state, handler| {
         let _ = run_script_entry_reporting(state, ScriptRun::STORED, handler, &args);
         Ok(())
@@ -538,7 +591,6 @@ fn apply_widget_range(frame: &mut crate::widget::Frame, min: f64, max: f64) {
 
 pub(super) fn shared_get_min_max_values(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    crate::lua_api::frame::methods::secret_origin::require_timing_readable(state, id)?;
     let sim = borrow_state(state)?;
     let (min, max) = sim
         .widgets
@@ -550,7 +602,9 @@ pub(super) fn shared_get_min_max_values(state: &mut LuaState) -> LuaResult<u32> 
         })
         .unwrap_or((0.0, 1.0));
     drop(sim);
-    (min, max).into_stack(state)
+    push_bar_number(state, id, min)?;
+    push_bar_number(state, id, max)?;
+    Ok(2)
 }
 
 // ---------------------------------------------------------------------------

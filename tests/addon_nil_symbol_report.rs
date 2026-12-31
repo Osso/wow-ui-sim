@@ -31,7 +31,7 @@ fn find_namespace_requirement<'a>(
     })
 }
 
-const LOG_MEMBERS: bool = !wow_ui_sim::client_profile::ACTIVE.uses_wowless_pass_geometry();
+const LOG_MEMBERS: bool = !wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api();
 
 fn assert_method_log(records: &[MissingRequirement], addon: &str, name: &str, line: i32) {
     let mut matches = records.iter().filter(|r| {

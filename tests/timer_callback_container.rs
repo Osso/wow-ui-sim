@@ -231,3 +231,20 @@ fn a_collection_during_registration_keeps_the_timer_cancellable() {
     )
     .unwrap();
 }
+
+/// Clean-room 413: a value that is not a Lua function gives the usage text.
+#[test]
+fn create_callback_refuses_other_values_with_its_usage() {
+    env()
+        .exec(
+            r#"
+            local usage = "Usage: C_FunctionContainers.CreateCallback(func)"
+            for name, value in pairs({ number = 1, table = {}, native = type, missing = false }) do
+                local ok, message = pcall(C_FunctionContainers.CreateCallback, value or nil)
+                assert(not ok and message:find(usage, 1, true), name .. ": " .. tostring(message))
+                assert(not message:find("bad argument", 1, true), message)
+            end
+            "#,
+        )
+        .unwrap();
+}

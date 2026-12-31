@@ -17,6 +17,34 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [x] The methods of a type are on the index table of that type, not on each object.
 - [x] A missing method gets a row only when the native list gains it. Do not add a row for a method that the simulator had.
 
+- [ ] Forever has the methods of Retail 12.0.0 to 12.1.0 that its native list names: `ClearScripts`, `IsRolesetFiltered`, `ResizeToBoundsRect`, `SetVertexColorFromBoolean`, the countdown formatter of a Cooldown, smooth scaling and `SetDesaturateEmbeddedTextures` of a font string, and `GetModelUnitGUID` of an actor. The actor methods without 3D effect absorb the call.
+
+### IsObjectType
+
+- [ ] `IsObjectType` accepts, in any case, the name that `GetObjectType` returns and the names of the native parents: `Object` for every object, `Region`, `SimpleRegion` for textures, lines and font strings, `Texture` for lines and mask textures, `Scale` and `Translation` for the line animations. An animation, an animation group, a control point and a model scene actor are no `Region` and no `Frame`. INFERRED from the wowless data of Retail and Forever; the other clients follow their own list. Wrath has no list and keeps its old rules.
+- [ ] A `Checkout` accepts `BlizzardCheckout`, `Frame`, `Region` and `Object`, but not `Checkout` (INFERRED, the same data).
+
+### Models and actors
+
+No model loads and nothing is drawn (a permanent gap). A value that Lua sets must read back.
+
+- [ ] A new `DressUpModel` and a new actor have `GetAutoDress()` true and `GetObeyHideInTransmogFlag()`, `GetUseTransmogChoices()` and `GetUseTransmogSkin()` false (wowless data of Retail and Forever). `SetDoBlend(false)` is kept.
+- [ ] `GetViewTranslation`, `GetModelDrawLayer`, `GetAnimation`, `GetAnimationVariation`, `GetSpellVisualKit`, `IsUsingCenterForOrigin`, `GetAnimationBlendOperation` (`Anim` for a new actor) and `GetModelPath` return the last set value.
+- [ ] A `DressUpModel` has the transmog preview of an actor. INFERRED: `Dress` and `DressPlayerSlot` put the appearances of the equipment of the player into the preview.
+- [ ] INFERRED: a method that reports the success of a load or of an attachment returns false: `AttachToMount`, `DetachFromMount`, `SetModelByHyperlink`, `SetPlayerModelFromGlues`, `SetFrontEndLobbyModelFromDefaultCharacterDisplay`, `ReleaseFrontEndCharacterDisplays`. `CalculateMountScale` returns 1, `GetMaxBoundingBox` nothing. `SetModelByPath` keeps the asset and returns true.
+
+### Other types
+
+- [ ] INFERRED: `QuestPOIFrame:DrawAll()` draws the areas of each quest in the log; `GetNumTooltips()` is the count of the last `UpdateMouseOverTooltip`. The simulator draws each supplied polygon as it is, so `EnableMerging`, `EnableSmoothing`, `SetMergeThreshold` and `SetNumSplinePoints` change nothing. `GetScenarioTooltipText()` is nil.
+- [ ] `OffScreenFrame:GetMaxSnapshots()` is 1 on a new frame (wowless data) and then the set value. The simulator takes no snapshot: `TakeSnapshot()` is nil, no ID is valid, and `ApplySnapshot` returns false.
+- [ ] `FogOfWarFrame` returns the set background and mask texture, a file ID as a number and a path as a string. INFERRED: an atlas replaces the texture, and a texture the atlas.
+- [ ] A `Browser` loads no page, so its history, cookie, ticket and link methods do nothing. `StartMovieByName` returns false and 4, as `StartMovie` without a video file.
+- [ ] INFERRED: `SetSmoothProgress` sets the value of `GetSmoothProgress` until the next step of the animation.
+
+- [ ] `FontString:FindCharacterIndexAtCoordinate(x, y)` returns the one-based byte of the letter under the point in the text with its escapes, and whether the point is on that row. A point outside gives the nearest row, and there the first letter or the place after the last one. Without text it returns nothing. INFERRED from the text selection of the stock `ScrollingMessageFrame`.
+- [ ] `FontString:CalculateScreenAreaFromCharacterSpan(left, right)` returns one `{left, bottom, width, height}` for each row, from the bottom left corner of the FontString, without the letter `right`; nil for an empty span. An inline icon has no width in both methods.
+- [ ] No blip is drawn on the `Minimap`, so `SetUsingSoftCursor` and `UpdateMouseoverAtPoint` (PTR, Forever) hover nothing.
+
 ### ModelFFX and MapScene
 
 wowless does not list these two native types. The source of each label is clean room answer 273.
@@ -60,7 +88,6 @@ wowless does not list these two native types. The source of each label is clean 
 - [ ] The missing-method rows were made on 2026-12-25 from programs older than the filter, corrected by hand for the later method registrations. The first run of the test must confirm them.
 - [ ] Seven client types are not in the wowless data. **INFERRED:** `ModelFFX` and `MapScene` are two of them. The other names are unknown and `CreateFrame` rejects them like any unknown name.
 - [ ] **UNKNOWN:** the native result of `MapScene:SetModelDrawLayer` for a layer name that does not exist (here the layer stays).
-- [ ] **UNKNOWN:** what `IsObjectType` of a `Checkout` accepts.
 - [ ] `VectorGraphics` has a list on Retail, PTR and Forever, but no known way to create the object.
 
 ## Accepted errors of stock code

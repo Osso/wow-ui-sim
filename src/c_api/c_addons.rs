@@ -1,6 +1,7 @@
 use super::helpers::set_global_val;
 use crate::addon_enable_state::save_local_addon_enable_overrides;
 use crate::lua_api::AddonEnableSnapshot;
+use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, registry_get, registry_set,
     val_to_string,
@@ -186,7 +187,10 @@ fn addon_metadata(addon: &crate::lua_api::AddonInfo, field: &str) -> Option<Stri
         return None;
     }
     if field.eq_ignore_ascii_case("Group") {
-        return Some(addon.folder_name.clone());
+        // VERIFIED (`AddonList.lua:450`): each addon has a group, which its TOC can replace.
+        // Not modeled: the client joins addons with similar names and dependencies.
+        let group = find_addon_metadata(addon, field);
+        return group.or_else(|| Some(addon.folder_name.clone()));
     }
     if field.eq_ignore_ascii_case("Title") {
         return Some(addon.title.clone());
@@ -554,7 +558,14 @@ fn select_interface_version(value: &str) -> u32 {
         .unwrap_or(0)
 }
 
+/// The usage text is VERIFIED for Retail and INFERRED for the others (clean-room answer 413, part 4).
 fn c_addons_get_addon_metadata(state: &mut LuaState) -> LuaResult<u32> {
+    let usage = "Usage: local value = C_AddOns.GetAddOnMetadata(name, variable)";
+    for index in [1, 2] {
+        if !matches!(stack_val(state, index), Val::Str(_) | Val::Num(_)) {
+            return Err(usage_error(state, index, usage));
+        }
+    }
     let field = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
     let value = with_addon(state, stack_val(state, 1), |a| addon_metadata(a, &field)).flatten();
     match value {

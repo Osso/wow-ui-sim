@@ -270,31 +270,17 @@ fn callback_name(state: &LuaState, unit: bool) -> LuaResult<Option<String>> {
     )))
 }
 
-fn callback_denied(state: &LuaState, event: &str) -> LuaResult<bool> {
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever",
-        feature = "retail-12-0-0"
-    ))]
+/// Restricted events are closed to addon code only; secure `Blizzard_CombatLogProcessor.lua:21-23`
+/// registers them. The Classic clients restrict nothing.
+pub(crate) fn callback_denied(state: &LuaState, event: &str) -> LuaResult<bool> {
+    if !crate::event::valid_events::STRICT_CALLBACKS
+        || !crate::event::is_restricted_event(event)
+        || !crate::lua_api::taint::is_active_stack_tainted(state)
     {
-        use crate::event::valid_events::STRICT_CALLBACKS;
-        if STRICT_CALLBACKS {
-            return crate::lua_api::globals::real::event_callbacks::callback_event_restricted(
-                state, event,
-            );
-        }
+        return Ok(false);
     }
-    let _ = (state, event);
-    Ok(false)
-}
-
-fn callback_returns_true(event: &str) -> bool {
-    use crate::event::valid_events::STRICT_CALLBACKS;
-    if !crate::event::is_restricted_event(event) {
-        return true;
-    }
-    STRICT_CALLBACKS && crate::event::valid_events::callback_event_gated(event)
+    Ok(event != "MINIMAP_PING"
+        || crate::c_api::restricted_actions::chat_restrictions_enabled(&*borrow_state(state)?))
 }
 
 fn register_frame_callback(
@@ -327,7 +313,7 @@ pub(super) fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     }
     register_frame_callback(state, id, &event, None, callback)?;
-    state.push(Val::Bool(callback_returns_true(&event)));
+    state.push(Val::Bool(true));
     Ok(1)
 }
 pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u32> {
@@ -348,7 +334,7 @@ pub(super) fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u3
     }
     let unit_filter = val_to_string(state, stack_val(state, 4));
     register_frame_callback(state, id, &event, unit_filter.as_deref(), callback)?;
-    state.push(Val::Bool(callback_returns_true(&event)));
+    state.push(Val::Bool(true));
     Ok(1)
 }
 

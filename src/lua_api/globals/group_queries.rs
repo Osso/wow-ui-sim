@@ -422,19 +422,7 @@ fn read_raid_roster_name(
         let global = Val::Table(state.global);
         return Ok(table_get(state, global, "UNKNOWN"));
     }
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
     let secret = super::unit_misc::unit_identity_is_secret(state, &roster_unit(index))?;
-    #[cfg(not(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    )))]
-    let secret = {
-        let _ = index;
-        true
-    };
     Ok(identity_output(state, &member.name, secret))
 }
 
@@ -607,7 +595,11 @@ fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(2);
     };
-    let secret = unit_identity_is_secret(state, &unit, &name, name_rules)?;
+    let secret = if name_rules {
+        super::real::unit_secret_predicates::unit_name_identity_restricted(state, &unit)?
+    } else {
+        super::unit_misc::unit_identity_is_secret(state, &unit)?
+    };
     let surname = {
         let sim = borrow_state(state)?;
         let is_player = forever && canonical_unit(&sim, &unit) == "player";
@@ -621,41 +613,6 @@ fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
         .unwrap_or(Val::Nil);
     state.push(second);
     Ok(2)
-}
-
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
-fn unit_identity_is_secret(
-    state: &mut LuaState,
-    unit: &str,
-    _name: &str,
-    name_rules: bool,
-) -> LuaResult<bool> {
-    if name_rules {
-        return super::real::unit_secret_predicates::unit_name_identity_restricted(state, unit);
-    }
-    super::unit_misc::unit_identity_is_secret(state, unit)
-}
-
-#[cfg(not(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-)))]
-fn unit_identity_is_secret(
-    _state: &mut LuaState,
-    unit: &str,
-    name: &str,
-    _name_rules: bool,
-) -> LuaResult<bool> {
-    // WM91: group membership alone does not make Forever identity secret.
-    Ok(
-        crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
-            && name != "Unknown"
-            && (crate::lua_api::globals::unit_api::parse_party_index(unit).is_some()
-                || unit.strip_prefix("raid").is_some()),
-    )
 }
 
 /// The name of a unit, or `None` if there is no such unit now. A unit without a known name is

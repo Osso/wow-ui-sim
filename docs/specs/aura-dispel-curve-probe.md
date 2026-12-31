@@ -14,7 +14,7 @@
 ## How it works
 
 - [Aura dispel curve probe investigation](../wiki/investigations/aura-dispel-curve-probe.md)
-- [Base spell aura secrecy](spell-aura-secrecy.md)
+- [Base spell aura secrecy](spell-secrecy.md)
 
 ## Implementation inventory
 

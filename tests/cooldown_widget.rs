@@ -73,12 +73,12 @@ fn tainted_cooldown_transfer_keeps_secret_timing_out_of_lua() {
         local function transfer()
             cd:SetCooldown(7, 9)
             cd:SetCooldownFromDurationObject(zero, false)
-            assert(not pcall(cd.GetCooldownTimes, cd))
+            assert(issecretvalue((cd:GetCooldownTimes())))
             cd:SetCooldownFromDurationObject(nonzero, false)
             for _, method in ipairs({'GetCooldownTimes', 'GetCooldownDuration', 'GetCooldownDisplayDuration'}) do
-                assert(not pcall(cd[method], cd), method)
+                assert(issecretvalue((cd[method](cd))), method)
             end
-            assert(not pcall(nonzero.GetTotalDuration, nonzero))
+            assert(issecretvalue(nonzero:GetTotalDuration()))
             assert(debug.getstacktaint() == 'CooldownTransferProbe')
         end
         debug.setobjecttaint(transfer, 'CooldownTransferProbe')
@@ -401,7 +401,7 @@ fn cooldown_threshold_storage_preserves_fractional_units_and_independence() {
         r#"
         local cd = CreateFrame('Cooldown')
         assert(cd:GetMinimumCountdownDuration() == 2000)
-        assert(cd:GetCountdownAbbrevThreshold() == 0)
+        assert(cd:GetCountdownAbbrevThreshold() == 120)
         cd:SetCountdownMillisecondsThreshold(3.25)
         cd:SetMinimumCountdownDuration(91000.5)
         cd:SetCountdownAbbrevThreshold(91.25)
@@ -449,8 +449,8 @@ fn cooldown_widget_methods_persist_runtime_state() {
             if cd:GetDrawSwipe() ~= true then
                 return "draw_swipe_should_default_true"
             end
-            if cd:GetEdgeScale() ~= 1 then
-                return "edge_scale_should_default_one"
+            if math.abs(cd:GetEdgeScale() - math.sqrt(2)) > 0.000001 then
+                return "edge_scale_should_default_to_a_plain_edge"
             end
             if cd:GetMinimumCountdownDuration() ~= 2000 then
                 return "minimum_countdown_should_default_to_2000_ms"
@@ -462,12 +462,15 @@ fn cooldown_widget_methods_persist_runtime_state() {
             cd:SetDrawBling(false)
             cd:SetDrawEdge(true)
             cd:SetDrawSwipe(false)
+            cd:SetUseCircularEdge(true)
+            if cd:GetEdgeScale() ~= 1 then
+                return "a_circular_edge_should_have_scale_one"
+            end
             cd:SetEdgeScale(1.5)
             cd:SetEdgeColor(0.1, 0.2, 0.3, 0.4)
             cd:SetEdgeTexture("Interface\\Cooldown\\edge", 0.7, 0.6, 0.5, 0.4)
             cd:SetSwipeTexture("Interface\\Cooldown\\swipe")
             cd:SetBlingTexture("Interface\\Cooldown\\bling")
-            cd:SetUseCircularEdge(true)
             cd:SetCountdownAbbrevThreshold(5)
             cd:SetUseAuraDisplayTime(true)
             cd:SetMinimumCountdownDuration(2500)
@@ -566,7 +569,6 @@ fn cooldown_widget_methods_persist_runtime_state() {
             "Interface\\Cooldown\\bling".to_string()
         ))
     );
-    assert!(cooldown.cooldown_use_circular_edge);
     assert_eq!(cooldown.cooldown_countdown_abbrev_threshold_seconds, 5.0);
     assert!(cooldown.cooldown_use_aura_display_time);
     assert_eq!(
