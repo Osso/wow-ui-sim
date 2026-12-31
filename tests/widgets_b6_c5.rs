@@ -123,20 +123,3 @@ fn b6_c5_recall_obeys_alt_admission_without_arrow_script() {
     recall(&env, "UP", "B");
     recall(&env, "ALT-UP", "A");
 }
-
-#[test]
-fn b6_c5_xml_history_capacity_clamps_nonpositive_before_onload() {
-    let env = WowLuaEnv::new().unwrap();
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("History.xml"), r#"<Ui>
-        <EditBox name="B6HistoryTemplate" virtual="true" historyLines="4"><Scripts><OnLoad>self.capacityAtLoad=self:GetHistoryLines()</OnLoad></Scripts></EditBox>
-        <EditBox name="B6HistoryPositive" inherits="B6HistoryTemplate"/>
-        <EditBox name="B6HistoryZero" inherits="B6HistoryTemplate" historyLines="0"/>
-        <EditBox name="B6HistoryNegative" inherits="B6HistoryTemplate" historyLines="-3"/>
-    </Ui>"#).unwrap();
-    let toc = dir.path().join("History.toc");
-    std::fs::write(&toc, "## Title: History attributes\nHistory.xml\n").unwrap();
-    let loaded = wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
-    assert!(loaded.warnings.is_empty(), "SETUP: {:?}", loaded.warnings);
-    env.exec("assert(B6HistoryPositive:GetHistoryLines()==4 and B6HistoryPositive.capacityAtLoad==4); assert(B6HistoryZero:GetHistoryLines()==0 and B6HistoryZero.capacityAtLoad==0); assert(B6HistoryNegative:GetHistoryLines()==0 and B6HistoryNegative.capacityAtLoad==0)").unwrap();
-}

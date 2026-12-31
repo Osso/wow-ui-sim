@@ -1,4 +1,4 @@
-//! Wrath12340 history binding; other profiles retain existing list semantics.
+//! EditBox history binding. The argument errors are those of Wrath 12340.
 
 use super::{opt_string, val_to_f64};
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -15,11 +15,7 @@ pub(in super::super) fn add_history_line(state: &mut LuaState) -> LuaResult<u32>
     let text = opt_string(state, 2).unwrap_or_default();
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
-        frame.editbox_history.push(Some(text));
-        let max = frame.editbox_history_max;
-        if max > 0 && frame.editbox_history.len() > max as usize {
-            frame.editbox_history.remove(0);
-        }
+        frame.append_editbox_history(text);
     }
     Ok(0)
 }
@@ -45,7 +41,7 @@ fn append_wrath_history_from_stack(state: &mut LuaState, id: u64) -> LuaResult<u
         return Ok(0);
     };
     if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
-        frame.append_wrath_history(text);
+        frame.append_editbox_history(text);
     }
     Ok(0)
 }
@@ -53,15 +49,12 @@ fn append_wrath_history_from_stack(state: &mut LuaState, id: u64) -> LuaResult<u
 pub(in super::super) fn get_history_lines(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let sim = borrow_state(state)?;
-    let count = sim.widgets.get(id).map_or(0, |frame| {
-        if ACTIVE == ClientProfile::Wrath {
-            frame.editbox_history_max as usize
-        } else {
-            frame.editbox_history.len()
-        }
-    });
+    let capacity = sim
+        .widgets
+        .get(id)
+        .map_or(0, |frame| frame.editbox_history_max);
     drop(sim);
-    (count as f64).into_stack(state)
+    f64::from(capacity).into_stack(state)
 }
 
 pub(in super::super) fn set_history_lines(state: &mut LuaState) -> LuaResult<u32> {
@@ -69,9 +62,9 @@ pub(in super::super) fn set_history_lines(state: &mut LuaState) -> LuaResult<u32
     if ACTIVE == ClientProfile::Wrath {
         return resize_wrath_history_from_stack(state, id);
     }
-    let max = val_to_f64(stack_val(state, 2)) as i32;
+    let capacity = (val_to_f64(stack_val(state, 2)) as i32).max(0) as usize;
     if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
-        frame.editbox_history_max = max;
+        frame.resize_editbox_history(capacity);
     }
     Ok(0)
 }
@@ -85,7 +78,7 @@ fn resize_wrath_history_from_stack(state: &mut LuaState, id: u64) -> LuaResult<u
         return history_usage_error(state, id, "SetHistoryLines(numLines)");
     };
     if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
-        frame.resize_wrath_history(capacity as usize);
+        frame.resize_editbox_history(capacity as usize);
     }
     Ok(0)
 }
@@ -93,11 +86,7 @@ fn resize_wrath_history_from_stack(state: &mut LuaState, id: u64) -> LuaResult<u
 pub(in super::super) fn clear_history(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
-        if ACTIVE == ClientProfile::Wrath {
-            frame.clear_wrath_history();
-        } else {
-            frame.editbox_history.clear();
-        }
+        frame.clear_editbox_history();
     }
     Ok(0)
 }

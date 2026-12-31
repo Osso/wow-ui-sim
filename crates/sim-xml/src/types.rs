@@ -301,6 +301,12 @@ pub struct FrameXml {
     pub display_duration: Option<f64>,
     #[serde(rename = "@insertMode")]
     pub insert_mode: Option<String>,
+    #[serde(rename = "@fade")]
+    pub fade: Option<bool>,
+    #[serde(rename = "@fadeDuration")]
+    pub fade_duration: Option<f64>,
+    #[serde(rename = "@fadePower")]
+    pub fade_power: Option<f64>,
 
     #[serde(skip)]
     pub use_forbidden_object_table: bool,

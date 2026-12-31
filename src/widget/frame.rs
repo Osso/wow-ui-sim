@@ -492,9 +492,9 @@ pub struct FrameCold {
     pub editbox_blink_speed: f64,
     /// History slots: None is unused; Some("") is a stored empty entry.
     pub editbox_history: Vec<Option<String>>,
-    /// Wrath capacity (zero disables); other profiles retain their existing limit semantics.
+    /// Number of history slots; zero keeps no history.
     pub editbox_history_max: i32,
-    /// Wrath's shared insertion/navigation index.
+    /// The shared insertion/navigation index.
     pub editbox_history_cursor: usize,
     /// Text insets (left, right, top, bottom).
     pub editbox_text_insets: (f32, f32, f32, f32),

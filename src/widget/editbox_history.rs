@@ -1,15 +1,16 @@
-//! Physical history slots for the Wrath EditBox engine.
+//! Physical history slots of an EditBox: a ring of a set capacity (reconstructed from Wrath,
+//! INFERRED on the other clients).
 
 use super::Frame;
 
 impl Frame {
-    pub(crate) fn resize_wrath_history(&mut self, capacity: usize) {
+    pub(crate) fn resize_editbox_history(&mut self, capacity: usize) {
         self.editbox_history.resize(capacity, None);
         self.editbox_history_cursor = self.editbox_history_cursor.min(capacity.saturating_sub(1));
         self.editbox_history_max = capacity as i32;
     }
 
-    pub(crate) fn append_wrath_history(&mut self, text: String) {
+    pub(crate) fn append_editbox_history(&mut self, text: String) {
         let capacity = self.editbox_history_max as usize;
         if capacity == 0 {
             return;
@@ -19,12 +20,12 @@ impl Frame {
         self.editbox_history_cursor = (cursor + 1) % capacity;
     }
 
-    pub(crate) fn clear_wrath_history(&mut self) {
+    pub(crate) fn clear_editbox_history(&mut self) {
         self.editbox_history.fill(None);
         self.editbox_history_cursor = 0;
     }
 
-    pub(crate) fn recall_wrath_history(&mut self, backward: bool) -> Option<String> {
+    pub(crate) fn recall_editbox_history(&mut self, backward: bool) -> Option<String> {
         let capacity = self.editbox_history_max as usize;
         if capacity == 0 {
             return None;

@@ -30,22 +30,26 @@ fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
     if let Some(value) = frame.bytes {
         widget.editbox_max_bytes = value;
     }
-    if widget.widget_type == WidgetType::EditBox
-        && let Some(reference) = &frame.secure_reference_key
-    {
+    if widget.widget_type != WidgetType::EditBox {
+        return;
+    }
+    if let Some(reference) = &frame.secure_reference_key {
         widget.editbox_secure_reference_key = Some(reference.clone());
     }
-    if widget.widget_type == WidgetType::EditBox
-        && let Some(value) = frame.multi_line
-    {
+    if let Some(value) = frame.multi_line {
         widget.editbox_multi_line = value;
     }
-    if widget.widget_type == WidgetType::EditBox {
-        apply_security_disable_attributes(widget, frame);
-        apply_password_attribute(widget, frame);
+    apply_security_disable_attributes(widget, frame);
+    // The flag that `SetPassword` sets (VERIFIED on Retail, Forever and Mists, answer 620).
+    if let Some(value) = frame.password.as_deref() {
+        widget.editbox_password = value == "1";
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        apply_wrath_editbox_attributes(widget, frame);
+    // As `SetHistoryLines` and `SetAltArrowKeyMode` (INFERRED outside Wrath).
+    if let Some(value) = frame.history_lines {
+        widget.resize_editbox_history(value.max(0) as usize);
+    }
+    if let Some(value) = frame.ignore_arrows {
+        widget.editbox_alt_arrow_key_mode = value;
     }
 }
 
@@ -54,23 +58,4 @@ fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
 fn apply_security_disable_attributes(widget: &mut Frame, frame: &FrameXml) {
     widget.editbox_security_disable_set_text |= frame.security_disable_set_text == Some(true);
     widget.editbox_security_disable_paste |= frame.security_disable_paste == Some(true);
-}
-
-/// The flag that `SetPassword` sets (VERIFIED on Retail, Forever and Mists, answer 620).
-fn apply_password_attribute(widget: &mut Frame, frame: &FrameXml) {
-    if let Some(value) = frame.password.as_deref() {
-        widget.editbox_password = value == "1";
-    }
-}
-
-fn apply_wrath_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
-    if widget.widget_type != WidgetType::EditBox {
-        return;
-    }
-    if let Some(value) = frame.history_lines {
-        widget.resize_wrath_history(value.max(0) as usize);
-    }
-    if let Some(value) = frame.ignore_arrows {
-        widget.editbox_alt_arrow_key_mode = value;
-    }
 }

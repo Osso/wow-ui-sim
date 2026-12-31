@@ -4,6 +4,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 mod max_letters;
 #[path = "editbox_stub_family/security_disable_set_text.rs"]
 mod security_disable_set_text;
+#[path = "editbox_stub_family/xml_attributes.rs"]
+mod xml_attributes;
 
 #[test]
 fn editbox_set_text_clamps_internal_positions_before_callbacks_and_keyboard_edits() {
@@ -210,10 +212,6 @@ fn editbox_insert_clamps_cursor_after_text_shortens() {
 #[test]
 fn editbox_stub_family_methods_persist_runtime_state() {
     let env = env();
-    let wrath =
-        wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath;
-    env.exec(&format!("__wrathHistoryContract = {wrath}"))
-        .unwrap();
     let result: String = env
         .eval(
             r#"
@@ -258,27 +256,17 @@ fn editbox_stub_family_methods_persist_runtime_state() {
             eb:SetCountInvisibleLetters(true)
             eb:SetHighlightColor(0.25, 0.5, 0.75, 0.9)
 
-            if __wrathHistoryContract then
-                if eb:GetHistoryLines() ~= 0 then
-                    return "wrath_history_should_start_disabled"
-                end
-                eb:SetHistoryLines(2)
-                if eb:GetHistoryLines() ~= 2 then
-                    return "wrath_history_should_report_capacity"
-                end
+            if eb:GetHistoryLines() ~= 0 then
+                return "history_should_start_disabled"
             end
+            eb:SetHistoryLines(2)
             eb:AddHistoryLine("one")
-            eb:AddHistoryLine("two")
             if eb:GetHistoryLines() ~= 2 then
-                return "history_should_have_two_lines"
+                return "history_should_report_capacity"
             end
             eb:ClearHistory()
-            if __wrathHistoryContract then
-                if eb:GetHistoryLines() ~= 2 then
-                    return "wrath_clear_history_should_keep_capacity"
-                end
-            elseif eb:GetHistoryLines() ~= 0 then
-                return "clear_history_should_empty_history"
+            if eb:GetHistoryLines() ~= 2 then
+                return "clear_history_should_keep_capacity"
             end
 
             eb:ToggleInputLanguage()

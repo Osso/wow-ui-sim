@@ -33,7 +33,7 @@ impl WowLuaEnv {
                 }
                 None
             } else {
-                frame.recall_wrath_history(backward)
+                frame.recall_editbox_history(backward)
             }
         };
         if let Some(text) = recalled {
