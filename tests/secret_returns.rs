@@ -98,3 +98,18 @@ fn power_is_public_only_for_flagged_types_and_types_the_unit_does_not_have() {
         assert(not issecretvalue(UnitPower('player')))
     "#);
 }
+
+#[test]
+fn range_and_raid_target_are_secret_for_add_ons() {
+    run(r#"
+        SetRaidTarget('player', 8)
+        assert(GetRaidTargetIndex('player') == 8)
+        AsAddon(function()
+            assert(issecretvalue(GetRaidTargetIndex('player')))
+            local inRange, checked = UnitInRange('player')
+            assert(issecretvalue(inRange) and issecretvalue(checked))
+            assert(issecretvalue(C_SpellDiminish.ShouldTrackSpellDiminishCategory(0)))
+        end)
+        assert(not issecretvalue((UnitInRange('player'))))
+    "#);
+}

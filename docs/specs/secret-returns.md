@@ -13,8 +13,10 @@ for results that depend on a restriction.
   (clean-room answer 644); the others by the documentation of the three clients.
 - [ ] An add-on cannot calculate with the number or compare it. It can give the number to a widget:
   see [secret-display-inputs.md](secret-display-inputs.md).
+- [ ] The same is true for `UnitInRange` (both results), `GetRaidTargetIndex`, `GetArenaOpponentSpec`,
+  `ClosestUnitPosition`, `ClosestGameObjectPosition`, `C_CombatText.GetCurrentEventInfo` and
+  `C_SpellDiminish.ShouldTrackSpellDiminishCategory`, by the documentation of the three clients.
 - [ ] No result (`nil`) stays `nil`.
-
 - [ ] `UnitHealthMax` is public for the player, the own pet and the own vehicle while their identity
   is public, and secret for every other unit, also for a group member. VERIFIED on Retail, INFERRED
   on PTR and Forever.
@@ -39,5 +41,6 @@ in the client, so it sees no difference except in `issecretvalue`.
 
 ## Not done
 
+- `UnitCastingDuration` returns an object with plain values.
 - A color from the curve of `UnitHealthPercent` is not secret.
 - The `UnitHealPredictionCalculator` keeps plain numbers, so an add-on can still read health there.

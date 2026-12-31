@@ -303,7 +303,7 @@ pub(super) fn unit_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let in_range = unit_is_in_range(state, &unit)?;
     state.push(Val::Bool(in_range));
     state.push(Val::Bool(!unit.is_empty()));
-    Ok(2)
+    Ok(crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns(state, 2))
 }
 
 /// `CheckInteractDistance(unit, index)` — sim reuses the coarse in-range

@@ -578,7 +578,7 @@ fn get_arena_opponent_spec(state: &mut LuaState) -> LuaResult<u32> {
         .get(&format!("arena{index}"))
         .map_or(0, |opponent| opponent.spec_id);
     state.push(Val::Num(f64::from(spec_id)));
-    Ok(1)
+    Ok(crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns(state, 1))
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
