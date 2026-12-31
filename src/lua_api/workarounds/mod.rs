@@ -4,7 +4,6 @@ mod logging;
 pub(crate) mod permanent;
 mod runtime_surfaces;
 mod temporary;
-pub(crate) use temporary::legacy_talent_skill_defaults::get_legacy_talent_info;
 pub(crate) use temporary::lfg_encounters::get_search_result_encounter_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use temporary::pvp_talent_defaults::pvp_slot_default;
@@ -299,7 +298,6 @@ fn apply_inventory_and_spell_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
 fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(modern_retail_api))]
     temporary::kiosk_namespace_defaults::apply_bootstrap(lua)?;
-    temporary::legacy_talent_skill_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 

@@ -64,7 +64,6 @@ pub(crate) mod kiosk_namespace_defaults;
 pub(crate) mod layout_dirty_bridge;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod legacy_store_ui;
-pub(crate) mod legacy_talent_skill_defaults;
 pub(crate) mod lfg_lock_list;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod main_menu_microbutton_click;

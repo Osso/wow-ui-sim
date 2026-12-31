@@ -144,6 +144,11 @@ impl TalentView {
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // The talents of Mists have tiers and no trees. INFERRED: the query of the trees gives 0.
+    LuaApiMut::register_function(lua, "GetNumTalentTabs", |state| {
+        state.push(Val::Num(0.0));
+        Ok(1)
+    })?;
     LuaApiMut::register_function(lua, "GetNumUnspentTalents", get_num_unspent_talents)?;
     LuaApiMut::register_function(lua, "GetTalentTierInfo", get_talent_tier_info)?;
     LuaApiMut::register_function(lua, "GetTalentInfoByID", get_talent_info_by_id)?;

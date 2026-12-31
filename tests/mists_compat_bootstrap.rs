@@ -6,20 +6,7 @@ use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::TocFile;
 use wow_ui_sim::xml::{FrameXml, XmlElement};
 
-type MistsStartupApiShape = (
-    i32,
-    i32,
-    String,
-    i32,
-    i32,
-    bool,
-    i32,
-    i32,
-    i32,
-    i32,
-    i32,
-    String,
-);
+type MistsStartupApiShape = (i32, bool, i32, i32, i32, i32, String);
 
 fn blizzard_ui_dir() -> std::path::PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
@@ -311,20 +298,14 @@ fn mists_bootstrap_supplies_legacy_startup_api_shapes() {
 fn query_mists_startup_api_shape(env: &WowLuaEnv) -> MistsStartupApiShape {
     env.eval(
         r#"
-            local skillName, _header, _isExpanded, skillRank, tempPoints, _modifier, skillMaxRank = GetSkillLineInfo(GetSelectedSkill())
             SetGuildRosterSelection(2)
             local hk, contribution = GetPVPThisWeekStats()
             return GetNumClasses(),
-                GetSelectedSkill(),
-                skillName,
-                skillRank,
-                tempPoints,
                 HonorSystemEnabled(),
                 hk,
                 contribution,
                 GetCurrencyListSize(),
                 GetGuildRosterSelection(),
-                skillMaxRank,
                 type(C_ProductChoice.GetChoices())
             "#,
     )
@@ -332,20 +313,7 @@ fn query_mists_startup_api_shape(env: &WowLuaEnv) -> MistsStartupApiShape {
 }
 
 fn expected_mists_startup_api_shape() -> MistsStartupApiShape {
-    (
-        11,
-        1,
-        "Weapon Skills".to_string(),
-        1,
-        0,
-        false,
-        0,
-        0,
-        16,
-        2,
-        1,
-        "table".to_string(),
-    )
+    (11, false, 0, 0, 16, 2, "table".to_string())
 }
 
 #[test]
@@ -552,69 +520,32 @@ fn mists_bootstrap_registers_startup_cvar_defaults() {
     );
 }
 
+/// The rows are the ones of `docs/specs/mists-skill-lines.md`; the ranks come from the professions.
 #[test]
-fn mists_skill_line_zero_selection_still_returns_numeric_rank() {
+fn the_skill_list_has_the_professions_of_the_shipped_character() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
-
-    let result: (i32, String, i32, i32, i32) = env
-        .eval(
-            r#"
-            SetSelectedSkill(0)
-            local skillName, _header, _isExpanded, skillRank, tempPoints, _modifier, skillMaxRank = GetSkillLineInfo(GetSelectedSkill())
-            return GetSelectedSkill(), skillName, skillRank, tempPoints, skillMaxRank
-            "#,
-        )
-        .expect("Mists skill selection zero should still have a startup row");
-
-    assert_eq!(
-        result,
-        (0, "Weapon Skills".to_string(), 1, 0, 1),
-        "Mists SkillFrame startup should not receive nil rank fields"
-    );
-}
-
-#[test]
-fn mists_selected_skill_api_matches_skill_frame_tuple_shape() {
-    let env = WowLuaEnv::new().expect("Lua environment should initialize");
-
-    let result: (i32, String, bool, bool, i32, i32, i32, i32, bool, bool) = env
-        .eval(
-            r#"
-            SetSelectedSkill(1)
-            local selected = GetSelectedSkill()
-            local skillName, header, isExpanded, skillRank, tempPoints,
-                skillModifier, skillMaxRank, isAbandonable = GetSkillLineInfo(selected)
-            local missingSkill = GetSkillLineInfo(2) == nil
-            return selected,
-                skillName,
-                header,
-                isExpanded,
-                skillRank,
-                tempPoints,
-                skillModifier,
-                skillMaxRank,
-                isAbandonable,
-                missingSkill
-            "#,
-        )
-        .expect("Mists selected skill API should return the tuple SkillFrame destructures");
-
-    assert_eq!(
-        result,
-        (
-            1,
-            "Weapon Skills".to_string(),
-            false,
-            false,
-            1,
-            0,
-            0,
-            1,
-            false,
-            true
-        ),
-        "SkillFrame expects concrete rank numbers for selected rows and nil for out-of-range rows"
-    );
+    env.exec("assert(GetNumSkillLines() == 0 and GetSelectedSkill() == 0)")
+        .expect("a bare session has no skill");
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        local header, isHeader, isExpanded = GetSkillLineInfo(1)
+        assert(header == "Professions" and isHeader and isExpanded, header)
+        local count = GetNumSkillLines()
+        assert(count > 1, count)
+        for row = 2, count do
+            local name, isSkillHeader, _, rank, _, _, maxRank, isAbandonable = GetSkillLineInfo(row)
+            assert(name and not isSkillHeader and isAbandonable, row)
+            assert(rank > 0 and rank <= maxRank, name)
+        end
+        SetSelectedSkill(2)
+        assert(GetSelectedSkill() == 2)
+        CollapseSkillHeader(1)
+        assert(GetNumSkillLines() == 1 and GetSelectedSkill() == 0)
+        assert(GetSkillLineInfo(2) == nil)
+        "#,
+    )
+    .expect("the list follows its header");
 }
 
 #[test]

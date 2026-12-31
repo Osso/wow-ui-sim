@@ -5,6 +5,7 @@ Client: Mists. Consumers: `Blizzard_TalentUI/Mists`, `Blizzard_FrameXML/Mists/Ta
 ## What it must do
 
 - [ ] Six rows of three talents open at levels 15, 30, 45, 60, 75 and 90, for a Death Knight at 56, 57, 58, 60, 75 and 90. Each class has its talents (table `Talent`, 5.5.4). Each row holds one learned talent.
+- [ ] `GetNumTalentTabs` gives 0: the talents have tiers and no trees. INFERRED.
 - [ ] `GetNumUnspentTalents` counts the open rows without a learned talent.
 - [ ] `LearnTalents` learns all given talents, or none when a row is closed or has a talent already, or when a talent is of another class. The stock window unlearns the other talent of the row first.
 - [ ] A change is visible at once. `PLAYER_TALENT_UPDATE` follows after the call returns, so that the stock window has cleared its selection. INFERRED: the server does this step.

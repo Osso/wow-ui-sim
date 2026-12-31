@@ -304,38 +304,16 @@ fn get_arena_opponent_spec_zero() {
 
 // ── Skill lines (legacy) ──────────────────────────────────────────────────────
 
-/// The value of our temporary defaults, not of a client. Mists gives one selected header for
-/// the stock `Classic/SkillFrame.lua:290`, the other clients give none. UNVERIFIED: no evidence
-/// was found for the real result of `GetNumSkillLines` or `GetSelectedSkill`.
-#[cfg(not(modern_retail_api))]
-const DEFAULT_SKILL_LINES: i32 = if cfg!(feature = "client-mists") { 1 } else { 0 };
-
+/// A bare session has no skill; `docs/specs/mists-skill-lines.md`.
 #[test]
 #[cfg(not(modern_retail_api))]
-fn get_num_skill_lines_gives_the_default_count() {
-    let env = env();
-    let n: i32 = env.eval("return GetNumSkillLines()").unwrap();
-    assert_eq!(n, DEFAULT_SKILL_LINES);
-}
-
-/// The name of the one default header of Mists; UNVERIFIED like `DEFAULT_SKILL_LINES`.
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_skill_line_info_gives_the_default_line() {
-    let env = env();
-    let v: Option<String> = env.eval("return GetSkillLineInfo(1)").unwrap();
-    assert_eq!(
-        v.as_deref(),
-        cfg!(feature = "client-mists").then_some("Weapon Skills")
-    );
-}
-
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_selected_skill_gives_the_default_line() {
-    let env = env();
-    let n: i32 = env.eval("return GetSelectedSkill()").unwrap();
-    assert_eq!(n, DEFAULT_SKILL_LINES);
+fn a_bare_session_has_no_skill_line() {
+    env()
+        .exec(
+            "assert(GetNumSkillLines() == 0 and GetSelectedSkill() == 0)
+             assert(GetSkillLineInfo(1) == nil)",
+        )
+        .unwrap();
 }
 
 #[cfg(modern_retail_api)]

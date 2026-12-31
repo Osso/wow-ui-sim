@@ -9,7 +9,6 @@ use crate::lua_api::globals::spellbook_data;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_set;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
-use crate::lua_api::workarounds::get_legacy_talent_info;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use crate::specializations;
 use rilua::vm::gc::arena::GcRef;
@@ -172,13 +171,12 @@ fn register_c_specialization_info_talent_info(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        let talent_info =
-            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-                super::forever_talents::get_talent_info
-            } else {
-                get_legacy_talent_info
-            };
+    #[cfg(modern_retail_api)]
+    {
+        #[cfg(feature = "client-wowforever")]
+        let talent_info = super::forever_talents::get_talent_info;
+        #[cfg(not(feature = "client-wowforever"))]
+        let talent_info = super::legacy_talent_tiers::get_talent_info;
         table_set_rust_fn_static(state, t_ref, "GetTalentInfo", talent_info)?;
     }
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]

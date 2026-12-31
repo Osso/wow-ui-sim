@@ -166,8 +166,8 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetNumQuestLogEntries is SimState-backed in quest_surface.rs, not a stub.
     // GetNumShapeshiftForms is SimState-backed in social_probes.rs, not a stub.
     // GetNumSpellTabs is spellbook-backed in real/spell_tabs.rs.
-    // GetNumSkillLines / GetNumTalentTabs live in workarounds::temporary,
-    // not generated zero stubs.
+    // GetNumSkillLines / GetSelectedSkill / GetSkillLineInfo live in real/legacy_skills.rs.
+    // GetNumTalentTabs / GetTalentInfo live in real/legacy_talents.rs and mists_talents.rs.
     // GetNumTitles is SimState-backed in social_probes.rs, not a stub.
     // GetPetExperience / GetPetHappiness / GetPetLoyalty /
     // GetPetTimeInCombat are SimState-backed in real/pet_stats.rs, not stubs.
@@ -176,14 +176,11 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // GetRaidRosterInfo is SimState-backed in group_queries.rs, not a stub.
     "GetRelicSlotType",
     // GetRestState is SimState-backed in real/xp_honor_rest.rs, not a stub.
-    // GetSelectedSkill / GetSkillLineInfo live in workarounds::temporary,
-    // not generated zero/nil stubs.
     "GetSelectedSocial",
     // GetSpellAutocast / GetSpellBonusDamage / GetSpellBonusHealing /
     // GetSpellCooldown / GetSpellLevelLearned are SimState-backed in
     // cooldown_probes.rs, not stubs.
     // GetSpellTabInfo is spellbook-backed in real/spell_tabs.rs.
-    // GetTalentInfo lives in workarounds::temporary, not a generated nil stub.
     "GetSummonConfirmSummoner",
     "GetSummonConfirmTimeLeft",
     // GetTitleName is SimState-backed in social_probes.rs, not a stub.

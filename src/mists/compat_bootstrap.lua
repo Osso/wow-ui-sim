@@ -273,28 +273,6 @@ if rawget(_G, "ToggleGuildFinder") == nil then
   end
 end
 
-local selectedSkillIndex = 1
-
-function SetSelectedSkill(index)
-  selectedSkillIndex = tonumber(index) or 1
-end
-
-function GetSelectedSkill()
-  return selectedSkillIndex
-end
-
-function GetNumSkillLines()
-  return 1
-end
-
-function GetSkillLineInfo(index)
-  local normalizedIndex = tonumber(index) or selectedSkillIndex
-  if normalizedIndex ~= 0 and normalizedIndex ~= 1 then
-    return nil
-  end
-  return "Weapon Skills", false, false, 1, 0, 0, 1, false, nil, nil, nil, nil, ""
-end
-
 -- ─── Helpers and utilities ───────────────────────────────────────────────────
 
 if rawget(_G, "AddLuaErrorHandler") == nil then
