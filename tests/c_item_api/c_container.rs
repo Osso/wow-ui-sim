@@ -397,9 +397,8 @@ fn test_default_backpack_skinning_knife_slot4() {
     assert_eq!(icon, 135637);
 }
 
-/// Retail, PTR and Forever publish the modeled C_Container.SetBagPortraitTexture
-/// (88e8de1931); tests/container_item_queries.rs covers it through the original
-/// ContainerFrame consumer. This covers the Lua fallback the other profiles keep.
+/// tests/container_item_queries.rs covers Retail, PTR and Forever through the original
+/// ContainerFrame consumer.
 #[cfg(not(any(
     feature = "client-retail",
     feature = "client-ptr",
@@ -414,9 +413,10 @@ fn test_c_container_set_bag_portrait_texture_uses_equipped_bag_icon() {
         .eval(
             r#"
             local portrait = CreateFrame("Frame"):CreateTexture(nil, "ARTWORK")
-            C_Container.SetBagPortraitTexture(portrait, Enum.BagIndex.Bag_1)
+            local setPortrait = SetBagPortraitTexture or C_Container.SetBagPortraitTexture
+            setPortrait(portrait, 1)
             local bag = tostring(portrait:GetTexture())
-            C_Container.SetBagPortraitTexture(portrait, Enum.BagIndex.Backpack)
+            setPortrait(portrait, 0)
             return bag, tostring(portrait:GetTexture())
             "#,
         )

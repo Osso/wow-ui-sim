@@ -616,21 +616,6 @@ fn merchant_and_raid_defaults_are_not_c_api_temporary_shims() {
 }
 
 #[test]
-fn paper_doll_stagger_default_is_not_c_api_temporary_shim() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-
-    assert!(
-        !temporary_shims.contains("c_paper_doll_stagger"),
-        "unmodeled PaperDoll stagger defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_paper_doll_stagger"),
-        "C_PaperDollInfo.GetStaggerPercentage should not be wired through c_api registration"
-    );
-}
-
-#[test]
 fn container_no_state_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
     let item_spell = include_str!("../src/c_api/item_spell/mod.rs");

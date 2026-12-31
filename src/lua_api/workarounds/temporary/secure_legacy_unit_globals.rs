@@ -986,9 +986,9 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitStagger",
-        ALL_PROFILES,
-        ALL_PROFILES,
-        "src/lua_api/workarounds/temporary/unit_stagger_defaults.rs:9",
+        NON_WRATH_PROFILES,
+        NON_WRATH_PROFILES,
+        "src/lua_api/globals/real/unit_stagger.rs:8",
     ),
     unit_global(
         "UnitStat",

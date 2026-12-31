@@ -764,7 +764,7 @@ fn register_player_classic_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_player_modern_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = b.set_function("SetGuildFactionGroupFlags", set_guild_faction_group_flags)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let b = b.set_function(
         "SetPlayerStagger",
         crate::lua_api::globals::real::unit_stagger::set_player_stagger,

@@ -195,10 +195,8 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("ShouldShowIslandsWeeklyPOI", show_islands_weekly_poi),
     // Retail and Forever InstanceDocumentation.lua:10.
     ("CanChangePlayerDifficulty", player_difficulty_change),
-    // Undeclared: Retail/Forever ContainerFrame.lua consumer. Forever
-    // registers the same supplied classification (keep-models-89; the
-    // clean-room census verified registration on both builds).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    // Undeclared: the bag buttons and bag windows of all clients but Wrath read it.
+    #[cfg(not(feature = "client-wrath"))]
     (
         "IsInventoryItemProfessionBag",
         is_inventory_item_profession_bag,
@@ -263,7 +261,7 @@ fn load_url_index(state: &mut LuaState) -> LuaResult<u32> {
 // VERIFIED (clean-room census): registered on Retail and Forever.
 // INFERRED: args (unit:string, slot:int); one boolean iff a bag is present;
 // zero values for empty slot, unresolvable unit, non-bag item, kind != 0x12.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn is_inventory_item_profession_bag(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::inventory_probes::player_equipped_item_id;
     use crate::lua_bridge::stack_val;

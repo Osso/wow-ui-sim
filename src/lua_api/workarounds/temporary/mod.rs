@@ -65,7 +65,6 @@ pub(crate) mod configuration_warnings_defaults;
 pub(crate) mod container_default_shapes;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod container_frame_token_tracker;
-pub(crate) mod container_portrait_texture;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod contribution_collector_defaults;
 #[cfg(not(modern_retail_api))]
@@ -112,7 +111,6 @@ pub(crate) mod guild_info_namespace_fallback;
 pub(crate) mod house_exterior_debug;
 pub(crate) mod housing_catalog_state;
 pub(crate) mod inert_global_defaults;
-pub(crate) mod inventory_query_defaults;
 pub(crate) mod item_button_helper_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod item_quality_color_data_methods;
@@ -250,7 +248,6 @@ pub(crate) mod transmog_sets_defaults;
 pub(crate) mod transmog_util_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod unit_auras_state;
-pub(crate) mod unit_stagger_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod video_options_state;
 pub(crate) mod vignette_pin_template;

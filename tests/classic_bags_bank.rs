@@ -266,6 +266,33 @@ fn a_key_goes_into_the_keyring_and_shows_there() {
     );
 }
 
+/// The tooltip of a bag button names the item type of the bag, but not for a profession bag.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_bag_button_names_the_item_type_of_an_ordinary_bag() {
+    let env = classic_env();
+    run(
+        &env,
+        r#"
+        C_Container.SetBagSlotFlag(1, LE_BAG_FILTER_FLAG_EQUIPMENT, true)
+        local expected = BAG_FILTER_ASSIGNED_TO:format(BAG_FILTER_LABELS[LE_BAG_FILTER_FLAG_EQUIPMENT])
+        local function namesType()
+            local found = false
+            CharacterBag0Slot:GetScript("OnEnter")(CharacterBag0Slot)
+            for line = 1, GameTooltip:NumLines() do
+                found = found or _G["GameTooltipTextLeft"..line]:GetText() == expected
+            end
+            GameTooltip:Hide()
+            return found
+        end
+        assert(namesType())
+        A_Admin.SetGlobalObservations('{"professionBagItemIds":[4500]}')
+        assert(IsInventoryItemProfessionBag("player", C_Container.ContainerIDToInventoryID(1)))
+        assert(not namesType())
+    "#,
+    );
+}
+
 /// Mists has no keyring button to open its keyring with.
 #[cfg(feature = "client-mists")]
 #[test]

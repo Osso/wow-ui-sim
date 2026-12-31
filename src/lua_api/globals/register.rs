@@ -312,7 +312,7 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     ))]
     super::real::unit_spell_target_name::register_all(lua)?;
     super::real::unit_speed::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::unit_stagger::register_all(lua)?;
     #[cfg(feature = "charged-power-points")]
     super::real::unit_charged_power_points::register_all(lua)?;

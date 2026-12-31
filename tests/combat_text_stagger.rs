@@ -38,6 +38,28 @@ fn a_staggered_combat_text_line_starts_inside_the_stagger_range() {
     assert_staggered_line_starts_inside_the_range(&stock_preload::load_full_game_ui().unwrap());
 }
 
+/// The original bar of the Brewmaster reads the supplied damage and changes its color.
+#[cfg(feature = "client-mists")]
+#[test]
+fn the_mists_stagger_bar_shows_the_supplied_damage() {
+    let env = crate::classic_bags_bank::classic_env();
+    env.exec(
+        r#"
+        local maximum = UnitHealthMax('player')
+        for percent, color in pairs({ [10] = 1, [45] = 2, [80] = 3 }) do
+            A_Admin.SetPlayerStagger(maximum * percent / 100)
+            MonkStaggerBar:UpdateValue()
+            assert(MonkStaggerBar:GetValue() == maximum * percent / 100)
+            local red, green = MonkStaggerBar:GetStatusBarColor()
+            local expected = PowerBarColor.STAGGER[color]
+            assert(math.abs(red - expected.r) < .01 and math.abs(green - expected.g) < .01, percent)
+        end
+        assert(UnitStagger('target') == 0)
+    "#,
+    )
+    .unwrap();
+}
+
 /// The other clients build no prefork cases.
 #[cfg(not(modern_retail_api))]
 #[test]

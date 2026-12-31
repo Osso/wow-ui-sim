@@ -238,8 +238,7 @@ fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn apply_unit_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::unit_auras_state::apply_bootstrap(lua)?;
-    temporary::unit_stagger_defaults::apply_bootstrap(lua)
+    temporary::unit_auras_state::apply_bootstrap(lua)
 }
 
 fn apply_temporary_namespace_bootstrap(
@@ -332,7 +331,6 @@ fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Resul
     temporary::configuration_warnings_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::container_default_shapes::apply_bootstrap(lua)?;
-    temporary::container_portrait_texture::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::super_track_defaults::apply_bootstrap(lua)?;
     Ok(())
@@ -413,7 +411,6 @@ fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn apply_inventory_and_spell_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::dye_color_defaults::apply_bootstrap(lua)?;
-    temporary::inventory_query_defaults::apply_bootstrap(lua)?;
     temporary::item_button_helper_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::item_upgrade_availability_defaults::apply_bootstrap(lua)?;
