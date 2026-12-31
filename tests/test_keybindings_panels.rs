@@ -770,6 +770,7 @@ group_finder_ui_fixture! {
 fn premade_group_search_result_tooltips_do_not_error() {
     test_timeout! {
         let env = setup_env();
+        crate::common::example_activities::name_example_activities(&env);
         env.exec(
             r#"
             assert(C_AddOns.LoadAddOn("Blizzard_GroupFinder"))
