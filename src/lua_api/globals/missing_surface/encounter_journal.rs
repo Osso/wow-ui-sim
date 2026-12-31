@@ -519,7 +519,21 @@ fn ej_is_valid_instance_difficulty(state: &mut LuaState) -> LuaResult<u32> {
             state,
         );
     }
-    #[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
+    // INFERRED: the table alone decides; Mists has no known mask of the host.
+    #[cfg(feature = "client-mists")]
+    {
+        let difficulty = i32::from_stack(state, 1).unwrap_or(0);
+        let valid =
+            crate::c_api::map_difficulty::selected_instance_has_difficulty(state, difficulty)?;
+        state.push(Val::Bool(valid));
+        Ok(1)
+    }
+    // Wrath, Era and Anniversary load no adventure journal.
+    #[cfg(not(any(
+        feature = "retail-12-1-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    )))]
     {
         let difficulty = u32::from_stack(state, 1).unwrap_or(0);
         state.push(Val::Bool(difficulty > 0));

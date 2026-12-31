@@ -1,0 +1,10 @@
+{
+  "profile": "mists",
+  "product": "wow_classic",
+  "build": "5.5.4.70268",
+  "source": "https://wago.tools/db2/MapDifficulty/csv?build=5.5.4.70268",
+  "sha256": "fe220c6757c3be931940e83807c271cfa0fc205333237f3f87aacf6395a6d7f0",
+  "rows": 427,
+  "retrieved": "2026-12-30",
+  "provenance_scope": "Build-specific Wago export; independent local-CASC equality is not established."
+}

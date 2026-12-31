@@ -15,7 +15,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 - [ ] Wardrobe: five looks for each armor type and the newest looks of each weapon type, all from the wardrobe catalog of the build, with the table IDs of the sources and looks. The fifth look of each type is not collected.
 - [ ] No allied races ([allied races](allied-race-info.md)).
 - [ ] No heirlooms and no warband scenes: their client tables have no rows ([availability](collections-availability.md)).
-- [ ] Dungeon and raid difficulties come from the `MapDifficulty` table of 1.60.1.70707. Deadmines has difficulty 1 and no heroic difficulty; Molten Core has 9, 186 and 226.
+- [ ] Dungeon and raid difficulties come from the `MapDifficulty` table of 1.60.1.70707. Deadmines has difficulty 1 and no heroic difficulty; Molten Core has 9, 186 and 226. The adventure journal of Mists uses the table of 5.5.4.70268: Temple of the Jade Serpent has 1, 2, 8 and 237, Terrace of Endless Spring 3 to 7. The other Classic clients load no adventure journal.
 - [ ] No customer crafting orders: an order recipe and its category exist only when the recipe table of the client has the recipe.
 - [ ] No example map points: each of them has a map that must be in the map table of the client, on all clients. The points of the example events are on the maps 1339 (Warsong Gulch), 2335 (Cinderbrew Meadery) and 407 (Darkmoon Island).
 - [ ] The event scheduler has no events at the start and after `RequestEvents`. The demo events name points of interest of The War Within.

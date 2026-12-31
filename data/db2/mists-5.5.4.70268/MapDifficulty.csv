@@ -1,0 +1,428 @@
+Message_lang,ID,DifficultyID,LockID,ResetInterval,MaxPlayers,ItemContext,ItemContextPickerID,Flags,ContentTuningID,WorldStateExpressionID,MapID
+,3,1,0,0,100,0,0,0,0,0,13
+,4,1,0,0,0,0,0,0,0,0,25
+"You must be at least level 11 to enter.",7,1,0,0,5,0,0,0,0,0,33
+"You must be at least level 15 to enter.",8,1,0,0,5,0,0,0,0,0,34
+,9,1,0,0,0,0,0,0,0,0,35
+"You must be at least level 10 to enter.",10,1,0,0,5,0,0,0,0,0,36
+,12,1,0,0,0,0,0,0,0,0,42
+"You must be at least level 10 to enter.",13,1,0,0,5,0,0,0,0,0,43
+,14,1,0,0,10,0,0,0,0,0,44
+"You must be at least level 25 to enter.",15,1,0,0,5,0,0,0,0,0,47
+"You must be at least level 15 to enter.",16,1,0,0,5,0,0,0,0,0,48
+"You must be at least level 30 to enter.",17,1,0,0,5,0,0,0,0,0,70
+"You must be at least level 19 to enter.",18,1,0,0,5,0,0,0,0,0,90
+"You must be at least level 45 to enter.",19,1,0,0,5,0,0,0,0,0,109
+"You must be at least level 35 to enter.",20,1,0,0,5,0,0,0,0,0,129
+,21,9,0,0,40,0,0,0,0,0,169
+"You must be at least level 20 to enter.",22,1,0,0,5,0,0,0,0,0,189
+"You must be at least level 39 to enter.",23,1,0,0,5,0,0,0,0,0,209
+"You must be at least level 48 to enter.",24,1,0,0,5,0,0,0,0,0,229
+"You must be at least level 42 to enter.",25,1,0,0,5,0,0,0,0,0,230
+"You must be level 80 to enter.",26,3,19,2,10,0,0,32,0,0,249
+"You must be at least level 65 to enter.",27,1,0,0,5,0,0,0,0,0,269
+"You must be at least level 33 to enter.",28,1,0,0,5,0,0,0,0,0,289
+"You must be at least level 37 to enter.",30,1,0,0,5,0,0,0,0,0,329
+"You must be at least level 25 to enter.",31,1,0,0,5,0,0,0,0,0,349
+,32,1,0,0,0,0,0,0,0,0,369
+"You must be at least level 10 to enter.",33,1,0,0,5,0,0,0,0,0,389
+"You must be at least level 50 to enter.",34,9,0,2,40,0,0,32,0,0,409
+"You must be at least level 31 to enter.",35,1,0,0,5,0,0,0,0,0,429
+,38,1,0,0,0,0,0,0,0,0,451
+"You must be at least level 80 to enter.",46,3,3,2,10,0,0,32,0,0,533
+"You must be at least level 70 to enter.",47,4,53,2,25,0,0,32,0,0,534
+"You must be at least level 65 to enter.",48,1,0,0,5,0,0,0,0,0,540
+"You must be at least level 58 to enter.",49,1,0,0,5,0,0,0,0,0,542
+"You must be at least level 57 to enter.",50,1,0,0,5,0,0,0,0,0,543
+"You must be at least level 70 to enter.",51,4,52,2,25,0,0,32,0,0,544
+"You must be at least level 65 to enter.",52,1,0,0,5,0,0,0,0,0,545
+"You must be at least level 60 to enter.",53,1,0,0,5,0,0,0,0,0,546
+"You must be at least level 59 to enter.",54,1,0,0,5,0,0,0,0,0,547
+"You must be at least level 70 to enter.",55,4,51,2,25,0,0,32,0,0,548
+"You must be level 70 and in a raid group to enter.",56,4,50,2,25,0,0,32,0,0,550
+"You must be at least level 65 to enter.",57,1,0,0,5,0,0,0,0,0,552
+"You must be at least level 65 to enter.",58,1,0,0,5,0,0,0,0,0,553
+"You must be at least level 65 to enter.",59,1,0,0,5,0,0,0,0,0,554
+"You must be at least level 65 to enter.",60,1,0,0,5,0,0,0,0,0,555
+"You must be at least level 63 to enter.",61,1,0,0,5,0,0,0,0,0,556
+"You must be at least level 61 to enter.",62,1,0,0,5,0,0,0,0,0,557
+"You must be at least level 62 to enter.",63,1,0,0,5,0,0,0,0,0,558
+"You must be at least level 63 to enter.",65,1,0,0,5,0,0,0,0,0,560
+"You must be at least level 70 to enter.",68,4,49,2,25,0,0,32,0,0,565
+"Zul'Aman is only available as a Heroic Difficulty level 85 Cataclysm dungeon.",70,1,0,3,5,0,0,32,0,0,568
+,71,0,0,0,0,0,0,0,0,0,571
+,73,0,0,0,0,0,0,0,0,0,573
+"You must be at least level 67 to enter.",74,1,0,0,5,0,0,0,0,0,574
+,75,1,0,0,5,0,0,0,0,0,575
+"You must be at least level 68 to enter.",76,1,0,0,5,0,0,0,0,0,576
+"You must be at least level 75 to enter.",77,1,0,0,5,0,0,0,0,0,578
+"You must be level 70 to enter.",78,4,48,2,25,0,0,32,0,0,580
+"You must be at least level 65 to enter.",81,1,0,0,5,0,0,0,0,0,585
+,88,0,0,0,0,0,0,0,0,0,592
+,90,0,0,0,0,0,0,0,0,0,594
+"You must be at least level 75 to enter.",91,1,0,0,5,0,0,0,0,0,595
+,92,0,0,0,0,0,0,0,0,0,596
+"You must be at least level 74 to enter.",95,1,0,0,5,0,0,0,0,0,599
+"You must be at least level 71 to enter.",96,1,0,0,5,0,0,0,0,0,600
+"You must be at least level 69 to enter.",97,1,0,0,5,0,0,0,0,0,601
+"You must be at least level 75 to enter.",98,1,0,0,5,0,0,0,0,0,602
+"You must be at least level 80 to enter.",99,3,5,2,10,0,0,32,0,0,603
+"You must be at least level 73 to enter.",100,1,0,0,5,0,0,0,0,0,604
+,101,0,0,0,0,0,0,0,0,0,605
+,102,0,0,0,0,0,0,0,0,0,606
+"You must be at least level 72 to enter.",104,1,0,0,5,0,0,0,0,0,608
+,105,0,0,0,0,0,0,0,0,0,609
+,106,0,0,0,0,0,0,0,0,0,610
+,107,0,0,0,0,0,0,0,0,0,612
+,108,0,0,0,0,0,0,0,0,0,613
+,109,0,0,0,0,0,0,0,0,0,614
+"You must be at least level 80 to enter.",110,3,3,2,10,0,0,32,0,0,615
+"You must be at least level 80 and in a raid group to enter.",111,3,3,2,10,0,0,32,0,0,616
+,112,0,0,0,0,0,0,0,0,0,617
+,113,0,0,0,0,0,0,0,0,0,618
+"You must be at least level 70 to enter.",114,1,0,0,5,0,0,0,0,0,619
+,115,0,0,0,0,0,0,0,0,0,620
+,116,0,0,0,0,0,0,0,0,0,621
+,117,0,0,0,0,0,0,0,0,0,622
+,118,0,0,0,0,0,0,0,0,0,623
+"You must be at least level 80, in control of Wintergrasp and in a raid group to enter.",119,3,3,2,10,0,0,32,0,0,624
+,121,0,0,0,0,0,0,0,0,0,641
+,122,0,0,0,0,0,0,0,0,0,642
+,123,0,0,0,0,0,0,0,0,0,647
+"You must be at least level 80 to enter.",124,3,5,2,10,0,0,32,0,0,649
+"You must be at least level 75 to enter.",125,1,0,0,5,0,0,0,0,0,650
+"You must be at least level 80 to enter.",128,4,4,2,25,0,0,0,0,0,533
+"You must be at least level 65 to enter on Heroic Difficulty.",129,2,0,1,5,0,0,0,0,0,540
+"You must be at least level 58 to enter on Heroic Difficulty.",130,2,0,1,5,0,0,0,0,0,542
+"You must be at least level 57 to enter on Heroic Difficulty.",131,2,0,1,5,0,0,0,0,0,543
+"You must be at least level 65 to enter on Heroic Difficulty.",132,2,0,1,5,0,0,0,0,0,545
+"You must be at least level 60 to enter on Heroic Difficulty.",133,2,0,1,5,0,0,0,0,0,546
+"You must be at least level 59 to enter on Heroic Difficulty.",134,2,0,1,5,0,0,0,0,0,547
+"You must be at least level 65 to enter on Heroic Difficulty.",135,2,0,1,5,0,0,0,0,0,552
+"You must be at least level 65 to enter on Heroic Difficulty.",136,2,0,1,5,0,0,0,0,0,553
+"You must be at least level 65 to enter on Heroic Difficulty.",137,2,0,1,5,0,0,0,0,0,554
+"You must be at least level 65 to enter on Heroic Difficulty.",138,2,0,1,5,0,0,0,0,0,555
+"You must be at least level 63 to enter on Heroic Difficulty.",139,2,0,1,5,0,0,0,0,0,556
+"You must be at least level 61 to enter on Heroic Difficulty.",140,2,0,1,5,0,0,0,0,0,557
+"You must be at least level 62 to enter on Heroic Difficulty.",141,2,0,1,5,0,0,0,0,0,558
+"You must be at least level 63 to enter on Heroic Difficulty.",142,2,0,1,5,0,0,0,0,0,560
+,2022,0,0,0,0,0,0,0,0,0,998
+"Heroic Difficulty requires you to be level 80.",143,2,0,1,5,0,0,0,0,0,574
+"Heroic Difficulty requires you to be level 80.",144,2,0,1,5,0,0,0,0,0,575
+"Heroic Difficulty requires you to be level 80.",145,2,0,1,5,0,0,0,0,0,576
+"Heroic Difficulty requires you to be level 80.",146,2,0,1,5,0,0,0,0,0,578
+"You must be at least level 65 to enter on Heroic Difficulty.",147,2,0,1,5,0,0,0,0,0,585
+"Heroic Difficulty requires you to be level 80.",148,2,0,1,5,0,0,0,0,0,595
+"Heroic Difficulty requires you to be level 80.",150,2,0,1,5,0,0,0,0,0,599
+"Heroic Difficulty requires you to be level 80.",151,2,0,1,5,0,0,0,0,0,600
+"Heroic Difficulty requires you to be level 80.",152,2,0,1,5,0,0,0,0,0,601
+"Heroic Difficulty requires you to be level 80.",153,2,0,1,5,0,0,0,0,0,602
+"You must be at least level 80 to enter.",154,4,6,2,25,0,0,0,0,0,603
+"Heroic Difficulty requires you to be level 80.",155,2,0,1,5,0,0,0,0,0,604
+"Heroic Difficulty requires you to be level 80.",156,2,0,1,5,0,0,0,0,0,608
+"You must be at least level 80 to enter.",157,4,4,2,25,0,0,0,0,0,615
+"You must be at least level 80 and in a raid group to enter.",158,4,4,2,25,0,0,0,0,0,616
+"Heroic Difficulty requires you to be level 80.",159,2,0,1,5,0,0,0,0,0,619
+"You must be at least level 80, in control of Wintergrasp and in a raid group to enter.",160,4,4,2,25,0,0,0,0,0,624
+"You must be at least level 80 to enter.",161,4,6,2,25,0,0,32,0,0,649
+"Heroic Difficulty requires you to be level 80.",162,2,0,1,5,0,0,0,0,0,650
+"You must be at least level 80 to enter.",221,5,9,2,10,0,0,0,0,0,649
+"You must be at least level 80 to enter.",222,6,10,2,25,0,0,0,0,0,649
+"You must be level 80 and in a raid group to enter.",323,4,20,2,25,0,0,0,0,0,249
+"You must complete the quest ""Deliverance from the Pit"" before entering the Halls of Reflection.",341,1,0,0,5,0,0,0,0,0,668
+"You must complete the quest ""Deliverance from the Pit"" and be level 80 before entering the Heroic difficulty of the Halls of Reflection.",342,2,0,1,5,0,0,0,0,0,668
+"You must be at least level 85 and in a raid group to enter.",343,3,22,2,10,0,0,0,0,0,669
+"You must be at least level 85 and in a raid group to enter.",344,4,23,2,25,0,0,0,0,0,669
+"You must be at least level 83 to enter.",345,1,0,0,5,0,0,0,0,0,670
+"Heroic Difficulty requires you to be level 85.",346,2,0,1,5,0,0,0,0,0,670
+"You must be at least level 85 to enter.",347,3,26,2,10,0,0,0,0,0,671
+"You must be at least level 85 to enter.",348,4,27,2,25,0,0,0,0,0,671
+"You must be at least level 75 to enter.",481,1,0,0,5,0,0,0,0,0,632
+"Heroic Difficulty requires you to be level 80.",482,2,0,1,5,0,0,0,0,0,632
+"You must complete the quest ""Echoes of Tortured Souls"" before entering the Pit of Saron.",483,1,0,0,5,0,0,0,0,0,658
+"You must complete the quest ""Echoes of Tortured Souls"" and be level 80 before entering the Heroic difficulty of the Pit of Saron.",484,2,0,1,5,0,0,0,0,0,658
+"You must be at least level 80 to enter.",485,3,11,2,10,0,0,32,0,0,631
+"You must be at least level 80 to enter.",486,4,12,2,25,0,0,32,0,0,631
+"Icecrown Citadel Heroic difficulty is not yet available.",487,5,13,2,10,0,0,32,0,0,631
+"Icecrown Citadel Heroic difficulty is not yet available.",488,6,14,2,25,0,0,32,0,0,631
+,641,0,0,0,0,0,0,0,0,0,713
+,642,0,0,0,0,0,0,0,0,0,712
+,661,0,0,0,0,0,0,0,0,0,646
+,662,0,0,0,0,0,0,0,0,0,638
+,663,0,0,0,0,0,0,0,0,0,654
+,664,0,0,0,0,0,0,0,0,0,648
+,701,0,0,0,0,0,0,0,0,0,718
+,721,0,0,0,0,0,0,0,0,0,719
+"You must be at least level 85 to enter.",741,3,30,2,10,0,0,0,0,0,720
+,742,1,0,0,0,0,0,0,0,0,721
+,744,0,0,0,0,0,0,0,0,0,723
+"You must be at least level 77 to enter.",745,1,0,0,5,0,0,0,0,0,643
+"You must be at least level 83 to enter.",746,1,0,0,5,0,0,0,0,0,644
+"You must be at least level 77 and have the Cataclysm expansion installed to enter.",747,1,0,0,5,0,0,0,0,0,645
+"Heroic Difficulty requires you to be level 85.",748,2,0,1,5,0,0,0,0,0,644
+"Heroic Difficulty requires you to be level 85.",749,2,0,1,5,0,0,0,0,0,645
+"You must be at least level 80 to enter.",750,3,15,2,10,0,0,32,0,0,724
+"You must be at least level 80 to enter.",751,4,16,2,25,0,0,32,0,0,724
+"You must be at least level 80 to enter.",752,5,17,2,10,0,0,0,0,0,724
+"You must be at least level 80 to enter.",753,6,18,2,25,0,0,0,0,0,724
+"You must be at least level 80 to enter.",754,1,0,0,5,0,0,0,0,0,725
+"Heroic Difficulty requires you to be level 85.",755,2,0,1,5,0,0,0,0,0,725
+,756,0,0,0,0,0,0,0,0,0,726
+,757,0,0,0,0,0,0,0,0,0,727
+,768,0,0,0,0,0,0,0,0,0,730
+,769,0,0,0,0,0,0,0,0,0,731
+,770,0,0,0,0,0,0,0,0,0,732
+"You must have completed the Blackwing Descent achievement before attempting Heroic difficulty.",773,5,24,2,10,0,0,0,0,0,669
+"You must have completed the Blackwing Descent achievement before attempting Heroic difficulty.",774,6,25,2,25,0,0,0,0,0,669
+,776,0,0,0,0,0,0,0,0,0,736
+,781,0,0,0,0,0,0,0,0,0,674
+,782,0,0,0,0,0,0,0,0,0,738
+,783,0,0,0,0,0,0,0,0,0,739
+,784,0,0,0,0,0,0,0,0,0,740
+,785,0,0,0,0,0,0,0,0,0,741
+,786,0,0,0,0,0,0,0,0,0,651
+,787,0,0,0,0,0,0,0,0,0,742
+,788,0,0,0,0,0,0,0,0,0,743
+,792,0,0,0,0,0,0,0,0,0,746
+,793,0,0,0,0,0,0,0,0,0,747
+,794,0,0,0,0,0,0,0,0,0,656
+,795,0,0,0,0,0,0,0,0,0,655
+,796,0,0,0,0,0,0,0,0,0,660
+,797,0,0,0,0,0,0,0,0,0,748
+"You must be at least level 80 to enter.",800,1,0,0,5,0,0,0,0,0,657
+,801,0,0,0,0,0,0,0,0,0,749
+,802,0,0,0,0,0,0,0,0,0,750
+,803,0,0,0,0,0,0,0,0,0,751
+,804,0,0,0,0,0,0,0,0,0,752
+,805,0,0,0,0,0,0,0,0,0,753
+"Heroic Difficulty requires you to be level 85.",806,2,0,1,5,0,0,0,0,0,643
+"You must be at least level 85 and in a raid group to enter.",809,3,34,2,10,0,0,0,0,0,754
+"You must be at least level 85 and in a raid group to enter.",810,4,35,2,25,0,0,0,0,0,754
+"You must be at least level 85, in control of Tol Barad and in a raid group to enter.",813,3,42,2,10,0,0,0,0,0,757
+"You must be at least level 85, in control of Tol Barad and in a raid group to enter.",814,4,43,2,25,0,0,0,0,0,757
+"You must be at least level 83 to enter.",816,1,0,0,5,0,0,0,0,0,755
+"Heroic Difficulty requires you to be level 85.",817,2,0,1,5,0,0,0,0,0,657
+,818,0,0,0,0,0,0,0,0,0,759
+,819,0,0,0,0,0,0,0,0,0,760
+,820,0,0,0,0,0,0,0,0,0,761
+"Heroic Difficulty requires you to be level 85.",821,2,0,1,5,0,0,0,0,0,755
+"You must have completed The Bastion of Twilight achievement before attempting Heroic difficulty.",823,5,28,2,10,0,0,0,0,0,671
+"You must have completed The Bastion of Twilight achievement before attempting Heroic difficulty.",824,6,29,2,25,0,0,0,0,0,671
+,827,0,0,0,0,0,0,0,0,0,762
+,828,0,0,0,0,0,0,0,0,0,763
+"Heroic Difficulty requires you to be level 85.",829,2,0,1,5,0,0,0,0,0,36
+"You must be at least level 21 to enter.",2037,1,0,0,5,0,0,0,0,0,1001
+"You must have completed the Throne of the Four Winds achievement before attempting Heroic difficulty.",831,5,36,2,10,0,0,0,0,0,754
+"You must have completed the Throne of the Four Winds achievement before attempting Heroic difficulty.",832,6,37,2,25,0,0,0,0,0,754
+,835,0,0,0,0,0,0,0,0,0,764
+,837,2,0,0,5,0,0,0,0,0,734
+,838,1,0,0,5,0,0,0,0,0,734
+"Heroic Difficulty requires you to be level 85.",839,2,0,1,5,0,0,0,0,0,33
+,840,0,0,0,0,0,0,0,0,0,765
+,841,0,0,0,0,0,0,0,0,0,766
+,842,0,0,0,0,0,0,0,0,0,767
+"You must be at least level 85 to enter.",1579,4,31,2,25,0,0,0,0,0,720
+,1580,2,0,0,0,0,0,0,0,0,721
+,1599,2,0,0,0,0,0,0,0,0,189
+,1611,2,0,0,0,0,0,0,0,0,309
+"Zul'Gurub is only available as a Heroic Difficulty level 85 dungeon.",1645,1,0,0,5,0,0,0,0,0,859
+"Heroic Difficulty requires you to be level 85.",1646,2,0,1,5,0,0,0,0,0,859
+,1648,0,0,0,0,0,0,0,0,0,860
+,1649,0,0,0,0,0,0,0,0,0,861
+,1667,0,0,0,0,0,0,0,0,0,870
+"Heroic Difficulty requires level 85 to enter.",1690,2,0,1,5,0,0,0,0,0,568
+,1800,1,0,0,0,0,0,0,0,0,930
+,1801,2,0,0,0,0,0,0,0,0,930
+"Heroic Difficulty requires you to be level 85.",1820,2,0,1,5,0,0,0,0,0,938
+"Heroic Difficulty requires you to be level 85 and have earned the Heroic: End Time achievement.",1822,2,0,1,5,0,0,0,0,0,939
+"Heroic Difficulty requires you to be level 85 and have earned the Heroic: Well of Eternity achievement.",1824,2,0,1,5,0,0,0,0,0,940
+,1846,1,0,0,1,0,0,0,0,0,951
+,1847,2,0,0,0,0,0,0,0,0,951
+"You must have completed The Firelands achievement before attempting Heroic difficulty.",1861,5,32,2,10,0,0,0,0,0,720
+"You must have completed The Firelands achievement before attempting Heroic difficulty.",1862,6,33,2,25,0,0,0,0,0,720
+"You must be at least level 87 to enter.",1863,1,0,0,5,0,0,0,0,0,959
+"You must be at least level 90 to enter.",1864,2,0,1,5,0,0,0,0,0,959
+"You must be at least level 85 to enter.",1865,1,0,0,5,0,0,0,0,0,960
+"Heroic Difficulty requires you to be level 90.",1866,2,0,1,5,0,0,0,0,0,960
+"You must be at least level 85 to enter.",1867,1,0,0,5,0,0,0,0,0,961
+"Heroic Difficulty requires you to be level 90.",1868,2,0,1,5,0,0,0,0,0,961
+"Gate of the Setting Sun is only available as a Heroic Difficulty level 90 dungeon.",1869,1,0,0,5,0,0,0,0,0,962
+"Heroic Difficulty requires you to be level 90.",1870,2,0,1,5,0,0,0,0,0,962
+"You must be at least level 85 and in a raid group to enter.",1875,3,38,2,10,0,0,0,0,0,967
+"You must be at least level 85 and in a raid group to enter.",1876,4,39,2,25,0,0,0,0,0,967
+,1877,0,0,0,0,0,0,0,0,0,968
+,1892,0,0,0,0,0,0,0,0,0,971
+,1893,0,0,0,0,0,0,0,0,0,972
+,1896,0,0,0,0,0,0,0,0,0,974
+,1897,0,0,0,0,0,0,0,0,0,975
+,1898,0,0,0,0,0,0,0,0,0,976
+,1902,1,0,0,0,0,0,0,0,0,977
+,1903,2,0,0,0,0,0,0,0,0,977
+,1923,0,0,0,0,0,0,0,0,0,980
+"You must have completed the Destroyer's End achievement before attempting Heroic difficulty.",1924,5,40,2,10,0,0,0,0,0,967
+"You must have completed the Destroyer's End achievement before attempting Heroic difficulty.",1925,6,41,2,25,0,0,0,0,0,967
+"You must be at least level 87 to enter.",2011,1,0,0,5,0,0,0,0,0,994
+"Heroic Difficulty requires you to be level 90.",2012,2,0,1,5,0,0,0,0,0,994
+,2013,1,0,0,0,0,0,0,0,0,995
+,2014,2,0,0,0,0,0,0,0,0,995
+"Heroic Difficulty requires you to be level 90.",2038,2,0,1,5,0,0,0,0,0,1001
+"You must be at least level 23 to enter.",2045,1,0,0,5,0,0,0,0,0,1004
+"Heroic Difficulty requires you to be level 90.",2046,2,0,1,5,0,0,0,0,0,1004
+"You must be at least level 33 to enter.",2058,1,0,0,5,0,0,0,0,0,1007
+"Heroic Difficulty requires you to be level 90.",2059,2,0,1,5,0,0,0,0,0,1007
+"You must be at least level 90 and in a raid group to enter.",2060,3,57,2,10,0,0,0,0,0,1008
+"You must be at least level 90 and in a raid group to enter.",2061,4,58,2,25,0,0,0,0,0,1008
+,2066,2,0,0,0,0,0,0,0,0,289
+"You must be at least level 87 to enter.",2074,1,0,0,5,0,0,0,0,0,1011
+"You must be at least level 90 to enter.",2075,2,0,1,5,0,0,0,0,0,1011
+"You must have defeated Will of the Emperor on Normal difficulty before attempting Heroic difficulty.",2076,5,59,2,10,0,0,0,0,0,1008
+"You must have defeated Will of the Emperor on Normal difficulty before attempting Heroic difficulty.",2077,6,60,2,25,0,0,0,0,0,1008
+"You must have defeated the Sha of Fear on Normal difficulty before attempting Heroic difficulty.",2121,5,62,2,10,0,0,0,0,0,996
+"You must have defeated the Sha of Fear on Normal difficulty before attempting Heroic difficulty.",2122,6,63,2,25,0,0,0,0,0,996
+,2123,0,0,0,0,0,0,0,0,0,1019
+,2157,1,0,0,0,0,0,0,0,0,1032
+,2158,2,0,0,0,0,0,0,0,0,1032
+"You must be at least level 90 and in a raid group, and the Heart of Fear must be accessible, to enter.",2512,3,54,2,10,0,0,0,0,0,1009
+"You must be at least level 90 and in a raid group, and the Heart of Fear must be accessible, to enter.",2513,4,64,2,25,0,0,0,0,0,1009
+"You must have defeated Grand Empress Shek'zeer on Normal difficulty before attempting Heroic difficulty.",2514,5,65,2,10,0,0,0,0,0,1009
+"You must have defeated Grand Empress Shek'zeer on Normal difficulty before attempting Heroic difficulty.",2515,6,66,2,25,0,0,0,0,0,1009
+"You must be level 90 and in a raid group to enter.",2519,3,55,2,10,0,0,0,0,0,996
+"You must be level 90 and in a raid group to enter.",2520,4,61,2,25,0,0,0,0,0,996
+"You must be at least level 85 and in a raid group to enter.",2556,7,0,0,25,0,0,0,0,0,967
+"Challenge Mode requires you complete the Heroic: Scarlet Halls achievement.",2576,8,0,0,5,0,0,0,0,0,1001
+"Challenge Mode requires you complete the Heroic: Mogu'shan Palace achievement.",2577,8,0,0,5,0,0,0,0,0,994
+"Challenge Mode requires you complete the Heroic: Scarlet Monastery achievement.",2578,8,0,0,5,0,0,0,0,0,1004
+"Challenge Mode requires you complete the Heroic: Scholomance achievement.",2579,8,0,0,5,0,0,0,0,0,1007
+"Challenge Mode requires you complete the Heroic: Shado-Pan Monastery achievement.",2580,8,0,0,5,0,0,0,0,0,959
+"Challenge Mode requires you complete the Heroic: Temple of the Jade Serpent achievement.",2581,8,0,0,5,0,0,0,0,0,960
+"Challenge Mode requires you complete the Heroic: Stormstout Brewery achievement.",2582,8,0,0,5,0,0,0,0,0,961
+"Challenge Mode requires you complete the Heroic: Gate of the Setting Sun achievement.",2583,8,0,0,5,0,0,0,0,0,962
+"Challenge Mode requires you complete the Heroic: Siege of Niuzao Temple achievement.",2584,8,0,0,5,0,0,0,0,0,1011
+,2599,0,0,0,5,0,0,0,0,0,1060
+,2600,0,0,0,5,0,0,0,0,0,1061
+,2601,0,0,0,5,0,0,0,0,0,1062
+,2603,0,0,0,5,0,0,0,0,0,1064
+,2606,7,0,0,25,0,0,0,0,0,1008
+,2607,7,0,0,25,0,0,0,0,0,1009
+,2608,7,0,0,25,0,0,0,0,0,996
+,2610,0,0,0,5,0,0,0,0,0,1066
+,2637,0,0,0,5,0,0,0,0,0,1074
+,2641,0,0,0,5,0,0,0,0,0,1075
+,2642,0,0,0,5,0,0,0,0,0,1076
+,2644,0,0,0,5,0,0,0,0,0,661
+,2645,0,0,0,5,0,0,0,0,0,659
+,2664,0,0,0,5,0,0,0,0,0,1043
+,2672,0,0,0,5,0,0,0,0,0,1101
+,2673,0,0,0,0,0,0,0,0,0,1105
+,2674,0,0,0,5,0,0,0,0,0,1106
+,2675,0,0,0,5,0,0,0,0,0,1107
+,2685,0,0,0,5,0,0,0,0,0,1113
+"You must be at least level 90 and in a raid group to enter.",2689,3,44,2,10,0,0,8,0,0,1098
+"You must be at least level 90 and in a raid group to enter.",2690,4,45,2,25,0,0,8,0,0,1098
+"You must be at least level 90, in a raid group, and have defeated Lei Shen on Normal difficulty to enter.",2691,5,46,2,10,0,0,8,0,0,1098
+"You must be at least level 90, in a raid group, and have defeated Lei Shen on Normal difficulty to enter.",2692,6,47,2,25,0,0,8,0,0,1098
+,2702,0,0,0,5,0,0,0,0,0,1120
+,2703,0,0,0,5,0,0,0,0,0,1121
+,2707,7,0,0,25,0,0,0,0,0,1098
+,2708,0,0,0,5,0,0,0,0,0,1128
+,2709,0,0,0,5,0,0,0,0,0,1129
+,2710,0,0,0,5,0,0,0,0,0,1132
+,2711,0,0,0,5,0,0,0,0,0,1133
+,2712,0,0,0,0,0,0,0,0,0,1134
+"You must be level 90 and in a raid group to enter.",2733,3,67,2,10,0,0,9,0,0,1136
+,2734,11,0,0,3,0,0,0,0,0,1024
+,2735,12,0,0,5,0,0,0,0,0,1024
+"You must be level 90 and in a raid group to enter.",2769,4,68,2,25,0,0,8,0,0,1136
+"You must have defeated Garrosh Hellscream on Normal difficulty before attempting Heroic difficulty.",2770,5,69,2,10,0,0,9,0,0,1136
+"You must have defeated Garrosh Hellscream on Normal difficulty before attempting Heroic difficulty.",2771,6,70,2,25,0,0,8,0,0,1136
+,2772,7,0,0,25,0,0,0,0,0,1136
+,2779,12,0,0,5,0,0,0,0,0,1155
+,2784,12,0,0,5,0,0,0,0,0,1049
+,2785,12,0,0,1,0,0,0,0,0,1157
+,2790,12,0,0,5,0,0,0,0,0,1161
+,2799,14,0,0,25,0,0,0,0,0,1136
+,2825,11,0,0,1,0,0,0,0,0,1157
+,2826,0,0,0,5,0,0,0,0,0,1172
+,2827,0,0,0,5,0,0,0,0,0,1173
+,3065,9,0,2,40,0,0,32,0,0,469
+,3066,9,0,2,40,0,0,32,0,0,531
+,4358,0,0,0,0,0,0,0,0,0,2118
+,4432,148,0,3,20,0,0,32,0,0,309
+,4454,148,0,3,20,0,0,32,0,0,509
+,4500,0,0,0,0,0,0,0,0,0,30
+,4502,0,0,0,0,0,0,0,0,0,489
+,4503,0,0,0,0,0,0,0,0,0,529
+,4564,9,21,4,40,0,0,0,0,0,249
+,4619,0,0,0,0,0,0,0,0,0,1
+,4620,0,0,0,0,0,0,0,0,0,0
+,4638,0,0,0,0,0,0,0,0,0,449
+,4639,0,0,0,0,0,0,0,0,0,450
+,4829,0,0,0,0,0,0,0,0,0,562
+,4830,0,0,0,0,0,0,0,0,0,559
+,4831,0,0,0,0,0,0,0,0,0,566
+,4832,0,0,0,0,0,0,0,0,0,572
+"You must be at least level 70 to enter.",4840,4,78,2,25,0,0,32,0,0,564
+,4843,0,0,0,0,0,0,0,0,0,530
+,4844,176,77,2,25,0,0,0,0,0,565
+"You must be at least level 70 to enter.",4845,175,72,2,10,0,0,0,0,0,532
+,4846,176,76,2,25,0,0,0,0,0,544
+,4847,176,75,2,25,0,0,0,0,0,550
+,4848,176,74,2,25,0,0,0,0,0,548
+,4851,0,0,2,10,0,0,0,0,0,0
+"You must be at least level 65 to enter on Heroic Difficulty.",4852,2,0,1,5,0,0,0,0,0,269
+,4858,3,71,2,10,0,0,32,0,0,532
+,4859,173,0,0,5,0,0,0,0,0,540
+,4860,174,0,1,5,0,0,0,0,0,540
+,4861,173,0,0,5,0,0,0,0,0,542
+,4862,174,0,1,5,0,0,0,0,0,542
+,4863,173,0,0,5,0,0,0,0,0,545
+,4864,174,0,1,5,0,0,0,0,0,545
+,4865,173,0,0,5,0,0,0,0,0,546
+,4866,174,0,1,5,0,0,0,0,0,546
+,4867,173,0,0,5,0,0,0,0,0,547
+,4868,174,0,1,5,0,0,0,0,0,547
+,4869,173,0,0,5,0,0,0,0,0,552
+,4870,174,0,1,5,0,0,0,0,0,552
+,4871,173,0,0,5,0,0,0,0,0,553
+,4872,174,0,1,5,0,0,0,0,0,553
+,4873,173,0,0,5,0,0,0,0,0,554
+,4874,174,0,1,5,0,0,0,0,0,554
+,4875,173,0,0,5,0,0,0,0,0,555
+,4876,174,0,1,5,0,0,0,0,0,555
+,4877,173,0,0,5,0,0,0,0,0,556
+,4878,174,0,1,5,0,0,0,0,0,556
+,4879,173,0,0,5,0,0,0,0,0,557
+,4880,174,0,1,5,0,0,0,0,0,557
+,4881,173,0,0,5,0,0,0,0,0,558
+,4882,174,0,1,5,0,0,0,0,0,558
+,4883,173,0,0,5,0,0,0,0,0,269
+,4884,174,0,1,5,0,0,0,0,0,269
+,4885,173,0,0,5,0,0,0,0,0,560
+,4886,174,0,1,5,0,0,0,0,0,560
+,4887,173,0,0,5,0,0,0,0,0,543
+,4888,174,0,1,5,0,0,0,0,0,543
+,5024,173,0,0,5,0,0,0,0,0,585
+,5025,174,0,1,5,0,0,0,0,0,585
+,5036,0,0,0,0,0,0,0,0,0,723
+,5051,176,73,2,25,0,0,0,0,0,580
+,5099,0,0,0,5,0,0,0,0,0,2565
+,5101,0,0,0,5,0,0,0,0,0,2567
+,5137,175,7,2,10,0,0,0,0,0,603
+,5138,176,8,2,25,0,0,0,0,0,603
+,5346,0,0,0,0,0,0,0,0,0,597
+,5468,0,0,0,0,0,0,0,0,0,2755
+,5513,0,0,0,0,0,0,0,0,0,728
+,5521,0,0,0,0,0,0,0,0,0,628
+,5522,0,0,0,0,0,0,0,0,0,607
+,5722,0,0,0,5,0,0,0,0,0,2862
+,5725,0,0,0,5,0,0,0,0,0,2864
+,5940,0,0,0,5,0,0,0,0,0,2973
+,5953,237,0,0,5,0,0,0,0,0,1007
+,5955,237,0,0,5,0,0,0,0,0,1001
+,5956,237,0,0,5,0,0,0,0,0,960
+,5957,237,0,0,5,0,0,0,0,0,961
+,5958,237,0,0,5,0,0,0,0,0,962
+,5959,237,0,0,5,0,0,0,0,0,994
+,5960,237,0,0,5,0,0,0,0,0,1011
+,5961,237,0,0,5,0,0,0,0,0,1004
+,5962,237,0,0,5,0,0,0,0,0,959

@@ -73,3 +73,25 @@ fn mists_encounter_journal_opens_and_displays_instances() {
 
     lua_error_output::assert_no_lua_errors("Encounter Journal panel", &output);
 }
+
+/// Rows of the `MapDifficulty` table of Mists: the maps 960 and 996.
+#[test]
+fn an_instance_offers_the_difficulties_of_its_map() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function offered(instance)
+            EJ_SelectInstance(instance)
+            local list = {}
+            for difficulty = 0, 20 do
+                if EJ_IsValidInstanceDifficulty(difficulty) then list[#list + 1] = difficulty end
+            end
+            return table.concat(list, ",")
+        end
+        local dungeon, raid = offered(313), offered(320)
+        assert(dungeon == "1,2,8", "Temple of the Jade Serpent: " .. dungeon)
+        assert(raid == "3,4,5,6,7", "Terrace of Endless Spring: " .. raid)
+        "#,
+    )
+    .unwrap();
+}
