@@ -717,7 +717,11 @@ def new_failures(result):
 
 
 def read_cvars(source):
-    fd = os.open(source, os.O_RDONLY | os.O_NOATIME)
+    """Content and identity. A user who never ran the simulator has no file: an empty store and None."""
+    try:
+        fd = os.open(source, os.O_RDONLY | os.O_NOATIME)
+    except FileNotFoundError:
+        return b"{}", None
     with os.fdopen(fd, "rb") as stream:
         data = stream.read()
         stat = os.fstat(stream.fileno())
@@ -729,7 +733,7 @@ def read_cvars(source):
 def cvar_identity(record):
     """Content and inode identity; atime is logged but excluded because any
     concurrent read (including an isolated byte-copy) updates it."""
-    return {key: value for key, value in record.items() if key != "atime_ns"}
+    return record and {key: value for key, value in record.items() if key != "atime_ns"}
 
 
 @contextmanager
