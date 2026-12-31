@@ -46,7 +46,7 @@ fn set_session(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn read_experience(state: &LuaState, index: usize) -> LuaResult<u32> {
+fn read_experience(state: &LuaState, index: i32) -> LuaResult<u32> {
     let experience = u32::from_stack(state, index)?;
     if experience > 1 {
         return Err(runtime_error("expected a Bc26Experience"));
