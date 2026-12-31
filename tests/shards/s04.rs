@@ -1121,6 +1121,9 @@ mod ui_fix_83;
 #[path = "../ui_widget_forever_records.rs"]
 mod ui_widget_forever_records;
 
+#[path = "../ui_widget_panels.rs"]
+mod ui_widget_panels;
+
 #[path = "../ui_widget_tug_of_war.rs"]
 mod ui_widget_tug_of_war;
 
