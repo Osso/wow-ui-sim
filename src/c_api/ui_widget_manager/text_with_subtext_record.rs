@@ -2,7 +2,8 @@
 //! Cached Retail/PTR API documentation declares all 27 fields non-nil.
 
 /// Whole explicit host record. Enum scalars follow the existing u32 input convention.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TextWithSubtextRecord {
     pub shown_state: u32,
     pub enabled_state: u32,
@@ -29,6 +30,7 @@ pub struct TextWithSubtextRecord {
     pub widget_scale: u32,
     pub layout_direction: u32,
     pub model_scene_layer: u32,
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
     pub spacing: f64,
 }

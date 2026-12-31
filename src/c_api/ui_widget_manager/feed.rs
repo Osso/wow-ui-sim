@@ -15,7 +15,8 @@ use crate::lua_api::WowLuaEnv;
 use crate::{Error, Result};
 use rilua::LuaApiMut;
 
-#[derive(Debug, Clone)]
+/// The variant names are the names of `Enum.UIWidgetVisualizationType`.
+#[derive(Debug, Clone, serde::Deserialize)]
 pub enum WidgetVisualization {
     IconAndText(IconAndTextRecord),
     IconTextAndBackground(IconTextAndBackgroundRecord),
@@ -43,6 +44,7 @@ pub enum WidgetVisualization {
     SpellDisplay(SpellDisplayRecord),
     Spacer(SpacerRecord),
     StackedResourceTracker(StackedResourceTrackerRecord),
+    #[serde(rename = "ScenarioHeaderCurrenciesAndBackground")]
     ScenarioHeaderCurrencies(ScenarioHeaderCurrenciesRecord),
     ScenarioHeaderTimer(ScenarioHeaderTimerRecord),
     ScenarioHeaderDelves(ScenarioHeaderDelvesRecord),
@@ -52,7 +54,7 @@ pub enum WidgetVisualization {
 }
 
 impl WidgetVisualization {
-    fn widget_type(&self) -> u32 {
+    pub(super) fn widget_type(&self) -> u32 {
         match self {
             Self::IconAndText(_) => 0,
             Self::IconTextAndBackground(_) => 4,
@@ -306,7 +308,11 @@ fn upsert_membership(entries: &mut Vec<WidgetSetEntry>, entry: &WidgetSetEntry) 
     }
 }
 
-fn supply_visualization(sim: &mut crate::lua_api::SimState, id: f64, record: WidgetVisualization) {
+pub(super) fn supply_visualization(
+    sim: &mut crate::lua_api::SimState,
+    id: f64,
+    record: WidgetVisualization,
+) {
     let key = WidgetId::from_number(id);
     clear_visualization_inputs(sim, key);
     insert_visualization(sim, key, record);

@@ -56,7 +56,8 @@ impl UiWidgetInputs {
 }
 
 /// Complete supplied record; field values are never inferred from widget IDs.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct IconAndTextRecord {
     pub state: u32,
     pub text: String,
@@ -75,6 +76,7 @@ pub struct IconAndTextRecord {
     pub widget_scale: u32,
     pub layout_direction: u32,
     pub model_scene_layer: u32,
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
 }
 

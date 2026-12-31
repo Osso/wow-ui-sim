@@ -637,7 +637,6 @@ fn register_admin_maps_tooltips(builder: TableBuilder) -> LuaResult<TableBuilder
     let builder = register_admin_location_observations(builder)?;
     let builder = crate::c_api::c_minimap_tracking::register_admin(builder)?;
     let builder = crate::c_api::c_minimap_quest_blob::register_admin(builder)?;
-    #[cfg(feature = "retail-12-1-5")]
     let builder = crate::c_api::ui_widget_manager::register_admin(builder)?;
     let builder = crate::c_api::c_tooltip_info_weekly::register_admin(builder)?;
     let builder = crate::c_api::c_weekly_rewards::vault::register_admin(builder)?;

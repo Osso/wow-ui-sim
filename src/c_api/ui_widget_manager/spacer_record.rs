@@ -1,7 +1,8 @@
 //! Complete supplied SpacerVisualizationInfo; no inferred defaults.
 
 /// Whole explicit host record; every field is required.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SpacerRecord {
     pub shown_state: u32,
     pub widget_width: f64,
@@ -17,5 +18,6 @@ pub struct SpacerRecord {
     pub widget_scale: u32,
     pub layout_direction: u32,
     pub model_scene_layer: u32,
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
 }

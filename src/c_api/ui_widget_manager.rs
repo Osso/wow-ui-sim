@@ -1,9 +1,7 @@
 //! Supplied widget sets, visualizations, and synchronous host update feeds.
 use std::collections::HashMap;
 
-#[cfg(feature = "retail-12-1-5")]
 mod admin;
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) use admin::register_admin;
 mod bar_records;
 mod bullet;
@@ -123,7 +121,8 @@ impl WidgetId {
 }
 
 /// Whole record must be supplied. No Default DTO or automatic field filler.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ButtonHeaderRecord {
     pub shown_state: u32,
     pub header_text: String,
@@ -141,11 +140,14 @@ pub struct ButtonHeaderRecord {
     pub widget_scale: u32,
     pub layout_direction: u32,
     pub model_scene_layer: u32,
+    #[serde(rename = "scriptedAnimationEffectID")]
     pub scripted_animation_effect_id: f64,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WidgetSpellButtonRecord {
+    #[serde(rename = "spellID")]
     pub spell_id: f64,
     pub tooltip: String,
     pub icon: u32,
