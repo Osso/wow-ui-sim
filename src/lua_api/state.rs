@@ -1473,7 +1473,7 @@ macro_rules! build_empty_sim_state {
             selected_super_district_id: 0,
             character_services: CharacterServicesState::default(),
             auth_challenge: crate::c_api::c_auth_challenge::AuthChallengeState::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             class_trial: crate::c_api::c_class_trial::ClassTrialState::default(),
             shared_character_services:
                 crate::c_api::c_shared_character_services::SharedCharacterServicesState::default(),

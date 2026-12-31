@@ -244,7 +244,7 @@ pub mod c_chat_bubbles;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_chat_info;
 pub mod c_chromie_time;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_class_trial;
 pub(crate) mod c_click_bindings;
 #[cfg(feature = "retail-12-0-5")]

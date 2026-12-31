@@ -1874,7 +1874,7 @@ pub struct SimState {
     pub character_services: CharacterServicesState,
     pub auth_challenge: crate::c_api::c_auth_challenge::AuthChallengeState,
     /// INFERRED GetTime-clock inputs for class-trial character consumers (R88en (native evidence pending)).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) class_trial: crate::c_api::c_class_trial::ClassTrialState,
     pub shared_character_services:
         crate::c_api::c_shared_character_services::SharedCharacterServicesState,

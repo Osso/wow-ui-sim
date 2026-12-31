@@ -309,7 +309,7 @@ fn register_social_namespace_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_auto_complete::register_c_auto_complete_surface(state)?;
     c_api::c_battle_net::register_c_battle_net_surface(state)?;
     c_api::c_character_services::register_c_character_services_surface(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_api::c_class_trial::register(state)?;
     c_api::c_chat_bubbles::register_c_chat_bubbles_surface(state)?;
     club_finder::register_club_finder_surface(state)?;

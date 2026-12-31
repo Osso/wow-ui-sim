@@ -1539,29 +1539,29 @@ fn test_startup_time_and_service_globals_exist() {
     assert!(can_heal);
     assert!(can_dps);
 
-    let (class_trial_ty, is_class_trial, logout_seconds, character_services_ty, has_trial_boost): (
-        String,
-        bool,
-        i64,
-        String,
-        bool,
-    ) = env
+    let (character_services_ty, has_trial_boost): (String, bool) = env
         .eval(
             r#"
-            return type(C_ClassTrial.IsClassTrialCharacter),
-                C_ClassTrial.IsClassTrialCharacter(),
-                C_ClassTrial.GetClassTrialLogoutTimeSeconds(),
-                type(C_CharacterServices.HasRequiredBoostForClassTrial),
+            return type(C_CharacterServices.HasRequiredBoostForClassTrial),
                 C_CharacterServices.HasRequiredBoostForClassTrial()
             "#,
         )
         .unwrap();
 
-    assert_eq!(class_trial_ty, "function");
-    assert!(!is_class_trial);
-    assert_eq!(logout_seconds, 0);
     assert_eq!(character_services_ty, "function");
     assert!(!has_trial_boost);
+}
+
+/// Wrath has no `C_ClassTrial`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_player_starts_as_a_regular_character() {
+    let env = WowLuaEnv::new().unwrap();
+    let (is_trial, logout_seconds): (bool, i64) = env
+        .eval("return C_ClassTrial.IsClassTrialCharacter(), C_ClassTrial.GetClassTrialLogoutTimeSeconds()")
+        .unwrap();
+    assert!(!is_trial);
+    assert_eq!(logout_seconds, 0);
 }
 
 /// Wrath has no `C_AuthChallenge`.
