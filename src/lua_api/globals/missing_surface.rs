@@ -441,21 +441,23 @@ fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// UNKNOWN: the native results. `true` for both functions is the kept simulator answer.
-#[cfg(not(feature = "client-wrath"))]
 /// Clean-room answer 642, VERIFIED on Retail, Forever and Mists: no value for a file with an ID,
 /// an error for ID zero.
+#[cfg(not(feature = "client-wrath"))]
 fn mute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
     let file = sound_file_argument(state)?;
     borrow_state_mut(state)?.muted_sound_files.insert(file);
     Ok(0)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn unmute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
     let file = sound_file_argument(state)?;
     borrow_state_mut(state)?.muted_sound_files.remove(&file);
     Ok(0)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn sound_file_argument(state: &LuaState) -> LuaResult<String> {
     val_to_string(state, stack_val(state, 1))
         .and_then(|file| sound_file_key(&file))
