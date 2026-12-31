@@ -602,7 +602,7 @@ fn profession_spellbook_position(
         return (0.0, 0);
     };
     let offset = spellbook_data::line_offset(lines, index as i32 + 1);
-    let items = if cfg!(feature = "retail-12-1-5") {
+    let items = if cfg!(not(feature = "client-wowforever")) {
         line.spells
             .iter()
             .take_while(|entry| {

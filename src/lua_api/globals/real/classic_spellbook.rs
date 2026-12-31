@@ -23,9 +23,6 @@ const GLOBALS: &[Global] = &[
     ("IsSelectedSpellBookItem", is_selected),
 ];
 
-/// The skill spell of Mining opens no window (SpellEffect 33).
-const MINING_SKILL_SPELL: u32 = 2575;
-
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     for &(name, function) in GLOBALS {
         LuaApiMut::register_function(lua, name, function)?;
@@ -118,8 +115,8 @@ fn is_selected(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn opens_the_open_window(state: &LuaState) -> LuaResult<bool> {
-    let spell = slot_spell(state)?.filter(|spell| spell.spell != MINING_SKILL_SPELL);
-    let line = spell.and_then(|spell| spellbook_data::profession_skill_line_for_spell(spell.spell));
+    let line = slot_spell(state)?
+        .and_then(|spell| spellbook_data::profession_skill_line_for_spell(spell.spell));
     let Some(line) = line else {
         return Ok(false);
     };
