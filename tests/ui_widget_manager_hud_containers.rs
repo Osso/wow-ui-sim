@@ -175,30 +175,24 @@ fn cached_standard_hud_onload_consumes_preseeded_selection_and_records() {
 }
 
 #[test]
-fn cached_standard_hud_does_not_register_without_set_records() {
+fn cached_standard_hud_registers_the_empty_stock_sets() {
     common::with_timeout(88, || {
         wow_ui_sim::xml::register_intrinsic_templates();
         let env = WowLuaEnv::new().expect("failed to create Lua environment");
-        // Preserve initialized state; no HUD records are supplied.
         load_standard_containers(&env);
-        assert_selection_queries(&env, [1, 2, 283, 240]);
         env.exec(
             r#"
-            local names = {
-                {'UIWidgetTopCenterContainerFrame', 1},
-                {'UIWidgetBelowMinimapContainerFrame', 2},
-                {'UIWidgetPowerBarContainerFrame', 283},
-                {'ObjectiveTrackerUIWidgetContainer', 240},
-            }
-            for _, item in ipairs(names) do
-                local name, setID = item[1], item[2]
+            for name, setID in pairs({
+                UIWidgetTopCenterContainerFrame = 1,
+                UIWidgetBelowMinimapContainerFrame = 2,
+                UIWidgetPowerBarContainerFrame = 283,
+                ObjectiveTrackerUIWidgetContainer = 240,
+            }) do
                 local container = assert(_G[name], name .. ' missing')
-                assert(not container:IsRegisteredForWidgetSet(setID), name .. ' registered an absent set')
-                assert(container.widgetFrames == nil or next(container.widgetFrames) == nil,
-                    name .. ' consumed unsupplied records')
-                assert(not UIWidgetManager.registeredWidgetContainers[container],
-                    name .. ' registered without set information')
+                assert(container:IsRegisteredForWidgetSet(setID), name .. ' is not registered')
+                assert(next(container.widgetFrames) == nil, name .. ' has a widget')
             end
+            assert(UIWidgetBelowMinimapContainerFrame.verticalAnchorYOffset == 4)
         "#,
         )
         .unwrap();

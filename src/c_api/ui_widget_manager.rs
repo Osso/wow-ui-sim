@@ -97,7 +97,7 @@ pub use text_column_row_record::{TextColumnRowEntryInfo, TextColumnRowVisualizat
 pub use text_state_record::TextWithStateRecord;
 pub use text_with_subtext_record::TextWithSubtextRecord;
 pub(crate) mod queries;
-pub(crate) use fixtures::seed_demo_world_quest_widgets;
+pub(crate) use fixtures::initial_widget_inputs;
 pub use inputs::{IconAndTextRecord, UiWidgetInputs, WidgetSetEntry, WidgetSetRecord};
 pub use unit_context::{ProcessingUnit, WidgetUnitContext};
 
