@@ -657,6 +657,7 @@ fn test_get_repair_all_cost_returns_zero_and_false() {
     assert!(!can_repair);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_ping_get_default_ping_options_returns_empty_table() {
     let env = env();

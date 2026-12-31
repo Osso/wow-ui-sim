@@ -6,7 +6,7 @@ The Retail and Forever `C_CovenantSanctumUI` progression and reward functions re
 
 `A_Admin.SetCovenantRenown` supplies an active covenant and its ordered level records. `C_Covenants.GetActiveCovenantID`, `GetRenownLevel`, `GetRenownLevels` and the status predicates read that model. A changed active level emits the documented new/old level event. `RequestCatchUpState` emits the documented catch-up update event for the supplied local state.
 
-`A_Admin.SetCovenantRenownRewards` supplies documented reward fields, indexed independently of current progress. The empty Retail catalog returns no rows. Forever retains the previous scenario reward for covenant 1, level 5; this fixture is not native evidence. Other profiles retain their previous fallback.
+`A_Admin.SetCovenantRenownRewards` supplies documented reward fields, indexed independently of current progress. The catalog starts empty and returns no rows. The Classic clients have no covenant API.
 
 The pinned Retail and Forever `Blizzard_APIDocumentationGenerated/CovenantSanctumDocumentation.lua:65–171,189–220` describes the methods, events and rows. `Blizzard_LandingSoulbinds/Blizzard_LandingRenownButton.lua:30–32` reads the active level. `Blizzard_CovenantRenown/Blizzard_CovenantRenown.lua:75,94,350–374` requests and consumes status. `Blizzard_CovenantToasts/Blizzard_CovenantRenownToast.lua:47–82,121,177` consumes reward and level records. The toast TOCs allow Game loading (Retail standard, Forever standard and camelot).
 

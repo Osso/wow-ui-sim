@@ -36,7 +36,6 @@ pub(crate) mod behavioral_messaging_defaults;
 pub(crate) mod callback_registry_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod camera_tutorial_defaults;
-pub(crate) mod campaign_covenant_defaults;
 pub(crate) mod catalog_shop_inbound_globals;
 pub(crate) mod catalog_shop_product_card_defaults;
 pub(crate) mod character_create_defaults;
@@ -122,10 +121,8 @@ pub(crate) mod mythic_plus_cache_defaults;
 pub(crate) mod paging_controls_page_text;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) mod party_ai_legacy;
-pub(crate) mod party_info_instance_abandon_defaults;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod party_info_static_defaults;
-pub(crate) mod ping_defaults;
 pub(crate) mod player_location_defaults;
 pub(crate) mod post_event_action_button_refresh;
 pub(crate) mod private_aura_state;

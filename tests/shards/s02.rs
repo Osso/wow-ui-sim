@@ -360,9 +360,6 @@ mod combat_text_stagger;
 #[path = "../companion_functions.rs"]
 mod companion_functions;
 
-#[path = "../covenant_sanctum_ui.rs"]
-mod covenant_sanctum_ui;
-
 #[path = "../currency_transfer_arguments.rs"]
 mod currency_transfer_arguments;
 

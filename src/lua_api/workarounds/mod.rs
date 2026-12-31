@@ -388,10 +388,8 @@ fn apply_feature_tool_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     if should_use_temporary_shared_xml_defaults() {
         temporary::callback_registry_defaults::apply_bootstrap(lua)?;
     }
-    temporary::party_info_instance_abandon_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::party_info_static_defaults::apply_bootstrap(lua)?;
-    temporary::ping_defaults::apply_bootstrap(lua)?;
     temporary::player_location_defaults::apply_bootstrap(lua)?;
     apply_feature_progression_defaults(lua)
 }
@@ -421,8 +419,7 @@ fn apply_feature_model_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn apply_feature_ui_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::trade_skill_ui_fallbacks::apply_bootstrap(lua)?;
-    temporary::transmog_util_defaults::apply_bootstrap(lua)?;
-    temporary::campaign_covenant_defaults::apply_bootstrap(lua)
+    temporary::transmog_util_defaults::apply_bootstrap(lua)
 }
 
 pub fn close_startup_special_windows_before_first_frame(env: &crate::lua_api::WowLuaEnv) {

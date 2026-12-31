@@ -646,21 +646,6 @@ fn pet_battle_static_fallbacks_are_not_c_api_temporary_shims() {
 }
 
 #[test]
-fn party_info_instance_abandon_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-
-    assert!(
-        !temporary_shims.contains("c_party_info_instance_abandon"),
-        "unmodeled C_PartyInfo instance-abandon vote defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_party_info_instance_abandon"),
-        "C_PartyInfo instance-abandon defaults should not be wired through c_api registration"
-    );
-}
-
-#[test]
 #[cfg(feature = "retail-12-0-0")]
 fn transmog_sets_availability_tracks_character_eligibility_and_collection() {
     use wow_ui_sim::c_api::c_transmog_sets::TransmogSetInfo;
@@ -707,22 +692,6 @@ fn level_link_spell_lock_defaults_are_not_c_api_temporary_shims() {
     assert!(
         !c_api.contains("c_level_link_spell_lock"),
         "C_LevelLink spell-lock defaults should not be wired through c_api registration"
-    );
-}
-
-#[cfg(not(classic_client_api))]
-#[test]
-fn campaign_covenant_placeholder_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let c_api = include_str!("../src/c_api/mod.rs");
-
-    assert!(
-        !temporary_shims.contains("c_campaign_covenant_defaults"),
-        "unmodeled C_CovenantSanctumUI placeholder defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !c_api.contains("c_campaign_covenant_defaults"),
-        "campaign/covenant placeholder defaults should not be wired through c_api registration"
     );
 }
 
