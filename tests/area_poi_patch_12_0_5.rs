@@ -4,6 +4,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn query_populated_poi_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::area_points::supply_area_points(&env);
     env.exec(
         r#"
         local api = C_AreaPoiInfo

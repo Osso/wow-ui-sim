@@ -480,11 +480,13 @@ fn test_set_party_member_level_readable_via_unit_level() {
 }
 
 /// On Wrath an invited player must accept first.
-/// The seeded, padded and invited members stay at or below the level cap of the client.
+/// The seeded, padded and invited members have the level of the player.
 #[test]
-fn default_party_members_respect_the_level_cap() {
+fn new_party_members_have_the_level_of_the_player() {
     let env = env();
-    let expected = wow_ui_sim::client_profile::DEFAULT_MAX_PLAYER_LEVEL.min(80);
+    env.exec("A_Admin.SetPlayerLevel(20)").unwrap();
+    let expected: i32 = env.eval("return UnitLevel('player')").unwrap();
+    assert_eq!(expected, 20);
     env.exec(&format!(
         r#"
         A_Admin.SetPartySize(4)

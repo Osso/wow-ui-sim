@@ -46,6 +46,7 @@ pub(crate) fn argument_table(state: &mut LuaState, index: i32) -> LuaResult<Val>
 #[cfg(any(
     feature = "retail-12-1-0",
     feature = "client-wowforever",
+    feature = "client-mists",
     vanilla_client_api
 ))]
 pub(crate) fn csv_fields(line: &str) -> Vec<&str> {

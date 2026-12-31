@@ -19,17 +19,15 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::class_power::class_pool;
-use crate::lua_api::game_data::{PARTY_MANA, PartyMember};
+use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::targeting_verbs::keep_selected_members;
 use crate::lua_api::globals::unit_api::active_group_member_index;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::start_pools::{start_health, start_power};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
-
-const DEFAULT_INVITE_HEALTH: i32 = 100_000;
 
 pub(crate) fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
     borrow_state_mut(state)?.events.push_unique(name);
@@ -43,9 +41,11 @@ fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-fn synthesize_party_member(name: String) -> PartyMember {
+/// A warrior with only a name. `level` is the level of the player.
+pub(super) fn synthesize_party_member(name: String, level: i32) -> PartyMember {
     let class_index = 1;
-    let pool = class_pool(class_index, (PARTY_MANA, PARTY_MANA));
+    let health = start_health(level);
+    let pool = start_power(class_index, level, 100);
     PartyMember {
         raid_subgroup: None,
         map_position: None,
@@ -58,9 +58,9 @@ fn synthesize_party_member(name: String) -> PartyMember {
         connected: true,
         race_index: None,
         class_index,
-        level: crate::client_profile::capped_character_level(80),
-        health: DEFAULT_INVITE_HEALTH,
-        health_max: DEFAULT_INVITE_HEALTH,
+        level,
+        health,
+        health_max: health,
         power: pool.current,
         power_max: pool.max,
         power_type: pool.power_type,
@@ -79,7 +79,8 @@ fn invite_to_group(state: &mut LuaState) -> LuaResult<u32> {
     };
     {
         let mut st = borrow_state_mut(state)?;
-        st.party_members.push(synthesize_party_member(name));
+        let level = st.player.level;
+        st.party_members.push(synthesize_party_member(name, level));
         st.party_group_active = true;
     }
     push_event(state, "GROUP_ROSTER_UPDATE")?;
@@ -120,7 +121,8 @@ fn invite_member(sim: &mut crate::lua_api::state::SimState, name: String) -> boo
     if peers == 0 {
         sim.party_leader_index = None;
     }
-    sim.party_members.push(synthesize_party_member(name));
+    let level = sim.player.level;
+    sim.party_members.push(synthesize_party_member(name, level));
     sim.party_group_active = true;
     true
 }

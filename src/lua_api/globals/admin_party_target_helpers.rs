@@ -3,9 +3,10 @@
 //! 750-line cap without disturbing the public `A_Admin.*` surface.
 
 use crate::class_power::class_pool;
-use crate::lua_api::game_data::{PARTY_MANA, PartyMember};
+use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::start_pools::{start_health, start_power};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
@@ -52,37 +53,6 @@ pub(super) fn make_target_info(
         reaction: if is_enemy { 2 } else { 5 },
         has_vehicle_ui: false,
         interaction: Default::default(),
-    }
-}
-
-/// Build a default `PartyMember` for padding when admin grows the
-/// party beyond the seeded roster. `slot` is the one-based party slot; it
-/// gives each member its own name, because group code keys members by name
-/// (Wrath `FrameXML/SecureTemplates.lua:938-939`).
-fn default_party_member(slot: usize) -> PartyMember {
-    let name = format!("Member{slot}");
-    PartyMember {
-        raid_subgroup: None,
-        map_position: None,
-        faction_group: None,
-        #[cfg(feature = "retail-12-1-5")]
-        pvp: None,
-        guid: crate::lua_api::game_data::guid_for_player_name(&name),
-        name,
-        name_cached: true,
-        connected: true,
-        race_index: None,
-        class_index: 1,
-        level: crate::client_profile::capped_character_level(80),
-        health: 100_000,
-        health_max: 100_000,
-        power: 0,
-        power_max: 100,
-        power_type: 1,
-        power_type_name: "RAGE".to_string(),
-        dead_since: None,
-        buffs: vec![],
-        debuffs: vec![],
     }
 }
 
@@ -310,7 +280,10 @@ pub(super) fn set_party_size(state: &mut LuaState) -> LuaResult<u32> {
         let size_changed = st.party_members.len() != size;
         while st.party_members.len() < size {
             let slot = st.party_members.len() + 1;
-            st.party_members.push(default_party_member(slot));
+            // Group code keys members by name (Wrath `FrameXML/SecureTemplates.lua:938-939`).
+            let name = format!("Member{slot}");
+            let member = super::group_verbs::synthesize_party_member(name, st.player.level);
+            st.party_members.push(member);
         }
         super::targeting_verbs::keep_selected_members(&mut st);
         st.party_members.truncate(size);
@@ -359,10 +332,13 @@ pub(super) fn set_party_leader(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// INFERRED R88h121: class changes reseed the simulated class's primary resource.
-// The mana is that of the scenario party, not a native value of the level.
-fn reset_party_member_power(member: &mut PartyMember, class_index: i32) {
-    let pool = class_pool(class_index, (PARTY_MANA, PARTY_MANA));
+// INFERRED R88h121: a change of class or level gives the member the pools of the new one.
+fn reset_party_member_pools(member: &mut PartyMember, class_index: i32, level: i32) {
+    member.health_max = start_health(level);
+    if member.health > 0 {
+        member.health = member.health_max;
+    }
+    let pool = start_power(class_index, level, 100);
     member.power_type = pool.power_type;
     member.power_type_name = pool.token.to_string();
     member.power_max = pool.max;
@@ -403,8 +379,8 @@ fn update_party_identity(
         member.buffs.clear();
         member.debuffs.clear();
     }
-    if member.class_index != class_index {
-        reset_party_member_power(member, class_index);
+    if member.class_index != class_index || member.level != level {
+        reset_party_member_pools(member, class_index, level);
     }
     member.name = name;
     member.class_index = class_index;

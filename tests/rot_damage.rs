@@ -10,8 +10,7 @@ fn env() -> WowLuaEnv {
 fn test_player_health_decreases_with_rot_damage() {
     let env = env();
 
-    let initial_hp: i32 = env.eval("return UnitHealth('player')").unwrap();
-    assert_eq!(initial_hp, 100_000);
+    env.exec("A_Admin.SetPlayerHealth(100000, 100000)").unwrap();
 
     // Apply 10,000 damage to the player via state.
     {
@@ -72,6 +71,7 @@ fn test_player_marked_dead_at_zero_health() {
 #[test]
 fn test_unit_health_event_fires_on_rot_tick() {
     let env = env();
+    env.exec("A_Admin.SetPlayerHealth(100000, 100000)").unwrap();
 
     // Register a frame to listen for UNIT_HEALTH on the player.
     env.exec(
@@ -111,6 +111,7 @@ fn test_unit_health_event_fires_on_rot_tick() {
 #[test]
 fn test_rot_damage_full_sequence_to_death() {
     let env = env();
+    env.exec("A_Admin.SetPlayerHealth(100000, 100000)").unwrap();
 
     // Track events via Lua.
     env.exec(

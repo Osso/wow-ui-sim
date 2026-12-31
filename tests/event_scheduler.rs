@@ -1,3 +1,5 @@
+#![cfg(not(classic_client_api))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -24,7 +26,6 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[cfg(not(classic_client_api))]
 #[test]
 fn event_scheduler_defaults_to_hidden_without_events() {
     let env = env();
@@ -46,7 +47,6 @@ fn event_scheduler_defaults_to_hidden_without_events() {
     );
 }
 
-#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn event_scheduler_starts_with_seeded_events_and_default_visibility() {
@@ -67,7 +67,6 @@ fn event_scheduler_starts_with_seeded_events_and_default_visibility() {
     assert_eq!(first_scheduled_key, "pvp-brawl-blitz");
 }
 
-#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 const SEEDED_SCHEDULER_EVENTS: &str = r#"
             local canShow = C_EventScheduler.CanShowEvents()
@@ -82,7 +81,6 @@ const SEEDED_SCHEDULER_EVENTS: &str = r#"
                 scheduled[2].hasReminder
             "#;
 
-#[cfg(not(classic_client_api))]
 #[test]
 fn event_scheduler_override_flag_controls_visibility() {
     let env = env();
@@ -110,7 +108,6 @@ fn event_scheduler_override_flag_controls_visibility() {
     );
 }
 
-#[cfg(not(classic_client_api))]
 #[test]
 fn event_scheduler_derives_visibility_from_event_lists() {
     let env = env();
@@ -131,7 +128,6 @@ fn event_scheduler_derives_visibility_from_event_lists() {
     );
 }
 
-#[cfg(not(classic_client_api))]
 const EVENT_LIST_VISIBILITY: &str = r#"
             debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
             debug.getregistry().__wow_C_EventScheduler_state.suppressDisplay = false
@@ -185,7 +181,6 @@ fn forever_event_scheduler_has_no_events_also_after_a_request() {
         .unwrap();
 }
 
-#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn event_scheduler_request_events_repopulates_seeded_state() {
@@ -212,7 +207,6 @@ fn event_scheduler_request_events_repopulates_seeded_state() {
     );
 }
 
-#[cfg(not(classic_client_api))]
 #[cfg(not(feature = "client-wowforever"))]
 const REQUEST_EVENTS_RESEEDS_DATA: &str = r#"
             debug.getregistry().__wow_C_EventScheduler_state.canShowEvents = nil
@@ -232,7 +226,7 @@ const REQUEST_EVENTS_RESEEDS_DATA: &str = r#"
                 C_EventScheduler.CanShowEvents()
             "#;
 
-#[cfg(not(classic_client_api))]
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn event_scheduler_event_zone_names_follow_seeded_area_poi_ids() {
     let env = env();
@@ -260,7 +254,7 @@ fn event_scheduler_event_zone_names_follow_seeded_area_poi_ids() {
     );
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn event_scheduler_event_ui_map_ids_follow_seeded_area_poi_ids() {
     let env = env();
@@ -275,11 +269,11 @@ fn event_scheduler_event_ui_map_ids_follow_seeded_area_poi_ids() {
         .unwrap();
 
     assert_eq!(
-        ongoing_map, 8685,
+        ongoing_map, 1339,
         "GetEventUiMapID() should resolve seeded ongoing event POIs"
     );
     assert_eq!(
-        scheduled_map, 5861,
+        scheduled_map, 407,
         "GetEventUiMapID() should resolve seeded scheduled event POIs"
     );
     assert_eq!(
@@ -288,6 +282,7 @@ fn event_scheduler_event_ui_map_ids_follow_seeded_area_poi_ids() {
     );
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn area_poi_info_returns_seeded_event_location_data() {
     let env = env();
@@ -301,14 +296,14 @@ fn area_poi_info_returns_seeded_event_location_data() {
     ) = env
         .eval(
             r#"
-            local info = C_AreaPoiInfo.GetAreaPOIInfo(8685, 1001)
+            local info = C_AreaPoiInfo.GetAreaPOIInfo(1339, 1001)
             local x, y = info.position:GetXY()
             return info.name,
                 info.description,
                 info.atlasName,
                 x,
                 y,
-                C_AreaPoiInfo.GetAreaPOIInfo(8685, 999999) == nil
+                C_AreaPoiInfo.GetAreaPOIInfo(1339, 999999) == nil
             "#,
         )
         .unwrap();
@@ -336,6 +331,7 @@ fn area_poi_info_returns_seeded_event_location_data() {
     );
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn area_poi_for_map_returns_seeded_event_poi_ids() {
     let env = env();
@@ -348,8 +344,8 @@ fn area_poi_for_map_returns_seeded_event_poi_ids() {
     ) = env
         .eval(
             r#"
-            local battleground = C_AreaPoiInfo.GetAreaPOIForMap(8685)
-            local island = C_AreaPoiInfo.GetAreaPOIForMap(5861)
+            local battleground = C_AreaPoiInfo.GetAreaPOIForMap(1339)
+            local island = C_AreaPoiInfo.GetAreaPOIForMap(407)
             local missing = C_AreaPoiInfo.GetAreaPOIForMap(999999)
             return #battleground,
                 battleground[1],
@@ -382,7 +378,7 @@ fn area_poi_for_map_returns_seeded_event_poi_ids() {
     );
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn seeded_event_area_poi_data_includes_cinderbrew_meadery_map() {
     let env = env();
@@ -398,7 +394,7 @@ fn seeded_event_area_poi_data_includes_cinderbrew_meadery_map() {
         .unwrap();
 
     assert_eq!(
-        map_id, 1980,
+        map_id, 2335,
         "The seeded Cinderbrew event location should use the real dungeon map ID"
     );
     assert_eq!(

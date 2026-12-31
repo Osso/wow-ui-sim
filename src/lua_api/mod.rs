@@ -66,6 +66,7 @@ mod unsupported_unit_inputs;
 #[cfg(feature = "retail-12-0-5")]
 pub use cast_success::CastSuccess;
 pub(crate) mod spellcast_events;
+pub(crate) mod start_pools;
 pub mod state;
 mod state_defaults;
 pub(crate) mod state_frame_level;

@@ -829,6 +829,12 @@ mod combat_audio_throttle;
 #[cfg(feature = "client-mists")]
 pub mod legacy_spell_book;
 pub(crate) mod loss_of_control;
+#[cfg(any(
+    feature = "retail-12-1-0",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
+pub(crate) mod map_difficulty;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_talents;
 #[cfg(feature = "native-duration-formatting")]

@@ -48,6 +48,7 @@ fn patch_8_1_5_unused_members_stay_absent() {
 #[cfg(classic_client_api)]
 fn classic_clients_give_the_minutes_left_of_an_area_poi() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    crate::common::area_points::supply_area_points(&env);
     let (minutes, permanent): (i32, i32) = env
         .eval(
             "return C_AreaPoiInfo.GetAreaPOITimeLeft(7001), select('#', C_AreaPoiInfo.GetAreaPOITimeLeft(7000))",

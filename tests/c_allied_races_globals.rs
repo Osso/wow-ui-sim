@@ -1,4 +1,4 @@
-#![cfg(not(classic_client_api))]
+#![cfg(any(feature = "client-retail", feature = "client-ptr"))]
 //! Integration tests for the `C_AlliedRaces` surface registered in
 //! `src/c_api/c_allied_races.rs`. Drives `Blizzard_AlliedRacesUI`'s
 //! `LoadRaceData` path which expects every canonical allied race to
@@ -334,15 +334,9 @@ fn racial_abilities_data_path_runs_without_errors() {
     );
 }
 
-/// The Classic clients have no allied race window and lack most of its atlases.
-#[cfg(modern_retail_api)]
 #[test]
 fn each_race_has_its_client_id_and_existing_atlases() {
     let env = WowLuaEnv::new().expect("env");
-    // The Forever client has no Haranir crest and background.
-    let has_haranir_art = !cfg!(feature = "client-wowforever");
-    env.exec(&format!("HAS_HARANIR_ART = {has_haranir_art}"))
-        .unwrap();
     env.exec(
         r#"
         local races = {
@@ -352,9 +346,7 @@ fn each_race_has_its_client_id_and_existing_atlases() {
             [84] = 'earthendwarf', [85] = 'earthendwarf',
             [32] = 'kultiran',
         }
-        if HAS_HARANIR_ART then
-            races[86], races[91] = 'harronir', 'harronir'
-        end
+        races[86], races[91] = 'harronir', 'harronir'
         for id, file in pairs(races) do
             local info = C_AlliedRaces.GetRaceInfoByID(id)
             assert(info.raceFileString == file, id .. ' ' .. info.raceFileString)

@@ -9,7 +9,12 @@ use std::sync::OnceLock;
 /// background and banner color. Dark Iron has the Earthen background since 11.0.7. INFERRED:
 /// the achievement list is the two unlock columns without 0 and repeats.
 /// `race_file_string` is the token the consumer joins onto `RACE_INFO_`.
+/// Only Retail and PTR have the table. VERIFIED: WoW Forever 1.60.1.70707 and Mists 5.5.4.70268 do
+/// not have it. INFERRED for Era, Anniversary and Wrath.
 pub fn default_allied_races() -> HashMap<i64, AlliedRaceInfo> {
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
+        return HashMap::new();
+    }
     canonical_allied_race_seeds()
         .into_iter()
         .map(|info| (info.race_id, info))
@@ -263,5 +268,20 @@ fn allied_race_haranir(race_id: i64) -> AlliedRaceInfo {
         model_background_atlas: "alliedrace-unlockingframe-modelbackground-haranir".to_string(),
         banner_color: rgb(0xff_4e47),
         racial_abilities: racial_abilities(race_id),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_client_with_the_table_has_allied_races() {
+        let expected = if crate::client_profile::ACTIVE.uses_retail_model() {
+            14
+        } else {
+            0
+        };
+        assert_eq!(default_allied_races().len(), expected);
     }
 }

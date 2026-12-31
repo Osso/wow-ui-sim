@@ -20,6 +20,7 @@ use crate::lua_api::globals::unit_api::tokens_of_unit;
 use crate::lua_api::globals::unit_stats::is_secondary_power_type;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::root_dispatch_values;
+use crate::lua_api::start_pools::PlayerPools;
 use crate::lua_api::state::{DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS, FormChange, SimState};
 use crate::lua_api::state_types::SecondaryPowerState;
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -1440,8 +1441,10 @@ fn set_player_name(state: &mut LuaState) -> LuaResult<u32> {
 fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
     let class_index = i32::from_stack(state, 1)?;
     let previous_config = borrow_state(state)?.talents.active_config_id;
+    let pools = borrow_state(state)?.player_pools();
     let (changed, bars) =
         change_and_compare_bars(state, |sim| sim.select_player_class(class_index))?;
+    publish_pool_changes(state, pools)?;
     if cfg!(feature = "client-wowforever") && changed {
         let player_unit = Val::Str(state.gc.intern_string(b"player"));
         super::state_backed_queries::dispatch_event_now(
@@ -1620,14 +1623,27 @@ fn set_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
     )
 }
 
+/// INFERRED: a change of class or level sends the events of the pools that it changes. The stock unit
+/// frames register `UNIT_MAXPOWER` for the maximum of the bar.
+fn publish_pool_changes(state: &mut LuaState, before: PlayerPools) -> LuaResult<()> {
+    let after = borrow_state(state)?.player_pools();
+    if after.health != before.health {
+        dispatch_health_events(state, "player", after.health.1 != before.health.1)?;
+    }
+    // Another power type has its own event.
+    if after.power_type != before.power_type || after.power == before.power {
+        return Ok(());
+    }
+    let events = ["UNIT_MAXPOWER", "UNIT_POWER_UPDATE"];
+    dispatch_power_events_with(state, "player", after.power_type, &events)
+}
+
 fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let level = i32::from_stack(state, 1)?;
-    let (previous, bars) = change_and_compare_bars(state, |sim| {
-        let previous = std::mem::replace(&mut sim.player.level, level);
-        sim.refresh_class_kit();
-        previous
-    })?;
+    let pools = borrow_state(state)?.player_pools();
+    let (previous, bars) = change_and_compare_bars(state, |sim| sim.select_player_level(level))?;
+    publish_pool_changes(state, pools)?;
     publish_slot_changes(state, &bars.slots)?;
     notify_classic_spells_changed(state, &bars)?;
     if ACTIVE == ClientProfile::WowForever {

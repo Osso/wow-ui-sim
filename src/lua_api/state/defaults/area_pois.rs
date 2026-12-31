@@ -1,5 +1,6 @@
 use super::*;
 
+/// Example points of the simulator, each only on a client whose map table has its map.
 pub(in crate::lua_api::state) fn default_area_pois() -> HashMap<i32, AreaPoiInfo> {
     [
         stormwind_portal_room_poi(),
@@ -9,8 +10,20 @@ pub(in crate::lua_api::state) fn default_area_pois() -> HashMap<i32, AreaPoiInfo
         darkmoon_island_poi(),
     ]
     .into_iter()
+    .filter(|point| point.ui_map_id.is_some_and(client_has_map))
     .map(|p| (p.area_poi_id, p))
     .collect()
+}
+
+#[cfg(client_ui_map_table)]
+fn client_has_map(id: i32) -> bool {
+    use crate::client_map_tables::{UI_MAP, number, rows};
+    rows(UI_MAP).any(|row| number::<i32>(&row, 1) == id)
+}
+
+#[cfg(not(client_ui_map_table))]
+fn client_has_map(id: i32) -> bool {
+    crate::ui_maps::get_ui_map(id as u32).is_some()
 }
 
 fn stormwind_portal_room_poi() -> AreaPoiInfo {
@@ -57,7 +70,7 @@ fn warsong_gulch_poi() -> AreaPoiInfo {
         is_suppressible: false,
         is_locked: false,
         name: "Warsong Gulch".into(),
-        ui_map_id: Some(8685),
+        ui_map_id: Some(1339),
         position: (0.452, 0.641),
         atlas_name: Some("worldquest-icon-pvpbattle".into()),
         description: Some("Compete in the current PvP brawl.".into()),
@@ -76,7 +89,7 @@ fn cinderbrew_meadery_poi() -> AreaPoiInfo {
         is_suppressible: false,
         is_locked: false,
         name: "The Cinderbrew Meadery".into(),
-        ui_map_id: Some(1980),
+        ui_map_id: Some(2335),
         position: (0.518, 0.274),
         atlas_name: Some("worldquest-icon-worldevent".into()),
         description: Some("A seasonal brewing challenge.".into()),
@@ -95,7 +108,7 @@ fn darkmoon_island_poi() -> AreaPoiInfo {
         is_suppressible: false,
         is_locked: false,
         name: "Darkmoon Island".into(),
-        ui_map_id: Some(5861),
+        ui_map_id: Some(407),
         position: (0.281, 0.734),
         atlas_name: Some("worldquest-icon-tournament".into()),
         description: Some("Take part in the traveling carnival.".into()),
@@ -108,4 +121,21 @@ fn darkmoon_island_poi() -> AreaPoiInfo {
     }
 }
 
-// Seed `SimState.lfg_category_info` with standard retail categories.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_client_has_only_the_points_of_its_own_maps() {
+        let mut points: Vec<i32> = default_area_pois().into_keys().collect();
+        points.sort_unstable();
+        let expected: &[i32] = if crate::client_profile::ACTIVE.has_vanilla_world() {
+            &[]
+        } else if cfg!(feature = "client-mists") {
+            &[1004, 7000, 7001]
+        } else {
+            &[1001, 1002, 1004, 7000, 7001]
+        };
+        assert_eq!(points, expected);
+    }
+}

@@ -135,15 +135,15 @@ fn percent_part(percent: f32, power: i32) -> i32 {
     (percent * power as f32 * 0.01).round_ties_even() as i32
 }
 
-/// INFERRED: the maximum, for a power that is not mana and for a level without a known base mana.
+/// INFERRED: the maximum, for a power that is not mana.
 fn base_power(sim: &SimState, power_type: i8) -> i32 {
     if let Some(maximum) = bar_maximum(sim, power_type) {
         return maximum;
     }
-    let base_mana = (power_type == MANA_POWER_TYPE)
-        .then(|| crate::base_mana::player_base_mana(sim))
-        .flatten();
-    base_mana.unwrap_or_else(|| maximum_power(sim, power_type))
+    if power_type == MANA_POWER_TYPE {
+        return crate::base_mana::player_base_mana(sim);
+    }
+    maximum_power(sim, power_type)
 }
 
 /// The maximum of a power that a `UnitPowerBar` of the player gives, for both percentages: 0 without a
@@ -211,9 +211,6 @@ mod tests {
         for &(level, price) in prices {
             assert_eq!(price_at(class_index, level), price, "level {level}");
             assert_eq!(price_at(1, level), 0, "a warrior at level {level}");
-        }
-        if cfg!(feature = "client-wrath") {
-            assert!(price_at(class_index, 81) > 0, "no value above level 80");
         }
     }
 

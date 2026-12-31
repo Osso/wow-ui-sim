@@ -2070,7 +2070,7 @@ impl SimState {
         self.calendar_event_indices = crate::c_api::c_calendar::seeded_event_indices();
         self.action_bars = default_action_bars();
         self.player.seeded_action_bars = default_action_bars();
-        self.party_members = default_party();
+        self.party_members = default_party(self.player.level);
         self.party_group_active = false;
         self.allied_races = default_allied_races();
         self.major_factions = default_major_factions();
@@ -2078,8 +2078,7 @@ impl SimState {
         crate::c_api::c_major_factions::legacy_track::seed_catalog(self);
         crate::lua_api::globals::keybindings::init_keybindings(self);
         self.player.name = SEEDED_LOCAL_CHARACTER_NAME.to_string();
-        self.player.power = 50_000;
-        self.player.power_max = 100_000;
+        self.fill_player_pools();
         self.player.buffs = default_player_buffs();
         self.seed_titles();
         #[cfg(feature = "client-mists")]

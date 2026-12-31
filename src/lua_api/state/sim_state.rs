@@ -2178,6 +2178,7 @@ impl SimState {
         if changed {
             self.select_primary_power(class_power_type(class_index));
             self.keep_spec_index_in_class();
+            self.fill_player_pools();
         }
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         if changed {
@@ -2189,6 +2190,17 @@ impl SimState {
         }
         self.refresh_class_kit();
         changed
+    }
+
+    /// Returns the level before.
+    pub(crate) fn select_player_level(&mut self, level: i32) -> i32 {
+        let previous = std::mem::replace(&mut self.player.level, level);
+        if previous != level {
+            self.fill_player_pools();
+            self.level_idle_party();
+        }
+        self.refresh_class_kit();
+        previous
     }
 
     /// A Druid with the fourth specialization can become a class that has three.

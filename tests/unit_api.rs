@@ -867,39 +867,84 @@ fn test_unit_is_group_assistant() {
 // Health/Power functions
 // ============================================================================
 
+/// The start character: a paladin at level 70, or 60 on the clients with the original world. The mana
+/// is the base mana of the client, the health a scenario value.
+const START_HEALTH: i32 = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    100_000
+} else if cfg!(any(feature = "client-wrath", feature = "client-mists")) {
+    9_000
+} else {
+    3_500
+};
+const START_MANA: i32 = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    30_000
+} else if cfg!(feature = "client-mists") {
+    1_760
+} else if cfg!(feature = "client-wrath") {
+    2_953
+} else {
+    1_512
+};
+
+/// A level change sends the events of both pools.
+#[test]
+fn a_new_level_changes_the_health_and_the_mana_of_the_player() {
+    env()
+        .exec(
+            r#"
+            local seen = {}
+            local listener = CreateFrame("Frame")
+            for _, event in ipairs({"UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_MAXPOWER", "UNIT_POWER_UPDATE"}) do
+                listener:RegisterEvent(event)
+            end
+            listener:SetScript("OnEvent", function(_, event, unit)
+                if unit == "player" then seen[event] = (seen[event] or 0) + 1 end
+            end)
+            local mana = UnitPowerMax("player")
+            A_Admin.SetPlayerLevel(20)
+            assert(UnitPowerMax("player") < mana and UnitPower("player") == UnitPowerMax("player"))
+            assert(UnitHealth("player") == UnitHealthMax("player"))
+            assert(seen.UNIT_MAXPOWER == 1 and seen.UNIT_POWER_UPDATE == 1)
+            A_Admin.SetPlayerLevel(20)
+            assert(seen.UNIT_MAXPOWER == 1, "the same level sends nothing")
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_unit_health() {
     let env = env();
     let hp: i32 = env.eval("return UnitHealth('player')").unwrap();
-    assert_eq!(hp, 100000);
+    assert_eq!(hp, START_HEALTH);
 }
 
 #[test]
 fn test_unit_health_max() {
     let env = env();
     let hp: i32 = env.eval("return UnitHealthMax('player')").unwrap();
-    assert_eq!(hp, 100000);
+    assert_eq!(hp, START_HEALTH);
 }
 
 #[test]
 fn test_unit_power() {
     let env = env();
     let power: i32 = env.eval("return UnitPower('player')").unwrap();
-    assert_eq!(power, 50000);
+    assert_eq!(power, START_MANA);
 }
 
 #[test]
 fn test_unit_power_with_type() {
     let env = env();
     let power: i32 = env.eval("return UnitPower('player', 0)").unwrap();
-    assert_eq!(power, 50000);
+    assert_eq!(power, START_MANA);
 }
 
 #[test]
 fn test_unit_power_max() {
     let env = env();
     let power: i32 = env.eval("return UnitPowerMax('player')").unwrap();
-    assert_eq!(power, 100000);
+    assert_eq!(power, START_MANA);
 }
 
 #[test]

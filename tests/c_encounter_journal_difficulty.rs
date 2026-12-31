@@ -70,6 +70,26 @@ const BASE_DIFFICULTY_QUERY: &str = r#"
                 C_EncounterJournal.GetBaseDifficultyID(63)
             "#;
 
+/// Map 36 of the Forever table has the difficulties 1, 201 and 213; no row has heroic.
+#[cfg(feature = "client-wowforever")]
+fn assert_forever_dungeon_difficulties(env: &WowLuaEnv) {
+    env.exec("EJ_SelectInstance(63); A_Admin.SetEncounterJournalDifficultyMask(63, 2^0 + 2^1)")
+        .unwrap();
+    let dungeon: (bool, bool, bool, bool, bool, String) =
+        env.eval(DUNGEON_DIFFICULTY_QUERY).unwrap();
+    assert_eq!(dungeon, (true, false, false, false, false, "1".to_string()));
+}
+
+/// Map 409 of the Forever table has the difficulties 9, 186 and 226.
+#[cfg(feature = "client-wowforever")]
+fn assert_forever_raid_difficulties(env: &WowLuaEnv) {
+    env.exec("EJ_SelectInstance(741); A_Admin.SetEncounterJournalDifficultyMask(741, 60 + 2^8)")
+        .unwrap();
+    let raid: (bool, bool, bool, String) = env.eval(RAID_DIFFICULTY_QUERY).unwrap();
+    assert_eq!(raid, (false, false, false, "9".to_string()));
+}
+
+#[cfg(feature = "client-retail")]
 fn assert_dungeon_difficulty_queries(env: &WowLuaEnv) {
     env.exec(
         "EJ_SelectInstance(63); A_Admin.SetEncounterJournalDifficultyMask(63, 2^0 + 2^1 + 2^13 + 2^23)",
@@ -84,6 +104,7 @@ fn assert_dungeon_difficulty_queries(env: &WowLuaEnv) {
     );
 }
 
+#[cfg(feature = "client-retail")]
 fn assert_raid_difficulty_queries(env: &WowLuaEnv) {
     env.exec("EJ_SelectInstance(72); A_Admin.SetEncounterJournalDifficultyMask(72, 60)")
         .expect("the raid instance and its supplied difficulty mask should be selected");
@@ -114,10 +135,17 @@ fn encounter_journal_difficulty_queries_use_selected_map(env: &WowLuaEnv) {
 #[test]
 fn encounter_journal_difficulty_queries_use_selected_map() {
     let env = encounter_journal_env();
-    assert_dungeon_difficulty_queries(&env);
-    assert_raid_difficulty_queries(&env);
+    assert_forever_dungeon_difficulties(&env);
+    assert_forever_raid_difficulties(&env);
     assert_base_difficulty_queries(&env);
 }
+
+/// The shown difficulty of the raid and another one that the map has too.
+const RAID_DIFFICULTIES: (i32, i32) = if cfg!(feature = "client-wowforever") {
+    (9, 186)
+} else {
+    (14, 15)
+};
 
 const RAID_LOCK_BOSS_SETUP: &str = r#"
             local selected
@@ -125,7 +153,7 @@ const RAID_LOCK_BOSS_SETUP: &str = r#"
                 local instanceID = EJ_GetInstanceByIndex(instanceIndex, true)
                 if not instanceID then break end
                 EJ_SelectInstance(instanceID)
-                if C_EncounterJournal.InstanceHasDifficultyID(14) then
+                if C_EncounterJournal.InstanceHasDifficultyID(SHOWN) then
                     local encounters = {}
                     for bossIndex = 1, 100 do
                         local _, _, journalID = EJ_GetEncounterInfoByIndex(bossIndex, instanceID)
@@ -149,13 +177,12 @@ const RAID_LOCK_BOSS_SETUP: &str = r#"
                     end
                 end
             end
-            assert(selected, "a raid with two mapped bosses and difficulty 14 should exist")
-            A_Admin.SetEncounterJournalDifficultyMask(selected.instanceID,
-                2^13 + 2^14 + 2^15 + 2^16)
-            EJ_SetDifficulty(14)
+            assert(selected, "a raid with two mapped bosses and the shown difficulty should exist")
+            A_Admin.SetEncounterJournalDifficultyMask(selected.instanceID, 2^(SHOWN - 1))
+            EJ_SetDifficulty(SHOWN)
             A_Admin.SetCompletedEncounters({
-                { mapID=selected.mapID, difficultyID=14, completedEncounterIDs={} },
-                { mapID=selected.mapID, difficultyID=15,
+                { mapID=selected.mapID, difficultyID=SHOWN, completedEncounterIDs={} },
+                { mapID=selected.mapID, difficultyID=OTHER,
                   completedEncounterIDs={selected.first.encounterID} },
             })
             local boss = CreateFrame("Frame", "LtAc5eRaidLockBoss")
@@ -168,6 +195,9 @@ const RAID_LOCK_BOSS_SETUP: &str = r#"
             "#;
 
 fn read_raid_lock_boss_setup(env: &WowLuaEnv) -> (i32, i32, i32, i32, bool) {
+    let (shown, other) = RAID_DIFFICULTIES;
+    env.exec(&format!("SHOWN, OTHER = {shown}, {other}"))
+        .unwrap();
     env.eval(RAID_LOCK_BOSS_SETUP)
         .expect("the original boss-overlay consumer should read the selected raid state")
 }
@@ -185,8 +215,8 @@ fn update_raid_lock_boss_overlay(env: &WowLuaEnv, map_id: i32, encounter_id: i32
     env.exec(&format!(
         r#"
         A_Admin.SetCompletedEncounters({{
-            {{ mapID={map_id}, difficultyID=14, completedEncounterIDs={{{encounter_id}}} }},
-            {{ mapID={map_id}, difficultyID=15, completedEncounterIDs={{}} }},
+            {{ mapID={map_id}, difficultyID=SHOWN, completedEncounterIDs={{{encounter_id}}} }},
+            {{ mapID={map_id}, difficultyID=OTHER, completedEncounterIDs={{}} }},
         }})
         EncounterJournalBossButton_UpdateDifficultyOverlay(LtAc5eRaidLockBoss)
         "#
@@ -224,6 +254,7 @@ fn encounter_journal_boss_overlay_reads_supplied_raid_locks(env: &WowLuaEnv) {
 #[test]
 fn encounter_journal_boss_overlay_reads_supplied_raid_locks() {
     let env = encounter_journal_env();
+    env.exec("EJ_SelectTier(1)").unwrap(); // The raids of the original world.
     let (instance_id, map_id, journal_id, encounter_id, initial_shown) =
         read_raid_lock_boss_setup(&env);
     assert_eq!(initial_shown, false);

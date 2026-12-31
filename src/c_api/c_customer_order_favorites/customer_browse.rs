@@ -87,6 +87,20 @@ const RECIPES: &[OptionRecord] = &[
     },
 ];
 
+/// The order recipes that the recipe table of the client has.
+fn client_recipes() -> impl Iterator<Item = &'static OptionRecord> {
+    RECIPES
+        .iter()
+        .filter(|row| profession_data::get_recipe(row.spell).is_some())
+}
+
+/// The categories with an order recipe of the client.
+fn client_categories() -> impl Iterator<Item = &'static Category> {
+    CATEGORIES
+        .iter()
+        .filter(|category| client_recipes().any(|row| row.category == category.id))
+}
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
@@ -147,7 +161,7 @@ fn posting_fee(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn base_posting_fee(ability: i32, kind: i32, duration: i32) -> Option<u64> {
-    let row = RECIPES.iter().find(|row| row.ability == ability)?;
+    let row = client_recipes().find(|row| row.ability == ability)?;
     if !(0..=2).contains(&kind) || !(0..=2).contains(&duration) {
         return None;
     }
@@ -174,7 +188,7 @@ fn profession_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn order_recipe_mapping() -> impl Iterator<Item = (i32, i32)> {
-    RECIPES.iter().map(|row| (row.ability, row.spell))
+    client_recipes().map(|row| (row.ability, row.spell))
 }
 
 fn parse(state: &mut LuaState) -> LuaResult<u32> {
@@ -218,7 +232,7 @@ fn categories(state: &mut LuaState) -> LuaResult<u32> {
         .reagents
         .customer_options_parsed
     {
-        for (index, row) in CATEGORIES.iter().enumerate() {
+        for (index, row) in client_categories().enumerate() {
             let entry = crate::c_api::crafting_tables::rooted_table(state);
             number(state, entry, "categoryID", row.id);
             number(state, entry, "uiSortOrder", row.order);
@@ -331,8 +345,7 @@ fn rows(state: &LuaState, search: &Search) -> LuaResult<Vec<ResultRow>> {
     if !sim.crafting.reagents.customer_options_parsed {
         return Ok(Vec::new());
     }
-    let rows = RECIPES
-        .iter()
+    let rows = client_recipes()
         .filter_map(|option| {
             let recipe = profession_data::get_recipe(option.spell)?;
             let item = sim.item_info(recipe.output_item_id)?;
@@ -380,4 +393,21 @@ fn options(state: &mut LuaState) -> LuaResult<u32> {
     table_set(state, result, "options", list);
     state.push(result);
     Ok(1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The recipe table of WoW Forever has no recipe with crafting orders.
+    #[test]
+    fn only_a_client_with_the_recipes_has_customer_orders() {
+        let (recipes, categories) = if ACTIVE.uses_retail_model() {
+            (RECIPES.len(), CATEGORIES.len())
+        } else {
+            (0, 0)
+        };
+        assert_eq!(client_recipes().count(), recipes);
+        assert_eq!(client_categories().count(), categories);
+    }
 }

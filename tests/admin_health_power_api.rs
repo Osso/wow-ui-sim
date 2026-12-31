@@ -75,6 +75,15 @@ fn unit_vitals_do_not_expose_targeting_only_seed() {
         .unwrap();
 }
 
+/// The base mana of a level 60 mage in the table of the client.
+const MAGE_MANA: i32 = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    20_000
+} else if cfg!(feature = "client-mists") {
+    4_400
+} else {
+    1_213
+};
+
 const ACTIVE_PARTY_VITALS: &str = r#"
     A_Admin.SetPlayerHealth(710, 1000)
     A_Admin.SetPartySize(1)
@@ -85,8 +94,8 @@ const ACTIVE_PARTY_VITALS: &str = r#"
     assert(UnitHealth("party1") == 123, "party health")
     assert(UnitHealthMax("party1") == 456, "party health max")
     assert(UnitPowerType("party1") == Enum.PowerType.Mana, "party resource type")
-    assert(UnitPower("party1") == 80000, "party power")
-    assert(UnitPowerMax("party1") == 80000, "party power max")
+    assert(UnitPower("party1") == MAGE_MANA, "party power")
+    assert(UnitPowerMax("party1") == MAGE_MANA, "party power max")
     assert(not UnitExists("raid1"), "raid token absent in party")
     assert(UnitHealth("raid1") == 0, "raid token has no health in party")
     assert(UnitPowerMax("raid1") == 0, "raid token has no power max in party")
@@ -95,7 +104,7 @@ const ACTIVE_PARTY_VITALS: &str = r#"
     assert(UnitHealth("raid1") == 710, "raid player health")
     assert(UnitPowerMax("raid1") == UnitPowerMax("player"), "raid player power max")
     assert(UnitHealth("raid2") == 123, "raid peer health")
-    assert(UnitPowerMax("raid2") == 80000, "raid peer power max")
+    assert(UnitPowerMax("raid2") == MAGE_MANA, "raid peer power max")
     A_Admin.SetPartySize(0)
     assert(not UnitExists("party1"), "party absent")
     assert(not UnitExists("raid1") and not UnitExists("raid2"), "raid absent")
@@ -106,7 +115,9 @@ const ACTIVE_PARTY_VITALS: &str = r#"
 
 #[test]
 fn unit_vitals_only_use_active_party_members() {
-    env().eval::<()>(ACTIVE_PARTY_VITALS).unwrap();
+    let env = env();
+    env.exec(&format!("MAGE_MANA = {MAGE_MANA}")).unwrap();
+    env.eval::<()>(ACTIVE_PARTY_VITALS).unwrap();
 }
 
 // ============================================================================
@@ -478,7 +489,7 @@ fn unit_power_percent_uses_current_over_max_power() {
             "#,
         )
         .unwrap();
-    assert_eq!(default_percent, 50.0);
+    assert_eq!(default_percent, 100.0);
     assert_eq!(updated_percent, 30.0);
 }
 

@@ -1,4 +1,4 @@
-#![cfg(not(any(classic_client_api, feature = "client-wrath")))]
+#![cfg(any(feature = "client-retail", feature = "client-ptr"))]
 //! The unlock rows and the text of the allied race window, made by the Blizzard Lua.
 
 #[path = "common/selected_game_ui.rs"]
@@ -8,12 +8,7 @@ const KUL_TIRAN: i64 = 32;
 const VOID_ELF: i64 = 29;
 
 /// VERIFIED: `Achievement` of Retail 12.1.5.70688 and PTR 12.1.7.70493 has row 9, `Level 40`.
-/// Forever 1.60.1.70707 has no row 9, so its row has no text.
-const UNLOCK_ROW_TEXT: Option<&str> = if cfg!(feature = "client-wowforever") {
-    None
-} else {
-    Some("Level 40")
-};
+const UNLOCK_ROW_TEXT: &str = "Level 40";
 
 #[test]
 fn race_text_starts_below_the_unlock_rows() {
@@ -37,7 +32,11 @@ fn race_text_starts_below_the_unlock_rows() {
             )
             .expect("read the unlock rows");
         assert_eq!(title, "To unlock this race:", "race {race}");
-        assert_eq!((rows, text.as_deref()), (1, UNLOCK_ROW_TEXT), "race {race}");
+        assert_eq!(
+            (rows, text.as_deref()),
+            (1, Some(UNLOCK_ROW_TEXT)),
+            "race {race}"
+        );
 
         let (scroll_top, scroll_bottom, rows_bottom, rows_height): (f64, f64, f64, f64) = env
             .eval(
