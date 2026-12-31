@@ -89,16 +89,19 @@ fn test_c_container_free_slots_tracks_items() {
     let (free, _): (i32, i32) = env
         .eval("return C_Container.GetContainerNumFreeSlots(0)")
         .unwrap();
-    assert_eq!(
-        free, 12,
-        "Backpack with 4 default items should have 12 free slots"
-    );
+    // Mists has one more default item.
+    let expected = if cfg!(feature = "client-mists") {
+        11
+    } else {
+        12
+    };
+    assert_eq!(free, expected, "free slots beside the default items");
     env.exec("A_Admin.AddBagItem(0, 10, 6948, 1)").unwrap();
     env.exec("A_Admin.AddBagItem(0, 11, 6948, 1)").unwrap();
     let (free2, _): (i32, i32) = env
         .eval("return C_Container.GetContainerNumFreeSlots(0)")
         .unwrap();
-    assert_eq!(free2, 10, "Should have 10 free after adding 2 more items");
+    assert_eq!(free2, free - 2, "two more items");
 }
 
 #[test]

@@ -67,6 +67,20 @@ fn the_window_learns_switches_and_unlearns_a_talent() {
     "#);
 }
 
+#[test]
+fn the_default_bags_have_the_reagent_of_the_default_level() {
+    run(r#"
+        A_Admin.SetPlayerLevel(70)
+        local name, count = GetTalentClearInfo()
+        assert(name == 'Vanishing Powder' and count == 20, name .. ' ' .. count)
+        Learn(1, 1)
+        Talent(1, 1):Click('RightButton')
+        Accept('CONFIRM_REMOVE_TALENT')
+        CheckRow(1, 0)
+        assert(C_Item.GetItemCount(64670) == 19)
+    "#);
+}
+
 /// The popup disables its button, and the function changes nothing.
 #[test]
 fn a_talent_stays_without_the_reagent() {
