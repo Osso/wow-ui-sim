@@ -41,7 +41,6 @@ rustc-hash = "2.1.2"
 tokio = { version = "1", features = ["sync", "rt", "time"] }
 iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
 iced-dynamic = { path = "../../iced-dynamic", optional = true }
-iced_wgpu = { version = "0.14", optional = true, path = "../../iced-wgpu-patched" }
 iced_runtime = { version = "0.14", optional = true }
 wgpu = { version = "27.0", optional = true }
 bytemuck = { version = "1.21", features = ["derive"], optional = true }
@@ -55,6 +54,8 @@ cascette-formats = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d
 # Only the target prefork_full_ui uses it. A dev-dependency cannot be optional.
 wow-ui-sim-test-harness = { path = "../test-harness", optional = true }
 
+# The `server` feature of iced-layout-inspector pulls in peercred-ipc, which is
+# Linux-only (uses SO_PEERCRED — macOS is unix but lacks this socket option).
 [target.'cfg(target_os = "linux")'.dependencies]
 iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", features = ["server"], optional = true }
 
@@ -71,7 +72,6 @@ serde = { version = "1.0", features = ["derive"] }
 sha2 = "0.10"
 sim-data = { path = "../sim-data" }
 sim-data-profile = { path = "../sim-data-profile" }
-sim-toc = { path = "../sim-toc" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 wow-ui-sim-dylib = { path = "../wow-ui-sim-dylib" }
@@ -124,7 +124,7 @@ tools = ["wow-ui-sim/tools"]
 ellesmere-acceptance = ["wow-ui-sim/ellesmere-acceptance", "client-wowforever"]
 default = ["sound", "gui", "casc", "client-retail"]
 sound = ["wow-ui-sim/sound", "casc"]
-gui = ["sim-render/gui", "dep:cosmic-text", "dep:sim-texture", "dep:tracing", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:iced-layout-inspector", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
+gui = ["sim-render/gui", "dep:cosmic-text", "dep:sim-texture", "dep:tracing", "casc", "dep:iced", "dep:iced_runtime", "dep:iced-layout-inspector", "dep:wgpu", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
 casc = ["wow-ui-sim/casc", "dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats"]
 fast-build = ["gui", "dep:iced-dynamic"]
 rehash-stats = ["wow-ui-sim/rehash-stats"]
