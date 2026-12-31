@@ -36,6 +36,12 @@ fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+/// One-based position of a rank name. INFERRED: an unknown name is the lowest rank.
+pub(super) fn rank_index_of_name(world: &WorldState, name: &str) -> i32 {
+    let position = world.guild_ranks.iter().position(|rank| rank.name == name);
+    position.map_or_else(|| lowest_rank_index(world), |index| index as i32 + 1)
+}
+
 fn lowest_rank_index(world: &WorldState) -> i32 {
     if world.guild_ranks.is_empty() {
         1
@@ -146,13 +152,10 @@ pub(crate) fn join_guild(
 }
 
 fn own_guild_member(sim: &SimState, rank: &str) -> GuildMember {
-    let ranks = &sim.world.guild_ranks;
-    let known_rank = ranks.iter().position(|entry| entry.name == rank);
     GuildMember {
         name: sim.player.name.clone(),
         guid: existing_guid_for_unit(sim, "player"),
-        rank_index: known_rank
-            .map_or_else(|| lowest_rank_index(&sim.world), |index| index as i32 + 1),
+        rank_index: rank_index_of_name(&sim.world, rank),
         online: true,
         offline_hours: 0,
     }

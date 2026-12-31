@@ -1094,6 +1094,7 @@ impl WorldState {
 pub struct GuildMember {
     pub name: String,
     pub guid: Option<String>,
+    /// One-based position in `WorldState::guild_ranks`; 1 is the guild master.
     pub rank_index: i32,
     pub online: bool,
     /// Hours since the last logout of an offline member.
