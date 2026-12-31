@@ -22,19 +22,19 @@ pub struct RoomCustomizationState {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct RoomComponent {
     #[serde(rename = "roomGUID")]
-    room_guid: String,
+    pub(super) room_guid: String,
     #[serde(rename = "type")]
-    component_type: i32,
+    pub(super) component_type: i32,
     #[serde(rename = "componentID")]
-    component_id: i32,
-    can_be_customized: bool,
-    current_theme_set: Option<i32>,
-    available_theme_sets: Vec<i32>,
+    pub(super) component_id: i32,
+    pub(super) can_be_customized: bool,
+    pub(super) current_theme_set: Option<i32>,
+    pub(super) available_theme_sets: Vec<i32>,
     current_wallpaper: Option<i32>,
     #[serde(rename = "currentRoomComponentTextureRecID")]
-    current_texture: Option<i32>,
+    pub(super) current_texture: Option<i32>,
     ceiling_type: i32,
-    door_type: i32,
+    pub(super) door_type: i32,
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -315,11 +315,6 @@ fn change_selected_component(
         catalog.selected = Some(selected);
         identity
     };
-    let room = create_string(state, &identity.0);
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        "HOUSING_ROOM_COMPONENT_CUSTOMIZATION_CHANGED",
-        &[room, Val::Num(f64::from(identity.1))],
-    )?;
+    super::room_requests::publish_change(state, &identity.0, identity.1)?;
     Ok(0)
 }

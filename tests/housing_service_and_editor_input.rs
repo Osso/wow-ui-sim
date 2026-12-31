@@ -850,3 +850,108 @@ fn the_view_drag_is_local_and_starts_only_in_the_layout() {
     assert!(!dragged());
     assert_eq!(layout_requests(&env), []);
 }
+
+fn customize_env() -> WowLuaEnv {
+    let env = housing_env();
+    run(
+        &env,
+        r#"
+        Listen("HOUSING_ROOM_COMPONENT_CUSTOMIZATION_CHANGED",
+            "HOUSING_ROOM_COMPONENT_CUSTOMIZATION_CHANGE_FAILED")
+        local component = '{"roomGUID":"Room-1","type":%d,"componentID":%d,"canBeCustomized":true,'
+            .. '"currentThemeSet":1,"availableThemeSets":[1,2],"currentRoomComponentTextureRecID":5,'
+            .. '"ceilingType":0,"doorType":1}'
+        A_Admin.SetHousingSelectedRoomComponent(component:format(Enum.HousingRoomComponentType.Wall, 31))
+        A_Admin.SetHousingHoveredRoomComponent(component:format(Enum.HousingRoomComponentType.Floor, 47))
+        Selected = C_HousingCustomizeMode.GetSelectedRoomComponentInfo
+        Hovered = C_HousingCustomizeMode.GetHoveredRoomComponentInfo
+    "#,
+    );
+    set_mode(&env, CUSTOMIZE_MODE);
+    env
+}
+
+#[test]
+fn a_room_changes_its_components_with_the_reply() {
+    let env = customize_env();
+    run(
+        &env,
+        r#"
+        C_HousingCustomizeMode.ApplyThemeToRoom(2)
+        C_HousingCustomizeMode.ApplyWallpaperToAllWalls(6)
+        C_HousingCustomizeMode.SetRoomComponentDoorType("Room-1", 31, Enum.HousingRoomComponentDoorType.Threshold)
+        assert(#Events == 0 and Selected().currentThemeSet == 1)
+    "#,
+    );
+    let room = || "Room-1".to_string();
+    let sent = [
+        HousingRequest::ThemeOfRoom {
+            room: room(),
+            theme: 2,
+        },
+        HousingRequest::WallpaperOfRoom {
+            room: room(),
+            texture: 6,
+        },
+        HousingRequest::DoorType {
+            room: room(),
+            component: 31,
+            door_type: 2,
+        },
+    ];
+    assert_eq!(requests(&env), sent);
+    env.process_timers().expect("deliver the replies");
+    run(
+        &env,
+        r#"
+        assert(#Events == 4)
+        for i, component in ipairs({ 31, 47, 31, 31 }) do
+            assert(Events[i][1] == "HOUSING_ROOM_COMPONENT_CUSTOMIZATION_CHANGED")
+            assert(Events[i][2] == "Room-1" and Events[i][3] == component)
+        end
+        local wall, floor = Selected(), Hovered()
+        assert(wall.currentThemeSet == 2 and floor.currentThemeSet == 2)
+        assert(wall.currentRoomComponentTextureRecID == 6)
+        assert(floor.currentRoomComponentTextureRecID == 5, "a wallpaper changes only walls")
+        assert(wall.doorType == Enum.HousingRoomComponentDoorType.Threshold and floor.doorType == 1)
+    "#,
+    );
+}
+
+#[test]
+fn a_refused_room_change_reports_the_result() {
+    let env = customize_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetHousingServiceResult(Enum.HousingResult.PermissionDenied)
+        C_HousingCustomizeMode.ApplyThemeToRoom(2)
+    "#,
+    );
+    env.process_timers().expect("deliver the reply");
+    run(
+        &env,
+        r#"
+        assert(#Events == 1 and Events[1][1] == "HOUSING_ROOM_COMPONENT_CUSTOMIZATION_CHANGE_FAILED")
+        assert(Events[1][2] == "Room-1" and Events[1][3] == 31)
+        assert(Events[1][4] == Enum.HousingResult.PermissionDenied)
+        assert(Selected().currentThemeSet == 1)
+    "#,
+    );
+}
+
+#[test]
+fn a_room_change_needs_the_customize_mode_and_a_target() {
+    let env = customize_env();
+    let change = r#"
+        C_HousingCustomizeMode.ApplyThemeToRoom(2)
+        C_HousingCustomizeMode.ApplyWallpaperToAllWalls(6)
+        C_HousingCustomizeMode.SetRoomComponentDoorType("Room-1", 47, 2)
+    "#;
+    set_mode(&env, BASIC_MODE);
+    run(&env, change);
+    set_mode(&env, CUSTOMIZE_MODE);
+    run(&env, "C_HousingCustomizeMode.ClearTargetRoomComponent()");
+    run(&env, change);
+    assert_eq!(requests(&env), []);
+}

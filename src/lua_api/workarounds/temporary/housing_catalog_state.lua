@@ -686,14 +686,14 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
     return __wow_housing_decor_instance_info(__wow_housing_customize_mode_selected_decor)
   end or nil,
   IsDecorSelected = legacy and function() return true end or nil,
-  ApplyWallpaperToAllWalls = __wow_noop,
-  ApplyThemeToRoom = __wow_noop,
+  ApplyWallpaperToAllWalls = legacy and __wow_noop or nil,
+  ApplyThemeToRoom = legacy and __wow_noop or nil,
   CommitDyesForSelectedDecor = legacy and function() return true end or nil,
   GetNumDyesToSpendOnSelectedDecor = function() return 0 end,
 
   SetGridSnapEnabled = __wow_noop,
   SetGridVisible = __wow_noop,
-  SetRoomComponentDoorType = __wow_noop,
+  SetRoomComponentDoorType = legacy and __wow_noop or nil,
   SetFreePlaceEnabled = __wow_noop,
 })
 if legacy then

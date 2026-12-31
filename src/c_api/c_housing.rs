@@ -60,6 +60,8 @@ mod presence;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod presentation;
 #[cfg(modern_retail_api)]
+mod room_requests;
+#[cfg(modern_retail_api)]
 pub mod service_requests;
 
 pub mod current_house;
@@ -188,6 +190,7 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
         plot_purchase::register(state)?;
         editing_input::register(state)?;
         layout_rooms::register(state)?;
+        room_requests::register(state)?;
         level_rewards::register(state)?;
         dye_preview::register(state)?;
     }

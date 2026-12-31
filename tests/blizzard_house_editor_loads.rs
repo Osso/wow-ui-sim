@@ -1018,6 +1018,32 @@ fn original_room_ceiling_menu_applies_selected_variant(env: &WowLuaEnv) {
 }
 }
 
+prefork_full_ui_case! {
+fn original_room_pane_buttons_change_the_whole_room(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.state().borrow_mut().housing.active_house_editor_mode = 4;
+    env.exec(r#"
+        local component = '{"roomGUID":"Room-50","type":%d,"componentID":%d,"canBeCustomized":true,"ceilingType":0,'
+            .. '"doorType":0,"availableThemeSets":[31,47],"currentThemeSet":%d,"currentRoomComponentTextureRecID":%d}'
+        local wall = Enum.HousingRoomComponentType.Wall
+        A_Admin.SetHousingSelectedRoomComponent(component:format(wall, 50, 47, 7))
+        A_Admin.SetHousingHoveredRoomComponent(component:format(wall, 51, 31, 6))
+        local mode = HouseEditorFrame.CustomizeModeFrame
+        mode:ShowSelectedRoomComponentInfo()
+        local pane = mode.RoomComponentCustomizationsPane
+        assert(pane.ApplyThemeToRoomButton:IsShown() and pane.ApplyWallpaperToAllWallsButton:IsShown())
+        pane.ApplyThemeToRoomButton:Click()
+        pane.ApplyWallpaperToAllWallsButton:Click()
+    "#).unwrap();
+    env.process_timers().unwrap();
+    env.exec(r#"
+        local other = C_HousingCustomizeMode.GetHoveredRoomComponentInfo()
+        assert(other.componentID == 51 and other.currentThemeSet == 47, 'the theme button did not change the room')
+        assert(other.currentRoomComponentTextureRecID == 7, 'the wallpaper button did not change the other wall')
+    "#).unwrap();
+}
+}
+
 const PLACED_DECOR_LIST_FIXTURE: &str = r#"
     local list = CreateFrame('Frame', nil, UIParent, 'HouseEditorPlacedDecorListTemplate')
     list:SetPoint('CENTER')

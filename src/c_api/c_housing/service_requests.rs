@@ -11,6 +11,7 @@ use super::neighborhood_invites;
 use super::neighborhood_roster::{self, RosterChange};
 use super::plot_purchase::{self, PlotDeal};
 use super::preview;
+use super::room_requests::{self, RoomRequest};
 use crate::c_api::c_player_interaction_manager::clear_interaction_type;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::SimState;
@@ -36,7 +37,7 @@ const NAME_BYTES: usize = 200;
 const NAME_LENGTH: std::ops::RangeInclusive<usize> = 3..=50;
 const RETURN_AFTER_VISIT_SPELL: u32 = 1_270_311;
 /// `Enum.HousingResult.Success`.
-const SUCCESS: u8 = 0;
+pub(super) const SUCCESS: u8 = 0;
 /// `Enum.InvalidPlotScreenshotReason`.
 const SCREENSHOT_ALLOWED: f64 = 0.0;
 const NO_NEIGHBORHOOD_FOUND: f64 = 3.0;
@@ -82,6 +83,19 @@ pub enum HousingRequest {
     PromoteToManager(String),
     DemoteToResident(String),
     TransferOwnership(String),
+    ThemeOfRoom {
+        room: String,
+        theme: i32,
+    },
+    WallpaperOfRoom {
+        room: String,
+        texture: i32,
+    },
+    DoorType {
+        room: String,
+        component: i32,
+        door_type: i32,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -96,6 +110,7 @@ pub(super) enum Reply {
     Plot(PlotDeal),
     Roster(RosterChange),
     Room(RoomChange),
+    RoomComponents(RoomRequest),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -382,6 +397,7 @@ pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
             Reply::Plot(deal) => plot_purchase::complete(state, deal, accepted)?,
             Reply::Roster(change) if accepted => neighborhood_roster::complete(state, change)?,
             Reply::Room(change) if accepted => layout_rooms::complete(state, change)?,
+            Reply::RoomComponents(request) => room_requests::complete(state, request, result)?,
             Reply::Roster(_) | Reply::Room(_) => {}
             Reply::DyesSaved(saved) => dye_preview::complete_save(state, &saved)?,
         }
