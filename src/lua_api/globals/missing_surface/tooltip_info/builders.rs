@@ -15,7 +15,7 @@ use super::socket_lines::append_socket_lines;
 use crate::c_api::c_paper_doll_info::temporary_enchant;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_location::ItemSlot;
-use crate::c_api::item_spell::helpers::{item_class_name, item_subclass_name};
+use crate::c_api::item_spell::helpers::item_class_name;
 use crate::c_api::item_spell::item_bound::{is_bound, is_bound_at};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::c_api::item_spell::item_charges::charges_left;
@@ -786,14 +786,14 @@ fn equip_slot_color(state: &mut LuaState, item_id: u32, inventory_type: u8) -> (
     }
 }
 
-/// The name of an item subclass that `ItemSubClass.DisplayFlags` 0x1 does not hide. A cloak and two items have no name.
+/// The display name of an item subclass that `ItemSubClass.DisplayFlags` 0x1 does not hide. A cloak and two items have no name.
 fn shown_item_type(item_id: u32, kind: items::ItemKind) -> Option<&'static str> {
     const CLOAK: u8 = 16;
     if kind.inventory_type == CLOAK || matches!(item_id, 122_270 | 122_284) {
         return None;
     }
-    let shown = shown_subclasses(ACTIVE, kind.class).contains(&kind.subclass);
-    shown.then(|| item_subclass_name(i32::from(kind.class), i32::from(kind.subclass)))
+    let mut shown = shown_subclasses(ACTIVE, kind.class).iter();
+    shown.find_map(|&(subclass, name)| (subclass == kind.subclass).then_some(name))
 }
 
 pub(super) fn global_string_or_fallback(

@@ -92,7 +92,7 @@ At `d11908dcf`, five supplied-state cases execute 0 PASS / 5 query-boundary FAIL
 
 Latest bounded core evidence: two lifecycle cases physically pass at `e887` (scoped PASS 2); the prior 23 passing state/security/control cases at `67775404d` are reused unchanged, not rerun at `e887`. This is 25 logical cases with separate proof scopes, not a fresh 25-case execution. No bar/HUD next-slice GREEN is included. Requirement checkboxes remain conservative: only assertions backed by those tests qualify; unit registration/context-data isolation remains unproven.
 
-- `tests/ui_widget_panels.rs` — two records of all 32 types in the stock top-center panel (not Wrath).
+- `tests/ui_widget_panels.rs` — two records of 31 of the 32 types in the stock top-center panel (not Wrath). `UnitPowerBar` has no case: since 10.2.7 its stock Lua calls a StatusBar method on a Frame, and only the anima bar of Bastion uses it.
 - `tests/ui_widget_manager_hud_containers.rs` — the stock sets register without records.
 - `tests/ui_widget_manager_state.rs` — supplied-state isolation, metadata, ordered membership, complete records, and exact mappings.
 - `tests/ui_widget_manager_lifecycle.rs` — cached manager incremental/full reconciliation and actual consumer lifecycle behavior.
