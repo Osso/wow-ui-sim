@@ -21,6 +21,29 @@ pub(crate) fn parse_numeric_string(bytes: &[u8]) -> Option<f64> {
         .then_some(number)
 }
 
+/// A number, or a string that Lua converts to one; else the usage text of an old global.
+#[cfg(modern_retail_api)]
+pub(crate) fn usage_number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64> {
+    let value = match crate::lua_bridge::stack_val(state, index) {
+        Val::Num(value) => Some(value),
+        Val::Str(text) => {
+            let text = state.gc.string_arena.get(text);
+            text.and_then(|text| parse_numeric_string(text.data()))
+        }
+        _ => None,
+    };
+    value.ok_or_else(|| rilua::runtime_error(usage))
+}
+
+/// Accept a string or a number; else the usage text of an old global.
+#[cfg(modern_retail_api)]
+pub(crate) fn usage_text(state: &LuaState, index: i32, usage: &str) -> LuaResult<()> {
+    match crate::lua_bridge::stack_val(state, index) {
+        Val::Str(_) | Val::Num(_) => Ok(()),
+        _ => Err(rilua::runtime_error(usage)),
+    }
+}
+
 /// The table of the caller at `index`, cleared, or a new table.
 pub(crate) fn argument_table(state: &mut LuaState, index: i32) -> LuaResult<Val> {
     let Val::Table(table_ref) = crate::lua_bridge::stack_val(state, index) else {

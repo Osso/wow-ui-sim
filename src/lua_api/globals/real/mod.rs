@@ -177,6 +177,8 @@ pub(crate) mod guild_bank_withdrawal;
 pub mod guild_invites;
 pub mod guild_logo;
 pub mod guild_membership;
+#[cfg(modern_retail_api)]
+pub(crate) mod guild_old_queries;
 #[cfg(community_api)]
 pub mod guild_rewards;
 pub(crate) mod heal_prediction;

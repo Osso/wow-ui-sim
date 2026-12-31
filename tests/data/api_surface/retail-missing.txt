@@ -39,12 +39,9 @@ ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
-CloseGuildRoster # not-yet
-CollapseGuildTradeSkillHeader # not-yet
 CreateNewRaidProfile # not-yet
 DeleteRaidProfile # not-yet
 EJ_GetInstanceForMap # not-yet
-ExpandGuildTradeSkillHeader # not-yet
 GetActiveArtifactByRace # not-yet
 GetActiveLevel # not-yet
 GetAvailableLevel # not-yet
@@ -52,17 +49,10 @@ GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetCurrentScaledResolution # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
-GetDemotionRank # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFlexRaidDungeonInfo # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetGuildBankBonusDepositMoney # not-yet
-GetGuildMemberRecipes # not-yet
-GetGuildNewsMemberName # not-yet
-GetGuildNewsSort # not-yet
-GetGuildRosterLargestAchievementPoints # not-yet
-GetGuildTradeSkillInfo # not-yet
 GetInspectTalent # not-yet
 GetLFGDungeonRewardCapBarInfo # not-yet
 GetLFGRoleUpdateMember # not-yet
@@ -79,7 +69,6 @@ GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumFlexRaidDungeons # not-yet
-GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
 GetNumQuestLogTasks # not-yet
 GetNumRaidProfiles # not-yet
@@ -93,7 +82,6 @@ GetPetTimeRemaining # not-yet
 GetPlayerTradeCurrency # not-yet
 GetPreviousArenaSeason # not-yet
 GetPrimarySpecialization # not-yet
-GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogPortraitTurnIn # not-yet
@@ -117,14 +105,11 @@ GetTaskPOIs # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
-GuildControlGetRank # not-yet
-GuildMasterAbsent # not-yet
 HasLoadedCUFProfiles # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
 IsGamePadFreelookEnabled # not-yet
-IsInAuthenticatedRank # not-yet
 IsInScenarioGroup # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
@@ -158,9 +143,6 @@ SearchLFGJoin # not-yet
 SearchLFGLeave # not-yet
 SearchLFGSort # not-yet
 SetGamePadFreeLook # not-yet
-SetGuildMemberRank # not-yet
-SetGuildTradeSkillCategoryFilter # not-yet
-SetGuildTradeSkillItemNameFilter # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet
@@ -173,7 +155,6 @@ SetSelectedScreenResolutionIndex # not-yet
 SetSpellbookPetAction # not-yet
 SetTurnEnabled # not-yet
 SetupFullscreenScale # not-yet
-SortGuildTradeSkill # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
 SummonRandomCritter # not-yet
 ToggleAnimKitDisplay # not-yet
