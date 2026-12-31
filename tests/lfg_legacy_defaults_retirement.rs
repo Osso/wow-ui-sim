@@ -162,14 +162,31 @@ fn empty_category_fallback_is_retail_and_forever_only() {
 }
 
 #[test]
+#[cfg(feature = "client-mists")]
+fn get_dungeon_info_reads_the_row_of_the_group_finder() {
+    env()
+        .exec(
+            r#"
+        for _, id in ipairs(C_LFGInfo.GetLevelUpInstances(72, false)) do
+            assert(C_LFGInfo.GetDungeonInfo(id).name == (GetLFGDungeonInfo(id)))
+        end
+        local azjol = C_LFGInfo.GetDungeonInfo(204)
+        assert(azjol.name == "Azjol-Nerub" and azjol.iconID == 237593)
+        assert(azjol.link == "|cff66bbff|Hjournal:0:272:1|h[Azjol-Nerub]|h|r", azjol.link)
+        "#,
+        )
+        .unwrap();
+}
+
+#[test]
 #[cfg(not(feature = "client-wrath"))]
 fn get_dungeon_info_projects_supplied_catalog() {
     let env = env();
     let missing: bool = env
         .eval(
             r#"
-            local value = C_LFGInfo.GetDungeonInfo(17)
-            return value == nil and select('#', C_LFGInfo.GetDungeonInfo(17)) == 0
+            local value = C_LFGInfo.GetDungeonInfo(999999)
+            return value == nil and select('#', C_LFGInfo.GetDungeonInfo(999999)) == 0
             "#,
         )
         .unwrap();

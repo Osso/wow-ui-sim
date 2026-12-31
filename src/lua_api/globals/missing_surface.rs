@@ -10,7 +10,7 @@ mod creature_info;
 mod delves_ui;
 pub(crate) mod encoding_util;
 mod encounter_events;
-mod encounter_journal;
+pub(crate) mod encounter_journal;
 mod encounter_warnings;
 pub(crate) mod friend_list;
 #[cfg(modern_retail_api)]

@@ -31,6 +31,8 @@ fn mists_lfg_lfr_and_raid_finder_panels_render_with_seeded_choices() {
                 error("group finder frame set missing")
             end
 
+            -- The raid finder opens at the maximum level.
+            A_Admin.SetPlayerLevel(90)
             PVEFrame:Show()
             GroupFinderFrame:Show()
             GroupFinderFrame_Update()
