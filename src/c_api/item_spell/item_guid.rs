@@ -62,7 +62,7 @@ pub(crate) fn item_guid_at(sim: &mut SimState, place: ItemSlot) -> Option<String
 }
 
 /// The place of the item that a GUID names.
-fn resolve_guid(sim: &SimState, guid: &str) -> Option<ItemSlot> {
+pub(crate) fn resolve_guid(sim: &SimState, guid: &str) -> Option<ItemSlot> {
     if let Some(identity) = parse_owned_tooltip_guid(guid) {
         return find_identity_slot(sim, identity);
     }

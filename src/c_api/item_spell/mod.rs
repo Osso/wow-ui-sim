@@ -33,7 +33,7 @@ mod item_gem;
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_gem::get_item_gem;
 pub(crate) use item_gem::lookup_gem;
-mod item_guid;
+pub(crate) mod item_guid;
 pub(crate) use item_guid::item_guid_at;
 mod item_info_miss;
 mod item_name_lookup;
