@@ -103,6 +103,8 @@ fn stock_window_shows_the_flight_masters_of_the_client() {
     );
 }
 
+/// The Mists window has the title `FLIGHT_MAP` and no portrait.
+#[cfg(not(feature = "client-mists"))]
 #[test]
 fn window_has_the_name_and_the_portrait_of_the_flight_master() {
     let env = open_env();
