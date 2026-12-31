@@ -308,20 +308,27 @@ pub(super) fn cooldown_countdown_text(
     let threshold = f.cooldown_countdown_abbrev_threshold_seconds;
     if threshold < 3600.0 && (60.0..threshold).contains(&seconds) {
         let seconds = seconds as i64;
-        return Some(format!("{}:{:02}", seconds / 60, seconds % 60));
+        let text = duration_text("MIN_SEC", "%d", &(seconds / 60).to_string())?;
+        return Some(text.replacen("%02d", &format!("{:02}", seconds % 60), 1));
     }
     if has_decimal {
-        return Some(format!("{remaining:.1}"));
+        return duration_text("TEN_SEC", "%.1f", &format!("{remaining:.1}"));
     }
-    Some(largest_unit_text(seconds, !exact))
+    largest_unit_text(seconds, !exact)
 }
 
-/// `COOLDOWN_DURATION_SEC`, `_MIN`, `_HOURS` or `_DAYS`. Rounding up goes from unit to unit, so
-/// 3541 seconds are 60 minutes and thus one hour.
-fn largest_unit_text(seconds: f64, round_up: bool) -> String {
+/// The global string `COOLDOWN_DURATION_` + `unit` of the client with a value.
+fn duration_text(unit: &str, placeholder: &str, value: &str) -> Option<String> {
+    let pattern =
+        sim_data_profile::global_strings::get_global_string(&format!("COOLDOWN_DURATION_{unit}"))?;
+    Some(pattern.replacen(placeholder, value, 1))
+}
+
+/// Rounding up goes from unit to unit, so 3541 seconds are 60 minutes and thus one hour.
+fn largest_unit_text(seconds: f64, round_up: bool) -> Option<String> {
     let mut count = seconds as i64;
-    let mut unit = "";
-    for (size, next) in [(60, "m"), (60, "h"), (24, "d")] {
+    let mut unit = "SEC";
+    for (size, next) in [(60, "MIN"), (60, "HOURS"), (24, "DAYS")] {
         if count < size {
             break;
         }
@@ -332,7 +339,7 @@ fn largest_unit_text(seconds: f64, round_up: bool) -> String {
         };
         unit = next;
     }
-    format!("{count}{unit}")
+    duration_text(unit, "%d", &count.to_string())
 }
 
 #[cfg(test)]
