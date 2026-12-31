@@ -34,16 +34,22 @@ pub(crate) const NO_DAMAGE: WeaponDamage = WeaponDamage {
 /// An item without a row counts as a weapon. A bow or a gun is in the slot of the main hand on the modern
 /// clients.
 pub(crate) fn has_weapon(sim: &SimState, slot: i32) -> bool {
-    // One-hand, ranged, two-hand, main-hand, off-hand, thrown and the ranged type of guns and wands.
-    const WEAPON_TYPES: [u8; 7] = [13, 15, 17, 21, 22, 25, 26];
-    const RANGED_TYPES: [u8; 3] = [15, 25, 26];
-    let holds = |slot: i32, types: &[u8]| {
-        sim.player.equipped_items.get(&slot).is_some_and(|item| {
-            sim.item_info(item.item_id)
-                .is_none_or(|info| types.contains(&info.inventory_type))
-        })
-    };
-    holds(slot, &WEAPON_TYPES) || slot == RANGED_SLOT && holds(MAIN_HAND_SLOT, &RANGED_TYPES)
+    holds(sim, slot, &MELEE_TYPES)
+        || holds(sim, slot, &RANGED_TYPES)
+        || slot == RANGED_SLOT && holds(sim, MAIN_HAND_SLOT, &RANGED_TYPES)
+}
+
+/// One-hand, two-hand, main-hand and off-hand.
+const MELEE_TYPES: [u8; 4] = [13, 17, 21, 22];
+/// Bow, thrown, and the type of guns and wands.
+const RANGED_TYPES: [u8; 3] = [15, 25, 26];
+
+fn holds(sim: &SimState, slot: i32, inventory_types: &[u8]) -> bool {
+    let equipped = sim.player.equipped_items.get(&slot);
+    equipped.is_some_and(|item| {
+        sim.item_info(item.item_id)
+            .is_none_or(|info| inventory_types.contains(&info.inventory_type))
+    })
 }
 
 /// The values of the item in the slot at its own level. None: no item, or the client does not know it.
@@ -61,9 +67,13 @@ pub(crate) fn weapon_values(sim: &SimState, slot: i32) -> Option<ItemValues> {
 }
 
 /// The damage of the player with the weapon in the slot. The off hand has no damage without a weapon and
-/// half of the damage with one.
+/// half of the damage with one. INFERRED: a bow in the slot of the main hand gives that hand no weapon.
 pub(crate) fn player_damage(sim: &SimState, slot: i32) -> WeaponDamage {
-    let is_armed = has_weapon(sim, slot);
+    let is_armed = if slot == RANGED_SLOT {
+        has_weapon(sim, slot)
+    } else {
+        holds(sim, slot, &MELEE_TYPES)
+    };
     if slot == OFF_HAND_SLOT && !is_armed {
         return NO_DAMAGE;
     }
@@ -140,6 +150,23 @@ mod tests {
         );
         assert_eq!((main.delay, off.delay), (2.6, 2.6));
         assert!(off.minimum > 1.0);
+    }
+
+    #[test]
+    fn a_bow_in_the_main_hand_has_only_ranged_damage() {
+        let mut sim = armed(&[]);
+        let unarmed = player_damage(&sim, MAIN_HAND_SLOT);
+        // Worn Shortbow.
+        let bow = EquippedItem::new(2504);
+        sim.player.equipped_items.insert(MAIN_HAND_SLOT, bow);
+        assert_eq!(player_damage(&sim, MAIN_HAND_SLOT), unarmed);
+        let bow = weapon_values(&sim, RANGED_SLOT).unwrap();
+        let delay = f64::from(bow.delay_ms) / 1000.0;
+        let ranged = player_damage(&sim, RANGED_SLOT);
+        let power = effective_attack_power(&sim.player, RANGED, Hand::Main);
+        let bonus = power / attack_power_per_damage() * delay;
+        assert_eq!(ranged.delay, delay);
+        assert_eq!(ranged.maximum, f64::from(bow.damages[0].maximum) + bonus);
     }
 
     #[test]

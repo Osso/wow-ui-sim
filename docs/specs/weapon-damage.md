@@ -16,6 +16,9 @@
   power (INFERRED). An item that the client does not know counts the same.
 - [ ] The first result of `UnitRangedDamage` is the delay of the ranged weapon. On the modern clients a bow or a
   gun is in the slot of the main hand.
+- [ ] A bow, a gun, a wand or a thrown weapon in the slot of the main hand gives `UnitDamage` and `$mw` the damage
+  without a weapon; `UnitRangedDamage` has its damage. VERIFIED (answer 553, C): `UnitDamage` reads only the
+  finished fields of the two hands, never the ranged ones. INFERRED: the value of these fields with such a weapon.
 - [ ] A spell text rounds the minimum down and the maximum up, with at least 1 (VERIFIED, answer 366, a).
 - [ ] The pet has the damage of the player without an off hand. The damage of the other units is invented from
   their level.
