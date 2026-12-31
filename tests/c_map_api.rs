@@ -1534,7 +1534,7 @@ fn test_navigation_get_frame_nil() {
     assert!(is_nil);
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn test_navigation_get_distance() {
     let env = env();

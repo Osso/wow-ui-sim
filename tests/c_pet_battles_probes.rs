@@ -187,7 +187,7 @@ fn is_player_npc_returns_false() {
 }
 
 #[test]
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-mists")))]
 fn queries_without_a_battle_return_empty_shapes() {
     let env = env();
     let (effect_count, trap_ready, trap_error, should_select): (i32, bool, i32, bool) = env

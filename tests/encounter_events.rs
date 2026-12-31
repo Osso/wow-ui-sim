@@ -185,7 +185,7 @@ fn encounter_events_color_override_round_trip_and_clear() {
         local trigger = 0 -- Enum.EncounterEventColorTrigger.TextWarning
         C_EncounterEvents.SetEventColor(1, trigger, {r=0.11, g=0.22, b=0.33})
         local color = C_EncounterEvents.GetEventColor(1, trigger)
-        local r, g, b = color:GetRGBA()
+        local r, g, b = color.r, color.g, color.b
         assert(r == 0.11 and g == 0.22 and b == 0.33)
         assert(C_EncounterEvents.GetEventInfo(1).color == nil)
         C_EncounterEvents.SetEventColor(1, trigger, nil)
@@ -250,7 +250,8 @@ fn timeline_event_color_without_override_follows_the_view() {
         local timeline = C_EncounterTimeline
         local id = timeline.AddScriptEvent({spellID=19750, iconFileID=135907, duration=10, severity=2})
         local function rgb(trigger)
-            return timeline.GetEventColor(id, trigger):GetRGB()
+            local color = timeline.GetEventColor(id, trigger)
+            return color.r, color.g, color.b
         end
         timeline.SetViewType(Enum.EncounterTimelineViewType.Timeline)
         local r, g, b = rgb(Enum.EncounterEventColorTrigger.TimelineEventHighlight)

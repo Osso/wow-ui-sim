@@ -82,7 +82,6 @@ fn push_ability(state: &mut LuaState, id: Option<i32>) -> LuaResult<u32> {
     if let Some(ability) = supplied {
         return push_ability_fields(state, id, ability);
     }
-    #[cfg(feature = "retail-12-1-5")]
     if let Some(ability) = u32::try_from(id)
         .ok()
         .and_then(super::c_pet_journal::abilities::catalog_ability)
@@ -98,7 +97,6 @@ fn push_absent_ability(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
 fn push_catalog_ability(
     state: &mut LuaState,
     id: i32,
@@ -248,7 +246,6 @@ fn get_all_states(state: &mut LuaState) -> LuaResult<u32> {
         .runtime
         .parser_states
         .clone();
-    #[cfg(feature = "retail-12-1-5")]
     for (name, &id) in super::pet_battle_effects::state_ids() {
         publish_parser_state(state, target, name, f64::from(id));
     }
@@ -336,7 +333,7 @@ fn get_player_trap_ability(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED R88h258: supplied mappings take priority over the ordered Retail catalog.
+// INFERRED R88h258: supplied mappings take priority over the ordered client catalog.
 fn get_proc_turn_index(state: &mut LuaState) -> LuaResult<u32> {
     let ability = i32::from_stack(state, 1)?;
     let proc_type = i32::from_stack(state, 2)?;
@@ -346,7 +343,6 @@ fn get_proc_turn_index(state: &mut LuaState) -> LuaResult<u32> {
         .ability_proc_turns
         .get(&(ability, proc_type))
         .copied();
-    #[cfg(feature = "retail-12-1-5")]
     let turn = turn.or_else(|| super::pet_battle_effects::proc_turn_index(ability, proc_type));
     if let Some(turn) = turn {
         state.push(Val::Num(f64::from(turn)));

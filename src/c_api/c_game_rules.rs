@@ -18,6 +18,8 @@ use sim_game_rules::GameRuleKey;
 
 const HARDCORE_RULE_ID: i32 = 10;
 const SELF_FOUND_ALLOWED_RULE_ID: i32 = 22;
+/// `Enum.GameRule.ContentSetAccountKeyBindings`.
+const ACCOUNT_KEY_BINDINGS_RULE_ID: i32 = 210;
 
 /// The Retail `Enum.GameRule` has this rule, but the client rejects its id (VERIFIED item 73).
 const NO_MULTIBOXING_RULE_ID: i64 = 15;
@@ -175,6 +177,13 @@ fn is_hardcore_active(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED (R88ej): Forever 70707 reads rule ID 22; zero and NaN are inactive.
 fn is_self_found_allowed(state: &mut LuaState) -> LuaResult<u32> {
     let active = read_numeric_rule_active(state, SELF_FOUND_ALLOWED_RULE_ID)?;
+    state.push(Val::Bool(active));
+    Ok(1)
+}
+
+/// INFERRED from the rule name; Retail and PTR document the query as one Boolean.
+fn is_account_key_bindings_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let active = read_numeric_rule_active(state, ACCOUNT_KEY_BINDINGS_RULE_ID)?;
     state.push(Val::Bool(active));
     Ok(1)
 }

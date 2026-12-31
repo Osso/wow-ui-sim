@@ -31,7 +31,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "OpenCatalogShopInteractionFromShop",
         open_from_shop,
-    )
+    )?;
+    table_set_rust_fn_static(state, namespace, "CloseCatalogShopInteraction", close)
 }
 
 fn open_from_house(state: &mut LuaState) -> LuaResult<u32> {
@@ -50,6 +51,22 @@ fn open(state: &mut LuaState, source: Source) -> LuaResult<u32> {
     let session = create_string(state, &session);
     state.push(session);
     Ok(1)
+}
+
+fn close(state: &mut LuaState) -> LuaResult<u32> {
+    forget_interaction(state)?;
+    Ok(0)
+}
+
+#[cfg(feature = "client-ptr")]
+fn forget_interaction(state: &LuaState) -> LuaResult<()> {
+    borrow_state_mut(state)?.catalog_shop_interaction = Default::default();
+    Ok(())
+}
+
+#[cfg(not(feature = "client-ptr"))]
+fn forget_interaction(_: &LuaState) -> LuaResult<()> {
+    Ok(())
 }
 
 /// Random lowercase hexadecimal digits in the groups 8-4-4-4-12.

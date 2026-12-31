@@ -2,7 +2,7 @@
 //! Integration tests for the `C_AlliedRaces` surface registered in
 //! `src/c_api/c_allied_races.rs`. Drives `Blizzard_AlliedRacesUI`'s
 //! `LoadRaceData` path which expects every canonical allied race to
-//! resolve and the returned `bannerColor` to expose `ColorMixin:GetRGB`.
+//! resolve with a `bannerColor`.
 
 use wow_ui_sim::lua_api::{AlliedRaceInfo, AlliedRaceRacialAbility, WowLuaEnv};
 
@@ -28,30 +28,6 @@ fn race_id_for(file_string: &str) -> i64 {
         .find(|info| info.race_file_string == file_string)
         .unwrap_or_else(|| panic!("missing canonical race {file_string}"))
         .race_id
-}
-
-#[test]
-fn race_info_survives_collection_in_color_callback() {
-    let env = WowLuaEnv::new().expect("env");
-    let id = race_id_for("lightforgeddraenei");
-    env.exec(&format!(
-        r#"
-        local original = CreateColor
-        CreateColor = function(...)
-            collectgarbage('collect')
-            return original(...)
-        end
-        local info = C_AlliedRaces.GetRaceInfoByID({id})
-        assert(info.maleName == 'Lightforged Draenei')
-        assert(info.femaleName == 'Lightforged Draenei')
-        assert(info.raceFileString == 'lightforgeddraenei')
-        assert(info.crestAtlas == 'alliedrace-crest-lightforge')
-        assert(type(info.description) == 'string' and #info.description > 0)
-        assert(type(info.achievementIds) == 'table' and #info.achievementIds > 0)
-        assert(type(info.bannerColor.GetRGB) == 'function')
-        "#
-    ))
-    .unwrap();
 }
 
 #[test]
@@ -127,7 +103,7 @@ fn race_info_table_exposes_documented_fields() {
 }
 
 #[test]
-fn banner_color_supports_color_mixin_get_rgb() {
+fn banner_color_has_the_channels_of_the_race() {
     let env = WowLuaEnv::new().expect("env");
     let nightborne_id = race_id_for("nightborne");
     env.exec(&format!(
@@ -135,14 +111,8 @@ fn banner_color_supports_color_mixin_get_rgb() {
     ))
     .unwrap();
 
-    let r: f64 = env
-        .eval("local r,_,_ = info.bannerColor:GetRGB() return r")
-        .unwrap();
-    let g: f64 = env
-        .eval("local _,g,_ = info.bannerColor:GetRGB() return g")
-        .unwrap();
-    let b: f64 = env
-        .eval("local _,_,b = info.bannerColor:GetRGB() return b")
+    let (r, g, b): (f64, f64, f64) = env
+        .eval("local color = info.bannerColor return color.r, color.g, color.b")
         .unwrap();
     assert!((r - 196.0 / 255.0).abs() < 1e-3);
     assert!((g - 138.0 / 255.0).abs() < 1e-3);
@@ -189,9 +159,9 @@ fn allied_races_load_data_path_runs_without_errors() {
         r#"
         local raceInfo = C_AlliedRaces.GetRaceInfoByID({voidelf_id})
         assert(raceInfo, "raceInfo should not be nil")
-        local r, g, b = raceInfo.bannerColor:GetRGB()
+        local r, g, b = raceInfo.bannerColor.r, raceInfo.bannerColor.g, raceInfo.bannerColor.b
         assert(type(r) == "number" and type(g) == "number" and type(b) == "number",
-            "bannerColor:GetRGB should return three numbers")
+            "bannerColor should have three numbers")
         assert(type(raceInfo.maleModelID) == "number")
         assert(type(raceInfo.femaleModelID) == "number")
         assert(type(raceInfo.achievementIds) == "table")

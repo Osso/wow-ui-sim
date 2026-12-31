@@ -8,8 +8,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/chat_window_defaults.rs`: Wrath, Era and Anniversary.
-- `src/lua_api/globals/chat_window_verbs/layout.rs`: Mists, from the shared chat window model.
+- `src/lua_api/globals/chat_window_verbs/layout.rs`: all clients, from the shared chat window model.
 
 ## Tests asserting this spec
 

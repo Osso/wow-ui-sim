@@ -1,6 +1,6 @@
 # Retail mentorship requirements
 
-`C_PlayerMentorship` exposes the account policy read by the original New Player Guide and the active-player newcomer and standing results. The policy's native upstream inputs are UNKNOWN (R88h136).
+`C_PlayerMentorship` of Retail, PTR and Forever exposes the account policy read by the original New Player Guide and the active-player newcomer and standing results. The policy's native upstream inputs are UNKNOWN (R88h136).
 
 ## What it must do
 

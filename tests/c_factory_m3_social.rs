@@ -53,20 +53,14 @@ contract!(
     "assert(C_LFGList.IsPlayerAuthenticatedForLFG() == false); assert(C_LFGList.IsPlayerAuthenticatedForLFG(2) == false)"
 );
 
-#[cfg(not(any(feature = "client-mists", feature = "retail-12-1-5")))]
+#[cfg(vanilla_client_api)]
 contract!(
-    guild_bank_capability_is_explicitly_unavailable,
+    vanilla_realms_have_no_guild_bank,
     "assert(C_GuildBank.IsGuildBankEnabled() == false)"
 );
-#[cfg(feature = "client-mists")]
+#[cfg(not(vanilla_client_api))]
 contract!(
-    guild_bank_keeps_existing_storage_capability,
-    "assert(C_GuildBank.IsGuildBankEnabled() == true)"
-);
-
-#[cfg(feature = "retail-12-1-5")]
-contract!(
-    guild_bank_profile_publishes_capability,
+    the_guild_bank_is_enabled,
     "assert(C_GuildBank.IsGuildBankEnabled() == true)"
 );
 

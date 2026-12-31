@@ -126,7 +126,7 @@ assert(scalar.SetType == color.SetType)
 assert(scalar.HasSecretValues == color.HasSecretValues)
 assert(scalar.Evaluate ~= color.Evaluate)
 assert(not pcall(scalar.AddPoint, color, 0, 7), "scalar method accepted color receiver")
-assert(not pcall(color.AddPoint, scalar, 0, CreateColor(1, 0, 0, 1)), "color method accepted scalar receiver")
+assert(not pcall(color.AddPoint, scalar, 0, { r = 1, g = 0, b = 0, a = 1 }), "color method accepted scalar receiver")
 
 -- Scalar curve behavior and collection methods must be live, not placeholders.
 local curve = C_CurveUtil.CreateCurve()
@@ -180,9 +180,9 @@ assert(plain_curve:HasSecretValues() == false, "rejected secret input set the ma
 local public_value = plain_curve:Evaluate(2)
 assert(not issecretvalue(public_value) and public_value == 9, "plain curve remained secret")
 local secret_color = C_CurveUtil.CreateColorCurve()
-secret_color:SetPoints({ {x=0, y=secretwrap(CreateColor(0, 1, 0, 1))} })
+secret_color:SetPoints({ {x=0, y=secretwrap({ r = 0, g = 1, b = 0, a = 1 })} })
 assert(secret_color:HasSecretValues() == true)
-secret_color:SetPoints({ {x=0, y=CreateColor(0, 1, 0, 1)} })
+secret_color:SetPoints({ {x=0, y={ r = 0, g = 1, b = 0, a = 1 }} })
 assert(secret_color:HasSecretValues() == true, "color replacement cleared marker")
 secret_color:ClearPoints()
 assert(secret_color:HasSecretValues() == true, "color ClearPoints cleared marker")
@@ -192,8 +192,8 @@ secret_color:SetToDefaults()
 assert(secret_color:HasSecretValues() == false)
 
 local color_curve = C_CurveUtil.CreateColorCurve()
-color_curve:AddPoint(0, CreateColor(1, 0, 0, 1))
-color_curve:AddPoint(3, CreateColor(0, 1, 0, 1))
+color_curve:AddPoint(0, { r = 1, g = 0, b = 0, a = 1 })
+color_curve:AddPoint(3, { r = 0, g = 1, b = 0, a = 1 })
 local r, g, b, a = color_curve:EvaluateUnpacked(1)
 assert(math.abs(r - 170 / 255) < 1e-12 and math.abs(g - 85 / 255) < 1e-12
   and b == 0 and a == 1, "linear color channels were not byte-normalized")
@@ -279,7 +279,7 @@ fn forever_curve_marker_state_two_rejects_secret_input_and_survives_defaults() {
         state = curve_state(color)
         state.secretMarker = 2
         assert(not pcall(color.SetPoints, color, {
-            {x=0, y=secretwrap(CreateColor(1, 0, 0, 1))},
+            {x=0, y=secretwrap({ r = 1, g = 0, b = 0, a = 1 })},
         }))
         assert(color:GetPointCount() == 0 and state.secretMarker == 2)
     "#,

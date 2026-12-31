@@ -316,9 +316,6 @@ mod c_glyph_globals;
 #[path = "../c_item_socket_info_is_artifact_relic_item.rs"]
 mod c_item_socket_info_is_artifact_relic_item;
 
-#[path = "../c_journal_defaults_probes.rs"]
-mod c_journal_defaults_probes;
-
 #[path = "../c_mythic_plus_probes.rs"]
 mod c_mythic_plus_probes;
 
@@ -1015,9 +1012,6 @@ mod tooltip_basic;
 
 #[path = "../tooltip_comparison_consumer.rs"]
 mod tooltip_comparison_consumer;
-
-#[path = "../tooltip_gc_rooting.rs"]
-mod tooltip_gc_rooting;
 
 #[path = "../tooltip_geometry_lane.rs"]
 mod tooltip_geometry_lane;

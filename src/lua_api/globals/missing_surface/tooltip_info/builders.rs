@@ -94,21 +94,7 @@ impl RetailSellPriceRequest {
 mod builder_contract_tests;
 
 pub(super) fn color_table(state: &mut LuaState, r: f64, g: f64, b: f64, a: f64) -> Val {
-    let key = state.gc.intern_string(b"CreateColor");
-    let create_color = state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    match call_function_state(
-        state,
-        create_color,
-        &[Val::Num(r), Val::Num(g), Val::Num(b), Val::Num(a)],
-    ) {
-        Ok(color) => color,
-        Err(_) => create_table(state),
-    }
+    crate::c_api::c_ui_color::new_color(state, [r, g, b, a])
 }
 
 pub(super) fn push_tooltip_line(
@@ -120,7 +106,7 @@ pub(super) fn push_tooltip_line(
     left_color: Option<(f64, f64, f64)>,
     wrap: bool,
 ) -> Val {
-    // CreateColor executes Lua and may collect; Rust-held Vals are not GC roots.
+    // Rust-held Vals are not GC roots.
     let saved_top = state.top;
     state.push(lines);
     let line = create_table(state);

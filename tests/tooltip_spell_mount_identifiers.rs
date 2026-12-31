@@ -61,9 +61,6 @@ fn fixture_env() -> WowLuaEnv {
                 end
                 return rgba
             end
-            if type(value.GetRGB) == 'function' then
-                return components(value:GetRGB())
-            end
             if type(value.r) == 'number' and type(value.g) == 'number'
                 and type(value.b) == 'number' then
                 return components(value.r, value.g, value.b)

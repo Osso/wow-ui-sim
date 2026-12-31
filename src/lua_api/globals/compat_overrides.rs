@@ -51,23 +51,6 @@ function A_Print(...)
 end
 "#;
 
-const LEGACY_ALIAS_LUA: &str = r#"
-if string ~= nil and string.split == nil then
-  function string.split(self, delimiter, limit)
-    if type(self) == "string" and type(delimiter) == "string" then
-      local inputIsEmpty = #delimiter == 0
-      local inputIsLonger = #self <= 4 and #delimiter > #self
-      local receiverLooksLikeDelimiter = #self <= 4 and self:match("^%W+$") ~= nil
-      if inputIsEmpty or inputIsLonger or receiverLooksLikeDelimiter then
-        return strsplit(self, delimiter, limit)
-      end
-    end
-    return strsplit(delimiter, self, limit)
-  end
-end
-
-"#;
-
 const WRATH_COMPAT_ALIASES_LUA: &str = r#"
 if abs == nil and math ~= nil then abs = math.abs end
 if ceil == nil and math ~= nil then ceil = math.ceil end
@@ -120,7 +103,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     install_addframetext(lua)?;
     install_a_print(lua)?;
     install_dumpobject(lua)?;
-    install_legacy_aliases(lua)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        install_wrath_compat_aliases(lua)?;
+    }
     install_nil_symbol_logger(lua)?;
     install_next(lua)?;
     install_ipairs(lua)?;
@@ -178,15 +163,6 @@ fn dumpobject(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(result);
     Ok(1)
-}
-
-fn install_legacy_aliases(lua: &mut rilua::Lua) -> LuaResult<()> {
-    lua.exec(LEGACY_ALIAS_LUA)
-        .map_err(|e| runtime_error(format!("legacy alias install: {e}")))?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        install_wrath_compat_aliases(lua)?;
-    }
-    Ok(())
 }
 
 fn install_wrath_compat_aliases(lua: &mut rilua::Lua) -> LuaResult<()> {

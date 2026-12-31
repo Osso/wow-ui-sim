@@ -32,7 +32,7 @@ fn load_bank() -> WowLuaEnv {
 }
 
 #[test]
-fn approved_native_defaults_quick_keybind_consumer() {
+fn account_key_bindings_rule_shows_the_quick_keybind_checkbox() {
     let ui = blizzard_ui_dir();
     let toc =
         TocFile::from_file(&find_toc_file(&ui.join("Blizzard_QuickKeybind")).unwrap()).unwrap();
@@ -60,7 +60,15 @@ fn approved_native_defaults_quick_keybind_consumer() {
         QuickKeybindFrameMixin.OnLoad(frame)
         assert(checkbox.hidden)
         assert(C_GameRules.IsAccountKeyBindingsEnabled() == false)
-    "#).expect("original keybind OnLoad consumes the approved default");
+        A_Admin.SetGameRule("ContentSetAccountKeyBindings", true)
+        assert(C_GameRules.IsAccountKeyBindingsEnabled() == true)
+        checkbox.hidden = false
+        checkbox.Text = {SetText=function(self, text) self.text = text end}
+        checkbox.SetScript = function(self, name, handler) self[name] = handler end
+        QuickKeybindFrameMixin.OnLoad(frame)
+        assert(not checkbox.hidden and type(checkbox.OnClick) == "function")
+        assert(checkbox.Text.text:find(CHARACTER_SPECIFIC_KEYBINDINGS, 1, true))
+    "#).expect("original keybind OnLoad reads the game rule");
 }
 
 #[test]

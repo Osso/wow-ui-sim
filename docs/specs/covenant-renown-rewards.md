@@ -17,13 +17,12 @@
 ## Implementation inventory
 
 - `src/c_api/scenario_observations/covenant_renown.rs` — Retail and Forever reward catalog.
-- `src/lua_api/workarounds/temporary/campaign_covenant_defaults.rs` — previous fallback only on other profiles.
 
 ## Tests asserting this spec
 
 - `tests/api_gaps_33_covenant.rs::covenant_reward_toast_uses_supplied_level_rows`
 - `tests/blizzard_covenant_toasts_loads.rs::retail_renown_tooltip_does_not_invent_the_path_of_ascension_reward`
-- `tests/covenant_sanctum_ui.rs::non_retail_covenant_sanctum_get_renown_rewards_returns_seeded_scenario`
+- `tests/c_campaign_covenant_defaults_probes.rs::covenant_sanctum_starts_without_progress`
 
 ## Known gaps (current cycle)
 

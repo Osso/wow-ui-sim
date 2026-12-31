@@ -138,6 +138,7 @@ fn a_currency_without_an_entry_has_no_amount_lines() {
 /// The amounts of the total line and their color. The tooltip data of Mists gives the
 /// color markup of a line as `leftColorSegments`.
 fn total_cap_amounts(env: &WowLuaEnv) -> (String, String) {
+    crate::common::load_color_globals(env);
     env.eval(&format!(
         r#"
         local segments = C_TooltipInfo.GetCurrencyByID({JUSTICE}).lines[2].leftColorSegments

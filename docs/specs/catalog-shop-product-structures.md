@@ -30,7 +30,6 @@
 
 - `src/c_api/c_catalog_shop_products.rs` — typed record maps, getters, field-by-field stack-rooted snapshots and nested serializers.
 - Wired in `src/c_api/mod.rs`, `src/lua_api/globals/missing_surface.rs`, `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`.
-- Matching seeded getters and their now-unused copy helpers in `src/lua_api/workarounds/temporary/housing_catalog_state.lua` must be removed; unrelated seeded catalog APIs are not replaced here.
 
 ## Tests asserting this spec
 

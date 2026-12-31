@@ -10,7 +10,7 @@ M3 replaces observed social/group/chat/guild gaps exposed by [factory removal](c
 - [x] Replacing the legacy logo through `SetGuildEmblem` invalidates numeric metadata that cannot be derived from its filename. Legacy RGB/filename behavior remains intact.
 - [x] Other observed M3 members use existing backing state where available; otherwise only explicitly named temporary inactive-service contracts, each naming its missing backing system and retirement condition. No native policy is inferred from a method name.
 - [x] All clients but Wrath read the same social restriction state: mute, silence, squelch, chat reception, the chat-disabled setting and its acknowledgement. Age verification and `IsFriendsDisabled` exist only on Retail and Forever.
-- [x] `C_PartyInfo.IsCrossFactionParty` reads the party members on all clients but Wrath. `C_GuildBank.IsGuildBankEnabled` is true on Retail, PTR and Mists. INFERRED: false on Forever, Era and Anniversary, whose content has no guild bank.
+- [x] `C_PartyInfo.IsCrossFactionParty` reads the party members on all clients but Wrath. `C_GuildBank.IsGuildBankEnabled` is true on Retail, PTR, Forever and Mists. INFERRED: false on Era and Anniversary, whose content has no guild bank.
 - `C_LFGInfo.IsLFDEnabled`: see [group finder availability](group-finder-queue-availability.md).
 - [x] PTR mentorship reports documented `None=0` without a supplied status, and Recruit-a-Friend availability and the legacy friend mode are disabled by default. These are simulator scenarios, not native defaults.
 - [x] Existing explicit methods, strict/retired surfaces and arbitrary-member nil behavior remain intact. Original startup assertions remain unchanged.
@@ -32,7 +32,6 @@ M3 replaces observed social/group/chat/guild gaps exposed by [factory removal](c
 - `src/c_api/c_guild_info.rs` — typed tabard metadata and C query.
 - `src/c_api/c_social_restrictions.rs`, `src/c_api/c_party_info.rs`, `src/c_api/guild_bank_capability.rs` — social queries.
 - `src/c_api/c_lfg_info.rs` — `IsLFDEnabled` from the random queues of the client.
-- `src/lua_api/workarounds/temporary/startup_namespace_defaults.rs` — existing named empty-state defaults; do not replace real state with a factory.
 
 ## Tests asserting this spec
 

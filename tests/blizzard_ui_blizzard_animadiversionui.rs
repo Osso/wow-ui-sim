@@ -2,6 +2,8 @@
 //!
 //! Cargo only auto-discovers `tests/*.rs`, so nested files under
 //! `tests/blizzard_ui/blizzard_animadiversionui/` are re-exported here.
+//! Only Retail, PTR and Forever have the add-on.
+#![cfg(modern_retail_api)]
 
 use crate::common;
 

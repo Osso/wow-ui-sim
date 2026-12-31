@@ -75,7 +75,13 @@ const METHODS: &[(&str, RustFn)] = &[
     ("GetSpellVisualInfoForMount", mount_visual),
     ("GetVirtualCurrencyBalance", balance),
     ("IsProductIncludedInAnyBundle", included_in_bundle),
+    ("OnLegalDisclaimerClicked", report_product),
+    ("OnLegalPersonalizedOptOutClicked", report_opt_out),
+    ("ProductDisplayedTelemetry", report_card),
+    ("ProductSelectedTelemetry", report_card),
+    ("PurchaseProduct", purchase_product),
     ("RefreshRefundableDecors", refresh_refundable_decors),
+    ("RefreshVirtualCurrencyBalance", refresh_balance),
     ("ShouldShowHousingWarning", housing_warning),
     (
         "StartHousingVCPurchaseConfirmation",
@@ -86,6 +92,14 @@ const METHODS: &[(&str, RustFn)] = &[
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for &(name, function) in METHODS {
         table_set_rust_fn_static(state, ns, name, function)?;
+    }
+    if !cfg!(feature = "client-ptr") {
+        table_set_rust_fn_static(
+            state,
+            ns,
+            "ConfirmHousingPurchase",
+            confirm_housing_purchase,
+        )?;
     }
     Ok(())
 }
@@ -313,6 +327,54 @@ fn balance(state: &mut LuaState) -> LuaResult<u32> {
     let result = balance.map_or(Val::Nil, |text| create_string(state, &text));
     state.push(result);
     Ok(1)
+}
+
+/// INFERRED: the shop answers after the call, with the supplied balance or with the failure event.
+fn refresh_balance(state: &mut LuaState) -> LuaResult<u32> {
+    let code = String::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let balance = sim.catalog_shop_products.observations.balances.get(&code);
+    let event = match balance.cloned() {
+        Some(balance) => Event {
+            name: "CATALOG_SHOP_VIRTUAL_CURRENCY_BALANCE_UPDATE".to_string(),
+            args: vec![EventArg::String(code), EventArg::String(balance)],
+        },
+        None => Event {
+            name: "CATALOG_SHOP_VIRTUAL_CURRENCY_BALANCE_UPDATE_FAILURE".to_string(),
+            args: vec![EventArg::String(code)],
+        },
+    };
+    sim.events.push(event);
+    Ok(0)
+}
+
+/// The simulator has no payment service, so no product can be bought.
+fn purchase_product(state: &mut LuaState) -> LuaResult<u32> {
+    read_public_id(state, 1)?;
+    state.push(Val::Bool(false));
+    Ok(1)
+}
+
+/// The simulator has no payment service: the documented call without results sends nothing.
+fn confirm_housing_purchase(_: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
+}
+
+/// Reports to the shop service have no results.
+fn report_product(state: &mut LuaState) -> LuaResult<u32> {
+    read_public_id(state, 1)?;
+    Ok(0)
+}
+
+fn report_card(state: &mut LuaState) -> LuaResult<u32> {
+    for argument in 1..=3 {
+        f64::from_stack(state, argument)?;
+    }
+    Ok(0)
+}
+
+fn report_opt_out(_: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 fn included_in_bundle(state: &mut LuaState) -> LuaResult<u32> {

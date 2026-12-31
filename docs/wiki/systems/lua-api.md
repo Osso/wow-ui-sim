@@ -262,10 +262,6 @@ Message history stores access ID, line ID and extraData separately. Wrath Scroll
 
 Animation transform attachment before template application stores independent Translation/Scale/origin configuration and one degree/radian Rotation angle. Shared motion application/restoration resolves the target and applies Translation through existing presentation offsets, alongside existing Path handling. [Animation transforms](../../specs/animation-transforms.md) owns XML, lifecycle, interpolation/restoration policy and proof limits; Scale/Rotation visual effects remain unmodeled. Existing Path/VertexColor proof is not new transform credit. See [[layout-system]] and [[xml-template-system]].
 
-### Remaining container default shapes
-
-On Mists, Era, Anniversary and Wrath, `src/lua_api/workarounds/temporary/container_default_shapes.rs` retains only absent-member defaults for `IsContainerFiltered` (false) and `IsBattlePayItem` (false); retire each default when its owning model supplies that query. Pickup, split, use and quest metadata no longer belong to this workaround. Its default-shape/callability tests are preservation controls, not proof of supplied-state behavior. The owning [split/use](../../specs/container-split-use.md), [quest metadata](../../specs/container-item-quest-metadata.md), and [cursor transfer](../../specs/cursor-item-transfer.md) contracts own their separate evidence.
-
 ## Supplied query models and NONE Path — source only
 
 The [integrated checkpoint](../investigations/integrated-source-and-factory-proof-2026-10-09.md#executed-staged-queries-and-new-producers) owns executed baseline and current verification status. C API contracts: [availability/reason](../../specs/cooldown-viewer-availability.md), [transfer activity](../../specs/currency-transfer-activity.md), [catalog icon](../../specs/zone-ability-icon.md), [complete ButtonHeader snapshots](../../specs/ui-widget-button-header.md), [independent assisted identity/slots](../../specs/assisted-action-input.md), [modeled frequency](../../specs/profiler-clock-frequency.md), [global transcription](../../specs/voice-transcribing-input.md), and [supplied ping kits](../../specs/ping-texture-kit-input.md). Their implementations live under `src/c_api/`; specs distinguish explicit inputs, catalog lookup and simulator policies from native evidence.
@@ -777,13 +773,13 @@ rank. Set `WOWHEAD_LOOTER_PATH` to also run the selected addon consumer test.
 
 ## Timer System
 
-`C_Timer.After(seconds, cb)`, `C_Timer.NewTimer(seconds, cb)` and `C_Timer.NewTicker(seconds, cb, iterations)` register native timers in `timer_layout.rs`; callbacks are retained in the Lua registry by timer ID. Container support wraps the original callback in `makeAfterInvoker` or `makeInvoker`. `process_timers()` fires due callbacks each tick; `next_timer_delay()` drives event-loop scheduling.
+`C_Timer.After(seconds, cb)`, `C_Timer.NewTimer(seconds, cb)` and `C_Timer.NewTicker(seconds, cb, iterations)` register native timers in `timer_layout.rs`; callbacks are retained in the Lua registry by timer ID. A plain function gets a callback container (`c_function_containers.rs`); the dispatch calls the function of the container, without a wrapper in Lua. `process_timers()` fires due callbacks each tick; `next_timer_delay()` drives event-loop scheduling.
 
 ### Callback timing provenance
 
-The [record contract](../../specs/timer-callback-provenance.md) owns the format and proof scope. With `WOW_SIM_LOG_HANDLER_TIMINGS` enabled, simulator bootstrap creates a weak-key/weak-value (`__mode="kv"`) invoker-to-original table. Neither side is rooted by diagnostics; a live invoker retains its original through its `fn` upvalue. Weak keys alone cannot collect original-to-invoker cycles in pinned rilua, whose collector marks strong table values without ephemerons. The [GC regression](../../specs/timer-callback-provenance.md#tests-asserting-this-spec) isolates diagnostic retention from pre-existing container backing-map ownership. Invoker creation records the captured original without changing the invocation body. `store_timer_callback` reads both functions' source metadata once into `SimState.timer_callback_sources`, keyed by timer ID. This storage holds strings only and is removed alongside the registry callback on completion/cancellation/finalization. Tickers and TimedSignalMap invocations reuse their registration metadata. Every wrapper is associated before native registration with diagnostics enabled. An absent key denotes an unwrapped direct registration, so its own source is authoritative, not a fallback. A non-function association or invalid association table emits `<invalid-association>` instead of silently substituting the invoker's source; callback invocation is unchanged.
+The [record contract](../../specs/timer-callback-provenance.md) owns the format and proof scope. With `WOW_SIM_LOG_HANDLER_TIMINGS` enabled, `store_timer_callback` reads the `source:linedefined` of the callback once into `SimState.timer_callback_sources`, keyed by timer ID. This storage holds strings only and is removed alongside the registry callback on completion/cancellation/finalization. Tickers and TimedSignalMap invocations reuse their registration metadata.
 
-Native firing clones diagnostic strings before releasing state borrows and calling Lua, so self-cancellation does not erase the in-flight identity. `[handler-entry]` precedes the call even when the duration threshold is high; `[handler]` preserves its invoker `source` and appends the same ID/original `callback_source` plus `outcome`. Existing error handling is unchanged. Without the opt-in, no provenance table or source strings are populated and firing bypasses diagnostic metadata lookup/formatting. No addon/vendor behavior is patched; missing return records do not establish why execution stopped.
+Native firing clones diagnostic strings before releasing state borrows and calling Lua, so self-cancellation does not erase the in-flight identity. `[handler-entry]` precedes the call even when the duration threshold is high; `[handler]` has the same `source`, ID and `callback_source` plus `outcome`. Existing error handling is unchanged. Without the opt-in, no source strings are populated and firing bypasses diagnostic metadata lookup/formatting. No addon/vendor behavior is patched; missing return records do not establish why execution stopped.
 
 ## Five-producer source inventory — 2026-10-12
 
@@ -877,7 +873,6 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [Container quest metadata](../../specs/container-item-quest-metadata.md) — membership authority and bounded receipts
 - [Message-frame access history](../../specs/message-frame-access-history.md) — Wrath history/transfer boundary and receipts
 - [Animation transforms](../../specs/animation-transforms.md) — supplied Lua/XML configuration, Translation motion and receipts
-- [container_default_shapes.rs](../../../src/lua_api/workarounds/temporary/container_default_shapes.rs) — residual no-state defaults
 
 - [Supplied item cooldowns](../../specs/item-cooldowns.md) — supplied-pair producer, bounded archived Retail/Mists GREEN, historical RED and pending corrected-fixture/current-HEAD/PTR acceptance.
 
@@ -938,7 +933,6 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [guild_control.rs](../../../src/lua_api/globals/guild_control.rs) — selected-rank table and native Wrath positional projections
 - [wrath_guild_rank_flags.rs](../../../tests/wrath_guild_rank_flags.rs) — original native checkbox consumer and exact positional-value assertions
 - [guild_info.rs](../../../src/lua_api/globals/guild_info.rs) — C_GuildInfo namespace registration and state-backed management methods
-- [profession_specs_defaults.rs](../../../src/lua_api/workarounds/temporary/profession_specs_defaults.rs) — temporary seeded profession-specialization fixture and supported skill-line boundary
 - [pet_battle_runtime_state.rs](../../../src/lua_api/workarounds/temporary/pet_battle_runtime_state.rs) — temporary seeded pet-battle breed-quality compatibility state
 - [c_pet_battles_probes.rs](../../../tests/c_pet_battles_probes.rs) — seeded and absent-pet GetBreedQuality behavior proof
 - [test_showuipanel_lod.rs](../../../tests/test_showuipanel_lod.rs) — explicit unsupported Professions path/tree integration boundary
@@ -969,8 +963,7 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [Inline XML scroll arguments](../../specs/xml-scroll-arguments.md) — inline callback locals, preserved varargs, and bounded saved proof
 - [set-parent-cycles.md](../../specs/set-parent-cycles.md) — public hierarchy cycle-rejection contract and limits
 - [chat_window_defaults.rs](../../../src/lua_api/workarounds/temporary/chat_window_defaults.rs) — temporary chat-window name/docking state and public round-trip defaults
-- [compat_overrides.rs](../../../src/lua_api/globals/compat_overrides.rs) — table-form `string.split` compatibility
-- [formatting_utility_defaults.rs](../../../src/lua_api/workarounds/temporary/formatting_utility_defaults.rs) — string-metatable `:split` compatibility
+- [compat_overrides.rs](../../../src/lua_api/globals/compat_overrides.rs) — `print`, `ipairs` and the Wrath library aliases
 - [c_click_bindings.rs](../../../src/c_api/c_click_bindings.rs) — modeled per-environment interaction profile
 - [click_bindings_defaults.rs](../../../src/lua_api/workarounds/temporary/click_bindings_defaults.rs) — inert `ExecuteBinding` and temporary helpers
 - [loot.rs](../../../src/lua_api/globals/missing_surface/encounter_journal/loot.rs) — local Encounter Journal filter coercion

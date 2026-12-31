@@ -1,7 +1,7 @@
 //! Skill list of a shipped session. SIMULATOR SCENARIO DATA, not a native claim.
 //!
-//! Wrath and the Vanilla clients share the rows of the list. The ranks do not follow
-//! a later level change.
+//! Wrath, Mists and the Vanilla clients share the rows of the list. Mists has no weapon and
+//! defense skills. The ranks do not follow a later level change.
 
 use crate::c_api::profession_catalog;
 use crate::lua_api::globals::profession_data::PROFESSIONS;

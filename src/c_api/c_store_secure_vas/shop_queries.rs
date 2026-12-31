@@ -12,7 +12,7 @@
 
 use super::lookups::{guid_matches, set_bool, set_optional_text};
 use super::requests::request_character_guild_follow_info;
-use crate::c_api::c_store_glue::{self, Member, publish_namespace};
+use crate::c_api::c_store_glue::{Member, publish_namespace};
 use crate::c_api::helpers::{bad_argument, lua_text_bytes, require_untainted_value};
 use crate::c_api::number_argument::{NumberKind, number_or_reason};
 use crate::c_api::store_guid::Outcome;
@@ -45,7 +45,7 @@ const MEMBERS: &[Member] = &[
 ];
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let has_follow_info = c_store_glue::enabled();
+    let has_follow_info = ACTIVE.shares_retail_12_api();
     if has_follow_info {
         publish_namespace(state, "C_StoreSecure", GUILD_FOLLOW_MEMBERS)?;
     }

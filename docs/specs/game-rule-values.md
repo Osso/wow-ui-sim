@@ -27,6 +27,7 @@ VERIFIED for build 1.60.1.70707 (clean room answer 403), if a line does not say 
 - [ ] Rule 93: the [group finder style](forever-lfg-vanilla-style-inputs.md). `AreClassRolesSoftSuggestions` is true only for value 2.
 - [ ] Rule 109: [transmog availability](transmog-availability.md). Rule 112: [combo points](forever-combo-points.md). Rule 157: [loot methods](loot-method-style.md). Rule 177: [the ammo slot](ammo-slot.md). Rule 228: [achievement tracking](content-tracking-catalog.md).
 - [ ] Rule 211: `ReagentsFromBankAllowed` is true without the rule; with the rule it needs a flag of the player. UNKNOWN: what sets the flag.
+- [ ] `IsAccountKeyBindingsEnabled` on Retail and PTR is true while rule 210 (`ContentSetAccountKeyBindings`) is active. INFERRED from the rule name. The quick keybind window then shows the check box for character bindings.
 - [ ] Rules 101, 181, 206 and 244 have no native reader. Only the functions of `C_GameRules` show them.
 - [ ] Rule 200 has no value for Lua: `GetGameRuleAsFloat` gives 0, and only `IsGameRuleActive` shows that it is active.
 

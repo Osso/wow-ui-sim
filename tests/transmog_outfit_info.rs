@@ -1,4 +1,4 @@
-#![cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::c_api::c_transmog_outfit_info::OutfitEntry;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -101,4 +101,20 @@ fn transmog_outfit_info_methods_track_outfit_and_sheathe_state() {
         .eval(TRANSMOG_OUTFIT_INFO_SCRIPT)
         .expect("C_TransmogOutfitInfo methods should be queryable");
     assert_eq!(result, "ok");
+}
+
+/// The stock callers pass the slot ID less one.
+#[test]
+fn an_inventory_slot_selects_its_outfit_slot() {
+    env()
+        .exec(
+            r#"
+        local api = C_TransmogOutfitInfo
+        assert(api.GetTransmogOutfitSlotFromInventorySlot(0) == Enum.TransmogOutfitSlot.Head)
+        assert(api.GetTransmogOutfitSlotFromInventorySlot(16) == Enum.TransmogOutfitSlot.WeaponOffHand)
+        assert(api.GetTransmogOutfitSlotFromInventorySlot(-1) == nil)
+        assert(api.GetLinkedSlotInfo(Enum.TransmogOutfitSlot.WeaponRanged) == nil)
+        "#,
+        )
+        .unwrap();
 }

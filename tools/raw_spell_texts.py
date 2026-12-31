@@ -192,9 +192,11 @@ def trainer_spells(client):
 
 
 def pet_spells(tables):
-    """The spells of the summoned pets, with all ranks: the skill lines `Pet - Imp`, `Pet - Wolf` and so on."""
+    """The spells of the summoned pets, with all ranks: the skill lines `Pet - Imp`, `Pet - Wolf` and so on. These lines
+    still name spells that the client no longer has, as 6307 (Blood Pact) on Retail; a pet cannot have them."""
     lines = {row["ID"] for row in tables.rows("SkillLine") if row["DisplayName_lang"].startswith("Pet - ")}
-    return {int(row["Spell"]) for row in tables.rows("SkillLineAbility") if row["SkillLine"] in lines}
+    listed = {int(row["Spell"]) for row in tables.rows("SkillLineAbility") if row["SkillLine"] in lines}
+    return listed & tables.by_id("Spell").keys()
 
 
 def talent_spells(tables):

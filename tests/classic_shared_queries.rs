@@ -109,7 +109,16 @@ fn text_and_spell_queries_answer_from_the_client_data() {
         SIM_SHARED_TOKEN, SIM_SHARED_TOKEN_FEMALE = "neutral", "female"
         assert(GetText("SIM_SHARED_TOKEN", 2) == "neutral")
         assert(GetText("SIM_SHARED_TOKEN", 3) == "female")
-        assert(GetText("SIM_SHARED_UNKNOWN", 3) == "SIM_SHARED_UNKNOWN")
+        SIM_SHARED_TOKEN_P1 = "plural"
+        assert(GetText("SIM_SHARED_TOKEN", 2, 1) == "neutral")
+        assert(GetText("SIM_SHARED_TOKEN", 3, 2) == "plural", "the plural is before the gender")
+        SIM_SHARED_TOKEN_P1_FEMALE = "plural female"
+        assert(GetText("SIM_SHARED_TOKEN", 3, 2) == "plural female")
+        assert(GetText("SIM_SHARED_UNKNOWN", 3) == "" and not pcall(GetText))
+        assert(select('#', GetCallPetSpellInfo(883)) == 0)
+        A_Admin.SetCallPetSpellInfo(883, 0, "Kado")
+        local slot, pet = GetCallPetSpellInfo(883)
+        assert(slot == 0 and pet == "Kado")
         local name, _, icon, _, _, _, id = GetSpellInfo(133)
         assert(name == "Fireball" and icon and id == 133)
         assert(GetSpellInfo(999999999) == nil)
@@ -174,6 +183,27 @@ fn the_open_profession_checks_only_its_spell_book_slot() {
         assert(TradeSkillFrame:IsVisible(), "window opens")
         local ids = selected()
         assert(#ids == 1 and ids[1] == 2018, #ids)
+        "#,
+    );
+}
+
+/// Clean-room answer 642: only a seek or `ClearEntries` moves the entry cursor.
+#[test]
+fn a_filter_change_keeps_the_current_combat_log_entry() {
+    run(
+        &classic_env(),
+        r#"
+        A_Admin.SetCombatLogEntries({{1, "SPELL_HEAL"}, {2, "SWING_DAMAGE"}, {3, "SPELL_HEAL"}})
+        C_CombatLog.ClearEventFilters()
+        assert(C_CombatLog.SeekToNewestEntry() and C_CombatLog.SeekToPreviousEntry())
+        assert(select(2, C_CombatLog.GetCurrentEntryInfo()) == "SWING_DAMAGE")
+        C_CombatLog.AddEventFilter("SPELL_HEAL")
+        assert(C_CombatLog.GetCurrentEntryInfo() == 2, "the filter hides the entry, but no seek ran")
+        assert(C_CombatLog.SeekToNewestEntry() and C_CombatLog.GetCurrentEntryInfo() == 3)
+        C_CombatLog.ClearEventFilters()
+        assert(C_CombatLog.GetCurrentEntryInfo() == 3)
+        C_CombatLog.ClearEntries()
+        assert(select('#', C_CombatLog.GetCurrentEntryInfo()) == 0)
         "#,
     );
 }

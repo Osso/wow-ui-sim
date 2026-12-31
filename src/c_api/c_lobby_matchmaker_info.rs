@@ -8,6 +8,10 @@ use sim_game_rules::LobbyQueue;
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_LobbyMatchmakerInfo")?;
     table_set_rust_fn_static(state, ns, "IsInQueue", in_queue)?;
+    // Mists, Era and Anniversary have only this query (API lists of the clients).
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Ok(());
+    }
     for (name, function) in [
         ("GetCurrQueuePlaylistEntry", playlist as rilua::RustFn),
         ("GetCurrQueueState", queue_state),

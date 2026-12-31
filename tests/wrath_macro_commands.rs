@@ -487,7 +487,7 @@ fn an_emote_command_shows_its_text_in_the_chat_window() {
             ChatFrame1EditBox:SetText(command)
             ChatEdit_SendText(ChatFrame1EditBox)
         end
-        assert(table.concat(shown, " ") == "You wave. You dance.", table.concat(shown, " "))
+        assert(table.concat(shown, " ") == "You wave. You burst into dance.", table.concat(shown, " "))
         assert(#errors == 0 and #chat == 0, errors[1])
         "#,
     );

@@ -65,7 +65,6 @@ Public `C_UnitAuras.AddPrivateAuraAnchor` / `RemovePrivateAuraAnchor` must produ
 | `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`, `src/lua_api/state.rs`, `src/lua_api/state/sim_state.rs` | Unconditional module/publication and per-environment model wiring, separate from gated aura enumeration. |
 | `tests/private_aura_anchors.rs` | Public lifecycle fixtures; explicit delivery counts repair vacuous reentry PASS; flattened DTO exclusions. |
 | `tests/unit_auras_private.rs` | Retained anchor assertions migrated to public producers; non-anchor controls unchanged. |
-| `src/lua_api/workarounds/temporary/private_aura_state.rs` | Old anchor state/counters/setters/getter/callback slots/helpers removed; embedded anchor assertions migrated, unrelated controls retained. |
 | `build.rs` / `Cargo.toml` | Existing grouped `integration` discovery with `autotests = false`; unchanged. |
 
 ### Ownership and publication boundary
@@ -133,7 +132,6 @@ Both old assertion owners now call public producers with actual frame parents an
 | Existing assertion owner | Assertions that must survive | Public destination / retained control |
 | --- | --- | --- |
 | `tests/unit_auras_private.rs::private_aura_anchor_callbacks_and_state_are_tracked` | Positive increasing IDs; added record ID/unit; all-list count and second ID; player-filter first ID; exact removed ID; one remaining second ID | New ID/payload/list/removal fixtures. Migrate helper calls to valid public args with actual parents; replace helper-boolean assertion with public zero-results assertion, keeping notification and post-removal content checks. |
-| `private_aura_state.rs::tests::installs_private_aura_state_and_callbacks` anchor portion | Initial ID 1 and matching added ID; callback mutation does not alter unit; unit-filtered list; getter mutation isolated; matching removal callback | New public fixtures retain first-ID-1 in each fresh environment, progression/copy isolation/removal. This numbering contract is retained simulator policy, not native start-at-1 evidence. |
 | Same embedded test non-anchor portion | Warning storage; available dispel notification/state; update source/spell and call count; all-private-aura mutation isolation; numeric/string private lookup mutation isolation | Preserved unchanged alongside migrated public anchor setup/assertions. |
 | `tests/unit_auras_private.rs` remaining tests | Warning-frame identity, available show-dispel state/callback, update callback/payload, configured aura reads and copy isolation | Leave unchanged; no anchor helper dependency to migrate. |
 

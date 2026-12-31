@@ -16,8 +16,8 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "retail-12-1-5")]
-pub(super) mod abilities;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod abilities;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod mutations;
 #[cfg(collections_api)]
@@ -51,7 +51,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         // Retail and Forever PetJournalInfoDocumentation.lua:15–17,219–225.
         table_set_rust_fn_static(state, namespace, "GetSearchFilter", search_filter)?;
         table_set_rust_fn_static(state, namespace, "ClearSearchFilter", clear_search_filter)?;
-        table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
         table_set_rust_fn_static(
             state,
             namespace,
@@ -86,7 +85,6 @@ fn register_retail_journal(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    abilities::register(state)?;
     mutations::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetBattlePetLink", retail_battle_pet_link)
 }
@@ -157,8 +155,8 @@ fn search_filter(state: &mut LuaState) -> LuaResult<u32> {
 
 // R88h116: original Retail PetCollection.lua:940 uses the result for menu membership.
 // INFERRED: an owned pet must have explicit supplied release eligibility.
-#[cfg(modern_retail_api)]
-fn pet_can_be_released(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn pet_can_be_released(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = val_to_string(state, stack_val(state, 1))
         .and_then(|guid| find_pet_by_pet_id(state, &guid))
         .is_some_and(|pet| pet.is_collected && pet.release_allowed);

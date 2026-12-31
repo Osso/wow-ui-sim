@@ -1,11 +1,27 @@
 use wow_ui_sim::c_api::c_housing_bundles::{HousingBundleDecorEntryInfo, HousingBundleInfo};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// The classic clients start with bundle 5001; the modern clients need the shop service.
+/// The featured bundle 5001 of a chair and a lamp.
 fn env_with_bundle() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    #[cfg(modern_retail_api)]
-    crate::common::housing_market::supply_chair_and_lamp(&env);
+    let entry = |decor_id| HousingBundleDecorEntryInfo {
+        decor_id,
+        quantity: 1.0,
+    };
+    let bundle = HousingBundleInfo {
+        product_id: 5001.0,
+        price: 500.0,
+        original_price: None,
+        non_decor_products: vec![],
+        decor_entries: vec![entry(1001.0), entry(1002.0)],
+        can_preview: true,
+        was_viewed: false,
+    };
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.housing_bundles.records.insert(5001, bundle);
+        sim.housing_bundles.featured_ids = vec![5001];
+    }
     env
 }
 

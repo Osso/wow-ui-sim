@@ -16,7 +16,9 @@ pub mod specializations;
 pub(crate) mod spell_catalog;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod legacy_reset;
+#[cfg(feature = "client-wowforever")]
 mod query;
+#[cfg(feature = "client-wowforever")]
 pub(crate) use query::get_talent_info;
 
 // Pinned LegacyConstantsDocumentation.lua and TraitTreeXTraitCurrency.csv.

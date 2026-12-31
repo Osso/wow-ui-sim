@@ -106,10 +106,13 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         "IsAttackAction",
         crate::lua_api::workarounds::wrath_attack_action::query_non_attack,
     )?;
-    // The original Wrath button shows the count of an item through these globals.
+    // The original Wrath bars read these globals: `ActionButton.lua`, `BonusActionBarFrame.lua`.
     #[cfg(feature = "client-wrath")]
     for (name, query) in [
-        ("GetActionCount", get_action_count as RustFn),
+        ("GetActionBarPage", get_action_bar_page as RustFn),
+        ("ChangeActionBarPage", set_action_bar_page),
+        ("GetBonusBarOffset", get_bonus_bar_offset),
+        ("GetActionCount", get_action_count),
         ("IsConsumableAction", is_consumable_action),
         ("IsStackableAction", is_stackable_action),
         ("IsEquippedAction", is_equipped_action),

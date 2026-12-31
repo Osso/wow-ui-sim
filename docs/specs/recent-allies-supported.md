@@ -2,8 +2,9 @@
 
 ## What it must do
 
-- [ ] Retail `C_RecentAllies.IsSystemSupported()` returns one boolean: the supplied feature state must be enabled and the supplied support-exclusion result must be false.
+- [ ] On Retail, PTR and Forever, `C_RecentAllies.IsSystemSupported()` returns one boolean: the supplied feature state must be enabled and the supplied support-exclusion result must be false.
 - [ ] The original Social UI tab filter uses that query independently of the separate enabled input.
+- [ ] INFERRED: Forever does not support the recent allies, so `IsInteractionCategoryFilterSupportedForCurrentGameType` gives false for each filter.
 
 ## Best-guess basis
 

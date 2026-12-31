@@ -80,7 +80,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_world_namespace_surfaces(state)?;
     register_social_namespace_surfaces(state)?;
     register_group_activity_surfaces(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_api::c_lobby_matchmaker_info::register(state)?;
     c_api::external_event_url::register(state)?;
     c_api::forever_startup::register(state)
@@ -309,7 +309,7 @@ fn register_social_namespace_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_auto_complete::register_c_auto_complete_surface(state)?;
     c_api::c_battle_net::register_c_battle_net_surface(state)?;
     c_api::c_character_services::register_c_character_services_surface(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_api::c_class_trial::register(state)?;
     c_api::c_chat_bubbles::register_c_chat_bubbles_surface(state)?;
     club_finder::register_club_finder_surface(state)?;
@@ -431,7 +431,7 @@ fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {
     let path = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
     let mut sim = borrow_state_mut(state)?;
     sim.last_sound_file_requested = Some(path.clone());
-    if sim.muted_sound_files.contains(&path) {
+    if sound_file_key(&path).is_some_and(|file| sim.muted_sound_files.contains(&file)) {
         return Ok(0);
     }
     if let Some(manager) = sim.sound_manager.as_mut() {
@@ -442,21 +442,38 @@ fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {
 
 /// UNKNOWN: the native results. `true` for both functions is the kept simulator answer.
 #[cfg(not(feature = "client-wrath"))]
+/// Clean-room answer 642, VERIFIED on Retail, Forever and Mists: no value for a file with an ID,
+/// an error for ID zero.
 fn mute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(file) = val_to_string(state, stack_val(state, 1)) {
-        borrow_state_mut(state)?.muted_sound_files.insert(file);
-    }
-    state.push(Val::Bool(true));
-    Ok(1)
+    let file = sound_file_argument(state)?;
+    borrow_state_mut(state)?.muted_sound_files.insert(file);
+    Ok(0)
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn unmute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(file) = val_to_string(state, stack_val(state, 1)) {
-        borrow_state_mut(state)?.muted_sound_files.remove(&file);
+    let file = sound_file_argument(state)?;
+    borrow_state_mut(state)?.muted_sound_files.remove(&file);
+    Ok(0)
+}
+
+fn sound_file_argument(state: &LuaState) -> LuaResult<String> {
+    val_to_string(state, stack_val(state, 1))
+        .and_then(|file| sound_file_key(&file))
+        .ok_or_else(|| runtime_error("Invalid fileDataID for sound"))
+}
+
+/// The file ID as text; none for ID zero. The bundled listfile holds only a part of the files, so
+/// a name that it does not have stays a name.
+fn sound_file_key(file: &str) -> Option<String> {
+    if let Ok(number) = file.trim().parse::<f64>() {
+        let id = number as u32;
+        return (id != 0).then(|| id.to_string());
     }
-    state.push(Val::Bool(true));
-    Ok(1)
+    let key = crate::limited_listfile::lookup_path(file).map_or_else(
+        || file.to_ascii_lowercase().replace('\\', "/"),
+        |id| id.to_string(),
+    );
+    (!key.is_empty()).then_some(key)
 }
 
 fn stop_sound(state: &mut LuaState) -> LuaResult<u32> {

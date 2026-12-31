@@ -53,7 +53,7 @@ These cached sources establish contract context only; no vendor/cache files are 
 
 - [x] Start with empty, independent per-environment atlas and link maps keyed by resolved spell ID. No production catalog, generic spell-link synthesis, or automatic rarity lookup.
 - [x] Return exact supplied strings for distinct numeric keys, known names and links. A link is its embedded ID.
-- [x] **INFERRED** border contract: exactly one public string on a hit, exactly one nil on a miss.
+- [x] No native border-atlas query: `rawget(C_Spell, "GetMawPowerBorderAtlasBySpellID")` is nil until the stock wrapper loads. The atlas input serves the rarity query.
 - [x] **INFERRED** link miss contract: exactly one public string on a hit, zero results on a miss; stored empty strings remain hits. Public outputs are a chosen simulator policy, not native output-security proof.
 - [x] Reflect map replacement/removal and name replacement immediately; maps are independent, queries are read-only, environments are isolated, caller inputs remain unchanged through GC.
 
@@ -75,10 +75,9 @@ These cached sources establish contract context only; no vendor/cache files are 
 
 ## Implementation inventory
 
-- `src/c_api/c_spell_maw_powers.rs` — empty-default `MawPowers` input and two state-backed query providers.
+- `src/c_api/c_spell_maw_powers.rs` — empty-default `MawPowers` input and the link and rarity queries.
 - `src/c_api/c_spell.rs` — shared `read_strict_spell_argument` validation and resolution.
 - Wired in `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`, `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`.
-- Retirement pending in `src/lua_api/workarounds/temporary/spell_static_defaults.rs`; remove the replaced border shim and shim-specific test expectations.
 
 ## Tests asserting this spec
 
@@ -94,12 +93,12 @@ Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (
 
 ## Known gaps (current cycle)
 
-- [ ] The guarded nil border shim in `src/lua_api/workarounds/temporary/spell_static_defaults.rs` is retained as the older profiles' only definition, and cached `Blizzard_Deprecated/Mainline/Deprecated_12_0_7.lua` reassigns the border query on a full load. Neither path is tested, so row 297 is partial.
+- [x] Only Retail, PTR and Forever have the Maw power queries. No client registers a native `GetMawPowerBorderAtlasBySpellID`: `Deprecated_12_0_7.lua` defines it in Lua.
 - [ ] Cached Blizzard sources are newer than the 12.0.5 delta; direct old-border consumer evidence is absent. Native nullable-border contract, miss arity and malformed-input behavior remain unverified.
 
 ## Out of scope
 
 - Native secret `AllowedWhenTainted` permissions: deliberately unmodeled; conservative rejection is not parity.
 - Maw-power acquisition, rarity calculation, production atlas/link catalogs, generic spell links, legacy global registration, Blizzard UI rendering or cached source changes.
-- Older profiles other than Forever: the pre-existing guarded border shim and model availability are unchanged.
+- The Classic clients: they have no Maw power API (none in their wowless lists, no stock use).
 - Native error wording, extra-argument behavior and native output-security policy: unverified.

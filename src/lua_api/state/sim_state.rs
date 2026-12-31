@@ -60,14 +60,14 @@ pub struct SimState {
     #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
     pub specialization_system: u32,
     /// INFERRED receipt records supplied through behavioral notification consumers (R88fm).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) behavioral_messaging_receipts:
         Vec<crate::c_api::c_behavioral_messaging::BehavioralMessagingReceipt>,
     /// INFERRED host-supplied warning records; native behavior is pending R88du.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) configuration_warnings:
         Vec<crate::lua_api::globals::real::configuration_warnings::ConfigurationWarning>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) system_requirements_checked: bool,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) active_event_continent_name: Option<String>,
@@ -220,10 +220,8 @@ pub struct SimState {
     pub adventure_map: AdventureMapState,
     pub encounter_journal: EncounterJournalState,
     /// VERIFIED (Forever 1.60.1.70707) / INFERRED (Retail 12.1.5.70688) R88fb: host-supplied raid-lock rows.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) completed_encounters: Vec<crate::c_api::c_raid_locks::RaidLockRow>,
     /// Supplied A_Admin.SetRaidDifficultyRedirects rows (R88fb lockout sharing).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) raid_difficulty_redirects: Vec<crate::c_api::c_raid_locks::DifficultyRedirect>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) forever_difficulty_info: HashMap<
@@ -231,7 +229,6 @@ pub struct SimState {
         crate::lua_api::globals::real::forever_difficulty_info::DifficultyInfoObservation,
     >,
     /// Preserve each asynchronous RequestRaidInfo reply until a later timer tick.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) pending_raid_info_replies: VecDeque<()>,
     /// Preserve every asynchronous GetPlayerOwnedHouses response until a timer tick.
     #[cfg(not(feature = "client-wrath"))]
@@ -354,18 +351,14 @@ pub struct SimState {
     pub ping_world_hits: crate::c_api::c_ping_secure::forever_world::WorldHits,
     pub profession_spec_inputs: crate::c_api::profession_spec_inputs::ProfessionSpecInputs,
     /// Host-observed availability of the guild profession roster.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub guild_trade_skills_enabled: bool,
     /// Explicit Wrath scenario inputs; empty means unsupplied.
     pub wrath_glyph_sockets: HashMap<(u32, u32), WrathGlyphSocket>,
     pub wrath_unspent_talent_points: HashMap<u32, u32>,
     pub wrath_talent_tabs: HashMap<(u32, u32), WrathTalentTab>,
     pub wrath_talent_rows: HashMap<(u32, u32), Vec<WrathTalentRow>>,
-    #[cfg(any(
-        feature = "client-wrath",
-        feature = "client-era",
-        feature = "client-anniversary"
-    ))]
+    #[cfg(not(modern_retail_api))]
     pub wrath_legacy: Box<crate::lua_api::globals::real::wrath_legacy_state::WrathLegacyState>,
     #[cfg(any(
         feature = "client-wrath",
@@ -410,7 +403,6 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub ping_default_options: crate::c_api::PingDefaultOptions,
     /// Explicit AI identities only; initially empty, no membership producer.
-    #[cfg(feature = "retail-12-0-0")]
     pub party_ai_guids: HashSet<String>,
     /// Explicit item-level overrides only; empty default, no native variant catalog.
     #[cfg(feature = "retail-12-0-5")]
@@ -557,8 +549,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub weekly_reward_progress:
         HashMap<i32, Vec<crate::c_api::c_weekly_rewards::ActivityTierProgress>>,
-    /// INFERRED connected-realm inputs for Retail and Forever autocomplete (R88ci).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// INFERRED connected-realm inputs of the auto-complete (R88ci).
     pub auto_complete_realms: Vec<String>,
     /// WM97 DQ8 host seam: exact 64-bit keys with independent ready state.
     pub weekly_rewards: crate::c_api::c_tooltip_info_weekly::WeeklyRewards,
@@ -820,7 +811,8 @@ pub struct SimState {
     pub spell_id_aliases: HashMap<String, u32>,
     /// Host-supplied passive masks (R88i.14), before the attribute of the client table.
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// Host-supplied flags. Classic has no such spell in the simulator; the attribute there is UNKNOWN.
+    #[cfg(not(feature = "client-wrath"))]
     pub press_hold_release_spells: HashMap<u32, bool>,
     #[cfg(modern_retail_api)]
     pub(crate) spell_presentation: crate::c_api::c_spell::presentation::SpellPresentation,
@@ -906,7 +898,7 @@ pub struct SimState {
     pub curio_links: HashMap<(u32, u32), String>,
     /// INFERRED host-declared click-bindable resolved spell IDs; empty by default.
     /// Selected interaction/spell bindings do not establish eligibility.
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(modern_retail_api)]
     pub click_bindable_spells: HashSet<u32>,
     #[cfg(feature = "unit-aura-queries")]
     pub cooldown_aura_associations:
@@ -1098,7 +1090,7 @@ pub struct SimState {
     #[cfg(classic_client_api)]
     pub mists_combat_audio_voice_count: usize,
     /// Host-supplied visibility by `UIFrameType`; false when unset.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) managed_frame_visibility: [bool; 2],
     /// Host metadata keyed by game-error index; absent entries are unsupplied.
     #[cfg(any(
@@ -1113,7 +1105,7 @@ pub struct SimState {
     #[cfg(feature = "client-wowforever")]
     pub supplied_ui_colors: Option<Vec<(String, [f64; 4])>>,
     pub last_sound_kit_requested: Option<u32>,
-    /// Files that `MuteSoundFile` silences, as the text of the file ID or path.
+    /// Files that `MuteSoundFile` silences: the file ID as text, or the name without a known ID.
     pub muted_sound_files: HashSet<String>,
     /// Supplied ordinary item sound-kit slots keyed by (item ID, ItemSoundType).
     pub item_sound_kits: HashMap<(u32, u32), u32>,
@@ -1320,7 +1312,6 @@ pub struct SimState {
     pub live_event_clicks: Vec<crate::c_api::c_live_event::LiveEventClick>,
     pub timerunning_season_seconds_remaining: u64,
     pub modifier_keys: ModifierKeys,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub modified_clicks: HashMap<String, String>,
     pub pressed_keys: HashSet<String>,
     pub mouse_buttons: MouseButtons,
@@ -1455,7 +1446,7 @@ pub struct SimState {
     pub lfd_random_members: HashMap<i32, Vec<i32>>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) quest_session: crate::c_api::c_quest_session::QuestSession,
     pub photo_sharing_authorized: bool,
     pub photo_sharing_enabled: bool,
@@ -1867,7 +1858,7 @@ pub struct SimState {
     pub character_services: CharacterServicesState,
     pub auth_challenge: crate::c_api::c_auth_challenge::AuthChallengeState,
     /// INFERRED GetTime-clock inputs for class-trial character consumers (R88en (native evidence pending)).
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) class_trial: crate::c_api::c_class_trial::ClassTrialState,
     pub shared_character_services:
         crate::c_api::c_shared_character_services::SharedCharacterServicesState,
@@ -1939,11 +1930,7 @@ pub struct SimState {
     /// Host-supplied trade-money pickup restriction result.
     pub pickup_trade_money_restricted: bool,
     /// INFERRED secure transfer housing quote, supplied only when a quote exists.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     pub secure_transfer: Option<crate::c_api::secure_transfer::SecureTransferInputs>,
     pub open_panels: ::std::collections::HashSet<String>,
     pub is_party_lfg: bool,

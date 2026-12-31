@@ -1055,3 +1055,6 @@ mod xml_intrinsic_tags;
 
 #[path = "../xml_parsing_animations.rs"]
 mod xml_parsing_animations;
+
+#[path = "../startup_namespace_models.rs"]
+mod startup_namespace_models;

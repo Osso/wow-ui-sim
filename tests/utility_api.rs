@@ -782,21 +782,32 @@ fn test_strsplittable() {
     assert_eq!(b, "y");
 }
 
+/// R88y.y2: `string.split` has the handler of `strsplit`, so the receiver "a-b-c" is the
+/// delimiter set and "-" is the input. The alias is its own closure.
 #[test]
 fn test_string_split_method() {
     let env = env();
-    if wow_ui_sim::client_profile::is_active_retail_12_1_5() {
-        // R88y.y2 VERIFIED: Retail string.split uses the strsplit handler, so the
-        // receiver "a-b-c" is the delimiter set and "-" is the input. The alias is
-        // its own closure (tests/wowless_generated_aliases.rs).
-        let (shared, a, b): (bool, String, String) = env
-            .eval(r#"return rawequal(string.split, strsplit), ("a-b-c"):split("-")"#)
-            .unwrap();
-        assert_eq!((shared, a.as_str(), b.as_str()), (false, "", ""));
-        return;
-    }
-    let (a, b, c): (String, String, String) = env.eval(r#"return ("a-b-c"):split("-")"#).unwrap();
-    assert_eq!((a.as_str(), b.as_str(), c.as_str()), ("a", "b", "c"));
+    let (shared, a, b): (bool, String, String) = env
+        .eval(r#"return rawequal(string.split, strsplit), ("a-b-c"):split("-")"#)
+        .unwrap();
+    assert_eq!((shared, a.as_str(), b.as_str()), (false, "", ""));
+}
+
+#[test]
+fn mapvalues_returns_the_first_result_for_each_value() {
+    let env = env();
+    env.exec(
+        r##"
+        local function text(value) return "<" .. tostring(value) .. ">", "extra" end
+        local a, b, c = mapvalues(text, 1, nil, "x")
+        assert(a == "<1>" and b == "<nil>" and c == "<x>")
+        assert(select("#", mapvalues(text, 1, nil)) == 2)
+        assert(select("#", mapvalues(text)) == 0)
+        local ok, err = pcall(mapvalues)
+        assert(not ok and err == "bad argument #1 to '?' (function expected, got no value)")
+        "##,
+    )
+    .unwrap();
 }
 
 #[test]

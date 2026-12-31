@@ -25,9 +25,9 @@
 //! - `IsInLFGDungeon()` → true only when the seeded world state is inside an
 //!   instance with an LFG dungeon id.
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_api::methods::{borrow_state, create_string, create_string_static, val_to_string};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_string_static, val_to_string,
+};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -256,7 +256,6 @@ fn get_world_elapsed_time(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::challenge_run::timers::query(state)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn request_raid_info(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .pending_raid_info_replies
@@ -370,7 +369,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetMirrorTimerProgress", get_mirror_timer_progress)?;
     LuaApiMut::register_function(lua, "GetWorldElapsedTimers", get_world_elapsed_timers)?;
     LuaApiMut::register_function(lua, "GetWorldElapsedTime", get_world_elapsed_time)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "RequestRaidInfo", request_raid_info)?;
     LuaApiMut::register_function(lua, "GetNumSavedInstances", get_num_saved_instances)?;
     LuaApiMut::register_function(lua, "GetNumSavedWorldBosses", get_num_saved_world_bosses)?;

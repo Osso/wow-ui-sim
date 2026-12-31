@@ -134,6 +134,10 @@ const CLASSIC_C_PVP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "GetWorldPVPAreaInfo",
         super::super::pvp_probes::get_world_pvp_area_info,
     ),
+    (
+        "GetWorldPvPWaitTime",
+        super::super::pvp_probes::get_world_pvp_wait_time,
+    ),
     ("GetLocklistMap", super::super::pvp_probes::get_locklist_map),
     (
         "GetLocklistMapName",

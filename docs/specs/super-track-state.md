@@ -28,7 +28,6 @@ CF-2 supplies tracked targets through `src/c_api/c_super_track.rs` and per-quest
 - `src/c_api/mod.rs` — shared runtime Retail/PTR/Forever publication predicate.
 - `src/lua_api/state{,/sim_state}.rs` — environment-owned `super_track`, with absent selections and false simulator flag defaults.
 - `src/lua_api/sim_substates/quest_log.rs` — quest-log-owned additional_highlights rows, empty by default.
-- `src/lua_api/workarounds/temporary/super_track_defaults.rs` — unsupported priority query fallback remains only outside Retail and Forever; no target fallback installers.
 
 ## Tests asserting this spec
 

@@ -1,4 +1,4 @@
-//! Supplied class-trial character state for Retail and WoW Forever consumers.
+//! Supplied class-trial character state. Wrath has no `C_ClassTrial`.
 
 use crate::c_api::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};

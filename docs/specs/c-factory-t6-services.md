@@ -29,7 +29,7 @@ T6 restores named original-consumer service inputs after [factory removal](c-nam
 
 - `src/c_api/registration.rs` — existing log sink publication for actual Retail/PTR consumers.
 - `src/c_api/c_voice_chat_activity.rs` — existing supplied activity also published for documented Era/Anniversary consumers.
-- `src/lua_api/workarounds/temporary/startup_service_capability_defaults.rs` — individually named and profile-scoped missing service systems.
+- `src/c_api/startup_service_observations.rs`, `src/c_api/forever_startup.rs`: supplied account, Discord and voice-provider state of Retail, PTR and WoW Forever.
 - `src/lua_api/workarounds/{mod.rs,temporary/mod.rs}` — non-Wrath bootstrap registration.
 
 ## Tests asserting this spec

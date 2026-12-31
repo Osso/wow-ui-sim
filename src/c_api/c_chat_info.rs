@@ -9,6 +9,7 @@ use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+mod emote_texts;
 mod emotes;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -288,14 +289,8 @@ fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let create_color = crate::c_api::global_val(state, "CreateColor");
-    let rgba = [
-        Val::Num(red.into()),
-        Val::Num(green.into()),
-        Val::Num(blue.into()),
-        Val::Num(1.0),
-    ];
-    let color = crate::lua_api::methods::call_function_state(state, create_color, &rgba)?;
+    let rgba = [red.into(), green.into(), blue.into(), 1.0];
+    let color = super::c_ui_color::new_color(state, rgba);
     state.push(color);
     Ok(1)
 }

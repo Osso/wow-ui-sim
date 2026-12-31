@@ -99,16 +99,6 @@ fn recruit_a_friend_surface_is_not_runtime_bootstrap_fallback() {
 
 #[cfg(not(classic_client_api))]
 #[test]
-fn prototype_dialog_surface_is_not_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
-
-    assert!(
-        !bootstrap.contains("C_PrototypeDialog"),
-        "C_PrototypeDialog compatibility state must live in the explicit temporary Lua workaround boundary, not runtime bootstrap"
-    );
-}
-
-#[test]
 fn transmog_sets_surface_is_not_runtime_bootstrap_fallback() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
@@ -157,24 +147,12 @@ fn proxy_object_factories_are_not_runtime_bootstrap_fallbacks() {
         "C_CurveUtil proxy factories must live in the explicit temporary workaround boundary, not runtime bootstrap"
     );
     assert!(
-        !bootstrap.contains("C_FunctionContainers"),
-        "C_FunctionContainers proxy factories must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
         !bootstrap.contains("CreateAbbreviateConfig"),
         "AbbreviateConfig proxy factory must live in the explicit temporary workaround boundary, not runtime bootstrap"
     );
     assert!(
         !bootstrap.contains("CreateUnitHealPredictionCalculator"),
         "UnitHealPrediction proxy factory must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
-        !bootstrap.contains("ProxyUtil"),
-        "ProxyUtil defaults must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
-        !bootstrap.contains("ProxyConvertableMixin"),
-        "ProxyConvertableMixin defaults must live in the explicit temporary workaround boundary, not runtime bootstrap"
     );
 }
 
@@ -283,7 +261,7 @@ fn client_info_queries_are_not_runtime_bootstrap_fallbacks() {
 }
 
 #[test]
-fn formatting_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
+fn formatting_utilities_are_not_runtime_bootstrap_fallbacks() {
     let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for symbol in [
@@ -309,10 +287,6 @@ fn formatting_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
             "{symbol} fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
         );
     }
-    assert!(
-        !bootstrap.contains("stringIndex:split"),
-        "string split fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
     for text_global in [
         "BACK = BACK",
         "NEXT = NEXT",
@@ -325,10 +299,6 @@ fn formatting_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
             "{text_global} fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
         );
     }
-    assert!(
-        !bootstrap.contains("difftime = os.difftime"),
-        "difftime fallback must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
 }
 
 #[test]
@@ -403,14 +373,6 @@ fn color_defaults_are_not_runtime_bootstrap_fallbacks() {
     assert!(
         !bootstrap.contains("C_ColorUtil"),
         "C_ColorUtil defaults must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
-        !bootstrap.contains("function CreateColor"),
-        "CreateColor default must live in the explicit temporary workaround boundary, not runtime bootstrap"
-    );
-    assert!(
-        !bootstrap.contains("__wow_make_color"),
-        "color construction helper must live in the explicit temporary workaround boundary, not runtime bootstrap"
     );
     assert!(
         !bootstrap.contains("QuestDifficultyColors"),

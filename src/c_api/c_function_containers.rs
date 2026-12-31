@@ -1,4 +1,4 @@
-//! Retail callback containers with private lifecycle and GC-traced Lua values.
+//! `LuaFunctionContainer`, the callback objects of the engine, with private lifecycle and GC-traced Lua values.
 
 use crate::c_api::helpers::register_namespace_function_with_flags;
 use crate::lua_api::methods::{

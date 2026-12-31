@@ -9,6 +9,9 @@
 //! `PETITION_CLOSED` once.
 
 use super::{Arg, fire, push_optional_string};
+use crate::lua_api::globals::channel_verbs::publish_system_line;
+use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
+use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
@@ -158,6 +161,32 @@ fn sign_petition(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Clean-room answer 458: the client sends the offer to the target and reports it at once.
+/// UNMODELED: the guild, the faction and the level limits of the target.
+fn offer_petition(state: &mut LuaState) -> LuaResult<u32> {
+    let target = {
+        let sim = borrow_state(state)?;
+        if sim.interaction_dialogs.petition.is_none() {
+            return Ok(0);
+        }
+        let player = existing_guid_for_unit(&sim, "player");
+        let target = sim.current_target.as_ref().filter(|unit| unit.is_player);
+        target.map(|unit| (unit.name.clone(), Some(&unit.guid) == player.as_ref()))
+    };
+    match target {
+        None => {}
+        Some((_, true)) => dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_PETITION_CREATOR",
+            "ERR_PETITION_CREATOR",
+        )?,
+        Some((name, false)) => {
+            publish_system_line(state, "ERR_PETITION_OFFERED_S", Some(&name))?;
+        }
+    }
+    Ok(0)
+}
+
 fn rename_petition(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let Some(guid) = current(state)?.and_then(|petition| petition.guid) else {
@@ -206,6 +235,7 @@ pub(super) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetPetitionNameInfo", get_petition_name_info)?;
     LuaApiMut::register_function(lua, "CanSignPetition", can_sign_petition)?;
     LuaApiMut::register_function(lua, "SignPetition", sign_petition)?;
+    LuaApiMut::register_function(lua, "OfferPetition", offer_petition)?;
     LuaApiMut::register_function(lua, "RenamePetition", rename_petition)?;
     LuaApiMut::register_function(lua, "ClosePetition", close_petition)
 }

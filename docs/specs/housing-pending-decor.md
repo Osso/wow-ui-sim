@@ -38,7 +38,6 @@ Cache root: `/home/osso/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/`. This is c
 
 - `src/lua_api/state/support_types.rs`: empty-default `pending_new_decor` slot; existing C API-owned variant ID reused.
 - `tests/housing_pending_decor.rs`: twenty authored bounded behavioral expectations in the existing grouped `integration` target: thirteen retained controls and seven B71 secret-boundary cases replacing one combined conservative rejection case. No new Cargo target or global fixture state.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua`: only BasicMode start/query/cancel publishers removed. Finish remains a documented no-op; selected/customize/preview owners remain separate.
 - `src/c_api/c_housing/basic_mode.rs` and `src/c_api/c_housing/pending_input.rs`: main-supplied producer `c685f487` uses a narrow `AllowedWhenUntainted` pending parser. It authenticates the original selector and all three original fields before parsing, roots the underlying table and retains `check_table_access`. Unconditional start/query/cancel publication and existing free-place feature gate remain; exact positive-stock pending identity, query and cancel retain their host-model behavior.
 - `src/c_api/c_housing/catalog/input.rs`: shared catalog parser unchanged; B71 grants no other catalog-security credit. Stock, nonplacement/finish behavior, selected/customize/preview state and no-events policy remain unchanged. Inventory is supplied by main, not independently source-inspected here.
 

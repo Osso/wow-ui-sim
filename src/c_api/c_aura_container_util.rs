@@ -1,10 +1,8 @@
 //! Native aura option structures, from AuraContainerUtilDocumentation.lua.
 //! Copies recognized fields and applies only the documented defaults.
 
-use crate::c_api::{ensure_namespace, global_val};
-use crate::lua_api::methods::{
-    call_function_state, create_string, create_table, table_get, table_set, table_set_num,
-};
+use crate::c_api::ensure_namespace;
+use crate::lua_api::methods::{create_string, create_table, table_get, table_set, table_set_num};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -446,18 +444,14 @@ fn copy_color(state: &mut LuaState, input: Val, alpha: bool, path: &str) -> LuaR
     } else {
         &["r", "g", "b"][..]
     };
-    let mut values = Vec::with_capacity(channels.len());
-    for channel in channels {
+    let mut values = [Val::Num(1.0); 4];
+    for (slot, channel) in values.iter_mut().zip(channels) {
         let value = table_get(state, input, channel);
-        values.push(validate_scalar(
-            state,
-            value,
-            Number,
-            &format!("{path}.{channel}"),
-        )?);
+        *slot = validate_scalar(state, value, Number, &format!("{path}.{channel}"))?;
     }
-    let create_color = global_val(state, "CreateColor");
-    call_function_state(state, create_color, &values)
+    Ok(crate::c_api::c_ui_color::new_color_from_values(
+        state, values,
+    ))
 }
 
 fn build_rooted_table(

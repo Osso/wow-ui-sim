@@ -386,44 +386,9 @@ fn affix_info_returns_name_description_and_icon() {
     assert_ne!(icon, 0);
 }
 
-// ── GetLastWeeklyChest ───────────────────────────────────────────────────────
+// ── Requests ─────────────────────────────────────────────────────────────────
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn get_last_weekly_chest_returns_nothing_by_default() {
-    let env = env();
-    env.state().borrow_mut().mythic_plus.last_weekly_chest = None;
-    let count: i32 = env
-        .eval(
-            r#"
-            local function count_rets(...)
-                return select('#', ...)
-            end
-            return count_rets(C_MythicPlus.GetLastWeeklyChest())
-            "#,
-        )
-        .unwrap();
-    assert_eq!(count, 0, "no weekly chest tracked by default");
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn request_helpers_are_callable_noops() {
-    let env = env();
-    let ok: bool = env
-        .eval(
-            r#"
-            C_MythicPlus.RequestCurrentAffixes()
-            C_MythicPlus.RequestMapInfo()
-            C_MythicPlus.RequestRewards()
-            return true
-            "#,
-        )
-        .unwrap();
-    assert!(ok);
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn mythic_plus_request_events_are_deferred() {
     let env = env();
@@ -434,7 +399,10 @@ fn mythic_plus_request_events_are_deferred() {
         local frame = CreateFrame("Frame")
         frame:RegisterEvent("MYTHIC_PLUS_CURRENT_AFFIX_UPDATE")
         frame:RegisterEvent("CHALLENGE_MODE_MAPS_UPDATE")
-        frame:RegisterEvent("WEEKLY_REWARDS_UPDATE")
+        HasRewardEvent = C_EventUtils.IsEventValid("WEEKLY_REWARDS_UPDATE")
+        if HasRewardEvent then
+            frame:RegisterEvent("WEEKLY_REWARDS_UPDATE")
+        end
         frame:SetScript("OnEvent", function(_, event)
             MythicPlusEventCounts[event] = (MythicPlusEventCounts[event] or 0) + 1
         end)
@@ -451,7 +419,7 @@ fn mythic_plus_request_events_are_deferred() {
     env.process_timers()
         .expect("deferred request responses should dispatch at the next timer boundary");
     env.exec(
-        "assert(MythicPlusEventCounts.MYTHIC_PLUS_CURRENT_AFFIX_UPDATE == 2 and MythicPlusEventCounts.CHALLENGE_MODE_MAPS_UPDATE == 1 and MythicPlusEventCounts.WEEKLY_REWARDS_UPDATE == 2)",
+        "assert(MythicPlusEventCounts.MYTHIC_PLUS_CURRENT_AFFIX_UPDATE == 2 and MythicPlusEventCounts.CHALLENGE_MODE_MAPS_UPDATE == 1 and MythicPlusEventCounts.WEEKLY_REWARDS_UPDATE == (HasRewardEvent and 2 or nil))",
     )
     .expect("request throttles and deferred response counts should match R88ev policy");
 }

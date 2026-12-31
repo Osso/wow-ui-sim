@@ -1,6 +1,6 @@
 # Timer After callback dispatch
 
-`C_Timer.After` dispatches a one-shot callback without arguments. Its simulator wrapper lives in `src/lua_api/workarounds/temporary/proxy_object_factories.rs`; scheduling remains in the existing timer engine.
+`C_Timer.After` dispatches a one-shot callback without arguments. `src/lua_api/timer_layout.rs` puts a plain function in a callback container and schedules it.
 
 ## What it must do
 
@@ -19,8 +19,8 @@ The cached retail `UITimerDocumentation.lua` declares `After` with a `TimerCallb
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/proxy_object_factories.rs`: callback-container acceptance and distinct After/ticker invocation.
-- `src/lua_api/timer_layout.rs`: existing scheduling and registry-held callbacks.
+- `src/c_api/c_function_containers.rs`: the callback container.
+- `src/lua_api/timer_layout.rs`: container acceptance, the ticker argument, scheduling and registry-held callbacks.
 - `src/lua_api/env_runtime.rs`: normal timer processing.
 
 ## Tests asserting this spec

@@ -114,10 +114,6 @@ end
 
 -- ─── Pre-Cata leftover globals that mists kept but retail removed ────────────
 
-if rawget(_G, "GetActionBarPage") == nil then
-  function GetActionBarPage() return 1 end
-end
-
 if rawget(_G, "GetQuestLogSelection") == nil then
   function GetQuestLogSelection() return 0 end
 end
@@ -203,10 +199,6 @@ if rawget(_G, "GuildControlGetRank") == nil then
   function GuildControlGetRank() return nil end
 end
 
-if rawget(_G, "HasExtraActionBar") == nil then
-  function HasExtraActionBar() return false end
-end
-
 if rawget(_G, "HasLoadedCUFProfiles") == nil then
   function HasLoadedCUFProfiles() return false end
 end
@@ -279,28 +271,6 @@ if rawget(_G, "ToggleGuildFinder") == nil then
     end
     return true
   end
-end
-
-local selectedSkillIndex = 1
-
-function SetSelectedSkill(index)
-  selectedSkillIndex = tonumber(index) or 1
-end
-
-function GetSelectedSkill()
-  return selectedSkillIndex
-end
-
-function GetNumSkillLines()
-  return 1
-end
-
-function GetSkillLineInfo(index)
-  local normalizedIndex = tonumber(index) or selectedSkillIndex
-  if normalizedIndex ~= 0 and normalizedIndex ~= 1 then
-    return nil
-  end
-  return "Weapon Skills", false, false, 1, 0, 0, 1, false, nil, nil, nil, nil, ""
 end
 
 -- ─── Helpers and utilities ───────────────────────────────────────────────────
@@ -467,19 +437,6 @@ function DebugBarManager:GetTotalHeight() return 0 end
 
 -- ─── Phase 4.4b: action-bar / LFD / raid / paperdoll helpers ─────────────────
 
-if rawget(_G, "GetExtraBarIndex") == nil then
-  -- ActionButton_CalculateAction does `(page - 1) * NUM_ACTIONBAR_BUTTONS` when
-  -- the button is marked self.isExtra, with no nil guard. Returning 1 gives
-  -- a (1-1)*N = 0 offset, so the resulting action slot is just self:GetID().
-  function GetExtraBarIndex() return 1 end
-end
-
-if rawget(_G, "GetMultiCastBarIndex") == nil then
-  -- Same reasoning as GetExtraBarIndex above: ActionButton_CalculateAction
-  -- expects a numeric page index when self.buttonType == "MULTICASTACTIONBUTTON".
-  function GetMultiCastBarIndex() return 1 end
-end
-
 if rawget(_G, "IsUsableAction") == nil then
   function IsUsableAction(slot)
     return C_ActionBar.IsUsableAction(slot)
@@ -540,26 +497,6 @@ end
 
 if rawget(_G, "GetPVPRoles") == nil then
   function GetPVPRoles() return false, false, false end
-end
-
-if rawget(_G, "C_ProductChoice") == nil then
-  C_ProductChoice = {}
-end
-
-if rawget(C_ProductChoice, "GetChoices") == nil then
-  function C_ProductChoice.GetChoices() return {} end
-end
-
-if rawget(C_ProductChoice, "GetProducts") == nil then
-  function C_ProductChoice.GetProducts(choiceID) return {} end
-end
-
-if rawget(C_ProductChoice, "GetNumSuppressed") == nil then
-  function C_ProductChoice.GetNumSuppressed() return 0 end
-end
-
-if rawget(C_ProductChoice, "MakeSelection") == nil then
-  function C_ProductChoice.MakeSelection() return false end
 end
 
 if rawget(_G, "UNIT_NAMEPLATES_MAX_DISTANCE") == nil then
@@ -686,10 +623,6 @@ end
 
 if rawget(_G, "GetLFDChoiceEnabledState") == nil then
   function GetLFDChoiceEnabledState() return true end
-end
-
-if rawget(_G, "GetPVPLifetimeStats") == nil then
-  function GetPVPLifetimeStats() return 0, 0, 0 end
 end
 
 if rawget(_G, "IsAttackAction") == nil then

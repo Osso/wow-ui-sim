@@ -146,10 +146,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "Rust screen-size runtime owner",
     ),
     ("function GetNumLanguages", "Rust player language API"),
-    (
-        "function GetProfessionSkillLineID",
-        "temporary trade-skill UI workaround",
-    ),
     ("function UnitName", "Rust unit query owner"),
     ("function UnitGUID", "Rust unit metadata owner"),
     ("function UnitLevel", "Rust unit query owner"),
@@ -433,19 +429,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "function GetNumArenaOpponentSpecs",
         "temporary inert global workaround",
     ),
-    ("SecureTypes = {}", "temporary secure types workaround"),
-    (
-        "SecureTypes.CreateSecureMap",
-        "temporary secure types workaround",
-    ),
-    (
-        "SecureTypes.CreateSecureArray",
-        "temporary secure types workaround",
-    ),
-    (
-        "__wow_securecall_accepts_names",
-        "temporary secure types workaround",
-    ),
     ("function GetActionInfo", "Rust action slot state surface"),
     ("function IsTrialAccount", "Rust account-type API"),
     ("function IsRestrictedAccount", "Rust account-type API"),
@@ -460,27 +443,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "temporary client-info workaround",
     ),
     ("function GetWebTicket", "temporary client-info workaround"),
-    ("PlayerLocation = {}", "temporary PlayerLocation workaround"),
-    (
-        "function PlayerLocation:CreateFromGUID",
-        "temporary PlayerLocation workaround",
-    ),
-    (
-        "function PlayerLocation:CreateFromUnit",
-        "temporary PlayerLocation workaround",
-    ),
-    (
-        "function PlayerLocation:CreateFromCommunityChatData",
-        "temporary PlayerLocation workaround",
-    ),
-    (
-        "function PlayerLocation:CreateFromBattleNetID",
-        "temporary PlayerLocation workaround",
-    ),
-    (
-        "function PlayerLocation:CreateFromVoiceID",
-        "temporary PlayerLocation workaround",
-    ),
     (
         "function ChatFrameUtil.ProcessMessageEventFilters",
         "temporary chat-window workaround",
@@ -514,10 +476,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ("function GetContainerNumSlots", "Rust C_Container owner"),
     ("function GetContainerItemID", "Rust C_Container owner"),
     ("function GetContainerItemLink", "Rust C_Container owner"),
-    (
-        "function GetTradeSkillTexture",
-        "temporary trade-skill UI workaround",
-    ),
     ("function IsArtifactRelicItem", "Rust item socket owner"),
     ("if abs == nil", "globals compat-overrides owner"),
     ("if ceil == nil", "globals compat-overrides owner"),

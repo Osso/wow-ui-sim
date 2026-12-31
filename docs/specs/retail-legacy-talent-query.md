@@ -8,6 +8,8 @@ Forever 1.60.1.70707 also declares the one-table query in `SpecializationInfoDoc
 
 ## Tier globals
 
+- [ ] INFERRED: `GetTalentInfoBySpecialization(specIndex, tier, column)` returns nil, because there is no record.
+
 Clean-room answer 549, read on Retail and Forever; INFERRED on PTR. Mists has its own [talent model](mists-talents.md).
 
 - [ ] `GetNumUnspentTalents()` returns 0: the simulator has no legacy talent record on these clients. The native value is the point allowance minus the used points (VERIFIED).

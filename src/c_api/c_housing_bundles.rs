@@ -1,5 +1,5 @@
 //! One typed bundle store for getters, featured selection, and view actions.
-//! Starts empty on the modern clients; the classic clients keep the simulator seed.
+//! Starts empty.
 //! Keeps two legacy output extensions.
 
 use std::collections::HashMap;
@@ -10,29 +10,12 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const SEEDED_BUNDLE_ID: i32 = 5001;
-
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct HousingBundles {
     pub records: HashMap<i32, HousingBundleInfo>,
     /// Ordered references, not independent copies of bundle state.
     /// INFERRED: removed/missing records are omitted from featured results.
     pub featured_ids: Vec<i32>,
-}
-
-impl Default for HousingBundles {
-    fn default() -> Self {
-        if cfg!(modern_retail_api) {
-            return Self {
-                records: HashMap::new(),
-                featured_ids: Vec::new(),
-            };
-        }
-        Self {
-            records: HashMap::from([(SEEDED_BUNDLE_ID, seeded_bundle())]),
-            featured_ids: vec![SEEDED_BUNDLE_ID],
-        }
-    }
 }
 
 impl HousingBundles {
@@ -83,27 +66,6 @@ pub struct HousingBundleDecorEntryInfo {
     #[serde(rename = "decorID")]
     pub decor_id: f64,
     pub quantity: f64,
-}
-
-fn seeded_bundle() -> HousingBundleInfo {
-    HousingBundleInfo {
-        product_id: f64::from(SEEDED_BUNDLE_ID),
-        price: 500.0,
-        original_price: None,
-        non_decor_products: vec![],
-        decor_entries: vec![
-            HousingBundleDecorEntryInfo {
-                decor_id: 1001.0,
-                quantity: 1.0,
-            },
-            HousingBundleDecorEntryInfo {
-                decor_id: 1002.0,
-                quantity: 1.0,
-            },
-        ],
-        can_preview: true,
-        was_viewed: false,
-    }
 }
 
 // Unconditional: replaces Lua publishers previously loaded on every profile.

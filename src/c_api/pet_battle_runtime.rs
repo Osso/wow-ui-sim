@@ -15,9 +15,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "IsPlayerNPC", is_player_npc)?;
     table_set_rust_fn_static(state, ns, "ShouldShowPetSelect", should_show_pet_select)?;
     register_queue_cancellations(state, ns)?;
-    #[cfg(feature = "retail-12-1-5")]
-    super::pet_battle_effects::register(state, ns)?;
-    Ok(())
+    super::pet_battle_effects::register(state, ns)
 }
 
 fn register_core_commands(
@@ -59,7 +57,6 @@ fn get_all_effect_names(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn effect_names(supplied: &[String]) -> &[String] {
-    #[cfg(feature = "retail-12-1-5")]
     if supplied.is_empty() {
         return super::pet_battle_effects::effect_names();
     }

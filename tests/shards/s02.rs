@@ -284,9 +284,6 @@ mod c_prof_specs_perks;
 #[path = "../c_reincarnation_probes.rs"]
 mod c_reincarnation_probes;
 
-#[path = "../c_scenario_probes.rs"]
-mod c_scenario_probes;
-
 #[cfg(feature = "optional-tests")]
 #[path = "../c_ui_color_globalcolor.rs"]
 mod c_ui_color_globalcolor;
@@ -359,9 +356,6 @@ mod combat_text_stagger;
 
 #[path = "../companion_functions.rs"]
 mod companion_functions;
-
-#[path = "../covenant_sanctum_ui.rs"]
-mod covenant_sanctum_ui;
 
 #[path = "../currency_transfer_arguments.rs"]
 mod currency_transfer_arguments;

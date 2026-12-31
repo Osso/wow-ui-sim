@@ -299,7 +299,7 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     ("IsSpellPassive", is_spell_passive),
     ("IsSelfBuff", is_self_buff),
     ("IsAutoAttackSpell", is_auto_attack_spell),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     ("IsPressHoldReleaseSpell", is_press_hold_release_spell),
     ("IsPriorityAura", is_priority_aura),
     ("IsSpellHelpful", is_spell_helpful),
@@ -343,7 +343,7 @@ fn set_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn is_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = resolve_spell_argument(state, 1);
     let flag = {

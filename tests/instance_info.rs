@@ -294,3 +294,32 @@ fn get_mirror_timer_progress_reads_by_name() {
         .unwrap();
     assert!(missing_is_nil);
 }
+
+#[test]
+fn a_raid_info_request_is_answered_later_with_the_supplied_locks() {
+    let env = env();
+    env.exec(
+        r#"
+        RaidInfoReplies = 0
+        local observer = CreateFrame("Frame")
+        observer:RegisterEvent("UPDATE_INSTANCE_INFO")
+        observer:SetScript("OnEvent", function() RaidInfoReplies = RaidInfoReplies + 1 end)
+        A_Admin.SetCompletedEncounters({
+            { mapID = 100, difficultyID = 14, completedEncounterIDs = { 501 } },
+        })
+        RequestRaidInfo()
+        assert(RaidInfoReplies == 0, "no reply inside the call")
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(RaidInfoReplies == 1)
+        assert(C_RaidLocks.IsEncounterComplete(100, 501))
+        assert(not C_RaidLocks.IsEncounterComplete(100, 502))
+        assert(not C_RaidLocks.IsEncounterComplete(100, 501, 15))
+        "#,
+    )
+    .unwrap();
+}

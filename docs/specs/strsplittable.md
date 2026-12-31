@@ -18,9 +18,7 @@ Retail 12.1.5.70688). No pinned declaration in
       function's contract).
 - [x] Publication is every profile: the Rust global registers beside
       `strsplit` in `register_utility_globals`
-      (`src/lua_api/globals/utility_system_spell/mod.rs`). The two
-      temporary Lua copies (`formatting_utility_defaults.rs`,
-      `compat_overrides.rs`) are deleted.
+      (`src/lua_api/globals/utility_system_spell/mod.rs`).
 
 ## Evidence labels
 

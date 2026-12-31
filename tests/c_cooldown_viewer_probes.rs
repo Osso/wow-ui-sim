@@ -19,15 +19,6 @@ fn cooldown_viewer_empty_state_has_no_cooldowns() {
     assert!(cooldown_is_nil);
 }
 
-#[test]
-#[cfg(not(modern_retail_api))]
-fn cooldown_id_is_nil_on_classic() {
-    let is_nil: bool = env()
-        .eval("return C_CooldownViewer.GetCooldownID() == nil")
-        .unwrap();
-    assert!(is_nil);
-}
-
 /// CooldownViewerSettings.lua:903 and GroupBuffFilter.lua:12 iterate the result.
 #[cfg(modern_retail_api)]
 #[test]

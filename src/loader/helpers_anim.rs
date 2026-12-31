@@ -362,8 +362,10 @@ fn emit_animation_color_props(code: &mut String, anim: &crate::xml::AnimationXml
         ("SetEndColor", &anim.end_color),
     ] {
         if let Some(color) = color {
-            let channels = lua_channels(color, 1.0).join(", ");
-            code.push_str(&format!("\n__anim:{method}(CreateColor({channels}))\n"));
+            let [r, g, b, a] = lua_channels(color, 1.0);
+            code.push_str(&format!(
+                "\n__anim:{method}({{ r = {r}, g = {g}, b = {b}, a = {a} }})\n"
+            ));
         }
     }
 }

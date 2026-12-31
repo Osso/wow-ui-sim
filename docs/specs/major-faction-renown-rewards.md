@@ -33,7 +33,6 @@ Rust inputs represent IDs/fileID as `i64`, order/reward type as `i32`, strings a
 - `src/c_api/c_major_factions/renown_rewards.rs`: existing `RenownRewardInfo`, strict numeric selector decoding, exact pair lookup, cloned snapshot publication, optional-field/profile gates.
 - `src/c_api/c_major_factions.rs`: owning namespace registers the query unconditionally, consistent with existing C API registration and the former cross-profile default.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: existing empty pair-keyed map; unchanged by producer implementation.
-- `src/lua_api/workarounds/temporary/major_faction_display_defaults.rs`: only the guarded `GetRenownRewardsForLevel` fallback removed; other defaults retained.
 
 `isCollected` publication requires Forever or both `retail-12-0-5` and mainline `profile-retail`/`client-ptr`. VERIFIED: both target documents and native row publishers distinguish false from nil. No feature expansion or query-availability gate is introduced. Empty maps continue returning empty tables across profiles; earlier-profile publication remains without `isCollected` even when an explicit row supplies it.
 

@@ -1,4 +1,5 @@
-//! Retail species and ability catalog, projected from pinned 12.1.5.70783 DB2 rows.
+//! Species and ability catalog, projected from pinned DB2 rows.
+//! VERIFIED: the tables of Forever (1.60.1.71139) and Era (1.15.9.70576) have no rows.
 use std::{collections::HashMap, sync::OnceLock};
 
 use crate::lua_api::methods::{create_string, create_table, table_set_static};
@@ -28,21 +29,30 @@ pub(in crate::c_api) fn catalog_ability(id: u32) -> Option<&'static CatalogAbili
     catalog().abilities.get(&id)
 }
 
-#[cfg(not(feature = "client-ptr"))]
+#[cfg(feature = "client-retail")]
 const CATALOG_JSON: &str =
     include_str!("../../../data/db2/retail-12.1.5.70783/pet-ability-catalog.json");
 #[cfg(feature = "client-ptr")]
 const CATALOG_JSON: &str =
     include_str!("../../../data/db2/ptr-12.1.7.70493/pet-ability-catalog.json");
+#[cfg(feature = "client-mists")]
+const CATALOG_JSON: &str =
+    include_str!("../../../data/db2/mists-5.5.4.71089/pet-ability-catalog.json");
+#[cfg(any(
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+const CATALOG_JSON: &str = r#"{"species":{},"abilities":{}}"#;
 
 fn catalog() -> &'static Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     CATALOG.get_or_init(|| {
-        serde_json::from_str(CATALOG_JSON).expect("invalid committed Retail pet ability catalog")
+        serde_json::from_str(CATALOG_JSON).expect("invalid committed pet ability catalog")
     })
 }
 
-pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::super::ensure_namespace(state, "C_PetJournal")?;
     table_set_rust_fn_static(state, namespace, "GetPetAbilityList", get_ability_list)?;
     table_set_rust_fn_static(
@@ -133,6 +143,7 @@ fn get_ability_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // Blizzard_PetCollection.lua pairs each baseline entry with the entry three places later.
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn is_unlocked_choice(species: u32, level: u32, index: usize, ability: u32) -> bool {
     let Some(abilities) = catalog().species.get(&species) else {
         return false;
@@ -145,6 +156,7 @@ pub(super) fn is_unlocked_choice(species: u32, level: u32, index: usize, ability
 
 // The original loadout uses the first three catalog entries as its baseline
 // (Blizzard_PetCollection.lua:612-623). Never synthesize missing ability IDs.
+#[cfg(feature = "retail-12-1-5")]
 pub(super) fn default_loadout_abilities(species_id: u32) -> [u32; 3] {
     let Some(abilities) = catalog().species.get(&species_id) else {
         return [0; 3];

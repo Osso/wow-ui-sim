@@ -193,12 +193,14 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(feature = "client-wrath"))]
     crate::c_api::aura_duration::register(lua.state_mut())?;
     crate::c_api::private_aura_anchors::register(lua.state_mut())?;
+    #[cfg(not(feature = "client-wrath"))]
+    crate::c_api::private_aura_queries::register(lua.state_mut())?;
     #[cfg(feature = "aura-instance-enumeration")]
     crate::c_api::c_unit_auras::register(lua.state_mut())?;
     crate::c_api::aura_cancellation::register(lua.state_mut())?;
     #[cfg(not(feature = "client-wrath"))]
     crate::c_api::private_aura_sounds::register(lua.state_mut())?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::configuration_warnings::register_all(lua)?;
     Ok(())
 }
@@ -590,13 +592,8 @@ fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> 
     super::real::exception_report::register_all(lua)?;
     #[cfg(modern_retail_api)]
     crate::c_api::legacy_talent_tiers::register(lua)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-    ) {
-        crate::lua_api::workarounds::register_classic_startup_defaults(lua)?;
-    }
+    #[cfg(classic_client_api)]
+    crate::lua_api::workarounds::permanent::product_choice::register(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     crate::lua_api::workarounds::register_unit_modifier_defaults(lua)?;
     super::real::xp_honor_rest::register_all(lua)?;

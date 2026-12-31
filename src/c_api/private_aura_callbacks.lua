@@ -4,6 +4,7 @@ C_UnitAurasPrivate = C_UnitAurasPrivate or {}
 -- removed/replaced.
 local callbacksByUnit = {}
 local raidBossCallback
+local showDispelTypeCallback
 
 local function CopyPayload(value, seen)
     if type(value) ~= "table" then return value end
@@ -53,6 +54,16 @@ if known then
 
     function C_UnitAurasPrivate.SetPrivateRaidBossMessageCallback(callback)
         raidBossCallback = callback
+    end
+
+    function C_UnitAurasPrivate.SetShowDispelTypeCallback(callback)
+        showDispelTypeCallback = callback
+    end
+
+    if hasShowDispelTypeTrigger then
+        function C_UnitAuras.TriggerPrivateAuraShowDispelType(showDispelType)
+            if showDispelTypeCallback ~= nil then showDispelTypeCallback:Invoke(showDispelType) end
+        end
     end
 
     -- Simulator-authored dispatch.

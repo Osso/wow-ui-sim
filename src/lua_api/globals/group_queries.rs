@@ -25,7 +25,7 @@ use super::unit_api::{active_group_member_index, canonical_unit, is_raid_group};
 use super::unit_misc::identity_output;
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_string_static, create_table, table_get, table_set,
+    borrow_state, create_string, create_string_static, table_get, table_set,
 };
 use crate::lua_api::state::PartyMember;
 use crate::lua_bridge::FromStack;
@@ -51,7 +51,6 @@ pub fn register_all(state: &mut LuaState) {
         relationships::retail_unit_in_any_group,
     );
     register_unit_liveness(state);
-    ensure_string_join(state);
 }
 
 fn register_group_status(state: &mut LuaState) {
@@ -269,30 +268,6 @@ fn set_global(state: &mut LuaState, name: &'static str, func: RustFn) {
 fn make_function(state: &mut LuaState, name: &'static str, func: RustFn) -> Val {
     let closure = Closure::Rust(RustClosure::new(func, name));
     Val::Function(state.gc.alloc_closure(closure))
-}
-
-fn ensure_global_table(state: &mut LuaState, name: &'static str) -> Val {
-    let global = Val::Table(state.global);
-    match table_get(state, global, name) {
-        table @ Val::Table(_) => table,
-        _ => {
-            let table = create_table(state);
-            table_set(state, global, name, table);
-            table
-        }
-    }
-}
-
-fn ensure_string_join(state: &mut LuaState) {
-    let string_table = ensure_global_table(state, "string");
-    if matches!(table_get(state, string_table, "join"), Val::Function(_)) {
-        return;
-    }
-    fn string_join(state: &mut LuaState) -> LuaResult<u32> {
-        super::utility_system_spell::strjoin(state)
-    }
-    let join = make_function(state, "string.join", string_join);
-    table_set(state, string_table, "join", join);
 }
 
 fn get_num_subgroup_members(state: &mut LuaState) -> LuaResult<u32> {

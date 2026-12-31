@@ -53,9 +53,9 @@ provider model. Evidence is in the retire-workarounds-99 handoff (not tracked).
   `CreateFontStringPool`, `CreateFramePoolCollection`, `CreateFrameFactory`.
 - `src/lua_api/workarounds/temporary/mod.rs` — module registration removed.
 - `src/lua_api/workarounds/mod.rs` — `apply_bootstrap` call removed.
-- `src/lua_api/workarounds/temporary/misc_global_frame_defaults.rs` —
-  simulator-side GameMenu `buttonPool` seeding removed; the shipped
-  `MainMenuFrameTemplates` pool owns `buttonPool` on the real GameMenuFrame.
+- `src/lua_api/workarounds/temporary/misc_global_frame_defaults.rs` — deleted:
+  the stock XML makes GameMenuFrame, and the shipped `MainMenuFrameTemplates`
+  pool owns its `buttonPool`.
 - `tests/utility_pools.rs` — bare-env absence selector added; the two
   provider-backed lifecycle tests no longer run on Wrath (no provider there).
 
@@ -64,7 +64,6 @@ provider model. Evidence is in the retire-workarounds-99 handoff (not tracked).
 - `tests/utility_pools.rs`
 - `tests/pool_api.rs`
 - `tests/misc_frame_provider_preservation.rs` (original GameMenu open/escape)
-- `src/lua_api/workarounds/temporary/misc_global_frame_defaults.rs` unit tests
 
 ## Known gaps (current cycle)
 

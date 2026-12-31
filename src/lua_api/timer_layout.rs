@@ -31,7 +31,6 @@
 
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::methods::{borrow_state, registry_get, table_get};
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::{call_function_state, create_table, table_set};
 use crate::lua_api::next_timer_id;
 use crate::lua_bridge::{TableBuilder, stack_val};
@@ -85,10 +84,7 @@ fn timer_callback_table(state: &mut LuaState) -> rilua::vm::gc::arena::GcRef<Tab
 
 /// Store a callback `Val` for a timer ID in the registry table.
 pub(crate) fn store_timer_callback(state: &mut LuaState, timer_id: u64, callback: Val) {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let (stored_callback, source_callback) = timer_container_callback_record(state, callback);
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    let (stored_callback, source_callback) = (callback, callback);
 
     let table = timer_callback_table(state);
     if let Some(t) = state.gc.tables.get_mut(table) {
@@ -110,7 +106,6 @@ pub(crate) fn store_timer_callback(state: &mut LuaState, timer_id: u64, callback
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn timer_container_callback_record(state: &mut LuaState, container: Val) -> (Val, Val) {
     let Some((_, _, callback)) = function_container_data(state, container) else {
         return (container, container);
@@ -268,22 +263,8 @@ fn validate_seconds(seconds: f64) -> LuaResult<f64> {
     Ok(seconds)
 }
 
-/// Extract a function `Val` from the stack, accepting plain functions only.
-/// Returns an error for non-function values.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn extract_callback(state: &LuaState, index: i32) -> LuaResult<Val> {
-    let val = stack_val(state, index);
-    match val {
-        Val::Function(_) => Ok(val),
-        _ => Err(runtime_error(format!(
-            "bad argument #{index} (function expected, got {})",
-            val.type_name()
-        ))),
-    }
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn extract_native_timer_callback(state: &mut LuaState, index: i32) -> LuaResult<Val> {
+/// The container of the callback at `index`: a plain function gets one.
+fn extract_timer_callback(state: &mut LuaState, index: i32) -> LuaResult<Val> {
     let callback = stack_val(state, index);
     if matches!(callback, Val::Function(_)) {
         let namespace = crate::c_api::ensure_namespace(state, "C_FunctionContainers")?;
@@ -298,7 +279,6 @@ fn extract_native_timer_callback(state: &mut LuaState, index: i32) -> LuaResult<
     )))
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn create_timer_container_proxy(state: &mut LuaState, container: Val) -> LuaResult<Val> {
     let Some((objects, backing, _)) = function_container_data(state, container) else {
         return Err(runtime_error("timer callback container is unavailable"));
@@ -318,7 +298,6 @@ fn create_timer_container_proxy(state: &mut LuaState, container: Val) -> LuaResu
     Ok(proxy)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn timer_container_handle_list(state: &mut LuaState, backing: Val) -> Val {
     let handles = table_get(state, backing, "_timerHandles");
     if matches!(handles, Val::Table(_)) {
@@ -329,7 +308,6 @@ fn timer_container_handle_list(state: &mut LuaState, backing: Val) -> Val {
     handles
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn bind_timer_container_handle(state: &mut LuaState, container: Val, handle: Val) -> LuaResult<()> {
     let Some((_, backing, _)) = function_container_data(state, container) else {
         return Err(runtime_error("timer callback container is unavailable"));
@@ -350,26 +328,16 @@ fn bind_timer_container_handle(state: &mut LuaState, container: Val, handle: Val
         .raw_set(Val::Num((len + 1) as f64), handle, &state.gc.string_arena)?;
     state.gc.barrier_back(list);
     let id = table_get(state, handle, "__id");
-    #[cfg(feature = "retail-12-1-5")]
     let fields = crate::c_api::c_function_containers::public_fields(state, backing);
-    #[cfg(not(feature = "retail-12-1-5"))]
-    let fields = backing;
     table_set(state, fields, "__id", id);
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn registration_result(state: &mut LuaState, id: u64, callback: Val) -> LuaResult<(Val, Val)> {
     let handle = create_timer_handle_table(state, id)?;
     bind_timer_container_handle(state, callback, handle)?;
     let proxy = create_timer_container_proxy(state, callback)?;
     Ok((callback, proxy))
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn registration_result(state: &mut LuaState, id: u64, _callback: Val) -> LuaResult<(Val, Val)> {
-    let handle = create_timer_handle_table(state, id)?;
-    Ok((handle, handle))
 }
 
 // ── RiluaPendingTimer ────────────────────────────────────────────────────────
@@ -393,7 +361,7 @@ pub struct RiluaPendingTimer {
     pub owner_addon: Option<u16>,
     /// Whether the callback receives `callback_arg` as its first argument.
     pub callback_receives_timer: bool,
-    /// NewTimer/NewTicker callback argument: a legacy handle or container proxy.
+    /// NewTimer/NewTicker callback argument: a proxy of the container.
     pub callback_arg: Option<Val>,
 }
 
@@ -401,12 +369,12 @@ pub struct RiluaPendingTimer {
 
 /// `C_Timer.After(seconds, callback)` — one-shot timer, no handle returned.
 ///
-/// Accepts non-negative `seconds` and the active profile's supported callback.
+/// Accepts non-negative `seconds` and a function or a `LuaFunctionContainer`.
 /// The callback is stored in `__rilua_timer_callbacks[id]` and a pending timer is pushed onto
 /// `SimState.rilua_timers`.
 fn timer_after(state: &mut LuaState) -> LuaResult<u32> {
     let seconds = parse_after_seconds(state)?;
-    let callback = extract_profile_timer_callback(state, 2)?;
+    let callback = extract_timer_callback(state, 2)?;
     enqueue_after_timer(state, seconds, callback)?;
     Ok(0)
 }
@@ -419,13 +387,6 @@ fn parse_after_seconds(state: &LuaState) -> LuaResult<f64> {
             value.type_name()
         ))),
     }
-}
-
-fn extract_profile_timer_callback(state: &mut LuaState, index: i32) -> LuaResult<Val> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    return extract_native_timer_callback(state, index);
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    extract_callback(state, index)
 }
 
 fn enqueue_after_timer(state: &mut LuaState, seconds: f64, callback: Val) -> LuaResult<()> {
@@ -532,7 +493,7 @@ fn enqueue_timer(state: &mut LuaState, mut timer: RiluaPendingTimer) -> LuaResul
 /// `C_Timer.NewTicker(seconds, callback, iterations?)` — repeating timer.
 fn timer_new_ticker(state: &mut LuaState) -> LuaResult<u32> {
     let seconds = parse_validated_seconds(state, "NewTicker")?;
-    let callback = extract_profile_timer_callback(state, 2)?;
+    let callback = extract_timer_callback(state, 2)?;
     let iterations = parse_ticker_iterations(state);
     schedule_ticker(state, seconds, callback, iterations)?;
     Ok(1)
@@ -575,7 +536,7 @@ fn schedule_ticker(
 /// `C_Timer.NewTimer(seconds, callback)` — one-shot timer.
 fn timer_new_timer(state: &mut LuaState) -> LuaResult<u32> {
     let seconds = parse_validated_seconds(state, "NewTimer")?;
-    let callback = extract_profile_timer_callback(state, 2)?;
+    let callback = extract_timer_callback(state, 2)?;
     schedule_one_shot_timer(state, seconds, callback)?;
     Ok(1)
 }
@@ -717,7 +678,7 @@ fn register_layout_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[cfg(test)]
 mod function_container_tests {
     use super::*;
     use crate::lua_api::WowLuaEnv;

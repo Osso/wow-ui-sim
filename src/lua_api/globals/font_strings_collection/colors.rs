@@ -435,3 +435,24 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_rilua_color_globals(lua)?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::lua_api::WowLuaEnv;
+
+    #[test]
+    fn a_false_alpha_is_read_as_stored_and_set_as_one() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            local color = ITEM_QUALITY_COLORS[4].color
+            color.a = false
+            assert(select(4, color:GetRGBA()) == false)
+            color:SetRGBA(0.8, 0.6, 0.4, false)
+            local r, g, b, a = color:GetRGBA()
+            assert(r == 0.8 and g == 0.6 and b == 0.4 and a == 1)
+        "#,
+        )
+        .unwrap();
+    }
+}

@@ -15,7 +15,7 @@ mod honor;
 mod mists_reputation;
 #[cfg(feature = "client-mists")]
 mod mists_wardrobe;
-#[cfg(any(feature = "client-wrath", vanilla_client_api))]
+#[cfg(any(feature = "client-wrath", classic_client_api))]
 mod skills;
 #[cfg(vanilla_client_api)]
 mod vanilla;
@@ -60,6 +60,7 @@ impl SimState {
             self.seed_scenario_catalog_shop();
             self.seed_scenario_mists_wardrobe();
             self.seed_mists_reputation();
+            self.wrath_legacy.skills = skills::professions().collect();
             self.seed_scenario_mythic_map_catalog();
             self.seed_scenario_medal_limits();
         }
