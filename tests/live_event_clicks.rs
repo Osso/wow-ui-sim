@@ -7,7 +7,7 @@ use wow_ui_sim::screen::ScreenKind;
 
 #[test]
 fn only_the_glue_screens_report_live_event_clicks() {
-    let mut env = WowLuaEnv::new().unwrap();
+    let env = WowLuaEnv::new().unwrap();
     env.exec("assert(not C_LiveEvent or not C_LiveEvent.OnLiveEventBannerClicked)")
         .unwrap();
     env.set_screen_mode(ScreenKind::CharacterSelect);

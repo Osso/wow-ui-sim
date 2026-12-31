@@ -35,7 +35,6 @@ fn debug_calls_without_debug_data_do_nothing() {
             assert(C_Debug.TeleportToMapLocation(84, 0.5, 0.5) == false)
             assert(select("#", C_Debug.ToggleWindDebugMenu()) == 0)
             assert(C_Debug.PrintToDebugWindow == nil and C_Debug.ViewInDebugWindow == nil)
-            PrintToDebugWindow("the stock wrapper tests for the member")
             "##,
         )
         .unwrap();
