@@ -1,7 +1,8 @@
-//! Supplied LFG dungeon rows projected by `C_LFGInfo.GetDungeonInfo`.
+//! `C_LFGInfo.GetDungeonInfo`: a supplied row, else the row of the client table.
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table_with_fields,
 };
+use crate::lua_api::state::{LfdDungeonInfo, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -28,11 +29,7 @@ struct InteractionCatalogInput {
 
 pub(crate) fn dungeon_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let row = borrow_state(state)?
-        .lfg_dungeon_catalog
-        .dungeons
-        .get(&id)
-        .cloned();
+    let row = find_dungeon(&*borrow_state(state)?, id);
     let Some(row) = row else {
         return Ok(0);
     };
@@ -51,6 +48,20 @@ pub(crate) fn dungeon_info(state: &mut LuaState) -> LuaResult<u32> {
     );
     state.push(table);
     Ok(1)
+}
+
+/// The table has no journal link, so a row of the table has none.
+fn find_dungeon(sim: &SimState, id: u32) -> Option<DungeonInfo> {
+    if let Some(row) = sim.lfg_dungeon_catalog.dungeons.get(&id) {
+        return Some(row.clone());
+    }
+    let is_row = |row: &&LfdDungeonInfo| u32::try_from(row.dungeon_id) == Ok(id);
+    let row = sim.lfd_dungeons.iter().find(is_row)?;
+    Some(DungeonInfo {
+        name: row.name.clone(),
+        icon_id: row.icon_file_id.unsigned_abs(),
+        link: None,
+    })
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

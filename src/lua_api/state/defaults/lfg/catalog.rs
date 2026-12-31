@@ -82,6 +82,8 @@ pub(super) struct DungeonRow {
     pub(super) map_name: &'static str,
     /// File ID of the background, or 0.
     pub(super) background: i32,
+    /// File ID of the icon, or 0.
+    pub(super) icon: i32,
     /// Display season of a season queue and its dungeons, or 0.
     pub(super) season: i32,
     pub(super) follower: bool,
@@ -108,6 +110,7 @@ impl DungeonRow {
         description: "",
         map_name: "",
         background: 0,
+        icon: 0,
         season: 0,
         follower: false,
         holiday: false,
@@ -207,6 +210,7 @@ fn dungeon_info(row: &DungeonRow) -> LfdDungeonInfo {
         group_id: row.header,
         texture_filename: texture_filename.into(),
         background_file_id: row.background,
+        icon_file_id: row.icon,
         difficulty: row.difficulty,
         max_players: row.max_players,
         description: row.description.into(),
