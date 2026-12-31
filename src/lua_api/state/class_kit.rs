@@ -3,6 +3,10 @@
 
 use super::SimState;
 use crate::c_api::c_spell::{clear_ranged_auto_attack_spell, record_ranged_auto_attack_spell};
+#[cfg(feature = "client-mists")]
+use crate::c_api::mists_talents::MistsTalentInfo;
+#[cfg(feature = "client-mists")]
+use crate::class_spellbook;
 use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::globals::spellbook_data::{known_player_spells, player_knows_spell};
 use std::collections::HashMap;
@@ -12,6 +16,8 @@ impl SimState {
     pub fn refresh_class_kit(&mut self) {
         self.follow_player_spec();
         source::learn_class_spells(self);
+        #[cfg(feature = "client-mists")]
+        self.drop_spells_that_talents_replace();
         self.select_ranged_auto_attack();
         self.refresh_shapeshift_forms();
         self.reseed_action_bar();
@@ -75,6 +81,61 @@ impl SimState {
         self.enter_start_stance();
         self.usability_watch.mark_dirty();
         was_known
+    }
+
+    /// The spell of a learned talent takes the place and the slots of the spell that it replaces.
+    /// Returns the slots where the client puts another new spell.
+    #[cfg(feature = "client-mists")]
+    pub(crate) fn learn_talent_spell(&mut self, talent: &MistsTalentInfo) -> Vec<u32> {
+        let replaced = talent.replaced_spell;
+        match replaced.filter(|old| self.known_spells.contains(old)) {
+            Some(old) => {
+                self.swap_spell(old, talent.spell_id);
+                Vec::new()
+            }
+            None => self.learn_spell(talent.spell_id).unwrap_or_default(),
+        }
+    }
+
+    /// The spell that the talent replaced comes back if the player has its level.
+    #[cfg(feature = "client-mists")]
+    pub(crate) fn unlearn_talent_spell(&mut self, talent: &MistsTalentInfo) {
+        let kit = class_spellbook::kit_of(&class_spellbook::player_filter(self));
+        match talent.replaced_spell.filter(|old| kit.contains(old)) {
+            Some(old) => self.swap_spell(talent.spell_id, old),
+            None => {
+                self.unlearn_spell(talent.spell_id);
+            }
+        }
+    }
+
+    #[cfg(feature = "client-mists")]
+    fn swap_spell(&mut self, old: u32, new: u32) {
+        self.known_spells.remove(&old);
+        self.known_spells.insert(new);
+        replace_on_bar(&mut self.action_bars, &[old], new);
+        replace_on_bar(&mut self.player.seeded_action_bars, &[old], new);
+        self.refresh_shapeshift_forms();
+        self.usability_watch.mark_dirty();
+    }
+
+    /// The class kit has these spells again after each change of the level.
+    #[cfg(feature = "client-mists")]
+    fn drop_spells_that_talents_replace(&mut self) {
+        for talent in self.mists_talents.granted() {
+            if let Some(old) = talent.replaced_spell {
+                self.known_spells.remove(&old);
+            }
+        }
+    }
+
+    /// Another class has no talents and no glyphs yet.
+    #[cfg(feature = "client-mists")]
+    pub(crate) fn forget_talents_and_glyphs(&mut self) {
+        for talent in std::mem::take(&mut *self.mists_talents).granted() {
+            self.known_spells.remove(&talent.spell_id);
+        }
+        self.mists_glyphs.empty_sockets();
     }
 
     /// The client keeps the last added ranged attack. INFERRED: the kit adds its spells by ID.

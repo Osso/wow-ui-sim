@@ -1505,6 +1505,8 @@ macro_rules! build_empty_sim_state {
             scoreboard: Default::default(),
             #[cfg(feature = "client-mists")]
             mists_talents: Default::default(),
+            #[cfg(feature = "client-mists")]
+            mists_glyphs: Default::default(),
             talent_wipe: Default::default(),
             vehicle_seats: Default::default(),
             chat_bubbles: Vec::new(),

@@ -252,37 +252,111 @@ fn a_glyph_is_replaced_and_removed_through_its_popups() {
     run(
         &env,
         r#"
-        GLYPH = 5001
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.AddBagItem(0, 16, 79249, 2)
         ToggleTalentFrame()
         PlayerTalentFrame_ShowGlyphFrame()
         assert(GlyphFrame:IsVisible())
         Events = {}
         local listener = CreateFrame('Frame')
-        listener:RegisterEvent('GLYPH_ADDED')
-        listener:RegisterEvent('GLYPH_REMOVED')
+        for _, event in ipairs({'GLYPH_ADDED', 'GLYPH_UPDATED', 'GLYPH_REMOVED'}) do
+            listener:RegisterEvent(event)
+        end
         listener:SetScript('OnEvent', function(_, event, id) table.insert(Events, event .. id) end)
 
-        C_GlyphInfo.UseGlyph(GLYPH)
+        function ClickListRow(glyph)
+            for _, button in ipairs(GlyphFrame.scrollFrame.buttons) do
+                if button:IsShown() and button.glyphID == glyph then
+                    return button:Click('LeftButton')
+                end
+            end
+            error('no row for ' .. glyph)
+        end
+        ClickListRow(188) -- Avenging Wrath, major
+        assert(HasPendingGlyphCast() and SpellIsTargeting())
+        assert(GetPendingGlyphInfo() == 'Glyph of Avenging Wrath', GetPendingGlyphInfo())
+        assert(not GlyphMatchesSocket(1) and GlyphMatchesSocket(2))
         GlyphFrameGlyph1:Click('LeftButton')
-        assert(select(6, GetGlyphSocketInfo(1)) == GLYPH)
+        assert(HasPendingGlyphCast(), 'a minor socket does not take it')
+        GlyphFrameGlyph2:Click('LeftButton')
+        assert(select(6, GetGlyphSocketInfo(2)) == 188)
+        assert(not HasPendingGlyphCast())
 
-        C_GlyphInfo.UseGlyph(GLYPH)
-        GlyphFrameGlyph1:Click('LeftButton')
+        ClickListRow(188)
+        assert(PlaceGlyphInSocket(4) == false, 'one socket for each glyph')
+        ClickListRow(701) -- Beacon of Light, major
+        GlyphFrameGlyph2:Click('LeftButton')
         assert(StaticPopup_Visible('CONFIRM_GLYPH_PLACEMENT'))
         StaticPopup1Button1:Click()
-        assert(not HasPendingGlyphCast())
+        assert(select(6, GetGlyphSocketInfo(2)) == 701)
+        assert(not HasPendingGlyphCast() and C_Item.GetItemCount(79249) == 1)
         "#,
     );
     run(
         &env,
         r#"
         A_Admin.SetShiftKeyDown(true)
-        GlyphFrameGlyph1:Click('RightButton')
+        GlyphFrameGlyph2:Click('RightButton')
         A_Admin.SetShiftKeyDown(false)
         assert(StaticPopup_Visible('CONFIRM_REMOVE_GLYPH'))
         StaticPopup1Button1:Click()
-        assert(select(6, GetGlyphSocketInfo(1)) == nil)
-        assert(table.concat(Events, ' ') == 'GLYPH_ADDED1 GLYPH_ADDED1 GLYPH_REMOVED1', table.concat(Events, ' '))
+        assert(select(6, GetGlyphSocketInfo(2)) == nil)
+        assert(C_Item.GetItemCount(79249) == 0)
+        assert(table.concat(Events, ' ') == 'GLYPH_ADDED2 GLYPH_UPDATED2 GLYPH_REMOVED2', table.concat(Events, ' '))
+        "#,
+    );
+}
+
+#[test]
+fn a_waiting_glyph_ends_with_stop_targeting() {
+    run(
+        &mists_env(),
+        r#"
+        CastGlyphByID(188)
+        assert(HasPendingGlyphCast())
+        SpellStopTargeting()
+        assert(not HasPendingGlyphCast() and GetPendingGlyphInfo() == nil)
+        assert(PlaceGlyphInSocket(2) == false)
+        "#,
+    );
+}
+
+/// The Paladin has 33 major and 12 minor glyphs.
+#[test]
+fn the_glyph_list_has_two_groups_and_filters() {
+    run(
+        &mists_env(),
+        r#"
+        local function header(index)
+            local name, kind = GetGlyphInfo(index)
+            return name == 'header' and kind
+        end
+        assert(GetNumGlyphs() == 47 and header(1) == 1 and header(35) == 2, GetNumGlyphs())
+        assert(GetGlyphInfo(2) == 'Glyph of Avenging Wrath')
+        ToggleGlyphFilter(1)
+        assert(not IsGlyphFlagSet(1) and GetNumGlyphs() == 14 and header(2) == 2)
+        ToggleGlyphFilter(1)
+        SetGlyphNameFilter('AVENG')
+        assert(GetNumGlyphs() == 4, GetNumGlyphs()) -- Avenging Wrath, the Falling Avenger
+        SetGlyphNameFilter('')
+        assert(GetNumGlyphs() == 47)
+        "#,
+    );
+}
+
+#[test]
+fn glyph_sockets_open_in_pairs() {
+    run(
+        &mists_env(),
+        r#"
+        for level, open in pairs({[24] = 0, [25] = 2, [50] = 4, [74] = 4, [75] = 6}) do
+            A_Admin.SetPlayerLevel(level)
+            for socket = 1, GetNumGlyphSockets() do
+                local enabled, kind = GetGlyphSocketInfo(socket)
+                assert(enabled == (socket <= open), level .. ' ' .. socket)
+                assert(kind == (socket % 2 == 1 and 2 or 1))
+            end
+        end
         "#,
     );
 }

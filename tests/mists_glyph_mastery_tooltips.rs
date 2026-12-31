@@ -14,14 +14,37 @@ fn run(script: &'static str) {
 }
 
 #[test]
-fn a_glyph_of_the_list_shows_its_name() {
+fn a_glyph_of_the_list_shows_its_name_type_and_text() {
     run(r#"
         assert(C_AddOns.LoadAddOn('Blizzard_GlyphUI'))
         local button = CreateFrame('Button', nil, UIParent)
-        button.glyphID = select(5, GetGlyphInfo(1))
+        button.glyphID = 188
         GlyphFrameSpell_OnEnter(button)
-        assert(GameTooltip:IsShown())
-        assert(GameTooltipTextLeft1:GetText() == GetGlyphInfo(1), GameTooltipTextLeft1:GetText())
+        assert(GameTooltip:IsShown() and GameTooltip:NumLines() == 3)
+        assert(GameTooltipTextLeft1:GetText() == 'Glyph of Avenging Wrath')
+        assert(GameTooltipTextLeft2:GetText() == MAJOR_GLYPH)
+        assert(GameTooltipTextLeft3:GetText():find('Avenging Wrath'))
+    "#);
+}
+
+#[test]
+fn a_socket_shows_its_state_or_its_glyph() {
+    run(r#"
+        local function check(socket, ...)
+            GameTooltip:SetOwner(UIParent, 'ANCHOR_RIGHT')
+            GameTooltip:SetGlyph(socket)
+            for i, text in ipairs({...}) do
+                local found = _G['GameTooltipTextLeft' .. i]:GetText()
+                assert(found == text, socket .. ': ' .. tostring(found))
+            end
+        end
+        A_Admin.SetPlayerLevel(50)
+        check(1, GLYPH_EMPTY, MINOR_GLYPH, GLYPH_EMPTY_DESC)
+        check(6, GLYPH_LOCKED, MAJOR_GLYPH, GLYPH_SLOT_TOOLTIP2)
+        CastGlyphByID(188)
+        assert(PlaceGlyphInSocket(2))
+        check(2, 'Glyph of Avenging Wrath', MAJOR_GLYPH)
+        assert(_G['GameTooltipTextLeft' .. GameTooltip:NumLines()]:GetText() == GLYPH_SLOT_REMOVE_TOOLTIP)
     "#);
 }
 

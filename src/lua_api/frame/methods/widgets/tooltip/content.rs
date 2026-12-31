@@ -546,7 +546,7 @@ fn glyph_tooltip_label(
     Ok(format!("Glyph Slot {slot}"))
 }
 
-pub(super) fn glyph_name_by_id(state: &mut LuaState, glyph_id: u32) -> LuaResult<Option<String>> {
+fn glyph_name_by_id(state: &mut LuaState, glyph_id: u32) -> LuaResult<Option<String>> {
     let globals = Val::Table(state.global);
     let namespace = table_get(state, globals, "C_GlyphInfo");
     let get_glyph_info = table_get(state, namespace, "GetGlyphInfoByID");

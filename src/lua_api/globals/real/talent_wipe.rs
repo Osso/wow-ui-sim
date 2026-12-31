@@ -117,7 +117,8 @@ mod model {
     }
 
     pub(super) fn publish(state: &mut LuaState, _set: u32) -> LuaResult<()> {
-        dispatch_event_now(state, "PLAYER_TALENT_UPDATE", &[])
+        crate::c_api::mists_talents::announce_change(state)?;
+        Ok(())
     }
 }
 

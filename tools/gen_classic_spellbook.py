@@ -354,8 +354,9 @@ def replacement_rows(catalog, rows):
 
 
 def hidden_rows(catalog, rows):
-    """The `H` rows of the listed spells."""
+    """The `H` rows of the listed spells and the talents."""
     listed = {int(row.split("\t")[1]) for row in rows if row.startswith("S\t")}
+    listed |= {int(row["SpellID"]) for row in catalog.tables.rows("Talent")}
 
     def is_hidden(spell):
         misc = catalog.text.misc[spell]

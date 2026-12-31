@@ -98,7 +98,7 @@ pub(super) fn keeps_same_spell(sim: &SimState, request: &CastRequest) -> bool {
 }
 
 /// Keep the cast until the player gives it a unit. The caller cancels the one that waits.
-pub(super) fn start(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
+pub(crate) fn start(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     let waiting = CastRequest {
         recipient: None,
         ..request.clone()
@@ -153,6 +153,11 @@ fn give_unit(state: &mut LuaState, spell_id: u32, unit: TargetInfo) -> LuaResult
     if !game_data::spell_can_have(spell_id, &unit) {
         return Ok(());
     }
+    // A glyph waits for a socket (`finish_in_socket`).
+    #[cfg(feature = "client-mists")]
+    if crate::c_api::mists_glyphs::is_glyph_spell(spell_id) {
+        return Ok(());
+    }
     if refusal::is_out_of_range(&*borrow_state(state)?, spell_id, &unit) {
         return fail_out_of_range(state);
     }
@@ -166,6 +171,18 @@ fn give_unit(state: &mut LuaState, spell_id: u32, unit: TargetInfo) -> LuaResult
     send_cast(state, cast_id, &request)?;
     fire_current_cast_changed(state, false)?;
     receive_sent_cast(state, cast_id, request)
+}
+
+/// The waiting glyph spell goes into a socket: an instant cast without a unit (INFERRED).
+#[cfg(feature = "client-mists")]
+pub(crate) fn finish_in_socket(state: &mut LuaState) -> LuaResult<()> {
+    let Some((cast_id, request)) = take_waiting(state)? else {
+        return Ok(());
+    };
+    send_cast(state, cast_id, &request)?;
+    fire_current_cast_changed(state, false)?;
+    fire_player_cast_event(state, "UNIT_SPELLCAST_SUCCEEDED", cast_id, request.spell_id);
+    Ok(())
 }
 
 /// INFERRED: the text of the error and its number, that of the other spell errors.

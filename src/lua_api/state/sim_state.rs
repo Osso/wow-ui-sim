@@ -1096,6 +1096,8 @@ pub struct SimState {
     pub(crate) scoreboard: Box<crate::c_api::pvp_match_type::Scoreboard>,
     #[cfg(feature = "client-mists")]
     pub(crate) mists_talents: Box<crate::c_api::mists_talents::LearnedTalents>,
+    #[cfg(feature = "client-mists")]
+    pub(crate) mists_glyphs: Box<crate::c_api::mists_glyphs::Glyphs>,
     pub(crate) talent_wipe: Box<crate::lua_api::globals::real::talent_wipe::TalentWipe>,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
     pub vehicle_seats: Box<crate::lua_api::globals::real::vehicle_seats::VehicleSeatState>,
@@ -2178,6 +2180,8 @@ impl SimState {
         if changed {
             self.select_primary_power(class_power_type(class_index));
             self.keep_spec_index_in_class();
+            #[cfg(feature = "client-mists")]
+            self.forget_talents_and_glyphs();
         }
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         if changed {

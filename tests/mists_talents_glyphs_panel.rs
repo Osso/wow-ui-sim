@@ -153,7 +153,8 @@ fn mists_talents_and_glyphs_mutate_selected_state() {
                 error("glyph list click did not start a pending glyph cast")
             end
 
-            local socket = GlyphFrameGlyph1
+            -- The first glyph of the list is a major one, and socket 2 is a major socket.
+            local socket = GlyphFrameGlyph2
             if not socket or not socket:IsShown() then
                 error("glyph socket did not exist")
             end
