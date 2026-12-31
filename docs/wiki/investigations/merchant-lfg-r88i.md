@@ -33,15 +33,10 @@ data mapping. The existing signed-index parser and
 
 VERIFIED: player and party requests ignore supplied arguments, apply two
 throttles, and submit the same request with player flag1/0 when connected.
-Player returns exactly one boolean, including true when admitted but disconnected.
-Party boolean values are verified, but complete arity is UNKNOWN: the model's
-single return is an explicitly provisional convention.
-
-Two host throttle flags default to admit. Their durations/reset policy are a
-neutral seam, not a clock approximation. Admission bookkeeping and the request
-outbox model transport intent; they never synchronously fill lock information.
-The existing LFGLockList seed is retained. No LFG_LOCK_INFO_RECEIVED or
-LFG_UPDATE_RANDOM_INFO event order is invented. The original selected
+Both return one boolean, including true when admitted but disconnected (the
+Party success path is INFERRED). The limits, the request at world entry and the
+two events of the reply came with clean room answer 645: see
+[default scenario](../../specs/default-scenario.md). The original selected
 Blizzard_GroupFinder Mainline QueueUpdater supplies both request flags.
 
 ## Sources

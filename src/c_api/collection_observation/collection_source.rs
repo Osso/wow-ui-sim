@@ -51,6 +51,8 @@ pub(super) fn category(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED: an item fits only the category of its own appearances.
 #[cfg(modern_retail_api)]
 pub(super) fn is_category_valid(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+
     let category = i32::from_stack(state, 1)?;
     let item = Val::from_stack(state, 2)?;
     let item = crate::c_api::item_spell::parse_item_id_key(state, item);
