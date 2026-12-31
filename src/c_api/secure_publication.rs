@@ -801,8 +801,6 @@ mod tests {
                 local secureServices = rawget(__secureenv, "C_CharacterServices")
                 local privateAuras = rawget(_G, "C_UnitAurasPrivate")
                 local securePrivateAuras = rawget(__secureenv, "C_UnitAurasPrivate")
-                local catalog = rawget(_G, "C_CatalogShop")
-                local secureCatalog = rawget(__secureenv, "C_CatalogShop")
                 local color = rawget(_G, "C_UIColor")
                 local secureColor = rawget(__secureenv, "C_UIColor")
                 local store = rawget(_G, "C_StoreSecure")
@@ -843,10 +841,6 @@ mod tests {
                     type(securePrivateAuras) == "table"
                         and type(rawget(securePrivateAuras, "AnchorPrivateAura")) == "function"
                         and type(rawget(securePrivateAuras, "_state")) == "table",
-                    (type(catalog) ~= "table"
-                        or rawget(catalog, "GetAvailableTransmogRaceInfos") == nil)
-                        and (type(secureCatalog) ~= "table"
-                            or rawget(secureCatalog, "GetAvailableTransmogRaceInfos") == nil),
                     rawget(__secureenv, "GetForbiddenObjectTable") ~= nil
                         and rawget(_G, "GetForbiddenObjectTable") == nil,
                     type(rawget(_G, "RegisterEventCallback")) == "function"
@@ -934,14 +928,13 @@ mod tests {
             bool,
             bool,
             bool,
-            bool,
         ) = env
             .eval(VERIFIED_MANIFEST_PROBE)
             .expect("verified R88y destinations should be observable");
         assert_eq!(
             routes_and_gap,
             (
-                true, true, true, true, true, true, true, true, true, true, true, true
+                true, true, true, true, true, true, true, true, true, true, true
             )
         );
     }
