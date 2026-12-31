@@ -188,7 +188,7 @@ mod mists {
                  {"applicantID":82,"displayOrderID":2,"applicationStatus":"applied","members":[
                     {"name":"Beryl","class":"PRIEST","localizedClass":"Priest","level":90,"itemLevel":490,"healer":true,"assignedRole":"HEALER"}]}]
             ]])
-            assert(#lfg.GetApplicants() == 2)
+            assert(#lfg.GetApplicants() == 2, #lfg.GetApplicants())
             local function row(id)
                 local button = CreateFrame('Button', nil, UIParent, 'LFGListApplicantTemplate')
                 button.applicantID = id
@@ -196,12 +196,21 @@ mod mists {
                 return button
             end
             local first, second = row(41), row(82)
-            assert(first.Members[1].Name:GetText() == 'Aster')
-            assert(second.Members[1].Name:GetText() == 'Beryl')
+            local function shows(row, name)
+                local text = row.Members[1].Name:GetText()
+                assert(text == name, tostring(text))
+            end
+            shows(first, 'Aster')
+            shows(second, 'Beryl')
             first.InviteButton:Click()
             second.DeclineButton:Click()
-            assert(lfg.GetApplicantInfo(41).pendingApplicationStatus == 'invited')
-            assert(lfg.GetApplicantInfo(82).pendingApplicationStatus == 'declined')
+            local function pends(id, status)
+                local info = lfg.GetApplicantInfo(id)
+                local pending = info and info.pendingApplicationStatus
+                assert(pending == status, id .. ' ' .. tostring(pending))
+            end
+            pends(41, 'invited')
+            pends(82, 'declined')
             "#,
         );
     }
