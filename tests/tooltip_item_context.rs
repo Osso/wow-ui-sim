@@ -111,6 +111,8 @@ const ASSERTIONS: &str = r#"
             'item rows plus supplied stat rows: id='..tostring(data.id)..', count='..#data.lines)
         assert(data.lines[1].type == 22 and data.lines[1].leftText == "Entombed Seraph's Sabatons")
         assert(data.lines[2].type == 31 and data.lines[2].leftText == 'Item Level '..level)
+        -- Clean room answer 583: the row has the level that its text shows.
+        assert(data.lines[2].itemLevel == level and data.lines[2].actualItemLevel == nil)
         assert(data.lines[3].type == 20 and data.lines[3].leftText == ITEM_BIND_ON_PICKUP)
         assert(data.lines[4].type == 21 and data.lines[4].leftText == 'Feet')
         -- Plate of quality 4 for the feet, calculated from the 12.1.5.70783 armor tables.
@@ -146,10 +148,12 @@ const ASSERTIONS: &str = r#"
             local texts = {}
             for i,line in ipairs(data.lines) do texts[i] = line.leftText end
             data.lines[2].leftText = ITBase.lines[2].leftText
+            data.lines[2].itemLevel = ITBase.lines[2].itemLevel
             data.lines[5].leftText = ITBase.lines[5].leftText
             for i=6,9 do data.lines[i].leftText = ITBase.lines[i].leftText end
             ITEqual(data, ITBase)
             for i,line in ipairs(data.lines) do line.leftText = texts[i] end
+            data.lines[2].itemLevel = level
         end
         return data
     end
