@@ -452,6 +452,9 @@ mod forever_quest_dialog_requests;
 #[path = "../forever_quest_log_reward_details.rs"]
 mod forever_quest_log_reward_details;
 
+#[path = "../forever_social_requests.rs"]
+mod forever_social_requests;
+
 #[path = "../forever_spec_group_config.rs"]
 mod forever_spec_group_config;
 

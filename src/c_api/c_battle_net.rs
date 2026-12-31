@@ -460,7 +460,7 @@ fn c_bnet_get_friend_invite_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// INFERRED outgoing legacy request: do not manufacture an incoming invite
 /// or an accepted friend. AddFriendTemplates.lua:204–216 ignores the return.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) fn send_friend_request(state: &mut LuaState) -> LuaResult<u32> {
     let recipient = String::from_stack(state, 1)?;
     let message = Option::<String>::from_stack(state, 2)?.unwrap_or_default();

@@ -184,9 +184,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         return Ok(());
     }
     LuaApiMut::register_function(lua, "GetSpellConfirmationPromptsInfo", get_prompts)?;
-    if ACTIVE == ClientProfile::WowForever {
-        return Ok(());
-    }
     LuaApiMut::register_function(lua, "AcceptSpellConfirmationPrompt", remove_prompt)?;
     LuaApiMut::register_function(lua, "DeclineSpellConfirmationPrompt", remove_prompt)
 }

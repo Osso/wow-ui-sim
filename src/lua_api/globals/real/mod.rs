@@ -36,7 +36,7 @@ pub(crate) mod bnet_blocked_list;
     classic_client_api
 ))]
 pub(crate) mod bnet_friend_actions;
-#[cfg(any(feature = "retail-12-1-5", classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod bnet_friend_index;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod break_up_large_numbers;

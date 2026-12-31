@@ -4,11 +4,6 @@
 mod classic;
 #[cfg(classic_client_api)]
 mod classic_requests;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wrath",
-    classic_client_api
-))]
 mod friend_of_friend;
 #[cfg(any(modern_retail_api, classic_client_api))]
 mod group_requests;
@@ -21,11 +16,6 @@ mod wrath_account;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_conversations;
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wrath",
-    classic_client_api
-))]
 use crate::c_api::c_friend_list::bnet_friend_display_index;
 use crate::c_api::c_friend_list::{bnet_friend_at, bnet_friends_in_display_order};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -50,11 +40,6 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(feature = "client-wrath")]
     register_wrath(lua)?;
     let state = lua.state_mut();
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wrath",
-        classic_client_api
-    ))]
     register_friend_requests(state)?;
     #[cfg(any(modern_retail_api, classic_client_api))]
     group_requests::register(state)?;
@@ -62,14 +47,9 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 /// The friends-of-friends reads and the invite that Retail sends by name.
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wrath",
-    classic_client_api
-))]
 fn register_friend_requests(state: &mut LuaState) -> LuaResult<()> {
     friend_of_friend::register(state)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     table_set_rust_fn_static(
         state,
         state.global,
@@ -94,11 +74,6 @@ fn register_friend_list(state: &mut LuaState) -> LuaResult<()> {
         "BNSetSelectedFriend",
         set_selected_friend,
     )?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wrath",
-        classic_client_api
-    ))]
     table_set_rust_fn_static(state, state.global, "BNGetSelectedFriend", selected_friend)?;
     Ok(())
 }
@@ -183,11 +158,6 @@ fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wrath",
-    classic_client_api
-))]
 fn selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     let index = {
         let sim = borrow_state(state)?;

@@ -1,6 +1,6 @@
 # Spell confirmation prompts
 
-Every client except Wrath exposes the state-backed `GetSpellConfirmationPromptsInfo()` query, and every client the explicit simulator input `A_Admin.QueueSpellConfirmationPrompt(record)`. Accept/decline actions are registered on Retail, PTR, Mists, Era and Anniversary: both Classic captures have the names, and their `GameDialogDefs.lua` calls them from the buttons of `SPELL_CONFIRMATION_PROMPT` and `SPELL_CONFIRMATION_WARNING`. The Forever query and admin input are simulator behavior; native Forever parity is unverified. The admin input is not a native WoW API. Fixtures use actual registered APIs, never generic event injection or test-time replacements. [Audit context](../wiki/investigations/patch-12-0-5-api-audit.md).
+Every client except Wrath exposes the state-backed `GetSpellConfirmationPromptsInfo()` query, and every client the explicit simulator input `A_Admin.QueueSpellConfirmationPrompt(record)`. Accept/decline actions are registered on every client except Wrath: both Classic captures and the Forever capture have the names, and the Classic `GameDialogDefs.lua` calls them from the buttons of `SPELL_CONFIRMATION_PROMPT` and `SPELL_CONFIRMATION_WARNING`. The Forever query and admin input are simulator behavior; native Forever parity is unverified. The admin input is not a native WoW API. Fixtures use actual registered APIs, never generic event injection or test-time replacements. [Audit context](../wiki/investigations/patch-12-0-5-api-audit.md).
 
 ## What it must do
 
