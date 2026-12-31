@@ -578,7 +578,7 @@ fn register_action_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::legacy_tutorials::register_all(lua)?;
-    if crate::client_profile::ACTIVE.is_classic() {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         super::real::legacy_guild_roster::register_all(lua)?;
         super::real::group_loot::register_all(lua)?;
         super::real::wand_equipped::register_all(lua)?;

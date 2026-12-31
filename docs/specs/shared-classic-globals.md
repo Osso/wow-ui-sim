@@ -12,6 +12,26 @@ Retail, PTR and Forever still have many globals of the older clients. Those that
 - [ ] `BNSendFriendInviteByID(id, note)` sends a request to a friend of a friend.
 - [ ] `ConfirmBNRequestInviteFriend(id, tank, healer, damage)` sends the same group request as `BNRequestInviteFriend` (`QuestSession.lua:679`).
 
+### Loot
+
+- [ ] `ConfirmLootSlot(slot)` takes the slot; an empty slot does nothing.
+- [ ] `IsMasterLooter()` reads the loot method. The modern clients do not distribute a slot as the master looter (`GroupLootFrame.lua:158`: the feature is disabled), so `GetMasterLootCandidate` gives nil and `GiveMasterLoot` does nothing.
+
+### Guild list
+
+- [ ] `GetGuildRosterSelection`, `SetGuildRosterSelection`, `SetGuildRosterShowOffline`, `SortGuildRoster` and `GetGuildRosterLastOnline` as in [classic guild commands](classic-guild-commands.md).
+
+### Reads
+
+- [ ] `GetHomePartyInfo(table)` gives the names of the other members of the group.
+- [ ] `GetMacroSpell(macro)` as in [macro getters](macro-getters.md).
+- [ ] `GetQuestPOILeaderBoard(index, questIndex)` reads the objective of the quest log (`QuestBlobDataProvider.lua:219`).
+- [ ] `GetQuestCurrencyID(type, index)` reads the currency of the selected quest.
+- [ ] `GetTrainerGreetingText()` is empty: the server sends the text. `GetTrainerServiceItemLink(index)` gives the spell link of a service, or nil.
+- [ ] `HasWandEquipped()` looks at the main hand on Retail and PTR, and at the ranged slot on Forever. `HasKey()` looks at the keyring.
+- [ ] `IsOutlineModeSupported()` reads the same video capability as `C_VideoOptions.IsOutlineModeSupported`.
+- [ ] `ClearTutorials()` marks every tutorial ([tutorials](legacy-tutorial-requests.md)). `SortBGList()` moves no row ([battlegrounds](battleground-list.md)).
+
 ## Tests
 
 `tests/shared_classic_globals.rs`

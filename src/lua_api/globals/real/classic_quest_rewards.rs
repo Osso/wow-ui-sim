@@ -2,7 +2,7 @@
 //! that the Retail quest namespaces read.
 
 use crate::c_api::quest_reward_currencies::read_indexed_currency;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::{QuestLogEntry, QuestRewardCurrency};
 use crate::lua_bridge::FromStack;
@@ -29,10 +29,10 @@ const GLOBALS: &[(&str, RustFn)] = &[
 const MAX_REWARD_CURRENCIES: f64 = 4.0;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
-    ) {
+    if ACTIVE.shares_retail_12_api() {
+        LuaApiMut::register_function(lua, "GetQuestCurrencyID", dialog_currency_id)?;
+    }
+    if !ACTIVE.is_classic() {
         return Ok(());
     }
     for (name, func) in GLOBALS {

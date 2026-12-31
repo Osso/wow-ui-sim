@@ -109,6 +109,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         setting_options::register(state)?;
         register_antialiasing_globals(state)?;
     }
+    if ACTIVE.shares_retail_12_api() {
+        let globals = state.global;
+        table_set_rust_fn_static(
+            state,
+            globals,
+            "IsOutlineModeSupported",
+            is_outline_mode_supported,
+        )?;
+    }
     if !publishes_capabilities() {
         return Ok(());
     }

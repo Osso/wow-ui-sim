@@ -163,11 +163,9 @@ ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
-ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
 CollapseGuildTradeSkillHeader # not-yet
-ConfirmLootSlot # not-yet
 CreateNewRaidProfile # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
@@ -220,10 +218,7 @@ GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
 GetGuildRosterLargestAchievementPoints # not-yet
-GetGuildRosterLastOnline # not-yet
-GetGuildRosterSelection # not-yet
 GetGuildTradeSkillInfo # not-yet
-GetHomePartyInfo # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
 GetLFGDungeonRewardCapBarInfo # not-yet
@@ -235,8 +230,6 @@ GetLatestUpdatedStats # not-yet
 GetLootInfo # not-yet
 GetLootSourceInfo # not-yet
 GetMacroItem # not-yet
-GetMacroSpell # not-yet
-GetMasterLootCandidate # not-yet
 GetMaxNumCUFProfiles # not-yet
 GetMaxRewardCurrencies # not-yet
 GetMaxTalentTier # not-yet
@@ -266,11 +259,9 @@ GetPreviousArenaSeason # not-yet
 GetPrimarySpecialization # not-yet
 GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
-GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogPortraitTurnIn # not-yet
 GetQuestLogRewardFactionInfo # not-yet
-GetQuestPOILeaderBoard # not-yet
 GetRaidProfileFlattenedOptions # not-yet
 GetRaidProfileName # not-yet
 GetRaidProfileOption # not-yet
@@ -291,27 +282,20 @@ GetTalentLink # not-yet
 GetTalentTierInfo # not-yet
 GetTargetTradeCurrency # not-yet
 GetTaskPOIs # not-yet
-GetTrainerGreetingText # not-yet
-GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
-GiveMasterLoot # not-yet
 GuildControlGetRank # not-yet
 GuildMasterAbsent # not-yet
 HandleAtlasMemberCommand # not-yet
-HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
-HasWandEquipped # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsInAuthenticatedRank # not-yet
 IsInScenarioGroup # not-yet
-IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
-IsOutlineModeSupported # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
@@ -363,8 +347,6 @@ SearchLFGSort # not-yet
 SetConsoleKey # not-yet
 SetGamePadFreeLook # not-yet
 SetGuildMemberRank # not-yet
-SetGuildRosterSelection # not-yet
-SetGuildRosterShowOffline # not-yet
 SetGuildTradeSkillCategoryFilter # not-yet
 SetGuildTradeSkillItemNameFilter # not-yet
 SetLFGComment # not-yet
@@ -382,8 +364,6 @@ SetSelectedScreenResolutionIndex # not-yet
 SetSpellbookPetAction # not-yet
 SetTurnEnabled # not-yet
 SetupFullscreenScale # not-yet
-SortBGList # not-yet
-SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
 SpellTargetItem # not-yet

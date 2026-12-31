@@ -144,9 +144,9 @@ pub(crate) fn reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// VERIFIED for Mists (answers 253 and 255): marks every tutorial as seen, but does not add it
+/// VERIFIED for Mists (answers 253 and 255), INFERRED for the other clients: marks every tutorial as seen, but does not add it
 /// to the ordered list, and writes no CVar.
-#[cfg(classic_client_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn clear_tutorials(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.tutorial_flags.extend(1..=LAST_TUTORIAL_ID);

@@ -171,11 +171,9 @@ ClearAchievementSearchString # not-yet: wowless 71427 only
 ClearAutoAcceptQuestSound # not-yet: wowless 71427 only
 ClearFailedPVPTalentIDs # not-yet: wowless 71427 only
 ClearFailedTalentIDs # not-yet: wowless 71427 only
-ClearTutorials # not-yet: wowless 71427 only
 ClickWorldMapActionButton # not-yet: wowless 71427 only
 CloseGuildRoster # not-yet: wowless 71427 only
 CollapseGuildTradeSkillHeader # not-yet: wowless 71427 only
-ConfirmLootSlot # not-yet: wowless 71427 only
 CreateNewRaidProfile # not-yet: wowless 71427 only
 DeclineName # not-yet
 DeleteGMTicket # not-yet: wowless 71427 only
@@ -229,10 +227,7 @@ GetGuildMemberRecipes # not-yet: wowless 71427 only
 GetGuildNewsMemberName # not-yet: wowless 71427 only
 GetGuildNewsSort # not-yet: wowless 71427 only
 GetGuildRosterLargestAchievementPoints # not-yet: wowless 71427 only
-GetGuildRosterLastOnline # not-yet: wowless 71427 only
-GetGuildRosterSelection # not-yet: wowless 71427 only
 GetGuildTradeSkillInfo # not-yet: wowless 71427 only
-GetHomePartyInfo # not-yet: wowless 71427 only
 GetInspectTalent # not-yet: wowless 71427 only
 GetJournalInfoForSpellConfirmation # not-yet: wowless 71427 only
 GetLFGDungeonRewardCapBarInfo # not-yet: wowless 71427 only
@@ -244,8 +239,6 @@ GetLatestUpdatedStats # not-yet: wowless 71427 only
 GetLootInfo # not-yet: wowless 71427 only
 GetLootSourceInfo # not-yet: wowless 71427 only
 GetMacroItem # not-yet: wowless 71427 only
-GetMacroSpell # not-yet: wowless 71427 only
-GetMasterLootCandidate # not-yet: wowless 71427 only
 GetMaxNumCUFProfiles # not-yet: wowless 71427 only
 GetMaxRewardCurrencies # not-yet: wowless 71427 only
 GetMaxTalentTier # not-yet: wowless 71427 only
@@ -273,11 +266,9 @@ GetPreviousArenaSeason # not-yet: wowless 71427 only
 GetPrimarySpecialization # not-yet: wowless 71427 only
 GetPromotionRank # not-yet: wowless 71427 only
 GetPvpTalentInfoBySpecialization # not-yet: wowless 71427 only
-GetQuestCurrencyID # not-yet: wowless 71427 only
 GetQuestExpansion # not-yet: wowless 71427 only
 GetQuestLogPortraitTurnIn # not-yet: wowless 71427 only
 GetQuestLogRewardFactionInfo # not-yet: wowless 71427 only
-GetQuestPOILeaderBoard # not-yet: wowless 71427 only
 GetRaidProfileFlattenedOptions # not-yet: wowless 71427 only
 GetRaidProfileName # not-yet: wowless 71427 only
 GetRaidProfileOption # not-yet: wowless 71427 only
@@ -298,26 +289,20 @@ GetTalentLink # not-yet: wowless 71427 only
 GetTalentTierInfo # not-yet: wowless 71427 only
 GetTargetTradeCurrency # not-yet: wowless 71427 only
 GetTaskPOIs # not-yet: wowless 71427 only
-GetTrainerGreetingText # not-yet: wowless 71427 only
-GetTrainerServiceItemLink # not-yet: wowless 71427 only
 GetTreasurePickerItemInfo # not-yet: wowless 71427 only
 GetVideoCaps # not-yet: wowless 71427 only
 GetWarGameQueueStatus # not-yet: wowless 71427 only
-GiveMasterLoot # not-yet: wowless 71427 only
 GuildControlGetRank # not-yet: wowless 71427 only
 GuildMasterAbsent # not-yet: wowless 71427 only
 HandleAtlasMemberCommand # not-yet: wowless 71427 only
 HasLoadedCUFProfiles # not-yet: wowless 71427 only
-HasWandEquipped # not-yet: wowless 71427 only
 IsAvailableQuestTrivial # not-yet: wowless 71427 only
 IsBNLogin # not-yet: wowless 71427 only
 IsBreadcrumbQuest # not-yet: wowless 71427 only
 IsGamePadFreelookEnabled # not-yet: wowless 71427 only
 IsInAuthenticatedRank # not-yet: wowless 71427 only
 IsInScenarioGroup # not-yet: wowless 71427 only
-IsMasterLooter # not-yet: wowless 71427 only
 IsMouselooking # not-yet: wowless 71427 only
-IsOutlineModeSupported # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
 IsQuestIDValidSpellTarget # not-yet: wowless 71427 only
@@ -370,8 +355,6 @@ SearchLFGSort # not-yet: wowless 71427 only
 SetConsoleKey # not-yet
 SetGamePadFreeLook # not-yet: wowless 71427 only
 SetGuildMemberRank # not-yet: wowless 71427 only
-SetGuildRosterSelection # not-yet: wowless 71427 only
-SetGuildRosterShowOffline # not-yet: wowless 71427 only
 SetGuildTradeSkillCategoryFilter # not-yet: wowless 71427 only
 SetGuildTradeSkillItemNameFilter # not-yet: wowless 71427 only
 SetLFGComment # not-yet: wowless 71427 only
@@ -389,8 +372,6 @@ SetSelectedScreenResolutionIndex # not-yet: wowless 71427 only
 SetSpellbookPetAction # not-yet: wowless 71427 only
 SetTurnEnabled # not-yet: wowless 71427 only
 SetupFullscreenScale # not-yet: wowless 71427 only
-SortBGList # not-yet: wowless 71427 only
-SortGuildRoster # not-yet: wowless 71427 only
 SortGuildTradeSkill # not-yet: wowless 71427 only
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround; wowless 71427 only
 SpellTargetItem # not-yet: wowless 71427 only

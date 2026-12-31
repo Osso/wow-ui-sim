@@ -180,6 +180,10 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetNumQuestLogEntries", get_num_quest_log_entries),
     ("GetQuestLink", get_quest_link),
     ("GetQuestLogLeaderBoard", get_quest_log_leaderboard),
+    // Retail QuestBlobDataProvider.lua:219. INFERRED: the area of a quest has all its objectives
+    // in the order of the log.
+    #[cfg(modern_retail_api)]
+    ("GetQuestPOILeaderBoard", get_quest_log_leaderboard),
     ("GetQuestLogQuestText", get_quest_log_quest_text),
     #[cfg(modern_retail_api)]
     ("GetQuestLogTimeLeft", get_quest_log_time_left),

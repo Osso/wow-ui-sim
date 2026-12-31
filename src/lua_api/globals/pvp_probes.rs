@@ -364,7 +364,7 @@ fn world_area_of_battleground(sim: &SimState, row: usize) -> Option<&WorldPvpBat
 
 /// `SortBGList()` applies the order of the native list: minimum level, then ID, with the
 /// first rows of Mists. The client table already has that order, so no row moves.
-#[cfg(any(feature = "client-mists", feature = "client-wrath"))]
+#[cfg(not(vanilla_client_api))]
 fn sort_battleground_list(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
@@ -497,7 +497,7 @@ fn register_battleground_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumBattlegroundTypes", get_num_battleground_types)?;
     #[cfg(not(modern_retail_api))]
     LuaApiMut::register_function(lua, "GetBattlegroundInfo", get_battleground_info)?;
-    #[cfg(any(feature = "client-mists", feature = "client-wrath"))]
+    #[cfg(not(vanilla_client_api))]
     LuaApiMut::register_function(lua, "SortBGList", sort_battleground_list)?;
     LuaApiMut::register_function(
         lua,

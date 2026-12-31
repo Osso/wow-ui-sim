@@ -1,4 +1,4 @@
-//! `GetMacroSpell(macro)` of Mists, Era and Anniversary: the spell that a macro
+//! `GetMacroSpell(macro)` of every client but Wrath: the spell that a macro
 //! would cast now. See `docs/specs/macro-getters.md`.
 
 use crate::c_api::action_macros::{MacroTarget, resolve_macro};

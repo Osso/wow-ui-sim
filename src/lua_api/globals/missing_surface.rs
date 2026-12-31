@@ -99,7 +99,7 @@ pub(crate) fn set_admin_tutorial_flag(state: &mut LuaState) -> LuaResult<u32> {
 
 fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetTutorialsEnabled", tutorial::get_tutorials_enabled)?;
-    #[cfg(classic_client_api)]
+    #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "ClearTutorials", tutorial::clear_tutorials)?;
     // Wrath registers its tutorial flags with its other option panel functions.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
