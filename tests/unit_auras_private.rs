@@ -245,3 +245,61 @@ fn private_aura_update_callbacks_and_lookup_queries_are_stateful() {
         "GetAllPrivateAuras should return a copy, not mutable internal state"
     );
 }
+
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn the_dispel_type_setting_reaches_the_registered_callback() {
+    let env = env();
+    let shown: String = env
+        .eval(
+            r#"
+            local seen = {}
+            C_UnitAurasPrivate.SetShowDispelTypeCallback(C_FunctionContainers.CreateCallback(function(show)
+                seen[#seen + 1] = tostring(show)
+            end))
+            C_UnitAuras.TriggerPrivateAuraShowDispelType(true)
+            C_UnitAuras.TriggerPrivateAuraShowDispelType(false)
+            return table.concat(seen, ",")
+            "#,
+        )
+        .expect("show the dispel type");
+    assert_eq!(shown, "true,false");
+}
+
+#[cfg(any(
+    feature = "client-mists",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn the_applied_sounds_of_a_spell_are_those_of_its_unit() {
+    let env = env();
+    let sounds: String = env
+        .eval(
+            r#"
+            local function add(unit, spell, file, channel)
+                return C_UnitAuras.AddPrivateAuraAppliedSound({
+                    unitToken = unit, spellID = spell, soundFileID = file, outputChannel = channel,
+                })
+            end
+            add("player", 1001, 11, "master")
+            add("player", 1001, 12)
+            add("player", 1002, 13)
+            add("party1", 1001, 14)
+            local gone = add("player", 1001, 15)
+            C_UnitAuras.RemovePrivateAuraAppliedSound(gone)
+            local seen = {}
+            for _, sound in ipairs(C_UnitAurasPrivate.GetAuraAppliedSoundsForSpell("player", 1001)) do
+                seen[#seen + 1] = sound.soundFileID .. ":" .. tostring(sound.outputChannel)
+            end
+            local none = #C_UnitAurasPrivate.GetAuraAppliedSoundsForSpell("player", 7)
+            return table.concat(seen, ",") .. "|" .. none
+            "#,
+        )
+        .expect("read the applied sounds");
+    assert_eq!(sounds, "11:master,12:nil|0");
+}

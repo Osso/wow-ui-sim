@@ -93,8 +93,9 @@ if rawget(C_UnitAuras, "TriggerPrivateAuraShowDispelType") == nil then
     function C_UnitAuras.TriggerPrivateAuraShowDispelType(showDispelType)
         local state = C_UnitAurasPrivate._state
         state.lastShowDispelType = showDispelType
-        if type(C_UnitAurasPrivate._showDispelTypeCallback) == "function" then
-            C_UnitAurasPrivate._showDispelTypeCallback(showDispelType)
+        local callback = C_UnitAurasPrivate._showDispelTypeCallback
+        if callback ~= nil then
+            callback:Invoke(showDispelType)
         end
     end
 end
@@ -150,9 +151,9 @@ mod tests {
                     return "bad_warning_frame"
                 end
                 if rawget(C_UnitAuras, "TriggerPrivateAuraShowDispelType") ~= nil then
-                    C_UnitAurasPrivate.SetShowDispelTypeCallback(function(value)
+                    C_UnitAurasPrivate.SetShowDispelTypeCallback(C_FunctionContainers.CreateCallback(function(value)
                         dispel = value
-                    end)
+                    end))
                     C_UnitAuras.TriggerPrivateAuraShowDispelType(true)
                     if dispel ~= true or C_UnitAurasPrivate._state.lastShowDispelType ~= true then
                         return "bad_dispel"

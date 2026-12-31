@@ -168,6 +168,11 @@ Exact behavioral witness: `tests/private_aura_anchors.rs::ordinary_public_add_an
 
 Accepted capability `private-aura-add-restriction-removal` is **exact ordinary-public tainted Add only**. It does not establish all lifecycle/callback/arity behavior, a combat combination, native secret acceptance, native access or all-profile parity. Existing401 `private-aura-restriction-removal` and structure-field bounds626/675/676 remain unchanged; no broad lifecycle checkbox is checked. Earlier structure-only promotion exclusions describe their historical slice, not this independently authorized359 acceptance. Combined dirty proof is not clean revision; global formatting failure remains unfixed. Bounded development acceptance, not final whole-page/goal/native proof; parent owns postcommit validation.
 
+### Classic clients: dispel type and applied sounds
+
+- [ ] Mists, Era and Anniversary: `C_UnitAuras.TriggerPrivateAuraShowDispelType(show)` calls the callback container that the stock code gave to `SetShowDispelTypeCallback`. Stock caller: Edit Mode.
+- [ ] Mists, Era and Anniversary: `C_UnitAurasPrivate.GetAuraAppliedSoundsForSpell(unit, spellID)` returns a list of `soundFileName` or `soundFileID` and `outputChannel` for the registered sounds. The name is VERIFIED on Mists (answer 148); arguments and fields are INFERRED from the stock caller, and Era and Anniversary from the same stock code.
+
 ## Known gaps (current cycle)
 
 - [ ] Mists, Era and Anniversary: the stock boss message callback in `Blizzard_PrivateAurasUI.lua` calls `C_ChatInfo.GetColorForChatType` without a condition. The wowless lists of these clients do not have the name, no stock file defines it, and it is not in the Mists 5.5.4.70631 client (clean-room answer 457). The Mists client stores the callback and, INFERRED, never calls it, so the nil call does not show there. In the simulator only the host input `A_Admin.TriggerPrivateRaidBossMessage` runs the callback, and then the Lua error of the stock code shows.

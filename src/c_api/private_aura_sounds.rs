@@ -1,5 +1,7 @@
 //! INFERRED sound registration/removal model with tick-diffed aura-change playback.
 
+#[cfg(any(feature = "client-mists", vanilla_client_api))]
+mod applied;
 mod inputs;
 pub(crate) mod playback;
 pub use inputs::{AuraSoundRegistration, PrivateAuraSoundRegistrations};
@@ -38,6 +40,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "RemoveAuraSound",
         remove_private_aura_applied_sound,
     )?;
+    #[cfg(any(feature = "client-mists", vanilla_client_api))]
+    applied::register(state)?;
     Ok(())
 }
 
