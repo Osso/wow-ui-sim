@@ -23,6 +23,8 @@ pub struct QuestBlobState {
     pub border_alpha: Option<f64>,
     /// Border scalar configured via `SetBorderScalar`.
     pub border_scalar: Option<f64>,
+    /// Areas under the mouse at the last `UpdateMouseOverTooltip`.
+    pub tooltip_count: usize,
 }
 
 impl Default for QuestBlobState {
@@ -37,6 +39,7 @@ impl Default for QuestBlobState {
             fill_alpha: None,
             border_alpha: None,
             border_scalar: None,
+            tooltip_count: 0,
         }
     }
 }
@@ -99,6 +102,9 @@ pub struct FogOfWarFrameState {
     pub ui_map_id: Option<i32>,
     pub background_atlas: Option<String>,
     pub mask_atlas: Option<String>,
+    /// A path, or a file ID in digits. A texture replaces the atlas and an atlas the texture.
+    pub background_texture: Option<String>,
+    pub mask_texture: Option<String>,
     pub mask_scalar: Option<f64>,
 }
 

@@ -778,3 +778,40 @@ fn browser_methods_are_visible_on_their_own_types_only() {
     )
     .unwrap();
 }
+
+#[test]
+#[cfg(not(feature = "client-wrath"))]
+fn off_screen_fog_and_animation_values_read_back() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local off = CreateFrame("OffScreenFrame", nil, UIParent)
+        assert(off:GetMaxSnapshots() == 1, "a new frame keeps one snapshot")
+        off:SetMaxSnapshots(4)
+        assert(off:GetMaxSnapshots() == 4)
+        assert(off:TakeSnapshot() == nil and off:IsSnapshotValid(1) == false)
+        assert(off:ApplySnapshot(off:CreateTexture(), 1) == false)
+        off:Flush()
+
+        local fog = CreateFrame("FogOfWarFrame", nil, UIParent)
+        assert(fog:GetFogOfWarBackgroundTexture() == nil and fog:GetFogOfWarMaskTexture() == nil)
+        fog:SetFogOfWarBackgroundTexture("Interface\\Fog", true, true)
+        fog:SetFogOfWarMaskTexture(1234)
+        assert(fog:GetFogOfWarBackgroundTexture() == "Interface\\Fog")
+        assert(fog:GetFogOfWarMaskTexture() == 1234)
+        fog:SetFogOfWarBackgroundAtlas("fog-atlas")
+        assert(fog:GetFogOfWarBackgroundTexture() == nil, "the atlas replaces the texture")
+
+        local animation = UIParent:CreateAnimationGroup():CreateAnimation("Alpha")
+        animation:SetSmoothProgress(0.25)
+        assert(animation:GetSmoothProgress() == 0.25)
+
+        local browser = CreateFrame("Browser", nil, UIParent)
+        for _, name in ipairs({"NavigateBack", "NavigateForward", "NavigateReload", "NavigateStop",
+            "DeleteCookies", "CopyExternalLink"}) do
+            assert(select("#", browser[name](browser)) == 0, name)
+        end
+        "#,
+    )
+    .unwrap();
+}

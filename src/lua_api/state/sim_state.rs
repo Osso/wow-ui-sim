@@ -443,6 +443,8 @@ pub struct SimState {
     #[cfg(feature = "explicit-stat-inputs")]
     pub weapon_attack_power: HashMap<String, crate::lua_api::state_types::WeaponAttackPower>,
     pub quest_blobs: HashMap<u64, QuestBlobState>,
+    /// `SetMaxSnapshots` of each OffScreenFrame.
+    pub off_screen_max_snapshots: HashMap<u64, f64>,
     /// Supplied per-quest minimap containment observations.
     pub minimap_quest_blob_inside: HashMap<i32, bool>,
     /// INFERRED (R88el (native evidence pending)); only explicit map-story inputs are returned.

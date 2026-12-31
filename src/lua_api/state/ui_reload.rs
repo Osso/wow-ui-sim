@@ -59,6 +59,7 @@ impl SimState {
         self.font_dependents.clear();
         self.tooltips.clear();
         self.quest_blobs.clear();
+        self.off_screen_max_snapshots.clear();
         self.fog_of_war_frames.clear();
         self.unit_position_frames.clear();
         self.message_frames.clear();

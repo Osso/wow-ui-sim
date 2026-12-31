@@ -19,6 +19,8 @@ const MINIMAP_ZOOM_LEVELS: i32 = 6;
 
 pub fn register_all(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     register_methods(state, mt, MAP_FRAME_METHODS)?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_methods(state, mt, FOG_TEXTURE_METHODS)?;
     Ok(())
 }
 
@@ -226,7 +228,10 @@ fn get_fog_of_war_mask_scalar(state: &mut LuaState) -> LuaResult<u32> {
 fn set_fog_of_war_background_atlas(state: &mut LuaState) -> LuaResult<u32> {
     set_fog_of_war_atlas(
         state,
-        |fog, atlas| fog.background_atlas = atlas.clone(),
+        |fog, atlas| {
+            fog.background_atlas = atlas.clone();
+            fog.background_texture = None;
+        },
         |frame, atlas| {
             frame.fog_of_war_background_atlas = atlas;
         },
@@ -236,10 +241,75 @@ fn set_fog_of_war_background_atlas(state: &mut LuaState) -> LuaResult<u32> {
 fn set_fog_of_war_mask_atlas(state: &mut LuaState) -> LuaResult<u32> {
     set_fog_of_war_atlas(
         state,
-        |fog, atlas| fog.mask_atlas = atlas.clone(),
+        |fog, atlas| {
+            fog.mask_atlas = atlas.clone();
+            fog.mask_texture = None;
+        },
         |frame, atlas| {
             frame.fog_of_war_mask_atlas = atlas;
         },
+    )
+}
+
+#[cfg(not(feature = "client-wrath"))]
+const FOG_TEXTURE_METHODS: &[MethodBinding] = &[
+    method!("GetFogOfWarBackgroundTexture", get_fog_background_texture),
+    method!("SetFogOfWarBackgroundTexture", set_fog_background_texture),
+    method!("GetFogOfWarMaskTexture", get_fog_mask_texture),
+    method!("SetFogOfWarMaskTexture", set_fog_mask_texture),
+];
+
+#[cfg(not(feature = "client-wrath"))]
+fn get_fog_background_texture(state: &mut LuaState) -> LuaResult<u32> {
+    get_fog_texture(state, |fog| fog.background_texture.clone())
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn get_fog_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
+    get_fog_texture(state, |fog| fog.mask_texture.clone())
+}
+
+/// `FileAsset`: a file ID as a number, a path as a string.
+#[cfg(not(feature = "client-wrath"))]
+fn get_fog_texture(
+    state: &mut LuaState,
+    read: fn(&crate::lua_api::state::FogOfWarFrameState) -> Option<String>,
+) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let asset = {
+        let sim = borrow_state(state)?;
+        sim.fog_of_war_frames.get(&id).and_then(read)
+    };
+    let value = asset.map_or(Val::Nil, |asset| match asset.parse::<u32>() {
+        Ok(file) => Val::Num(f64::from(file)),
+        Err(_) => crate::lua_api::methods::create_string(state, &asset),
+    });
+    state.push(value);
+    Ok(1)
+}
+
+/// The tile arguments change nothing: the fog is drawn as a plain area.
+#[cfg(not(feature = "client-wrath"))]
+fn set_fog_background_texture(state: &mut LuaState) -> LuaResult<u32> {
+    set_fog_of_war_atlas(
+        state,
+        |fog, asset| {
+            fog.background_texture = asset.clone();
+            fog.background_atlas = None;
+        },
+        |frame, asset| frame.fog_of_war_background_atlas = asset,
+    )
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn set_fog_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
+    set_fog_of_war_atlas(
+        state,
+        |fog, asset| {
+            fog.mask_texture = asset.clone();
+            fog.mask_atlas = None;
+        },
+        |frame, asset| frame.fog_of_war_mask_atlas = asset,
     )
 }
 
@@ -253,7 +323,10 @@ where
     G: Fn(&mut crate::widget::Frame, Option<String>),
 {
     let id = frame_id_from_stack(state, 1)?;
-    let atlas = val_to_string(state, stack_val(state, 2));
+    let atlas = match stack_val(state, 2) {
+        Val::Num(file) => Some((file as i64).to_string()),
+        value => val_to_string(state, value),
+    };
     let mut sim = borrow_state_mut(state)?;
     let fog = sim.fog_of_war_frames.entry(id).or_default();
     write_state(fog, &atlas);

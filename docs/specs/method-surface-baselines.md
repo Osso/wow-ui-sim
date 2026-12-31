@@ -33,6 +33,14 @@ No model loads and nothing is drawn (a permanent gap). A value that Lua sets mus
 - [ ] A `DressUpModel` has the transmog preview of an actor. INFERRED: `Dress` and `DressPlayerSlot` put the appearances of the equipment of the player into the preview.
 - [ ] INFERRED: a method that reports the success of a load or of an attachment returns false: `AttachToMount`, `DetachFromMount`, `SetModelByHyperlink`, `SetPlayerModelFromGlues`, `SetFrontEndLobbyModelFromDefaultCharacterDisplay`, `ReleaseFrontEndCharacterDisplays`. `CalculateMountScale` returns 1, `GetMaxBoundingBox` nothing. `SetModelByPath` keeps the asset and returns true.
 
+### Other types
+
+- [ ] INFERRED: `QuestPOIFrame:DrawAll()` draws the areas of each quest in the log; `GetNumTooltips()` is the count of the last `UpdateMouseOverTooltip`. The simulator draws each supplied polygon as it is, so `EnableMerging`, `EnableSmoothing`, `SetMergeThreshold` and `SetNumSplinePoints` change nothing. `GetScenarioTooltipText()` is nil.
+- [ ] `OffScreenFrame:GetMaxSnapshots()` is 1 on a new frame (wowless data) and then the set value. The simulator takes no snapshot: `TakeSnapshot()` is nil, no ID is valid, and `ApplySnapshot` returns false.
+- [ ] `FogOfWarFrame` returns the set background and mask texture, a file ID as a number and a path as a string. INFERRED: an atlas replaces the texture, and a texture the atlas.
+- [ ] A `Browser` loads no page, so its history, cookie, ticket and link methods do nothing. `StartMovieByName` returns false and 4, as `StartMovie` without a video file.
+- [ ] INFERRED: `SetSmoothProgress` sets the value of `GetSmoothProgress` until the next step of the animation.
+
 ### ModelFFX and MapScene
 
 wowless does not list these two native types. The source of each label is clean room answer 273.

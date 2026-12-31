@@ -14,6 +14,22 @@ pub(super) fn register_browser(state: &mut LuaState, mt: GcRef<Table>) -> LuaRes
     // In no native list, so only Wrath publishes it. Blizzard_PhotoSharingBrowser.lua:66
     // calls it on a Browser; the supplier in the client is UNKNOWN.
     table_set_rust_fn_static(state, mt, "NavigateTo", navigate)?;
+    // INFERRED: without a loaded page there is no history, cookie, link or ticket page.
+    #[cfg(not(feature = "client-wrath"))]
+    for name in [
+        "NavigateBack",
+        "NavigateForward",
+        "NavigateReload",
+        "NavigateStop",
+        "DeleteCookies",
+        "OpenTicket",
+        "CopyExternalLink",
+    ] {
+        table_set_rust_fn_static(state, mt, name, |state| {
+            crate::lua_api::methods::frame_id_from_stack(state, 1)?;
+            Ok(0)
+        })?;
+    }
     Ok(())
 }
 

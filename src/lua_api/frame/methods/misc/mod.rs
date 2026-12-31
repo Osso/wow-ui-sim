@@ -16,6 +16,8 @@ pub mod frame_level;
 pub mod gamepad;
 pub mod group_timer;
 pub mod highlight;
+#[cfg(not(feature = "client-wrath"))]
+mod off_screen;
 pub mod propagation;
 pub mod render_layers;
 pub mod secret;
@@ -40,6 +42,8 @@ pub fn register_all(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     render_layers::register(state, mt)?;
     highlight::register(state, mt)?;
     group_timer::register(state, mt)?;
+    #[cfg(not(feature = "client-wrath"))]
+    off_screen::register(state, mt)?;
     #[cfg(feature = "client-wrath")]
     crate::lua_api::globals::real::wrath_globals::register_blob_methods(state, mt)?;
     Ok(())
