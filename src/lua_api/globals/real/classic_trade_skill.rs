@@ -293,7 +293,6 @@ fn get_tools(state: &mut LuaState) -> LuaResult<u32> {
     values::push_tools(state, recipe)
 }
 
-/// Crafting completes at once, so no repeat count stays.
 fn get_repeat_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = classic_crafting::repeat_count(state)?;
     push_number(state, count);
@@ -306,7 +305,7 @@ fn do_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
         count => count.max(0) as u32,
     };
     if let Some(recipe) = recipe_argument(state)? {
-        classic_crafting::craft(state, recipe, count, "TRADE_SKILL_UPDATE")?;
+        classic_crafting::craft_trade_skill(state, recipe, count)?;
     }
     Ok(0)
 }

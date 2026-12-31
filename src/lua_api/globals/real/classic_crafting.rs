@@ -18,17 +18,54 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-/// Start `count` casts of the recipe, one after the other.
+/// The stock frame puts the remaining count in its box on this event.
+fn publish_repeat_count(state: &mut LuaState) {
+    fire_named_event_state(state, "UPDATE_TRADESKILL_RECAST", &[]);
+}
+
+/// `DoTradeSkill`. VERIFIED on Mists (clean room request 635): the reagents limit the count, and the
+/// recipe whose cast runs gets the new count without another cast.
+pub(super) fn craft_trade_skill(
+    state: &mut LuaState,
+    recipe: &'static Recipe,
+    count: u32,
+) -> LuaResult<()> {
+    let count = count.min(classic_professions::available(
+        &*borrow_state(state)?,
+        recipe,
+    ));
+    if replace_count(state, recipe, count)? || craft(state, recipe, count, "TRADE_SKILL_UPDATE")? {
+        publish_repeat_count(state);
+    }
+    Ok(())
+}
+
+/// Returns whether the cast of this recipe runs.
+fn replace_count(state: &LuaState, recipe: &Recipe, count: u32) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let running = sim.casting.as_ref().map(|cast| cast.cast_id);
+    let making = sim.classic_professions.making.as_mut();
+    let making = making
+        .filter(|making| Some(making.cast_id) == running && making.recipe.spell == recipe.spell);
+    let is_running = making.is_some();
+    if let Some(making) = making {
+        making.repeats = count.saturating_sub(1);
+    }
+    Ok(is_running)
+}
+
+/// Start `count` casts of the recipe, one after the other. Returns whether the first one started.
 pub(super) fn craft(
     state: &mut LuaState,
     recipe: &'static Recipe,
     count: u32,
     window_event: &'static str,
-) -> LuaResult<()> {
+) -> LuaResult<bool> {
     if refuse_recipe_during_cast(state, recipe.spell)? || refuse(state, recipe)? {
-        return Ok(());
+        return Ok(false);
     }
-    start(state, recipe, count.saturating_sub(1), window_event)
+    start(state, recipe, count.saturating_sub(1), window_event)?;
+    Ok(true)
 }
 
 fn start(
@@ -120,8 +157,7 @@ fn start_next(state: &mut LuaState, cast_id: u32) -> LuaResult<()> {
         return Ok(());
     }
     start(state, next.recipe, next.repeats - 1, next.window_event)?;
-    // INFERRED: the stock frame puts the remaining count in its box on this event.
-    fire_named_event_state(state, "UPDATE_TRADESKILL_RECAST", &[]);
+    publish_repeat_count(state);
     Ok(())
 }
 
@@ -133,11 +169,28 @@ pub(super) fn repeat_count(state: &LuaState) -> LuaResult<u32> {
     Ok(making.map_or(1, |making| making.repeats + 1))
 }
 
-/// INFERRED: the current item is still made.
+/// The player cancelled the cast: the request is over. INFERRED: this is a native end of a request,
+/// which sends the event (clean room request 635).
+pub(crate) fn cancel(state: &mut LuaState, cast_id: u32) -> LuaResult<()> {
+    if making(&*borrow_state(state)?, cast_id).is_some() {
+        borrow_state_mut(state)?.classic_professions.making = None;
+        publish_repeat_count(state);
+    }
+    Ok(())
+}
+
+/// The current item is still made. VERIFIED on Mists (clean room request 635).
 #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 pub(super) fn stop_repeat(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(making) = &mut borrow_state_mut(state)?.classic_professions.making {
-        making.repeats = 0;
+    let is_running = {
+        let mut sim = borrow_state_mut(state)?;
+        let running = sim.casting.as_ref().map(|cast| cast.cast_id);
+        let making = sim.classic_professions.making.as_mut();
+        let making = making.filter(|making| Some(making.cast_id) == running);
+        making.map(|making| making.repeats = 0).is_some()
+    };
+    if is_running {
+        publish_repeat_count(state);
     }
     Ok(0)
 }

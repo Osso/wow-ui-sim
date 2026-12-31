@@ -19,16 +19,61 @@ use std::collections::BTreeSet;
 pub const BLACKSMITHING: u32 = 164;
 pub const ENCHANTING: u32 = 333;
 
+/// The entries of a filter menu that are on, one bit each. Entry one is the first bit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EntryMask(u32);
+
+impl Default for EntryMask {
+    fn default() -> Self {
+        Self::ALL
+    }
+}
+
+impl EntryMask {
+    pub const ALL: Self = Self(u32::MAX);
+
+    /// The mask after a filter setter. VERIFIED on Mists (clean room request 635): index zero shows
+    /// all, and an entry that goes off keeps the others, also with `exclusive`.
+    pub fn with(self, index: usize, on: bool, exclusive: bool) -> Self {
+        let Some(position) = index.checked_sub(1) else {
+            return Self::ALL;
+        };
+        let bit = 1u32.checked_shl(position as u32).unwrap_or(0);
+        Self(match (on, exclusive) {
+            (false, _) => self.0 & !bit,
+            (true, true) => bit,
+            (true, false) => self.0 | bit,
+        })
+    }
+
+    pub fn is_all(self) -> bool {
+        self == Self::ALL
+    }
+
+    /// Whether a filter chose the entry. Index zero is the entry for all, which is alone.
+    pub fn is_chosen(self, index: usize) -> bool {
+        match index.checked_sub(1) {
+            None => self.is_all(),
+            Some(position) => {
+                !self.is_all() && self.0.checked_shr(position as u32).unwrap_or(0) & 1 == 1
+            }
+        }
+    }
+}
+
 /// Selection, collapsed headers and filters of one profession window.
 #[derive(Debug, Default)]
 pub struct Window {
     pub selected: Option<u32>,
     pub collapsed: BTreeSet<String>,
-    /// One-based index into the subclass names; zero shows all.
-    pub subclass: usize,
-    /// One-based index into the inventory slot names; zero shows all.
-    pub slot: usize,
+    /// Of the subclass names.
+    pub subclasses: EntryMask,
+    /// The index of the last subclass filter call; a new one is a change of the window.
+    pub subclass_index: usize,
+    /// Of the inventory slot names.
+    pub slots: EntryMask,
     pub name_filter: String,
+    /// Lowest and highest item level; zero is no bound.
     pub levels: (u32, u32),
     pub makeable_only: bool,
     /// Hide the recipes that no longer raise the skill.

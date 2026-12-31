@@ -29,8 +29,9 @@ from classic_db2 import (
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
 BLACKSMITHING = 164
+ENCHANTING = 333
 # Skill lines and the rank of the character in them (`START_RANKS` in skill_lines.rs).
-SKILL_RANKS = {BLACKSMITHING: 80, 333: 80, MINING: 90}
+SKILL_RANKS = {BLACKSMITHING: 80, ENCHANTING: 80, MINING: 90}
 MAX_TRIVIAL_LOW = 100
 TRAINER_TRIVIAL_LOW = 130
 CREATE_ITEM = "24"
@@ -192,8 +193,12 @@ def generate(client, cache):
     item_ids = used_items(recipes, known + trainable) | SCENARIO_ITEMS
     body = [f"P\t{line}\t{skills[line]['DisplayName_lang']}" for line in SKILL_RANKS]
     body += item_rows(tables, item_ids)
+    # The other clients with categories show Enchanting without a list of its recipes.
+    listed = {BLACKSMITHING, ENCHANTING} if client == "mists" else {BLACKSMITHING}
     category_ids = [
-        int(row["TradeSkillCategoryID"]) for row in known if int(row["SkillLine"]) == BLACKSMITHING
+        int(row["TradeSkillCategoryID"])
+        for row in known + trainable
+        if int(row["SkillLine"]) in listed
     ]
     if any(category_ids):
         category_ids += profession_categories(tables, MINING)

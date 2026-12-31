@@ -1,7 +1,8 @@
 //! The rows of a profession window: headers, then the recipes under them.
 
 use super::catalog::{self, Recipe};
-use super::{ClassicProfessionState, Window, available};
+use super::{ClassicProfessionState, EntryMask, Window, available};
+use crate::lua_api::globals::profession_data;
 use crate::lua_api::state::SimState;
 use std::collections::BTreeMap;
 
@@ -89,6 +90,15 @@ pub fn header_name(recipe: &Recipe) -> &'static str {
     }
 }
 
+/// Order key and name of the header of a trade skill. Mists groups by `TradeSkillCategory`
+/// (VERIFIED, clean room request 635); the other clients have no such table.
+fn trade_group(recipe: &Recipe) -> (i32, &'static str) {
+    match profession_data::get_category(recipe.category as i32) {
+        Some(category) => (category.ui_order, category.name),
+        None => (0, header_name(recipe)),
+    }
+}
+
 /// Equipment slot of the product; `None` for items that are not worn.
 pub fn slot_name(recipe: &Recipe) -> Option<&'static str> {
     Some(match catalog::item(recipe.item)?.inventory_type {
@@ -108,23 +118,26 @@ pub fn slot_name(recipe: &Recipe) -> Option<&'static str> {
     })
 }
 
-fn sorted_names(names: impl Iterator<Item = &'static str>) -> Vec<&'static str> {
-    let mut names: Vec<_> = names.collect();
-    names.sort_unstable();
-    names.dedup();
-    names
+fn sorted<T: Ord>(entries: impl Iterator<Item = T>) -> Vec<T> {
+    let mut entries: Vec<_> = entries.collect();
+    entries.sort_unstable();
+    entries.dedup();
+    entries
 }
 
 pub fn subclass_names(state: &ClassicProfessionState, skill_line: u32) -> Vec<&'static str> {
-    sorted_names(state.known_recipes(skill_line).map(header_name))
+    let groups = sorted(state.known_recipes(skill_line).map(trade_group));
+    groups.into_iter().map(|(_, name)| name).collect()
 }
 
 pub fn slot_names(state: &ClassicProfessionState, skill_line: u32) -> Vec<&'static str> {
-    sorted_names(state.known_recipes(skill_line).filter_map(slot_name))
+    sorted(state.known_recipes(skill_line).filter_map(slot_name))
 }
 
-fn selected<'a>(names: &[&'a str], index: usize) -> Option<&'a str> {
-    index.checked_sub(1).and_then(|i| names.get(i)).copied()
+/// Whether the entry of `name` is on. A recipe without an entry shows only without a filter.
+fn passes(mask: EntryMask, names: &[&str], name: Option<&str>) -> bool {
+    let position = names.iter().position(|entry| Some(*entry) == name);
+    mask.is_all() || position.is_some_and(|position| mask.is_chosen(position + 1))
 }
 
 /// Inventory type global of the item an enchantment goes on.
@@ -145,15 +158,27 @@ pub fn enchant_slot(recipe: &Recipe) -> Option<&'static str> {
 }
 
 pub fn enchant_slots(state: &ClassicProfessionState, skill_line: u32) -> Vec<&'static str> {
-    sorted_names(state.known_recipes(skill_line).filter_map(enchant_slot))
+    sorted(state.known_recipes(skill_line).filter_map(enchant_slot))
+}
+
+/// The search text is in the recipe or its product; reagents do not count.
+fn has_text(recipe: &Recipe, text: &str) -> bool {
+    let text = text.to_lowercase();
+    let product = catalog::item(recipe.item).map_or("", |item| item.name);
+    let texts = [recipe.name, product, recipe.description];
+    texts.iter().any(|own| own.to_lowercase().contains(&text))
+}
+
+/// The item level of the product is in the bounds; zero is no bound.
+fn has_level(recipe: &Recipe, (min, max): (u32, u32)) -> bool {
+    let level = catalog::item(recipe.item).map_or(0, |item| item.item_level);
+    level >= min && (max == 0 || level <= max)
 }
 
 /// Filters that both windows share.
 fn matches(sim: &SimState, window: &Window, recipe: &Recipe) -> bool {
-    let level = catalog::item(recipe.item).map_or(0, |item| item.item_level);
-    let name = window.name_filter.to_lowercase();
-    recipe.name.to_lowercase().contains(&name)
-        && (window.levels == (0, 0) || (window.levels.0..=window.levels.1).contains(&level))
+    has_text(recipe, &window.name_filter)
+        && has_level(recipe, window.levels)
         && (!window.makeable_only || available(sim, recipe) > 0)
         && (!window.skill_ups_only || super::rank(sim, recipe.skill_line) < recipe.grey)
 }
@@ -163,18 +188,18 @@ fn groups(
     sim: &SimState,
     window: &Window,
     skill_line: u32,
-) -> BTreeMap<&'static str, Vec<&'static Recipe>> {
+) -> BTreeMap<(i32, &'static str), Vec<&'static Recipe>> {
     let mut groups: BTreeMap<_, Vec<_>> = BTreeMap::new();
     let professions = &sim.classic_professions;
     let subclasses = subclass_names(professions, skill_line);
     let slots = slot_names(professions, skill_line);
     let recipes = professions.known_recipes(skill_line).filter(|recipe| {
-        selected(&subclasses, window.subclass).is_none_or(|wanted| header_name(recipe) == wanted)
-            && selected(&slots, window.slot).is_none_or(|wanted| slot_name(recipe) == Some(wanted))
+        passes(window.subclasses, &subclasses, Some(trade_group(recipe).1))
+            && passes(window.slots, &slots, slot_name(recipe))
             && matches(sim, window, recipe)
     });
     for recipe in recipes {
-        groups.entry(header_name(recipe)).or_default().push(recipe);
+        groups.entry(trade_group(recipe)).or_default().push(recipe);
     }
     for recipes in groups.values_mut() {
         recipes.sort_by_key(|recipe| (std::cmp::Reverse(recipe.yellow), recipe.name));
@@ -185,7 +210,7 @@ fn groups(
 /// Trade skill rows with headers.
 pub fn with_headers(sim: &SimState, window: &Window, skill_line: u32) -> List {
     let mut rows = Vec::new();
-    for (name, recipes) in groups(sim, window, skill_line) {
+    for ((_, name), recipes) in groups(sim, window, skill_line) {
         let expanded = !window.collapsed.contains(name);
         rows.push(Row::Header {
             name: name.to_string(),
@@ -205,8 +230,7 @@ pub fn flat(sim: &SimState, window: &Window, skill_line: u32) -> List {
     let mut recipes: Vec<_> = professions
         .known_recipes(skill_line)
         .filter(|recipe| {
-            selected(&slots, window.slot).is_none_or(|wanted| enchant_slot(recipe) == Some(wanted))
-                && matches(sim, window, recipe)
+            passes(window.slots, &slots, enchant_slot(recipe)) && matches(sim, window, recipe)
         })
         .collect();
     recipes.sort_by_key(|recipe| (std::cmp::Reverse(recipe.yellow), recipe.name));

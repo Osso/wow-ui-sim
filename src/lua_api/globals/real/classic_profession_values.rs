@@ -142,16 +142,13 @@ pub(crate) fn open_window(state: &mut LuaState, skill_line: u32) -> LuaResult<()
         }
         *line = Some(skill_line);
     }
-    let event = if craft {
-        "CRAFT_SHOW"
+    if craft {
+        fire_named_event_state(state, "CRAFT_SHOW", &[]);
     } else {
-        "TRADE_SKILL_SHOW"
-    };
-    fire_named_event_state(state, event, &[]);
-    if !craft {
-        // INFERRED: the stock frame ignores SHOW while it is open, so without an update it keeps the
-        // rows and the title of the profession before.
+        // VERIFIED on Mists (clean room request 635): the update comes first. An open stock frame
+        // ignores SHOW and takes the rows of the other profession from the update.
         fire_named_event_state(state, "TRADE_SKILL_UPDATE", &[]);
+        fire_named_event_state(state, "TRADE_SKILL_SHOW", &[]);
     }
     Ok(())
 }

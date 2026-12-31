@@ -38,6 +38,14 @@ fn smelting_env(ore: i32) -> WowLuaEnv {
     env
 }
 
+fn blacksmithing_env() -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.state().borrow_mut().lua_errors.clear();
+    env.exec("CastSpellByID(2018)")
+        .expect("Blacksmithing window");
+    env
+}
+
 fn finish_cast(env: &WowLuaEnv) {
     env.exec("A_Admin.AdvanceTime(3)").expect("advance time");
     tick_casting(env);
@@ -134,26 +142,126 @@ fn an_orange_recipe_prints_the_item_and_the_new_rank() {
     assert_no_lua_errors(&env);
 }
 
-/// The menu of `Mists/Blizzard_TradeSkillUI.lua:105-129` reads an entry, then turns it on or off.
+/// `Mists/Blizzard_TradeSkillUI.lua:105-129` and clean room request 635.
 #[test]
-fn a_filter_entry_selects_its_group_and_a_second_click_shows_all() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
-    env.state().borrow_mut().lua_errors.clear();
+fn filter_calls_choose_one_entry_clear_one_entry_or_show_all() {
+    let env = blacksmithing_env();
     env.exec(
         r#"
-        CastSpellByID(2018)
         local all = GetNumTradeSkills()
-        local first = GetTradeSkillSubClasses()
-        assert(GetTradeSkillSubClassFilter(1) ~= 1, "no entry is on")
-        SetTradeSkillSubClassFilter(1, 1, 1)
-        assert(GetTradeSkillSubClassFilter(1) == 1 and GetTradeSkillSubClassFilter(2) ~= 1)
-        assert(GetTradeSkillInfo(1) == first and GetNumTradeSkills() < all)
-        SetTradeSkillSubClassFilter(1, 0, 1)
-        assert(GetTradeSkillSubClassFilter(1) ~= 1)
-        assert(GetNumTradeSkills() == all, GetNumTradeSkills())
+        for _, filter in ipairs({"SubClass", "InvSlot"}) do
+            local get = _G["GetTradeSkill" .. filter .. "Filter"]
+            local set = _G["SetTradeSkill" .. filter .. "Filter"]
+            assert(get(0) == 1 and get(1) == nil, filter .. ": all show")
+            set(2, 1, 1)
+            assert(get(0) == nil and get(1) == nil and get(2) == 1, filter .. ": one entry")
+            assert(GetNumTradeSkills() < all, filter)
+            set(2, 0, 1)
+            assert(get(2) == nil and GetNumTradeSkills() == 0, filter .. ": no entry")
+            set(0, 1, 1)
+            assert(get(0) == 1 and GetNumTradeSkills() == all, filter .. ": reset")
+        end
+        SetTradeSkillSubClassFilter(2, 0, 1)
+        assert(GetTradeSkillInfo(1) == "Materials", "the other groups stay")
+        assert(GetTradeSkillInfo(4) == "Chest", GetTradeSkillInfo(4))
         "#,
     )
     .expect("filter entries");
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn only_a_changed_filter_sends_an_event() {
+    let env = blacksmithing_env();
+    env.exec(
+        r#"
+        local events = {}
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("TRADE_SKILL_UPDATE")
+        watcher:RegisterEvent("TRADE_SKILL_FILTER_UPDATE")
+        watcher:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+        local function sends(expected, call, ...)
+            wipe(events)
+            call(...)
+            local sent = table.concat(events, ",")
+            assert(sent == expected, sent)
+        end
+        sends("", SetTradeSkillInvSlotFilter, 0)
+        sends("TRADE_SKILL_UPDATE", SetTradeSkillInvSlotFilter, 1, 1, 1)
+        sends("", SetTradeSkillInvSlotFilter, 1, 1, 1)
+        sends("TRADE_SKILL_UPDATE", SetTradeSkillSubClassFilter, 1, 1, 1)
+        sends("", SetTradeSkillSubClassFilter, 1, 1, 1)
+        sends("TRADE_SKILL_FILTER_UPDATE", SetTradeSkillItemNameFilter, "copper")
+        sends("", SetTradeSkillItemNameFilter, "copper")
+        "#,
+    )
+    .expect("filter events");
+    assert_no_lua_errors(&env);
+}
+
+#[test]
+fn a_new_count_for_the_running_recipe_starts_no_other_cast() {
+    let env = smelting_env(3);
+    env.exec(
+        r#"
+        local events = {}
+        local watcher = CreateFrame("Frame")
+        for _, event in ipairs({"UNIT_SPELLCAST_START", "UNIT_SPELLCAST_FAILED_QUIET",
+            "UPDATE_TRADESKILL_RECAST"}) do
+            watcher:RegisterEvent(event)
+        end
+        watcher:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+        DoTradeSkill(rowOf("Smelt Copper"), 50)
+        assert(GetTradeskillRepeatCount() == 3, "the ore limits the count")
+        DoTradeSkill(rowOf("Smelt Copper"), 2)
+        assert(GetTradeskillRepeatCount() == 2, GetTradeskillRepeatCount())
+        local sent = table.concat(events, ",")
+        assert(sent == "UNIT_SPELLCAST_START,UPDATE_TRADESKILL_RECAST,UPDATE_TRADESKILL_RECAST", sent)
+        "#,
+    )
+    .expect("new count");
+    for _ in 0..3 {
+        finish_cast(&env);
+    }
+    assert_eq!(carried(&env, COPPER_BAR), 2);
+    assert_no_lua_errors(&env);
+}
+
+/// The open window changes to the other profession, and its filters go.
+#[test]
+fn another_profession_sends_the_update_before_the_show() {
+    let env = blacksmithing_env();
+    env.exec(
+        r#"
+        SetTradeSkillItemLevelFilter(200, 0)
+        assert(GetNumTradeSkills() == 0)
+        local events = {}
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("TRADE_SKILL_SHOW")
+        watcher:RegisterEvent("TRADE_SKILL_UPDATE")
+        watcher:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+        CastSpellByID(2656)
+        local sent = table.concat(events, ",")
+        assert(sent == "TRADE_SKILL_UPDATE,TRADE_SKILL_SHOW", sent)
+        assert(TradeSkillFrameTitleText:GetText():find("Mining", 1, true))
+        assert(GetTradeSkillInfo(1) == "Metal", GetTradeSkillInfo(1))
+        "#,
+    )
+    .expect("other profession");
+    assert_no_lua_errors(&env);
+}
+
+/// The count of an open window follows the bags.
+#[test]
+fn new_ore_changes_the_count_of_the_open_window() {
+    let env = smelting_env(1);
+    env.exec(&format!(
+        "assert(TradeSkillFrame.numAvailable == 1) A_Admin.AddBagItem(0, 2, {COPPER_ORE}, 4)"
+    ))
+    .expect("more ore");
+    env.fire_on_update(0.1).expect("tick");
+    let count: i32 = env.eval("return TradeSkillFrame.numAvailable").unwrap();
+    assert_eq!(count, 5);
     assert_no_lua_errors(&env);
 }
 
@@ -169,6 +277,8 @@ fn a_level_search_filters_by_item_level() {
         SetTradeSkillItemLevelFilter("15", "20")
         local some = GetNumTradeSkills()
         assert(some > 0 and some < all, some)
+        SetTradeSkillItemLevelFilter("20", "0")
+        assert(GetNumTradeSkills() == 4, "level 20 and above: two recipes in two groups")
         SetTradeSkillItemLevelFilter("0", "0")
         assert(GetNumTradeSkills() == all)
         "#,
@@ -177,8 +287,8 @@ fn a_level_search_filters_by_item_level() {
     assert_no_lua_errors(&env);
 }
 
-/// Twenty known recipes of the first Blacksmithing tier under seven item
-/// subclass headers, from the Mists client tables.
+/// Twenty known recipes of the first Blacksmithing tier under ten headers of
+/// `TradeSkillCategory`, from the Mists client tables.
 #[test]
 fn trade_skill_window_lists_the_current_tier_under_headers() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
@@ -190,22 +300,22 @@ fn trade_skill_window_lists_the_current_tier_under_headers() {
         assert(not (CraftFrame and CraftFrame:IsVisible()), "no craft window")
         local line, rank, maxRank = GetTradeSkillLine()
         assert(line == "Blacksmithing" and rank == 80 and maxRank == 150, line)
-        assert(GetNumTradeSkills() == 27, GetNumTradeSkills())
+        assert(GetNumTradeSkills() == 30, GetNumTradeSkills())
         local name, kind = GetTradeSkillInfo(1)
-        assert(name == "Axe" and kind == "header", name)
-        assert(GetTradeSkillInfo(2) == "Copper Battle Axe")
+        assert(name == "Materials" and kind == "header", name)
+        assert(GetTradeSkillInfo(2) == "Coarse Grinding Stone")
+        assert(GetTradeSkillInfo(4) == "Weapon Mods")
         for index = 1, GetNumTradeSkills() do
             assert(not GetTradeSkillInfo(index):find("Ghost Iron"), "Pandaria recipe")
         end
         TradeSkillCollapseAllButton:Click()
-        assert(GetNumTradeSkills() == 7, "headers only")
+        assert(GetNumTradeSkills() == 10, "headers only")
         TradeSkillCollapseAllButton:Click()
         SetTradeSkillItemNameFilter("sharpening")
-        -- The client table has both stones under "Other".
         assert(GetNumTradeSkills() == 3, "one header and two recipes")
-        assert(GetTradeSkillInfo(1) == "Other")
+        assert(GetTradeSkillInfo(1) == "Weapon Mods")
         SetTradeSkillItemNameFilter("")
-        assert(GetNumTradeSkills() == 27)
+        assert(GetNumTradeSkills() == 30)
     "#,
     )
     .expect("trade skill window");
@@ -266,7 +376,7 @@ fn trade_skill_tooltips_show_the_product_and_its_reagents() {
         TradeSkillFrame_SetSelection(2)
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         GameTooltip:SetTradeSkillItem(TradeSkillFrame.selectedSkill)
-        assert(GameTooltipTextLeft1:GetText() == "Copper Battle Axe")
+        assert(GameTooltipTextLeft1:GetText() == "Coarse Grinding Stone")
         GameTooltip:SetTradeSkillItem(TradeSkillFrame.selectedSkill, 1)
         local reagent = GetTradeSkillReagentInfo(2, 1)
         assert(reagent and GameTooltipTextLeft1:GetText() == reagent, reagent)

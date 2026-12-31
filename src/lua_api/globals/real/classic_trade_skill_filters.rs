@@ -5,7 +5,7 @@
 
 use super::classic_profession_values::{Global, int_arg, push_checked, push_text};
 use super::classic_trade_skill::update_window;
-use crate::c_api::classic_professions::list;
+use crate::c_api::classic_professions::{EntryMask, list};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -66,49 +66,51 @@ fn get_inv_slots(state: &mut LuaState) -> LuaResult<u32> {
     push_names(state, &names)
 }
 
-/// Index zero asks whether everything shows. Then each entry of the older menus is on too: they
-/// guard against it (`Vanilla/Blizzard_TradeSkillUI.lua:43`). INFERRED: on Mists no entry is on, as
-/// its menu has no such guard and a click on an entry that is on clears the filter.
-fn push_filter(state: &mut LuaState, selected: usize) -> LuaResult<u32> {
-    let index = int_arg(state, 1).max(0) as usize;
-    let all_are_on = selected == 0 && cfg!(not(feature = "client-mists"));
-    push_checked(state, all_are_on || selected == index);
-    Ok(1)
+fn index_arg(state: &LuaState) -> usize {
+    int_arg(state, 1).max(0) as usize
 }
 
+/// VERIFIED on Mists (clean room request 635): with item subclasses each entry is on while all
+/// show, with categories none is. INFERRED: the older clients use the item subclass rule.
 fn get_sub_class_filter(state: &mut LuaState) -> LuaResult<u32> {
     if open_line(state)?.is_none() {
         return before_window::subclass_filter(state);
     }
-    let selected = borrow_state(state)?.classic_professions.trade.subclass;
-    push_filter(state, selected)
+    let mask = borrow_state(state)?.classic_professions.trade.subclasses;
+    let all_are_on = mask.is_all() && cfg!(not(feature = "client-mists"));
+    push_checked(state, all_are_on || mask.is_chosen(index_arg(state)));
+    Ok(1)
 }
 
 fn get_inv_slot_filter(state: &mut LuaState) -> LuaResult<u32> {
     if open_line(state)?.is_none() {
         return before_window::inventory_filter(state);
     }
-    let selected = borrow_state(state)?.classic_professions.trade.slot;
-    push_filter(state, selected)
+    let mask = borrow_state(state)?.classic_professions.trade.slots;
+    push_checked(state, mask.is_chosen(index_arg(state)));
+    Ok(1)
 }
 
-/// `(index, on, exclusive)`: the menus always select one entry or all. The menu of Mists turns the
-/// selected entry off with zero, which shows all.
-fn chosen(state: &LuaState) -> usize {
-    let is_off = matches!(stack_val(state, 2), Val::Num(0.0));
-    if is_off {
-        0
-    } else {
-        int_arg(state, 1).max(0) as usize
-    }
+/// `mask` after a setter with the arguments `(index, on, exclusive)`.
+fn changed(state: &LuaState, mask: EntryMask) -> EntryMask {
+    let is_zero = |position| matches!(stack_val(state, position), Val::Num(0.0));
+    mask.with(index_arg(state), !is_zero(2), !is_zero(3))
 }
 
 fn set_sub_class_filter(state: &mut LuaState) -> LuaResult<u32> {
     if open_line(state)?.is_none() {
         return before_window::reset_subclass(state);
     }
-    let selected = chosen(state);
-    update_window(state, |window| window.subclass = selected)?;
+    let (mask, index) = {
+        let trade = &borrow_state(state)?.classic_professions.trade;
+        (trade.subclasses, trade.subclass_index)
+    };
+    let wanted = (changed(state, mask), index_arg(state));
+    if wanted != (mask, index) {
+        update_window(state, |window| {
+            (window.subclasses, window.subclass_index) = wanted;
+        })?;
+    }
     Ok(0)
 }
 
@@ -116,7 +118,10 @@ fn set_inv_slot_filter(state: &mut LuaState) -> LuaResult<u32> {
     if open_line(state)?.is_none() {
         return before_window::reset_inventory(state);
     }
-    let selected = chosen(state);
-    update_window(state, |window| window.slot = selected)?;
+    let mask = borrow_state(state)?.classic_professions.trade.slots;
+    let wanted = changed(state, mask);
+    if wanted != mask {
+        update_window(state, |window| window.slots = wanted)?;
+    }
     Ok(0)
 }
