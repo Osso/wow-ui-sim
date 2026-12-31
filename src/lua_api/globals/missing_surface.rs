@@ -587,16 +587,10 @@ fn strsub(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED (clean-room answer 651l): no argument gives an empty text, one argument comes back as it
+/// is, and more are joined as the `..` operator does. INFERRED on the Classic clients.
 pub(crate) fn strconcat(state: &mut LuaState) -> LuaResult<u32> {
-    let nargs = state.top.saturating_sub(state.base);
-    let mut result = String::new();
-    for index in 0..nargs {
-        if let Some(text) = val_to_string(state, state.stack_get(state.base + index)) {
-            result.push_str(&text);
-        }
-    }
-    let value = create_string(state, &result);
-    state.push(value);
+    state.api_concat(state.top - state.base)?;
     Ok(1)
 }
 

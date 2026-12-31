@@ -9,6 +9,50 @@ use wow_ui_sim::lua_api::state::GossipQuestRow;
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
     (
+        "screen",
+        r##"
+        assert(select("#", AutoChooseCurrentGraphicsSetting()) == 0)
+        local width, height = GetCurrentScaledResolution()
+        local physicalWidth, physicalHeight = GetPhysicalScreenSize()
+        assert(width >= 1 and width <= physicalWidth and height >= 1 and height <= physicalHeight)
+        assert(math.abs(GetMonitorAspectRatio() - physicalWidth / physicalHeight) < 0.001)
+        assert(select("#", GetVideoCaps()) == 7 and select(6, GetVideoCaps()) == 16)
+        assert(select("#", SetSelectedScreenResolutionIndex("2")) == 0)
+        assert(not pcall(SetSelectedScreenResolutionIndex))
+        local frame = CreateFrame("Frame")
+        frame:SetSize(100, 768 * 2)
+        SetupFullscreenScale(frame)
+        assert(math.abs(frame:GetEffectiveScale() - 0.5) < 0.001)
+        frame:SetSize(10, 10)
+        SetupFullscreenScale(frame)
+        assert(frame:GetScale() == 1 and not pcall(SetupFullscreenScale))
+        "##,
+    ),
+    (
+        "other functions",
+        r##"
+        assert(C_Debug.FrameXMLDebug() == 0 and C_Debug.FrameXMLDebug(2) == 2)
+        assert(C_Debug.FrameXMLDebug() == 2 and not pcall(C_Debug.FrameXMLDebug, {}))
+        assert(select("#", C_Debug.ToggleDebugCharInfo()) == 0)
+        local entry = { recordID = 1, variantIdentifier = 0 }
+        assert(C_HousingCatalog.GetCatalogEntryDebugInfoForID(entry) == nil)
+        assert(not pcall(C_HousingCatalog.GetCatalogEntryDebugInfoForID, 1))
+        assert(not pcall(C_HousingDecor.GetDecorDebugInfoForGUID))
+        assert(C_HousingDecor.GetSelectedDecorDebugInfo() == nil)
+        assert(EJ_GetInstanceForMap(0) == 0 and not pcall(EJ_GetInstanceForMap))
+        assert(#GetPendingInviteConfirmations() == 0)
+        assert(IsPlayerNeutral() == (UnitFactionGroup("player") == "Neutral"))
+        assert(select("#", OpenTrainer()) == 0)
+        local events = 0
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("UPDATE_INVENTORY_DURABILITY")
+        listener:SetScript("OnEvent", function() events = events + 1 end)
+        assert(select("#", UpdateInventoryAlertStatus()) == 0 and events == 1)
+        assert(string.concat() == "" and string.concat("a", 1, "b") == "a1b")
+        assert(string.concat(nil) == nil and not pcall(string.concat, "a", nil))
+        "##,
+    ),
+    (
         "macros, achievements and chat",
         r##"
         local id = CreateMacro("Lane651j", 134400, "")
@@ -20,7 +64,10 @@ const GROUPS: &[(&str, &str)] = &[
         assert(name == C_Item.GetItemNameByID(6948) and link:find("item:6948", 1, true))
         assert(SetMacroItem(id, 0) == false and select("#", GetMacroItem(id)) == 0)
         assert(GetRunningMacro() == nil and GetRunningMacroButton() == nil)
-        EditMacro(id, nil, nil, "/run Lane651j = { GetRunningMacro(), GetRunningMacroButton() }")
+        EditMacro(id, nil, nil, "/dance")
+        C_Macro.SetMacroExecuteLineCallback(function()
+            Lane651j = { GetRunningMacro(), GetRunningMacroButton() }
+        end)
         RunMacro(id, "RightButton")
         assert(Lane651j[1] == id and Lane651j[2] == "RightButton" and GetRunningMacro() == nil)
         local count = GetNumModifiedClickActions()

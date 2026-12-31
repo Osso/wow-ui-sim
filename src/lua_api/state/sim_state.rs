@@ -136,6 +136,9 @@ pub struct SimState {
     /// Stored `Get/SetCurrentGraphicsSetting` value (0 = normal, 1 = raid).
     #[cfg(modern_retail_api)]
     pub(crate) current_graphics_setting: i32,
+    /// Level that `C_Debug.FrameXMLDebug` stores.
+    #[cfg(not(feature = "client-wrath"))]
+    pub(crate) frame_xml_debug_level: i32,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
     #[cfg(not(feature = "client-wrath"))]

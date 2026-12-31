@@ -1,33 +1,18 @@
 # Documented Retail API functions without a runtime function after full
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
-AutoChooseCurrentGraphicsSetting # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
-C_Debug.FrameXMLDebug # not-yet
-C_Debug.ToggleDebugCharInfo # not-yet
-C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
-C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
-C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.GetArenaOpponentSpec # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-EJ_GetInstanceForMap # not-yet
-GetCurrentScaledResolution # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetMonitorAspectRatio # not-yet
-GetPendingInviteConfirmations # not-yet
 GetPetFoodTypes # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround
-GetVideoCaps # not-yet
-IsPlayerNeutral # not-yet
-OpenTrainer # not-yet
-SetSelectedScreenResolutionIndex # not-yet
-SetupFullscreenScale # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
 ToggleAnimKitDisplay # not-yet
 ToggleCollision # not-yet
@@ -37,6 +22,5 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-UpdateInventoryAlertStatus # not-yet
 debugstack # not-yet: temporary Lua workaround
 loadstring_untainted # not-yet

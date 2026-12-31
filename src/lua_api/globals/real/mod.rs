@@ -305,6 +305,8 @@ pub(crate) mod player_actions;
 pub mod player_facing;
 pub mod player_identity;
 pub(crate) mod player_languages;
+#[cfg(modern_retail_api)]
+pub(crate) mod player_old_queries;
 pub mod player_probes;
 pub(crate) mod player_requests;
 pub(crate) mod portraits;

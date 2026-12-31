@@ -33,6 +33,8 @@ mod graphics;
 pub use graphics::GraphicsCapabilityInputs;
 
 mod monitors;
+#[cfg(modern_retail_api)]
+mod old_queries;
 mod setting_options;
 pub use monitors::GraphicsMonitor;
 
@@ -124,7 +126,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     #[cfg(modern_retail_api)]
-    current_setting::register(state)?;
+    {
+        current_setting::register(state)?;
+        old_queries::register(state)?;
+    }
     // PTR and Forever keep the four queries that Retail lacks.
     if ACTIVE == ClientProfile::Retail {
         return Ok(());

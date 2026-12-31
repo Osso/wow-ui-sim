@@ -20,7 +20,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(crate) fn prepare_verified_string_library_copy(state: &mut LuaState) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !cfg!(modern_retail_api) {
         return Ok(());
     }
 
@@ -28,7 +28,13 @@ pub(crate) fn prepare_verified_string_library_copy(state: &mut LuaState) -> LuaR
     let Val::Table(string_table) = string else {
         return Ok(());
     };
+    let is_retail = crate::client_profile::is_active_retail_12_1_5();
     for &(member, global_name) in VERIFIED_STRING_LIBRARY_COPY_ALIASES {
+        // PTR and Forever also have `string.concat` (clean-room answer 651l). Whether their two other
+        // members are copies is not known.
+        if !is_retail && member != "concat" {
+            continue;
+        }
         let function = global_val(state, global_name);
         if !matches!(function, Val::Function(_)) {
             continue;

@@ -38,7 +38,11 @@ pub(super) fn read_public_integer(value: Val, field: &'static str) -> LuaResult<
     Ok(integer)
 }
 
-fn read_integer_field(state: &mut LuaState, selector: Val, field: &'static str) -> LuaResult<i32> {
+pub(super) fn read_integer_field(
+    state: &mut LuaState,
+    selector: Val,
+    field: &'static str,
+) -> LuaResult<i32> {
     let value = table_get_static(state, selector, field);
     read_public_integer(value, field)
 }

@@ -67,6 +67,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     for (name, function) in groups.into_iter().flatten() {
         table_set_rust_fn_static(state, state.global, name, *function)?;
     }
+    // It asks the server for a trainer window. INFERRED: without a trainer no answer comes.
+    #[cfg(feature = "client-mists")]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "OpenTrainer",
+        crate::c_api::helpers::checked::<()>,
+    )?;
     Ok(())
 }
 

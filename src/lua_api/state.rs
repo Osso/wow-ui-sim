@@ -180,6 +180,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(modern_retail_api)]
             current_graphics_setting: 0,
             #[cfg(not(feature = "client-wrath"))]
+            frame_xml_debug_level: 0,
+            #[cfg(not(feature = "client-wrath"))]
             performance_bar_protocol_types: None,
             #[cfg(modern_retail_api)]
             gamepad_mapped_sticks: None,
