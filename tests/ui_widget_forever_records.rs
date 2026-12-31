@@ -9,7 +9,7 @@
 
 use wow_ui_sim::c_api::ui_widget_manager::{
     BulletTextListRecord, ButtonHeaderRecord, SpacerRecord, SpellDisplayRecord,
-    TextWithStateRecord, WidgetSetEntry, WidgetSetRecord, WidgetSpellButtonRecord,
+    TextWithStateRecord, WidgetSetEntry, WidgetSpellButtonRecord,
     WidgetSpellInfoRecord, WidgetVisualization,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -213,17 +213,8 @@ fn expected(round: &Round) -> Observed {
     )
 }
 
-/// The host announces the empty top-center set before the UI loads, so the
-/// container's `OnLoad` finds it through `GetWidgetSetInfo`.
 fn forever_game_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Forever Lua environment");
-    let empty = WidgetSetRecord {
-        layout_direction: 0,
-        vertical_padding: 0.0,
-        widgets: vec![],
-    };
-    env.replace_ui_widget_set(TOP_CENTER_SET, Some(empty))
-        .expect("empty top-center set");
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
