@@ -8,9 +8,6 @@ ArchaeologyMapUpdateAll # not-yet: wowless 71427 only
 ArcheologyGetVisibleBlobID # not-yet: wowless 71427 only
 AutoChooseCurrentGraphicsSetting # not-yet: wowless 71427 only
 BNTokenFindName # not-yet: wowless 71427 only
-BattlefieldMgrEntryInviteResponse # not-yet: wowless 71427 only
-BattlefieldMgrExitRequest # not-yet: wowless 71427 only
-BattlefieldMgrQueueInviteResponse # not-yet: wowless 71427 only
 BattlefieldMgrQueueRequest # not-yet: wowless 71427 only
 C_AccountServices.GetPreferredPlaySettings # not-yet: wowless 71427 only
 C_AccountServices.RequestPreferredPlaySettings # not-yet: wowless 71427 only
@@ -306,9 +303,6 @@ IsStoryQuest # not-yet: wowless 71427 only
 IsUsingVehicleControls # not-yet: wowless 71427 only
 IsVehicleAimPowerAdjustable # not-yet: wowless 71427 only
 IsWargame # not-yet: wowless 71427 only
-JoinArena # not-yet: wowless 71427 only
-JoinRatedBattlefield # not-yet: wowless 71427 only
-JoinRatedSoloShuffle # not-yet: wowless 71427 only
 LearnPvpTalents # not-yet: wowless 71427 only
 LearnTalent # not-yet: wowless 71427 only
 LearnTalents # not-yet: wowless 71427 only
@@ -335,7 +329,6 @@ RemoveTalent # not-yet: wowless 71427 only
 ReportBug # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet: wowless 71427 only
-RequeueSkirmish # not-yet: wowless 71427 only
 RestoreRaidProfileFromCopy # not-yet: wowless 71427 only
 SaveRaidProfileCopy # not-yet: wowless 71427 only
 SearchLFGGetEncounterResults # not-yet: wowless 71427 only

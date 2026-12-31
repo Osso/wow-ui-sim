@@ -125,6 +125,48 @@ fn a_rated_queue_needs_a_role() {
 }
 
 #[test]
+fn each_rated_queue_shows_its_name_and_size() {
+    let env = WowLuaEnv::new().expect("create environment");
+    run(&env, LISTENER);
+    run(
+        &env,
+        r##"
+        listen("UI_ERROR_MESSAGE")
+        local joins = { JoinRatedBattlefield, JoinRatedSoloShuffle, JoinArena, RequeueSkirmish }
+        SetPVPRoles(false, false, false)
+        for _, join in ipairs(joins) do assert(select("#", join()) == 0) end
+        assert(#Sent == 4 and GetBattlefieldStatus(1) == "none")
+        for _, sent in ipairs(Sent) do assert(sent[3] == ERR_LFG_NO_ROLES_SELECTED) end
+
+        SetPVPRoles(false, false, true)
+        JoinArena()
+        assert(GetBattlefieldStatus(1) == "none", "an arena needs a team")
+        local function queued(join, expected, size, isRated)
+            join()
+            local status, name, teamSize, registered = GetBattlefieldStatus(1)
+            assert(status == "queued" and name == expected, tostring(name))
+            assert(teamSize == size and registered == isRated, expected)
+        end
+        queued(JoinRatedBattlefield, PVP_RATED_BATTLEGROUNDS, 0, true)
+        queued(JoinRatedSoloShuffle, PVP_RATED_SOLO_SHUFFLE, 3, true)
+        queued(RequeueSkirmish, "Arena Skirmish", 0, false)
+    "##,
+    );
+    env.state().borrow_mut().party_group_active = true;
+    env.state().borrow_mut().party_members.truncate(1);
+    run(
+        &env,
+        r##"
+        assert(GetNumGroupMembers() == 2, GetNumGroupMembers())
+        JoinArena()
+        local status, name, teamSize, registered = GetBattlefieldStatus(1)
+        assert(status == "queued" and name == ARENA_BATTLES_2V2 and teamSize == 2 and registered)
+        assert(select("#", BattlefieldMgrExitRequest(7)) == 0 and GetBattlefieldStatus(1) == "queued")
+    "##,
+    );
+}
+
+#[test]
 fn a_web_texture_is_refused_and_keeps_its_picture() {
     let env = WowLuaEnv::new().expect("create environment");
     run(&env, LISTENER);

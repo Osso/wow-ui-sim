@@ -7,9 +7,6 @@ ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
 BNTokenFindName # not-yet
-BattlefieldMgrEntryInviteResponse # not-yet
-BattlefieldMgrExitRequest # not-yet
-BattlefieldMgrQueueInviteResponse # not-yet
 BattlefieldMgrQueueRequest # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
@@ -300,9 +297,6 @@ IsStoryQuest # not-yet
 IsUsingVehicleControls # not-yet
 IsVehicleAimPowerAdjustable # not-yet
 IsWargame # not-yet
-JoinArena # not-yet
-JoinRatedBattlefield # not-yet
-JoinRatedSoloShuffle # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
@@ -329,7 +323,6 @@ RemoveTalent # not-yet
 ReportBug # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
-RequeueSkirmish # not-yet
 RestoreRaidProfileFromCopy # not-yet
 SaveRaidProfileCopy # not-yet
 SearchLFGGetEncounterResults # not-yet
