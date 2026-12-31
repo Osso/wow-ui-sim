@@ -66,7 +66,12 @@ fn stock_window_shows_the_flight_masters_of_the_client() {
     run(
         &env,
         r#"
-        assert(NumTaxiNodes() == (TaxiFrame.InsetBg and 67 or 20), NumTaxiNodes())
+        assert(NumTaxiNodes() == (TaxiFrame.InsetBg and 69 or 20), NumTaxiNodes())
+        local names = {}
+        for slot = 1, NumTaxiNodes() do names[TaxiNodeName(slot)] = TaxiNodeGetType(slot) end
+        -- World map 530 has the Blood Elf lands; Mists shows them on this map.
+        assert(names["Shattered Sun Staging Area"] == (TaxiFrame.InsetBg and "REACHABLE" or nil))
+        assert(not names["Honor Hold, Hellfire Peninsula"])
         assert(TaxiNodeName(1) == "Stormwind, Elwynn" and TaxiNodeGetType(1) == "CURRENT")
         assert(TaxiNodeName(4) == "Ironforge, Dun Morogh" and TaxiNodeGetType(4) == "REACHABLE")
         assert(TaxiNodeCost(4) == 50 and TaxiIsDirectFlight(4))
