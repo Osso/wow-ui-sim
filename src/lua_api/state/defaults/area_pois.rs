@@ -21,9 +21,10 @@ fn client_has_map(id: i32) -> bool {
     rows(UI_MAP).any(|row| number::<i32>(&row, 1) == id)
 }
 
+/// The map list of Wrath here is the one of Retail. The `UiMap` table of Wrath has no map of these points.
 #[cfg(not(client_ui_map_table))]
 fn client_has_map(id: i32) -> bool {
-    crate::ui_maps::get_ui_map(id as u32).is_some()
+    !cfg!(feature = "client-wrath") && crate::ui_maps::get_ui_map(id as u32).is_some()
 }
 
 fn stormwind_portal_room_poi() -> AreaPoiInfo {
@@ -129,7 +130,7 @@ mod tests {
     fn a_client_has_only_the_points_of_its_own_maps() {
         let mut points: Vec<i32> = default_area_pois().into_keys().collect();
         points.sort_unstable();
-        let expected: &[i32] = if crate::client_profile::ACTIVE.has_vanilla_world() {
+        let expected: &[i32] = if cfg!(any(client_map_tables, feature = "client-wrath")) {
             &[]
         } else if cfg!(feature = "client-mists") {
             &[1004, 7000, 7001]
