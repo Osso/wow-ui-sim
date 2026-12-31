@@ -5,6 +5,8 @@
 
 #[cfg(any(modern_retail_api, classic_client_api))]
 pub(crate) mod absent_client_services;
+#[cfg(modern_retail_api)]
+mod absent_help_service;
 mod commentator_camera;
 mod flash_client_icon;
 mod host_platform;

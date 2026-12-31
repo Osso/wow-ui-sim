@@ -7,6 +7,29 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Each row is one group of calls with the state that they read or change.
 const GROUPS: &[(&str, &str)] = &[
     (
+        "help service",
+        r##"
+        for _, name in ipairs({"GMEuropaBugsEnabled", "GMEuropaComplaintsEnabled",
+            "GMEuropaSuggestionsEnabled", "GMEuropaTicketsEnabled",
+            "GMItemRestorationButtonEnabled", "GMQuickTicketSystemEnabled",
+            "GMQuickTicketSystemThrottled"}) do
+            assert(_G[name]() == false, name)
+        end
+        assert(select("#", GetGMTicket()) == 0 and select("#", GMResponseResolve()) == 0)
+        assert(select("#", GMReportLag("1")) == 0 and not pcall(GMReportLag))
+        assert(select("#", GMSurveyQuestion(1)) == 1 and GMSurveyQuestion(1) == nil)
+        assert(select("#", GMSurveyAnswer(1, 1)) == 1 and not pcall(GMSurveyAnswer, 1))
+        assert(GMSurveyNumAnswers(1) == 0)
+        GMSurveyAnswerSubmit(15, 3, "good")
+        assert(not pcall(GMSurveyAnswerSubmit, 16, 3, "good"))
+        assert(not pcall(GMSurveyAnswerSubmit, 1, 3))
+        GMSurveyCommentSubmit("")
+        GMSurveySubmit()
+        local ok, err = pcall(GMRequestPlayerInfo, "Uther")
+        assert(not ok and err:find("Access Denied"), err)
+        "##,
+    ),
+    (
         "artifact respec",
         r##"
         assert(select("#", C_ArtifactUI.GetRespecArtifactInfo()) == 0)
