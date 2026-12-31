@@ -291,7 +291,6 @@ pub mod c_dye_color;
 mod c_edit_mode;
 pub mod c_edit_mode_cache;
 pub mod c_encounter_events;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_encounter_journal_map;
 pub(crate) mod c_encounter_timeline;
 #[cfg(feature = "encounter-warning-settings")]

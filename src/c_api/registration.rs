@@ -375,7 +375,6 @@ pub(crate) fn register_map_prefix_tables(state: &mut LuaState) -> LuaResult<()> 
 }
 
 pub(crate) fn register_map_environment_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::c_encounter_journal_map::register(state)?;
     super::modified_instance::register(state)?;
     c_fog_of_war::register_fog_of_war_surface(state)?;

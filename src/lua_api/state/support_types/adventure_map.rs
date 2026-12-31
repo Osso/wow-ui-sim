@@ -165,7 +165,6 @@ pub struct EncounterJournalState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub adventure_can_be_shown: bool,
     /// INFERRED R88dj (native evidence pending): supplied encounter rows by UI map ID.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) map_encounters:
         HashMap<u32, Vec<crate::c_api::c_encounter_journal_map::EncounterJournalMapEncounter>>,
     /// INFERRED R88cm host-supplied item-set rows for Retail and Forever.
@@ -193,7 +192,6 @@ impl Default for EncounterJournalState {
             adventure_primary_offset: 0,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             adventure_can_be_shown: true,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             map_encounters: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             item_set_catalog: Default::default(),
