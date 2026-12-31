@@ -360,6 +360,9 @@ pub struct LfdDungeonInfo {
     pub texture_filename: String,
     /// File ID of the background, or 0.
     pub background_file_id: i32,
+    /// File ID of the icon, or 0.
+    pub icon_file_id: u32,
+    pub map_id: u32,
     pub difficulty: i32,
     pub max_players: i32,
     pub description: String,

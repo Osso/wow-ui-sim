@@ -821,7 +821,8 @@ fn adventure_journal_dungeon_action_opens_lfd_without_recursing() {
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     common::panel_fixtures::start_panel_ui(&env);
 
-    let dungeon_id = if cfg!(feature = "retail-12-1-5") { 2604 } else { 1201 };
+    // Mists: the random queue of Wrath of the Lich King, open at the start level.
+    let dungeon_id = if cfg!(feature = "retail-12-1-5") { 2604 } else { 261 };
     env.fire_event_with_args("AJ_DUNGEON_ACTION", &[rilua::Val::Num(dungeon_id as f64)])
         .expect("AJ_DUNGEON_ACTION should not overflow or error");
 

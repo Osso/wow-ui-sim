@@ -96,8 +96,8 @@ Deleted `return {}`. Added shared `src/c_api/lfg_dungeon_catalog.rs` with
 `scenario_observations::interaction_catalog` now reuses `DungeonInfo` and
 stores `dungeons` in `SimState.lfg_dungeon_catalog`. `C_LFGInfo.GetDungeonInfo`
 is registered on non-Wrath profiles; admin `SetInteractionCatalog` remains on
-Retail/Forever and is exposed on PTR/Mists/Era/Anniversary. Missing IDs return
-zero values; supplied rows project `name`, `iconID`, and optional `link`.
+Retail/Forever and is exposed on PTR/Mists/Era/Anniversary. IDs without a supplied
+row or a group finder row return zero values; supplied rows project `name`, `iconID`, and optional `link`.
 Covered by `get_dungeon_info_projects_supplied_catalog`.
 
 ### 8. `C_LFGInfo.GetAllEntriesForCategory` / `GetLFDLockStates` / `HideNameFromUI` fallbacks — VERIFIED
