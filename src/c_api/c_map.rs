@@ -61,8 +61,6 @@ mod assignment_rects;
 #[cfg(not(feature = "client-wrath"))]
 use assignment_rects as rect_source;
 mod assignments;
-#[cfg(client_ui_map_table)]
-pub(crate) use assignments::first_assigned_world_map_id;
 pub(crate) mod highlights;
 #[cfg(not(feature = "client-wrath"))]
 mod levels;
