@@ -134,14 +134,11 @@ C_Spell.GetAuraStatChanges # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
 C_Texture.GetAtlasID # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet: wowless 71427 only
-C_TradeSkillUI.DropPendingObliterateItemFromCursor # not-yet: wowless 71427 only
-C_TradeSkillUI.GetObliterateSpellID # not-yet: wowless 71427 only
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet: wowless 71427 only
 C_TradeSkillUI.GetSubCategories # not-yet: wowless 71427 only
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
 C_TradeSkillUI.IsRecipeRepeating # not-yet: wowless 71427 only
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet: wowless 71427 only
-C_TradeSkillUI.ObliterateItem # not-yet: wowless 71427 only
 C_TradeSkillUI.StopRecipeRepeat # not-yet: wowless 71427 only
 C_Traits.CloseTraitSystemInteraction # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet

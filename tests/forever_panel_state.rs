@@ -71,6 +71,31 @@ fn the_monument_keeps_the_saved_trophy() {
 }
 
 #[test]
+fn the_obliterum_forge_takes_only_an_eligible_item() {
+    check(
+        r##"
+        local count = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("OBLITERUM_FORGE_PENDING_ITEM_CHANGED")
+        frame:SetScript("OnEvent", function() count = count + 1 end)
+        local drop, pending = C_TradeSkillUI.DropPendingObliterateItemFromCursor, C_TradeSkillUI.GetPendingObliterateItemID
+        local function locked() return C_Container.GetContainerItemInfo(0, 5).isLocked end
+        assert(C_TradeSkillUI.GetObliterateSpellID() == 193024)
+        A_Admin.AddBagItem(0, 5, 6948, 1)
+        C_Container.PickupContainerItem(0, 5)
+        assert(drop() == false and CursorHasItem() and pending() == nil and count == 0)
+        A_Admin.SetObliterateItemEligible(6948, true)
+        assert(drop() == true and not CursorHasItem() and pending() == 6948 and count == 1)
+        assert(locked(), "the pending item is locked")
+        assert(drop() == true and pending() == nil and count == 2, "an empty cursor resets the item")
+        assert(not locked() and drop() == true and count == 2)
+        A_Admin.SetPlayerPresent(false)
+        assert(select("#", drop()) == 0)
+        "##,
+    );
+}
+
+#[test]
 fn the_obliterum_forge_clears_its_item() {
     check(
         r#"

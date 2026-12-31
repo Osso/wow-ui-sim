@@ -1321,7 +1321,8 @@ macro_rules! build_empty_sim_state {
             map_area_names: crate::c_api::c_map::default_forever_area_names(),
             map_highlights: HashMap::new(),
             map_highlight_pulses: HashMap::new(),
-            pending_obliterate_item: None,
+            #[cfg(modern_retail_api)]
+            obliterum: Default::default(),
             runeforge_availability: Default::default(),
             soulbind_view: Default::default(),
             chromie_campaigns: Vec::new(),

@@ -115,13 +115,10 @@ C_StoreSecure.GetCurrencyRegion # not-yet
 C_Texture.GetAtlasID # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet
-C_TradeSkillUI.DropPendingObliterateItemFromCursor # not-yet
-C_TradeSkillUI.GetObliterateSpellID # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
-C_TradeSkillUI.ObliterateItem # not-yet
 C_TradeSkillUI.StopRecipeRepeat # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet

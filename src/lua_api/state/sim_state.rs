@@ -1643,7 +1643,8 @@ pub struct SimState {
     pub(crate) map_highlight_pulses: HashMap<i32, crate::c_api::c_map::highlights::Pulse>,
     pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,
     pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
-    pub pending_obliterate_item: Option<(u32, String)>,
+    #[cfg(modern_retail_api)]
+    pub(crate) obliterum: crate::c_api::c_obliterum::ObliterumState,
     pub chromie_campaigns: Vec<crate::c_api::c_chromie_time::ChromieCampaign>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub contribution_collectors: crate::c_api::c_contribution_collector::ContributionCollectorState,
