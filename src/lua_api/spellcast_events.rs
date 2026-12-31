@@ -170,6 +170,8 @@ pub(crate) fn fire_player_cast_canceled(
     }
     fire_player_cast_event(state, "UNIT_SPELLCAST_FAILED_QUIET", cast_id, spell_id);
     fire_player_cast_event(state, "UNIT_SPELLCAST_STOP", cast_id, spell_id);
+    #[cfg(any(feature = "client-wrath", classic_client_api))]
+    super::globals::real::classic_crafting::cancel(state, cast_id)?;
     Ok(())
 }
 

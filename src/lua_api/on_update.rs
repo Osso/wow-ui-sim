@@ -152,13 +152,14 @@ fn check_ranges(state: &mut LuaState) -> crate::Result<()> {
 }
 
 fn publish_recipe_list_update(state: &mut LuaState) -> crate::Result<()> {
-    if take_recipe_list_update(state)? {
-        super::script_helpers::fire_named_event_state(state, "TRADE_SKILL_LIST_UPDATE", &[]);
+    if let Some(event) = take_recipe_list_update(state)? {
+        super::script_helpers::fire_named_event_state(state, event, &[]);
     }
     Ok(())
 }
 
-fn take_recipe_list_update(state: &LuaState) -> crate::Result<bool> {
+/// The event of the changes since the last tick.
+fn take_recipe_list_update(state: &LuaState) -> crate::Result<Option<&'static str>> {
     let mut sim = borrow_state_mut(state)?;
     let filter = std::mem::take(&mut sim.crafting.recipe_filter_update_pending);
     let bag = std::mem::take(&mut sim.crafting.recipe_bag_update_pending);
@@ -166,7 +167,12 @@ fn take_recipe_list_update(state: &LuaState) -> crate::Result<bool> {
     if filter && crate::client_profile::ACTIVE.uses_retail_model() {
         sim.recipe_rank_tooltip_cache.clear();
     }
-    Ok(filter || bag)
+    let is_classic_window = !crate::client_profile::ACTIVE.shares_retail_12_api();
+    Ok(match (filter, bag) {
+        (false, true) if is_classic_window => Some("TRADE_SKILL_UPDATE"),
+        (false, false) => None,
+        _ => Some("TRADE_SKILL_LIST_UPDATE"),
+    })
 }
 
 fn process_quest_special_item_cache_updates(state: &mut LuaState) -> crate::Result<()> {

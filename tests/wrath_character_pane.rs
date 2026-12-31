@@ -223,10 +223,10 @@ fn skill_currency_and_companion_lists_have_rows() {
             ShowUIPanel(CharacterFrame)
             ToggleCharacter("SkillFrame")
             local count = GetNumSkillLines()
-            assert(GetSkillLineInfo(1) == "Weapon Skills" and count > 5)
-            CollapseSkillHeader(1)
+            assert(GetSkillLineInfo(4) == "Weapon Skills" and count > 8)
+            CollapseSkillHeader(4)
             assert(GetNumSkillLines() == count - 5)
-            ExpandSkillHeader(1)
+            ExpandSkillHeader(4)
             assert(GetNumSkillLines() == count)
 
             assert(GetCurrencyListInfo(2) == "Badge of Justice")

@@ -12,6 +12,8 @@ fn unranked_and_missing_spells_remain_separate_and_views_follow_membership() {
     assert!(wow_ui_sim::spells::get_spell(u32::MAX).is_none());
 
     let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.UnlearnProfession(164) A_Admin.UnlearnProfession(186)")
+        .unwrap();
     env.state().borrow_mut().known_spells = [2575, 2576, u32::MAX].into();
     env.exec(
         r#"

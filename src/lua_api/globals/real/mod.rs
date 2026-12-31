@@ -48,6 +48,8 @@ pub(crate) mod classic_character_select;
 pub(crate) mod classic_cinematic;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod classic_craft;
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub(crate) mod classic_crafting;
 #[cfg(classic_client_api)]
 pub(crate) mod classic_inspect_pvp;
 #[cfg(classic_client_api)]

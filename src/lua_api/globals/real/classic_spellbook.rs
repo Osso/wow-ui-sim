@@ -23,9 +23,6 @@ const GLOBALS: &[Global] = &[
     ("IsSelectedSpellBookItem", is_selected),
 ];
 
-/// The skill spell of Mining opens no window (SpellEffect 33).
-const MINING_SKILL_SPELL: u32 = 2575;
-
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     for &(name, function) in GLOBALS {
         LuaApiMut::register_function(lua, name, function)?;
@@ -58,7 +55,8 @@ struct BookTab {
 
 /// General, then one tab for each skill line of the class with a known spell, as on Wrath
 /// (INFERRED). The lines are those of `C_SpellBook`, except that General also has the known
-/// profession spells: this book has no profession tab (INFERRED).
+/// profession spells and those that open a profession window: this book has no profession tab
+/// (INFERRED).
 fn book_tabs(sim: &SimState) -> Vec<BookTab> {
     let lines = spellbook_data::player_catalogue(sim);
     let (class_lines, professions) = lines.split_at(lines.len() - PROFESSION_LINES.len());
@@ -68,9 +66,12 @@ fn book_tabs(sim: &SimState) -> Vec<BookTab> {
     };
     let known = professions.iter().flat_map(|line| known_spells(sim, line));
     general.spells.extend(known);
+    let window_spells = spellbook_data::profession_window_spells(sim);
+    general.spells.extend(window_spells);
     general
         .spells
         .sort_by_key(|&id| class_spellbook::book_order(id));
+    general.spells.dedup();
     let filled = tabs.filter(|tab| !tab.spells.is_empty());
     std::iter::once(general).chain(filled).collect()
 }
@@ -118,8 +119,8 @@ fn is_selected(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn opens_the_open_window(state: &LuaState) -> LuaResult<bool> {
-    let spell = slot_spell(state)?.filter(|spell| spell.spell != MINING_SKILL_SPELL);
-    let line = spell.and_then(|spell| spellbook_data::profession_skill_line_for_spell(spell.spell));
+    let line = slot_spell(state)?
+        .and_then(|spell| spellbook_data::profession_skill_line_for_spell(spell.spell));
     let Some(line) = line else {
         return Ok(false);
     };

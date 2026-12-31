@@ -9,7 +9,7 @@ use crate::lua_api::globals::real::wrath_spell_slots::spell_id_argument;
 use crate::lua_api::globals::real::wrath_spellbook::icon_path;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state_types::CursorInfo;
-use crate::spell_cast_times::cast_time_ms;
+use crate::spell_cast_times::player_cast_time_ms;
 use crate::spell_lookup::{get_spell_icon, get_spell_name};
 use crate::spells;
 use rilua::vm::state::LuaState;
@@ -43,7 +43,8 @@ fn get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     state.push(Val::Bool(false));
     state.push(Val::Num(0.0));
-    state.push(Val::Num(f64::from(cast_time_ms(id))));
+    let cast_time = player_cast_time_ms(&*borrow_state(state)?, id);
+    state.push(Val::Num(f64::from(cast_time)));
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));
     Ok(9)

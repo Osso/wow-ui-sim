@@ -3,12 +3,13 @@
 //! Enchantments list without headers, so the expand and collapse globals have
 //! nothing to change. Beast training is not modeled.
 
+use super::classic_crafting;
 use super::classic_profession_values::{
     self as values, Global, int_arg, push_number, push_optional, push_text,
 };
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{self, List};
-use crate::c_api::classic_professions::{self, Window};
+use crate::c_api::classic_professions::{self, EntryMask, Window};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -207,7 +208,7 @@ fn get_pet_training_points(state: &mut LuaState) -> LuaResult<u32> {
 
 fn do_craft(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(recipe) = recipe_argument(state)? {
-        values::craft(state, recipe, 1, "CRAFT_UPDATE")?;
+        classic_crafting::craft(state, recipe, 1, "CRAFT_UPDATE")?;
     }
     Ok(0)
 }
@@ -278,15 +279,17 @@ fn get_slots(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `GetCraftFilter(index)`: whether this dropdown entry is selected.
 fn get_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let selected = borrow_state(state)?.classic_professions.craft.slot;
-    state.push(Val::Bool(selected == int_arg(state, 1).max(0) as usize));
+    let slots = borrow_state(state)?.classic_professions.craft.slots;
+    state.push(Val::Bool(
+        slots.is_chosen(int_arg(state, 1).max(0) as usize),
+    ));
     Ok(1)
 }
 
 fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = int_arg(state, 1).max(0) as usize;
-    if borrow_state(state)?.classic_professions.craft.slot != slot {
-        update_window(state, |window| window.slot = slot)?;
+    let slots = EntryMask::ALL.with(int_arg(state, 1).max(0) as usize, true, true);
+    if borrow_state(state)?.classic_professions.craft.slots != slots {
+        update_window(state, |window| window.slots = slots)?;
     }
     Ok(0)
 }

@@ -507,6 +507,32 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     receive_sent_cast(state, cast_id, request.clone())
 }
 
+/// Whether a running cast refuses the cast of a recipe.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub(crate) fn refuse_recipe_during_cast(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let is_busy = spell_cast_in_progress(&*borrow_state(state)?);
+    if is_busy {
+        refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED_QUIET")?;
+    }
+    Ok(is_busy)
+}
+
+/// Send the cast of a recipe. Returns whether its cast time runs now; without one it is complete.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub(crate) fn cast_recipe(state: &mut LuaState, cast_id: u32, spell_id: u32) -> LuaResult<bool> {
+    let request = CastRequest {
+        without_recipient: WithoutRecipient::IgnoresTarget,
+        ..CastRequest::of_spell(spell_id)
+    };
+    send_cast(state, cast_id, &request)?;
+    if start_timed_spell_cast(state, cast_id, &request)? {
+        return Ok(true);
+    }
+    let event = "UNIT_SPELLCAST_SUCCEEDED";
+    crate::lua_api::spellcast_events::fire_player_cast_event(state, event, cast_id, spell_id);
+    Ok(false)
+}
+
 /// An auto repeat only starts here: its shots are not modelled. VERIFIED on Retail, PTR, Forever and
 /// Mists (clean room answer 335, 1a): `START_AUTOREPEAT_SPELL` comes after the send. INFERRED: its global
 /// cooldown starts after that.

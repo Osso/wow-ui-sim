@@ -394,6 +394,26 @@ fn first_craft_filter(
     ));
 }
 
+/// The stock window of Mining shows its smelting recipes and none of Blacksmithing.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn the_mining_window_shows_smelting_recipes() {
+    replay(&format!(
+        r#"{HELPERS}
+{RECIPE_ROWS}
+OpenProfessionUIToSkillLine(186)
+tick(); tick()
+assert(ProfessionsFrame.CraftingPage:IsVisible())
+assert(recipeListRows('Smelt Copper')[1], 'Smelt Copper')
+assert(not recipeListRows('Rough Sharpening Stone')[1], 'a recipe of Blacksmithing')
+OpenProfessionUIToSkillLine(164)
+tick(); tick()
+assert(recipeListRows('Rough Sharpening Stone')[1], 'Rough Sharpening Stone')
+assert(not recipeListRows('Smelt Copper')[1], 'a recipe of Mining')
+"#
+    ));
+}
+
 const FIRST_CRAFT_FILTER: &str = r#"
 A_Admin.ClearBags(); A_Admin.AddBagItem(0,4,reagent,28)
 if forever then OpenProfessionUIToSkillLine(164)

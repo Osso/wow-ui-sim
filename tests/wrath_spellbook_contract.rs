@@ -12,9 +12,17 @@ fn assert_no_errors(env: &WowLuaEnv, boundary: &str) {
     );
 }
 
+/// The book also lists the profession spells; without professions it has only `known_spells`.
+fn env_without_professions() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.UnlearnProfession(164) A_Admin.UnlearnProfession(186)")
+        .unwrap();
+    env
+}
+
 #[test]
 fn wrath_spell_tab_info_exposes_full_and_compact_counts_and_exact_arguments() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = env_without_professions();
     // Healing Way ranks 1, 2, 3: the highest rank has the LOWEST ID.
     env.state().borrow_mut().known_spells = [29206, 29205, 29202, 6603].into();
     env.exec(
@@ -56,7 +64,7 @@ fn wrath_spell_tab_info_exposes_full_and_compact_counts_and_exact_arguments() {
 
 #[test]
 fn wrath_highest_rank_slot_maps_to_sorted_full_known_slot_or_zero() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = env_without_professions();
     env.state().borrow_mut().known_spells = [29206, 29205, 29202, 6603].into();
     env.exec(
         r#"

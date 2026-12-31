@@ -11,6 +11,7 @@
 mod selected_game_ui;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::cast_completion::tick_casting;
 use wow_ui_sim::lua_api::state::BagItem;
 
 const BLACKSMITHING_SPELL: u32 = 2018;
@@ -47,6 +48,12 @@ fn open_window(spell: u32, bags: &[(u32, i32)]) -> WowLuaEnv {
     }
     run(&env, &format!("CastSpellByID({spell})"));
     env
+}
+
+/// End the cast that runs; the longest recipe here needs five seconds.
+fn finish_cast(env: &WowLuaEnv) {
+    run(env, "A_Admin.AdvanceTime(6)");
+    tick_casting(env);
 }
 
 fn stack(item_id: u32, stack_count: i32) -> BagItem {
@@ -159,9 +166,18 @@ fn creating_an_orange_item_uses_reagents_and_raises_the_skill() {
         TradeSkillFrame_SetSelection(tradeRow("Runed Copper Pants"))
         assert(TradeSkillSkillName:GetText() == "Runed Copper Pants")
         TradeSkillCreateButton:Click()
-
+        assert(UnitCastingInfo("player") == "Runed Copper Pants", "the cast runs")
+        assert(TradeSkillRankFrameSkillRank:GetText() == "80/150")
+        craftEvents = events
+    "#,
+    );
+    assert_eq!(carried(&env, COPPER_BAR), 8);
+    finish_cast(&env);
+    run(
+        &env,
+        r#"
         assert(TradeSkillRankFrameSkillRank:GetText() == "81/150")
-        assert(events.BAG_UPDATE and events.SKILL_LINES_CHANGED)
+        assert(craftEvents.BAG_UPDATE and craftEvents.SKILL_LINES_CHANGED)
     "#,
     );
     assert_eq!(carried(&env, RUNED_COPPER_PANTS), 1);
@@ -228,6 +244,7 @@ fn a_crafted_item_does_not_stack_in_the_first_bank_bag() {
         .bag_items
         .insert((5, 1), stack(RUNED_COPPER_PANTS, 1));
     run(&env, r#"DoTradeSkill(tradeRow("Runed Copper Pants"))"#);
+    finish_cast(&env);
     assert_eq!(env.state().borrow().bag_items[&(5, 1)].stack_count, 1);
     assert_eq!(carried(&env, RUNED_COPPER_PANTS), 2);
     assert_no_lua_errors(&env);
@@ -249,6 +266,8 @@ fn a_crafted_stack_respects_the_limit() {
         limit
     };
     run(&env, r#"DoTradeSkill(tradeRow("Rough Grinding Stone"), 2)"#);
+    finish_cast(&env);
+    finish_cast(&env);
     assert_eq!(env.state().borrow().bag_items[&(0, 1)].stack_count, limit);
     assert_eq!(carried(&env, ROUGH_GRINDING_STONE), limit + 1);
     assert_no_lua_errors(&env);
@@ -336,9 +355,13 @@ fn enchanting_opens_the_craft_window_and_enchants() {
             assert(GameTooltipTextLeft1:GetText() == "Strange Dust")
 
             CraftCreateButton:Click()
-            assert(CraftRankFrameSkillRank:GetText() == "81/150")
         "#
         ),
+    );
+    finish_cast(&env);
+    run(
+        &env,
+        r#"assert(CraftRankFrameSkillRank:GetText() == "81/150")"#,
     );
     assert_eq!(carried(&env, STRANGE_DUST), 0);
     assert_no_lua_errors(&env);
@@ -356,8 +379,12 @@ fn enchanting_opens_the_trade_skill_window_and_enchants() {
         assert(TradeSkillFrameTitleText:GetText():find("Enchanting", 1, true))
         TradeSkillFrame_SetSelection(tradeRow("Enchant Bracer - Minor Stamina"))
         TradeSkillCreateButton:Click()
-        assert(TradeSkillRankFrameSkillRank:GetText() == "81/150")
     "#,
+    );
+    finish_cast(&env);
+    run(
+        &env,
+        r#"assert(TradeSkillRankFrameSkillRank:GetText() == "81/150")"#,
     );
     assert_eq!(carried(&env, STRANGE_DUST), 0);
     assert_no_lua_errors(&env);
@@ -392,7 +419,7 @@ fn open_trainer(env: &WowLuaEnv, money: i64) {
 #[test]
 fn the_open_profession_checks_only_its_spell_book_slot() {
     let env = open_window(BLACKSMITHING_SPELL, &[]);
-    run(&env, "A_Admin.LearnSpell(2018); ToggleSpellBook('spell')");
+    run(&env, "ToggleSpellBook('spell')");
     run(
         &env,
         r#"
@@ -501,6 +528,105 @@ fn trainer_headers_collapse_and_expand() {
         ClassTrainerCollapseAllButton:Click()
         assert(GetNumTrainerServices() == rows)
     "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// The default book lists the spells of the default professions, and its stock buttons open the
+/// stock windows. Mining (2575) is not in the book.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn the_book_buttons_of_the_default_professions_open_their_windows() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.state().borrow_mut().lua_errors.clear();
+    run(
+        &env,
+        r#"
+        local function buttonInBook(name)
+            if not SpellBookFrame:IsShown() then ToggleSpellBook("spell") end
+            SpellBookSkillLineTab1:Click()
+            for _ = 1, 10 do SpellBookPrevPageButton:Click() end
+            for _ = 1, 10 do
+                for index = 1, SPELLS_PER_PAGE do
+                    local text = _G["SpellButton" .. index .. "SpellName"]
+                    if text:IsVisible() and text:GetText() == name then
+                        return _G["SpellButton" .. index]
+                    end
+                end
+                SpellBookNextPageButton:Click()
+            end
+        end
+        for spell, line in pairs({ Blacksmithing = "Blacksmithing", Smelting = "Mining" }) do
+            assert(buttonInBook(spell), spell .. " is in the book"):Click()
+            assert(TradeSkillFrame and TradeSkillFrame:IsVisible(), spell .. " opens the window")
+            assert(GetTradeSkillLine() == line, GetTradeSkillLine())
+            CloseTradeSkill()
+        end
+        assert(not buttonInBook("Mining"))
+        A_Admin.UnlearnProfession(164)
+        assert(not buttonInBook("Blacksmithing"), "an unlearned profession")
+        "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// Smelting (2656) opens the window of Mining; Mining (2575) finds ore and opens none.
+#[test]
+fn smelting_opens_the_mining_window_and_smelts() {
+    const COPPER_ORE: u32 = 2770;
+    let env = open_window(2656, &[(COPPER_ORE, 2)]);
+    run(
+        &env,
+        r#"
+        assert(TradeSkillFrame:IsVisible(), "Smelting opens the window")
+        assert(GetTradeSkillLine() == "Mining", GetTradeSkillLine())
+        DoTradeSkill(tradeRow("Smelt Copper"), 2)
+        "#,
+    );
+    finish_cast(&env);
+    assert_eq!(carried(&env, COPPER_BAR), 1);
+    finish_cast(&env);
+    assert_eq!(carried(&env, COPPER_BAR), 2);
+    assert_eq!(carried(&env, COPPER_ORE), 0);
+    run(
+        &env,
+        r#"
+        CloseTradeSkill()
+        CastSpellByID(2575)
+        assert(not TradeSkillFrame:IsVisible(), "Mining opens no window")
+        "#,
+    );
+    assert_no_lua_errors(&env);
+}
+
+/// The unlearn button of the skill window passes a row of the list.
+#[test]
+fn the_skill_window_unlearns_the_selected_profession() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.state().borrow_mut().lua_errors.clear();
+    run(
+        &env,
+        r#"
+        ToggleCharacter("SkillFrame")
+        assert(GetSkillLineInfo(1) == "Professions" and GetSkillLineInfo(2) == "Blacksmithing")
+        local name, _, _, rank, _, _, maxRank, isAbandonable = GetSkillLineInfo(3)
+        assert(name == "Mining" and rank == 90 and maxRank == 150 and isAbandonable)
+        local events = {}
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("SKILL_LINES_CHANGED")
+        watcher:RegisterEvent("SPELLS_CHANGED")
+        watcher:SetScript("OnEvent", function(_, event) table.insert(events, event) end)
+        SkillRankFrame3:Click()
+        SkillDetailStatusBarUnlearnButton:Click()
+        assert(StaticPopup1:IsVisible(), "the dialog asks")
+        StaticPopup1Button1:Click()
+        assert(table.concat(events, ",") == "SKILL_LINES_CHANGED,SPELLS_CHANGED")
+        assert(GetSkillLineInfo(2) == "Blacksmithing", "the other profession stays")
+        assert(GetSkillLineInfo(3) == "Weapon Skills", GetSkillLineInfo(3))
+        assert(not IsSpellKnown(2656), "Smelting is gone")
+        AbandonSkill(2)
+        assert(GetSkillLineInfo(1) == "Weapon Skills", "the header goes with the last one")
+        "#,
     );
     assert_no_lua_errors(&env);
 }

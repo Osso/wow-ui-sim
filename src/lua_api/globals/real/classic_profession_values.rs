@@ -1,11 +1,9 @@
 //! Arguments, returns, links and crafting events of the two profession windows.
 
+use crate::c_api::classic_professions;
 use crate::c_api::classic_professions::catalog::{self, Recipe};
-use crate::c_api::classic_professions::{self, Crafted};
-use crate::c_api::new_items::publish_bag_receipts;
 use crate::lua_api::globals::real::texture_result::push_texture;
-use crate::lua_api::globals::state_backed_queries::{dispatch_game_error, dispatch_inventory_full};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -13,11 +11,13 @@ use rilua::{LuaResult, Val};
 
 pub(super) type Global = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
+/// A number, or a string with one: the level search of Mists passes `strmatch` captures.
 pub(super) fn int_arg(state: &LuaState, index: i32) -> i32 {
-    match stack_val(state, index) {
-        Val::Num(value) => value as i32,
-        _ => 0,
-    }
+    let value = match stack_val(state, index) {
+        Val::Num(value) => Some(value),
+        text => val_to_string(state, text).and_then(|text| text.trim().parse::<f64>().ok()),
+    };
+    value.unwrap_or(0.0) as i32
 }
 
 /// Frames pass `1`/`nil` for checkboxes, so zero counts as set.
@@ -124,13 +124,6 @@ pub(super) fn push_tools(state: &mut LuaState, recipe: Option<&Recipe>) -> LuaRe
     Ok(count)
 }
 
-/// The recipe data names tool items only, so this is the error for a required item. VERIFIED for
-/// Mists (clean room request 111); a required tool category sends `LE_GAME_ERR_SPELL_FAILED_S`.
-fn report_missing_tool(state: &mut LuaState, tool: &str) -> LuaResult<()> {
-    let message = create_string(state, &format!("Requires {tool}"));
-    dispatch_game_error(state, "LE_GAME_ERR_SPELL_FAILED_TOTEMS", message)
-}
-
 /// Open the window of a modeled profession. Vanilla and TBC show enchanting in
 /// the craft window.
 pub(crate) fn open_window(state: &mut LuaState, skill_line: u32) -> LuaResult<()> {
@@ -149,12 +142,14 @@ pub(crate) fn open_window(state: &mut LuaState, skill_line: u32) -> LuaResult<()
         }
         *line = Some(skill_line);
     }
-    let event = if craft {
-        "CRAFT_SHOW"
+    if craft {
+        fire_named_event_state(state, "CRAFT_SHOW", &[]);
     } else {
-        "TRADE_SKILL_SHOW"
-    };
-    fire_named_event_state(state, event, &[]);
+        // VERIFIED on Mists (clean room request 635): the update comes first. An open stock frame
+        // ignores SHOW and takes the rows of the other profession from the update.
+        fire_named_event_state(state, "TRADE_SKILL_UPDATE", &[]);
+        fire_named_event_state(state, "TRADE_SKILL_SHOW", &[]);
+    }
     Ok(())
 }
 
@@ -179,40 +174,5 @@ pub(super) fn close_window(state: &mut LuaState, craft: bool) -> LuaResult<()> {
         "TRADE_SKILL_CLOSE"
     };
     fire_named_event_state(state, event, &[]);
-    Ok(())
-}
-
-/// Craft and publish the bag, skill and window events.
-pub(super) fn craft(
-    state: &mut LuaState,
-    recipe: &Recipe,
-    count: u32,
-    window_event: &str,
-) -> LuaResult<()> {
-    let missing = classic_professions::missing_tool(&*borrow_state(state)?, recipe);
-    if let Some(tool) = missing {
-        return report_missing_tool(state, tool.name);
-    }
-    let crafted: Crafted = {
-        let mut sim = borrow_state_mut(state)?;
-        classic_professions::craft(&mut sim, recipe, count)
-    };
-    let is_out_of_room = crafted.is_out_of_room;
-    if crafted.count > 0 {
-        publish_crafted(state, crafted, window_event)?;
-    }
-    if is_out_of_room {
-        // INFERRED: the server gives this error; its error for a craft is UNKNOWN.
-        dispatch_inventory_full(state)?;
-    }
-    Ok(())
-}
-
-fn publish_crafted(state: &mut LuaState, crafted: Crafted, window_event: &str) -> LuaResult<()> {
-    publish_bag_receipts(state, crafted.bags)?;
-    if crafted.ranks_gained > 0 {
-        fire_named_event_state(state, "SKILL_LINES_CHANGED", &[]);
-    }
-    fire_named_event_state(state, window_event, &[]);
     Ok(())
 }

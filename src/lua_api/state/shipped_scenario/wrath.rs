@@ -3,7 +3,7 @@
 //! VERIFIED from client build 3.4.3.53788: item, spell, creature and icon identities, and
 //! skill descriptions. The amounts and standings are scenario values.
 
-use super::skills::{header, skill};
+use super::skills::{header, professions, skill};
 use super::*;
 use crate::lua_api::globals::real::legacy_skills::Skill;
 use crate::lua_api::globals::real::macro_getters::ACCOUNT_SLOTS;
@@ -139,7 +139,7 @@ fn companion_metadata(companion: Companion, name: Option<String>) -> CompanionMe
 
 fn wrath_skills(level: i32) -> Vec<Skill> {
     let cap = level * 5;
-    vec![
+    let others = [
         header("Weapon Skills"),
         skill(
             "Defense",
@@ -155,7 +155,8 @@ fn wrath_skills(level: i32) -> Vec<Skill> {
         skill("Cloth", 1, 1, "Allows the wearing of cloth armor."),
         header("Languages"),
         skill("Language: Common", 300, 300, ""),
-    ]
+    ];
+    professions().chain(others).collect()
 }
 
 /// INFERRED: the header has a faction record without reputation, thus neutral with 0 of 3000.

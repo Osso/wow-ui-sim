@@ -3,6 +3,8 @@
 //! Wrath and the Vanilla clients share the rows of the list. The ranks do not follow
 //! a later level change.
 
+use crate::c_api::profession_catalog;
+use crate::lua_api::globals::profession_data::PROFESSIONS;
 use crate::lua_api::globals::real::legacy_skills::Skill;
 
 #[cfg(vanilla_client_api)]
@@ -35,6 +37,20 @@ pub(super) fn skill(name: &str, rank: i32, max_rank: i32, description: &str) -> 
     }
 }
 
+/// The header "Professions" and the professions of the character, which can be unlearned.
+/// INFERRED: the group is above the weapon skills.
+pub(super) fn professions() -> impl Iterator<Item = Skill> {
+    let rows = PROFESSIONS.iter().filter_map(|profession| {
+        let line = profession_catalog::profession(profession.skill_line_id as u32)?;
+        Some(Skill {
+            abandonable: true,
+            profession: Some(profession.skill_line_id),
+            ..skill(line.name, 0, 0, line.description)
+        })
+    });
+    std::iter::once(header("Professions")).chain(rows)
+}
+
 #[cfg(vanilla_client_api)]
 impl SimState {
     /// Defense, Unarmed and the skill of each equipped weapon, at the cap of the level.
@@ -51,7 +67,8 @@ impl SimState {
         let rows = names
             .into_iter()
             .map(|name| skill(name, cap, cap, client_description(name)));
-        self.wrath_legacy.skills = std::iter::once(header("Weapon Skills"))
+        self.wrath_legacy.skills = professions()
+            .chain(std::iter::once(header("Weapon Skills")))
             .chain(rows)
             .collect();
     }

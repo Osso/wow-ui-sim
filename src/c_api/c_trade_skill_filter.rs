@@ -19,10 +19,16 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 /// INFERRED (R88h145 and Retail audit 8): a completed bag batch queues an
-/// independent recipe-list refresh in the original Retail and Forever panels.
+/// independent recipe-list refresh in the original Retail and Forever panels. INFERRED (clean room
+/// request 635): a bag change does the same for the open profession of the Classic clients.
 pub(crate) fn schedule_after_bag_update(state: &LuaState, event: &str) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
-    if event != "BAG_UPDATE_DELAYED" || !ACTIVE.shares_retail_12_api() {
+    let bag_event = if ACTIVE.shares_retail_12_api() {
+        "BAG_UPDATE_DELAYED"
+    } else {
+        "BAG_UPDATE"
+    };
+    if event != bag_event {
         return Ok(());
     }
     let mut sim = borrow_state_mut(state)?;
@@ -163,7 +169,7 @@ fn filter_recipe_ids(sim: &SimState) -> LuaResult<Vec<i32>> {
     let filters = &sim.crafting.recipe_filters;
     let needle = sim.crafting.recipe_name_filter.to_lowercase();
     let mut ids = Vec::new();
-    for recipe in profession_data::BLACKSMITHING_RECIPES.iter() {
+    for recipe in profession_data::listed_recipes(&sim.crafting) {
         if !filters_show(&sim.crafting, recipe) || !recipe.name.to_lowercase().contains(&needle) {
             continue;
         }
@@ -321,7 +327,7 @@ fn set_source_type_mask(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED from the selected original Slots submenu: compact one-based
 /// indices over distinct equip locations, stable across other recipe filters.
 static FILTERABLE_INVENTORY_TYPES: LazyLock<Vec<u8>> = LazyLock::new(|| {
-    profession_data::BLACKSMITHING_RECIPES
+    profession_data::RECIPES
         .iter()
         .filter_map(recipe_inventory_type)
         .collect::<BTreeSet<_>>()

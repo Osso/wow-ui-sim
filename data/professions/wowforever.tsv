@@ -19,8 +19,9 @@
 # SpellReagents sha256 47a239be7aca0043dea181311d86d0956edcea46c52d7491ee04140372b3846d
 # SpellTotems sha256 f7739ac776586cda10a13adfa7de6285d0148c87be34bf635e6bbe8a52facf2a
 # TradeSkillCategory sha256 96d291070c6e099a16e5251fcf511cdfe0fef700a7dc1d691d8839c8633699c8
-P	164	Blacksmithing
-P	333	Enchanting
+P	164	Blacksmithing	Higher smithing skill allows you to learn higher level smithing plans.  Blacksmithing plans can be found on trainers around the world as well as from quests and monsters.
+P	333	Enchanting	Higher enchanting skill allows you to learn more powerful formulae.  Formulae can be found on trainers around the world as well as from quests and monsters.
+P	186	Mining	Higher mining skill allows you to harvest more difficult minerals nodes around the world.  If you cannot harvest a specific mineral, then increase your skill by mining easier to mine minerals in lower level areas.
 I	774	Malachite	134106	2	7	0	Other	0	15	20	0	7	11
 I	818	Tigerseye	134118	2	15	0	Other	0	100	20	0	7	11
 I	858	Lesser Healing Potion	134830	1	13	0	Potions	3	25	5	0	0	1
@@ -29,6 +30,10 @@ I	2318	Light Leather	134252	1	10	0	Leather	0	15	20	0	7	6
 I	2319	Medium Leather	134254	1	20	0	Leather	0	50	20	0	7	6
 I	2320	Coarse Thread	132891	1	5	0	Cloth	0	2	20	0	7	5
 I	2589	Linen Cloth	132889	1	5	0	Cloth	0	13	20	0	7	5
+I	2770	Copper Ore	134566	1	10	0	Metal & Stone	0	5	20	0	7	7
+I	2771	Tin Ore	134579	1	20	0	Metal & Stone	0	25	20	0	7	7
+I	2772	Iron Ore	134572	1	30	0	Metal & Stone	0	150	20	0	7	7
+I	2775	Silver Ore	135242	2	10	0	Metal & Stone	0	75	20	0	7	7
 I	2835	Rough Stone	135232	1	5	0	Metal & Stone	0	2	20	0	7	7
 I	2836	Coarse Stone	135235	1	15	0	Metal & Stone	0	15	20	0	7	7
 I	2838	Heavy Stone	135238	1	25	0	Metal & Stone	0	60	20	0	7	7
@@ -68,6 +73,7 @@ I	3487	Heavy Copper Broadsword	135312	2	19	17	Sword	14	1135	1	2	2	8
 I	3488	Copper Battle Axe	135420	2	13	17	Axe	8	480	1	2	2	1
 I	3489	Thick War Axe	135419	2	17	13	Axe	12	715	1	2	2	0
 I	3575	Iron Bar	133232	1	30	0	Metal & Stone	0	200	20	0	7	7
+I	3576	Tin Bar	133219	1	20	0	Metal & Stone	0	35	20	0	7	7
 I	3577	Gold Bar	133217	2	30	0	Metal & Stone	0	600	20	0	7	7
 I	3848	Big Bronze Knife	135640	2	20	13	Dagger	15	915	1	2	2	15
 I	4470	Simple Wood	135435	1	5	0	Other	0	9	20	0	7	11
@@ -98,6 +104,7 @@ C	2433	0	0	Mining	186	0
 C	2445	2433	0	Mining - UNCATEGORIZED	2946	0
 C	2459	2425	10	Reagents	2938	0
 C	2460	2425	20	Weapon Stones	2938	0
+C	2462	2425	120	Mail Pauldrons	2938	0
 C	2463	2425	130	Mail Chestguards	2938	0
 C	2464	2425	140	Mail Bracers	2938	0
 C	2465	2425	150	Mail Gauntlets	2938	0
@@ -145,6 +152,10 @@ R	2660	164	15	55	Rough Sharpening Stone	136192	2862	1	1			2835:1		2460	1	2938
 R	3115	164	15	55	Rough Weightstone	136192	3239	1	1			2835:1		2460	1	2938
 R	12260	164	15	55	Rough Copper Vest	136192	10421	1	1	Anvil		2840:4		2463	1	2938
 R	1245287	164	10	15	Copper Rod	136192	6217	1	1	Anvil		2840:1		2488	1	2938
+R	2658	186	100	125	Smelt Silver	136235	2842	1	1	Forge		2775:1	Allows the miner to smelt a chunk of silver ore into a silver bar.  Smelting silver requires a forge.	2575	1	2946
+R	2659	186	65	115	Smelt Bronze	136235	2841	2	2	Forge		2840:1,3576:1	Allows the miner to smelt a tin bar and a copper bar together into two bronze bars.  Smelting bronze requires a forge.	2575	1	2946
+R	3304	186	50	75	Smelt Tin	136235	3576	1	1	Forge		2771:1	Allows the miner to smelt a chunk of tin ore into a tin bar.  Smelting tin requires a forge.	2575	1	2946
+R	2657	186	25	70	Smelt Copper	136235	2840	1	1	Forge		2770:1	Allows the miner to smelt a chunk of copper ore into a copper bar.  Smelting copper requires a forge.	2575	1	2946
 R	7457	333	100	140	Enchant Bracer - Minor Stamina	135913	0	0	0			10940:2	Permanently enchant bracers so they increase the wearer's Stamina by 3.	2496	1	2940
 R	7454	333	95	135	Enchant Cloak - Minor Resistance	135913	0	0	0			10940:1,10938:1	Permanently enchant a cloak so that it increases the resistance to all schools of magic by 2.	2506	1	2940
 R	7426	333	90	130	Enchant Chest - Minor Absorption	135913	0	0	0			10938:1	Enchant a piece of chest armor so it has a 2% chance per hit of giving you 10 points of damage absorption. Cannot occur more often than once every 5 sec.	2495	1	2940
@@ -167,6 +178,7 @@ T	6517	164	115	145	Pearl-handled Dagger	136192	5540	1	1	Anvil		2841:6,3466:1,549
 T	3292	164	110	150	Heavy Copper Broadsword	136192	3487	1	1	Anvil		2840:14,2880:2,818:2,2319:2		2480	1	2938
 T	3491	164	110	140	Big Bronze Knife	136192	3848	1	1	Anvil		2841:6,2880:4,3470:2,818:1,2319:1		2482	1	2938
 T	2674	164	100	115	Heavy Sharpening Stone	136192	2871	1	1			2838:1		2460	1	2938
+T	3307	186	130	140	Smelt Iron	136235	3575	1	1	Forge		2772:1	Allows the miner to smelt a chunk of iron ore into an iron bar.  Smelting iron requires a forge.	2575	1	2946
 T	7745	333	130	170	Enchant 2H Weapon - Minor Impact	135913	0	0	0			10940:1,10978:1	Permanently enchant a Two-Handed Melee Weapon to do 4 additional points of damage.	2501	1	2940
 T	7795	333	130	170	Runed Silver Rod	135138	6339	1	1			6338:1,10940:3,10938:4,1210:1		2491	1	2940
 T	13378	333	130	170	Enchant Shield - Minor Stamina	135913	0	0	0			10998:1,10940:1	Permanently enchant a shield so that it increases the Stamina of the bearer by 3.	2503	1	2940

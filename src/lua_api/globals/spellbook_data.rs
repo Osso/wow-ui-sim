@@ -134,27 +134,16 @@ static RETRIBUTION_SPELLS: &[SpellBookEntry] = &[
     passive(269569), // Zeal
 ];
 
-/// Blacksmithing profession spells.
-#[cfg(not(feature = "retail-12-1-5"))]
-static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[
-    spell(2018), // Blacksmithing
-    spell(2657), // Smelt Copper
-];
-
-/// Mining profession spells.
-#[cfg(not(feature = "retail-12-1-5"))]
-static MINING_SPELLS: &[SpellBookEntry] = &[
-    spell(2575),   // Mining
-    passive(2576), // Mining (passive)
-];
-
 // Pinned SkillLineAbility 12.1.5.70688: 2018 belongs to 164; all four mining
 // spells belong to 186. INFERRED: the two leading active abilities are the
 // profession-book actions, not the learned recipe or passive skill.
-#[cfg(feature = "retail-12-1-5")]
 static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[spell(2018)];
 #[cfg(feature = "retail-12-1-5")]
 static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(2576), spell(2657)];
+/// Smelting (2656) opens the window. VERIFIED: 2575 has SpellEffect 33 (open lock) and a cast time.
+/// INFERRED: the first spell is the profession button.
+#[cfg(not(feature = "retail-12-1-5"))]
+static MINING_SPELLS: &[SpellBookEntry] = &[spell(2656), spell(2575), passive(2576), spell(2657)];
 
 #[cfg(feature = "retail-12-1-5")]
 mod retail;
@@ -407,6 +396,21 @@ fn known_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Ite
         })
 }
 
+/// The spells that open the windows of the professions of the character. The legacy book has them
+/// in General. VERIFIED (Era `SpellMisc`): Mining (2575, 2576) has the attribute 0x80, which hides
+/// it from the book; Blacksmithing and Smelting do not have it. INFERRED: Wrath, where no spell of
+/// them has it, also lists only the window spells.
+#[cfg(any(
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+pub(crate) fn profession_window_spells(
+    sim: &crate::lua_api::state::SimState,
+) -> impl Iterator<Item = u32> {
+    known_book_spells(sim).filter(|&spell| profession_skill_line_for_spell(spell).is_some())
+}
+
 fn is_of_abandoned_profession(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     let skill_line = match spell_id {
         2018 => 164,
@@ -572,8 +576,8 @@ pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {
             feature = "client-anniversary"
         ))]
         7411..=7413 | 13920 => Some(333),
-        2575 => Some(186),
         #[cfg(feature = "retail-12-1-5")]
+        2575 => Some(186),
         2656 => Some(186),
         _ => None,
     }

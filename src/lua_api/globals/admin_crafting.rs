@@ -11,7 +11,7 @@ use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_upgrade_eligibility::discard_location;
 use crate::c_api::new_items::publish_bag_receipts;
 use crate::lua_api::globals::missing_surface::professions::{
-    abandon_profession_impl, relearn_profession_impl,
+    abandon_profession_impl, publish_profession_change, relearn_profession_impl,
 };
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::borrow_state_mut;
@@ -76,14 +76,14 @@ pub(super) fn set_selected_profession(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn unlearn_profession(state: &mut LuaState) -> LuaResult<u32> {
     let skill_line_id = i32::from_stack(state, 1)?;
     abandon_profession_impl(state, skill_line_id);
-    fire_named_event_state(state, "SKILL_LINES_CHANGED", &[]);
+    publish_profession_change(state);
     Ok(0)
 }
 
 pub(super) fn relearn_profession(state: &mut LuaState) -> LuaResult<u32> {
     let skill_line_id = i32::from_stack(state, 1)?;
     relearn_profession_impl(state, skill_line_id);
-    fire_named_event_state(state, "SKILL_LINES_CHANGED", &[]);
+    publish_profession_change(state);
     Ok(0)
 }
 

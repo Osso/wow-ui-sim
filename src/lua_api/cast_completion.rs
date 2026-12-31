@@ -129,6 +129,14 @@ fn mount_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
     }
 }
 
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+fn craft_after_cast(env: &crate::lua_api::WowLuaEnv, cast: &CastingState) {
+    use crate::lua_api::globals::real::classic_crafting::finish_cast;
+    if let Err(error) = finish_cast(env.rilua_mut().state_mut(), cast.cast_id) {
+        tracing::error!(%error, spell_id = cast.spell_id, "failed to craft after the cast");
+    }
+}
+
 #[cfg(modern_retail_api)]
 fn obliterate_after_cast(env: &crate::lua_api::WowLuaEnv, spell_id: u32) {
     use crate::c_api::c_obliterum::{OBLITERATE_SPELL, finish_cast};
@@ -168,6 +176,8 @@ pub fn tick_casting(env: &crate::lua_api::WowLuaEnv) {
         let recipient = cast.target.as_ref().map(|target| target.guid.as_str());
         apply_spell_effect(env.state(), env, cast.spell_id, recipient);
         mount_after_cast(env, cast.spell_id);
+        #[cfg(any(feature = "client-wrath", classic_client_api))]
+        craft_after_cast(env, &cast);
         #[cfg(modern_retail_api)]
         obliterate_after_cast(env, cast.spell_id);
         apply_spec_change(env.state(), env);

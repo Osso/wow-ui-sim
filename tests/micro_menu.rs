@@ -678,13 +678,7 @@ fn assert_primary_profession_actions(env: &WowLuaEnv) {
     assert!(professions_primary_spell_button_is_shown(env, "SpellButton1"));
     assert!(professions_primary_spell_button_has_texture(env, "SpellButton1"));
     assert_eq!(professions_primary_spell_button_spell_id(env, "SpellButton1"), 2018);
-    if cfg!(feature = "retail-12-1-5") {
-        assert!(!professions_primary_spell_button_is_shown(env, "SpellButton2"));
-    } else {
-        assert!(professions_primary_spell_button_is_shown(env, "SpellButton2"));
-        assert!(professions_primary_spell_button_has_texture(env, "SpellButton2"));
-        assert_eq!(professions_primary_spell_button_spell_id(env, "SpellButton2"), 2657);
-    }
+    assert!(!professions_primary_spell_button_is_shown(env, "SpellButton2"));
 }
 
 fn assert_primary_profession_parchment(env: &WowLuaEnv) {

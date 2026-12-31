@@ -281,8 +281,11 @@ fn close_craft(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The recipes of the first profession, Blacksmithing.
 fn legacy_craft_recipes() -> &'static [profession_data::RecipeEntry] {
-    &profession_data::BLACKSMITHING_RECIPES
+    let recipes = &profession_data::RECIPES;
+    let first = recipes[0].profession_line;
+    &recipes[..recipes.partition_point(|recipe| recipe.profession_line == first)]
 }
 
 fn legacy_craft_recipe(craft_index: i32) -> Option<&'static profession_data::RecipeEntry> {

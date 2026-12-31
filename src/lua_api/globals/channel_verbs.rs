@@ -309,15 +309,25 @@ pub(crate) fn publish_system_line(
     key: &str,
     name: Option<&str>,
 ) -> LuaResult<()> {
+    let arguments = name.map(|name| create_string(state, name));
+    publish_formatted_line(state, "CHAT_MSG_SYSTEM", key, arguments.as_slice())
+}
+
+/// Prints a `GlobalStrings` line as the chat message `event`; `arguments` fill its placeholders.
+pub(crate) fn publish_formatted_line(
+    state: &mut LuaState,
+    event: &str,
+    key: &str,
+    arguments: &[Val],
+) -> LuaResult<()> {
     use crate::lua_api::methods::{call_function_state, table_get};
     let globals = Val::Table(state.global);
     let mut message = table_get(state, globals, key);
-    if let Some(name) = name {
+    if !arguments.is_empty() {
         let format = table_get(state, globals, "format");
-        let name = create_string(state, name);
-        message = call_function_state(state, format, &[message, name])?;
+        message = call_function_state(state, format, &[&[message][..], arguments].concat())?;
     }
-    publish_chat_list_message(state, "CHAT_MSG_SYSTEM", message, 0, "")
+    publish_chat_list_message(state, event, message, 0, "")
 }
 
 pub(crate) fn local_chat_payload(state: &mut LuaState) -> [Val; 18] {
