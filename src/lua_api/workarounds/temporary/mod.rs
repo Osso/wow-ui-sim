@@ -95,8 +95,6 @@ pub(crate) mod talent_edge_frame_level_sync;
 #[cfg(any(test, not(modern_retail_api)))]
 pub(crate) mod transmog_sets_defaults;
 pub(crate) mod vignette_pin_template;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod world_service_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_arena_roster;
 #[cfg(feature = "client-wrath")]

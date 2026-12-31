@@ -92,8 +92,11 @@ mod classic {
         "assert(select('#', C_Map.GetMapHighlightInfoAtPosition(1, 0.5, 0.5)) == 0)"
     );
     contract!(
-        world_pvp_queue_has_no_wait_estimate,
-        "assert(C_PvP.GetWorldPvPWaitTime(1) == 0)"
+        world_pvp_wait_is_the_start_time_of_the_zone,
+        "local zone;
+         for row = 1, 40 do zone = zone or C_PvP.GetWorldPVPAreaInfo(row) end;
+         assert(C_PvP.GetWorldPvPWaitTime(zone.bgID) == zone.startTime and zone.startTime > 0);
+         assert(C_PvP.GetWorldPvPWaitTime(1) == 0, 'a battleground without a zone')"
     );
     contract!(
         quest_reward_spell_ids_are_not_inferred_from_legacy_names,
