@@ -760,9 +760,9 @@ event order, or initial/reloading event payloads. Those remain UNKNOWN; no new
 native event sequence is synthesized or asserted.
 
 Host policy details:
-- The selected name, surname and realm become the player identity before Game
-  addons load. Other existing player/world inputs (including class, race and
-  level) are retained, not inferred from a social fixture or invented GUID.
+- The selected list row gives the name, surname, realm, class, race and level of
+  the player before Game addons load, on each client. Other player and world
+  inputs are retained.
 - Existing WTF/SavedVariables import paths are unchanged. Initial WTF identity
   seeding cannot overwrite the host-selected identity, including on later reload.
   The initial world snapshot is not re-imported during the handover.

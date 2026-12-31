@@ -1,5 +1,6 @@
 use super::*;
 use crate::class_power::{class_power_type, pool_at_rest};
+use crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
 use crate::spell_power::{ENERGY_POWER_TYPE, RAGE_POWER_TYPE};
 use sim_game_rules::GameRulesState;
 
@@ -2229,6 +2230,26 @@ impl SimState {
         }
         self.refresh_class_kit();
         previous
+    }
+
+    /// The player becomes the character of a list row. A race that the simulator does not have
+    /// leaves the present one.
+    pub(crate) fn become_character(&mut self, account: BnetGameAccount) {
+        let race = RACE_DATA
+            .iter()
+            .position(|(name, file, _)| [*name, *file].contains(&account.race_name.as_str()));
+        let level = account.character_level;
+        let player = &mut self.player;
+        player.name = account.character_name;
+        player.surname = (!account.surname.is_empty()).then_some(account.surname);
+        player.realm_name = Some(account.realm_name);
+        player.race_index = race.unwrap_or(player.race_index);
+        player.joined_faction = None;
+        player.effective_level = 0; // The effective level follows the level.
+        self.player_xp.is_max_level = level >= DEFAULT_MAX_PLAYER_LEVEL;
+        self.follow_character();
+        self.select_player_class(account.class_id);
+        self.select_player_level(level);
     }
 
     /// A Druid with the fourth specialization can become a class that has three.

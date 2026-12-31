@@ -420,7 +420,7 @@ mod tests {
         let direct = listed_characters(&start(ScreenKind::CharacterSelect));
         assert_eq!(direct.split(',').count(), 2, "{direct}");
 
-        let env = start(ScreenKind::Login);
+        let mut env = start(ScreenKind::Login);
         env.exec(
             r#"assert(GlueParent.currentScreen == "login", GlueParent.currentScreen)
             local box = AccountLogin.UI.PasswordEditBox
@@ -436,6 +436,29 @@ mod tests {
             env.eval::<i32>("return GetCharacterSelection()").unwrap(),
             1
         );
+        assert_second_character_enters_as_listed(&mut env);
+    }
+
+    /// The level differs from the one of the player before the entry.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    fn assert_second_character_enters_as_listed(env: &mut WowLuaEnv) {
+        let row = env.state().borrow().glue_login.characters[1].clone();
+        let row = row.record.expect("listed character").account;
+        env.exec("SelectCharacter(2) EnterWorld()").unwrap();
+        assert!(env.service_headless_ui_transition(&mut None).unwrap());
+        let player: (String, String, String, i32) = env
+            .eval(
+                r#"return (UnitName("player")), (UnitClass("player")), (UnitRace("player")),
+                UnitLevel("player")"#,
+            )
+            .unwrap();
+        let listed = (
+            row.character_name,
+            row.class_name,
+            row.race_name,
+            row.character_level,
+        );
+        assert_eq!(player, listed);
     }
 
     post_wrath_ui_fixture! {

@@ -14,6 +14,9 @@ fn selected_glue_env() -> (tempfile::TempDir, WowLuaEnv) {
     account.character_name = "Roster".into();
     account.surname = "Family".into();
     account.realm_name = "Roster Realm".into();
+    account.class_id = 8;
+    account.race_name = "Gnome".into();
+    account.character_level = 42;
     env.state().borrow_mut().glue_login.characters = vec![CharacterSlot::from(account)];
     env.exec("SelectCharacter(1)").unwrap();
     (session, env)
@@ -40,7 +43,6 @@ fn host_world_entry_reuses_owner_loader_with_selected_identity() {
         );
         env.exec("HostBootstrapPlayerName = UnitName('player')")
     });
-    env.state().borrow_mut().player.level = 42;
     let errors_before = env.state().borrow().lua_errors.len();
     env.exec("EnterWorld()").unwrap();
     // Deferral until the mutable owner boundary is simulator scheduling policy.
@@ -114,13 +116,18 @@ fn assert_host_game_registration(env: &WowLuaEnv, expected_name: &str) {
         expected_name
     );
     assert_eq!(env.state().borrow().player.level, 42);
-    assert_eq!(env.eval::<i32>("return UnitLevel('player')").unwrap(), 42);
+    let (class, race, level): (String, String, i32) = env
+        .eval("return (select(2, UnitClass('player'))), (select(2, UnitRace('player'))), UnitLevel('player')")
+        .unwrap();
+    assert_eq!(
+        (class.as_str(), race.as_str(), level),
+        ("MAGE", "Gnome", 42)
+    );
 }
 
 #[test]
 fn host_queue_services_two_owned_records_at_separate_owner_boundaries() {
     let (_session, mut env) = selected_glue_env();
-    env.state().borrow_mut().player.level = 42;
     let loads = Rc::new(Cell::new(0));
     let loaded = Rc::clone(&loads);
     env.set_reload_loader(move |env, _| {
@@ -149,7 +156,6 @@ fn host_queue_services_two_owned_records_at_separate_owner_boundaries() {
 #[test]
 fn second_queued_host_entry_recovers_from_first_loader_failure() {
     let (_session, mut env) = selected_glue_env();
-    env.state().borrow_mut().player.level = 42;
     let attempts = Rc::new(Cell::new(0));
     let attempted = Rc::clone(&attempts);
     env.set_reload_loader(move |env, _| {
@@ -183,7 +189,6 @@ fn second_queued_host_entry_recovers_from_first_loader_failure() {
 #[test]
 fn host_world_entry_takes_priority_and_retires_a_simultaneous_reload_request() {
     let (_session, mut env) = selected_glue_env();
-    env.state().borrow_mut().player.level = 42;
     let loads = Rc::new(Cell::new(0));
     let loaded = Rc::clone(&loads);
     env.set_reload_loader(move |env, _| {

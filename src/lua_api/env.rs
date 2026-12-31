@@ -276,10 +276,7 @@ impl WowLuaEnv {
                 .take_world_entry_request()
                 .expect("owner checked the pending request without running Lua");
             state.set_screen_kind(crate::screen::ScreenKind::Game);
-            state.player.name = record.account.character_name;
-            state.player.surname =
-                (!record.account.surname.is_empty()).then_some(record.account.surname);
-            state.player.realm_name = Some(record.account.realm_name);
+            state.become_character(record.account);
             state.session_lifecycle = super::env_lifecycle::SessionLifecycle::Incomplete(
                 "host world entry reconstruction did not complete".into(),
             );
