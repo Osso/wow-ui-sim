@@ -76,8 +76,6 @@ pub(crate) mod merchant_raid_defaults;
 pub(crate) mod mount_journal_dynamic_flight_popup;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod paging_controls_page_text;
-#[cfg(not(feature = "retail-12-0-0"))]
-pub(crate) mod party_ai_legacy;
 pub(crate) mod private_aura_state;
 pub(crate) mod proxy_object_factories;
 pub(crate) mod ptr_bank_default;

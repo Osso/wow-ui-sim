@@ -285,7 +285,6 @@ pub mod neighborhood_invites;
 pub mod net_stats;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod neutral_faction;
-#[cfg(feature = "retail-12-0-0")]
 pub(crate) mod party_ai;
 pub(crate) mod performance_inputs;
 pub(crate) mod performance_metrics;

@@ -410,7 +410,6 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub ping_default_options: crate::c_api::PingDefaultOptions,
     /// Explicit AI identities only; initially empty, no membership producer.
-    #[cfg(feature = "retail-12-0-0")]
     pub party_ai_guids: HashSet<String>,
     /// Explicit item-level overrides only; empty default, no native variant catalog.
     #[cfg(feature = "retail-12-0-5")]

@@ -393,7 +393,6 @@ macro_rules! build_empty_sim_state {
             ping_texture_kits: crate::c_api::PingTextureKits::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             ping_default_options: crate::c_api::PingDefaultOptions::default(),
-            #[cfg(feature = "retail-12-0-0")]
             party_ai_guids: HashSet::new(),
             #[cfg(feature = "retail-12-0-5")]
             item_tooltip_levels: ::std::collections::HashMap::new(),

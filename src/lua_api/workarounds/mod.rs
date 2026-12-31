@@ -27,8 +27,6 @@ pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_
 #[cfg(feature = "client-wrath")]
 pub(crate) use temporary::wrath_startup_defaults;
 
-#[cfg(not(feature = "retail-12-0-0"))]
-pub(crate) use temporary::party_ai_legacy::unit_in_party_is_ai;
 pub(crate) use temporary::pet_spec_catalog_default::default_catalog as default_pet_spec_catalog;
 
 use logging::log_step;
