@@ -109,6 +109,8 @@ The simulator starts with the captured active Edit Mode layout; no environment v
 
 Captures of an addon before 0.4.0 have only the name of the layout and no data for mounts, toys, pets, flyouts, equipment sets and character macros.
 
+On a client with the CVar `loadDeprecationFallbacks` off, captures of an addon before 0.4.1 have no macro name, texture, count, cooldown or usability of the action slots, so a slot with a macro that shows a spell or an item cannot find its macro. Install the update, then run `/ssnap` and `/reload`.
+
 ## Notes
 
 - Empty action slots are recorded as `{ empty = true }`.
