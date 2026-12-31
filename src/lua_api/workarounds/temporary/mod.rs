@@ -89,12 +89,6 @@ pub(crate) mod settings_canvas_visibility;
 pub(crate) mod settings_surface_defaults;
 pub(crate) mod shared_character_services_defaults;
 pub(crate) mod shared_xml_anim_mixins;
-#[cfg(not(any(
-    feature = "client-wrath",
-    feature = "retail-12-1-5",
-    feature = "client-wowforever"
-)))]
-pub(crate) mod startup_service_capability_defaults;
 pub(crate) mod startup_windows;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod store_glue_state;

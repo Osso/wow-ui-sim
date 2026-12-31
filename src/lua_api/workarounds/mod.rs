@@ -248,12 +248,6 @@ fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result
 
 fn apply_core_foundation_state_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::settings_surface_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(
-        feature = "client-wrath",
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )))]
-    temporary::startup_service_capability_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
