@@ -9,7 +9,7 @@
 - [x] Return `0` for a known map without generated art data, and no values for an unknown map. A map is known if `SimState.maps` or the generated `UiMap` table has it, as for `MapHasArt`.
 - [ ] Era and Anniversary: 54 maps from build 1.15.9.70003; no art, and `MapHasArt` false, for a map that is not in the export.
 - [ ] Mists: 536 maps from build 5.5.4.70268, with the shared art.
-- [ ] A `C_Map.GetMapInfo` argument that is nil gives the usage; another one that is no 32-bit integer gives the range and the usage. The error names the function as the call does, `?` for a direct `pcall` (VERIFIED, answer 409; the texts are INFERRED from Wowless).
+- [ ] A `C_Map.GetMapInfo` argument that is nil gives the usage; numeric text is accepted and a fraction is cut off (VERIFIED for the integer reader, answer 492); another value outside the 32-bit range gives the range and the usage. The error names the function as the call does, `?` for a direct `pcall` (VERIFIED, answer 409; the texts are INFERRED from Wowless).
 - [ ] `C_Map.GetMapInfo` returns nothing for 0 and for an ID without a map record (INFERRED).
 - [ ] `GetMapRectOnMap` starts with the whole map and places it in each parent up to the top map, without a cut at the edges. It returns `0, 0, 0, 0` when the top map is not an ancestor or a map between has no rectangle, and nothing for an unknown map ID. VERIFIED: calculation for Forever, Mists and Retail (clean-room answer 135). INFERRED: return values, and all of it for the other clients.
 - [ ] All clients except Wrath: the rectangle of a map in its parent is the first pair of a child and a parent row of `UiMapAssignment` with the same `MapID`. UNKNOWN: the native row order; the simulator uses the file order.
