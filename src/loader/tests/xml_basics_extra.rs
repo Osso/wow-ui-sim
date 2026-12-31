@@ -1811,7 +1811,8 @@ fn xml_key_values_convert_the_same_on_every_path() {
                 equal("title", nil)
                 equal(true, "yes")
                 equal("nothing", nil)
-                equal(0, nil)
+                -- An object holds its own handle at 0, which the skipped row does not replace.
+                assert(rawget(object, 0) ~= "skipped", path .. " 0")
                 equal("NoSuchGlobal", nil)
                 equal("foundKey", "found")
                 equal("cleared", nil)

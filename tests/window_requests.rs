@@ -17,7 +17,12 @@ fn a_finder_group_has_restrictions_until_it_ends() {
     assert!(!restricted());
     env.state().borrow_mut().is_party_lfg = true;
     assert!(restricted());
-    env.exec("LeaveParty()").unwrap();
+    env.exec(if cfg!(modern_retail_api) {
+        "C_PartyInfo.LeaveParty()"
+    } else {
+        "LeaveParty()"
+    })
+    .unwrap();
     assert!(!restricted());
 }
 
@@ -207,7 +212,7 @@ fn a_unit_has_the_roles_of_its_class() {
             let expected = [2, 4, 8].map(|bit| mask & bit != 0);
             let roles: (bool, bool, bool) = env
                 .eval(&format!(
-                    "A_Admin.SetPlayerClass({class}) return UnitGetAvailableRoles('player')"
+                    "A_Admin.SetPlayerClass({class}); return UnitGetAvailableRoles('player')"
                 ))
                 .unwrap();
             assert_eq!([roles.0, roles.1, roles.2], expected, "class {class}");

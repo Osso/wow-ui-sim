@@ -236,7 +236,7 @@ fn level_up_instances(state: &mut LuaState) -> LuaResult<u32> {
         .lfd_dungeons
         .iter()
         .filter(|row| row.dungeon_id > 0 && !row.is_random)
-        .filter(|row| row.min_level == level && (row.max_players > 5) == raid)
+        .filter(|row| row.min_level == level && row.is_raid() == Some(raid))
         .map(|row| row.dungeon_id)
         .collect();
     let result = create_table(state);
