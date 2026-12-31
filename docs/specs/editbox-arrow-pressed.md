@@ -4,7 +4,7 @@ Retail, PTR, Mists, Era, Anniversary and WowForever retain simulator support for
 
 ## Wrath exception
 
-`ACTIVE == ClientProfile::Wrath` selects direct caret/history handling. HasScript("OnArrowPressed") returns one nil; GetScript and SetScript reject it, including nil clearing. XML ignoreArrows and SetAltArrowKeyMode share a flag; true requires Alt, false accepts plain arrows. This is reconstructed 12340 behavior, not native-run proof. Word movement remains unmodeled.
+`ACTIVE == ClientProfile::Wrath` selects direct caret/history handling. HasScript("OnArrowPressed") returns one nil; GetScript and SetScript reject it, including nil clearing. XML ignoreArrows and SetAltArrowKeyMode share a flag; true requires Alt, false accepts plain arrows. This is reconstructed 12340 behavior, not native-run proof.
 
 ## Up and Down in a multi-line box
 
@@ -17,6 +17,16 @@ VERIFIED for Retail, Forever and Mists (clean-room answer 636); INFERRED for the
 - [ ] The caret at the start of a wrapped row is drawn on that row (INFERRED).
 
 UNKNOWN: the places inside markup, combined letters and right-to-left text. The caret stops after each drawn letter; a code has no place of its own.
+
+## Left, Right, Home and End
+
+VERIFIED for Retail, Forever and Mists (clean-room answer 639); INFERRED for the other clients.
+
+- [ ] The caret moves from its own place, never from an end of the selection. Without Shift the selection is cleared, also when the caret cannot move.
+- [ ] Home and End stop at a line break, not at a soft wrap. Ctrl+Home and Ctrl+End go to the start and the end of the text.
+- [ ] Ctrl+Left and Ctrl+Right move by words. INFERRED: only space divides words, and Ctrl+Right stops at the start of the next word.
+- [ ] The Alt-arrow mode refuses Left and Right without Alt, and the selection stays. It does not block Home and End.
+- [ ] With Shift, these keys and Up and Down extend the selection from the point where it began to the new caret (INFERRED). A caret at no end of the selection, which only Lua can cause, starts a new one.
 
 ## What it must do (script-capable profiles)
 
@@ -42,7 +52,7 @@ The false default is supported by wowless's EditBox `altArrowKeyMode.init` and B
 - `src/widget/frame_defaults.rs` — existing false default, unchanged.
 - `src/xml/types_support.rs`, `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain.rs` — existing XML script parsing/binding, unchanged.
 - `src/xml/types.rs`, `src/lua_api/globals/template/direct/editbox.rs` — Wrath ignoreArrows/historyLines attributes.
-- `src/lua_api/key_dispatch/wrath.rs` — direct Wrath caret/history handling.
+- `src/lua_api/key_dispatch/arrows.rs` — Up, Down and the arrow script; `caret.rs` — Left, Right, Home and End.
 
 ## Tests asserting this spec
 

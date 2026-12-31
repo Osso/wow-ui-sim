@@ -184,7 +184,7 @@ fn editbox_text_offset(frame: &Frame, offset: usize) -> usize {
 
 impl Frame {
     /// Move the cursor to the drawn row above or below. It stays on the first and last row.
-    pub(crate) fn move_editbox_cursor_by_row(&mut self, backward: bool) {
+    pub(crate) fn move_editbox_cursor_by_row(&mut self, backward: bool, extends: bool) {
         let place = self
             .editbox_presentation
             .as_ref()
@@ -197,10 +197,10 @@ impl Frame {
             .and_then(|presentation| {
                 caret_on_adjacent_row(presentation, editbox_display_cursor(self), backward)
             });
-        if let Some(place) = place {
-            self.editbox_cursor_pos = editbox_text_offset(self, place) as i32;
-            self.mark_editbox_cursor_changed();
-        }
+        let place = place.map_or(self.editbox_cursor_pos, |place| {
+            editbox_text_offset(self, place) as i32
+        });
+        self.move_editbox_caret_to(place, extends);
     }
 
     /// The selected letters of the drawn text.

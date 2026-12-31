@@ -751,6 +751,87 @@ fn editbox_cursor_keys_move_within_text_bounds() {
     assert_eq!(home_pos, 0);
 }
 
+/// Clean room answer 639. Two lines: `ab cd` and `ef gh`; each case selects `b cd` with the caret
+/// at `caret`. The last field tells whether the selection is still there.
+#[test]
+fn caret_keys_move_from_the_old_caret_and_clear_the_selection() {
+    let env = env();
+    env.exec(
+        r#"
+        local eb = CreateFrame("EditBox", "TestCaretEB", UIParent)
+        eb:SetMultiLine(true)
+        eb:SetText("ab cd\nef gh")
+        eb:SetFocus()
+        "#,
+    )
+    .unwrap();
+    let press = |key: &str, caret: i32| {
+        {
+            let mut sim = env.state().borrow_mut();
+            let id = sim.widgets.get_id_by_name("TestCaretEB").unwrap();
+            let frame = sim.widgets.get_mut_visual(id).unwrap();
+            frame.editbox_highlight_range = Some((1, 5));
+            frame.editbox_cursor_pos = caret;
+        }
+        env.send_key_press(key, None).unwrap();
+        let sim = env.state().borrow();
+        let id = sim.widgets.get_id_by_name("TestCaretEB").unwrap();
+        let frame = sim.widgets.get(id).unwrap();
+        (
+            frame.editbox_cursor_pos,
+            frame.editbox_highlight_range.is_some(),
+        )
+    };
+    for (key, caret, place) in [
+        ("LEFT", 5, 4),
+        ("RIGHT", 1, 2),
+        ("LEFT", 0, 0),
+        ("RIGHT", 11, 11),
+        ("HOME", 5, 0),
+        ("HOME", 8, 6),
+        ("END", 1, 5),
+        ("END", 6, 11),
+        ("END", 5, 5),
+        ("ALT-HOME", 8, 6),
+        ("CTRL-HOME", 8, 0),
+        ("CTRL-END", 1, 11),
+        ("CTRL-LEFT", 5, 3),
+        ("CTRL-LEFT", 3, 0),
+        ("CTRL-RIGHT", 1, 3),
+        ("CTRL-RIGHT", 11, 11),
+    ] {
+        assert_eq!(press(key, caret), (place, false), "{key} at {caret}");
+    }
+
+    env.exec("TestCaretEB:SetAltArrowKeyMode(true)").unwrap();
+    assert_eq!(
+        press("LEFT", 5),
+        (5, true),
+        "the mode refuses a plain arrow"
+    );
+    assert_eq!(press("ALT-LEFT", 5), (4, false));
+    assert_eq!(press("HOME", 5), (0, false), "the mode does not block Home");
+    env.exec("TestCaretEB:SetAltArrowKeyMode(false)").unwrap();
+
+    // INFERRED: Shift extends from the point where the selection began, also across it.
+    press("LEFT", 5);
+    let selection = |key: &str| {
+        env.send_key_press(key, None).unwrap();
+        let sim = env.state().borrow();
+        let id = sim.widgets.get_id_by_name("TestCaretEB").unwrap();
+        sim.widgets.get(id).unwrap().editbox_highlight_range
+    };
+    assert_eq!(selection("SHIFT-HOME"), Some((0, 4)));
+    assert_eq!(selection("SHIFT-END"), Some((4, 5)));
+    assert_eq!(selection("SHIFT-LEFT"), None);
+    assert_eq!(selection("SHIFT-LEFT"), Some((3, 4)));
+    assert_eq!(selection("SHIFT-LEFT"), Some((2, 4)));
+    assert_eq!(selection("SHIFT-RIGHT"), Some((3, 4)));
+    env.send_key_press("X", Some("x")).unwrap();
+    let text: String = env.eval("return TestCaretEB:GetText()").unwrap();
+    assert_eq!(text, "ab xd\nef gh");
+}
+
 // ── OnKeyDown propagation ─────────────────────────────────────────────────────
 
 #[test]
