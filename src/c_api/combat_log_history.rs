@@ -1,6 +1,5 @@
-//! INFERRED Retail/Forever/Mists combat-log history model.
+//! INFERRED combat-log history model of all clients.
 //!
-//! It preserves the temporary fixture's Lua-visible traversal, settings state and return shapes.
 //! Host code supplies history explicitly; the simulator invents no combat events.
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -85,11 +84,6 @@ impl CombatLogHistory {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !(crate::client_profile::ACTIVE.shares_retail_12_api()
-        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists)
-    {
-        return Ok(());
-    }
     register_combat_log_namespace(state)?;
     register_secure_namespace(state)?;
     register_history_commands(state)
@@ -110,11 +104,12 @@ fn register_combat_log_namespace(state: &mut LuaState) -> LuaResult<()> {
     register_settings_writers(state, namespace)
 }
 
-/// Mists CombatLogDocumentation.lua declares the cursor in public `C_CombatLog`;
-/// its Blizzard_CombatLog.lua replays the history from there. VERIFIED on Retail, PTR and
+/// The Mists, Era and Anniversary CombatLogDocumentation.lua declares the cursor in public
+/// `C_CombatLog`; their Blizzard_CombatLog.lua replays the history from there. Wrath uses
+/// the same functions as globals. VERIFIED on Retail, PTR and
 /// Forever (clean room answer 311, C): only `C_CombatLogSecure` has the cursor.
 fn has_public_cursor() -> bool {
-    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+    !crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 fn register_public_cursor(
@@ -132,6 +127,82 @@ fn register_public_cursor(
     )?;
     table_set_rust_fn_static(state, namespace, "SeekToNewestEntry", seek_newest)?;
     table_set_rust_fn_static(state, namespace, "SeekToPreviousEntry", seek_previous)
+}
+
+/// The 3.3.5 combat log reads the history through global functions.
+#[cfg(feature = "client-wrath")]
+pub(crate) fn register_wrath_globals(state: &mut LuaState) -> LuaResult<()> {
+    use crate::lua_api::methods::{table_get, table_set};
+    let namespace = Val::Table(super::ensure_namespace(state, "C_CombatLog")?);
+    let globals = state.global;
+    for (name, member) in [
+        ("CombatLogAddFilter", "AddEventFilter"),
+        ("CombatLogResetFilter", "ClearEventFilters"),
+        ("CombatLogClearEntries", "ClearEntries"),
+        ("CombatLogGetNumEntries", "GetEntryCount"),
+        ("CombatLogGetCurrentEntry", "GetCurrentEntryInfo"),
+        ("CombatLogGetRetentionTime", "GetEntryRetentionTime"),
+        ("CombatLogSetRetentionTime", "SetEntryRetentionTime"),
+        ("CombatLog_Object_IsA", "DoesObjectMatchFilter"),
+    ] {
+        let function = table_get(state, namespace, member);
+        table_set(state, Val::Table(globals), name, function);
+    }
+    table_set_rust_fn_static(
+        state,
+        globals,
+        "CombatLogSetCurrentEntry",
+        set_current_entry,
+    )?;
+    table_set_rust_fn_static(state, globals, "CombatLogAdvanceEntry", advance_entry)
+}
+
+/// Records that pass the filters, as positions in the history.
+#[cfg(feature = "client-wrath")]
+fn filtered_positions(state: &mut LuaState) -> LuaResult<Vec<usize>> {
+    let namespace = filter_namespace(state)?;
+    let filters = filters::read_filters(state, namespace)?;
+    let sim = borrow_state(state)?;
+    let entries = sim.combat_log_history.entries.iter().enumerate();
+    Ok(entries
+        .filter(|(_, entry)| filters::matches_entry(&filters, &entry.values))
+        .map(|(index, _)| index)
+        .collect())
+}
+
+/// INFERRED: 0 selects the newest record (`Blizzard_CombatLog.lua:717`), other numbers count
+/// from the oldest one.
+#[cfg(feature = "client-wrath")]
+fn set_current_entry(state: &mut LuaState) -> LuaResult<u32> {
+    let number = i64::from_stack(state, 1)?;
+    let positions = filtered_positions(state)?;
+    let position = match number {
+        0 => positions.last(),
+        _ => usize::try_from(number - 1)
+            .ok()
+            .and_then(|index| positions.get(index)),
+    };
+    borrow_state_mut(state)?.combat_log_history.current_index = position.copied();
+    Ok(0)
+}
+
+/// Positive steps go to newer records, negative steps to older ones
+/// (`Blizzard_CombatLog.lua:749`).
+#[cfg(feature = "client-wrath")]
+fn advance_entry(state: &mut LuaState) -> LuaResult<u32> {
+    let step = i64::from_stack(state, 1)?;
+    let positions = filtered_positions(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    let history = &mut sim.combat_log_history;
+    let position = history
+        .current_index
+        .and_then(|current| positions.iter().position(|&index| index == current))
+        .and_then(|index| usize::try_from(index as i64 + step).ok())
+        .and_then(|index| positions.get(index));
+    history.current_index = position.copied();
+    drop(sim);
+    state.push(Val::Bool(position.is_some()));
+    Ok(1)
 }
 
 fn register_settings_writers(
@@ -232,7 +303,7 @@ fn filtered_entry_count(state: &mut LuaState) -> LuaResult<u32> {
         return entry_count(state);
     }
     // R88h206: when the filter list is usable, native Retail counts matching records.
-    // INFERRED for Mists, which declares the same `ignoreFilter` argument.
+    // INFERRED for Mists, Era and Anniversary, which declare the same `ignoreFilter` argument.
     let namespace = filter_namespace(state)?;
     let filters = filters::read_filters(state, namespace)?;
     let count = borrow_state(state)?
@@ -247,7 +318,7 @@ fn filtered_entry_count(state: &mut LuaState) -> LuaResult<u32> {
 
 fn current_entry_info(state: &mut LuaState) -> LuaResult<u32> {
     // R88h169: Retail returns no values when the current entry pointer is absent.
-    // INFERRED for Mists: Blizzard_CombatLog.lua:604 reads the first value as validity.
+    // INFERRED for the classic clients: Blizzard_CombatLog.lua:604 reads the first value as validity.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         let has_entry = borrow_state(state)?
             .combat_log_history

@@ -437,7 +437,7 @@ fn encounter_journal_global_filters_and_tier_are_numeric() {
 
 // Forever: Blizzard_DeprecatedCombatLog owns these globals since dbcc3df879;
 // forever_combat_namespace covers them through that owner. Mists has the same
-// owner; mists_combat_log_panel covers it.
+// owner; classic_combat_log_panel covers it.
 #[cfg(not(any(
     feature = "retail-12-0-0",
     feature = "client-wowforever",

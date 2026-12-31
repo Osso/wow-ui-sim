@@ -577,11 +577,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(modern_retail_api, feature = "client-mists"))]
             transmog_camera_calls: 0,
             damage_meter: crate::c_api::c_damage_meter::DamageMeterInput::default(),
-            #[cfg(any(
-                feature = "retail-12-0-0",
-                feature = "client-wowforever",
-                feature = "client-mists"
-            ))]
             combat_log_history: crate::c_api::combat_log_history::CombatLogHistory::default(),
             item_interaction: None,
             item_interaction_tooltip_input: None,

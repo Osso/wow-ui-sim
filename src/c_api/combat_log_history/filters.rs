@@ -63,10 +63,16 @@ pub(super) fn matches_entry(filters: &[EventFilter], entry: &[CombatLogValue]) -
     filters.is_empty() || filters.iter().any(|filter| filter.matches(entry))
 }
 
+/// Positions of source GUID, source flags, destination GUID and destination flags after
+/// time and event. The 3.3.5 record has neither `hideCaster` nor raid flags.
+const ENDPOINT_POSITIONS: [usize; 4] = if cfg!(feature = "client-wrath") {
+    [2, 4, 5, 7]
+} else {
+    [3, 5, 7, 9]
+};
+
 impl EventFilter {
     fn matches(&self, entry: &[CombatLogValue]) -> bool {
-        // GetCurrentEntryInfo's formatted combat event tuple: time, event,
-        // hideCaster, then source and destination GUID/name/flags/raidFlags.
         let event = match entry.get(1) {
             Some(CombatLogValue::String(event)) => Some(event.as_str()),
             _ => None,
@@ -76,9 +82,11 @@ impl EventFilter {
                 .split(',')
                 .any(|candidate| !candidate.is_empty() && Some(candidate) == event)
         });
+        let [source, source_flags, destination, destination_flags] =
+            ENDPOINT_POSITIONS.map(|position| entry.get(position));
         event_matches
-            && self.source.matches(entry.get(3), entry.get(5))
-            && self.destination.matches(entry.get(7), entry.get(9))
+            && self.source.matches(source, source_flags)
+            && self.destination.matches(destination, destination_flags)
     }
 }
 

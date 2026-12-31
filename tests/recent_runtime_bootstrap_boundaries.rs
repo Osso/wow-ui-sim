@@ -231,51 +231,51 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ),
     (
         "function CombatLogAddFilter",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogResetFilter",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogAdvanceEntry",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogGetCurrentEntry",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogGetCurrentEventInfo",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogGetNumEntries",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogSetCurrentEntry",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogShowCurrentEntry",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogClearEntries",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogSetRetentionTime",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogGetRetentionTime",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLog_Object_IsA",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     ("function UnitIsHumanPlayer", "Rust unit probe owner"),
     ("function IsTargetLoose", "Rust targeting owner"),

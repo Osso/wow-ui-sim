@@ -58,7 +58,6 @@ pub(crate) mod click_bindings_defaults;
 pub(crate) mod client_info_defaults;
 pub(crate) mod collections_journal_namespace;
 pub(crate) mod color_defaults;
-pub(crate) mod combat_log_state;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) mod configuration_warnings_defaults;
 #[cfg(not(feature = "client-wowforever"))]

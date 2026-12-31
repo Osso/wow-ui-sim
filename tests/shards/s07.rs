@@ -619,8 +619,8 @@ mod missing_surface_boundaries;
 #[path = "../mists_bank_storage_panel.rs"]
 mod mists_bank_storage_panel;
 
-#[path = "../mists_combat_log_panel.rs"]
-mod mists_combat_log_panel;
+#[path = "../classic_combat_log_panel.rs"]
+mod classic_combat_log_panel;
 
 #[path = "../mists_craft_ui_panel.rs"]
 mod mists_craft_ui_panel;
