@@ -14,7 +14,7 @@ This contract defines the `C_CharacterCreation.GetTrialBoostStartingLevel` resul
 - [x] **VERIFIED (local export):** Retail uses the `CharacterServiceInfo` table from installed build `12.1.5.70783`. It contains 13 rows, no unreadable records, and one selector-2 level-boost row with level `100`. **VERIFIED (separate R61 observation):** Retail `12.1.5.70688` has the same matching level; the installed export remains labeled `70783`.
 - **VERIFIED (exporter and CSV):** the exporter writes records in ID order; the generated Rust rows preserve that CSV order. All 13 `(ServiceType, BoostType)` pairs are unique, so current exported lookups do not depend on row order. Future duplicate keys must use the host's actual table iteration order.
 - [x] WowForever ships no `CharacterServiceInfo` rows. **VERIFIED:** the checked Forever payload is encrypted and its key is missing. Forever's native table values remain **UNKNOWN**; the empty host table makes the getter return `0` by the verified no-match rule.
-- [x] PTR keeps its existing zero fallback. The Game-screen and Glue-screen targeted test passes. PTR native availability and native result behavior remain **UNKNOWN**.
+- [x] PTR uses the Retail rows on the Glue screens. Native PTR availability and result remain **UNKNOWN**.
 
 ### Original consumer
 - [x] The Retail class-trial tooltip at `Blizzard_CharacterCreate/Blizzard_CharacterCreate.lua:1454` receives the exported level. The Retail test passes.
@@ -30,7 +30,6 @@ This contract defines the `C_CharacterCreation.GetTrialBoostStartingLevel` resul
 - `src/c_api/c_character_creation_trial_boost_data.rs` — generated Retail row tuples.
 - `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment backing state.
 - `src/lua_api/env_runtime.rs` — refreshes screen-scoped registration when the screen changes.
-- `src/lua_api/workarounds/temporary/character_create_defaults.rs` — retains the PTR-only fallback.
 - `tools/gen_character_creation_trial_boost.py` — regenerates the Rust row tuples from the checked export.
 - `data/character-service-info/` — Retail CSV, scanned DBD definition and provenance.
 
@@ -41,7 +40,7 @@ This contract defines the `C_CharacterCreation.GetTrialBoostStartingLevel` resul
 
 ## Known gaps (current cycle)
 - [ ] Forever native `CharacterServiceInfo` rows are unknown because the checked local payload is encrypted.
-- [ ] PTR native getter availability and result behavior are unknown; the existing simulator fallback remains unchanged.
+- [ ] PTR native getter availability and result behavior are unknown.
 - [ ] The three existing Forever startup filters fail before the trial-level consumer at `SetInCharacterCreate` (line 221); their end-to-end path through line 1585 is not proved. Modeling that separate method and the other missing CharacterSelect APIs is out of scope.
 
 ## Out of scope

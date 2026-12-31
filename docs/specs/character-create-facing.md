@@ -5,7 +5,7 @@
 ## What it must do
 
 - [ ] Retail and Forever expose the default-facing query on Glue screens and remove it on Game screens.
-- [ ] Keep the existing PTR default-facing surface. Native PTR registration is UNKNOWN and is not asserted.
+- [ ] PTR uses the same Rust registration as Retail. INFERRED: the native PTR registration is the same.
 - [ ] The query takes no arguments and returns exactly one number.
 - [ ] The host may supply a facing in degrees for a race ID and sex ID pair. The current selection selects the pair.
 - [ ] If the host has no facing for the current race and sex, return `0`.
@@ -19,7 +19,7 @@
 - [ ] Set requires a number or numeric string, converts degrees to radians, and wraps the value into [−π, +π]. It returns no values and stores the result when no model exists.
 - [ ] Missing or nil input raises the wrapped usage error. Non-numeric and finite out-of-range inputs raise the wrapped range error. NaN and infinity raise the wrapped finite-number error.
 - [ ] The original CharacterCreate reset consumer loads the host-supplied default for the selected race/sex; absent host data selects 0 degrees.
-- [ ] Keep the existing PTR current-facing surface without adding or asserting PTR registration claims.
+- [ ] PTR has the current-facing functions of Retail. INFERRED.
 
 ## How it works
 
@@ -31,7 +31,6 @@
 - `src/c_api/c_character_creation.rs`: registers the Glue-facing defaults and current-facing APIs and reads selected race/sex input.
 - `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: store and initialize current radians and host-supplied default facings.
 - `src/lua_api/env_runtime.rs`: updates the API when the screen changes.
-- `src/lua_api/workarounds/temporary/character_create_defaults.rs`: retains the existing PTR current-facing fallback.
 
 ## Tests asserting this spec
 

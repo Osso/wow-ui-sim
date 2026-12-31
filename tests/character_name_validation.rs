@@ -46,6 +46,30 @@ fn character_name_validator_answers_latin_names() {
     );
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn guild_name_validator_permits_words_of_up_to_24_letters() {
+    let env = create_screen();
+    for (name, expected) in [
+        ("Knights of the Table", "valid"),
+        ("Abcdefghijklmnopqrstuvwx", "valid"),
+        ("Abcdefghijklmnopqrstuvwxy", "CHAR_NAME_TOO_LONG"),
+        ("", "CHAR_NAME_NO_NAME"),
+        ("A", "CHAR_NAME_TOO_SHORT"),
+        ("Knightsss", "CHAR_NAME_THREE_CONSECUTIVE"),
+        ("Knights 7", "CHAR_NAME_INVALID_CHARACTER"),
+        (" Knights", "CHAR_NAME_INVALID_SPACE"),
+        ("Knights  Table", "CHAR_NAME_CONSECUTIVE_SPACES"),
+    ] {
+        let actual = verdict(&env, "IsGuildNameValid", &format!("\"{name}\""));
+        assert_eq!(actual, expected, "guild name {name:?}");
+    }
+}
+
 #[test]
 fn character_name_validator_reports_the_first_failure() {
     check_names(

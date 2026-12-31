@@ -3,15 +3,13 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
+use rilua::{LuaResult, Val, vm::state::LuaState};
 use serde::Deserialize;
 
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, create_table_with_fields, table_get, table_set_num,
+    borrow_state, create_string, create_table, create_table_with_fields, table_set_num,
     table_set_static,
 };
-
-use super::catalog_row;
 
 #[derive(Deserialize)]
 struct ClassCatalog {
@@ -62,36 +60,38 @@ fn catalog() -> &'static HashMap<i64, ClassInfo> {
         .classes
 }
 
+/// INFERRED: the offline account can create every class.
+const OFFERED_CLASS_IDS: std::ops::RangeInclusive<i64> = 1..=13;
+
+fn offered_classes() -> impl Iterator<Item = (i64, &'static ClassInfo)> {
+    OFFERED_CLASS_IDS.filter_map(|id| Some((id, catalog().get(&id)?)))
+}
+
+/// The offered class that `SetSelectedClass` takes for `requested`.
+pub(super) fn selectable_class(requested: Val) -> Option<i64> {
+    offered_classes()
+        .map(|(id, _)| id)
+        .find(|id| requested == Val::Num(*id as f64))
+}
+
 pub(super) fn publish_available_classes(state: &mut LuaState) -> LuaResult<u32> {
     let sex = borrow_state(state)?.character_create_selected_sex;
-    let roster = LuaApiMut::get_global_val(state, "__wow_character_create_classes");
     let list = create_table(state);
     let Val::Table(list_ref) = list else {
         unreachable!()
     };
-    let mut index = 1;
-    for source_index in 1.. {
-        let fixture = catalog_row(state, roster, source_index);
-        if fixture == Val::Nil {
-            break;
-        }
-        let id = super::creation_catalog_id(state, fixture, "classID")?;
-        if let Some(data) = catalog().get(&id) {
-            let row = publish_class_button(state, fixture, data, sex);
-            table_set_num(state, list_ref, f64::from(index), row);
-            index += 1;
-        }
+    for (index, (id, data)) in offered_classes().enumerate() {
+        let row = publish_class_button(state, id, data, sex);
+        table_set_num(state, list_ref, (index + 1) as f64, row);
     }
     state.push(list);
     Ok(1)
 }
 
-fn publish_class_button(state: &mut LuaState, fixture: Val, data: &ClassInfo, sex: i64) -> Val {
+fn publish_class_button(state: &mut LuaState, id: i64, data: &ClassInfo, sex: i64) -> Val {
     let row = create_table(state);
-    for key in ["classID", "enabled", "disabledReason", "earlyFactionChoice"] {
-        let value = table_get(state, fixture, key);
-        table_set_static(state, row, key, value);
-    }
+    table_set_static(state, row, "classID", Val::Num(id as f64));
+    table_set_static(state, row, "enabled", Val::Bool(true));
     for (key, text) in [
         ("name", data.name(sex)),
         ("fileName", &data.file_name),

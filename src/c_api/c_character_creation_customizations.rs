@@ -98,8 +98,7 @@ fn id_field(fields: &[(String, PublishedValue)]) -> Option<i32> {
     })
 }
 
-pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let state = lua.state_mut();
+pub(super) fn install(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_CharacterCreation")?;
     table_set_rust_fn_static(state, namespace, "GetAvailableCustomizations", publish)?;
     for &(name, function) in creation::MEMBERS {

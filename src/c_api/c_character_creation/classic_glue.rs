@@ -44,28 +44,6 @@ const UNRENDERED_MEMBERS: &[&str] = &[
     "ClearCharacterTemplate",
 ];
 
-/// Members that also exist outside Glue as Lua defaults, so leaving a Glue
-/// screen must not remove them.
-const DEFAULT_BACKED_MEMBERS: &[&str] = &[
-    "GetAvailableRaces",
-    "GetAvailableClasses",
-    "GetSelectedRace",
-    "SetSelectedRace",
-    "GetSelectedClass",
-    "SetSelectedClass",
-    "GetSelectedSex",
-    "SetSelectedSex",
-    "GetFactionForRace",
-    "GetNameForRace",
-    "ResetCharCustomize",
-    "IsViewingAlteredForm",
-    "SetViewingAlteredForm",
-    "GetCharacterCreateFacing",
-    "SetCharacterCreateFacing",
-    "GetCreateBackgroundModel",
-    "CreateCharacter",
-];
-
 pub(super) fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     if !is_glue {
         unregister(state);
@@ -106,7 +84,7 @@ fn unregister(state: &mut LuaState) {
     let names = members()
         .map(|&(name, _)| name)
         .chain(UNRENDERED_MEMBERS.iter().copied());
-    for name in names.filter(|name| !DEFAULT_BACKED_MEMBERS.contains(name)) {
+    for name in names {
         table_set_static(state, Val::Table(namespace), name, Val::Nil);
     }
 }

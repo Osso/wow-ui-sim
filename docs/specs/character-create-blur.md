@@ -14,7 +14,7 @@
 ### State
 
 - [ ] Store one Boolean for the selected camera profile. Do not add a getter.
-- [ ] Keep the current PTR surface unchanged. PTR registration is UNKNOWN.
+- [ ] PTR uses the same Rust registration as Retail. INFERRED: the native PTR registration is the same.
 
 ## How it works
 
@@ -26,7 +26,6 @@
 
 - `src/c_api/c_character_creation.rs` — Glue registration, required-argument behavior, truth conversion, and stored state.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment camera-profile Boolean.
-- `src/lua_api/workarounds/temporary/character_create_defaults.rs` — retains the existing PTR-only no-op surface and unrelated 3D placeholders.
 
 ## Tests asserting this spec
 
@@ -35,7 +34,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] PTR namespace registration is UNKNOWN; retain the existing PTR surface without inferring native availability.
+- [ ] Native PTR registration is UNKNOWN.
 
 ## Out of scope
 

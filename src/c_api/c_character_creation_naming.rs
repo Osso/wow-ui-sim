@@ -17,6 +17,10 @@ use validator::{Subject, check_name, joined_name};
 const NAME_VALID: &str = "IsCharacterNameValid";
 const NAME_VALID_USAGE: &str =
     "Usage: local valid, reason = C_CharacterCreation.IsCharacterNameValid(name)";
+const GUILD_NAME_VALID: &str = "IsGuildNameValid";
+const GUILD_NAME_VALID_USAGE: &str =
+    "Usage: local valid, reason = C_CharacterCreation.IsGuildNameValid(name)";
+const UNIQUE_NAMES: &str = "AreRegionalUniqueNamesEnabled";
 const FULL_NAME_VALID: &str = "IsFullNameValid";
 const FULL_NAME_VALID_USAGE: &str =
     "Usage: local valid, reason = C_CharacterCreation.IsFullNameValid(name, surname)";
@@ -34,7 +38,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         namespace,
-        "AreRegionalUniqueNamesEnabled",
+        UNIQUE_NAMES,
         regional_unique_names_enabled,
     )
 }
@@ -82,6 +86,12 @@ fn glue_members() -> Vec<(&'static str, RustFn)> {
     if ACTIVE != ClientProfile::Retail {
         members.push((FULL_NAME_VALID, is_full_name_valid));
     }
+    if ACTIVE == ClientProfile::Ptr {
+        members.push((UNIQUE_NAMES, regional_unique_names_enabled));
+    }
+    if ACTIVE.shares_retail_12_api() {
+        members.push((GUILD_NAME_VALID, is_guild_name_valid));
+    }
     members.push((
         availability::MEMBER,
         availability::request_check_name_availability,
@@ -103,6 +113,15 @@ fn string_argument(
 fn is_character_name_valid(state: &mut LuaState) -> LuaResult<u32> {
     let name = string_argument(state, 1, NAME_VALID, NAME_VALID_USAGE)?;
     let rejection = name_rejection(&*borrow_state(state)?, &name);
+    push_validity(state, rejection)
+}
+
+fn is_guild_name_valid(state: &mut LuaState) -> LuaResult<u32> {
+    let name = string_argument(state, 1, GUILD_NAME_VALID, GUILD_NAME_VALID_USAGE)?;
+    let rejection = {
+        let sim = borrow_state(state)?;
+        check_name(&name, Subject::Guild, &sim.character_create_name_validation).err()
+    };
     push_validity(state, rejection)
 }
 

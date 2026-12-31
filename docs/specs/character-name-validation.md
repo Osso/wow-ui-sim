@@ -32,6 +32,12 @@ The character create, paid service and in-game store screens check a name in the
 - [ ] PTR checks the name only. VERIFIED.
 - [ ] Forever checks the name, then the surname, then both joined without a separator, first letter upper case and the rest lower case. The joined name has no three-letter check and double length limits. VERIFIED.
 
+### `IsGuildNameValid(name)`
+
+- [ ] Retail, PTR and Forever Glue screens publish it. The paid guild name change of the store reads it. It returns `true, nil`, or `false` and the name of a global string; a value that is no text raises an error. VERIFIED (Retail, Forever).
+- [ ] An empty name gives `CHAR_NAME_NO_NAME`, one letter `CHAR_NAME_TOO_SHORT`, more than 24 letters `CHAR_NAME_TOO_LONG`. The checks for one script and for three equal letters are the same as for a character name. VERIFIED.
+- [ ] One space between words is permitted. A space first or last gives `CHAR_NAME_INVALID_SPACE`, two spaces together `CHAR_NAME_CONSECUTIVE_SPACES`. INFERRED from the reasons and from guild names with spaces.
+
 ### `RequestCheckNameAvailability`
 
 - [ ] Retail takes `(name)`; PTR and Forever take `(name, surname)`. It returns nothing and does not run the checks above. VERIFIED; no return is INFERRED, as is the Retail usage text.

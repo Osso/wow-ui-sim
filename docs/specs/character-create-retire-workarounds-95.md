@@ -1,7 +1,7 @@
 # Character-create race lookups retire temporary Lua defaults
 
-Lane `retire-workarounds-95` replaces part of
-`src/lua_api/workarounds/temporary/character_create_defaults.rs` with Rust
+Lane `retire-workarounds-95` replaced part of the temporary Lua defaults
+(`character_create_defaults.rs`, since deleted) with Rust
 modelled state in `src/c_api/c_character_creation.rs` /
 `src/c_api/c_character_creation/race_catalog.rs` for Retail and WowForever.
 Consistent with [selection state](character-create-selection-state.md),
@@ -195,34 +195,23 @@ is UNKNOWN, so they stay absent in Game there too (base behaviour).
 `SetModelAlpha` remains unconditionally registered (base publication).
 Screen transitions Game -> Glue -> Game set and clear both members.
 
-On Retail and WowForever the temporary Lua definitions of these five
-members are removed; on every other profile the temporary Lua fallback
-stays byte-identical in behaviour (publication equal to base). PTR compiles
-the Rust lookups over its own 12.1.7.70493 ChrRaces rows.
+PTR compiles the Rust lookups over its own 12.1.7.70493 ChrRaces rows.
 
-## Kept in the temporary workaround (not retired here)
+## The Lua file is deleted
 
-- `__wow_character_create_races` / `__wow_character_create_classes`
-  roster globals. Rust reads only the class one; the race one serves the
-  Lua definitions of the other profiles.
-- Remaining noop preview/model setters: `ClearCharacterTemplate`,
-  `SetCharCustomizeFrame`, `SetCharCustomizeBackground`,
-  `PlayClassIdleAnimationOnCharacter`,
-  `PlayCustomizationIdleAnimationOnCharacter`
-  (VERIFIED registered with zero returns on both builds, but their
-  downstream state is UNKNOWN; no modelled state beyond the noop).
-- `IsGuildNameValid` (no Retail/Forever shipped consumer found).
-- `GetAvailableCustomizations` fake category fallback: Retail/Forever
-  already route through the Rust publisher and seen-choices wrapper,
-  and the fake remains only as the Forever unseeded delegate. VERIFIED
-  (Q8): empty native data returns `{}` not nil; retiring the fake
-  delegate changes the existing screen-populates expectation and is
-  deferred with that divergence recorded in the lane report.
-- Legacy-only blocks: name-validation guess, submit guesses, creation
-  selection/policy/background/template/class-restriction/blocked-race
-  Lua for non-Retail/Forever profiles.
-- PTR Lua facing/altered-form/trial-boost/preview fallbacks,
-  and the non-Retail frame-seeding `patch()` wrappers.
+- [ ] No Lua file supplies a `C_CharacterCreation` member or wraps a create-screen mixin. The stock
+  mixins set the selected race, class, faction and the button texts themselves.
+- [ ] `GetAvailableClasses` offers the classes 1 to 13 that the class catalog of the client has, all
+  enabled. INFERRED: an account without locks. An unknown class ID selects the Warrior.
+- [ ] The Classic clients have no `C_CharacterCreation` function on the Game screen. VERIFIED: the
+  in-game function lists of wowless do not name the namespace for any client.
+- [ ] `ClearCharacterTemplate` ends the use of a template (INFERRED). `SetCharCustomizeFrame`,
+  `SetCharCustomizeBackground`, `PlayClassIdleAnimationOnCharacter` and
+  `PlayCustomizationIdleAnimationOnCharacter` exist on the Glue screens and do nothing: they only
+  change the 3D scene, which the simulator does not have.
+- [ ] `GetAvailableCustomizations` without data returns an empty table, not nil (VERIFIED, Q8).
+- [ ] Forever has no `GetValidRacesForClass`, `GetClassAchievementRequirements` and
+  `GetAlliedRaceAchievementRequirements` (`tests/data/removed-names/wowforever.txt`).
 
 ## Tests asserting this spec
 
@@ -232,7 +221,7 @@ the Rust lookups over its own 12.1.7.70493 ChrRaces rows.
   buttons checked before any manual refresh, `SelectOtherRaceAvailable`
   with a visible selection change to the current faction's default)
   plus computed-field, fresh-table, miss-arity (Q26), and
-  `uiDisplayOrder` checks and the PTR preservation selector. The
+  `uiDisplayOrder` checks and the PTR selector. The
    heritage step is exercised through its bound character click
    (`CharacterServicesOnClick`, dispatched via the frame's
    `GetScript("OnClick")` after `ProcessCharacterFromBlock` binds it;

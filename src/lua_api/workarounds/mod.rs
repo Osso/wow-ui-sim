@@ -56,10 +56,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_character_select_selected_name",
         apply: patch_character_select_selected_name,
     },
-    WorkaroundStep {
-        label: "patch_character_create_defaults",
-        apply: patch_character_create_defaults,
-    },
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     WorkaroundStep {
         label: "patch_character_frame_title_refresh",
@@ -249,7 +245,6 @@ fn apply_core_foundation_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::camera_tutorial_defaults::apply_bootstrap(lua)?;
     temporary::catalog_shop_inbound_globals::apply_bootstrap(lua)?;
-    temporary::character_create_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
     temporary::class_trial_defaults::apply_bootstrap(lua)?;
     temporary::startup_namespace_defaults::apply_bootstrap(lua)?;

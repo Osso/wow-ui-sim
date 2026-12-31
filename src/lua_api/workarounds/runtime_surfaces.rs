@@ -48,10 +48,6 @@ pub(super) fn patch_map_exploration_pin_mixin(env: &crate::lua_api::WowLuaEnv) {
     temporary::map_exploration_pin::patch(env);
 }
 
-pub(super) fn patch_character_create_defaults(env: &crate::lua_api::WowLuaEnv) {
-    temporary::character_create_defaults::patch(env);
-}
-
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_character_frame_title_refresh(env: &crate::lua_api::WowLuaEnv) {
     refresh_character_frame_surface(env);
