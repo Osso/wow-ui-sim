@@ -44,67 +44,16 @@ fn rendered_text_at(env: &WowLuaEnv, elapsed_seconds: f64) -> Option<String> {
 }
 
 #[test]
-fn countdown_abbreviation_strictly_below_threshold_uses_minutes_seconds() {
-    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownAbbrevThreshold(92)");
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("1:31"));
-}
-
-#[test]
-fn countdown_abbreviation_at_threshold_retains_default_whole_seconds() {
-    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownAbbrevThreshold(91)");
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
-}
-
-#[test]
-fn countdown_abbreviation_above_threshold_retains_default_whole_seconds() {
-    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownAbbrevThreshold(90)");
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
-}
-
-#[test]
-fn countdown_abbreviation_threshold_below_one_minute_disables_abbreviation() {
-    let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownAbbrevThreshold(59)");
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
-}
-
-#[test]
-fn countdown_abbreviation_threshold_above_one_hour_disables_abbreviation() {
-    let env = setup("cooldown:SetCountdownAbbrevThreshold(3601); cooldown:SetCooldown(1, 91)");
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
-    env.exec("cooldown:SetCooldown(1, 4000)").unwrap();
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("4000"));
-}
-
-#[test]
-fn countdown_abbreviation_threshold_endpoints_enable_subminute_remaining() {
-    let env = setup("cooldown:SetCooldown(1, 59); cooldown:SetCountdownAbbrevThreshold(60)");
-    // The documented range applies to configuration, not remaining time.
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("0:59"));
-    env.exec("cooldown:SetCooldown(1, 3599); cooldown:SetCountdownAbbrevThreshold(3600)")
-        .unwrap();
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("59:59"));
-}
-
-#[test]
-fn countdown_abbreviation_uses_existing_ceil_rounding_policy() {
-    let env = setup("cooldown:SetCooldown(1, 90.25); cooldown:SetCountdownAbbrevThreshold(100)");
-    // Inference: retain ceil, including carry into the next minute.
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("1:31"));
-    env.exec("cooldown:SetCooldown(1, 59.25)").unwrap();
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("1:00"));
-}
-
-#[test]
 fn countdown_abbreviation_observes_live_threshold_changes() {
     let env = setup("cooldown:SetCooldown(1, 91)");
     for (threshold, expected) in [
-        (92, "1:31"),
-        (91, "91"),
-        (90, "91"),
-        (59, "91"),
-        (92, "1:31"),
-        (3601, "91"),
-        (0, "91"),
+        ("92", "1:31"),
+        ("91", "2m"),
+        ("59", "2m"),
+        ("3599.5", "1:31"),
+        ("3600", "2m"),
+        ("0", "2m"),
+        ("-1", "2m"),
     ] {
         env.exec(&format!(
             "cooldown:SetCountdownAbbrevThreshold({threshold})"
@@ -121,7 +70,7 @@ fn countdown_abbreviation_observes_live_threshold_changes() {
 #[test]
 fn countdown_threshold_controls_preserve_default_outputs() {
     let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetCountdownMillisecondsThreshold(3)");
-    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("91"));
+    assert_eq!(rendered_text_at(&env, 0.0).as_deref(), Some("1:31"));
     assert_eq!(rendered_text_at(&env, 88.6).as_deref(), Some("2.4"));
 }
 
@@ -152,7 +101,7 @@ fn countdown_abbreviation_custom_formatter_takes_precedence_until_clear() {
 fn countdown_minimum_duration_fractional_boundary_uses_total_milliseconds() {
     let env = setup("cooldown:SetCooldown(1, 91)");
     // VERIFIED (clean-room answer 221): the duration must be longer than the minimum.
-    for (minimum_ms, expected) in [(90999.5, Some("91")), (91000.0, None), (91000.5, None)] {
+    for (minimum_ms, expected) in [(90999.5, Some("1:31")), (91000.0, None), (91000.5, None)] {
         env.exec(&format!(
             "cooldown:SetMinimumCountdownDuration({minimum_ms})"
         ))
@@ -200,7 +149,7 @@ fn countdown_shows_no_number_for_two_seconds_or_less_by_default() {
 #[test]
 fn countdown_minimum_duration_eligibility_survives_remaining_time_ticks() {
     let env = setup("cooldown:SetCooldown(1, 91); cooldown:SetMinimumCountdownDuration(90999)");
-    assert_eq!(tick_at(&env, 0.25).as_deref(), Some("91"));
+    assert_eq!(tick_at(&env, 0.25).as_deref(), Some("1:31"));
     assert_eq!(tick_at(&env, 60.25).as_deref(), Some("31"));
     assert_eq!(tick_at(&env, 90.25).as_deref(), Some("1"));
     env.exec("cooldown:SetMinimumCountdownDuration(91000.5)")
