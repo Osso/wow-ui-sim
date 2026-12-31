@@ -148,24 +148,9 @@ impl<'a> LoaderEnv<'a> {
     }
 
     pub fn exec(&self, code: &str) -> Result<()> {
-        self.exec_chunk(code, true)
-    }
-
-    pub fn exec_public(&self, code: &str) -> Result<()> {
-        self.exec_chunk(code, false)
-    }
-
-    /// Generated XML chunks receive the argument table before the wrapper evaluator.
-    pub(crate) fn exec_with_args(&self, code: &str, args: &[GeneratedChunkArg]) -> Result<()> {
-        self.exec_generated(code, args, XML_HELPER_LOCALS).map(drop)
-    }
-
-    fn exec_chunk(&self, code: &str, use_loading_environment: bool) -> Result<()> {
         self.with_state(|state| {
             let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
-            if use_loading_environment {
-                self.apply_generated_chunk_environment(state, &func)?;
-            }
+            self.apply_generated_chunk_environment(state, &func)?;
             stamp_load_source(state, &func)?;
             crate::lua_api::script_helpers::call_void_function_state(
                 state,
@@ -174,6 +159,11 @@ impl<'a> LoaderEnv<'a> {
             )
             .map_err(crate::Error::Other)
         })
+    }
+
+    /// Generated XML chunks receive the argument table before the wrapper evaluator.
+    pub(crate) fn exec_with_args(&self, code: &str, args: &[GeneratedChunkArg]) -> Result<()> {
+        self.exec_generated(code, args, XML_HELPER_LOCALS).map(drop)
     }
 
     /// `helper_locals` is `XML_HELPER_LOCALS`, or empty for a chunk that calls no helper.
