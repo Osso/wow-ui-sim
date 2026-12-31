@@ -16,26 +16,10 @@ pub struct SocialRestrictionsState {
     /// Supplied receive-chat restriction, independent of mute and send policy.
     pub chat_reception_blocked: bool,
     /// INFERRED (simulator mapping): host field standing in for the R88ap.4 settings byte; writers/events UNKNOWN.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub friends_disabled_byte: u8,
     /// The simulator seeds an unrestricted local player; callers can supply either value.
     pub is_squelched: bool,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub is_silenced: bool,
-}
-
-impl SocialRestrictionsState {
-    /// Only the modern clients have a silence input.
-    pub(crate) fn silenced(&self) -> bool {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        {
-            self.is_silenced
-        }
-        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-        {
-            false
-        }
-    }
 }
 
 /// Seeded local character identity used by in-game player APIs and glue

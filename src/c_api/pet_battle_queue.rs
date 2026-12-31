@@ -1,4 +1,4 @@
-//! Rust pet-battle PvP queue lifecycle for Retail, PTR, and Forever.
+//! Rust pet-battle PvP queue lifecycle for every client but Wrath.
 //! INFERRED local command boundary; requests are not server acknowledgements.
 //! Clean-room (retire-workarounds-92): idle publishes `nil` as the first of
 //! 3 values, Start alone changes no state, and only proposal (3) accepts
@@ -13,7 +13,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_PetBattles")?;
     register_queue(state, ns)
 }
@@ -76,7 +76,6 @@ fn can_accept(state: &mut LuaState) -> LuaResult<u32> {
 
 fn start_matchmaking(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
-    sim.pet_battles.is_matchmaking = true;
     sim.pet_battles
         .runtime
         .requests

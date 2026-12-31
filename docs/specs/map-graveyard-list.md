@@ -1,6 +1,6 @@
 # Graveyards on the world map
 
-VERIFIED: Retail and Forever `DeathInfoDocumentation.lua:41–53,193–203` declare a map ID and a table of graveyard records. R88h173 verifies that both native publishers return one table even for zero rows, emit the prepared rows in sequence, and take eligibility from the prepared records. The selected World Map provider acquires a graveyard pin for each returned record.
+Every client but Wrath has the query. VERIFIED: Retail and Forever `DeathInfoDocumentation.lua:41–53,193–203` declare a map ID and a table of graveyard records. R88h173 verifies that both native publishers return one table even for zero rows, emit the prepared rows in sequence, and take eligibility from the prepared records. The selected World Map provider acquires a graveyard pin for each returned record.
 
 ## What it must do
 
@@ -18,6 +18,7 @@ VERIFIED: Retail and Forever `DeathInfoDocumentation.lua:41–53,193–203` decl
 ## Tests asserting this spec
 
 - `tests/world_map_interaction_close.rs`: original graveyard pins for two maps, both selection states, and removal on a list response.
+- `tests/classic_map_data.rs`: supplied rows on Mists, Era and Anniversary, whose world map adds no graveyard pins.
 
 ## Known gaps (current cycle)
 

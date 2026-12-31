@@ -5,7 +5,7 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::pet_battle_runtime_queries::register_queries(state)?;
     let ns = super::ensure_namespace(state, "C_PetBattles")?;
     super::pet_battle_queue::register(state)?;
@@ -14,9 +14,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "IsTrapAvailable", is_trap_available)?;
     table_set_rust_fn_static(state, ns, "IsPlayerNPC", is_player_npc)?;
     table_set_rust_fn_static(state, ns, "ShouldShowPetSelect", should_show_pet_select)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        register_queue_cancellations(state, ns)?;
-    }
+    register_queue_cancellations(state, ns)?;
     #[cfg(feature = "retail-12-1-5")]
     super::pet_battle_effects::register(state, ns)?;
     Ok(())
@@ -183,7 +181,6 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn runtime_members_read_supplied_state() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(
@@ -235,7 +232,6 @@ fn cancel_queue(
     if eligible.contains(&battle.runtime.matchmaking.status) {
         battle.runtime.requests.push(request);
         battle.runtime.matchmaking = Default::default();
-        battle.is_matchmaking = false;
     }
     Ok(0)
 }

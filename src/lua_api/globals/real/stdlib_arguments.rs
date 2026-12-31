@@ -79,3 +79,15 @@ pub(super) fn optional_int32(
     checked_number(state, value, NumberKind::Int32, usage)
         .map_err(|reason| usage_error(state, index, &reason))
 }
+
+#[cfg(not(feature = "client-wrath"))]
+pub(super) fn optional_string_bytes(state: &LuaState, index: i32) -> Option<&[u8]> {
+    let Val::Str(reference) = stack_val(state, index) else {
+        return None;
+    };
+    state
+        .gc
+        .string_arena
+        .get(reference)
+        .map(|string| string.data())
+}

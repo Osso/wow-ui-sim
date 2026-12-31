@@ -182,13 +182,20 @@ fn register_ranged_attack_and_visibility(state: &mut LuaState, ns: GcRef<Table>)
 fn register_legacy_spell_queries(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
 
+    // Era and Anniversary read it from their own book: `real/classic_spellbook.rs`.
     if ACTIVE == ClientProfile::Mists {
-        register_legacy_spell_globals(state)?;
+        table_set_rust_fn_static(
+            state,
+            state.global,
+            "GetSpellTexture",
+            legacy_get_spell_texture,
+        )?;
     }
     if matches!(
         ACTIVE,
         ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
     ) {
+        table_set_rust_fn_static(state, state.global, "GetSpellInfo", legacy_get_spell_info)?;
         table_set_rust_fn_static(
             state,
             state.global,
@@ -444,17 +451,6 @@ fn register_spell_methods(
     for &(name, func) in methods {
         table_set_rust_fn_static(state, table_ref, name, func)?;
     }
-    Ok(())
-}
-
-fn register_legacy_spell_globals(state: &mut LuaState) -> LuaResult<()> {
-    table_set_rust_fn_static(state, state.global, "GetSpellInfo", legacy_get_spell_info)?;
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "GetSpellTexture",
-        legacy_get_spell_texture,
-    )?;
     Ok(())
 }
 

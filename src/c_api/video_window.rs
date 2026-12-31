@@ -1,16 +1,16 @@
 //! INFERRED window-size queries backed by the simulator's physical display.
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-))]
-use crate::lua_api::methods::create_string;
-use crate::lua_api::methods::{borrow_state, create_table, table_set, table_set_num};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_api::methods::{borrow_state, create_string};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::{create_table, table_set, table_set_num};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_bridge::FromStack;
+use crate::lua_bridge::table_set_rust_fn_static;
+#[cfg(not(feature = "client-wrath"))]
+use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[derive(Clone, Debug)]
 pub struct GxAdapterInfoDetails {
     pub name: String,
@@ -19,25 +19,23 @@ pub struct GxAdapterInfoDetails {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    use crate::client_profile::ACTIVE;
     #[cfg(feature = "client-wrath")]
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "GetScreenResolutions",
-        screen_resolutions,
-    )?;
-    if !ACTIVE.shares_retail_12_api() {
-        return Ok(());
+    {
+        let globals = state.global;
+        table_set_rust_fn_static(state, globals, "GetScreenResolutions", screen_resolutions)
     }
+    #[cfg(not(feature = "client-wrath"))]
+    register_window_sizes(state)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn register_window_sizes(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
     table_set_rust_fn_static(state, namespace, "GetCurrentGameWindowSize", current_size)?;
     table_set_rust_fn_static(state, namespace, "GetDefaultGameWindowSize", current_size)?;
     table_set_rust_fn_static(state, namespace, "GetGameWindowSizes", available_sizes)?;
     table_set_rust_fn_static(state, namespace, "SetGameWindowSize", set_size)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    table_set_rust_fn_static(state, namespace, "GetGxAdapterInfo", adapter_info)?;
-    Ok(())
+    table_set_rust_fn_static(state, namespace, "GetGxAdapterInfo", adapter_info)
 }
 
 fn current_dimensions(state: &LuaState) -> LuaResult<(f32, f32)> {
@@ -54,6 +52,7 @@ fn screen_resolutions(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn make_size(state: &mut LuaState, width: f32, height: f32) -> Val {
     let size = create_table(state);
     table_set(state, size, "x", Val::Num(f64::from(width)));
@@ -61,6 +60,7 @@ fn make_size(state: &mut LuaState, width: f32, height: f32) -> Val {
     size
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn current_size(state: &mut LuaState) -> LuaResult<u32> {
     let (width, height) = current_dimensions(state)?;
     let size = make_size(state, width, height);
@@ -68,6 +68,7 @@ fn current_size(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn available_sizes(state: &mut LuaState) -> LuaResult<u32> {
     let (width, height) = current_dimensions(state)?;
     let size = make_size(state, width, height);
@@ -80,7 +81,7 @@ fn available_sizes(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn default_gx_adapter_info() -> Vec<GxAdapterInfoDetails> {
     vec![GxAdapterInfoDetails {
         // INFERRED R88bx: use a descriptive simulator host adapter until aso
@@ -91,7 +92,7 @@ pub(crate) fn default_gx_adapter_info() -> Vec<GxAdapterInfoDetails> {
     }]
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn adapter_info(state: &mut LuaState) -> LuaResult<u32> {
     let adapters = borrow_state(state)?.gx_adapter_info.clone();
     let results = create_table(state);
@@ -110,6 +111,7 @@ fn adapter_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn set_size(state: &mut LuaState) -> LuaResult<u32> {
     let width = f64::from_stack(state, 1)?;
     let height = f64::from_stack(state, 2)?;

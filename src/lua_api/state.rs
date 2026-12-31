@@ -164,26 +164,22 @@ macro_rules! build_empty_sim_state {
             input_interface_style,
             #[cfg(feature = "client-wowforever")]
             swing_range: Default::default(),
-            #[cfg(any(
-                feature = "client-retail",
-                feature = "client-ptr",
-                feature = "client-wowforever"
-            ))]
+            #[cfg(not(feature = "client-wrath"))]
             gamepad_cursor_control_enabled: false,
             edit_mode_cache: sim_edit_mode::EditModeCacheState::new(
                 crate::c_api::c_edit_mode_cache::PROFILE,
             ),
             edit_mode_store: None,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             last_mouse_input_timestamp: None,
-            #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+            #[cfg(not(any(feature = "client-wrath", feature = "client-wowforever")))]
             last_gamepad_input_timestamp: None,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             gx_adapter_info: crate::c_api::video_window::default_gx_adapter_info(),
             video_capability_bytes: Default::default(),
             #[cfg(modern_retail_api)]
             current_graphics_setting: 0,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             performance_bar_protocol_types: None,
             #[cfg(modern_retail_api)]
             gamepad_mapped_sticks: None,
@@ -298,7 +294,8 @@ macro_rules! build_empty_sim_state {
             unit_power_bars: Default::default(),
             legacy_sound_drivers: Default::default(),
             guild_bank_logs: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
+            chat_timerunning_players: Default::default(),
             global_observations: Default::default(),
             system_chat_log: Vec::new(),
             addon_message_prefixes: Default::default(),
@@ -351,11 +348,6 @@ macro_rules! build_empty_sim_state {
             chat_edit_open_state: None,
             #[cfg(feature = "retail-12-0-7")]
             host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs::default(),
-            #[cfg(any(
-                feature = "retail-12-0-7",
-                feature = "client-wowforever",
-                classic_client_api
-            ))]
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
             #[cfg(feature = "retail-12-1-5")]
             ui_cinematics: Vec::new(),
@@ -369,7 +361,6 @@ macro_rules! build_empty_sim_state {
             measured_calls: Vec::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             campaign_lore: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             account_expansion_level: None,
             #[cfg(feature = "retail-12-0-7")]
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
@@ -379,13 +370,13 @@ macro_rules! build_empty_sim_state {
             emote_requests: Vec::new(),
             #[cfg(not(feature = "client-wrath"))]
             censored_chat_lines: HashSet::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             cautionary_chat_messages: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             chat_language_eligibility: HashMap::new(),
             chat_channel_observations: Default::default(),
             retained_chat_lines: HashMap::new(),
-            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             party_ping_restriction: 0,
@@ -456,10 +447,10 @@ macro_rules! build_empty_sim_state {
             screen_width: $runtime.screen_width,
             screen_height: $runtime.screen_height,
             physical_screen_width: $runtime.screen_width,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             screen_dpi_scale: 1.0,
             // Neutral simulator inputs. R88h204 does not establish startup values.
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             screen_dpi_sizes: (1, 1),
             physical_screen_height: $runtime.screen_height,
             // INFERRED (simulator mapping): preserve neutral legacy startup inputs.
@@ -574,11 +565,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(modern_retail_api, feature = "client-mists"))]
             transmog_camera_calls: 0,
             damage_meter: crate::c_api::c_damage_meter::DamageMeterInput::default(),
-            #[cfg(any(
-                feature = "retail-12-0-0",
-                feature = "client-wowforever",
-                feature = "client-mists"
-            ))]
             combat_log_history: crate::c_api::combat_log_history::CombatLogHistory::default(),
             item_interaction: None,
             item_interaction_tooltip_input: None,
@@ -773,9 +759,9 @@ macro_rules! build_empty_sim_state {
             spell_flyouts: HashMap::new(),
             #[cfg(not(feature = "client-wrath"))]
             spell_flyout_order: Vec::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             call_pet_spell_indices: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             player_call_pet_names: Vec::new(),
             action_profession_quality: HashMap::new(),
             addon_base_paths: $collections.addon_base_paths,
@@ -870,11 +856,12 @@ macro_rules! build_empty_sim_state {
                 classic_client_api
             ))]
             game_message_info: crate::lua_api::globals::real::game_message_info::default_rows(),
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-wowforever", classic_client_api))]
             vocal_error_sound_kits: Default::default(),
             #[cfg(feature = "client-wowforever")]
             supplied_ui_colors: Some(crate::c_api::c_ui_color::default_colors()),
             last_sound_kit_requested: $runtime.last_sound_kit_requested,
+            muted_sound_files: Default::default(),
             item_sound_kits: HashMap::new(),
             #[cfg(feature = "client-wrath")]
             last_ui_error_message: None,
@@ -937,7 +924,6 @@ macro_rules! build_empty_sim_state {
             neighborhood_tracked_tasks: BTreeSet::new(),
             weapon_enchants: Default::default(),
             last_launched_url: $runtime.last_launched_url,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             indexed_urls: HashMap::new(),
             highlighted_map_scene_character_guid: $runtime.highlighted_map_scene_character_guid,
             rot_damage_level: $runtime.rot_damage_level,
@@ -1087,6 +1073,7 @@ macro_rules! build_empty_sim_state {
             catalog_shop_interaction: Default::default(),
             store_public_eligibility: Default::default(),
             housing_bundles: Default::default(),
+            #[cfg(not(feature = "client-wrath"))]
             pet_battles: PetBattleState::default(),
             pet: Default::default(),
             lfg_list_counts: LfgListCounts::default(),
@@ -1402,7 +1389,7 @@ macro_rules! build_empty_sim_state {
             social_restrictions: SocialRestrictionsState::default(),
             #[cfg(feature = "cinematic-summary")]
             cinematic_summaries: HashMap::new(),
-            #[cfg(feature = "cinematic-summary")]
+            #[cfg(modern_retail_api)]
             current_cinematic_id: 0,
             restricted_actions,
             restricted_actions_natural: [false; 6],
@@ -1553,7 +1540,7 @@ macro_rules! build_empty_sim_state {
             pending_resurrect: None,
             corpse_available: false,
             corpse_map_positions: HashMap::new(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             death_release_positions: HashMap::new(),
             active_trade: None,
             current_arena_season: crate::lua_api::globals::real::arena_season::INITIAL_SEASON,
@@ -1803,13 +1790,15 @@ pub use super::sim_substates::{
     BattlefieldQueue, BattlefieldStatus, BattlemasterOffer, ChatChannel, ChatWindow, ColorRgb,
     FactionEntry, GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState,
     Keybindings, LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys,
-    MouseButtons, NetStats, PetBattlePet, PetBattleState, PetOrder, PetSpell, PetState, PetVitals,
-    QuestBounty, QuestLogEntry, QuestLogState, QuestRewardCurrency, QuestRewardItem,
-    QuestRewardSpell, QuestRewardValues, RatedQueue, RelicSlotInfo, SelectedArtifact,
-    TorghastState, TradeState, ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember,
-    WowLabsAreaInfo, WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState,
-    WowLabsPartyInvite, WowLabsPartyMember, WowLabsPoint, WowLabsState,
+    MouseButtons, NetStats, PetOrder, PetSpell, PetState, PetVitals, QuestBounty, QuestLogEntry,
+    QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSpell, QuestRewardValues,
+    RatedQueue, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState, ViewedArtifactState,
+    VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo, WowLabsCircleInfo,
+    WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite, WowLabsPartyMember,
+    WowLabsPoint, WowLabsState,
 };
+#[cfg(not(feature = "client-wrath"))]
+pub use super::sim_substates::{PetBattlePet, PetBattleState};
 
 pub use sim_game_rules::{GameRuleKey, GameRuleValue, GameRulesState};
 
@@ -2192,9 +2181,9 @@ impl SimState {
         cursor_tooltips::reanchor_visible_cursor_tooltips(self, mx, my);
     }
 
-    /// `IsUsingMouse` of Retail, PTR and Forever reads the time of the last mouse input.
+    /// `IsUsingMouse` reads the time of the last mouse input.
     fn note_mouse_input(&mut self) {
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        #[cfg(not(feature = "client-wrath"))]
         {
             self.last_mouse_input_timestamp = Some(self.cached_clock_ms());
         }

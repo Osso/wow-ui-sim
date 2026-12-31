@@ -45,6 +45,7 @@ fn get_available_quests_returns_empty_array_by_default() {
     assert_eq!(count, 0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_poi_for_ui_map_id_returns_nil() {
     let env = env();

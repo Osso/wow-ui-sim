@@ -363,6 +363,9 @@ mod classic_action_tooltips;
 #[path = "../classic_bags_bank.rs"]
 mod classic_bags_bank;
 
+#[path = "../classic_shared_queries.rs"]
+mod classic_shared_queries;
+
 #[path = "../classic_battle_net.rs"]
 mod classic_battle_net;
 
@@ -416,6 +419,9 @@ mod classic_item_tooltips;
 
 #[path = "../classic_loot_history.rs"]
 mod classic_loot_history;
+
+#[path = "../classic_map_data.rs"]
+mod classic_map_data;
 
 #[path = "../classic_merchant.rs"]
 mod classic_merchant;

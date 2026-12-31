@@ -128,7 +128,7 @@ impl WowLuaEnv {
     }
 
     /// Supply backend DPI and the live current/reference sizes used by the DPI query.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub fn set_screen_dpi_inputs(&self, backend: f32, current: u32, reference: u32) -> Result<()> {
         if !backend.is_finite() || backend <= 0.0 {
             return Err(crate::Error::Other(
@@ -146,8 +146,8 @@ impl WowLuaEnv {
         self.apply_screen_dimensions((width, height), (width, height));
     }
 
-    /// Supply host graphics adapters for the Retail and Forever video model.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// Supply host graphics adapters for the video model.
+    #[cfg(not(feature = "client-wrath"))]
     pub fn set_gx_adapter_info(&self, adapters: &[(&str, bool, bool)]) {
         let mut state = self.state.borrow_mut();
         state.gx_adapter_info = adapters

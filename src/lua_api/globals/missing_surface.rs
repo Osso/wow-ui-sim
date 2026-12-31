@@ -19,7 +19,6 @@ mod gossip_info;
 mod heirloom;
 pub(crate) mod item_socket_info;
 mod item_spell;
-mod pet_battles;
 mod player_info;
 pub(crate) mod professions;
 mod quest_choice;
@@ -77,11 +76,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_api::scripted_animations::register(state)?;
     register_item_trait_surfaces(state)?;
-    #[cfg(any(
-        feature = "retail-12-0-0",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    ))]
     c_api::combat_log_history::register(state)?;
     register_world_namespace_surfaces(state)?;
     register_social_namespace_surfaces(state)?;
@@ -125,6 +119,13 @@ fn register_audio_and_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, "GetSoundEntryCount", count)?;
     }
     LuaApiMut::register_function(lua, "PlaySoundFile", play_sound_file)?;
+    #[cfg(not(feature = "client-wrath"))]
+    for (name, handler) in [
+        ("MuteSoundFile", mute_sound_file as rilua::RustFn),
+        ("UnmuteSoundFile", unmute_sound_file),
+    ] {
+        LuaApiMut::register_function(lua, name, handler)?;
+    }
     LuaApiMut::register_function(lua, "StopSound", stop_sound)?;
     LuaApiMut::register_function(lua, "LaunchURL", launch_url)?;
     LuaApiMut::register_function(lua, "CopyToClipboard", copy_to_clipboard)?;
@@ -362,13 +363,8 @@ fn register_group_activity_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_api::c_macro::register(state)?;
     #[cfg(classic_client_api)]
     c_api::c_macro::register_classic(state)?;
-    c_api::c_pet_battles::register_c_pet_battles_surface(state)?;
-    pet_battles::register_pet_battles_surface(state)?;
-    c_api::pet_battle_stats::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    c_api::pet_battle_runtime::register(state)?;
-    #[cfg(feature = "client-ptr")]
-    c_api::pet_battle_queue::register(state)?;
+    #[cfg(not(feature = "client-wrath"))]
+    c_api::c_pet_battles::register(state)?;
     c_api::c_account_services::register_c_account_services_surface(state)?;
     c_api::c_merchant_frame::register_c_merchant_frame_surface(state)?;
     account_store::register_account_store_surface(state)?;
@@ -435,10 +431,30 @@ fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {
     let path = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
     let mut sim = borrow_state_mut(state)?;
     sim.last_sound_file_requested = Some(path.clone());
+    if sim.muted_sound_files.contains(&path) {
+        return Ok(0);
+    }
     if let Some(manager) = sim.sound_manager.as_mut() {
         let _ = manager.play_sound_file(&path);
     }
     Ok(0)
+}
+
+/// UNKNOWN: the native results. `true` for both functions is the kept simulator answer.
+fn mute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(file) = val_to_string(state, stack_val(state, 1)) {
+        borrow_state_mut(state)?.muted_sound_files.insert(file);
+    }
+    state.push(Val::Bool(true));
+    Ok(1)
+}
+
+fn unmute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(file) = val_to_string(state, stack_val(state, 1)) {
+        borrow_state_mut(state)?.muted_sound_files.remove(&file);
+    }
+    state.push(Val::Bool(true));
+    Ok(1)
 }
 
 fn stop_sound(state: &mut LuaState) -> LuaResult<u32> {

@@ -298,15 +298,6 @@ end
 -- iterates the returned category / session / cooldown list with ipairs.
 -- None of these subsystems are simulated; return empty tables.
 
--- Pet battles: lightly modeled, but fresh simulator state is not in a battle.
--- `GetNumPets` is compared numerically during PetBattleFrame OnLoad refresh,
--- so returning nil crashes `petIndex > GetNumPets(owner)`. Zero is the
--- accurate "no pets" answer.
--- C_PetBattles.GetNumPets / GetBattleState are registered from Rust
--- (src/lua_api/globals/pet_battles.rs), backed by SimState::pet_battles.
--- The earlier __wow_merge_namespace at the top of this file already
--- installed the C_PetBattles namespace with stub methods; our Rust
--- registration overrides the two that the PLAN called out.
 local __wow_store_state = rawget(_G, "__wow_store_state")
 if type(__wow_store_state) ~= "table" then
   local featuredGroupID = 501

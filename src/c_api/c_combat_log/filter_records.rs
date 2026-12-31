@@ -20,6 +20,8 @@ pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
     };
     register_object_match(state)?;
     lua.exec(FILTER_RECORDS_LUA)?;
+    #[cfg(feature = "client-wrath")]
+    crate::c_api::combat_log_history::register_wrath_globals(lua.state_mut())?;
     if crate::client_profile::is_active_retail_12_1_5() {
         restrict_secure_filter_writers(lua.state_mut(), Val::Table(namespace));
     }
@@ -86,8 +88,8 @@ fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
                 does_object_match_filter,
             )
         }
-        ClientProfile::WowForever | ClientProfile::Mists => {
-            // Both CombatLogDocumentation.lua files declare the predicate; the masks are in
+        _ => {
+            // The CombatLogDocumentation.lua files declare the predicate; the masks are in
             // CombatLogConstantsDocumentation.lua.
             // INFERRED: the documented masks use the Retail group predicate.
             let ns = crate::c_api::ensure_namespace(state, "C_CombatLog")?;
@@ -98,7 +100,6 @@ fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
                 does_object_match_filter,
             )
         }
-        _ => Ok(()),
     }
 }
 
@@ -131,7 +132,7 @@ local function RegisterFilterRecords(namespace)
 end
 
 -- VERIFIED on Retail, PTR and Forever (clean room answer 311, C): only the secure
--- environment has filters. Mists has them in both ordinary namespaces.
+-- environment has filters. The classic clients have them in both ordinary namespaces.
 if rawget(_G, "C_CombatLogSecure") then
     RegisterFilterRecords(C_CombatLog)
     RegisterFilterRecords(C_CombatLogSecure)

@@ -63,6 +63,7 @@ use rilua::vm::state::LuaState;
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_container::c_container_get_bag_name;
 pub(crate) use c_container::container_item_link;
+pub(crate) use c_container::is_filtered_by_search;
 #[cfg(feature = "client-wowforever")]
 pub(crate) use c_container::{BAG_SLOT_FLAG_EXCLUDE_JUNK_SELL, bag_slot_flag_is_set};
 #[cfg(feature = "client-wrath")]
@@ -74,7 +75,6 @@ pub(crate) use c_container::{
 pub(crate) use c_container::{
     c_container_get_item_id, c_container_get_item_link, c_container_get_num_slots,
 };
-pub(crate) use c_container::{has_modern_container_queries, is_filtered_by_search};
 #[cfg(feature = "client-wrath")]
 pub(crate) use c_item::c_item_is_equipped_item;
 pub(crate) use c_item::format_spell_link;

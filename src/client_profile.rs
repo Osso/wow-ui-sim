@@ -136,6 +136,19 @@ pub(crate) const fn capped_character_level(level: i32) -> i32 {
     }
 }
 
+/// `GetClassicExpansionLevel`, and the comparisons of the Classic clients, which report
+/// their own expansion (Wrath 2, Mists 4, Era and Anniversary 0: the loaded data
+/// is 1.15.9 Vanilla). Forever 0: same source as `GetExpansionLevel` (clean-room
+/// request 139). Retail and PTR keep 10: no source gives their value.
+pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = {
+    let profile = ACTIVE;
+    if profile.uses_retail_model() {
+        10.0
+    } else {
+        profile.current_expansion_level() as f64
+    }
+};
+
 /// Player level cap of each expansion index. Forever has a level at index 0 only:
 /// every other index has cap 0 (clean-room request 139).
 pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = match ACTIVE {

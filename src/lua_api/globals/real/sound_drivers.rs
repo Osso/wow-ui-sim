@@ -45,6 +45,7 @@ const QUERIES: &[(&str, RustFn)] = &[
         "Sound_ChatSystem_GetInputDriverNameByIndex",
         chat_input_name,
     ),
+    ("Sound_GameSystem_RestartSoundSystem", restart_sound_system),
 ];
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -63,6 +64,11 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let drivers: SoundDrivers = serde_json::from_str(&json)
         .map_err(|error| runtime_error(format!("invalid legacy sound drivers: {error}")))?;
     borrow_state_mut(state)?.legacy_sound_drivers = drivers;
+    Ok(0)
+}
+
+/// The mixer reads its volumes at each sound, so a restart changes nothing here.
+fn restart_sound_system(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 

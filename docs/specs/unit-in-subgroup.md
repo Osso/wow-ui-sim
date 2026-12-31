@@ -24,7 +24,6 @@
 - `src/lua_api/globals/group_queries_relationships.rs` — API behavior.
 - `src/lua_api/globals/group_queries.rs` — publication for profiles with cached API references.
 - `src/lua_api/workarounds/temporary/secure_legacy_unit_globals.rs` — profile registration metadata.
-- `src/lua_api/workarounds/temporary/inert_global_defaults.rs` — removes the guessed fallback and checks profile publication.
 
 ## Tests asserting this spec
 

@@ -78,34 +78,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "Dispatcher = dispatcher",
         "temporary Dispatcher surface workaround",
     ),
-    (
-        "function GetSpecializationInfoForSpecID",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function GetCharacterUndeleteStatus",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function IsCharacterTimerunning",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function ShouldShowExpansionUpgradeBanner",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function GetCharacterListGroupsInfo",
-        "temporary glue character-select workaround",
-    ),
-    (
-        "function CanAutoSetGamePadCursorControl",
-        "temporary gamepad cursor-control workaround",
-    ),
-    (
-        "function SetGamePadCursorControl",
-        "temporary gamepad cursor-control workaround",
-    ),
     ("ChatTypeInfo =", "temporary chat-window workaround"),
     (
         "function GetChatTypeIndex",
@@ -231,51 +203,51 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ),
     (
         "function CombatLogAddFilter",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogResetFilter",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogAdvanceEntry",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogGetCurrentEntry",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogGetCurrentEventInfo",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogGetNumEntries",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogSetCurrentEntry",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogShowCurrentEntry",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogClearEntries",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogSetRetentionTime",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLogGetRetentionTime",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     (
         "function CombatLog_Object_IsA",
-        "temporary combat-log state workaround",
+        "Rust combat-log history owner",
     ),
     ("function UnitIsHumanPlayer", "Rust unit probe owner"),
     ("function IsTargetLoose", "Rust targeting owner"),
@@ -335,26 +307,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "temporary chat voice button workaround",
     ),
     (
-        "function C_Map.GetBestMapForUnit",
-        "temporary map runtime workaround",
-    ),
-    (
-        "function C_Map.GetFallbackWorldMapID",
-        "temporary map runtime workaround",
-    ),
-    (
-        "function C_Map.MapHasArt",
-        "temporary map runtime workaround",
-    ),
-    (
-        "function MapUtil.GetDisplayableMapForPlayer",
-        "temporary map runtime workaround",
-    ),
-    (
-        "function MapUtil.IsShadowlandsZoneMap",
-        "temporary map runtime workaround",
-    ),
-    (
         "function UnitGroupRolesAssigned",
         "temporary legacy LFG workaround",
     ),
@@ -412,10 +364,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ),
     ("function GetSendMailPrice", "Rust mail verb surface"),
     (
-        "function AbbreviateNumbers",
-        "temporary formatting utility workaround",
-    ),
-    (
         "function BNGetInfo",
         "temporary Battle.net account workaround",
     ),
@@ -431,7 +379,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ("function IsInJailersTower", "Rust Torghast state surface"),
     (
         "function IsInventoryItemProfessionBag",
-        "temporary inventory query workaround",
+        "Rust global observations",
     ),
     (
         "function SetItemButtonTexture",
@@ -502,10 +450,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
     ("function IsTrialAccount", "Rust account-type API"),
     ("function IsRestrictedAccount", "Rust account-type API"),
     ("function IsVeteranTrialAccount", "Rust account-type API"),
-    (
-        "function IsAccountSecured",
-        "temporary client-info workaround",
-    ),
+    ("function IsAccountSecured", "Rust global observations"),
     (
         "function GetFileStreamingStatus",
         "temporary client-info workaround",

@@ -115,7 +115,14 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     )?;
     crate::c_api::container_quest::register(state)?;
     crate::c_api::container_socketing::register(state, table_ref)?;
-    if has_modern_container_queries() {
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "SetBagPortraitTexture",
+        crate::c_api::container_item_queries::bag_portrait,
+    )?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         crate::c_api::container_item_queries::register(state)?;
     }
     register_battle_pay(state, table_ref)?;
@@ -140,16 +147,6 @@ fn register_battle_pay(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResu
         )?;
     }
     Ok(())
-}
-
-/// Retail/PTR and Forever ContainerDocumentation.lua declare the item queries
-/// in `container_item_queries`.
-pub(crate) fn has_modern_container_queries() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

@@ -33,13 +33,11 @@ The simulator's Forever profile exposes a Classic current-expansion identity thr
 - `src/lua_api/globals/real/client_info.rs` — expansion caps and `GetMaximumExpansionLevel`.
 - `src/lua_api/globals/strings/string_data/core_strings.rs` — profile-selected constant, shared by initial registration and missing-global restoration.
 - `src/lua_api/globals/enum_data/missing_constants.lua` — no second hardcoded current-expansion producer.
-- `src/lua_api/workarounds/temporary/client_info_defaults.rs` — existing legacy API bootstrap substitutes the profile value; unrelated defaults remain temporary.
 
 ## Tests asserting this spec
 
 - `tests/wowforever_profile.rs` — exact Angleur branch, restoration, other-profile policy values and non-Forever runtime preservation; existing grouped integration target.
 - `src/loader/tests/wow_api.rs` — profile-aware current-expansion snapshot.
-- `src/lua_api/workarounds/temporary/client_info_defaults.rs` — legacy API bootstrap result.
 - `tests/live_fallback_client_identity.rs` — Forever cap, expansion indices and client identity.
 - `src/lua_api/globals/real/build_info.rs` — the expansion queries, with `GetClassicExpansionLevel() == 0`.
 - `tests/startup_api_widgets.rs` — server expansion and cap.

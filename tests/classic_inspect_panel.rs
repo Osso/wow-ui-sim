@@ -52,6 +52,21 @@ fn mists_inspect_opens_and_anchors_the_talent_rows() {
     );
 }
 
+/// `Classic/InspectPaperDollFrame_Shared.lua:6` hides the ranged slot on a client without one.
+#[test]
+fn inspect_shows_the_ranged_slot_of_the_vanilla_clients() {
+    let shown = !cfg!(feature = "client-mists");
+    assert_flow_has_no_lua_errors(
+        "inspect ranged slot",
+        &format!(
+            r#"
+            assert(C_AddOns.LoadAddOn("Blizzard_InspectUI"))
+            assert(InspectRangedSlot:IsShown() == {shown})
+            "#
+        ),
+    );
+}
+
 /// `Cata/PVPFrame.xml:242-250` anchors `WinReward` to a sibling label.
 #[cfg(feature = "client-mists")]
 #[test]

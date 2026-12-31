@@ -1,4 +1,4 @@
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wrath")))]
 use crate::common::blizzard_addon_harness::{
     blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
 };
@@ -257,7 +257,7 @@ fn physical_display_input_matches_captured_wow_ui_dimensions() {
     .expect("display resize must retain scale and update aspect ratio");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wrath")))]
 const GRAPHICS_ADAPTER_SCRIPT: &str = r#"
     local options = __video_adapter_options()
     local function hasAdapter(name)
@@ -273,7 +273,7 @@ const GRAPHICS_ADAPTER_SCRIPT: &str = r#"
            "graphics setting should show the selected adapter")
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wrath")))]
 const FIRST_DISPLAY_SCRIPT: &str = r#"
     local function hasResolution(options, value)
         for _, option in ipairs(options) do
@@ -291,7 +291,7 @@ const FIRST_DISPLAY_SCRIPT: &str = r#"
     assert(Settings.GetValue("PROXY_RESOLUTION") == "1600x900", "consumer value did not update")
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wrath")))]
 const SECOND_DISPLAY_SCRIPT: &str = r#"
     local hasResolution = false
     for _, option in ipairs(__video_resolution_options()) do
@@ -301,7 +301,7 @@ const SECOND_DISPLAY_SCRIPT: &str = r#"
     assert(Settings.GetValue("PROXY_RESOLUTION") == "2560x1440", "second consumer value")
 "#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wrath")))]
 #[test]
 fn original_graphics_adapter_setting_uses_host_model() {
     let env = load_graphics_consumer(1920.0, 1080.0);
@@ -313,7 +313,7 @@ fn original_graphics_adapter_setting_uses_host_model() {
         .expect("original Graphics adapter setting should show supplied host adapters");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wrath")))]
 #[test]
 fn original_graphics_setting_applies_two_window_sizes() {
     let env = load_graphics_consumer(1024.0, 768.0);
@@ -331,7 +331,7 @@ fn original_graphics_setting_applies_two_window_sizes() {
     .expect("original Graphics settings should apply both selected resolutions");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wrath")))]
 #[test]
 fn original_graphics_resolution_setting_tracks_display_model() {
     load_graphics_consumer(1280.0, 720.0)
@@ -342,7 +342,7 @@ fn original_graphics_resolution_setting_tracks_display_model() {
         .expect("original Graphics setting should read a second configured display size");
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-ptr", feature = "client-wrath")))]
 fn load_graphics_consumer(width: f32, height: f32) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);

@@ -2,18 +2,29 @@ use crate::lua_api::globals::{
     channel_verbs::local_chat_payload, state_backed_queries::dispatch_event_now,
     unit_misc::guid_for_unit,
 };
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, create_string};
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::state::EmoteRequest;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, Val};
+use crate::lua_bridge::FromStack;
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::LuaResult;
+#[cfg(not(feature = "client-wrath"))]
+use rilua::Val;
+use rilua::vm::state::LuaState;
+#[cfg(not(feature = "client-wrath"))]
+use rilua::vm::{gc::arena::GcRef, table::Table};
 
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // Retail and Forever ChatInfoDocumentation.lua:36,451.
+    // Retail and Forever ChatInfoDocumentation.lua:36,451; Mists, Era and Anniversary have both names.
     table_set_rust_fn_static(state, namespace, "CancelEmote", cancel_emote)?;
     table_set_rust_fn_static(state, namespace, "PerformEmote", perform_emote)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn perform_emote(state: &mut LuaState) -> LuaResult<u32> {
     let token = String::from_stack(state, 1)?;
     let target_name = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
@@ -25,20 +36,36 @@ fn perform_emote(state: &mut LuaState) -> LuaResult<u32> {
     }
     let restricted = borrow_state(state)?.chat_messaging_lockdown();
     if !restricted {
-        if let Some(text) = emote_text(&token, target_name.trim()) {
-            dispatch_text_emote(state, &text)?;
-        }
+        show_text_emote(state, &token, &target_name)?;
     }
     // The selected original edit box treats a truthy result as restricted.
     state.push(Val::Bool(restricted));
     Ok(1)
 }
 
+/// `DoEmote(token, target)` of 3.3.5: `ChatFrame.lua:4055` reads no result.
+#[cfg(feature = "client-wrath")]
+pub(super) fn do_emote(state: &mut LuaState) -> LuaResult<u32> {
+    let token = String::from_stack(state, 1)?;
+    let target_name = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+    show_text_emote(state, &token, &target_name)?;
+    Ok(0)
+}
+
+fn show_text_emote(state: &mut LuaState, token: &str, target_name: &str) -> LuaResult<()> {
+    match emote_text(token, target_name.trim()) {
+        Some(text) => dispatch_text_emote(state, &text),
+        None => Ok(()),
+    }
+}
+
+#[cfg(not(feature = "client-wrath"))]
 fn cancel_emote(state: &mut LuaState) -> LuaResult<u32> {
     record_emote_request(state, EmoteRequest::Cancel)?;
     Ok(0)
 }
 
+#[cfg(not(feature = "client-wrath"))]
 fn record_emote_request(state: &mut LuaState, request: EmoteRequest) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     // INFERRED: the logged-in world stands in for an available player and request service.

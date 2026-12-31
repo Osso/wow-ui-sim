@@ -24,6 +24,19 @@ fn map_entry(row: &[&str]) -> MapData {
         rect_on_parent: None,
         map_group_id: None,
         map_group_relative_height_index: 0,
-        levels: None,
+        levels: levels(row),
     }
+}
+
+/// The table has no pet levels: 0.
+#[cfg(classic_client_api)]
+fn levels(row: &[&str]) -> Option<[u32; 4]> {
+    let (min, max) = (tables::number(row, 11), tables::number(row, 12));
+    (max > 0).then_some([min, max, 0, 0])
+}
+
+/// The Forever table refers to `ContentTuning`, which is not here.
+#[cfg(not(classic_client_api))]
+fn levels(_row: &[&str]) -> Option<[u32; 4]> {
+    None
 }

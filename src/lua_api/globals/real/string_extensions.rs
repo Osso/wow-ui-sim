@@ -1,11 +1,11 @@
 //! Client string extensions operate on raw Lua bytes, not Unicode text.
 
-use super::stdlib_arguments::usage_error;
+use super::stdlib_arguments::{optional_string_bytes, usage_error};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val, runtime_error};
 use std::borrow::Cow;
 
 const DEFAULT_TRIM_BYTES: &[u8] = b" \r\n\t";
@@ -16,9 +16,6 @@ pub(crate) fn register_trim(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        LuaApiMut::register_function(lua, "CalculateStringEditDistance", edit_distance)?;
-    }
     let state = lua.state_mut();
     let table = string_library(state)?;
     table_set_rust_fn_static(state, table, "contains", contains)?;
@@ -40,43 +37,6 @@ fn string_library(state: &mut LuaState) -> LuaResult<GcRef<Table>> {
         return Err(runtime_error("string library is unavailable"));
     };
     Ok(table)
-}
-
-fn edit_distance(state: &mut LuaState) -> LuaResult<u32> {
-    let first = optional_string_bytes(state, 1);
-    let second = optional_string_bytes(state, 2);
-    let distance = match (first, second) {
-        (Some(first), Some(second)) => byte_edit_distance(first, second),
-        _ => 0,
-    };
-    state.push(Val::Num(distance as f64));
-    Ok(1)
-}
-
-fn optional_string_bytes(state: &LuaState, index: i32) -> Option<&[u8]> {
-    let Val::Str(reference) = stack_val(state, index) else {
-        return None;
-    };
-    state
-        .gc
-        .string_arena
-        .get(reference)
-        .map(|string| string.data())
-}
-
-fn byte_edit_distance(first: &[u8], second: &[u8]) -> usize {
-    let mut previous = (0..=second.len()).collect::<Vec<_>>();
-    for (row, first_byte) in first.iter().enumerate() {
-        let mut current = vec![row + 1; second.len() + 1];
-        for (column, second_byte) in second.iter().enumerate() {
-            let cost = usize::from(first_byte != second_byte);
-            current[column + 1] = (previous[column + 1] + 1)
-                .min(current[column] + 1)
-                .min(previous[column] + cost);
-        }
-        previous = current;
-    }
-    previous[second.len()]
 }
 
 fn argument_bytes<'a>(state: &'a LuaState, index: i32, usage: &str) -> LuaResult<Cow<'a, [u8]>> {

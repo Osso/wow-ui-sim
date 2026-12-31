@@ -2,7 +2,6 @@
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -12,7 +11,7 @@ use sim_input::InputInterfaceStyle;
 fn is_using_gamepad_state(sim: &crate::lua_api::state::SimState) -> LuaResult<bool> {
     #[cfg(feature = "client-wowforever")]
     return Ok(sim.input_interface_style == InputInterfaceStyle::Gamepad);
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(not(feature = "client-wowforever"))]
     return is_using_gamepad_with_overlap_window(sim);
 }
 
@@ -25,7 +24,7 @@ fn is_using_gamepad(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(not(feature = "client-wowforever"))]
 // INFERRED: GamePadOverlapMouseMs gates the native last-input timestamp.
 fn is_using_gamepad_with_overlap_window(sim: &crate::lua_api::state::SimState) -> LuaResult<bool> {
     let Some(timestamp) = sim
@@ -37,7 +36,6 @@ fn is_using_gamepad_with_overlap_window(sim: &crate::lua_api::state::SimState) -
     is_within_overlap_window(sim, timestamp)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_within_overlap_window(
     sim: &crate::lua_api::state::SimState,
     timestamp: u32,
@@ -56,7 +54,6 @@ fn is_within_overlap_window(
 
 /// VERIFIED (answer 512): the time since the last mouse input against a timeout, false without
 /// mouse input. INFERRED: the timeout is the window that the gamepad query uses.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_using_mouse(state: &mut LuaState) -> LuaResult<u32> {
     let is_using_mouse = {
         let sim = borrow_state(state)?;
@@ -97,7 +94,7 @@ fn get_gamepad_cursor_control_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wowforever"))]
 fn set_using_gamepad_admin(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
@@ -121,7 +118,6 @@ fn set_using_gamepad_admin(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_swing_timer::register_admin(builder)?;
@@ -135,21 +131,18 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "IsUsingGamepad", is_using_gamepad)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "IsUsingMouse", is_using_mouse)?;
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        LuaApiMut::register_function(
-            lua,
-            "CanAutoSetGamePadCursorControl",
-            can_auto_set_gamepad_cursor_control,
-        )?;
-        LuaApiMut::register_function(lua, "SetGamePadCursorControl", set_gamepad_cursor_control)?;
-        LuaApiMut::register_function(
-            lua,
-            "IsGamePadCursorControlEnabled",
-            get_gamepad_cursor_control_enabled,
-        )?;
-    }
+    LuaApiMut::register_function(
+        lua,
+        "CanAutoSetGamePadCursorControl",
+        can_auto_set_gamepad_cursor_control,
+    )?;
+    LuaApiMut::register_function(lua, "SetGamePadCursorControl", set_gamepad_cursor_control)?;
+    LuaApiMut::register_function(
+        lua,
+        "IsGamePadCursorControlEnabled",
+        get_gamepad_cursor_control_enabled,
+    )?;
     Ok(())
 }
 

@@ -94,7 +94,7 @@ fn desktop_multisample_groups() -> Vec<MultisampleAntialiasingGroup> {
         .collect()
 }
 
-pub(crate) fn publishes_capabilities() -> bool {
+fn publishes_capabilities() -> bool {
     matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
@@ -108,6 +108,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         graphics::register(state)?;
         setting_options::register(state)?;
         register_antialiasing_globals(state)?;
+        let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
+        register_spell_visual_density(state, namespace)?;
     }
     if ACTIVE.shares_retail_12_api() {
         let globals = state.global;
@@ -121,14 +123,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !publishes_capabilities() {
         return Ok(());
     }
-    let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
-    register_spell_visual_density(state, namespace)?;
     #[cfg(modern_retail_api)]
     current_setting::register(state)?;
     // PTR and Forever keep the four queries that Retail lacks.
     if ACTIVE == ClientProfile::Retail {
         return Ok(());
     }
+    let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
     register_video_capability_queries(state, namespace)
 }
 

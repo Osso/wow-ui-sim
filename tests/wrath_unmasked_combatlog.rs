@@ -1,4 +1,4 @@
-//! Empty original startup/refilter only; populated replay remains policy-blocked.
+//! The original combat log replays an empty and a supplied history.
 #![cfg(feature = "client-wrath")]
 use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_startup_addon};
 use wow_ui_sim::screen::ScreenKind;
@@ -41,8 +41,6 @@ fn wrath_unmasked_original_empty_refilter_clears_and_completes() {
         r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_CombatLog'))
         assert(CombatLogGetNumEntries() == 0)
-        C_CombatLog._state.currentEntry = 37
-        assert(C_CombatLog.GetCurrentEntryInfo() == nil)
         ChatFrame2:AddMessage('stale sentinel')
         assert(ChatFrame2:GetNumMessages() > 0)
         Blizzard_CombatLog_Refilter()
@@ -55,4 +53,47 @@ fn wrath_unmasked_original_empty_refilter_clears_and_completes() {
         "#,
     )
     .expect("empty original refilter never formats a cursor as an event");
+    env.exec(SUPPLIED_HISTORY_LUA)
+        .expect("original filter buttons replay the supplied history");
 }
+
+/// Records in the 3.3.5 layout of `CombatLog_OnEvent`: my hit, a hit on me, a hit between others.
+const SUPPLIED_HISTORY_LUA: &str = r#"
+    local ME, MOB = UnitGUID('player'), '0xF130000001000001'
+    local function swing(time, fromMe, toMe, amount)
+        local guid, name, flags = MOB, 'Dummy', 0x10a48
+        local toGuid, toName, toFlags = MOB, 'Dummy', 0x10a48
+        if fromMe then guid, name, flags = ME, 'Me', 0x511 end
+        if toMe then toGuid, toName, toFlags = ME, 'Me', 0x511 end
+        return {time, 'SWING_DAMAGE', guid, name, flags, toGuid, toName, toFlags, amount, 0, 1, 0, 0, 0}
+    end
+    A_Admin.SetCombatLogEntries({
+        swing(1, true, false, 41), swing(2, false, true, 52), swing(3, false, false, 63),
+    })
+    local function shown()
+        local hits = {}
+        for index = 1, ChatFrame2:GetNumMessages() do
+            local text = ChatFrame2:GetMessageInfo(index)
+            hits[index] = text:match('for %D*(%d+)') or text
+        end
+        table.sort(hits)
+        return table.concat(hits, ',')
+    end
+    local function click(index, name)
+        local button = _G['CombatLogQuickButtonFrameButton' .. index]
+        assert(button:GetText() == name, button:GetText())
+        button:Click()
+    end
+    click(2, QUICKBUTTON_NAME_EVERYTHING)
+    assert(shown() == '41,52,63', shown())
+    click(1, QUICKBUTTON_NAME_SELF)
+    assert(shown() == '41,52', shown())
+    assert(CombatLogGetNumEntries() == 2, 'count of my records')
+    click(3, QUICKBUTTON_NAME_ME)
+    assert(shown() == '52', shown())
+    CombatLogResetFilter()
+    CombatLogSetCurrentEntry(0)
+    assert(CombatLogGetCurrentEntry() == 3, 'newest first')
+    assert(CombatLogAdvanceEntry(-1) and CombatLogGetCurrentEntry() == 2, 'then the older one')
+    assert(not CombatLogAdvanceEntry(-2) and CombatLogGetCurrentEntry() == nil, 'end of the history')
+"#;

@@ -17,8 +17,7 @@ no decomp answer covers return values.
       order and nothing else. `hasTicket=false` restores the nil publish.
 - [x] Publication is every profile: the Rust getter registers from
       `src/lua_api/globals/real/web_ticket.rs` in
-      `register_runtime_game_services`. It replaces the temporary Lua
-      default in `client_info_defaults.rs`, which is deleted.
+      `register_runtime_game_services`. No Lua default exists.
 
 ## Consumer evidence
 
@@ -45,8 +44,6 @@ no decomp answer covers return values.
 - `src/lua_api/globals/real/web_ticket.rs` — `WebTicketState`,
   `get_web_ticket`, `set_web_ticket_state`.
 - `src/lua_api/state/sim_state.rs` — `web_ticket` field.
-- `src/lua_api/workarounds/temporary/client_info_defaults.rs` — Lua
-  default deleted.
 
 ## Tests asserting this spec
 

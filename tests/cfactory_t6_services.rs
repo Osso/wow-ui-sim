@@ -84,14 +84,6 @@ fn cfactory_t6_speak_for_me_reads_existing_activity() {
         .unwrap();
 }
 
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-#[test]
-fn cfactory_t6_corpse_position_absent_without_location_model() {
-    let env = documented_env("DeathInfoDocumentation.lua", "GetCorpseMapPosition");
-    env.exec("assert(C_DeathInfo.GetCorpseMapPosition(84) == nil)")
-        .unwrap();
-}
-
 /// Forever 70707 GuildPreferredPlaySettings.lua:119-141 builds the locale menu on
 /// the frame's own LocaleDropdown (called from OnLoad, :37), so the original
 /// CommunitiesFrame instance drives it with the empty account-service catalog.

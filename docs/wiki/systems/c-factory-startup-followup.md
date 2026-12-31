@@ -4,7 +4,7 @@ Original-consumer failures exposed by [nil-member publication](../../specs/c-nam
 
 ## M1 conditions
 
-The [condition contract](../../specs/c-factory-m1-conditions.md) deliberately supplies temporary false values for missing realm game-rules policy, ranged-slot display capability and the authoritative day/night clock. False preserves the removed factory's false-y consumer branches; it is not native evidence. Ranged-slot publication excludes Wrath; Hardcore is limited to the four profiles with failing original popup consumers; daytime is Forever-only. Raw guards preserve explicit providers.
+The [condition contract](../../specs/c-factory-m1-conditions.md) covers Hardcore realms, the ranged slot and daytime. All three read simulator state: game rule 10, `ranged_slot` and the supplied day/night observation. No client uses a Lua default.
 
 F0 original-consumer RED applies because producer source is unchanged from `0953c9b58` through the corrected test-only anchor `a574c02cb`. The latter produces 22 expected missing-member failures on Forever: M1 3, M2 7, M5 6 and T6 6. This is observed RED, not a native-policy claim.
 

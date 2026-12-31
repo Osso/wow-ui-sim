@@ -16,7 +16,6 @@ surface:
 |-------|---------------------|------------------------------|
 | `Blizzard_AccountStore` | `patch_account_store_set_storefront` | `patch_runtime_feature_addon_surfaces` for `Blizzard_AccountStore` |
 | `Blizzard_MapCanvas` | `patch_map_canvas_scroll_container` | `patch_runtime_map_addon_surfaces` for `Blizzard_MapCanvas` |
-| `Blizzard_FrameXMLUtil` | `patch_quest_objective_defaults` | `patch_runtime_core_addon_surfaces` for `Blizzard_FrameXMLUtil` |
 
 The retirement criterion was exact duplicate call path, not visual symptom
 masking. The remaining runtime hooks still isolate the temporary Lua surfaces in
@@ -98,7 +97,6 @@ runtime subsystem instead of by one visible addon symptom:
 - [secure_env.rs](../../../src/lua_api/globals/security/secure_env.rs) — secure-library copy and string alias identity tests
 - [env_init/mod.rs](../../../src/lua_api/env_init/mod.rs) — library alias initialization before secure-table construction
 - [strings/mod.rs](../../../src/lua_api/globals/strings/mod.rs) — UI-string registration
-- [gamepad_cursor_control_defaults.rs](../../../src/lua_api/workarounds/temporary/gamepad_cursor_control_defaults.rs) — guarded gamepad cursor-control defaults
 - [chat_window_defaults.rs](../../../src/lua_api/workarounds/temporary/chat_window_defaults.rs) — temporary chat-window name/docking state and round-trip defaults
 - [collections_escape.rs](../../../tests/collections_escape.rs) — real Blizzard Collections Escape close-stack coverage
 - [recent_runtime_bootstrap_boundaries.rs](../../../tests/recent_runtime_bootstrap_boundaries.rs) — dispatcher bootstrap boundary coverage

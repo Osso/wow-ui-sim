@@ -1,27 +1,14 @@
-//! AbbreviateConfig userdata plus, on retail-12-0-5/Forever, the typed
+//! AbbreviateConfig userdata plus, on all clients but Wrath, the typed
 //! abbreviated-number formatter (see `formatter` submodule).
 mod config;
-#[cfg(any(
-    feature = "retail-12-0-5",
-    feature = "client-wowforever",
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(not(feature = "client-wrath"))]
 mod formatter;
 mod model;
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-pub(crate) use formatter::abbreviate_number;
-#[cfg(any(
-    feature = "retail-12-0-5",
-    feature = "client-wowforever",
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) use formatter::{
-    format_input as abbreviated_format_input, format_value, is_formatter, register,
+    abbreviate_number, format_input as abbreviated_format_input, format_value, is_formatter,
+    register,
 };
 
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -118,7 +105,7 @@ fn set_abbreviate_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn config_rows(state: &LuaState, value: Val) -> LuaResult<Vec<Breakpoint>> {
     Ok(abbreviate_config(state, value)?.rows.clone())
 }

@@ -31,19 +31,6 @@ if C_MerchantFrame.SellAllJunkItems == nil then
   end
 end
 
-C_ItemSocketInfo = C_ItemSocketInfo or {}
-if C_ItemSocketInfo.IsArtifactRelicItem == nil then
-  function C_ItemSocketInfo.IsArtifactRelicItem()
-    return false
-  end
-end
-
-if rawget(_G, "IsArtifactRelicItem") == nil then
-  function IsArtifactRelicItem(...)
-    return C_ItemSocketInfo.IsArtifactRelicItem(...)
-  end
-end
-
 if rawget(_G, "WHAT_HAS_CHANGED") == nil then
   WHAT_HAS_CHANGED = "What's Changed"
 end
@@ -800,12 +787,6 @@ end
 
 if rawget(_G, "GetGuildInfoText") == nil then
   function GetGuildInfoText() return "" end
-end
-
-if rawget(_G, "GetExpansionForLevel") == nil then
-  function GetExpansionForLevel(level)
-    return LE_EXPANSION_MISTS_OF_PANDARIA
-  end
 end
 
 if rawget(_G, "MoneyFrame_SetMaxDisplayWidth") == nil then

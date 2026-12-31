@@ -1,7 +1,7 @@
 //! Retail/PTR/Forever `C_Container` item queries over the bag and equipment
-//! models: ContainerDocumentation.lua `PlayerHasHearthstone`,
-//! `GetContainerItemEquipmentSetInfo` and `SetBagPortraitTexture` (identical
-//! in Retail 12.1.5 and Forever 1.60.1).
+//! models: ContainerDocumentation.lua `PlayerHasHearthstone` and
+//! `GetContainerItemEquipmentSetInfo` (identical in Retail 12.1.5 and Forever
+//! 1.60.1), and `SetBagPortraitTexture` of every client.
 
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::SimState;
@@ -23,8 +23,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "GetContainerItemEquipmentSetInfo",
         equipment_set_info,
-    )?;
-    table_set_rust_fn_static(state, namespace, "SetBagPortraitTexture", bag_portrait)
+    )
 }
 
 // ContainerDocumentation.lua: Retail and Forever :523, Mists, Era and Anniversary :402.
@@ -134,15 +133,19 @@ fn bag_icon(sim: &SimState, bag: i32) -> Val {
         .map_or(Val::Nil, |icon| Val::Num(f64::from(icon)))
 }
 
-fn bag_portrait(state: &mut LuaState) -> LuaResult<u32> {
+/// `C_Container.SetBagPortraitTexture`; 3.3.5 has it as a global function.
+pub(crate) fn bag_portrait(state: &mut LuaState) -> LuaResult<u32> {
     let texture = stack_val(state, 1);
     if !matches!(texture, Val::Table(_)) {
-        return Err(runtime_error(
-            "C_Container.SetBagPortraitTexture: expected a texture",
-        ));
+        return Err(runtime_error("SetBagPortraitTexture: expected a texture"));
     }
     let bag = i32::from_stack(state, 2)?;
-    let icon = bag_icon(&*borrow_state(state)?, bag);
+    let icon = if bag == 0 && !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        // INFERRED: the Classic call draws the backpack for container 0.
+        create_string(state, "Interface\\Buttons\\Button-Backpack-Up")
+    } else {
+        bag_icon(&*borrow_state(state)?, bag)
+    };
     let key = state.gc.intern_string(b"SetTexture");
     let setter = state.gettable(texture, Val::Str(key))?;
     crate::lua_api::methods::call_function_state(state, setter, &[texture, icon])?;

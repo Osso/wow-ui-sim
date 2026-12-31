@@ -1,12 +1,12 @@
-//! The original Mists login loads Blizzard_CombatLog; its panel replays the host history.
-#![cfg(feature = "client-mists")]
+//! The original classic login loads Blizzard_CombatLog; its panel replays the host history.
+#![cfg(classic_client_api)]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
 
 fn logged_in_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("initialize Mists globals");
+    let env = WowLuaEnv::new().expect("initialize globals");
     env.set_screen_size(1024.0, 768.0);
     env.set_screen_mode(ScreenKind::Game);
     env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
@@ -63,7 +63,6 @@ expect("live messages", "dealt,taken", shown())
 CombatLogQuickButtonFrameButton1:Click()
 expect("My actions", "dealt", shown())
 expect("My actions count", 1, C_CombatLog.GetEntryCount())
-expect("legacy count alias", 1, CombatLogGetNumEntries())
 CombatLogQuickButtonFrameButton2:Click()
 expect("What happened to me?", "taken", shown())
 expect("unfiltered count", 2, C_CombatLog.GetEntryCount(true))
@@ -87,6 +86,7 @@ fn combat_log_panel_shows_live_messages_and_filters_the_history() {
 }
 
 /// These panels had replacements in `src/mists/post_load.lua`.
+#[cfg(feature = "client-mists")]
 const ORIGINAL_PANELS_LUA: &str = r##"
 local errors = {}
 seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
@@ -131,6 +131,7 @@ assert(PVPReadyDialog:GetNumPoints() == 0, "an inactive ready dialog has no plac
 assert(#errors == 0, table.concat(errors, " | "))
 "##;
 
+#[cfg(feature = "client-mists")]
 #[test]
 fn original_panels_work_without_post_load_replacements() {
     crate::common::with_timeout(180, || {

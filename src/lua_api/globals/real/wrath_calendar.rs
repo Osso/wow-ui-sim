@@ -20,15 +20,20 @@ pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn register_views(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let views: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 13] = [
+    let views: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 15] = [
         ("OpenCalendar", c_calendar::open_calendar),
         ("CalendarSetAbsMonth", c_calendar::set_abs_month),
         ("CalendarSetMonth", c_calendar::set_month),
+        ("CalendarGetDate", today),
         ("CalendarGetMonth", month),
         ("CalendarGetMinDate", min_date),
         ("CalendarGetMaxCreateDate", max_create_date),
         ("CalendarGetNumDayEvents", c_calendar::query_num_day_events),
         ("CalendarGetDayEvent", day_event),
+        (
+            "CalendarGetNumPendingInvites",
+            c_calendar::query_num_pending_invites,
+        ),
         ("CalendarGetFirstPendingInvite", first_pending_invite),
         ("CalendarGetEventIndex", opened_event_index),
         ("CalendarContextGetEventIndex", context_event_index),
@@ -74,6 +79,11 @@ fn push_date(state: &mut LuaState, [year, month, day]: [i32; 3]) -> LuaResult<u3
         state,
         &[weekday.into(), month.into(), day.into(), year.into()],
     )
+}
+
+fn today(state: &mut LuaState) -> LuaResult<u32> {
+    let now = borrow_state(state)?.calendar_now;
+    push_date(state, [now.year, now.month.into(), now.day.into()])
 }
 
 fn min_date(state: &mut LuaState) -> LuaResult<u32> {

@@ -109,15 +109,10 @@ fn test_startup_bootstrap_namespaces_exist() {
         .unwrap();
 
     assert_eq!(chat_ty, "function");
-    let expected_message = if cfg!(any(
-        feature = "retail-12-0-5",
-        feature = "client-wowforever"
-    )) {
+    assert_eq!(
+        replaced_message,
         "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t hello"
-    } else {
-        "{rt1} hello"
-    };
-    assert_eq!(replaced_message, expected_message);
+    );
     assert!(!chat_restricted);
     assert_eq!(nav_ty, "function");
     assert_eq!(nav_distance, 0);
@@ -170,12 +165,7 @@ fn assert_voice_and_calendar_namespaces(env: &WowLuaEnv) {
     assert_eq!(reset, "function");
     assert!(day > 0);
     assert_eq!(tomorrow, day + 1);
-    let expected = if cfg!(any(feature = "retail-12-1-5", feature = "client-wowforever")) {
-        1_776_150_000
-    } else {
-        0
-    };
-    assert_eq!(weekly_reset, expected);
+    assert_eq!(weekly_reset, 586_800, "Tuesday 12:00 to the next Tuesday 07:00");
 }
 
 const STARTUP_VOICE_READS: &str = r#"
@@ -187,7 +177,8 @@ const STARTUP_CALENDAR_READS: &str = r#"
     local now = C_DateAndTime.GetCurrentCalendarTime()
     local tomorrow = C_DateAndTime.AdjustTimeByDays(now, 1)
     return type(now), now.monthDay, tomorrow.monthDay,
-        type(C_DateAndTime.GetWeeklyResetStartTime), C_DateAndTime.GetWeeklyResetStartTime()
+        type(C_DateAndTime.GetSecondsUntilWeeklyReset),
+        C_DateAndTime.GetSecondsUntilWeeklyReset()
 "#;
 
 fn assert_startup_shop(env: &WowLuaEnv) {

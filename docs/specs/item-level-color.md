@@ -26,7 +26,6 @@ The Retail `GetItemLevelColor` global supplies RGB values to the original Paper 
 - `src/lua_api/globals/real/item_legacy.rs` — registers and publishes the legacy global for Retail and PTR.
 - `src/c_api/c_color_overrides.rs` — resolves explicit quality-color override records.
 - `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — hold empty-default condition-result inputs.
-- `src/lua_api/workarounds/temporary/inert_global_defaults.rs` — no longer supplies a guessed white result.
 
 ## Tests asserting this spec
 

@@ -28,7 +28,6 @@
 - `src/lua_api/state/sim_state.rs` — per-environment request IDs, request records, and pending completion IDs.
 - `src/lua_api/env_runtime.rs` — deferred completion-event dispatch.
 - `src/lua_api/globals/register.rs` — Retail and Forever registration.
-- `src/lua_api/workarounds/temporary/sound_driver_defaults.rs` — profile-gated retirement of only the CAA `SpeakText` fallback.
 
 ## Tests asserting this spec
 

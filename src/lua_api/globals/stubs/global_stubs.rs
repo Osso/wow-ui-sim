@@ -4,7 +4,7 @@ use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 
 use crate::c_api::number_argument::{NumberKind, read_usage_number};
-use crate::lua_api::workarounds::CLASSIC_EXPANSION_LEVEL;
+use crate::client_profile::CLASSIC_EXPANSION_LEVEL;
 
 use super::{is_nil_global, set_global_fn, stub_false, stub_nil, stub_true, stub_zero};
 
@@ -21,7 +21,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "CollapseSkillHeader",
     "ConfirmBossEmote",
     "DismissSummon",
-    "DoEmote",
     "ExpandSkillHeader",
     "ForceTaint",
     "DropCursorMoney",
@@ -83,7 +82,6 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     #[cfg(not(modern_retail_api))]
     "CanPartyLFGBackfill",
     "CanSendAuctionQuery",
-    "CanShowAchievementUI",
     "CanUseLanguage",
     "DoesCurrentZoneHaveDungeon",
     "GetCVarBool",
@@ -214,7 +212,7 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
     ("ClassicExpansionAtLeast", classic_expansion_at_least),
     ("ClassicExpansionAtMost", classic_expansion_at_most),
     // GetCurrentRegion is SimState-backed in real/region.rs, not a stub.
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(any(feature = "client-wrath", feature = "client-wowforever"))]
     ("GetServerExpansionLevel", stub_server_expansion_level),
     ("GetNumExpansions", stub_num_expansions),
     // Transmog wardrobe needs `IsUnitModelReadyForUI("player")` to return
@@ -234,7 +232,7 @@ fn stub_current_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
 
 /// The server runs the expansion of the client, so that ReputationFrame.lua sees an
 /// owned current expansion. Forever 0: clean-room request 139.
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(any(feature = "client-wrath", feature = "client-wowforever"))]
 fn stub_server_expansion_level(state: &mut LuaState) -> rilua::LuaResult<u32> {
     let level = crate::client_profile::ACTIVE.current_expansion_level();
     state.push(rilua::Val::Num(f64::from(level)));

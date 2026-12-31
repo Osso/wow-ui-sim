@@ -16,8 +16,6 @@ pub(crate) mod bulletin;
 mod catalog_readings;
 #[cfg(feature = "retail-12-1-5")]
 mod character_service_display;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-mod chat_decoration;
 mod client_catalog;
 mod console_catalog;
 mod content_availability;
@@ -64,8 +62,6 @@ pub(crate) struct Observations {
     splash_screen: splash_screen::SplashState,
     #[cfg(modern_retail_api)]
     bulletin: Option<bulletin::Bulletin>,
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    chat_timerunning_players: std::collections::HashSet<String>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     anima_display: anima_display::AnimaDisplay,
     upgrades: upgrades::Upgrades,
@@ -169,8 +165,6 @@ fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
         sanctum_catalog::register(state)?;
         super::c_garrison_talents::register(state)?;
     }
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    chat_decoration::register(state)?;
     anima_display::register(state)?;
     #[cfg(feature = "retail-12-1-5")]
     character_service_display::register(state)?;
@@ -194,8 +188,6 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = sanctum_catalog::register_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = advancement_readings::register_inspect_admin(builder)?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    let builder = chat_decoration::register_admin(builder)?;
     let builder = anima_display::register_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = mount_equipment::register_admin(builder)?;

@@ -3,11 +3,11 @@
 //! count, earned state, and tracker events never determine this result.
 
 use crate::c_api::parse_numeric_string;
+use crate::client_profile::CLASSIC_EXPANSION_LEVEL;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::security::{secure_env_table, set_secure_env_key_state};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::{AchievementEligibilityInputs, AchievementEligibilityOperation};
-use crate::lua_api::workarounds::CLASSIC_EXPANSION_LEVEL;
 use crate::lua_bridge::stack_val;
 use rilua::table_security::{is_secret_value, unwrap_secret};
 use rilua::vm::state::LuaState;

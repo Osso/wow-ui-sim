@@ -619,8 +619,8 @@ mod missing_surface_boundaries;
 #[path = "../mists_bank_storage_panel.rs"]
 mod mists_bank_storage_panel;
 
-#[path = "../mists_combat_log_panel.rs"]
-mod mists_combat_log_panel;
+#[path = "../classic_combat_log_panel.rs"]
+mod classic_combat_log_panel;
 
 #[path = "../mists_craft_ui_panel.rs"]
 mod mists_craft_ui_panel;
@@ -860,9 +860,6 @@ pub(crate) mod perf_text;
 #[cfg(feature = "gui")]
 #[path = "../perf/widget_registry.rs"]
 pub(crate) mod perf_widget_registry;
-
-#[path = "../pet_battle_bootstrap_boundaries.rs"]
-mod pet_battle_bootstrap_boundaries;
 
 #[path = "../photo_sharing_status.rs"]
 mod photo_sharing_status;

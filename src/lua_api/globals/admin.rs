@@ -195,6 +195,10 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
 }
 
 fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = super::real::input_interface::register_admin(builder)?;
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = crate::c_api::c_death_recap::register_admin(builder)?;
     let builder = crate::c_api::c_death_info::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -213,11 +217,6 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::c_housing::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = register_admin_client_metrics(builder)?;
-    #[cfg(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever",
-        classic_client_api
-    ))]
     let builder = super::real::performance_observations::register_admin(builder)?;
     let builder = super::channel_verbs::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -254,26 +253,25 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
 fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::console_presentation::register_admin(builder)?;
     let builder = crate::c_api::event_toasts::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::performance_bar::register_admin(builder)?;
     let builder = super::real::configuration_warnings::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
     let builder = super::real::camera_fov_defaults::register_admin(builder)?;
-    let builder = super::real::global_observations::register_admin(builder)?;
     let builder = super::real::unit_observations::register_admin(builder)?;
     super::real::unit_power_bars::register_admin(builder)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn register_admin_chat_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_chat_info::register_language_admin(builder)?;
+    let builder = crate::c_api::chat_decoration::register_admin(builder)?;
     crate::c_api::c_chat_info::register_cautionary_admin(builder)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "retail-12-1-5")]
-    let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = super::admin_chat_windows::register_admin(builder)?;
     let builder = register_admin_chat_info(builder)?;
     let builder = crate::c_api::chat_channel_observations::register_admin(builder)?;
@@ -282,7 +280,6 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::c_catalog_shop_products::register_notice_admin(builder)?;
     let builder = crate::c_api::c_housing::catalog::register_limits_admin(builder)?;
     let builder = crate::c_api::c_housing::location::register_name_admin(builder)?;
-    let builder = super::real::input_interface::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::register_zone_story_admin(builder)?;
     let builder = crate::c_api::c_quest_log::register_calling_admin(builder)?;
     #[cfg(modern_retail_api)]
@@ -346,7 +343,7 @@ fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_pvp_crowd_control::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_cooldown_viewer::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::ranged_slot::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_neighborhood_initiative::register_admin(builder)?;
@@ -376,12 +373,13 @@ fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilde
         feature = "client-wowforever"
     ))]
     let builder = crate::c_api::secure_transfer::register_admin(builder)?;
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_pet_battles::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell_book::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = super::real::spell_flyout_legacy::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell::register_ui_flags_admin(builder)?;
@@ -394,11 +392,6 @@ fn register_admin_combat(mut builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "player-cast-durations")]
     let builder = register_channel_inputs(builder)?;
     let builder = register_targeting_party(builder)?;
-    #[cfg(any(
-        feature = "retail-12-0-0",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    ))]
     let builder = crate::c_api::combat_log_history::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell_deadly_debuff::register_admin(builder)?;
@@ -415,7 +408,7 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_raid_locks::register_admin(builder)?;
     let builder = crate::c_api::c_encounter_journal_map::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_gossip_info_poi::register_admin(builder)?;
     let builder = register_admin_legacy_panel_inputs(builder)?;
     let builder = register_admin_garrison_services(builder)?;
@@ -430,7 +423,7 @@ fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::startup_service_observations::register_admin(builder)?;
     let builder = crate::c_api::account_preferred_play::register_admin(builder)?;
     let builder = crate::c_api::c_taxi_map::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_map::register_admin(builder)?;
     let builder = crate::c_api::c_loot::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -673,6 +666,7 @@ fn register_admin_social(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_social_queue::register_admin(builder)?;
     let builder = crate::c_api::c_commentator::register_admin(builder)?;
+    let builder = super::real::global_observations::register_admin(builder)?;
     let builder = crate::c_api::c_social_restrictions::register_admin(builder)?;
     let builder = crate::c_api::c_report_system::register_admin(builder)?;
     let builder = crate::c_api::c_club::register_admin(builder)?;
@@ -759,9 +753,9 @@ fn register_player_classic_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_player_modern_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let b = b.set_function("SetGuildFactionGroupFlags", set_guild_faction_group_flags)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let b = b.set_function(
         "SetPlayerStagger",
         crate::lua_api::globals::real::unit_stagger::set_player_stagger,
@@ -1071,11 +1065,12 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_housing_and_pet_battles(b: TableBuilder) -> LuaResult<TableBuilder> {
+    let b = b.set_function(
+        "SetHousingServiceEnabled",
+        super::housing::admin_set_housing_service_enabled,
+    )?;
+    #[cfg(not(feature = "client-wrath"))]
     let b = b
-        .set_function(
-            "SetHousingServiceEnabled",
-            super::housing::admin_set_housing_service_enabled,
-        )?
         .set_function(
             "SetPetBattleCounts",
             super::pet_battles::admin_set_pet_battle_counts,
@@ -1083,18 +1078,11 @@ fn register_housing_and_pet_battles(b: TableBuilder) -> LuaResult<TableBuilder> 
         .set_function(
             "SetPetBattleState",
             super::pet_battles::admin_set_pet_battle_state,
-        )?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
-    let b = b.set_function(
-        "SetPetBattleMatchmakingInfo",
-        super::pet_battles::admin_set_pet_battle_matchmaking_info,
-    )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let b = b
+        )?
+        .set_function(
+            "SetPetBattleMatchmakingInfo",
+            super::pet_battles::admin_set_pet_battle_matchmaking_info,
+        )?
         .set_function(
             "SetPetBattleAvailability",
             super::pet_battles::admin_set_pet_battle_availability,
@@ -1609,7 +1597,7 @@ fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn set_guild_faction_group_flags(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = i32::from_stack(state, 1)?;
     let flags = u32::from_stack(state, 2)?;

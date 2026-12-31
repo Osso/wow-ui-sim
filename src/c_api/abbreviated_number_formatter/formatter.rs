@@ -1,9 +1,6 @@
 //! Typed 12.0.5 abbreviated formatters implementing the documented NumericFormatter interface.
-//! Compiled only where the formatter registration runs (retail-12-0-5 epoch
-//! and Forever); other profiles keep only the AbbreviateConfig model in
-//! the parent module, whose factory registration is unconditional.
+//! Wrath keeps only the AbbreviateConfig model of the parent module.
 use super::model::Breakpoint;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{call_function_state, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -182,7 +179,6 @@ fn formatted_value(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<
     Ok(result)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
     let value = formatted_value(state, text, secret)?;
     state.push(value);
@@ -190,7 +186,7 @@ fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
 }
 
 /// `AbbreviateNumbers` and `AbbreviateLargeNumbers(number, options)`
-/// (Retail and Forever `LocalizationDocumentation.lua:10-39`).
+/// (`LocalizationDocumentation.lua:10-39` on every client but Wrath).
 /// VERIFIED precedence (keepmodels86 answer:17): reference (config
 /// userdata slot) > inline string options > locale option (value 12
 /// does not override) > current-locale builtins. The "reference"
@@ -200,7 +196,6 @@ fn push_text(state: &mut LuaState, text: &str, secret: bool) -> LuaResult<u32> {
 /// to the formatter; its internal precedence is UNKNOWN (answer:17).
 /// INFERRED R88g9: otherwise `options.breakpointData`, else the
 /// default rows of `options.locale` or `GetLocale()`.
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
     let input = stack_val(state, 1);
     let secret = is_secret_value(state, input);
@@ -212,7 +207,6 @@ pub(crate) fn abbreviate_number(state: &mut LuaState) -> LuaResult<u32> {
     push_text(state, &text, secret || rows_secret)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn option_rows(state: &mut LuaState, options: Val) -> LuaResult<Vec<Breakpoint>> {
     if matches!(options, Val::Nil) {
         return default_rows(state);

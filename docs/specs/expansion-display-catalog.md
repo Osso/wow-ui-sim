@@ -44,7 +44,6 @@ UNKNOWN (Classic): the source of `GetClientDisplayExpansionLevel`, which keeps 4
 ## Implementation inventory
 - `src/lua_api/globals/real/expansion_display.rs`: client records and query.
 - `src/lua_api/globals/real/global_observations.rs`: supplied catalog.
-- `src/lua_api/workarounds/temporary/client_info_defaults.rs`: Wrath default.
 - `src/lua_api/globals/real/client_info.rs`: account and display levels.
 
 ## Tests asserting this spec

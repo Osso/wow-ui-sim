@@ -1,7 +1,6 @@
 # Inert global offsets (retire-workarounds-97)
 
-On Retail, PTR and WoW Forever the temporary inert bootstrap in
-`src/lua_api/workarounds/temporary/inert_global_defaults.rs` no longer
+On every client the simulator no longer
 fabricates the `EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE` and
 `CLOCK_TICKER_Y_OVERRIDE` globals, no longer installs guarded Lua stubs
 for globals that already have modeled Rust producers, and no longer
@@ -19,7 +18,7 @@ them.
 - [x] **VERIFIED (shipped Lua, Retail):** `CLOCK_TICKER_Y_OVERRIDE` is absent in a fresh environment. After normal startup loading, the real `TimeManagerClockTicker` keeps its XML anchor (`CENTER`, x `3`, y `1` in `Blizzard_TimeManager.xml:188-192`): the shipped `TimeManagerClockButton_OnLoad` leaves it untouched while the override is absent. The zhCN/zhTW writers assign `2` (`Localization.lua:17,24`), but the simulator locale is `enUS`, so that writer path is not exercised by startup.
 - [x] **VERIFIED (shipped Lua, Forever):** the real ticker ends at y `0` after normal startup loading. Forever loads `Camelot/Blizzard_TimeManagerOverrides.lua` before the XML; its wrapped loader calls the original (no-op while the override is absent) and then resets the ticker to `(3, 0)` (`:9-10`). Forever does **not** end at y `2`.
 - [x] **VERIFIED (simulator wiring):** on Retail and Forever, `UnitExists`, `GetCurrentRegionName`, `C_SocialRestrictions.IsChatDisabled`, `C_Commentator.IsSpectating`, `C_FriendList.GetNumFriends`, `C_FriendList.GetNumOnlineFriends`, `C_FriendList.GetNumIgnores`, `C_FriendList.GetIgnoreName`, and `IsOnTournamentRealm` resolve to the modeled Rust producers. Friend counts read the seeded social state (3 friends, 2 online, 0 ignores by default); `GetIgnoreName` returns nil out of range.
-- [x] **VERIFIED (native absence, examined builds):** `BNGetFriendInfo`, `ACCOUNT_BINDINGS`, `CHARACTER_BINDINGS`, and `CHARACTERBINDINGS` are absent natively on Retail 70688 and Forever 70707 (cleanroom Q2/Q3), and no shipped consumer on either profile uses them. The simulator therefore keeps them absent on Retail and Forever. On Retail 70783 the absence is UNKNOWN beyond the 70688 evidence; INFERRED same family. Older profiles keep the exact base defaults.
+- [x] **VERIFIED (native absence, examined builds):** `BNGetFriendInfo`, `ACCOUNT_BINDINGS`, `CHARACTER_BINDINGS`, and `CHARACTERBINDINGS` are absent natively on Retail 70688 and Forever 70707 (cleanroom Q2/Q3), and no shipped consumer on either profile uses them. The simulator therefore keeps them absent on Retail and Forever. On Retail 70783 the absence is UNKNOWN beyond the 70688 evidence; INFERRED same family. On Mists, Era, Anniversary and Wrath the stock `Blizzard_BindingUI` defines the two binding constants itself, and the friend model supplies `BNGetFriendInfo`.
 - [x] **INFERRED (simulator mapping):** no native startup value for either override is claimed. Absence matches the shipped-Lua contract: both consumers treat a missing/falsy override as "use the built-in layout".
 
 ### Registration and ownership notes
@@ -46,7 +45,6 @@ them.
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/inert_global_defaults.rs` — model-profile bootstrap without the two override assignments, the four absent defaults, or a commentator send stub; remaining guarded stubs move to non-model-profile consts.
 - `src/c_api/addon_messages.rs` — modeled `C_Commentator.SendAddonMessage{,Logged}` body semantics (parse, gate, codes 0-11) with the interface-version gate for the logged variant.
 - `src/c_api/registration.rs` — registers the commentator senders only where `retail-12-0-0` or `client-wowforever` is enabled (Retail, PTR, Forever); Classic publishes no sender.
 - `src/lua_api/globals/missing_surface/friend_list.rs` — modeled `C_FriendList` count/ignore producers over social state.

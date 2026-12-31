@@ -39,7 +39,7 @@ pub(crate) use wrath_editor::register as register_wrath_editor;
 pub(crate) use {
     civil::{set_abs_month, set_month, weekday},
     context_reads::clipboard_exists,
-    day_event_queries::{first_pending_position, query_num_day_events},
+    day_event_queries::{first_pending_position, query_num_day_events, query_num_pending_invites},
     selection::{close_event, resolve_selection},
     submission_policy::EARLIEST_DATE,
     supplemental_reads::{max_create_date, open_calendar},

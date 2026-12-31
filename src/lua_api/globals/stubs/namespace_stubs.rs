@@ -78,11 +78,6 @@ static NAMESPACE_NIL_STUBS: &[NsStub] = &[
     // C_NamePlate GetNamePlateForUnit / GetNamePlates are registered in
     // missing_surface/nameplate.rs (nil and empty-table respectively).
     // C_PartyInfo probes are registered in c_api/c_party_info.rs.
-    // Most C_PetBattles probes are registered in
-    // missing_surface/pet_battles.rs; static pet-journal fallbacks live in
-    // lua_api::workarounds::temporary until the broader journal model exists.
-    // GetBattleState / GetNumPets remain in pet_battles.rs (env_init) so
-    // `petIndex > GetNumPets(...)` keeps working as a numeric comparison.
     // C_PlayerInfo probes are registered in missing_surface/player_info.rs.
     // C_QuestLog probes are registered in missing_surface/quest_log.rs.
     // C_RaidFrames
@@ -239,7 +234,6 @@ static NAMESPACE_EMPTY_TABLE_STUBS: &[NsStub] = &[
     // C_GossipInfo GetActiveQuests / GetAvailableQuests / GetOptions are
     // SimState-backed in missing_surface/gossip_info.rs, not stubs.
     #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    ("C_DeathInfo", "GetGraveyardsForMap", stub_empty_table),
     (
         "C_EncounterJournal",
         "GetDungeonEntrancesForMap",

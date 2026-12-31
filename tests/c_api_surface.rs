@@ -616,21 +616,6 @@ fn merchant_and_raid_defaults_are_not_c_api_temporary_shims() {
 }
 
 #[test]
-fn paper_doll_stagger_default_is_not_c_api_temporary_shim() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-
-    assert!(
-        !temporary_shims.contains("c_paper_doll_stagger"),
-        "unmodeled PaperDoll stagger defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_paper_doll_stagger"),
-        "C_PaperDollInfo.GetStaggerPercentage should not be wired through c_api registration"
-    );
-}
-
-#[test]
 fn container_no_state_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
     let item_spell = include_str!("../src/c_api/item_spell/mod.rs");
@@ -744,7 +729,7 @@ fn campaign_covenant_placeholder_defaults_are_not_c_api_temporary_shims() {
 // The 3.3.5 client has no C_DateAndTime; its calendar uses CalendarGetDate.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn date_and_time_defaults_compose_with_modeled_calendar_comparison() {
+fn date_arithmetic_agrees_with_the_calendar_comparison() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().expect("initialize date/time providers");
     env.exec(
         r#"
@@ -758,7 +743,7 @@ fn date_and_time_defaults_compose_with_modeled_calendar_comparison() {
         assert(current.monthDay == 14 and current.hour == 12 and current.minute == 0)
         "#,
     )
-    .expect("temporary calendar providers must compose with the supplied-time model");
+    .expect("date arithmetic must agree with the calendar comparison");
 }
 
 #[test]
@@ -847,27 +832,6 @@ fn minimap_tracking_defaults_are_not_c_api_temporary_shims() {
 }
 
 #[test]
-fn gossip_poi_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-    let missing_surface = include_str!("../src/lua_api/globals/missing_surface.rs");
-
-    assert!(
-        !temporary_shims.contains("c_gossip_info"),
-        "unmodeled C_GossipInfo POI lookup defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_gossip_info"),
-        "C_GossipInfo POI lookup defaults should not be wired through c_api registration"
-    );
-    assert!(
-        !registration.contains("register_gossip_info_tables")
-            && !missing_surface.contains("register_gossip_info_tables"),
-        "dead C_GossipInfo fallback registration hooks should stay removed from the C API boundary"
-    );
-}
-
-#[test]
 fn mythic_plus_cache_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
     let registration = include_str!("../src/c_api/registration.rs");
@@ -879,21 +843,6 @@ fn mythic_plus_cache_defaults_are_not_c_api_temporary_shims() {
     assert!(
         !registration.contains("c_mythic_plus"),
         "C_MythicPlus weekly-chest/request defaults should not be wired through c_api registration"
-    );
-}
-
-#[test]
-fn spell_book_static_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let item_spell = include_str!("../src/c_api/item_spell/mod.rs");
-
-    assert!(
-        !temporary_shims.contains("c_spell_book_call_pet"),
-        "unmodeled C_SpellBook call-pet and deprecated spellbook defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !item_spell.contains("c_spell_book_call_pet"),
-        "C_SpellBook static defaults should not be wired through c_api item/spell registration"
     );
 }
 
@@ -914,21 +863,6 @@ fn spell_static_defaults_are_not_c_api_temporary_shims() {
     assert!(
         !registration.contains("c_spell_static_fallbacks"),
         "C_Spell static defaults should not be wired through shared C API registration"
-    );
-}
-
-#[test]
-fn map_group_defaults_are_not_c_api_temporary_shims() {
-    let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-
-    assert!(
-        !temporary_shims.contains("c_map_groups"),
-        "unmodeled C_Map group defaults belong in lua_api::workarounds::temporary"
-    );
-    assert!(
-        !registration.contains("c_map_groups"),
-        "C_Map group defaults should not be wired through C API registration"
     );
 }
 

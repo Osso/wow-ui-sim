@@ -705,9 +705,6 @@ fn apply_blizzard_post_load_patches(
     match folder_name {
         "Blizzard_SharedXML" => patch_shared_xml_anim_mixins(env, result),
         "Blizzard_GlueParent" => patch_glueparent_uiparent_attributes(env, result),
-        "Blizzard_FrameXMLUtil" => {
-            crate::lua_api::workarounds::patch_quest_objective_defaults_for_addon_load(env);
-        }
         #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
         "Blizzard_Dispatcher" => {
             crate::lua_api::workarounds::patch_dispatcher_surface_for_addon_load(env)

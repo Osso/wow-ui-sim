@@ -38,11 +38,13 @@ pub struct SimState {
     pub(crate) unit_power_bars: crate::lua_api::globals::real::unit_power_bars::PowerBars,
     pub(crate) legacy_sound_drivers: crate::lua_api::globals::real::sound_drivers::SoundDrivers,
     pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    /// GUIDs of the players whose chat lines get the timerunning mark.
+    #[cfg(not(feature = "client-wrath"))]
+    pub(crate) chat_timerunning_players: std::collections::HashSet<String>,
     pub(crate) global_observations:
         Box<crate::lua_api::globals::real::global_observations::GlobalObservations>,
     /// VERIFIED R88ap.1: zero initially and after CinematicFinished.
-    #[cfg(feature = "cinematic-summary")]
+    #[cfg(modern_retail_api)]
     pub current_cinematic_id: u32,
     /// INFERRED simulator source for Movie DB2 rows/summary refs (R88ap.1).
     /// Missing key = no row; None = no summary ref. No native data is fabricated.
@@ -115,23 +117,19 @@ pub struct SimState {
     pub(crate) input_interface_style: sim_input::InputInterfaceStyle,
     #[cfg(feature = "client-wowforever")]
     pub(crate) swing_range: crate::c_api::c_swing_timer::SwingRangeState,
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) gamepad_cursor_control_enabled: bool,
     pub(crate) edit_mode_cache: sim_edit_mode::EditModeCacheState,
     /// Set only in a session that saves Edit Mode changes.
     pub(crate) edit_mode_store: Option<crate::edit_mode_store::EditModeStore>,
     /// `cached_clock_ms` of the last mouse move or button; None before the first one.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub last_mouse_input_timestamp: Option<u32>,
     /// VERIFIED-neutral host seam for the last gamepad input timestamp; None maps to native zero.
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(not(any(feature = "client-wrath", feature = "client-wowforever")))]
     pub last_gamepad_input_timestamp: Option<u32>,
     /// INFERRED supplied host adapters; names and classifications are scenario inputs.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub gx_adapter_info: Vec<crate::c_api::video_window::GxAdapterInfoDetails>,
     /// INFERRED host byte projection, independent of CVars and GPU detection.
     pub video_capability_bytes: Box<crate::c_api::video_capabilities::VideoCapabilityBytes>,
@@ -140,7 +138,7 @@ pub struct SimState {
     pub(crate) current_graphics_setting: i32,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub performance_bar_protocol_types:
         Option<crate::c_api::performance_bar::PerformanceProtocolTypes>,
     /// Explicit mapped-stick input; None means no configured snapshot, not device absence.
@@ -264,11 +262,6 @@ pub struct SimState {
     /// INFERRED explicit host ingress; empty per environment.
     #[cfg(feature = "retail-12-0-7")]
     pub host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs,
-    #[cfg(any(
-        feature = "retail-12-0-7",
-        feature = "client-wowforever",
-        classic_client_api
-    ))]
     pub performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs,
     /// Host-supplied rows for the original Glue cinematic menu.
     #[cfg(feature = "retail-12-1-5")]
@@ -287,7 +280,6 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
     /// Owned account expansion, independent of the server build and selected character.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub account_expansion_level: Option<i32>,
     #[cfg(feature = "retail-12-0-7")]
     pub url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs,
@@ -302,7 +294,7 @@ pub struct SimState {
     #[cfg(not(feature = "client-wrath"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
     /// Supplied confirmation IDs: None = pending, Some(true) = confirm, Some(false) = drop.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) cautionary_chat_messages: HashMap<i64, Option<bool>>,
     /// Host-observed chat language eligibility keyed by language ID.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -311,7 +303,7 @@ pub struct SimState {
         crate::c_api::chat_channel_observations::ChannelObservations,
     pub(crate) retained_chat_lines:
         HashMap<i64, crate::c_api::retained_chat_lines::RetainedChatLine>,
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
     /// C_PartyInfo restriction enum input; None (0) is an inferred simulator default.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -499,10 +491,10 @@ pub struct SimState {
     pub screen_height: f32,
     pub physical_screen_width: f32,
     /// Host backend DPI scale, independent of the in-game UI scale.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub screen_dpi_scale: f32,
     /// Current and reference sizes supplied by the DPI backend, not canvas dimensions.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) screen_dpi_sizes: (u32, u32),
     pub physical_screen_height: f32,
     pub(crate) display_scale_inputs: (f64, f64, f64),
@@ -682,11 +674,6 @@ pub struct SimState {
     /// Explicit DamageMeter snapshots; combat publication is blocked pending secrecy.
     pub damage_meter: crate::c_api::c_damage_meter::DamageMeterInput,
     /// INFERRED host-supplied history; no automatic combat events are invented.
-    #[cfg(any(
-        feature = "retail-12-0-0",
-        feature = "client-wowforever",
-        feature = "client-mists"
-    ))]
     pub combat_log_history: crate::c_api::combat_log_history::CombatLogHistory,
     pub item_interaction: Option<crate::c_api::c_item_interaction::ItemInteractionInfo>,
     /// One host-supplied item-interaction tooltip input; native writers are not modeled.
@@ -955,10 +942,10 @@ pub struct SimState {
     #[cfg(not(feature = "client-wrath"))]
     pub spell_flyout_order: Vec<u32>,
     /// Host-supplied call-pet spell membership and slot-index candidates.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub call_pet_spell_indices: HashMap<u32, i32>,
     /// Host-supplied current-player call-pet names indexed by slot; absent names stay absent.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub player_call_pet_names: Vec<Option<String>>,
     pub action_profession_quality: HashMap<i32, ProfessionQualityInfo>,
     pub addon_base_paths: Vec<PathBuf>,
@@ -1128,11 +1115,13 @@ pub struct SimState {
     ))]
     pub(crate) game_message_info:
         HashMap<u32, crate::lua_api::globals::real::game_message_info::GameMessageInfo>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", classic_client_api))]
     pub vocal_error_sound_kits: HashMap<u32, u32>,
     #[cfg(feature = "client-wowforever")]
     pub supplied_ui_colors: Option<Vec<(String, [f64; 4])>>,
     pub last_sound_kit_requested: Option<u32>,
+    /// Files that `MuteSoundFile` silences, as the text of the file ID or path.
+    pub muted_sound_files: HashSet<String>,
     /// Supplied ordinary item sound-kit slots keyed by (item ID, ItemSoundType).
     pub item_sound_kits: HashMap<(u32, u32), u32>,
     /// Last formatted Wrath UI error requested by the modeled quest feedback path.
@@ -1158,7 +1147,6 @@ pub struct SimState {
     pub last_sound_file_requested: Option<String>,
     pub last_stopped_sound_handle: Option<u32>,
     pub last_launched_url: Option<String>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub indexed_urls: HashMap<(u32, Option<i32>), String>,
     pub highlighted_map_scene_character_guid: Option<String>,
     pub rot_damage_level: usize,
@@ -1360,6 +1348,7 @@ pub struct SimState {
     pub catalog_shop_interaction: crate::c_api::ptr_store_override::CatalogShopInteraction,
     /// One bundle record store; preserves the existing simulator storefront seed.
     pub housing_bundles: crate::c_api::c_housing_bundles::HousingBundles,
+    #[cfg(not(feature = "client-wrath"))]
     pub pet_battles: PetBattleState,
     pub pet: Box<PetState>,
     pub lfg_list_counts: LfgListCounts,
@@ -1945,7 +1934,7 @@ pub struct SimState {
     pub corpse_available: bool,
     /// Supplied corpse coordinates by UI map; never inferred from player position.
     pub corpse_map_positions: HashMap<i32, (f64, f64)>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub death_release_positions: HashMap<i32, (f64, f64)>,
     pub active_trade: Option<TradeState>,
     pub(crate) current_arena_season: u32,

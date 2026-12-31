@@ -1,18 +1,18 @@
 //! Legacy spell flyout globals.
 //!
 //! `GetFlyoutInfo` and `GetFlyoutSlotInfo` wrap the state-backed `C_SpellBook`
-//! flyout queries. Retail and Forever `GetCallPetSpellInfo` read host-supplied
+//! flyout queries. `GetCallPetSpellInfo` (all clients but Wrath) reads host-supplied
 //! spell/index candidates and current-player pet names.
 
 #[cfg(feature = "retail-12-1-5")]
 use crate::c_api::parse_numeric_string;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::LuaResult;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
@@ -29,7 +29,7 @@ pub(crate) fn register_legacy_spell_flyout_globals(state: &mut LuaState) -> LuaR
         "GetFlyoutSlotInfo",
         crate::c_api::c_spell_book::get_flyout_slot_info,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(
         state,
         state.global,
@@ -62,12 +62,12 @@ pub(crate) fn signed_integer(number: f64) -> LuaResult<i32> {
     Ok(number.trunc() as i32)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetCallPetSpellInfo", set_call_pet_spell_info)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn read_call_pet_input(state: &LuaState) -> LuaResult<(u32, usize, Option<String>)> {
     let (Val::Num(spell), Val::Num(slot)) = (stack_val(state, 1), stack_val(state, 2)) else {
         return Err(rilua::runtime_error(
@@ -96,7 +96,7 @@ fn read_call_pet_input(state: &LuaState) -> LuaResult<(u32, usize, Option<String
     Ok((spell as u32, slot as usize, name))
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn set_call_pet_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let (spell, slot, name) = read_call_pet_input(state)?;
     let mut model = borrow_state_mut(state)?;
@@ -117,8 +117,8 @@ fn read_call_pet_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(signed_integer(number)? as u32)
 }
 
-// Forever's selected SpellFlyout uses numeric IDs. Native boundary is unknown.
-#[cfg(feature = "client-wowforever")]
+// The SpellFlyout of the other clients uses numeric IDs. Native boundary is unknown.
+#[cfg(not(any(feature = "client-wrath", feature = "retail-12-1-5")))]
 fn read_call_pet_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     match stack_val(state, 1) {
         Val::Num(value) if value.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&value) => {
@@ -130,12 +130,12 @@ fn read_call_pet_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn get_call_pet_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_call_pet_spell_id(state)?;
     let Some((index, pet_name)) = read_call_pet_observation(state, spell_id)? else {
-        // Preserve Forever's prior nil/nil miss; native arity remains unknown.
-        if cfg!(feature = "client-wowforever") {
+        // Outside Retail the arity of a miss is unknown.
+        if cfg!(not(feature = "retail-12-1-5")) {
             state.push(Val::Nil);
             state.push(Val::Nil);
             return Ok(2);
@@ -153,7 +153,7 @@ fn get_call_pet_spell_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn read_call_pet_observation(
     state: &LuaState,
     spell_id: u32,

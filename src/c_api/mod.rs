@@ -23,7 +23,7 @@ pub(crate) mod c_flyout;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_function_containers;
 pub mod c_gossip_dialog;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_gossip_info_poi;
 pub mod c_guild_info;
 pub mod c_heirloom;
@@ -72,7 +72,7 @@ mod garrison_values;
 pub(crate) mod guild_charter;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod performance_bar;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod scenario_observations;
@@ -255,11 +255,6 @@ pub mod c_club;
 pub(crate) mod c_club_finder;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod c_combat_audio_alert;
-#[cfg(any(
-    feature = "retail-12-0-0",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
 pub(crate) mod c_combat_log;
 pub mod c_combat_text;
 pub(crate) mod c_commentator;
@@ -400,6 +395,7 @@ pub mod c_party_info;
 pub(crate) mod c_perks_categories;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_perks_program;
+#[cfg(not(feature = "client-wrath"))]
 pub mod c_pet_battles;
 #[cfg(modern_retail_api)]
 pub mod c_pet_forever;
@@ -462,11 +458,6 @@ pub(crate) mod chat_messaging_lockdown;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod classic_tracking;
 pub(crate) mod collection_name_search;
-#[cfg(any(
-    feature = "retail-12-0-0",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
 pub mod combat_log_history;
 pub(crate) mod container_item_queries;
 pub mod container_preferences;
@@ -485,7 +476,7 @@ pub(crate) mod gem_socketing;
 pub mod generic_widget_display;
 #[cfg(community_api)]
 pub(crate) mod guild_achievements;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod guild_bank_capability;
 pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -640,7 +631,9 @@ pub use c_voice_chat_settings::forever::VoiceSession;
 pub(crate) use c_voice_chat_settings::forever::project_forever_voice_channel;
 #[cfg(not(feature = "client-wrath"))]
 mod c_voice_chat_volume;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod chat_decoration;
+#[cfg(not(feature = "client-wrath"))]
 pub mod chat_expressions;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commands;
@@ -1177,29 +1170,22 @@ fn register_token_texture_xml_tables(state: &mut LuaState) -> LuaResult<()> {
 
 pub mod lfg_reward_writer;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod pet_battle_runtime_model;
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_queue;
 
 #[cfg(feature = "retail-12-1-5")]
 mod pet_battle_effects;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_runtime;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod pet_battle_runtime_queries;
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_stats;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod pet_battle_type_chart;
 
 pub(crate) mod lfg_proposal_catalog;

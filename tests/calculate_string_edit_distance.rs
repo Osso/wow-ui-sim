@@ -1,3 +1,4 @@
+#![cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]

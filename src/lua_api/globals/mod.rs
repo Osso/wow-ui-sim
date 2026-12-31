@@ -77,6 +77,7 @@ pub mod movement_verbs;
 pub mod offer_verbs;
 pub mod panel_toggle_verbs;
 pub mod permanent_shims;
+#[cfg(not(feature = "client-wrath"))]
 pub mod pet_battles;
 pub mod profession_data;
 pub mod pvp_probes;

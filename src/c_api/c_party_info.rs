@@ -552,7 +552,7 @@ fn register_group_membership_probes(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -653,7 +653,7 @@ fn get_loot_method_style(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// INFERRED (R88dc pending native evidence): unsupplied member factions match the player.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wrath"))]
 fn c_party_info_is_cross_faction_party(state: &mut LuaState) -> LuaResult<u32> {
     let category = Option::<f64>::from_stack(state, 1)?.map(|value| value as i32);
     let cross_faction = if category == Some(2) {

@@ -87,7 +87,6 @@ mod classic_trade_skill_filters;
     feature = "client-anniversary"
 ))]
 pub(crate) mod classic_trainer;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod client_info;
 pub mod combat_probes;
 pub mod combat_stats;
@@ -144,9 +143,7 @@ pub(crate) mod game_message_info;
 pub(crate) mod gaming_mouse;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod glancing;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod global_observations;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod global_text;
 pub(crate) mod glue_background;
 #[cfg(any(
@@ -183,11 +180,7 @@ pub mod guild_membership;
 #[cfg(community_api)]
 pub mod guild_rewards;
 pub(crate) mod heal_prediction;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod input_interface;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod inspect_honor;
@@ -294,14 +287,8 @@ pub mod net_stats;
 pub(crate) mod neutral_faction;
 #[cfg(feature = "retail-12-0-0")]
 pub(crate) mod party_ai;
-#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 pub(crate) mod performance_inputs;
 pub(crate) mod performance_metrics;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    classic_client_api
-))]
 pub(crate) mod performance_observations;
 pub mod pet_bar;
 pub(crate) mod pet_spell_book;
@@ -382,6 +369,8 @@ pub(crate) mod spell_intro;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
 pub(crate) mod stdlib_arguments;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod string_edit_distance;
 #[cfg(modern_retail_api)]
 pub mod string_extensions;
 #[cfg(not(feature = "client-wrath"))]
@@ -431,7 +420,7 @@ pub mod unit_speed;
     )
 ))]
 pub mod unit_spell_target_name;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod unit_stagger;
 pub(crate) mod unit_threat;
 pub(crate) mod utf8_case;
@@ -507,11 +496,11 @@ pub mod inventory_candidates;
 #[cfg(feature = "cinematic-summary")]
 pub(crate) mod cinematic_summary;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod set_role_button;
 
 pub(crate) mod tabard_vendor;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod world_presence;
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

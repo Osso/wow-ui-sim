@@ -48,20 +48,6 @@ struct CalendarTime {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_DateAndTime")?;
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "__wow_current_calendar_time",
-        crate::c_api::c_calendar::civil::current_calendar_time,
-    )?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetCurrentCalendarTime",
-            crate::c_api::c_calendar::civil::current_calendar_time,
-        )?;
-    }
     #[cfg(modern_retail_api)]
     if matches!(
         crate::client_profile::ACTIVE,
@@ -76,17 +62,22 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "CompareCalendarTime",
         compare_calendar_time,
     )?;
-    if uses_modern_clock() {
-        register_modern_clock(state, namespace)?;
+    // 3.3.5 has no `C_DateAndTime`.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        register_clock(state, namespace)?;
     }
     Ok(())
 }
 
-fn uses_modern_clock() -> bool {
-    crate::client_profile::ACTIVE.shares_retail_12_api()
-}
-
-fn register_modern_clock(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+fn register_clock(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetCurrentCalendarTime",
+        crate::c_api::c_calendar::civil::current_calendar_time,
+    )?;
+    // Mists, Era and Anniversary do not have the start of the week.
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -111,12 +102,8 @@ fn register_modern_clock(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRe
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(modern_retail_api)]
     let builder = builder.set_function("SetDayTime", set_day_time)?;
-    if uses_modern_clock() {
-        let builder = builder.set_function("SetWeeklyResetSchedule", set_weekly_reset_schedule)?;
-        civil_arithmetic::register_admin(builder)
-    } else {
-        Ok(builder)
-    }
+    let builder = builder.set_function("SetWeeklyResetSchedule", set_weekly_reset_schedule)?;
+    civil_arithmetic::register_admin(builder)
 }
 
 // Forever DateAndTimeDocumentation.lua:135–155: query and synchronous transition.
@@ -172,6 +159,7 @@ fn schedule_number(state: &LuaState, index: i32, min: i32, max: i32, name: &str)
     Ok(value as i32)
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn weekly_reset_start(state: &mut LuaState) -> LuaResult<u32> {
     let start = weekly_reset_timestamp(state)?;
     state.push(Val::Num(start as f64));

@@ -20,7 +20,6 @@ const GLOBALS: &[Global] = &[
     ("GetSpellBookItemInfo", get_item_info),
     ("GetSpellBookItemTexture", get_item_texture),
     ("GetSpellTexture", get_texture),
-    ("IsSelectedSpellBookItem", is_selected),
 ];
 
 pub(super) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -109,22 +108,6 @@ fn slot_spell(state: &LuaState) -> LuaResult<Option<BookSpell>> {
         _ => return Ok(None),
     };
     Ok(book(&*borrow_state(state)?).into_iter().nth(slot - 1))
-}
-
-/// The stock button is checked while the window that its profession spell opens is open.
-fn is_selected(state: &mut LuaState) -> LuaResult<u32> {
-    let selected = !is_pet_book(state, 2) && opens_the_open_window(state)?;
-    state.push(Val::Bool(selected));
-    Ok(1)
-}
-
-fn opens_the_open_window(state: &LuaState) -> LuaResult<bool> {
-    let line = slot_spell(state)?
-        .and_then(|spell| spellbook_data::profession_skill_line_for_spell(spell.spell));
-    let Some(line) = line else {
-        return Ok(false);
-    };
-    Ok(borrow_state(state)?.crafting.active_base_profession_id == Some(line))
 }
 
 pub(crate) fn spell_in_slot(state: &LuaState, slot: u32) -> Option<u32> {

@@ -10,6 +10,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Both pins: PerformanceDocumentation.lua:50, StreamingDocumentation.lua:28,
     // MovieDocumentation.lua:20.
     table_set_rust_fn_static(state, state.global, "GetFrameCPUUsage", frame_usage)?;
+    // Wrath 3.3.5a has no streaming client.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return Ok(());
+    }
     // Both pins: StreamingDocumentation.lua:19,37.
     table_set_rust_fn_static(
         state,

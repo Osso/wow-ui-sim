@@ -139,17 +139,9 @@ impl MouseButtons {
 /// other values return 0. `battle_state` mirrors
 /// `Enum.PetbattleState` — default 0 (`PVEInvitationSent` / "no active
 /// battle"). Non-zero = some battle phase is active.
-///
-/// Extended fields back the full 15-method C_PetBattles surface: per-side
-/// active-pet index, per-pet stat records, round timing, turn result, and
-/// PvP matchmaking flag.
+#[cfg(not(feature = "client-wrath"))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct PetBattleState {
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
     pub runtime: crate::c_api::pet_battle_runtime_model::PetBattleRuntime,
     pub num_pets_player: i32,
     pub num_pets_enemy: i32,
@@ -162,60 +154,35 @@ pub struct PetBattleState {
     pub player_pets: Vec<PetBattlePet>,
     /// Pets on the enemy's side (up to 3).
     pub enemy_pets: Vec<PetBattlePet>,
-    /// Milliseconds left in the current round (0 = no round active).
-    pub round_time_left_ms: f64,
-    /// Total duration of a round in milliseconds.
-    pub round_time_ms: f64,
-    /// Last-turn result code (0 = not set / in-progress).
-    pub turn_result: i32,
     /// Supplied legality for switching into each of the three player pet slots.
     pub can_swap_in: [bool; 3],
     /// Supplied legality for switching out the active player pet.
     pub can_active_pet_swap_out: bool,
     /// Supplied availability of the skip action for the current turn.
     pub skip_available: bool,
-    /// Whether StartPVPMatchmaking has been called without a cancellation.
-    pub is_matchmaking: bool,
 }
 
-// INFERRED legacy sample inputs are retained outside the approved migration profiles.
-const LEGACY_PET_SAMPLES: bool = !cfg!(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever"
-));
-
-fn initial_pet_roster(make: fn() -> PetBattlePet) -> Vec<PetBattlePet> {
-    LEGACY_PET_SAMPLES.then(make).into_iter().collect()
-}
-
+#[cfg(not(feature = "client-wrath"))]
 impl Default for PetBattleState {
     fn default() -> Self {
         Self {
-            #[cfg(any(
-                feature = "client-retail",
-                feature = "client-ptr",
-                feature = "client-wowforever"
-            ))]
             runtime: Default::default(),
-            num_pets_player: i32::from(LEGACY_PET_SAMPLES),
-            num_pets_enemy: i32::from(LEGACY_PET_SAMPLES),
+            num_pets_player: 0,
+            num_pets_enemy: 0,
             battle_state: 0,
             active_pet_player: 1,
             active_pet_enemy: 1,
-            player_pets: initial_pet_roster(PetBattlePet::default_player),
-            enemy_pets: initial_pet_roster(PetBattlePet::default_enemy),
-            round_time_left_ms: 0.0,
-            round_time_ms: 30_000.0,
-            turn_result: 0,
+            player_pets: Vec::new(),
+            enemy_pets: Vec::new(),
             can_swap_in: [false; 3],
             can_active_pet_swap_out: false,
             skip_available: false,
-            is_matchmaking: false,
         }
     }
 }
 
 /// Stats and ability list for a single pet in a pet battle.
+#[cfg(not(feature = "client-wrath"))]
 #[derive(Debug, Clone, PartialEq)]
 pub struct PetBattlePet {
     pub name: String,
@@ -237,6 +204,7 @@ pub struct PetBattlePet {
     pub max_xp: i32,
 }
 
+#[cfg(not(feature = "client-wrath"))]
 impl PetBattlePet {
     pub fn default_player() -> Self {
         Self {
@@ -630,7 +598,7 @@ pub struct GossipState {
     pub available_quests: Vec<GossipQuestRow>,
     pub presentation: crate::c_api::c_gossip_dialog::GossipPresentation,
     pub option_actions: crate::c_api::c_gossip_dialog::GossipOptionActions,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub pois: HashMap<i32, GossipPoiInfo>,
     /// The quest of a `DeclineQuest` request that waits for the server answer.
     #[cfg(not(feature = "client-wrath"))]
@@ -653,7 +621,7 @@ impl GossipState {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 #[derive(Debug, Clone)]
 pub struct GossipPoiInfo {
     pub poi_id: i32,

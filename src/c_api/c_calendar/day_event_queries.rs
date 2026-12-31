@@ -37,7 +37,7 @@ pub(crate) fn first_pending_position(host: &SimState, offset: i32, day: u32) -> 
         .and_then(|rows| rows.iter().position(|row| row.has_pending_invite))
 }
 
-pub(super) fn query_num_pending_invites(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn query_num_pending_invites(state: &mut LuaState) -> LuaResult<u32> {
     let count = {
         let host = borrow_state(state)?;
         count_pending_calendar_invites(&host.calendar_day_events)

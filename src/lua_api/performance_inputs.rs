@@ -18,7 +18,7 @@ pub struct PerformanceInputs {
     /// Movie records map movie IDs to file IDs, independent of transfer progress.
     pub movie_file_ids: std::collections::HashMap<i32, u32>,
     pub local_movie_files: std::collections::HashSet<u32>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) ip_types: Option<crate::c_api::performance_bar::PerformanceProtocolTypes>,
 }
 

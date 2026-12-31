@@ -4,7 +4,7 @@ Mists exposes the pinned `C_DeathInfo.GetCorpseMapPosition(uiMapID: number)` que
 
 ## What it must do
 
-- [x] Publish the query on Mists through the active-profile gate; do not add other DeathInfo APIs.
+- [x] Publish the query on every client but Wrath, which has a global `GetCorpseMapPosition`.
 - [x] Return one nil result when alive, without a corpse, or without supplied coordinates for the requested map.
 - [x] Project supplied coordinates without replacing them with the player's current map position.
 - [x] Let the original `DeathMapDataProvider` acquire, position, show and remove its selected `CorpsePinTemplate` across state and map changes.
@@ -14,18 +14,19 @@ Mists exposes the pinned `C_DeathInfo.GetCorpseMapPosition(uiMapID: number)` que
 
 - [Consumer and state notes](../wiki/systems/mists-corpse-map-position.md).
 
-Retail, PTR and WoW Forever publish the same query (their `DeathInfoDocumentation.lua:10-22` blocks are byte-identical). There the coordinates come from `A_Admin.SetCorpseMapPosition`; see [health and power inputs](../admin-api/health-power.md). Test: `tests/corpse_map_position.rs`.
+Every other client but Wrath publishes the same query (their `DeathInfoDocumentation.lua:10-22` blocks are byte-identical). There the coordinates come from `A_Admin.SetCorpseMapPosition`; see [health and power inputs](../admin-api/health-power.md). Test: `tests/corpse_map_position.rs`.
 
 ## Implementation inventory
 
 - `src/lua_api/state/sim_state.rs` — explicit corpse map observations alongside existing corpse availability.
 - `src/lua_api/state.rs` — empty observation default.
-- `src/c_api/c_death_info.rs` — Mists-only state-backed query.
+- `src/c_api/c_death_info.rs` — state-backed query.
 - `src/c_api/mod.rs` — namespace registration.
 
 ## Tests asserting this spec
 
 - `tests/mists_corpse_position.rs` — original selected WorldMap provider, supplied pin coordinates and removal.
+- `tests/classic_map_data.rs` — the pin from `A_Admin.SetCorpseMapPosition` on Mists, Era and Anniversary.
 
 ## Known gaps (current cycle)
 
@@ -33,4 +34,4 @@ None. Original-consumer RED/GREEN, producer-only RED, raw stock delta and warnin
 
 ## Out of scope
 
-Native corpse discovery, automatic coordinate capture, map-space transforms, other DeathInfo APIs, and native death/ghost timing are not inferred from the signature. Coordinates are explicit supplied observations.
+Native corpse discovery, automatic coordinate capture, map-space transforms and native death/ghost timing are not inferred from the signature. Coordinates are explicit supplied observations.

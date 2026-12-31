@@ -5,6 +5,8 @@ VERIFIED: Retail and Forever `ChatInfoDocumentation.lua:451` declares `C_ChatInf
 ## What it must do
 
 - [ ] INFERRED: `/wave` and `/cheer` submit distinct local text through `CHAT_MSG_TEXT_EMOTE`, for the original General chat consumer. Do not append a second line directly to the frame.
+- [ ] Mists, Era and Anniversary use the same request: their edit box and their emote menu call `C_ChatInfo.PerformEmote`. Wrath has the global `DoEmote(token, target)` without a result (`FrameXML/ChatFrame.lua:4055`).
+- [ ] Mists, Era and Anniversary change the icon words of a chat line (`{star}`, `{rt1}`) with the same `C_ChatInfo.ReplaceIconAndGroupExpressions` as Retail. INFERRED: the words and the pictures are the same.
 - [ ] INFERRED: The local producer respects supplied chat lockdown state.
 
 ### World Map emote requests
@@ -25,6 +27,8 @@ VERIFIED (R88h199): `CancelEmote` submits without checking for an active `READ` 
 ## Tests asserting this spec
 
 - `tests/visible_ui_17_emotes.rs`: Original Enter and General chat output, Retail and Forever.
+- `tests/classic_chat_mail_pvp.rs`: Emote commands and an icon word at the original window, Mists, Era and Anniversary.
+- `tests/wrath_macro_commands.rs`: The emote command at the original window, Wrath.
 - `tests/player_requests.rs`: The original World Map handlers record distinct requests on show and hide, Retail and Forever.
 
 ## Known gaps (current cycle)

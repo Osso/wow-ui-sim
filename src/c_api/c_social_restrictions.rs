@@ -2,85 +2,53 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let consumer_profile = ACTIVE.shares_retail_12_api();
-    let squelch_profile = matches!(
-        ACTIVE,
-        ClientProfile::Retail
-            | ClientProfile::Ptr
-            | ClientProfile::Mists
-            | ClientProfile::WowForever
-    );
-    // Classic SettingsDefinitions_Frame/Social.lua:34 calls IsMuted.
-    let classic_profile = cfg!(classic_client_api);
-    if !consumer_profile && !squelch_profile && !classic_profile {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
-    let namespace = super::ensure_namespace(state, "C_SocialRestrictions")?;
-    if consumer_profile {
-        register_consumer_queries(state, namespace)?;
-    }
-    // Forever 70707 SocialRestrictionsDocumentation.lua:95.
-    if squelch_profile {
-        table_set_rust_fn_static(state, namespace, "IsSquelched", is_squelched)?;
-    }
-    if classic_profile {
-        table_set_rust_fn_static(state, namespace, "IsMuted", is_muted)?;
+    // SocialRestrictionsDocumentation.lua of all six clients.
+    super::helpers::register_methods(
+        state,
+        "C_SocialRestrictions",
+        &[
+            ("IsMuted", is_muted),
+            ("IsSilenced", is_silenced),
+            ("IsSquelched", is_squelched),
+            ("CanReceiveChat", can_receive_chat),
+            ("CanSendChat", can_send_chat),
+            ("IsChatDisabled", is_chat_disabled),
+            ("SetChatDisabled", set_chat_disabled),
+            ("AcknowledgeRegionalChatDisabled", acknowledge_regional_chat),
+        ],
+    )?;
+    if ACTIVE.shares_retail_12_api() {
+        register_age_and_friend_queries(state)?;
     }
     Ok(())
 }
 
-fn register_consumer_queries(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    table_set_rust_fn_static(state, namespace, "IsMuted", is_muted)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    table_set_rust_fn_static(state, namespace, "IsSilenced", is_silenced)?;
-    // Retail and Forever SocialRestrictionsDocumentation.lua:19–25; R88h116.
-    table_set_rust_fn_static(state, namespace, "CanReceiveChat", can_receive_chat)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    table_set_rust_fn_static(state, namespace, "CanSendChat", can_send_chat)?;
-    table_set_rust_fn_static(
+/// Retail and Forever SocialRestrictionsDocumentation.lua:11,15,49,105.
+fn register_age_and_friend_queries(state: &mut LuaState) -> LuaResult<()> {
+    super::helpers::register_methods(
         state,
-        namespace,
-        "IsAgeVerificationRestricted",
-        is_age_verification_restricted,
-    )?;
-    table_set_rust_fn_static(state, namespace, "IsChatDisabled", is_chat_disabled)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    table_set_rust_fn_static(state, namespace, "IsFriendsDisabled", is_friends_disabled)?;
-    register_social_dialog_actions(state, namespace)
-}
-
-fn register_social_dialog_actions(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
-    // Retail and Forever SocialRestrictionsDocumentation.lua:11,15,49,105.
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "IsAgeVerificationRestrictedMinor",
-        is_age_restricted_minor,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "AcknowledgeAgeVerificationRestriction",
-        acknowledge_age_restriction,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "AcknowledgeRegionalChatDisabled",
-        acknowledge_regional_chat,
-    )?;
-    table_set_rust_fn_static(state, namespace, "SetChatDisabled", set_chat_disabled)
+        "C_SocialRestrictions",
+        &[
+            (
+                "IsAgeVerificationRestricted",
+                is_age_verification_restricted,
+            ),
+            ("IsAgeVerificationRestrictedMinor", is_age_restricted_minor),
+            (
+                "AcknowledgeAgeVerificationRestriction",
+                acknowledge_age_restriction,
+            ),
+            ("IsFriendsDisabled", is_friends_disabled),
+        ],
+    )
 }
 
 fn is_age_restricted_minor(state: &mut LuaState) -> LuaResult<u32> {
@@ -108,17 +76,15 @@ fn acknowledge_regional_chat(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE.shares_retail_12_api() {
-        let builder = builder.set_function("SetChatDisabled", set_chat_disabled)?;
-        let builder = builder.set_function("SetCanReceiveChat", set_can_receive_chat)?;
-        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-        let builder = builder.set_function("SetSocialSilenced", set_social_silenced)?;
-        #[cfg(feature = "client-wowforever")]
-        let builder = builder.set_function("SetSocialSquelched", set_social_squelched)?;
-        Ok(builder)
-    } else {
-        Ok(builder)
+    if ACTIVE == ClientProfile::Wrath {
+        return Ok(builder);
     }
+    let builder = builder.set_function("SetChatDisabled", set_chat_disabled)?;
+    let builder = builder.set_function("SetCanReceiveChat", set_can_receive_chat)?;
+    let builder = builder.set_function("SetSocialSilenced", set_social_silenced)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function("SetSocialSquelched", set_social_squelched)?;
+    Ok(builder)
 }
 
 // INFERRED R88ek (native evidence pending): supply this host scenario, not account policy.
@@ -146,7 +112,6 @@ fn can_receive_chat(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// INFERRED: each restriction that stops the own messages.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn can_send_chat(state: &mut LuaState) -> LuaResult<u32> {
     let can_send = {
         let sim = borrow_state(state)?;
@@ -188,7 +153,6 @@ fn is_squelched(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED R88ap part A §4: one Boolean from settings byte, initially zero.
 /// INFERRED (simulator mapping): `friends_disabled_byte` is the host stand-in for that byte.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_friends_disabled(state: &mut LuaState) -> LuaResult<u32> {
     let disabled = borrow_state(state)?
         .social_restrictions
@@ -205,7 +169,6 @@ fn set_social_squelched(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_social_silenced(state: &mut LuaState) -> LuaResult<u32> {
     let silenced = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.social_restrictions.is_silenced = silenced;
@@ -213,7 +176,6 @@ fn set_social_silenced(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // R88h148: native silence, mute and squelch are separate predicates.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_silenced(state: &mut LuaState) -> LuaResult<u32> {
     let silenced = borrow_state(state)?.social_restrictions.is_silenced;
     state.push(Val::Bool(silenced));

@@ -157,7 +157,7 @@ Key implementation locations:
 - `src/lua_api/globals/lua_duration_object.rs` — Rust-backed `C_DurationUtil.CreateDuration`, `CreateManualClock`, current-time/default duration object surface, and best-effort duration-object clock/lifecycle methods.
 - `src/lua_api/globals/missing_surface/encounter_events.rs` — Rust-backed `C_EncounterTimeline.GetEventColor` bridge over the existing encounter-event color state.
 - `src/lua_api/workarounds/temporary/formatting_utility_defaults.rs` — shared formatting helpers; it intentionally does not define the addon-owned `GameTooltip_AddMoneyLine` global.
-- `src/lua_api/workarounds/temporary/performance_metric_defaults.rs` — shared CPU/framerate/download metric defaults, including 12.0.7 CPU usage probes.
+- `src/lua_api/globals/real/performance_{inputs,observations}.rs` — shared CPU/framerate/download metrics, including 12.0.7 CPU usage probes.
 - `src/c_api/duration_text_binding.rs` — table-backed `CreateDurationTextBinding` model, including [configuration assignment/copy](../../specs/duration-text-binding.md); existing best-effort formatting limits remain.
 - `src/lua_api/workarounds/mod.rs`, `src/lua_api/workarounds/temporary/mod.rs` — bootstrap registration.
 - `src/event/valid_events.rs` — 12.0.7 event registration gate.
