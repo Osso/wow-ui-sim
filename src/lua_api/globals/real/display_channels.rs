@@ -372,9 +372,14 @@ fn set_password(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// VERIFIED (answer 537, part 2): the client turns a number into its text.
 fn text_argument(state: &LuaState, index: i32) -> LuaResult<String> {
-    val_to_string(state, stack_val(state, index))
-        .ok_or_else(|| rilua::stdlib::type_error(state, index as usize - 1, "string"))
+    let value = stack_val(state, index);
+    match value {
+        Val::Num(_) => Ok(value.to_string()),
+        _ => val_to_string(state, value)
+            .ok_or_else(|| rilua::stdlib::type_error(state, index as usize - 1, "string")),
+    }
 }
 
 /// The hexadecimal number after `0x`, or the decimal number at the start of the text; otherwise 0.
