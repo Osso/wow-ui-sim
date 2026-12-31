@@ -201,6 +201,7 @@ const NO_COMBAT: &[&str] = &[
     "SetBindingItem",
     "SetBindingMacro",
     "SetBindingSpell",
+    "SetMouselookOverrideBinding",
     "SetOverrideBinding",
     "SetOverrideBindingClick",
     "SetOverrideBindingItem",
