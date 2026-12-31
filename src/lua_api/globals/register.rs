@@ -588,6 +588,8 @@ fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> 
     }
     #[cfg(not(feature = "client-wrath"))]
     super::real::name_declension::register_all(lua)?;
+    #[cfg(not(feature = "client-wrath"))]
+    super::real::survey_cases::register_all(lua)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Era

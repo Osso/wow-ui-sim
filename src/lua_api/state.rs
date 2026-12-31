@@ -1105,6 +1105,8 @@ macro_rules! build_empty_sim_state {
             transmog_availability: crate::c_api::transmog_availability::TransmogAvailability::stock(
             ),
             spectating: false,
+            #[cfg(not(feature = "client-wrath"))]
+            survey_cases: Default::default(),
             commentator_match: Default::default(),
             scenario_finder_availability: None,
             mists_party_min_level: None,

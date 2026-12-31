@@ -2,7 +2,6 @@
 # runtime function after full Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 # or <name> # documented by Blizzard, not in the client (<answer>)
-AcknowledgeSurvey # not-yet: wowless 71427 only
 ArchaeologyGetIconInfo # not-yet: wowless 71427 only
 ArchaeologyMapUpdateAll # not-yet: wowless 71427 only
 ArcheologyGetVisibleBlobID # not-yet: wowless 71427 only

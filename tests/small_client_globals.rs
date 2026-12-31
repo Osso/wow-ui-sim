@@ -40,3 +40,22 @@ fn a_name_has_no_declined_forms_outside_the_russian_client() {
         "##,
     );
 }
+
+#[test]
+fn a_survey_case_is_confirmed_by_its_place_in_the_list() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        AcknowledgeSurvey(0)
+        A_Admin.SetSurveyCases(7001, 7002)
+        assert(select("#", AcknowledgeSurvey("1")) == 0)
+        AcknowledgeSurvey(0.9)
+        AcknowledgeSurvey(2)
+        AcknowledgeSurvey(-1)
+        local ok, message = pcall(AcknowledgeSurvey, {})
+        assert(not ok and message:find("Usage: AcknowledgeSurvey(caseIndex)", 1, true), message)
+        "##,
+    )
+    .unwrap();
+    assert_eq!(env.state().borrow().survey_cases.acknowledged, [7002, 7001]);
+}

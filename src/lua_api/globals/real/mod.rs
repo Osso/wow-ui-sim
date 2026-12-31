@@ -379,6 +379,8 @@ pub mod spell_tabs;
 pub(crate) mod stdlib_arguments;
 #[cfg(modern_retail_api)]
 pub mod string_extensions;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod survey_cases;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod system_events;
 pub mod table_extensions;
