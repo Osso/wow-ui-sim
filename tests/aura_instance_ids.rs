@@ -99,13 +99,8 @@ fn aura_instance_ids_public_and_secure_queries_follow_admin_aura_lifecycle() {
     let env = WowLuaEnv::new().unwrap();
     crate::common::install_private_aura_api_alias(&env);
     env.state().borrow_mut().player.buffs.clear();
-    let expected_ordinary_query = if wow_ui_sim::client_profile::is_active_retail_12_1_5() {
-        "assert(C_UnitAurasPrivate == nil)"
-    } else {
-        "assert(type(C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs) == 'function')"
-    };
-    env.exec(expected_ordinary_query)
-        .expect("private query follows the active profile's verified publication route");
+    env.exec("assert(C_UnitAurasPrivate == nil)")
+        .expect("only the secure scope has the private aura namespace");
     env.exec(
         r#"
         -- R88g.2 VERIFIED (70688): native registrars create the secure namespace
