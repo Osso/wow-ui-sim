@@ -400,7 +400,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ReadyCheck", ready_check)?;
     LuaApiMut::register_function(lua, "GetReadyCheckStatus", get_ready_check_status)?;
     LuaApiMut::register_function(lua, "GetReadyCheckTimeLeft", get_ready_check_time_left)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::raid_subgroups::register(lua)?;
     Ok(())
 }
