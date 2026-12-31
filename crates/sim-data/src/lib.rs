@@ -56,8 +56,6 @@ pub mod item_spell_metadata;
 #[path = "../data/item_spell_ranges.rs"]
 pub mod item_spell_ranges;
 #[rustfmt::skip]
-#[path = "../data/item_sets.rs"]
-pub mod item_sets;
 #[rustfmt::skip]
 #[path = "../data/item_spec_inputs.rs"]
 pub mod item_spec_inputs;

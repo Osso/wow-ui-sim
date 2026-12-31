@@ -1,11 +1,10 @@
-//! Item set membership and names from ItemSparse and ItemSet records.
+//! Item set membership and names from the ItemSparse and ItemSet records of the client.
 
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_string, val_to_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-use sim_data::item_sets::ITEM_SET_NAMES;
+use sim_data_profile::item_set_table::item_set;
 
 /// `ItemSparse.ItemSet` of the active client; items outside a set have no ID.
 pub(crate) fn item_set_id(item_id: u32) -> Option<u32> {
@@ -35,24 +34,8 @@ pub(super) fn get_item_set_info(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let set_id = parse_set_id(state, value)
         .ok_or_else(|| runtime_error("C_Item.GetItemSetInfo: expected setID"))?;
-    if ACTIVE == ClientProfile::WowForever {
-        let name = {
-            let sim = crate::lua_api::methods::borrow_state(state)?;
-            u32::try_from(set_id)
-                .ok()
-                .and_then(|id| sim.item_set_names.get(&id).cloned())
-        };
-        let value = name.map_or(Val::Nil, |name| create_string(state, &name));
-        state.push(value);
-        return Ok(1);
-    }
-    let name = u32::try_from(set_id).ok().and_then(|set_id| {
-        ITEM_SET_NAMES
-            .binary_search_by_key(&set_id, |entry| entry.0)
-            .ok()
-            .map(|index| ITEM_SET_NAMES[index].1)
-    });
-    let result = name.map_or(Val::Nil, |name| create_string(state, name));
+    let set = u32::try_from(set_id).ok().and_then(item_set);
+    let result = set.map_or(Val::Nil, |set| create_string(state, set.name));
     state.push(result);
     Ok(1)
 }

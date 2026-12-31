@@ -80,7 +80,7 @@ pub(super) fn player_base_spell(sim: &SimState, spell_id: u32) -> u32 {
     })
 }
 
-fn active_spec_id(sim: &SimState) -> Option<u32> {
+pub(crate) fn active_spec_id(sim: &SimState) -> Option<u32> {
     let index = usize::try_from(sim.player.active_spec_index - 1).ok()?;
     crate::specializations::specs_for_class(sim.player.class_index as u32)
         .nth(index)

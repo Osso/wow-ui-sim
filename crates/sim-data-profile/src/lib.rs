@@ -176,6 +176,7 @@ pub mod native_keep;
 )]
 pub mod item_effects;
 pub mod item_detail_table;
+pub mod item_set_table;
 #[cfg(any(
     feature = "profile-retail",
     feature = "client-ptr",
