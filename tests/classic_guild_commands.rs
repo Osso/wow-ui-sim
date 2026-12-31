@@ -205,7 +205,8 @@ fn the_invitation_window_accepts_and_declines() {
             })
             if GuildInviteFrame then
                 assert(GuildInviteFrameGuildName:GetText() == name)
-                (accept and GuildInviteFrameJoinButton or GuildInviteFrameDeclineButton):Click()
+                local button = accept and GuildInviteFrameJoinButton or GuildInviteFrameDeclineButton
+                button:Click()
                 assert(not GuildInviteFrame:IsShown())
             else
                 local _, dialog = StaticPopup_Visible('GUILD_INVITE')
