@@ -13,7 +13,7 @@ use std::str::FromStr;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-use super::flight::Flight;
+use super::flight::{Flight, Stop};
 use super::{TaxiMapNode, WorldMapProjection, open_taxi_interaction};
 use crate::c_api::c_map::{WorldPlace, taxi_map_position};
 use crate::lua_api::SimState;
@@ -57,9 +57,8 @@ struct PlacedNode {
 
 struct Route {
     cost: u64,
-    length: u64,
-    /// Node IDs from the start to the destination.
-    stops: Vec<u32>,
+    /// The node IDs from the start to the destination, with the yards from the start.
+    stops: Vec<(u32, u64)>,
 }
 
 /// `A_Admin.OpenFlightMaster(nodeID, unlearnedNodeIDs)`: opens the taxi map of the flight
@@ -170,16 +169,34 @@ fn taxi_map_nodes(
         .filter(|hop| is_usable(&hop.from) && is_usable(&hop.to))
         .collect();
     let mut routes = flight_routes(&hops, current);
+    let places: HashMap<u32, WorldPlace> = placed
+        .iter()
+        .map(|entry| (entry.node.id, entry.node.place))
+        .collect();
     placed
         .iter()
         .map(|entry| {
             let id = entry.node.id;
+            let route = routes.remove(&id);
             TaxiMapNode {
                 undiscovered: !is_usable(&id),
-                ..taxi_map_node(entry, &slots, routes.remove(&id), id == current)
+                flight: route.as_ref().map(|route| flight_along(route, &places)),
+                ..taxi_map_node(entry, &slots, route, id == current)
             }
         })
         .collect()
+}
+
+fn flight_along(route: &Route, places: &HashMap<u32, WorldPlace>) -> Flight {
+    let stops = route.stops[1..].iter();
+    Flight {
+        stops: stops
+            .map(|(id, yards)| Stop {
+                yards: *yards,
+                place: places[id],
+            })
+            .collect(),
+    }
 }
 
 fn taxi_map_node(
@@ -196,13 +213,8 @@ fn taxi_map_node(
         Some(_) => REACHABLE,
         None => UNREACHABLE,
     };
-    let flight = route.as_ref().map(|route| Flight {
-        yards: route.length,
-        destination: entry.node.place,
-    });
     let route = route.unwrap_or(Route {
         cost: 0,
-        length: 0,
         stops: Vec::new(),
     });
     let node = &entry.node;
@@ -233,9 +245,9 @@ fn taxi_map_node(
         routes: route
             .stops
             .windows(2)
-            .map(|hop| (slots[&hop[0]], slots[&hop[1]]))
+            .map(|hop| (slots[&hop[0].0], slots[&hop[1].0]))
             .collect(),
-        flight,
+        flight: None,
     }
 }
 
@@ -255,8 +267,7 @@ fn flight_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
     for hop in hops.iter().filter(|hop| hop.from == start) {
         let direct = Route {
             cost: hop.cost,
-            length: hop.length,
-            stops: vec![start, hop.to],
+            stops: vec![(start, 0), (hop.to, hop.length)],
         };
         routes.insert(hop.to, direct);
     }
@@ -265,25 +276,19 @@ fn flight_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
 
 fn shortest_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
     let mut routes = HashMap::new();
-    let mut open = BinaryHeap::from([Reverse((0, vec![start], 0))]);
+    let mut open = BinaryHeap::from([Reverse((0, vec![(start, 0)], 0))]);
     while let Some(Reverse((length, stops, cost))) = open.pop() {
-        let last = stops[stops.len() - 1];
+        let (last, _) = stops[stops.len() - 1];
         if routes.contains_key(&last) {
             continue;
         }
         for hop in hops.iter().filter(|hop| hop.from == last) {
             let mut next = stops.clone();
-            next.push(hop.to);
-            open.push(Reverse((length + hop.length, next, cost + hop.cost)));
+            let length = length + hop.length;
+            next.push((hop.to, length));
+            open.push(Reverse((length, next, cost + hop.cost)));
         }
-        routes.insert(
-            last,
-            Route {
-                cost,
-                length,
-                stops,
-            },
-        );
+        routes.insert(last, Route { cost, stops });
     }
     routes.remove(&start);
     routes
@@ -337,9 +342,10 @@ mod tests {
             hop(6, 1, 5, 1),
         ];
         let routes = flight_routes(&hops, 1);
-        assert_eq!((routes[&3].cost, &routes[&3].stops), (200, &vec![1, 3]));
-        assert_eq!((routes[&4].cost, &routes[&4].stops), (505, &vec![1, 5, 4]));
-        assert_eq!((routes[&3].length, routes[&4].length), (90, 40));
+        assert_eq!(routes[&3].cost, 200);
+        assert_eq!(routes[&3].stops, [(1, 0), (3, 90)]);
+        assert_eq!(routes[&4].cost, 505);
+        assert_eq!(routes[&4].stops, [(1, 0), (5, 20), (4, 40)]);
         assert!(!routes.contains_key(&6) && !routes.contains_key(&1));
     }
 }
