@@ -96,6 +96,5 @@ pub(crate) mod vignette_pin_template;
 pub(crate) mod wrath_arena_roster;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_trade_skill_filters;
-pub(crate) mod xml_script_requests;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod zone_story_default;

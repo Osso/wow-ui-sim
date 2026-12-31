@@ -122,6 +122,22 @@ fn set_expanded(state: &mut LuaState, expanded: bool) -> LuaResult<u32> {
     dispatch_event_now(state, "SKILL_LINES_CHANGED", &[])?;
     Ok(0)
 }
+/// The window of 3.3.5a calls it on hide and with its "Cancel" button. INFERRED: the ranks that the
+/// player did not accept go back.
+#[cfg(feature = "client-wrath")]
+fn cancel_skill_ups(state: &mut LuaState) -> LuaResult<u32> {
+    let cancelled = {
+        let mut sim = borrow_state_mut(state)?;
+        let skills = sim.wrath_legacy.skills.iter_mut();
+        skills.fold(false, |any, skill| {
+            std::mem::take(&mut skill.temporary_points) != 0 || any
+        })
+    };
+    if cancelled {
+        dispatch_event_now(state, "SKILL_LINES_CHANGED", &[])?;
+    }
+    Ok(0)
+}
 fn get_skill_line_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let skill = skill_at(&*borrow_state(state)?, index);
@@ -163,5 +179,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetSelectedSkill", get_selected_skill)?;
     LuaApiMut::register_function(lua, "SetSelectedSkill", set_selected_skill)?;
     LuaApiMut::register_function(lua, "GetSkillLineInfo", get_skill_line_info)?;
+    #[cfg(feature = "client-wrath")]
+    LuaApiMut::register_function(lua, "CancelSkillUps", cancel_skill_ups)?;
     Ok(())
 }

@@ -243,7 +243,7 @@ fn apply_core_foundation_state_defaults(lua: &mut rilua::Lua) -> crate::Result<(
 fn apply_core_dispatcher_and_format_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(modern_retail_api))]
     apply_dispatcher_defaults(lua)?;
-    apply_format_and_game_defaults(lua)?;
+    temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 
@@ -251,12 +251,6 @@ fn apply_core_dispatcher_and_format_defaults(lua: &mut rilua::Lua) -> crate::Res
 fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::dispatcher_callback_defaults::apply_bootstrap(lua)?;
     temporary::dispatcher_surface::apply_bootstrap(lua)
-}
-
-fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
-    temporary::xml_script_requests::apply_bootstrap(lua)?;
-    Ok(())
 }
 
 fn apply_core_legacy_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
