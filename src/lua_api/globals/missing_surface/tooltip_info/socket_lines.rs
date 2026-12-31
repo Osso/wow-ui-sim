@@ -136,24 +136,22 @@ fn gem_line_text(
     let text = enchantment_text(enchantment, wearer.level)?;
     let conditions = conditions(enchantment);
     let is_active = conditions.iter().all(|found| is_met(found, &wearer.gems));
-    let mut shown = colored(state, &text, is_active)?;
+    let mut shown = active_text(state, &text, is_active)?;
     for condition in conditions {
         let text = condition_text(state, condition)?;
         shown.push_str("\n  ");
-        shown.push_str(&colored(state, &text, is_met(condition, &wearer.gems))?);
+        shown.push_str(&active_text(state, &text, is_met(condition, &wearer.gems))?);
     }
     Some(shown)
 }
 
-fn colored(state: &mut LuaState, text: &str, is_active: bool) -> Option<String> {
+fn active_text(state: &mut LuaState, text: &str, is_active: bool) -> Option<String> {
     let name = if is_active {
         "HIGHLIGHT_FONT_COLOR"
     } else {
         "DISABLED_FONT_COLOR"
     };
-    let (red, green, blue) = super::named_color(state, name)?;
-    let [red, green, blue] = [red, green, blue].map(|part| (part * 255.0).round() as u8);
-    Some(format!("|cff{red:02x}{green:02x}{blue:02x}{text}|r"))
+    super::colored_text(state, text, name)
 }
 
 fn condition_text(state: &mut LuaState, &(color, other, count): &Condition) -> Option<String> {

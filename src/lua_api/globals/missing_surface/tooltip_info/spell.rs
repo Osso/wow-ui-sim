@@ -12,6 +12,7 @@ use super::spell_cooldown_lines::{push_cooldown_rows, push_last_row};
 use super::spell_cost_range::{
     CostRangeRow, cost_range_rows, push_use_all_row, rows_without_texts,
 };
+use super::spell_requirement_lines::{push_reagent_row, push_requirement_rows};
 use crate::c_api::item_spell::item_cast::item_cooldown_left_ms;
 use crate::lua_api::methods::{borrow_state, create_string_bytes, table_get, table_set};
 use crate::lua_api::state::SimState;
@@ -239,12 +240,14 @@ fn push_rows_to_description(
     index = push_cost_range_lines(state, lines, index, cost_rows);
     if !is_compact {
         index = push_cast_row(state, lines, index, spell_id, &input, is_link)?;
+        index = push_requirement_rows(state, lines, index, spell_id)?;
     }
     index = push_cooldown_rows(state, lines, index, spell_id, is_link)?;
     if is_compact {
         return Ok((index, Vec::new()));
     }
     index = push_use_all_row(state, lines, index, spell_id);
+    index = push_reagent_row(state, lines, index, spell_id)?;
     let description = source.description(&*borrow_state(state)?, spell_id);
     Ok(push_spell_description_line(
         state,

@@ -909,6 +909,8 @@ mod enchantment_line;
 mod item_detail_lines;
 #[path = "tooltip_item_spell/item_set_lines.rs"]
 mod item_set_lines;
+#[path = "tooltip_item_spell/spell_requirements.rs"]
+mod spell_requirements;
 
 #[path = "tooltip_item_spell/item_level_line.rs"]
 mod item_level_line;

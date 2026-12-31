@@ -17,6 +17,7 @@ mod spell;
 mod spell_cast_row;
 mod spell_cooldown_lines;
 mod spell_cost_range;
+mod spell_requirement_lines;
 mod trait_entry;
 mod unit;
 
@@ -628,6 +629,13 @@ pub(crate) fn format_global_texts(
 /// Client color row as RGB, or `None` when the client has no such color.
 pub(crate) fn named_color(state: &mut LuaState, key: &str) -> Option<(f64, f64, f64)> {
     builders::client_color(state, key.as_bytes())
+}
+
+/// `text` in the color code of a named color.
+fn colored_text(state: &mut LuaState, text: &str, color: &str) -> Option<String> {
+    let (red, green, blue) = named_color(state, color)?;
+    let [red, green, blue] = [red, green, blue].map(|part| (part * 255.0).round() as u8);
+    Some(format!("|cff{red:02x}{green:02x}{blue:02x}{text}|r"))
 }
 
 /// Pinned global string value, or `None` when the global is absent.
