@@ -107,14 +107,6 @@ pub(crate) fn require_texture_readable(state: &LuaState, id: u64) -> LuaResult<(
     require_readable(state, secret)
 }
 
-pub(crate) fn require_timing_readable(state: &LuaState, id: u64) -> LuaResult<()> {
-    let secret = borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.secret_timing);
-    require_readable(state, secret)
-}
-
 pub(crate) fn require_text_readable(state: &LuaState, id: u64) -> LuaResult<()> {
     let secret = borrow_state(state)?
         .widgets

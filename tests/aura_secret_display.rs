@@ -82,14 +82,15 @@ fn aura_secret_duration_widget_handoffs_keep_readout_restricted() {
         assert(start == 20000 and span == 30000)
         assert(bar:GetTimerDuration() == duration)
         local function addon()
+            cooldown:SetCooldownFromDurationObject(duration)
+            bar:SetTimerDuration(duration)
             for _, method in ipairs({'GetCooldownTimes', 'GetCooldownDuration', 'GetCooldownDisplayDuration'}) do
-                assert(not pcall(cooldown[method], cooldown), method)
+                assert(issecretvalue((cooldown[method](cooldown))), method)
             end
-            for _, method in ipairs({'GetTimerDuration', 'GetValue', 'GetMinMaxValues', 'GetInterpolatedValue'}) do
-                assert(not pcall(bar[method], bar), method)
+            for _, method in ipairs({'GetValue', 'GetMinMaxValues', 'GetInterpolatedValue'}) do
+                assert(issecretvalue((bar[method](bar))), method)
             end
-            assert(not pcall(cooldown.SetCooldownFromDurationObject, cooldown, duration))
-            assert(not pcall(bar.SetTimerDuration, bar, duration))
+            assert(bar:GetTimerDuration() == duration)
         end
         debug.setobjecttaint(addon, 'SecretDisplayProbe')
         addon()
@@ -133,7 +134,7 @@ const FOREVER_TIMER_DURATION_REJECTION_LUA: &str = r#"
         local function reject_on_secret()
             local ok, err = pcall(bar.SetTimerDuration, bar, clock)
             assert(not ok and tostring(err):find('expected duration object, not userdata', 1, true))
-            assert(not pcall(bar.GetTimerDuration, bar), 'rejected write cleared secret timing')
+            assert(bar:GetTimerDuration() == secret and issecretvalue(bar:GetValue()))
         end
         debug.setobjecttaint(reject_on_secret, 'StatusBarDurationProbe')
         reject_on_secret()

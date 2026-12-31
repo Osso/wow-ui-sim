@@ -8,7 +8,6 @@ use super::texture::{
 use crate::lua_api::SimState;
 use crate::lua_api::frame::methods::button_anchor_hierarchy::apply_parent_change;
 use crate::lua_api::frame::methods::methods_helpers::texture_object_argument;
-use crate::lua_api::frame::methods::secret_origin::{require_readable, require_timing_readable};
 use crate::lua_api::globals::lua_duration_object::{
     duration_has_secret_values, is_duration_object,
 };
@@ -285,7 +284,6 @@ pub(super) fn get_reverse_fill(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_interpolated_value(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    require_timing_readable(state, id)?;
     let sim = borrow_state(state)?;
     let v = sim
         .widgets
@@ -333,7 +331,6 @@ pub(super) fn set_timer_duration(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     let secret = duration_has_secret_values(state, duration);
-    require_readable(state, secret)?;
     let fields = get_or_create_frame_fields(state, id);
     table_set_static(state, fields, TIMER_DURATION_FIELD, duration);
     let direction = u8::from(stack_val(state, 4) == Val::Num(REMAINING_TIME));
@@ -348,7 +345,6 @@ pub(super) fn set_timer_duration(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_timer_duration(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    require_timing_readable(state, id)?;
     let fields = get_or_create_frame_fields(state, id);
     let duration = table_get_static(state, fields, TIMER_DURATION_FIELD);
     state.push(duration);

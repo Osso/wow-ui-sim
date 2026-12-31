@@ -9,7 +9,7 @@
 //!
 //! Secret returns are host-wrapped for every caller, matching `UnitName`.
 
-use crate::lua_api::methods::{borrow_state, val_to_string};
+use crate::lua_api::methods::{borrow_state, table_get, table_set, val_to_string};
 use rilua::table_security::{
     wrap_host_secret_bool, wrap_host_secret_number, wrap_host_secret_string,
 };
@@ -168,7 +168,21 @@ fn any_identity_secret(state: &mut LuaState, units: &[&str]) -> LuaResult<bool> 
 fn wrap_returns(state: &mut LuaState, count: u32) {
     let first = state.top - count as usize;
     for slot in first..state.top {
-        state.stack[slot] = secret_copy(state, state.stack[slot]);
+        hide_result(state, slot);
+    }
+}
+
+/// Make the value in a stack slot secret. Of a color, the result of a curve, the channels are.
+pub(crate) fn hide_result(state: &mut LuaState, slot: usize) {
+    let value = state.stack[slot];
+    if !matches!(value, Val::Table(_)) {
+        state.stack[slot] = secret_copy(state, value);
+        return;
+    }
+    for channel in ["r", "g", "b", "a"] {
+        let number = table_get(state, value, channel);
+        let hidden = secret_copy(state, number);
+        table_set(state, value, channel, hidden);
     }
 }
 

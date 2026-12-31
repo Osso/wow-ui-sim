@@ -1,12 +1,14 @@
 //! Documented 12.0.5 duration Format* consumers and trusted NumericFormatter dispatch.
+use super::core::{Query, inspect_duration};
 use super::{install_method, require_duration};
 use crate::c_api::{abbreviated_number_formatter, seconds_formatter};
-use crate::lua_api::methods::{call_function_state, create_string, registry_get, table_get};
+use crate::loader::stack_taint::with_secure_stack;
+use crate::lua_api::methods::create_string;
 use crate::lua_bridge::stack_val;
 use rilua::table_security::{
     is_secret_value, unwrap_secret, wrap_host_secret_number, wrap_host_secret_string,
 };
-use rilua::vm::{closure::Closure, state::LuaState};
+use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 #[derive(Clone, Copy)]
@@ -39,32 +41,6 @@ pub(crate) fn identify_formatter(state: &mut LuaState, object: Val) -> LuaResult
         return Ok(FormatterKind::Seconds);
     }
     Err(runtime_error("expected a known NumericFormatter object"))
-}
-
-fn query_duration(
-    state: &mut LuaState,
-    object: Val,
-    modifier: Val,
-    getter: &str,
-) -> LuaResult<f64> {
-    // Never pass a decoded modifier to a Lua override on the duration table.
-    let methods = registry_get(state, super::METHODS_KEY);
-    let method = table_get(state, methods, getter);
-    let Val::Function(reference) = method else {
-        return Err(runtime_error(
-            "duration formatting requires a native core getter",
-        ));
-    };
-    let native = matches!(state.gc.closures.get(reference), Some(Closure::Rust(_)));
-    if !native {
-        return Err(runtime_error(
-            "duration formatting requires a native core getter",
-        ));
-    }
-    match call_function_state(state, method, &[object, modifier])? {
-        Val::Num(number) => Ok(number),
-        _ => Err(runtime_error("duration query must return a number")),
-    }
 }
 
 fn native_text(state: &mut LuaState, text: &str, secret: bool) -> Val {
@@ -113,7 +89,7 @@ fn read_number(state: &LuaState, input: Val) -> LuaResult<(f64, bool)> {
     }
 }
 
-fn format_duration(state: &mut LuaState, getter: &str) -> LuaResult<u32> {
+fn format_duration(state: &mut LuaState, kind: Query) -> LuaResult<u32> {
     let object = require_duration(state, 1)?;
     let formatter_input = stack_val(state, 2);
     let modifier_input = stack_val(state, 3);
@@ -121,32 +97,43 @@ fn format_duration(state: &mut LuaState, getter: &str) -> LuaResult<u32> {
         || is_secret_value(state, formatter_input)
         || is_secret_value(state, modifier_input);
     let formatter = unwrap_secret(state, formatter_input)?;
-    let kind = identify_formatter(state, formatter)?;
-    let modifier = unwrap_secret(state, modifier_input)?;
-    let number = query_duration(state, object, modifier, getter)?;
+    let formatter_kind = identify_formatter(state, formatter)?;
+    let modifier = match unwrap_secret(state, modifier_input)? {
+        Val::Nil => 0,
+        Val::Num(number) => number as i32,
+        _ => return Err(runtime_error("unknown DurationTimeModifier")),
+    };
+    let number = inspect_duration(state, object, kind, modifier)?;
     let input = if secret {
         wrap_host_secret_number(state, number)
     } else {
         Val::Num(number)
     };
     state.push(input);
-    let output = format_number(state, kind, formatter, input)?;
+    // The client formats natively: the secret number is not an argument of the calling add-on.
+    let output = if secret {
+        with_secure_stack(state, |state| {
+            format_number(state, formatter_kind, formatter, input)
+        })?
+    } else {
+        format_number(state, formatter_kind, formatter, input)?
+    };
     state.pop();
     state.push(output);
     Ok(1)
 }
 
 pub(super) fn register(state: &mut LuaState, methods: Val) {
-    for (name, getter) in [
-        ("FormatElapsedDuration", "GetElapsedDuration"),
-        ("FormatRemainingDuration", "GetRemainingDuration"),
-        ("FormatTotalDuration", "GetTotalDuration"),
-    ] {
-        let method: rilua::RustFn = match getter {
-            "GetElapsedDuration" => |s| format_duration(s, "GetElapsedDuration"),
-            "GetRemainingDuration" => |s| format_duration(s, "GetRemainingDuration"),
-            _ => |s| format_duration(s, "GetTotalDuration"),
-        };
+    let formats: [(&str, rilua::RustFn); 3] = [
+        ("FormatElapsedDuration", |s| {
+            format_duration(s, Query::Elapsed)
+        }),
+        ("FormatRemainingDuration", |s| {
+            format_duration(s, Query::Remaining)
+        }),
+        ("FormatTotalDuration", |s| format_duration(s, Query::Total)),
+    ];
+    for (name, method) in formats {
         install_method(state, methods, name, name, method);
     }
 }

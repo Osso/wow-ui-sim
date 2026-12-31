@@ -20,6 +20,9 @@ for results that depend on a restriction.
   add-ons, except for its modes and `HasSecretValues()`, which is then true for every caller. INFERRED
   from the documentation: only `SetToDefaults` clears the mark. Values that an add-on sets itself stay
   public.
+- [ ] The object of `UnitCastingDuration` has secret timing for an add-on, see
+  [duration-core.md](duration-core.md). The channel functions have no such rule in the documentation.
+- [ ] A color from the curve of `UnitHealthPercent` or `UnitPowerPercent` has secret channels. INFERRED.
 - [ ] No result (`nil`) stays `nil`.
 - [ ] `UnitHealthMax` is public for the player, the own pet and the own vehicle while their identity
   is public, and secret for every other unit, also for a group member. VERIFIED on Retail, INFERRED
@@ -45,5 +48,4 @@ in the client, so it sees no difference except in `issecretvalue`.
 
 ## Not done
 
-- `UnitCastingDuration` returns an object with plain values.
-- A color from the curve of `UnitHealthPercent` is not secret.
+- `GetUnitChargedPowerPoints` and `GetComboPoints` return plain values.

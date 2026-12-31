@@ -72,7 +72,9 @@ const SECRET_TAINTED_QUERIES_LUA: &str = r#"
             assert(plain:GetTotalDuration() == 3)
             assert(d:HasSecretValues(), 'rejection preserved secret timing')
             assert(not pcall(rawget, d, -1), 'secret timing must not be raw-readable')
-            assert(not pcall(d.GetStartTime, d), 'rejection kept timing secret')
+            for _, method in ipairs({'GetStartTime', 'GetRemainingDuration', 'IsZero', 'HasExpired'}) do
+                assert(issecretvalue(d[method](d)), method)
+            end
         end
         debug.setobjecttaint(tainted, 'DurationCoreProbe')
         tainted()
@@ -121,7 +123,7 @@ fn retail_native_aura_button_preserves_wrapped_duration_arguments() {
             assert(issecretvalue(first) and not canaccessvalue(first))
             assert(issecretvalue(secretwrap(1)))
             assert(not pcall(secretunwrap, first))
-            assert(not pcall(duration.GetEndTime, duration))
+            assert(issecretvalue(duration:GetEndTime()))
             assert(not pcall(duration.SetTimeFromEnd, duration, first, 2, 1))
         end
         debug.setobjecttaint(tainted, 'RetailAuraDurationProbe')

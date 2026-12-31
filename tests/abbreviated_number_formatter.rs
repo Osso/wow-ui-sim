@@ -141,7 +141,7 @@ fn secret_duration_and_breakpoints_preserve_access_boundaries() {
             local wrapped = secretwrap(1)
             assert(issecretvalue(wrapped), 'tainted secretwrap returns a secret value')
             assert(not issecure(), 'tainted secretwrap preserves caller taint')
-            assert(not pcall(d.FormatTotalDuration, d, plain))
+            assert(issecretvalue(d:FormatTotalDuration(plain)))
             assert(not pcall(ordinary.FormatTotalDuration, ordinary, formatter))
             assert(not pcall(formatter.FormatNumber, formatter, 1234))
             assert(not pcall(plain.FormatNumber, plain, secretwrapNumber))

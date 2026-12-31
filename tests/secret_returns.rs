@@ -155,3 +155,28 @@ fn the_events_of_an_always_secret_cast_hide_the_spell() {
         assert(seen.unit == 'player' and not seen.guid and not seen.spell)
     "#);
 }
+
+#[test]
+fn the_duration_of_a_cast_is_secret_for_add_ons() {
+    run(r#"
+        A_Admin.SetCasting(19750, 'Flash of Light', 'cast-icon', 20)
+        local curve = C_CurveUtil.CreateCurve()
+        curve:AddPoint(0, 0)
+        curve:AddPoint(100, 1)
+        local colors = C_CurveUtil.CreateColorCurve()
+        colors:AddPoint(0, CreateColor(1, 0, 0, 1))
+        colors:AddPoint(100, CreateColor(0, 1, 0, 1))
+        assert(UnitCastingDuration('player'):GetTotalDuration() == 20)
+        AsAddon(function()
+            local duration = UnitCastingDuration('player')
+            assert(duration:HasSecretValues() == true)
+            assert(issecretvalue(duration:GetTotalDuration()))
+            assert(issecretvalue(duration:EvaluateTotalDuration(curve)))
+            local color = duration:EvaluateTotalDuration(colors)
+            assert(issecretvalue(color.r) and issecretvalue((color:GetRGB())))
+            local bar = CreateFrame('StatusBar')
+            bar:SetTimerDuration(duration)
+            CreateFrame('Cooldown'):SetCooldownFromDurationObject(duration)
+        end)
+    "#);
+}

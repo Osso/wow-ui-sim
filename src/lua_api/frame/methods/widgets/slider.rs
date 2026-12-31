@@ -369,7 +369,6 @@ fn script_number(state: &mut LuaState, id: u64, value: f64) -> LuaResult<Val> {
 
 pub(super) fn shared_get_value(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    crate::lua_api::frame::methods::secret_origin::require_timing_readable(state, id)?;
     let sim = borrow_state(state)?;
     let v = sim
         .widgets
@@ -420,10 +419,9 @@ fn read_bar_number(state: &mut LuaState, id: u64, index: i32) -> LuaResult<f64> 
 
 fn bar_value_is_secret(state: &LuaState, id: u64) -> LuaResult<bool> {
     use crate::lua_api::frame::methods::misc::secret::BAR_VALUE_SECRET_ASPECT;
-    Ok(borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.explicit_secret_aspects & BAR_VALUE_SECRET_ASPECT != 0))
+    Ok(borrow_state(state)?.widgets.get(id).is_some_and(|frame| {
+        frame.secret_timing || frame.explicit_secret_aspects & BAR_VALUE_SECRET_ASPECT != 0
+    }))
 }
 
 /// A value of a bar for the caller: secret if the bar got a secret and the caller is an add-on.
@@ -593,7 +591,6 @@ fn apply_widget_range(frame: &mut crate::widget::Frame, min: f64, max: f64) {
 
 pub(super) fn shared_get_min_max_values(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    crate::lua_api::frame::methods::secret_origin::require_timing_readable(state, id)?;
     let sim = borrow_state(state)?;
     let (min, max) = sim
         .widgets
