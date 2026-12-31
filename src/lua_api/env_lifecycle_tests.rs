@@ -518,7 +518,6 @@ fn unregistered_failure_and_disabled_persistence_do_not_block_generic_completion
     }
 }
 
-#[cfg(any(feature = "client-wrath", feature = "client-wowforever"))]
 #[test]
 fn shutdown_callback_writes_complete_before_both_scopes_are_saved() {
     let mut fixture = Fixture::new();
@@ -546,14 +545,13 @@ fn shutdown_callback_writes_complete_before_both_scopes_are_saved() {
     "#).unwrap();
     fixture.finish().unwrap();
     fixture.read_back("assert(AccountDB.value == 41 and CharacterDB.value == 42)");
-    if cfg!(feature = "client-wowforever") {
-        fixture.read_back("assert(AccountDB.events == 'PLAYER_LEAVING_WORLD,PLAYER_LOGOUT,ADDONS_UNLOADING' and AccountDB.unloaded == true)");
-    } else {
+    if cfg!(feature = "client-wrath") {
         fixture.read_back("assert(AccountDB.events == 'PLAYER_REGEN_ENABLED,PLAYER_LEAVING_WORLD,PLAYER_LOGOUT' and AccountDB.unloaded == nil)");
+    } else {
+        fixture.read_back("assert(AccountDB.events == 'PLAYER_LEAVING_WORLD,ADDONS_UNLOADING,PLAYER_LOGOUT' and AccountDB.unloaded == true)");
     }
 }
 
-#[cfg(any(feature = "client-wrath", feature = "client-wowforever"))]
 #[test]
 fn callback_failure_preserves_data_and_retry_can_succeed_after_handler_repair() {
     let mut fixture = Fixture::new();
@@ -590,7 +588,6 @@ fn callback_failure_preserves_data_and_retry_can_succeed_after_handler_repair() 
     fixture.read_back("assert(AccountDB.value == 91 and CharacterDB.value == 92)");
 }
 
-#[cfg(any(feature = "client-wrath", feature = "client-wowforever"))]
 #[test]
 fn reload_recovers_from_an_unowned_old_shutdown_error_without_saving_failed_values() {
     let mut fixture = Fixture::new();
@@ -656,9 +653,9 @@ fn unowned_initialization_errors_require_safe_reconstruction_and_keep_diagnostic
     fixture.finish().unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn forever_reload_and_finish_use_distinct_unloading_payloads_without_repeated_world_departure() {
+fn reload_and_finish_use_distinct_unloading_payloads_without_repeated_world_departure() {
     let mut fixture = Fixture::new();
     let install = |env: &WowLuaEnv| {
         env.exec(
@@ -683,4 +680,97 @@ fn forever_reload_and_finish_use_distinct_unloading_payloads_without_repeated_wo
     assert!(fixture.env.service_reload(&mut fixture.manager).unwrap());
     fixture.finish().unwrap();
     fixture.read_back("assert(#AccountDB.shutdowns == 2 and AccountDB.shutdowns[1] == false and AccountDB.shutdowns[2] == true)");
+}
+
+/// The world and loading screen events that a UI hears go to `AccountDB.events`.
+fn log_world_events(env: &WowLuaEnv) -> crate::Result<()> {
+    env.exec(
+        r#"
+        AccountDB.events = AccountDB.events or {}
+        local observer = CreateFrame('Frame')
+        for _, event in ipairs({
+            'LOADING_SCREEN_ENABLED', 'LOADING_SCREEN_DISABLED', 'PLAYER_LEAVING_WORLD',
+            'PLAYER_LOGIN', 'PLAYER_ENTERING_WORLD',
+        }) do
+            observer:RegisterEvent(event)
+        end
+        observer:SetScript('OnEvent', function(_, event, ...)
+            assert(event == 'PLAYER_ENTERING_WORLD' or select('#', ...) == 0)
+            table.insert(AccountDB.events, event)
+        end)
+    "#,
+    )
+}
+
+/// docs/specs/loading-screen-events.md
+#[test]
+fn a_reload_tells_the_old_ui_and_the_new_ui_of_the_loading_screen() {
+    let mut fixture = Fixture::new();
+    log_world_events(&fixture.env).unwrap();
+    crate::startup::fire_startup_events_headless(&fixture.env);
+    fixture.env.set_reload_loader(|env, manager| {
+        register(env, manager.as_mut().unwrap())?;
+        log_world_events(env)?;
+        env.exec("table.insert(AccountDB.events, 'new UI')")?;
+        crate::startup::fire_startup_events_headless(env);
+        Ok(())
+    });
+    fixture.env.exec("ReloadUI()").unwrap();
+    assert!(fixture.env.service_reload(&mut fixture.manager).unwrap());
+    fixture
+        .env
+        .exec("table.insert(AccountDB.events, 'close')")
+        .unwrap();
+    fixture.finish().unwrap();
+    let entry = "PLAYER_LOGIN,PLAYER_ENTERING_WORLD,LOADING_SCREEN_DISABLED";
+    let reload = "LOADING_SCREEN_ENABLED,PLAYER_LEAVING_WORLD,new UI";
+    fixture.read_back(&format!(
+        "local events = table.concat(AccountDB.events, ',') \
+         assert(events == '{entry},{reload},{entry},close,PLAYER_LEAVING_WORLD', events)"
+    ));
+}
+
+#[test]
+fn a_reload_before_world_entry_shows_no_loading_screen() {
+    let mut fixture = Fixture::new();
+    log_world_events(&fixture.env).unwrap();
+    fixture
+        .env
+        .set_reload_loader(|env, manager| register(env, manager.as_mut().unwrap()));
+    fixture.env.exec("ReloadUI()").unwrap();
+    assert!(fixture.env.service_reload(&mut fixture.manager).unwrap());
+    fixture.finish().unwrap();
+    fixture.read_back("assert(#AccountDB.events == 0)");
+}
+
+/// AceDB gives the defaults to the live table and removes them at `PLAYER_LOGOUT`.
+#[test]
+fn an_addon_that_removes_its_defaults_at_logout_saves_none_of_them() {
+    let mut fixture = Fixture::new();
+    let install = |env: &WowLuaEnv| {
+        env.exec(
+            r#"
+        LoadedDefault = AccountDB.default
+        AccountDB.default = 'default'
+        AccountDB.own = (AccountDB.own or 0) + 1
+        local owner = CreateFrame('Frame')
+        owner:RegisterEvent('PLAYER_LOGOUT')
+        owner:SetScript('OnEvent', function() AccountDB.default = nil end)
+    "#,
+        )
+    };
+    install(&fixture.env).unwrap();
+    fixture.env.set_reload_loader(move |env, manager| {
+        register(env, manager.as_mut().unwrap())?;
+        install(env)
+    });
+    fixture.env.exec("ReloadUI()").unwrap();
+    assert!(fixture.env.service_reload(&mut fixture.manager).unwrap());
+    fixture.read_back("assert(AccountDB.default == nil and AccountDB.own == 1)");
+    fixture
+        .env
+        .exec("assert(LoadedDefault == nil and AccountDB.default == 'default')")
+        .unwrap();
+    fixture.finish().unwrap();
+    fixture.read_back("assert(AccountDB.default == nil and AccountDB.own == 2)");
 }

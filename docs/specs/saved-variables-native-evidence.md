@@ -14,12 +14,11 @@ aso on 2026-10-19, include conditional world departure, `PLAYER_LOGOUT`, then
 serialization after handlers finish, and account-before-character managed loading.
 These are existing static native findings; they do not establish Forever chronology.
 
-For Forever, the researched best guess is conditional argless
-`PLAYER_LEAVING_WORLD`, argless `PLAYER_LOGOUT`, then
-`ADDONS_UNLOADING(closingClient)` before serialization; proposed `closingClient` is true
-for normal close/Quit and false for ReloadUI. This is now the simulator's Forever
-[shutdown policy](session-finalization.md), without measured native order.
-Public event/loading-order documentation
+On Retail, Mists and Forever, a UI reload and a logout to character selection send
+`PLAYER_LEAVING_WORLD`, `ADDONS_UNLOADING(false)`, `PLAYER_LOGOUT` without arguments, then
+start the save, VERIFIED (clean-room answer 621). INFERRED: PTR, Era and Anniversary use the
+same order, and a normal close or Quit uses it with `closingClient` true.
+This is the simulator's [shutdown policy](session-finalization.md). Public event/loading-order documentation
 supports the inference but includes incomplete shutdown sourcing:
 [PLAYER_LOGOUT](https://warcraft.wiki.gg/wiki/Event:PLAYER_LOGOUT),
 [ADDONS_UNLOADING](https://warcraft.wiki.gg/wiki/Event:ADDONS_UNLOADING),
@@ -78,8 +77,7 @@ separate evidence requirement.
 
 ## Recovery policy (2026-11-01)
 
-The existing Wrath shutdown evidence and researched Forever event order are
-unchanged. The archived
+The existing Wrath shutdown evidence is unchanged. The archived
 Blizzard 5.4 announcement above was rechecked: it protects the affected addon's
 saved data after an out-of-memory loading failure, rather than establishing a
 permanent process-wide failure rule for every Lua or optional-import error.

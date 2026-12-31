@@ -573,7 +573,7 @@ fn apply_glue_screen_visibility(env: &WowLuaEnv, screen: ScreenKind) {
     }
 }
 
-/// Fire TIME_PLAYED_MSG and PLAYER_ENTERING_WORLD.
+/// Fire TIME_PLAYED_MSG, PLAYER_ENTERING_WORLD and LOADING_SCREEN_DISABLED.
 fn fire_world_enter_sequence(env: &WowLuaEnv) {
     if has_chat_cache(env) {
         fire_chat_settings(env);
@@ -598,6 +598,8 @@ fn fire_world_enter_sequence(env: &WowLuaEnv) {
         log_with_timestamp(env, &format!("Error firing PLAYER_ENTERING_WORLD: {e}"));
     }
     finish_wrath_world_entry(env);
+    // docs/specs/loading-screen-events.md
+    fire_simple_event(env, "LOADING_SCREEN_DISABLED");
 }
 
 fn finish_wrath_world_entry(env: &WowLuaEnv) {

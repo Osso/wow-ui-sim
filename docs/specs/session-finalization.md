@@ -72,13 +72,17 @@ one completion result.
 
 ## Profile events and reload
 
-Forever uses the researched, unmeasured sequence of conditional argless
-`PLAYER_LEAVING_WORLD`, argless `PLAYER_LOGOUT`, then
-`ADDONS_UNLOADING(closingClient)`. The boolean is true for finalization and false
-for ReloadUI. Wrath retains its existing authenticated shutdown sequence and
-protected-action window. Other profiles retain their existing event policy;
-this change does not infer their native shutdown chronology. See
-[native evidence](saved-variables-native-evidence.md).
+All clients except Wrath send argless `PLAYER_LEAVING_WORLD` when the player is in
+the world, `ADDONS_UNLOADING(closingClient)`, then argless `PLAYER_LOGOUT`. The
+boolean is true for finalization and false for ReloadUI. The save comes after them,
+so an addon can remove its default values at `PLAYER_LOGOUT`. The order is VERIFIED
+for ReloadUI and for logout to character selection on Retail, Mists and Forever, and
+INFERRED on PTR, Era and Anniversary. Finalization uses the logout order, INFERRED: the
+order at process exit is UNKNOWN. Its true argument is INFERRED from the name
+`closingClient`; a logout to character selection sends false. Wrath retains its existing authenticated shutdown sequence and
+protected-action window. See
+[native evidence](saved-variables-native-evidence.md). ReloadUI in the world first
+sends `LOADING_SCREEN_ENABLED` ([loading screen events](loading-screen-events.md)).
 
 ReloadUI still saves before retiring the VM, reconstructs through the original
 launch loader and reads simulator-owned saves instead of stale imported WTF.
