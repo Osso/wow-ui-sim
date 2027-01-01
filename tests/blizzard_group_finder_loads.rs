@@ -503,7 +503,7 @@ fn original_lfd_cooldown_names_the_members_that_cannot_queue() {
 
         local expiration = GetTime() + 900
         A_Admin.SetLFGRandomCooldownExpiration(expiration)
-        assert(frame:IsShown() and frame.myExpirationTime == expiration, "frame:IsShown() and frame.myExpirationTime == expiration")
+        assert(frame:IsShown() and frame.myExpirationTime == expiration, strjoin(" ", tostringall(frame:IsShown(), frame.myExpirationTime, expiration, GetLFGRandomCooldownExpiration(), LFDQueueFrame:IsVisible(), LFDQueueFramePartyBackfill:IsShown(), frame:IsEventRegistered("LFG_COOLDOWNS_UPDATED"))))
         assert(frame.description:GetText() == LFG_RANDOM_COOLDOWN_YOU, "frame.description:GetText() == LFG_RANDOM_COOLDOWN_YOU")
         assert(UnitHasLFGRandomCooldown("player"), "UnitHasLFGRandomCooldown('player')")
         A_Admin.SetLFGRandomCooldownExpiration(nil)
