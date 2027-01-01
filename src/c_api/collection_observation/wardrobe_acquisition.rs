@@ -105,11 +105,24 @@ fn paired(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The weapon that shows an illusion when the equipped one cannot. The stock callers use the ID
+/// without a check, so the client always has one. INFERRED: the first weapon of the collection.
 fn fallback_weapon(state: &mut LuaState) -> LuaResult<u32> {
-    let source = borrow_state(state)?
+    let sim = borrow_state(state)?;
+    let supplied = sim
         .collection_observation
         .wardrobe_acquisition
         .fallback_weapon_source_id;
+    let first_weapon = || {
+        let mut ids = sim
+            .world
+            .transmog_appearances
+            .iter()
+            .map(|row| i64::from(row.source_id));
+        ids.find(|&id| read_source_info(&sim, id).is_some_and(|info| info.can_have_illusion))
+    };
+    let source = supplied.or_else(first_weapon);
+    drop(sim);
     state.push(source.map_or(Val::Nil, |id| Val::Num(id as f64)));
     Ok(1)
 }
