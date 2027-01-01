@@ -11,6 +11,7 @@ use super::item_effect_lines::{
 };
 use super::item_level_line::append_item_level_line;
 use super::item_set_lines::append_item_set_lines;
+use super::item_stat_lines::{push_equip_stats, push_stats_and_resistances};
 use super::socket_lines::append_socket_lines;
 use crate::c_api::c_paper_doll_info::temporary_enchant;
 use crate::c_api::item_descriptor::ParsedItemLink;
@@ -25,7 +26,7 @@ use crate::c_api::item_spell::{item_link_for_id, item_link_for_parsed};
 use crate::c_api::socket_types::socket_rows;
 use crate::c_api::weapon_enchants::WeaponEnchant;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::item_values::{ValueLine, damage_and_armor_lines, item_values, resistance_lines};
+use crate::item_values::{Tone, ValueLine, damage_and_armor_lines, item_values};
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
     TooltipColorSegment, tooltip_line_text_and_color,
@@ -41,7 +42,6 @@ use crate::lua_bridge::stack_val;
 use crate::shown_item_types::{
     AQUATIC_MOUNTS, FLYING_MOUNTS, FREE_OFF_HAND_WEAPONS, shown_subclasses,
 };
-use crate::spell_description_resolver::amount_text::stat_amount_text;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_inventory::ItemSocketProjectionRow;
@@ -828,81 +828,6 @@ pub(super) fn client_color_or_fallback(
     client_color(state, key).unwrap_or(fallback)
 }
 
-fn push_item_stat_lines(
-    state: &mut LuaState,
-    lines: Val,
-    stats: &[crate::c_api::item_tooltip::ItemTooltipStat],
-    next_index: &mut i64,
-) {
-    let stat_color = client_color_or_fallback(state, b"GREEN_FONT_COLOR", (0.12, 1.0, 0.0));
-    // R80 Q2: ordinary item-mod amounts are not proved by the admitted calculator.
-    // Keep the existing position, but publish only final amounts supplied by the host.
-    for stat in stats {
-        let line_text = item_stat_text(state, stat);
-        push_tooltip_line(
-            state,
-            lines,
-            *next_index,
-            LINE_TYPE_SPELL_NAME,
-            &line_text,
-            Some(stat_color),
-            false,
-        );
-        *next_index += 1;
-    }
-}
-
-/// "+1,234 Stamina". A standalone Lua state has no setting for the groups of digits.
-fn item_stat_text(state: &LuaState, stat: &crate::c_api::item_tooltip::ItemTooltipStat) -> String {
-    let amount = borrow_state(state).map_or_else(
-        |_| format!("{:+}", stat.amount),
-        |sim| stat_amount_text(&sim, stat.amount),
-    );
-    format!("{amount} {}", stat.label)
-}
-
-/// The values that a host supplied for the item. A standalone Lua state has none.
-fn supplied_item_input(
-    state: &LuaState,
-    item_id: u32,
-    item: &items::ItemInfo,
-) -> Option<crate::c_api::item_tooltip::ItemTooltipInput> {
-    let sim = borrow_state(state).ok()?;
-    sim.item_tooltip_inputs
-        .get(&(item_id, item.item_level))
-        .cloned()
-}
-
-fn publish_item_metadata(
-    state: &mut LuaState,
-    tooltip: Val,
-    input: &crate::c_api::item_tooltip::ItemTooltipInput,
-) {
-    for (key, value) in [("guid", &input.guid), ("hyperlink", &input.hyperlink)] {
-        if let Some(value) = value {
-            let value = create_string(state, value);
-            table_set(state, tooltip, key, value);
-        }
-    }
-    if let Some(level) = input.override_item_level.filter(|level| *level != 0) {
-        table_set(
-            state,
-            tooltip,
-            "overrideItemLevel",
-            Val::Num(f64::from(level)),
-        );
-    }
-    for (key, value) in [
-        ("isCorruptedItem", input.is_corrupted_item),
-        ("isAzeriteEmpoweredItem", input.is_azerite_empowered_item),
-        ("isAzeriteItem", input.is_azerite_item),
-    ] {
-        if let Some(value) = value {
-            table_set(state, tooltip, key, Val::Bool(value));
-        }
-    }
-}
-
 /// `C_TooltipInfo` names the item of data of the type Item by `guid` or by `hyperlink`, never by
 /// both. VERIFIED on Retail, PTR and Forever (clean room answer 392, a). `item_link` is a new
 /// link, not the text of the caller. An owned item gets its GUID later: see `name_by_guid`.
@@ -962,7 +887,7 @@ pub(super) fn tooltip_for_item_id_with_request(
 pub(crate) struct OwnedPresentation {
     /// Rows that the host supplied; they win over the sockets of the item.
     supplied_sockets: Vec<ItemSocketProjectionRow>,
-    gems: [u32; 3],
+    gems: [u32; 4],
     /// Permanent enchantment, 0 without one.
     enchantment: u32,
     temporary_enchant: Option<WeaponEnchant>,
@@ -1132,7 +1057,7 @@ impl<'a> ItemSource<'a> {
 
     fn sockets(self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
         match self {
-            ItemSource::Catalog => socket_rows(item, [0; 3]),
+            ItemSource::Catalog => socket_rows(item, [0; 4]),
             ItemSource::Owned(owned) => owned.sockets_of(item),
             ItemSource::Link(link) => socket_rows(item, link.gem_ids()),
         }
@@ -1319,21 +1244,6 @@ fn report_line_error(state: &mut LuaState, result: LuaResult<()>) {
     }
 }
 
-fn push_stats_and_resistances(
-    state: &mut LuaState,
-    tooltip: Val,
-    item_id: u32,
-    item: &items::ItemInfo,
-    next_index: &mut i64,
-) {
-    if let Some(input) = supplied_item_input(state, item_id, item) {
-        publish_item_metadata(state, tooltip, &input);
-        let lines = table_get(state, tooltip, "lines");
-        push_item_stat_lines(state, lines, &input.stats, next_index);
-    }
-    push_value_lines(state, tooltip, resistance_lines(item_id), next_index);
-}
-
 /// Damage, speed, armor and block. A standalone Lua state has none.
 fn item_value_lines(state: &LuaState, item_id: u32, item: &items::ItemInfo) -> Vec<ValueLine> {
     borrow_state(state).map_or_else(
@@ -1342,7 +1252,7 @@ fn item_value_lines(state: &LuaState, item_id: u32, item: &items::ItemInfo) -> V
     )
 }
 
-fn push_value_lines(
+pub(super) fn push_value_lines(
     state: &mut LuaState,
     tooltip: Val,
     lines: Vec<ValueLine>,
@@ -1351,13 +1261,14 @@ fn push_value_lines(
     const LINE_TYPE_NONE: f64 = 0.0;
     let detail = tooltip_detail_color(state);
     let raised = friendly_green(state);
+    let grey = client_color_or_fallback(state, b"DISABLED_FONT_COLOR", (0.5, 0.5, 0.5));
     for line in lines {
-        let ValueLine {
-            left,
-            right,
-            is_raised,
-        } = line;
-        let color = Some(if is_raised { raised } else { detail });
+        let ValueLine { left, right, tone } = line;
+        let color = Some(match tone {
+            Tone::White => detail,
+            Tone::Green => raised,
+            Tone::Grey => grey,
+        });
         let right = right.as_deref();
         super::append_line_with_right(state, tooltip, LINE_TYPE_NONE, &left, color, right, color);
         *next_index += 1;
@@ -1381,6 +1292,7 @@ fn append_effects_and_requirements(
     }
     let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
     let charges_left = owned.map(|owned| owned.charges_left);
+    push_equip_stats(state, tooltip, item_id, item, &mut next_index);
     let added_spells =
         push_item_effect_lines(state, lines, item_id, item, charges_left, &mut next_index);
     let set = append_item_set_lines(state, tooltip, item_id);

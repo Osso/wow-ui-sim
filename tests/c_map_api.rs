@@ -71,6 +71,8 @@ fn test_get_area_info() {
     let env = env();
     let name: String = env.eval("return C_Map.GetAreaInfo(1)").unwrap();
     assert_eq!(name, "Dun Morogh");
+    let sub_zone: String = env.eval("return C_Map.GetAreaInfo(87)").unwrap();
+    assert_eq!(sub_zone, "Goldshire");
 }
 
 #[cfg(feature = "client-retail")]

@@ -444,15 +444,17 @@ fn default_no_map_is_meaningful_base_catalog_not_a_missing_provider() {
 }
 
 #[test]
-fn context_without_final_stat_inputs_preserves_only_the_item_rows() {
+fn without_stats_of_a_host_the_rows_have_those_of_the_client() {
     let env = seeded_env();
     env.state().borrow_mut().item_tooltip_inputs.clear();
     env.exec(
         r#"
-        -- R80 Q2: 11 becomes 7 only because the four unsupplied stat rows are omitted.
         for _,data in ipairs({C_TooltipInfo.GetItemByID(211995),
             C_TooltipInfo.GetItemByID(211995,nil,1)}) do
-            assert(#data.lines == 7)
+            assert(#data.lines == 11, #data.lines)
+            for index = 6, 9 do
+                assert(data.lines[index].leftText:find("^%+[%d,]+ %a"), data.lines[index].leftText)
+            end
             assert(data.lines[1].leftText == "Entombed Seraph's Sabatons")
             assert(data.lines[3].leftText == ITEM_BIND_ON_PICKUP)
             assert(data.lines[4].leftText == 'Feet')

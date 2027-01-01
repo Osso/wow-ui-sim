@@ -27,7 +27,7 @@ Clean room answer 340: **VERIFIED** on Retail and Forever, **INFERRED** on PTR.
 
 - [ ] A layout places the left text only of rows that no earlier layout has placed. It calculates widths, heights and right texts for each row.
 - [ ] `AddTexture` or `AddAtlas` that attaches an image runs no layout and moves no text. The next layout places each row again. A call at the limit of 30 images changes nothing.
-- [ ] `ClearLines`, `SetPadding`, `ClearPadding`, `SetCustomLineSpacing`, `SetCustomWordWrapMinWidth`, `AddFontStrings` and a new row FontString have the same effect. `SetMinimumWidth` and `SetShrinkToFitWrapped` do not. `ClearPadding` runs no layout.
+- [ ] `ClearLines`, `SetPadding`, `ClearPadding`, `SetCustomLineSpacing`, `SetCustomWordWrapMinWidth`, `AddFontStrings`, a new row FontString, and an `AddLine` or `AddDoubleLine` with another left offset than the last one of that row index have the same effect. `SetMinimumWidth` and `SetShrinkToFitWrapped` do not. `ClearPadding` runs no layout.
 - [ ] The space left of a text is that of its widest left image, not the sum. An image at the right side of a text adds width and does not move the text.
 
 ### Mists, Era and Anniversary
@@ -40,7 +40,7 @@ Clean room answer 337: **VERIFIED** on Mists, **INFERRED** on Era and Anniversar
 - [ ] The TOPRIGHT of the image is at the TOPLEFT of the left text, 5.12 units to the left. The text moves right by the image width and 5.12.
 - [ ] `AddTexture` moves the row at once: its TOPLEFT is at the BOTTOMLEFT of the left text above, x = the image width and 5.12, y = -2. The tooltip gets wider only at the next layout, which does not move the row again. `ClearLines` sets that x to 0. Answer 340: **VERIFIED** on Mists, **INFERRED** on Era and Anniversary.
 - [ ] That x is 0 when the last image before this one is on the row above, so image rows one below the other have one left edge. A second image on a row below an image row adds the offset again. `AddTexture` also puts the next left row of the template, if there is one, at x = -(the image width and 5.12), so it returns to the margin. Answer 391: **VERIFIED** on Mists, **INFERRED** on Era and Anniversary; Wrath: [the same rule](wrath-tooltip-attachment.md).
-- [ ] Known difference: after `ClearLines` the client puts the row below an image row at y = 0, not -2.
+- [ ] `ClearLines` puts the row below an image row at y = 0, not -2. The next layout here sets -2 again; what the client shows then is **UNKNOWN**.
 - [ ] A row without wrap gets wider by that amount. A wrapped text gets narrower and the tooltip width does not change. An image does not change a height.
 - [ ] There is no `AddAtlas`.
 

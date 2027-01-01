@@ -12,7 +12,25 @@
     "ItemDamageOneHandCaster": "3545dfdd1109a9282ba216708aad8af271c7bccc842adb9823086be633597418",
     "ItemDamageTwoHand": "9b0840064ec0d0e339781634192050132f158980f81b713a7c8252eda96bf8a6",
     "ItemDamageTwoHandCaster": "684d002ba286100f9192e22c0ea1217510cfb383a09a0b741a30569d9bd3f4e1",
-    "ItemSparse": "89910dad9e9a56a4446a0f8ad9c64f79c10267c26ee4f866bd7265db32e433a8"
+    "ItemSparse": "89910dad9e9a56a4446a0f8ad9c64f79c10267c26ee4f866bd7265db32e433a8",
+    "RandPropPoints": "970a37886081b86dbc4a460481e2e1325f7f2bf6b5f39a557de2a40a5ebfd30a"
+  },
+  "game_tables": {
+    "ItemSocketCostPerLevel": {
+      "FileDataID": 1391643,
+      "url": "https://wago.tools/api/casc/1391643?version=12.1.5.70783",
+      "sha256": "8cb8cc59d68599d89ac7e69f3204709168e6b057ea4d5e618b0f449c2e65c3d1"
+    },
+    "CombatRatingsMultByILvl": {
+      "FileDataID": 1391670,
+      "url": "https://wago.tools/api/casc/1391670?version=12.1.5.70783",
+      "sha256": "46cd27dd8e255dec3d9c44f3cfaa099b21409fb4e2cb17be2dd13bdc482bbb95"
+    },
+    "StaminaMultByILvl": {
+      "FileDataID": 1980632,
+      "url": "https://wago.tools/api/casc/1980632?version=12.1.5.70783",
+      "sha256": "58f6992af5a14ada4b78d29479eae36ad699e882f9197b8e8c9b24b6704d018d"
+    }
   },
   "entries": {
     "weapons": 17356,
@@ -20,6 +38,10 @@
     "row_damages": 0,
     "row_armor": 0,
     "row_resistances": 0,
+    "stat_lists": 95557,
+    "stat_kinds": 78957,
+    "stat_allocations": 78957,
+    "stat_amounts": 0,
     "ItemDamageOneHand": 1300,
     "ItemDamageOneHandCaster": 1300,
     "ItemDamageTwoHand": 1300,
@@ -32,7 +54,11 @@
     "ItemArmorQuality": 1300,
     "ItemArmorShield": 1300,
     "ArmorLocation": 23,
-    "block": 0
+    "block": 0,
+    "budget": 1300,
+    "ItemSocketCostPerLevel": 1000,
+    "CombatRatingsMultByILvl": 1300,
+    "StaminaMultByILvl": 1300
   },
-  "sha256": "d58f4f12499ae8c5236e7af4284f472bab657726d012d70686eb10df3a3dffa2"
+  "sha256": "6884bf9ab87cca4bb3220af318a8bdfc43f38ca9e219446fb03524c2c7972e67"
 }

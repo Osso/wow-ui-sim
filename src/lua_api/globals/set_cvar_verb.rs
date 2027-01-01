@@ -11,7 +11,7 @@
 //! Lua-only `__cvars` table — so `SimState.cvars` defaults like the
 //! display sliders were invisible to addon code. Now they're not.
 
-use crate::c_api::cvar_combat_policy::is_combat_protected_cvar;
+use crate::c_api::cvar_write_policy::{is_combat_protected_cvar, is_unwritable_cvar};
 use crate::cvars::REFUSES_UNREGISTERED_CVARS;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_text_after_display_change;
 use crate::lua_api::globals::real::protected_globals::refused_inside;
@@ -59,6 +59,12 @@ fn cvar_name(state: &mut LuaState, usage: &str) -> LuaResult<Option<String>> {
 /// Whether the C_CVar functions refuse `name` because the client has no such CVar.
 fn is_refused(state: &LuaState, name: &str) -> LuaResult<bool> {
     Ok(REFUSES_UNREGISTERED_CVARS && !borrow_state(state)?.cvars.is_registered(name))
+}
+
+/// VERIFIED (clean room 287 and 661): a read-only or locked name has no write and no event, also for
+/// secure code. INFERRED for a locked name in `SetCVarBitfield`.
+fn is_write_refused(state: &LuaState, name: &str) -> LuaResult<bool> {
+    Ok(is_unwritable_cvar(name) || is_refused(state, name)?)
 }
 
 /// The results of a write: `true`, or nothing for a refused one.
@@ -161,7 +167,7 @@ fn dispatch_combined_bags_change(state: &mut LuaState, name: &str, old: bool) ->
 }
 
 pub(crate) fn write_user_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
-    if is_native_only_social_ui_cvar(name) || is_refused(state, name)? {
+    if is_native_only_social_ui_cvar(name) || is_write_refused(state, name)? {
         return Ok(false);
     }
     #[cfg(feature = "client-wowforever")]
@@ -399,7 +405,7 @@ fn set_cvar_bitfield(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    if is_refused(state, &name)? {
+    if is_write_refused(state, &name)? {
         return Ok(push_write_result(state, false));
     }
     if combat_write_refused(state, &name)? {

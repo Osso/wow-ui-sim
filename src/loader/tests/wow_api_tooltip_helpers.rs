@@ -193,16 +193,17 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
         tooltipShapeOk(C_TooltipInfo.GetUnit("player"), Enum.TooltipDataType.Unit, false),
     }
 
-    for _, check in ipairs(checks) do
+    local failed = {}
+    for index, check in ipairs(checks) do
         if not check then
-            return false
+            failed[#failed + 1] = index
         end
     end
-
-    return true
+    return table.concat(failed, " ")
 "#;
 
-pub(super) fn tooltip_shape_checks_match_handler(env: &WowLuaEnv) -> bool {
+/// The numbers of the checks that fail.
+pub(super) fn failed_tooltip_shape_checks(env: &WowLuaEnv) -> String {
     // The Forever start character wears no head item.
     let (tree_id, worn_slot) = if cfg!(feature = "client-wowforever") {
         ("1100", "5")

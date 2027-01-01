@@ -3,7 +3,7 @@
 //! VERIFIED for Mists (clean room answer 339, part 3) and for Retail, PTR and Forever (answer 392,
 //! b); INFERRED for Era, Anniversary and Wrath.
 
-use super::model::{stat_changes, supported_slots};
+use super::model::{Change, stat_changes, supported_slots};
 use super::{ComparisonItem, ItemIdentity};
 use crate::c_api::item_descriptor::parse_bounded_item_link;
 use crate::c_api::item_spell::cursor_slot_compatibility::goes_in_ranged_slot;
@@ -167,26 +167,22 @@ pub(super) fn worn_item_needs_both_hands(sim: &SimState, slot: i32) -> bool {
         .is_some_and(|hands| hands.needs_both)
 }
 
-/// The stats that change when the item of `shown` replaces the worn items, in label order.
-/// Empty when an item has no supplied stats.
+/// The numbers that change when the item of `shown` replaces the worn items.
 pub(crate) fn link_stat_changes(
     sim: &SimState,
     shown: String,
     worn: String,
     also_worn: Option<String>,
-) -> Vec<(String, i64)> {
+) -> Vec<Change> {
     let also_worn = also_worn.map(ComparisonItem::of_link);
-    let changes = stat_changes(
+    stat_changes(
         sim,
         &ComparisonItem::of_link(shown),
         &ComparisonItem::of_link(worn),
         also_worn.as_ref(),
         false,
-    );
-    let changes = changes.into_iter().flatten();
-    changes
-        .map(|(label, amount)| (label.to_owned(), amount))
-        .collect()
+    )
+    .unwrap_or_default()
 }
 
 impl ComparisonItem {

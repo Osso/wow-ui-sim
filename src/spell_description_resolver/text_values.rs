@@ -8,6 +8,7 @@ use super::{
     parse_special_value_token, parse_value_token, references, replace_expression_variables,
     split_letter, unread_tokens,
 };
+use crate::lua_api::SimState;
 use crate::spell_amounts::{AmountKey, shown_limits};
 
 /// The text of a token.
@@ -203,12 +204,9 @@ fn level_part(sim: &Reader, token: &str) -> Option<Part> {
 }
 
 /// `$pri` names the primary stat, not its amount (answer 461). A spell ID before it has no effect.
-fn primary_stat_part(sim: &Reader, token: &str) -> Option<Part> {
-    let (_, digits) = parse_number_prefix(token);
-    if super::ACTIVE.is_classic() || !token[digits..].starts_with("pri") {
-        return None;
-    }
-    let stat = match super::conditions::active_specialization(sim) {
+/// `LE_UNIT_STAT` of the specialization, or of the class without one.
+pub(crate) fn primary_stat(sim: &SimState) -> u32 {
+    match super::conditions::active_specialization(sim) {
         Some(spec) => spec.primary_stat,
         // ChrClasses.PrimaryStatPriority on Retail and PTR, converted to LE_UNIT_STAT.
         None => match sim.player.class_index {
@@ -216,8 +214,15 @@ fn primary_stat_part(sim: &Reader, token: &str) -> Option<Part> {
             3 | 4 | 10 | 12 => 2,
             _ => 4,
         },
-    };
-    let name = match stat {
+    }
+}
+
+fn primary_stat_part(sim: &Reader, token: &str) -> Option<Part> {
+    let (_, digits) = parse_number_prefix(token);
+    if super::ACTIVE.is_classic() || !token[digits..].starts_with("pri") {
+        return None;
+    }
+    let name = match primary_stat(sim) {
         1 => "PRIMARY_STAT1_TOOLTIP_NAME",
         2 => "PRIMARY_STAT2_TOOLTIP_NAME",
         _ => "PRIMARY_STAT4_TOOLTIP_NAME",

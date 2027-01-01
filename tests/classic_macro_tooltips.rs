@@ -120,7 +120,8 @@ fn each_command_reads_a_spell_an_item_or_both_in_its_own_order() {
         r##"
         local function shows(command) return Shows("#showtooltip\n" .. command) end
         assert(shows("/use Hearthstone") == 6948)
-        assert(shows("/usetoy Hearthstone") == 8690)
+        -- Wrath has no strings for this command.
+        assert(shows("/usetoy Hearthstone") == (SLASH_USE_TOY1 and 8690))
         assert(shows("/castrandom Hearthstone, Pyroblast") == 8690)
         assert(shows("/userandom Hearthstone, Pyroblast") == 6948)
         assert(shows("/equip Hearthstone") == 6948 and shows("/equip Flash of Light") == nil)

@@ -396,8 +396,7 @@ pub struct SimState {
     /// UNKNOWN live R88l.1 condition outcomes; absent inputs select no color override.
     pub item_level_color_condition_23: Option<bool>,
     pub item_level_color_condition_24: Option<bool>,
-    /// Explicit exact-link fixtures only; initially empty, no catalog producer.
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    /// What a host supplied for exact links; without it the client tables answer.
     pub item_stats: crate::c_api::ItemStatsState,
     /// Explicit (specialization, item) lists only; initially empty.
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -1634,8 +1633,6 @@ pub struct SimState {
     pub mount_item_relations: HashMap<i32, i32>,
     pub equipment_manager: EquipmentManagerState,
     pub maps: HashMap<i32, MapData>,
-    #[cfg(feature = "client-wowforever")]
-    pub map_area_names: HashMap<i32, String>,
     pub(crate) map_highlights: HashMap<i32, Vec<crate::c_api::c_map::highlights::Region>>,
     pub(crate) map_highlight_pulses: HashMap<i32, crate::c_api::c_map::highlights::Pulse>,
     pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,

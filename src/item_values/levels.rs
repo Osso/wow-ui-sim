@@ -150,7 +150,7 @@ fn block(item: &ItemInfo, level: u32, armor: i32) -> i32 {
     }
 }
 
-fn rounded(value: f32) -> i32 {
+pub(super) fn rounded(value: f32) -> i32 {
     (value + 0.5).floor() as i32
 }
 
@@ -161,7 +161,7 @@ fn by_quality(table: LevelTable, level: u32, quality: u8) -> Option<f32> {
 }
 
 /// A level that the table does not have reads its last row; on Mists a level below 1 reads the first.
-fn at_level(table: LevelTable, level: u32, column: usize) -> Option<f32> {
+pub(super) fn at_level(table: LevelTable, level: u32, column: usize) -> Option<f32> {
     let last = client_table().last_level(table);
     let row = match level {
         0 if ACTIVE == ClientProfile::Mists => 1,

@@ -7,7 +7,8 @@ The build of each client is in `classic_db2.py`. Each client has seven files, so
 `item_effect_texts.rs`. A value without a requirement is 0:
 
 - `CLIENT-items.tsv`: item, races, `skill rank ability faction standing`. The races are "", `A` (Alliance only), `H`
-  (Horde only), `!A` or `!H` (the same by a flag of the item) or a hexadecimal mask of `ChrRaces.PlayableRaceBit`;
+  (Horde only), `!A` or `!H` (the same by a flag of the item) or a hexadecimal mask of `ChrRaces.PlayableRaceBit`.
+  Wrath has only masks: it has no string for a side;
 - `CLIENT-sets.tsv`: item set, an empty column, `skill rank`;
 - `CLIENT-enchantments.tsv`: enchantment, an empty column, `skill rank level`;
 - `CLIENT-races.tsv`: `PlayableRaceBit`, side (`A`, `H` or `N`), name;
@@ -27,6 +28,8 @@ from gen_item_effect_texts import ROOT, write_rows
 OUTPUT = ROOT / "data/use_requirements"
 CLIENTS = sorted(BUILDS | MAINLINE_BUILDS)
 SIDES = {0: "A", 1: "H", 2: "N"}
+# `ChrRaces.Flags`: no player can have the race (VERIFIED, clean room answer 627: the race list leaves it out).
+NOT_PLAYABLE = 0x1
 # `ItemSparse.Flags_1`, which counts only for an item of all races. VERIFIED (clean room answer 627): Mists does not
 # read it. INFERRED: Wrath, Era and Anniversary do as Mists.
 SIDE_FLAGS = {0x1: "!H", 0x2: "!A"}
@@ -38,10 +41,10 @@ RIDING_NAME = " Riding"
 
 
 def race_rows(tables):
-    """`(bit, side, name)` of each race that a player can have. Retail has two places for future races."""
+    """`(bit, side, name)` of each race that a player can have."""
     for row in tables.rows("ChrRaces"):
         bit = int(row["PlayableRaceBit"])
-        if bit >= 0 and "NPC" not in row["Name_lang"]:
+        if bit >= 0 and not int(row["Flags"]) & NOT_PLAYABLE:
             yield bit, SIDES[int(row["Alliance"])], row["Name_lang"]
 
 
@@ -51,12 +54,14 @@ def race_mask(row):
     return sum((int(row[name]) & 0xFFFFFFFF) << 32 * place for place, name in enumerate(columns))
 
 
-def allowed_races(row, races, reads_flags):
+def allowed_races(row, races, reads_flags, names_sides):
     """The race column of `CLIENT-items.tsv`."""
     every = sum(1 << bit for bit, _, _ in races)
     mask = race_mask(row) & every
     if mask in (0, every):
         return SIDE_FLAGS.get(int(row["Flags_1"]) & 0x3, "") if reads_flags else ""
+    if not names_sides:
+        return f"{mask:x}"
     of_side = {sum(1 << bit for bit, owner, _ in races if owner == side): side for side in "AH"}
     return of_side.get(mask, f"{mask:x}")
 
@@ -67,12 +72,12 @@ def skill(row, column, names):
     return (line, int(row["RequiredSkillRank"])) if line in names else (0, 0)
 
 
-def item_rows(tables, races, names, reads_flags):
+def item_rows(tables, races, names, reads_flags, names_sides):
     for row in tables.rows("ItemSparse"):
         faction = int(row["MinFactionID"])
         values = [*skill(row, "RequiredSkill", names), int(row["RequiredAbility"])]
         values += [faction, int(row["MinReputation"]) if faction else 0]
-        allowed = allowed_races(row, races, reads_flags)
+        allowed = allowed_races(row, races, reads_flags, names_sides)
         if allowed or any(values):
             yield int(row["ID"]), allowed, values
 
@@ -100,11 +105,11 @@ def used_names(tables, table, column, used, flag=lambda _key, _name: ""):
     return [(key, flag(key, rows[key][column]), rows[key][column]) for key in sorted(used - {0})]
 
 
-def read_client(tables, reads_flags):
+def read_client(tables, reads_flags, names_sides=True):
     """The rows of each file."""
     lines = {key for key, row in tables.by_id("SkillLine").items() if row["DisplayName_lang"]}
     races = sorted(race_rows(tables))
-    items = sorted(item_rows(tables, races, lines, reads_flags))
+    items = sorted(item_rows(tables, races, lines, reads_flags, names_sides))
     sets = sorted(owner_rows(tables, "ItemSet", "RequiredSkill", lines))
     enchantments = sorted(owner_rows(tables, "SpellItemEnchantment", "RequiredSkillID", lines))
     skills = {values[0] for _, _, values in items + sets + enchantments}
@@ -125,7 +130,7 @@ def text(value):
 
 def write_client(client, cache):
     tables = Tables(client, cache)
-    files = read_client(tables, client in MAINLINE_BUILDS)
+    files = read_client(tables, client in MAINLINE_BUILDS, names_sides=client != "wrath")
     for name, rows in files.items():
         write_rows(OUTPUT / f"{client}-{name}.tsv", [(key, flag, text(value)) for key, flag, value in rows])
     print(client, {name: len(rows) for name, rows in files.items()})

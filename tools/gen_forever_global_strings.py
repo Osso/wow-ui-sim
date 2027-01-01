@@ -1,14 +1,46 @@
 #!/usr/bin/env python3
-"""Generate Forever's PHF string table from its committed build-specific CSV."""
+"""Generate the string table of Forever and PTR from the CSV file of the build, or of Wrath from its FrameXML."""
 
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "data/db2/wowforever-1.60.1.70707/GlobalStrings.csv"
-OUTPUT = ROOT / "crates/sim-data-profile/data/global_strings_wowforever.rs"
+DATA = ROOT / "crates/sim-data-profile/data"
+# The source, the output and the name of each client.
+PROFILES = {
+    "forever": (
+        ROOT / "data/db2/wowforever-1.60.1.70707/GlobalStrings.csv",
+        DATA / "global_strings_wowforever.rs",
+        "Forever 1.60.1.70707",
+    ),
+    "ptr": (
+        ROOT / "data/db2/ptr-12.1.7.70493/GlobalStrings.csv",
+        DATA / "global_strings_ptr.rs",
+        "PTR 12.1.7.70493",
+    ),
+    "wrath": (
+        Path.home() / ".cache/wow-ui-sim/blizzard-ui/wrath/FrameXML/GlobalStrings.lua",
+        DATA / "global_strings_wrath.rs",
+        "Wrath",
+    ),
+}
+ASSIGNMENT = re.compile(r'([A-Za-z_]\w*) = "((?:[^"\\]|\\.)*)";')
+
+
+def read_lua_strings(source):
+    """The texts keep their Lua escapes, as the ones of the CSV files."""
+    strings = {}
+    for line in source.read_text(encoding="utf-8-sig").splitlines():
+        if not line.strip() or line.startswith("--"):
+            continue
+        found = ASSIGNMENT.fullmatch(line.strip())
+        if not found or found[1] in strings:
+            raise ValueError(f"{source}: unknown line or duplicate name: {line[:80]!r}")
+        strings[found[1]] = found[2]
+    return strings
 
 
 def read_strings(source):
@@ -30,11 +62,11 @@ def rust_string(value):
     return json.dumps(value, ensure_ascii=False).replace("\\u00", "\\x")
 
 
-def generate(source, output, profile="Forever 1.60.1.70707"):
-    strings = read_strings(source)
+def generate(source, output, client="Forever 1.60.1.70707", option=""):
+    strings = read_lua_strings(source) if source.suffix == ".lua" else read_strings(source)
     lines = [
-        f"//! Generated from {profile} GlobalStrings.csv.",
-        "//! Regenerate: python3 tools/gen_forever_global_strings.py" if profile.startswith("Forever ") else "//! Regenerate: python3 tools/gen_forever_global_strings.py --profile ptr",
+        f"//! Generated from {client} {source.name}.",
+        f"//! Regenerate: python3 tools/gen_forever_global_strings.py{option}",
         "use phf::phf_map;",
         "pub fn get_global_string(name: &str) -> Option<&'static str> {",
         "    GLOBAL_STRINGS.get(name).copied()",
@@ -49,13 +81,10 @@ def generate(source, output, profile="Forever 1.60.1.70707"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=SOURCE)
-    parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--profile", choices=["forever", "ptr"], default="forever")
+    parser.add_argument("--profile", choices=PROFILES, default="forever")
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.profile == "ptr":
-        source = ROOT / "data/db2/ptr-12.1.7.70493/GlobalStrings.csv"
-        output = ROOT / "crates/sim-data-profile/data/global_strings_ptr.rs"
-        generate(source, output, "PTR 12.1.7.70493")
-    else:
-        generate(args.source, args.output)
+    source, output, client = PROFILES[args.profile]
+    option = "" if args.profile == "forever" else f" --profile {args.profile}"
+    generate(args.source or source, args.output or output, client, option)

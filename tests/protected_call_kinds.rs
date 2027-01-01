@@ -8,7 +8,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const HARNESS: &str = r#"
     Reports = {}
     local listener = CreateFrame('Frame')
-    for _, event in ipairs({ 'ADDON_ACTION_BLOCKED', 'ADDON_ACTION_FORBIDDEN', 'CVAR_UPDATE' }) do
+    for _, event in ipairs({ 'ADDON_ACTION_BLOCKED', 'ADDON_ACTION_FORBIDDEN', 'CVAR_UPDATE',
+        'MACRO_ACTION_BLOCKED', 'MACRO_ACTION_FORBIDDEN' }) do
         listener:RegisterEvent(event)
     end
     listener:SetScript('OnEvent', function(_, event, origin, name)
@@ -114,9 +115,7 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
     ("return SetRaidSubgroup(1, 2)", "SetRaidSubgroup"),
     ("return SwapRaidSubgroup(1, 2)", "SwapRaidSubgroup"),
     ("return SetUIVisibility(false)", "SetUIVisibility"),
-    // The global is a stock Lua function (`CvarUtil.lua`) that calls the member; Wrath has only the global.
-    #[cfg(feature = "client-wrath")]
-    ("return SetCVar('daltonize', '1')", "SetCVar"),
+    // The global is a stock Lua function (`CvarUtil.lua`) that calls the member. No CVar of Wrath has the flag.
     #[cfg(not(feature = "client-wrath"))]
     ("return C_CVar.SetCVar('daltonize', '1')", "SetCVar"),
     (
@@ -186,6 +185,12 @@ fn trusted_code_is_not_blocked_in_combat() {
 fn a_blocked_call_changes_nothing() {
     let env = env_in_combat(false);
     crate::common::declare_bindings(&env, JUMP);
+    // No CVar of Wrath has the combat flag.
+    let cvar = if cfg!(feature = "client-wrath") {
+        "1"
+    } else {
+        "0"
+    };
     env.exec("SetBinding('F9', 'JUMP') SetCVar('daltonize', '0') SetUIVisibility(true)")
         .unwrap();
     env.state().borrow_mut().player.in_combat = true;
@@ -198,15 +203,76 @@ fn a_blocked_call_changes_nothing() {
     ] {
         addon(&env, code);
     }
-    env.exec(
+    env.exec(&format!(
         r#"
         assert(GetBindingAction('F9') == 'JUMP', 'binding')
-        assert(GetCVar('daltonize') == '0', 'CVar')
+        assert(GetCVar('daltonize') == '{cvar}', 'CVar')
         assert(UIParent:IsShown(), 'UI visibility')
         assert(not PlainFrame:GetPropagateKeyboardInput(), 'propagation')
-        "#,
-    )
+        "#
+    ))
     .unwrap();
+}
+
+/// The flags come from the capture of the client; Wrath has none.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_flags_of_a_cvar_refuse_its_writes() {
+    let env = env_in_combat(true);
+    // (name, refused in combat)
+    for (name, is_secure) in [
+        ("nameplateOverlapV", true),
+        ("showPartyPets", true),
+        ("nameplateShowEnemies", false),
+    ] {
+        let (_, reports) = addon(&env, &format!("return C_CVar.SetCVar('{name}', '7')"));
+        let blocked = reports == "ADDON_ACTION_BLOCKED|KindAddon|SetCVar()";
+        assert_eq!(blocked, is_secure, "{name}: {reports}");
+    }
+    // A read-only and a locked name: no result, no write and no report, for each caller.
+    for name in ["serverAlert", "guildNewsFilter"] {
+        env.exec(&format!(
+            r#"
+            local before = C_CVar.GetCVar('{name}')
+            Reports = {{}}
+            assert(select('#', C_CVar.SetCVar('{name}', '77')) == 0)
+            assert(select('#', C_CVar.SetCVarBitfield('{name}', 1, true)) == 0)
+            assert(C_CVar.GetCVar('{name}') == before and #Reports == 0, Reports[1])
+            "#
+        ))
+        .unwrap();
+        let write = format!("return C_CVar.SetCVar('{name}', '77')");
+        assert_eq!(addon(&env, &write), (0, String::new()), "{name}");
+    }
+}
+
+/// Clean-room answer 432: the source of a macro or a script is empty.
+#[test]
+fn the_report_of_a_script_names_only_the_function() {
+    let env = env_in_combat(true);
+    let reports = |script: &str| -> String {
+        env.eval(&format!(
+            "Reports = {{}} RunScript([==[{script}]==]) return table.concat(Reports, ';')"
+        ))
+        .unwrap_or_else(|error| panic!("{script}: {error}"))
+    };
+    assert_eq!(
+        reports("DeleteMacro(1)"),
+        "MACRO_ACTION_BLOCKED|DeleteMacro()|nil"
+    );
+    assert_eq!(
+        reports("AttackTarget()"),
+        "MACRO_ACTION_FORBIDDEN|AttackTarget()|nil"
+    );
+    env.exec("CreateFrame('Frame', 'SecureBox') A_Admin.SetFrameProtected('SecureBox', true)")
+        .unwrap();
+    assert_eq!(
+        reports("SecureBox:Hide()"),
+        "MACRO_ACTION_BLOCKED|SecureBox:Hide()|nil"
+    );
+    // The text of an add-on keeps a source of its own.
+    let (_, report) = addon(&env, "RunScript('DeleteMacro(1)')");
+    assert!(report.starts_with("ADDON_ACTION_BLOCKED|"), "{report}");
 }
 
 #[test]
@@ -368,9 +434,9 @@ const INPUT_CALLS: &[(&str, &str)] = &[
     ("C_Calendar.", "UpdateEvent"),
     #[cfg(any(modern_retail_api, feature = "client-mists"))]
     ("C_AuctionHouse.", "PlaceBid"),
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     ("C_Item.", "DeleteItem"),
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     ("C_Item.", "ConfirmDeleteItem"),
 ];
 
@@ -384,6 +450,37 @@ fn some_calls_of_addon_code_need_an_input() {
         assert_no_report(&env, &call);
         env.state().borrow_mut().mouse_buttons.input_scope = false;
     }
+}
+
+/// Clean room answer 632.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn two_items_cannot_be_deleted() {
+    env_in_combat(false)
+        .exec(
+            r#"
+            local events = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("DELETE_ITEM_CONFIRM")
+            frame:RegisterEvent("UI_ERROR_MESSAGE")
+            frame:SetScript("OnEvent", function(_, event, first, text)
+                events[#events + 1] = event == "UI_ERROR_MESSAGE" and text or event
+            end)
+            local function delete(item)
+                A_Admin.ClearBags()
+                A_Admin.AddBagItem(0, 1, item, 1)
+                events = {}
+                C_Item.ConfirmDeleteItem(C_Item.GetItemGUID({ bagID = 0, slotIndex = 1 }))
+                return table.concat(events, ";")
+            end
+            assert(delete(122270) == ERR_ITEM_CANT_BE_DESTROYED, "token")
+            assert(delete(122284) == ERR_ITEM_CANT_BE_DESTROYED, "second token")
+            assert(delete(6948) == "DELETE_ITEM_CONFIRM", "another item")
+            C_Item.DeleteItem(C_Item.GetItemGUID({ bagID = 0, slotIndex = 1 }))
+            assert(C_Container.GetContainerItemID(0, 1) == nil, "the item is deleted")
+            "#,
+        )
+        .unwrap();
 }
 
 #[cfg(chat_lockdown_api)]

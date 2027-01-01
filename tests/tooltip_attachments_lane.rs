@@ -381,6 +381,63 @@ fn an_image_places_a_row_again_that_lua_moved() {
     .unwrap();
 }
 
+/// Clean room answer 340 (VERIFIED on Retail and Forever).
+#[test]
+fn a_row_with_another_offset_places_each_row_again() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        local tip = CreateFrame("GameTooltip", "OffsetRows", UIParent, "SharedTooltipTemplate")
+        tip:SetOwner(UIParent, "ANCHOR_NONE")
+        -- The FontStrings of four rows exist.
+        for _ = 1, 4 do tip:AddLine("Row") end
+        tip:Show()
+        tip:ClearLines()
+        tip:AddLine("First")
+        tip:Show()
+        tip:GetLeftLine(1):SetPoint("LEFT", tip, "LEFT", 55, 0)
+        tip:AddLine("Same offset")
+        tip:Show()
+        TTNear(TTLeftX(tip, 1), 55, "the offset of row 2 did not change")
+        tip:AddLine("Another offset", 1, 1, 1, false, 7)
+        tip:Show()
+        TTNear(TTLeftX(tip, 1), 10, "row 1")
+        TTNear(TTLeftX(tip, 3), 17, "row 3")
+        "#,
+    )
+    .unwrap();
+}
+
+/// Clean room answer 340 (VERIFIED on Retail and Forever): no frame and no text change sizes a tooltip.
+#[test]
+fn a_shown_tooltip_keeps_its_size_until_the_next_show() {
+    let env = env_with_helpers();
+    env.exec(
+        r#"
+        SizedTip = CreateFrame("GameTooltip", "SizedTip", UIParent, "SharedTooltipTemplate")
+        SizedTip:SetOwner(UIParent, "ANCHOR_NONE")
+        SizedTip:AddLine("Short")
+        SizedTip:Show()
+        OldWidth = SizedTip:GetWidth()
+        SizedTip:GetLeftLine(1):SetText(string.rep("wide ", 12))
+        SizedTip:AddLine(string.rep("wide ", 14))
+        "#,
+    )
+    .unwrap();
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(
+        &mut env.state().borrow_mut(),
+        &mut wow_ui_sim::render::WowFontSystem::new(),
+    );
+    env.exec(
+        r#"
+        TTNear(SizedTip:GetWidth(), OldWidth, "a drawn frame")
+        SizedTip:Show()
+        assert(SizedTip:GetWidth() > OldWidth + 50, "Show makes the tooltip wider")
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn clear_padding_waits_for_the_next_layout() {
     let env = env_with_helpers();

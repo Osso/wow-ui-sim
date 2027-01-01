@@ -169,17 +169,22 @@ pub(super) fn anchor_row_after_image(
     previous: u64,
     x_offset: f32,
 ) {
+    place_below_row(sim, line_id, previous, (x_offset, -TOOLTIP_LINE_SPACING));
+}
+
+fn place_below_row(sim: &mut TooltipSimState, line_id: u64, previous: u64, offset: (f32, f32)) {
     let anchor = tooltip_line_anchor(
         crate::widget::AnchorPoint::TopLeft,
         previous,
         crate::widget::AnchorPoint::BottomLeft,
-        x_offset,
-        -TOOLTIP_LINE_SPACING,
+        offset.0,
+        offset.1,
     );
     set_line_anchors(sim, line_id, vec![anchor]);
 }
 
-/// Undo `anchor_row_after_image` for the rows of released images and the rows after them.
+/// The shown images are released: each row of an image returns to the margin. The row below it also loses its
+/// gap of 2 units (clean room answer 391, VERIFIED on Mists).
 pub(super) fn remove_image_offsets(sim: &mut TooltipSimState, tooltip_id: u64) {
     if !crate::client_profile::ACTIVE.is_classic() {
         return;
@@ -187,23 +192,33 @@ pub(super) fn remove_image_offsets(sim: &mut TooltipSimState, tooltip_id: u64) {
     let Some(td) = sim.tooltips.get(&tooltip_id) else {
         return;
     };
-    // The first row takes no image.
-    let rows: Vec<u64> = td.left_line_ids.iter().skip(1).copied().collect();
-    for line_id in rows {
-        remove_row_offset(sim, line_id);
+    let lines = td.left_line_ids.clone();
+    let rows: Vec<usize> = td
+        .attachment_texture_ids
+        .iter()
+        .filter_map(|&image| row_of_shown_image(sim, image, &lines))
+        .collect();
+    for row in rows {
+        // The first row takes no image.
+        if row == 0 {
+            continue;
+        }
+        place_below_row(
+            sim,
+            lines[row],
+            lines[row - 1],
+            (0.0, -TOOLTIP_LINE_SPACING),
+        );
+        if let Some(&next) = lines.get(row + 1) {
+            place_below_row(sim, next, lines[row], (0.0, 0.0));
+        }
     }
 }
 
-fn remove_row_offset(sim: &mut TooltipSimState, line_id: u64) {
-    let Some(mut anchors) = sim.widgets.get(line_id).map(|line| line.anchors.clone()) else {
-        return;
-    };
-    for anchor in &mut anchors {
-        if anchor.point == crate::widget::AnchorPoint::TopLeft {
-            anchor.x_offset = 0.0;
-        }
-    }
-    set_line_anchors(sim, line_id, anchors);
+fn row_of_shown_image(sim: &TooltipSimState, image: u64, lines: &[u64]) -> Option<usize> {
+    let image = sim.widgets.get(image).filter(|image| image.visible)?;
+    let text = image.anchors.first()?.relative_to_id? as u64;
+    lines.iter().position(|&line| line == text)
 }
 
 fn anchor_left_tooltip_line(

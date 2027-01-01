@@ -8,8 +8,8 @@ mod wow_api_tooltip_units;
 use super::*;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use wow_api_tooltip_helpers::{
-    assert_item_tooltip_has_name_level_and_slot, install_item_level_check,
-    seed_c_tooltip_info_test_state, tooltip_shape_checks_match_handler,
+    assert_item_tooltip_has_name_level_and_slot, failed_tooltip_shape_checks,
+    install_item_level_check, seed_c_tooltip_info_test_state,
 };
 
 #[test]
@@ -25,9 +25,9 @@ fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
     let env = WowLuaEnv::new().unwrap();
     env.publish_tooltip_getters_for_tests();
     seed_c_tooltip_info_test_state(&env);
-    let all_shapes_match = tooltip_shape_checks_match_handler(&env);
-    assert!(
-        all_shapes_match,
+    assert_eq!(
+        failed_tooltip_shape_checks(&env),
+        "",
         "every implemented C_TooltipInfo getter should return tooltip data tables that TooltipDataHandlerMixin can consume",
     );
 }

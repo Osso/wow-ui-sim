@@ -22,7 +22,7 @@
 - [ ] A CVar is registered when it is built-in for the client or registered from Lua. The simulator has no list of names that Lua cannot register: a name that a patch removed can be registered again.
 - [ ] `TTSUseCharacterSettings` is registered with the default `"1"`: the wowless captures leave it out by name (`data/cvars-info/provenance.json`).
 - Wrath keeps its results for an unregistered name (native behavior UNKNOWN). Host code follows the same rule as Lua. Exception: the login settings of `glue_state/account.rs` read and write a stored value without a registration ([glue state](glue-state-r88ad.md)).
-- Known gap: natively, `SetCVar` also returns nothing for read-only and secure CVars. The simulator accepts these writes.
+- `SetCVar` also returns nothing for a read-only CVar, and in combat for a secure one ([rule](protected-globals.md)).
 - [x] Let ClassicCastBarForever's empty-value filtering retain its scale default `1`; continue accepting a stored nonempty scale `1.25`.
 
 Cached Forever `CVarDocumentation.lua` declares a nullable string `value`. Wowless `wowless/modules/cvars.lua` retains the supplied value, including an empty string. These support the distinction but are not native-client probe evidence. These sources say nothing about an omitted value; clean room 318 does.

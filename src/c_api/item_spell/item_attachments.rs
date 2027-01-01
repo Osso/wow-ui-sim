@@ -19,16 +19,17 @@ impl EquippedItem {
         self.parsed_link().map_or(0, |link| link.enchant_id)
     }
 
-    /// Gem item IDs of the three sockets in the link, 0 for an empty socket.
-    pub fn gem_ids(&self) -> [u32; 3] {
-        self.parsed_link().map_or([0; 3], |link| link.gem_ids())
+    /// Gem item IDs of the four sockets in the link, 0 for an empty socket.
+    pub fn gem_ids(&self) -> [u32; 4] {
+        self.parsed_link().map_or([0; 4], |link| link.gem_ids())
     }
 }
 
 impl ParsedItemLink {
-    /// Gem item IDs of the three sockets, 0 for an empty socket.
-    pub(crate) fn gem_ids(&self) -> [u32; 3] {
-        self.socket_item_ids.map(gem_item_from_field)
+    /// Gem item IDs of the four sockets, 0 for an empty socket.
+    pub(crate) fn gem_ids(&self) -> [u32; 4] {
+        let [first, second, third] = self.socket_item_ids;
+        [first, second, third, self.fourth_gem_scalar].map(gem_item_from_field)
     }
 }
 

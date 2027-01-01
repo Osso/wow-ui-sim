@@ -1,7 +1,7 @@
 //! Weapons, armor and resistances of the items of the active client, written by `tools/gen_item_values.py`.
 //! That file has the layout. Lookups search the bytes; nothing is loaded at start.
 
-use crate::sorted_entries::{Entries, f32_at, i16_at, u16_at, u32_at};
+use crate::sorted_entries::{Entries, f32_at, i16_at, i32_at, u16_at, u32_at};
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_values_retail.bin");
@@ -17,13 +17,17 @@ static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_values_wrath.bin");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_values_era.bin");
 
-/// The sections whose entries begin with an item ID, and the length of an entry.
+/// The sections before the tables by level, and the length of an entry.
 const WEAPONS: usize = 0;
 const MODIFIERS: usize = 1;
 const ROW_DAMAGES: usize = 2;
 const ROW_ARMOR: usize = 3;
 const ROW_RESISTANCES: usize = 4;
-const ITEM_STRIDES: [usize; 5] = [10, 8, 10, 6, 14];
+const STAT_LISTS: usize = 5;
+const STAT_KINDS: usize = 6;
+const STAT_ALLOCATIONS: usize = 7;
+const STAT_AMOUNTS: usize = 8;
+const ITEM_STRIDES: [usize; 9] = [10, 8, 10, 6, 14, 8, 5, 4, 4];
 
 const CASTER: u8 = 1;
 const REDUCED: u8 = 2;
@@ -44,10 +48,16 @@ pub enum LevelTable {
     ArmorShield,
     ArmorLocation,
     ShieldBlock,
+    /// The slot groups 0 to 4 of Epic, then of Superior and Good.
+    StatBudget,
+    SocketCost,
+    /// Armor, weapons, trinkets, jewelry.
+    RatingFactor,
+    StaminaFactor,
 }
 
 /// The numbers of one entry of each `LevelTable`.
-const LEVEL_COLUMNS: [usize; 13] = [7, 7, 7, 7, 7, 7, 7, 7, 4, 7, 7, 4, 5];
+const LEVEL_COLUMNS: [usize; 17] = [7, 7, 7, 7, 7, 7, 7, 7, 4, 7, 7, 4, 5, 15, 1, 4, 4];
 
 /// The `ItemSparse` values of a weapon.
 #[derive(Debug, PartialEq)]
@@ -68,6 +78,18 @@ pub struct RowDamage {
     pub minimum: u16,
     pub maximum: u16,
     pub school: u8,
+}
+
+/// A stat of an item row.
+#[derive(Debug, PartialEq)]
+pub struct RowStat {
+    pub kind: u8,
+    /// The part of the cost of a socket that it pays.
+    pub socket_share: f32,
+    /// The part of the budget, in 1/10000. 0 on the clients that do not read it.
+    pub allocation: i32,
+    /// The finished number. 0 on Retail, PTR and Forever, whose rows do not have it.
+    pub amount: i32,
 }
 
 #[derive(Clone, Copy)]
@@ -119,6 +141,26 @@ impl ItemValueTable {
     pub fn row_resistances(self, id: u32) -> Option<[i16; 5]> {
         let entry = self.section(ROW_RESISTANCES).first(id)?;
         Some(std::array::from_fn(|place| i16_at(entry, 4 + place * 2)))
+    }
+
+    /// The stats of the item in the order of the row.
+    pub fn stats(self, id: u32) -> impl Iterator<Item = RowStat> {
+        let list = self.section(STAT_LISTS).first(id);
+        let list = list.map_or(0, |entry| u32_at(entry, 4)) as usize;
+        let (first, count) = (list / 16, list % 16);
+        let kinds = self.section(STAT_KINDS);
+        let allocations = self.section(STAT_ALLOCATIONS);
+        let amounts = self.section(STAT_AMOUNTS);
+        let number = |section: Entries, place: usize| {
+            let has_numbers = section.count != 0;
+            has_numbers.then(|| i32_at(section.entry(place), 0))
+        };
+        (first..first + count).map(move |place| RowStat {
+            kind: kinds.entry(place)[0],
+            socket_share: f32_at(kinds.entry(place), 1),
+            allocation: number(allocations, place).unwrap_or_default(),
+            amount: number(amounts, place).unwrap_or_default(),
+        })
     }
 
     /// The last level of the table; 0 if the client has no such table.

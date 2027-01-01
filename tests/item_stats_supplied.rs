@@ -102,9 +102,9 @@ fn item_stats_missing_exact_link_or_either_delta_operand_returns_nil() {
     assert_script(
         &env,
         r#"
-        for _, missing in ipairs({'item:901001', '901001', '', 'item:6948',
+        for _, missing in ipairs({'item:901001', '901001', '', 'item:999999999',
             ISLinkA .. ' ', (ISLinkA:gsub('Supplied A', 'Different display name'))}) do
-            assert(C_Item.GetItemStats(missing) == nil, 'no inferred/canonicalized stats')
+            assert(C_Item.GetItemStats(missing) == nil, 'no stats of an unknown item')
             assert(C_Item.GetItemStatDelta(missing, ISLinkB) == nil, 'missing first')
             assert(C_Item.GetItemStatDelta(ISLinkA, missing) == nil, 'missing second')
             assert(C_Item.GetItemStatDelta(missing, missing) == nil, 'missing both')

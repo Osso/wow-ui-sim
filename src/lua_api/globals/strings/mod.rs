@@ -103,12 +103,12 @@ pub(crate) fn build_info_string(
     }
     crate::global_strings::GLOBAL_STRINGS
         .get(name)
-        .expect("every GlobalStrings table has the build strings")
+        .expect("the tables of the clients with build strings in GetBuildInfo have them")
 }
 
 /// The text of a GlobalStrings row for a message of the client itself, also of a row that is no Lua
 /// global on this screen. INFERRED: a Lua program that changes the global does not change it. Wrath
-/// and the historical Retail epochs have no table of their own; there the Lua global has the text.
+/// and the historical Retail epochs have no flags; there the Lua global has the text.
 pub(crate) fn client_string(state: &mut LuaState, name: &str) -> rilua::LuaResult<Val> {
     if !global_string_flags::has_flags() {
         return Ok(crate::c_api::global_val(state, name));

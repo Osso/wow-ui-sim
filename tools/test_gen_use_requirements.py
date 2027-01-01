@@ -11,8 +11,8 @@ def item(item_id, races=(-1, -1), **values):
     return row | dict.fromkeys(columns, 0) | values
 
 
-def race(bit, side, name):
-    return {"ID": bit + 1, "PlayableRaceBit": bit, "Alliance": side, "Name_lang": name}
+def race(bit, side, name, flags=0xC):
+    return {"ID": bit + 1, "PlayableRaceBit": bit, "Alliance": side, "Name_lang": name, "Flags": flags}
 
 
 class FixtureTables:
@@ -22,7 +22,7 @@ class FixtureTables:
             race(1, 1, "Orc"),
             race(2, 0, "Dwarf"),
             race(40, 1, "Late Orc"),
-            race(41, 2, "TBD NPC Race 1"),
+            race(8, 1, "Goblin", 0x1),
             race(-1, 0, "Naga"),
         ],
         "SkillLine": [
@@ -53,8 +53,8 @@ class FixtureTables:
         return {row["ID"]: row for row in self.rows(table)}
 
 
-def item_rows(*items, reads_flags=True):
-    return read_client(FixtureTables(items), reads_flags)["items"]
+def item_rows(*items, **client):
+    return read_client(FixtureTables(items), **{"reads_flags": True} | client)["items"]
 
 
 def race_column(*args, **values):
@@ -70,6 +70,12 @@ class UseRequirementsTest(unittest.TestCase):
     def test_the_races_of_one_side_are_the_side(self):
         self.assertEqual(race_column((0b101, 0)), ["A"])
         self.assertEqual(race_column((0b010, 1 << 8)), ["H"])
+
+    def test_a_race_that_no_player_can_have_does_not_count(self):
+        self.assertEqual(race_column((0b1_0000_0010, 1 << 8)), ["H"])
+
+    def test_a_client_without_a_string_for_a_side_has_the_mask(self):
+        self.assertEqual(item_rows(item(7, (0b101, 0)), names_sides=False), [(7, "5", [0, 0, 0, 0, 0])])
 
     def test_other_masks_stay(self):
         self.assertEqual(race_column((0b010, 0)), ["2"])

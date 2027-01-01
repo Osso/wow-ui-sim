@@ -200,7 +200,7 @@ fn the_turn_strafe_update_gives_one_notice() {
         listener:RegisterEvent("NOTIFY_TURN_STRAFE_CHANGE")
         listener:SetScript("OnEvent", function() notices = notices + 1 end)
         C_KeyBindings.SetTurnStrafeStyle(Enum.TurnStrafeStyle.Modern)
-        C_CVar.SetCVar("accountNeedsTurnStrafeDialog", "1")
+        assert(C_CVar.GetCVarBool("accountNeedsTurnStrafeDialog"))
         C_KeyBindings.UpdateTurnStrafeBindingsForCharacter()
         C_KeyBindings.UpdateTurnStrafeBindingsForCharacter()
         assert(notices == 1, notices)

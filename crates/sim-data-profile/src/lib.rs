@@ -51,6 +51,7 @@ pub mod atlas_elements;
 )]
 #[cfg_attr(feature = "client-mists", path = "../data/global_strings_mists.rs")]
 #[cfg_attr(feature = "client-ptr", path = "../data/global_strings_ptr.rs")]
+#[cfg_attr(feature = "client-wrath", path = "../data/global_strings_wrath.rs")]
 #[cfg_attr(
     all(feature = "retail-12-1-5", not(feature = "client-ptr")),
     path = "../data/global_strings_retail.rs"
@@ -63,6 +64,7 @@ pub mod atlas_elements;
     not(any(
         feature = "client-wowforever",
         feature = "client-mists",
+        feature = "client-wrath",
         feature = "retail-12-1-5",
         feature = "client-ptr",
         feature = "client-era",

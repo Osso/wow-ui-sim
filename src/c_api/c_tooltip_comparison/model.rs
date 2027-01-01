@@ -1,16 +1,17 @@
 //! The items of `GetItemComparisonInfo` and the stat rows of `GetItemComparisonDelta`.
 //!
 //! The selection is that of clean room answer 392, b (VERIFIED on Retail, PTR and Forever). The
-//! stat rows are INFERRED: they use only the stats that a host supplied.
-
-use std::collections::BTreeMap;
+//! rows of changes are those of answer 339, 3 d (VERIFIED on Mists, INFERRED on the other clients).
 
 use super::bag_partner::find_bag_partners;
 use super::worn::worn_items_for;
 use super::{ComparisonItem, ItemIdentity};
 use crate::c_api::item_descriptor::{ItemDescriptor, parse_bounded_item_link};
 use crate::c_api::item_spell::item_link_for_id;
-use crate::c_api::item_tooltip::ItemTooltipStat;
+use crate::client_profile::ACTIVE;
+use crate::global_strings::get_global_string;
+use crate::item_values::stats::{TotalKind, totals};
+use crate::items::ItemInfo;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
 use rilua::LuaResult;
@@ -160,57 +161,95 @@ pub(super) fn upgraded_copy_guid(sim: &SimState, identity: Option<u64>) -> Optio
     ))
 }
 
-fn stats<'a>(sim: &'a SimState, item: &ComparisonItem) -> Option<&'a [ItemTooltipStat]> {
-    let resolved = resolve(sim, item)?;
-    sim.item_tooltip_inputs
-        .get(&(resolved.id, resolved.level?))
-        .map(|input| input.stats.as_slice())
+/// A number that the shown item changes.
+#[derive(Debug)]
+pub(crate) struct Change {
+    pub kind: TotalKind,
+    pub label: String,
+    pub amount: f64,
 }
 
-fn accumulate<'a>(delta: &mut BTreeMap<&'a str, i64>, rows: &'a [ItemTooltipStat], sign: i64) {
+/// The numbers of the client, or the stats that a host supplied.
+fn stats(sim: &SimState, item: &ComparisonItem) -> Option<Vec<Change>> {
+    let resolved = resolve(sim, item)?;
+    let level = resolved.level?;
+    let supplied = sim.item_tooltip_inputs.get(&(resolved.id, level));
+    if let Some(input) = supplied.filter(|input| !input.stats.is_empty()) {
+        let stats = input.stats.iter().map(|stat| Change {
+            kind: TotalKind::Stat(u16::MAX),
+            label: stat.label.clone(),
+            amount: stat.amount.into(),
+        });
+        return Some(stats.collect());
+    }
+    let item = ItemInfo {
+        item_level: level,
+        ..sim.item_info(resolved.id)?.clone()
+    };
+    let named = totals(sim, resolved.id, &item)
+        .into_iter()
+        .filter(|total| !is_left_out(&total.name))
+        .filter_map(|total| {
+            Some(Change {
+                kind: total.kind,
+                label: get_global_string(&total.name)?.to_owned(),
+                amount: total.amount,
+            })
+        });
+    Some(named.collect())
+}
+
+/// The attack powers have no change (VERIFIED on Retail, answer 661, 15; INFERRED on PTR and Forever).
+fn is_left_out(name: &str) -> bool {
+    const LEFT_OUT: [&str; 2] = [
+        "ITEM_MOD_ATTACK_POWER_SHORT",
+        "ITEM_MOD_RANGED_ATTACK_POWER_SHORT",
+    ];
+    ACTIVE.shares_retail_12_api() && LEFT_OUT.contains(&name)
+}
+
+fn accumulate(changes: &mut Vec<Change>, rows: Vec<Change>, sign: f64) {
     for row in rows {
-        *delta.entry(&row.label).or_default() += sign * i64::from(row.amount);
+        let amount = sign * row.amount;
+        match changes.iter_mut().find(|change| change.label == row.label) {
+            Some(change) => change.amount += amount,
+            None => changes.push(Change { amount, ..row }),
+        }
     }
 }
 
-pub(super) fn delta(
-    state: &LuaState,
+/// The numbers that differ. `None` without a record of an item.
+pub(super) fn stat_changes(
+    sim: &SimState,
     candidate: &ComparisonItem,
     equipped: &ComparisonItem,
     paired: Option<&ComparisonItem>,
     add_paired: bool,
-) -> LuaResult<Option<Vec<String>>> {
-    let sim = borrow_state(state)?;
-    // Host-supplied labels, deterministic order, no invented native colors or text.
-    let changes = stat_changes(&sim, candidate, equipped, paired, add_paired);
-    Ok(changes.map(|changes| {
-        changes
-            .into_iter()
-            .map(|(label, amount)| format!("{amount:+} {label}"))
-            .collect()
-    }))
-}
-
-/// The amounts that differ, by label. `None` when an item has no supplied stats.
-pub(super) fn stat_changes<'a>(
-    sim: &'a SimState,
-    candidate: &ComparisonItem,
-    equipped: &ComparisonItem,
-    paired: Option<&ComparisonItem>,
-    add_paired: bool,
-) -> Option<BTreeMap<&'a str, i64>> {
-    let mut delta = BTreeMap::new();
-    accumulate(&mut delta, stats(sim, candidate)?, 1);
-    accumulate(&mut delta, stats(sim, equipped)?, -1);
+) -> Option<Vec<Change>> {
+    let mut changes = Vec::new();
+    accumulate(&mut changes, stats(sim, candidate)?, 1.0);
+    accumulate(&mut changes, stats(sim, equipped)?, -1.0);
     if let Some(paired) = paired {
         // Inferred from the original manager: an optional bag pair augments
         // the candidate side; replacing both equipped hands subtracts the pair.
-        accumulate(
-            &mut delta,
-            stats(sim, paired)?,
-            if add_paired { 1 } else { -1 },
-        );
+        let sign = if add_paired { 1.0 } else { -1.0 };
+        accumulate(&mut changes, stats(sim, paired)?, sign);
     }
-    delta.retain(|_, amount| *amount != 0);
-    Some(delta)
+    changes.retain(Change::is_shown);
+    changes.sort_by(|one, other| (&one.kind, &one.label).cmp(&(&other.kind, &other.label)));
+    Some(changes)
+}
+
+impl Change {
+    /// The damage per second has one decimal. A lost socket has a row on Retail (VERIFIED, answer 661, 15), INFERRED
+    /// on PTR and Forever. INFERRED: it has none on the older clients.
+    fn is_shown(&self) -> bool {
+        match self.kind {
+            TotalKind::DamagePerSecond => (self.amount * 10.0).round() != 0.0,
+            TotalKind::Stat(_) => self.amount != 0.0,
+            TotalKind::Socket(_) => {
+                self.amount > 0.0 || ACTIVE.shares_retail_12_api() && self.amount < 0.0
+            }
+        }
+    }
 }

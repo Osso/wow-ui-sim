@@ -278,6 +278,8 @@ pub struct TooltipData {
     /// Construction and ClearLines set it to zero. No writer of a nonzero
     /// value is established (WM84 UNKNOWN), so nothing else assigns it.
     pub extra_inset: f32,
+    /// The inset that each row index had last. `ClearLines` keeps it.
+    pub stored_row_insets: Vec<f32>,
     /// Pooled Retail/PTR attachment Texture regions, reused in attachment order.
     pub attachment_texture_ids: Vec<u64>,
     /// Attachment reservations from the latest layout pass, indexed like `lines`.
@@ -311,6 +313,20 @@ impl TooltipData {
     pub(crate) fn place_rows_again(&mut self) {
         if crate::client_profile::ACTIVE.shares_retail_12_api() {
             self.anchored_left_lines = 0;
+        }
+    }
+
+    /// Store the inset of the row that is added next. Another inset than the last one of that row
+    /// index makes the next layout place each row again (clean room answer 340, VERIFIED on Retail
+    /// and Forever).
+    pub(crate) fn store_row_inset(&mut self, inset: f32) {
+        let row = self.lines.len();
+        if self.stored_row_insets.len() <= row {
+            self.stored_row_insets.resize(row + 1, 0.0);
+        }
+        if self.stored_row_insets[row] != inset {
+            self.stored_row_insets[row] = inset;
+            self.place_rows_again();
         }
     }
 
@@ -543,6 +559,7 @@ const EMPTY_TOOLTIP_DATA: TooltipData = TooltipData {
     right_line_ids: Vec::new(),
     row_textures: Vec::new(),
     extra_inset: 0.0,
+    stored_row_insets: Vec::new(),
     attachment_texture_ids: Vec::new(),
     row_reservations: Vec::new(),
 };

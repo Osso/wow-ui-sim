@@ -377,7 +377,6 @@ macro_rules! build_empty_sim_state {
             missing_item_replies: Vec::new(),
             item_level_color_condition_23: None,
             item_level_color_condition_24: None,
-            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             item_stats: crate::c_api::ItemStatsState::default(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             item_set_bonuses: crate::c_api::ItemSetBonuses::default(),
@@ -1291,8 +1290,6 @@ macro_rules! build_empty_sim_state {
             mount_item_relations: HashMap::new(),
             equipment_manager: EquipmentManagerState::new(),
             maps: default_maps(),
-            #[cfg(feature = "client-wowforever")]
-            map_area_names: crate::c_api::c_map::default_forever_area_names(),
             map_highlights: HashMap::new(),
             map_highlight_pulses: HashMap::new(),
             #[cfg(modern_retail_api)]

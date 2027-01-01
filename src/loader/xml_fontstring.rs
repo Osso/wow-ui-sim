@@ -18,8 +18,8 @@ use rilua::LuaApiMut;
 
 /// Resolve a text key through the global strings.
 ///
-/// Wrath sets its strings in FrameXML/GlobalStrings.lua. The simulator table has
-/// strings of a later client, so the Lua value comes first there.
+/// Wrath sets its strings in FrameXML/GlobalStrings.lua, and an addon can set more of them, so the
+/// Lua value comes first there.
 pub(super) fn resolve_fontstring_text(
     env: &LoaderEnv<'_>,
     text_key: Option<&str>,
@@ -418,7 +418,7 @@ mod tests {
 
         let fs = FontStringXml {
             name: Some("TestFSResolved".to_string()),
-            text: Some("ADDON_FORCE_LOAD".to_string()),
+            text: Some("OKAY".to_string()),
             ..Default::default()
         };
         create_fontstring_from_xml_with_ref(
@@ -431,13 +431,13 @@ mod tests {
         .unwrap();
 
         let text: String = env.eval("return TestFSResolved:GetText()").unwrap();
-        assert_eq!(text, "Load out of date AddOns");
+        assert_eq!(text, "Okay");
 
         let state = env.state();
         let state_ref = state.borrow();
         let id = state_ref.widgets.get_id_by_name("TestFSResolved").unwrap();
         let frame = state_ref.widgets.get(id).unwrap();
-        assert_eq!(frame.text.as_deref(), Some("Load out of date AddOns"));
+        assert_eq!(frame.text.as_deref(), Some("Okay"));
     }
 
     #[test]

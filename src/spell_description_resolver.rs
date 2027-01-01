@@ -12,6 +12,7 @@ use crate::player_power::{
 };
 use crate::spell_amounts::talent_points::{Change, change};
 use crate::spell_amounts::{AmountKey, ItemKind, Levels, Power, amount};
+pub(crate) use text_values::primary_stat;
 use unread_tokens::Failures;
 
 pub(crate) mod amount_text;

@@ -41,7 +41,9 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [ ] In combat, `C_Item.EquipItemByName` and the global `EquipItemByName` refuse add-on code (VERIFIED on Retail, WM44-B; INFERRED on the other clients). Without a slot, the check comes after the item is on the cursor, and it stays there.
 - [ ] In combat, `SetUIVisibility(false)` is refused and `SetUIVisibility(true)` is not.
 - [ ] In combat, `CheckInteractDistance` and `C_Item.IsItemInRange` refuse a unit that exists and is friendly. That the relation is "friendly" is INFERRED.
-- [ ] In combat, `SetCVar` and `SetCVarBitfield` refuse only the CVars with the combat flag: no value, no write, no `CVAR_UPDATE`, and no Lua error. Flagged: `daltonize`, `colorblindWeaknessFactor`, `colorblindSimulator`, `loadDeprecationFallbacks`, and on Retail, PTR and Forever `latestSplashScreen`.
+- [ ] In combat, `SetCVar` and `SetCVarBitfield` refuse only the CVars with the combat flag: no value, no write, no `CVAR_UPDATE`, and no Lua error. The flag is `isSecure` of `C_CVar.GetCVarInfo`, from the capture of each client; it has all names that answer 554 found in the program. Wrath has no flags. `nameplateShowEnemies` has lost the protection of patch 5.4.8.
+- [ ] A CVar with `isReadOnly` refuses each Lua write, also from secure code and out of combat: no value, no write, no event and no report (VERIFIED, 287). `isLockedFromUser` does the same for `SetCVar` (VERIFIED on Retail, Forever and Mists, 318, 558 and 661; PTR has the same refusal, and its link to the flag is INFERRED) and for `SetCVarBitfield` (INFERRED). Both tests come before the combat flag.
+- [ ] The text of `RunScript` from secure code, as `/run` in the chat or in a macro, has the empty taint source (INFERRED from 432). A refused call with that source sends `MACRO_ACTION_FORBIDDEN` or `MACRO_ACTION_BLOCKED` with the function text only (VERIFIED on Retail, PTR, Forever and Mists, 432). The text that add-on code runs keeps a source that is not empty.
 - [ ] In the world, `C_UI.Reload` and `ReloadUI` of add-on code run in `PreClick`, `OnClick`, `PostClick` and click bindings of a real input. `Button:Click()` is not refused and gives no input scope. A timer or an `OnUpdate` after the click has none.
 - [ ] `DeleteCursorItem` of add-on code runs in the input scope of `C_UI.Reload`, once for each input: `PreClick`, `OnClick` and `PostClick` of a click share one scope, and a call that passes ends it; `C_UI.Reload` does not end it (VERIFIED, 554 and 633).
 - [ ] On Forever, a `SetCVar` of `InputDeviceInterfaceStyle` asks for its reload with the same check.
@@ -50,7 +52,7 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [ ] In combat, add-on code cannot call `SetPassThroughButtons` on any frame, before the receiver and the buttons, nor `C_Map.OpenWorldMap` on Retail, PTR and Forever, before the arguments. `CancelSpellByName` reads its name first. `C_PetJournal.SummonRandomPet` is refused only when there is a pet to summon. `C_Item.IsItemInRange` is refused only for a friendly unit, on each client (VERIFIED, 633), and gives one nil (INFERRED).
 - [ ] `LearnTalents`, `RemoveTalent` and `UnlearnSpecialization` refuse no caller (VERIFIED, 633).
 - [ ] While the chat restriction is active, add-on code cannot call `SendChatMessage` and `DoCountdown` (VERIFIED, 554), `PerformEmote`, `DoReadyCheck`, `ConfirmReadyCheck`, `ReadyCheck`, `SetLootMethod`, `SetRestrictPings`, `C_BattleNet.SetAFK` and `SetDND` (INFERRED from 631 and the notes of patch 12.0.5), before the arguments; `ConfirmReadyCheck` reads its argument first. Combat alone does not refuse them. Secure code always runs them.
-- [ ] Add-on code needs the input scope for `C_FriendList.SendWho`, `C_PartyInfo.UninviteUnit`, `C_LFGList.Search`, `CreateListing` and `UpdateListing` (VERIFIED, 631), `C_AuctionHouse.PlaceBid`, `C_Calendar.AddEvent`, `C_Calendar.UpdateEvent`, and on Forever `C_Item.DeleteItem` and `C_Item.ConfirmDeleteItem` (VERIFIED, 632), before the arguments.
+- [ ] Add-on code needs the input scope for `C_FriendList.SendWho`, `C_PartyInfo.UninviteUnit`, `C_LFGList.Search`, `CreateListing` and `UpdateListing` (VERIFIED, 631), `C_AuctionHouse.PlaceBid`, `C_Calendar.AddEvent`, `C_Calendar.UpdateEvent`, and on PTR and Forever `C_Item.DeleteItem` and `C_Item.ConfirmDeleteItem` (VERIFIED, 632), before the arguments.
 - [ ] The globals with the action of such a member (`JoinBattlefield`, `SendWho`, `CalendarAddEvent` and `CalendarUpdateEvent` on Wrath, `PromoteToLeader`, `SetEveryoneIsAssistant`, `UninviteUnit`) have its rule (INFERRED).
 - [ ] `C_Item.UseItemByName` and the global read the item and the unit first. Then the use of the item is refused at all times, also with an input. An item without a use spell sends no report (INFERRED). `C_Item.ConfirmOnUse`, `ConfirmBindOnUse` and `ConfirmNoRefundOnUse` have the same check for the pending item, and none without one (VERIFIED, 632; that each item has the usual class is INFERRED).
 - [ ] Add-on code does not see `C_UnitAurasPrivate`: only `__secureenv` has it (VERIFIED on Retail and PTR, 368, and Mists, 630; INFERRED on Forever, Era and Anniversary). `C_TooltipInfo.GetUnitPrivateAura` is secure only on Retail, PTR and Forever. It and, on the classic clients, `C_UnitAurasPrivate.GetAuraAppliedSoundsForSpell` refuse add-on code that has the function, with `ADDON_ACTION_FORBIDDEN` (VERIFIED, 630).
@@ -65,7 +67,7 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 ## Implementation inventory
 
 - `src/lua_api/globals/real/protected_globals.rs`: the rules, and the checks before and after the arguments.
-- `src/c_api/cvar_combat_policy.rs`: the CVars.
+- `src/c_api/cvar_write_policy.rs`: the CVars.
 - `src/lua_api/env_events.rs`, `src/lua_api/key_dispatch.rs`: the input scope.
 - `src/lua_api/env_init/mod.rs`: installs the policy during environment initialization.
 - `src/lua_api/globals/real/mod.rs`: registers the module.
@@ -82,14 +84,13 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 
 ## Known gaps (current cycle)
 
-- [ ] A refused call from a running macro emits `ADDON_ACTION_FORBIDDEN`, not `MACRO_ACTION_FORBIDDEN` (VERIFIED on Mists for the macro source). The taint model has no macro source.
+- [ ] UNKNOWN (661): which source the text of `RunScript` has in the client. The client gives its helper the mark `*** ForceTaint_Strong ***`, which is not the macro source; that the chunk keeps this mark is not proved.
 - [ ] UNKNOWN: `C_Map.OpenWorldMap` on Mists, where the simulator does not have it, the specialization error of the classic clients other than Mists, and the number of results of a refused `CancelSpellByName`.
-- [ ] UNKNOWN: the combat flag of the CVars from the notes of the patches 5.4.8 and 10.2.5. Retail and PTR refuse them; answer 633 found no native proof.
 - [ ] Input scope: VERIFIED for `PreClick`, `OnClick`, `PostClick`, `OnMouseDown`, `OnMouseUp`, `OnKeyDown` and `OnEnterPressed` (633). A typed slash command gets it from `OnEnterPressed` (INFERRED). UNKNOWN for the other mouse and key scripts, which give it here. A Lua `Click()` gives none (VERIFIED on Retail and Mists, UNKNOWN on PTR and Forever).
 - [ ] UNKNOWN: the state that lets the client refuse `ClearRaidMarker` and `RemoveRaidTargets`. `C_FriendList.AddFriend` refuses only a taint mark that add-ons do not have. They always run.
 - [ ] One region value, not known which, frees the listing calls of `C_LFGList` and the two calendar calls from the input scope. The simulator has no such exception.
 - [ ] UNKNOWN: which items `C_Item.UseItemByName` lets add-on code use, always or with an input. The simulator refuses each item with a use spell. `C_Container.UseContainerItem` refuses only the use that equips: the rule of its other routes is UNKNOWN.
-- [ ] `C_Item.ConfirmDeleteItem` sends the error `ERR_ITEM_CANT_BE_DESTROYED` for the items 122270 and 122284 (VERIFIED, 632). The item data of Forever has neither of them, so the simulator has no code for it. PTR has both delete functions; the simulator registers them on Forever only.
+- [ ] `C_Item.ConfirmDeleteItem` sends the error `ERR_ITEM_CANT_BE_DESTROYED` for the items 122270 and 122284 (VERIFIED, 632). The item data of Forever has neither of them.
 - [ ] Not modeled: the second branch of the client, a stored source marker (554).
 - [ ] Exact native protection membership and event payload text remain unknown.
 - [ ] 119 of the 237 names in the rule table rest on the community list only: a best guess. The other names that carry the `HasRestrictions` mark or the list tag are not refused; the mark is no proof (554).

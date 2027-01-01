@@ -9,7 +9,7 @@ const TABLE_CLIENT: bool = !cfg!(any(
 #[test]
 fn the_sections_fill_the_file() {
     let table = client_table();
-    let last = table.level_section(LevelTable::ShieldBlock);
+    let last = table.level_section(LevelTable::StaminaFactor);
     assert_eq!(last.end(), table.bytes.len());
 }
 
@@ -22,6 +22,7 @@ fn an_unknown_item_has_no_values() {
         assert_eq!(table.row_damages(id).count(), 0);
         assert_eq!(table.row_armor(id), None);
         assert_eq!(table.row_resistances(id), None);
+        assert_eq!(table.stats(id).count(), 0);
     }
 }
 

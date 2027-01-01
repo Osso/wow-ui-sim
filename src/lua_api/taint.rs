@@ -4,6 +4,9 @@ use rilua::LuaApiMut;
 use rilua::vm::callinfo::TaintName;
 use rilua::vm::state::LuaState;
 
+/// The taint source of the text of a macro or a script (clean-room answer 432).
+pub(crate) const MACRO_TAINT: &str = "";
+
 /// Enable taint tracking on the rilua state.
 pub fn enable_taint_mode(lua: &mut rilua::Lua) {
     lua.state_mut().taint_mode = true;

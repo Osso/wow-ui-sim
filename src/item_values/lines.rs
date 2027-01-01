@@ -5,12 +5,19 @@ use crate::lua_api::SimState;
 use crate::spell_description_resolver::amount_text::{filled, plain_integer_text};
 use sim_data_profile::item_value_table::client_table;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Tone {
+    #[default]
+    White,
+    Green,
+    Grey,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct ValueLine {
     pub left: String,
     pub right: Option<String>,
-    /// Green, not white.
-    pub is_raised: bool,
+    pub tone: Tone,
 }
 
 impl From<String> for ValueLine {
@@ -18,7 +25,7 @@ impl From<String> for ValueLine {
         Self {
             left,
             right: None,
-            is_raised: false,
+            tone: Tone::White,
         }
     }
 }
@@ -32,14 +39,19 @@ pub(crate) fn damage_and_armor_lines(sim: &SimState, values: &ItemValues) -> Vec
         let per_second = per_second_text(sim, values);
         lines.push(filled("DPS_TEMPLATE", &[&per_second]).into());
     }
-    for (value, template, is_raised) in [
-        (values.armor, "ARMOR_TEMPLATE", values.armor_is_raised),
-        (values.block, "SHIELD_BLOCK_TEMPLATE", false),
+    let armor_tone = if values.armor_is_raised {
+        Tone::Green
+    } else {
+        Tone::White
+    };
+    for (value, template, tone) in [
+        (values.armor, "ARMOR_TEMPLATE", armor_tone),
+        (values.block, "SHIELD_BLOCK_TEMPLATE", Tone::White),
     ] {
         if value > 0 {
             let left = filled(template, &[&plain_integer_text(sim, value)]);
             lines.push(ValueLine {
-                is_raised,
+                tone,
                 ..left.into()
             });
         }
@@ -121,12 +133,20 @@ fn speed_text(delay_ms: u16) -> String {
 fn per_second_text(sim: &SimState, values: &ItemValues) -> String {
     use crate::spell_description_resolver::amount_text::large_number_text;
 
+    large_number_text(sim, damage_per_second(values).into(), false)
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+pub(super) fn damage_per_second(values: &ItemValues) -> f32 {
     let averages = values
         .damages
         .iter()
         .map(|damage| (damage.minimum + damage.maximum) / 2.0);
-    let per_second = f64::from(per_second(averages.sum(), values.delay_ms));
-    large_number_text(sim, per_second, false)
+    per_second(averages.sum(), values.delay_ms)
 }
 
 /// VERIFIED: Mists divides the numbers of the damage lines and does not group the result.
@@ -136,11 +156,20 @@ fn per_second_text(sim: &SimState, values: &ItemValues) -> String {
     feature = "client-wowforever"
 )))]
 fn per_second_text(_: &SimState, values: &ItemValues) -> String {
+    format!("{:.1}", damage_per_second(values))
+}
+
+#[cfg(not(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+)))]
+pub(super) fn damage_per_second(values: &ItemValues) -> f32 {
     let averages = values.damages.iter().map(|damage| {
         let (minimum, maximum) = shown_limits(damage);
         (minimum + maximum) as f32 / 2.0
     });
-    format!("{:.1}", per_second(averages.sum(), values.delay_ms))
+    per_second(averages.sum(), values.delay_ms)
 }
 
 /// VERIFIED for the row (answer 379): the number 999.99994.
@@ -151,18 +180,30 @@ fn per_second(average: f32, delay_ms: u16) -> f32 {
     average * (999.999_94 / f32::from(delay_ms))
 }
 
-/// VERIFIED on Mists (answer 369, A8): only values above 0. The client also skips a resistance that is a
-/// stat of the item; no item has both.
 pub(crate) fn resistance_lines(id: u32) -> Vec<ValueLine> {
+    row_resistances(id)
+        .map(|(school, value)| resistance_text(school, value).into())
+        .collect()
+}
+
+/// Each school with its value. VERIFIED on Mists (answer 369, A8): only values above 0. The client also skips a
+/// resistance that is a stat of the item; no item has both.
+pub(super) fn row_resistances(id: u32) -> impl Iterator<Item = (u8, i32)> {
     const SCHOOLS: [u8; 5] = [6, 2, 3, 4, 5];
     let values = client_table().row_resistances(id).unwrap_or_default();
+    let values = values.map(i32::from);
     SCHOOLS
         .into_iter()
         .zip(values)
         .filter(|(_, value)| *value > 0)
-        .map(|(school, value)| {
-            let parts = ["+", &value.to_string(), &school_name(school)];
-            filled("ITEM_RESIST_SINGLE", &parts).into()
-        })
-        .collect()
+}
+
+pub(super) fn resistance_text(school: u8, value: i32) -> String {
+    let (sign, size) = sign_and_size(value);
+    filled("ITEM_RESIST_SINGLE", &[sign, &size, &school_name(school)])
+}
+
+pub(super) fn sign_and_size(value: i32) -> (&'static str, String) {
+    let sign = if value < 0 { "-" } else { "+" };
+    (sign, value.unsigned_abs().to_string())
 }

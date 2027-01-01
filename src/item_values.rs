@@ -8,8 +8,10 @@ use sim_data_profile::item_value_table::client_table;
 mod levels;
 mod lines;
 mod row;
+pub(crate) mod stats;
 
-pub(crate) use lines::{ValueLine, damage_and_armor_lines, resistance_lines};
+use lines::row_resistances;
+pub(crate) use lines::{Tone, ValueLine, damage_and_armor_lines, resistance_lines};
 
 const WEAPON: u8 = 2;
 const ARMOR: u8 = 4;

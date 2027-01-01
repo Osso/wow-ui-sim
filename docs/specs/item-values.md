@@ -1,4 +1,4 @@
-# Item values: damage, armor, block, resistances
+# Item values: damage, armor, block, resistances, stats
 
 The tooltip shows the damage, speed, damage per second, armor, block and row resistances of an item. `$mwb`, `$owb`, `$rwb` and `$mws`, `$ows`, `$rws` in spell texts read the same values. The function is `item_values(id, item, level)` in `src/item_values.rs`; the level is that of the owned item.
 
@@ -44,6 +44,23 @@ VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where
 - A damage of 0 to 0 has no line. Speed and damage per second are only for class 2. Class 6 uses the `AMMO_` strings with the average of the shown limits, with one decimal if it is not whole (VERIFIED, answer 381).
 - Resistances: Arcane, Fire, Nature, Frost, Shadow; only above 0. The client also skips one that is a stat of the item; VERIFIED: no item of Mists, Era or Wrath has both.
 
+## Stats
+
+`item_stats(id, item, level)` in `src/item_values/stats.rs`. The same numbers are in the tooltip, in `GetItemStats` and in the comparison of items.
+
+- Era, Anniversary and Wrath: the amounts of the row. Mists: the amounts of the row at the item level of the row, else calculated. Retail, PTR and Forever: calculated; stat types 22 and 23 give the allocation itself (VERIFIED, answer 369, 5).
+- Calculation (INFERRED, from SimulationCraft; VERIFIED on Retail and Forever, answer 661, 13: the factor comes before the last rounding): `floor((allocation x budget / 10000 - cost) x factor + 0.5)`. The budget is the `RandPropPoints` column of the quality and the slot group. The cost is the socket share x the socket cost of the level, rounded to the even number. Ratings and stamina have a factor on Retail, PTR and Forever. VERIFIED with data: 49,520 of 49,713 row amounts of Mists from item level 400. VERIFIED against Wowhead on 2026-12-31: Retail 206448 at level 77 has 17 Strength, 26 Stamina, 22 Haste and 13 Critical Strike.
+- The bonus lists of a Retail or PTR link add allocations (type 2) and sockets (type 6, INFERRED: a count and a socket type).
+- Order of the lines on Retail and Forever (VERIFIED, answer 661, 11; INFERRED on PTR): the walk in `src/item_values/stats/order.rs`. Retail starts with Strength, Agility, Intellect, Stamina and has Spirit as a green line near the end; Forever starts with Strength, Agility, Stamina, Intellect, Spirit. Resistances stand inside the walk. On the other clients (INFERRED): the white stats by type, then the green ones in the order of the row, then resistances.
+- Lines (INFERRED): five equal resistances are one line. On Retail and PTR a primary stat that the specialization does not use is grey, and a stat of two or three attributes has the name of the used one. Era, Anniversary and Wrath show the stats from type 12 as green "Equip:" lines before the item effects.
+- Stats that a host supplies replace those of the client.
+- [ ] Profession tools (inventory types 29 and 30) have no stats yet. Their budget is in `ProfessionPropPoints` (answer 661).
+- [ ] Retail: the other primary stats that the class can use follow in grey, with filters by class and binding (VERIFIED, answer 661, 11).
+- [ ] Retail: types 22 and 23 have the colors `DISABLED_FONT_COLOR` and `NORMAL_FONT_COLOR` (VERIFIED, answer 661, 11).
+- [ ] Forever: healing and spell damage can use one line (VERIFIED, answer 661, 11).
+- [ ] Mists: heirlooms scale with `ScalingStatDistribution` and `ScalingStatValues` (answer 661).
+- [x] `GetItemStats(itemLink[, statTable])` on the older clients fills the supplied table, does not clear it, and returns it (VERIFIED on Mists, INFERRED on the others). Another type gives the usage error. Retail and Forever return no value for an unknown item (VERIFIED), the others nil (INFERRED).
+
 ## Not covered
 
-- Item stats, `GetItemStats`, green armor of Mists, heirlooms by `ScalingStatValues` on Mists, the runtime flag of Forever that lowers the damage (bit 18), and the block of the classic row clients.
+- Green armor of Mists, heirlooms by `ScalingStatValues` on Mists, the runtime flag of Forever that lowers the damage (bit 18), and the block of the classic row clients.

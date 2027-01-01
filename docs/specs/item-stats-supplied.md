@@ -1,4 +1,4 @@
-# Supplied exact-link item stats
+# Item stats of a link
 
 **Producer stage: bounded Retail runtime GREEN; native acceptance unclaimed.**
 
@@ -11,7 +11,8 @@ Cached Retail evidence recorded by the accepted draft: `~/.cache/wow-ui-sim/bliz
 ### Supplied state and queries
 
 - [x] Initialize each environment with empty supplied maps. Retail/PTR retain Rust population. Forever 70707 declares both functions in `ItemDocumentation.lua:986,1003`; `A_Admin.SetItemStats(link, stats)` accepts an exact string link and a table of string keys with finite numeric values, replacing that link's observations. See the [admin API](../admin-api/README.md).
-- [x] Match complete strings exactly; distinct full links for one item ID remain distinct. Unknown strings, bare IDs/links, changed names or whitespace yield nil unless supplied independently.
+- [x] A supplied link matches as a complete string; distinct full links for one item ID remain distinct. Without a supplied link, the result has the numbers of the client for the item and the level of the link (`docs/specs/item-values.md`): stats, resistances, armor, damage per second and sockets, each under the name of its global string (the keys of armor, damage and sockets are INFERRED). An unknown item yields nil.
+- [x] Mists, Era and Anniversary have the global functions `GetItemStats` and `GetItemStatDelta` and no members of `C_Item` (native API lists). INFERRED: Wrath is the same.
 - [x] Return exact string-keyed numeric values, including explicit zeros, in fresh tables; caller mutation cannot affect other results or later queries.
 - [x] Compute first minus second over the union of supplied keys, treating missing keys as zero. Preserve positive/negative/fractional differences; omit exactly zero differences. Identical supplied links yield an empty table.
 - [x] Return nil if either delta operand is absent, including two identical absent strings. Missing-result tests do not constrain zero-versus-one-nil return arity.

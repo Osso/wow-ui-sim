@@ -136,18 +136,3 @@ fn patch_10_2_5_seven_secure_cvars_accept_secure_combat_writes() {
 fn patch_10_2_5_seven_secure_cvars_accept_insecure_out_of_combat_writes() {
     assert_seven_cvar_matrix(WriteContext::InsecureOutOfCombat);
 }
-
-#[test]
-fn patch_10_2_5_extension_preserves_existing_nameplate_combat_protection() {
-    // Representative historical regression; does not replace the full 5.4.8 list/suite.
-    for setter in ["SetCVar", "C_CVar.SetCVar"] {
-        for uppercase in [false, true] {
-            assert_write_case(
-                "nameplateShowEnemies",
-                setter,
-                uppercase,
-                WriteContext::InsecureCombat,
-            );
-        }
-    }
-}

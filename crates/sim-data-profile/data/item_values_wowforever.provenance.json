@@ -18,7 +18,25 @@
     "ItemDamageTwoHand": "36061d34a6a15fc594be9a69afa0e5f29d1e4892fe88e593e2fac67539ff3f44",
     "ItemDamageTwoHandCaster": "36061d34a6a15fc594be9a69afa0e5f29d1e4892fe88e593e2fac67539ff3f44",
     "ItemDamageWand": "652c2f8ea55caec49be8eff4a19249ef9b50a378482beb09fc907ccf3b684365",
-    "ItemSparse": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359"
+    "ItemSparse": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359",
+    "RandPropPoints": "e4a41af2ea8dc344c0c1ce36b26cba741b7f393cb74197e52d9893e6cb223db5"
+  },
+  "game_tables": {
+    "ItemSocketCostPerLevel": {
+      "FileDataID": 1391643,
+      "url": "https://wago.tools/api/casc/1391643?version=1.60.1.70707",
+      "sha256": "8cb8cc59d68599d89ac7e69f3204709168e6b057ea4d5e618b0f449c2e65c3d1"
+    },
+    "CombatRatingsMultByILvl": {
+      "FileDataID": 1391670,
+      "url": "https://wago.tools/api/casc/1391670?version=1.60.1.70707",
+      "sha256": "d589160b4239ebdc3583ec0dd3708fa75c82de1d86ba4ad6203df715a075e413"
+    },
+    "StaminaMultByILvl": {
+      "FileDataID": 1980632,
+      "url": "https://wago.tools/api/casc/1980632?version=1.60.1.70707",
+      "sha256": "de1fc14fe050ebf7c68e3f0a1d1d3491a8c2d5a467d8f2986c6522e5a69188ef"
+    }
   },
   "entries": {
     "weapons": 1814,
@@ -26,6 +44,10 @@
     "row_damages": 0,
     "row_armor": 0,
     "row_resistances": 0,
+    "stat_lists": 4693,
+    "stat_kinds": 9026,
+    "stat_allocations": 9026,
+    "stat_amounts": 0,
     "ItemDamageOneHand": 100,
     "ItemDamageOneHandCaster": 100,
     "ItemDamageTwoHand": 100,
@@ -38,7 +60,11 @@
     "ItemArmorQuality": 100,
     "ItemArmorShield": 100,
     "ArmorLocation": 23,
-    "block": 100
+    "block": 100,
+    "budget": 300,
+    "ItemSocketCostPerLevel": 1000,
+    "CombatRatingsMultByILvl": 1300,
+    "StaminaMultByILvl": 1300
   },
-  "sha256": "cd9ae3392fd665bb10d627acdc0fb1011809dafee424f5677b36f2a006888eac"
+  "sha256": "e4661411156b0974509da970f19043f802bdae08cfdfb234a2890f8fcb2543d7"
 }

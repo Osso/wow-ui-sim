@@ -670,7 +670,7 @@ pub mod crafting_reagents;
 pub(crate) mod crafting_tables;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use crafting_tables::trade_skill_submissions::{CraftTarget, RespecDecision};
-pub(crate) mod cvar_combat_policy;
+pub(crate) mod cvar_write_policy;
 pub(crate) mod encoding_util;
 #[cfg(feature = "retail-12-0-5")]
 pub mod equipment_set_command;
@@ -783,7 +783,6 @@ pub mod intl_native;
 pub(crate) mod item_count;
 pub mod item_location;
 pub mod item_spell;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
 pub(crate) mod item_upgrade_preview;
@@ -791,7 +790,6 @@ pub(crate) mod luaobject;
 pub mod merchant_repair;
 pub(crate) mod new_items;
 pub(crate) mod owned_stock;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_stats::ItemStatsState;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod item_set_bonuses;

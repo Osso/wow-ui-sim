@@ -5,8 +5,9 @@ use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::utility_system_spell;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, registry_get, registry_set,
+    borrow_state, borrow_state_mut, create_string, registry_get, registry_set, val_to_string,
 };
+use crate::lua_api::taint::MACRO_TAINT;
 use crate::lua_bridge::stack_val;
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
@@ -350,7 +351,7 @@ const RULES: &[Rule] = &[
     lockdown("SaveBindings").inside(),
     // `SetBindingClick`, `SetBindingItem`, `SetBindingMacro` and `SetBindingSpell` too.
     lockdown("SetBinding").inside(),
-    // Only for the CVars of `cvar_combat_policy`.
+    // Only for the CVars of `cvar_write_policy`.
     lockdown("SetCVar").inside(),
     #[cfg(not(feature = "client-wrath"))]
     lockdown("SetMouselookOverrideBinding").inside(),
@@ -469,10 +470,7 @@ pub(crate) fn refuse_tainted_caller(state: &mut LuaState) -> LuaResult<bool> {
     if origin == Val::Nil {
         return Ok(false);
     }
-    let reentered = borrow_state(state)?.restriction_report_active;
-    if !reentered {
-        report_refused_call(state, "ADDON_ACTION_FORBIDDEN", origin)?;
-    }
+    report_running_call(state, "ADDON_ACTION_FORBIDDEN", origin)?;
     Ok(true)
 }
 
@@ -480,8 +478,7 @@ pub(crate) fn refuse_tainted_caller(state: &mut LuaState) -> LuaResult<bool> {
 /// (clean room request 100 for `SetForbidden`; answer 345 for the token and challenge calls).
 /// Retail reports `ADDON_ACTION_FORBIDDEN` and Mists `ADDON_ACTION_BLOCKED`
 /// (VERIFIED). PTR and Forever follow Retail, and the other Classic clients follow
-/// Mists (INFERRED). Macro callers have no separate provenance here, so the
-/// `MACRO_ACTION_*` events are not sent.
+/// Mists (INFERRED).
 pub(crate) fn refuse_tainted_secure_call(state: &mut LuaState) -> LuaResult<bool> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let event = match ACTIVE {
@@ -498,18 +495,37 @@ pub(crate) fn refuse_tainted_call_with(state: &mut LuaState, event: &str) -> Lua
     if rilua::api::state_is_secure(state) {
         return Ok(false);
     }
-    if !borrow_state(state)?.restriction_report_active {
-        let origin = read_caller_origin(state);
-        report_refused_call(state, event, origin)?;
-    }
+    let origin = read_caller_origin(state);
+    report_running_call(state, event, origin)?;
     Ok(true)
 }
 
-fn report_refused_call(state: &mut LuaState, event: &str, origin: Val) -> LuaResult<()> {
+fn report_running_call(state: &mut LuaState, event: &str, origin: Val) -> LuaResult<()> {
     let function_name = read_live_function_name(state, state.ci);
-    let function_name = Val::Str(state.gc.intern_string(&function_name));
+    report_refused_call(state, event, origin, &function_name)
+}
+
+/// Sends `event`, an `ADDON_ACTION_*` name, for a refused call. A handler of the report can make
+/// the call again: that refusal sends no event. A macro or a script has the empty source: its
+/// event is `MACRO_ACTION_*`, with the function only (VERIFIED on Retail, PTR, Forever and Mists,
+/// clean-room answer 432; INFERRED on the other clients).
+pub(crate) fn report_refused_call(
+    state: &mut LuaState,
+    event: &str,
+    origin: Val,
+    function_name: &[u8],
+) -> LuaResult<()> {
+    if borrow_state(state)?.restriction_report_active {
+        return Ok(());
+    }
+    let function_name = Val::Str(state.gc.intern_string(function_name));
     borrow_state_mut(state)?.restriction_report_active = true;
-    let dispatched = dispatch_event_now(state, event, &[origin, function_name]);
+    let dispatched = if val_to_string(state, origin).as_deref() == Some(MACRO_TAINT) {
+        let event = event.replacen("ADDON", "MACRO", 1);
+        dispatch_event_now(state, &event, &[function_name])
+    } else {
+        dispatch_event_now(state, event, &[origin, function_name])
+    };
     borrow_state_mut(state)?.restriction_report_active = false;
     dispatched
 }
@@ -555,10 +571,7 @@ fn refused_by_kind(state: &mut LuaState, kind: Kind) -> LuaResult<bool> {
         Kind::Always => "ADDON_ACTION_FORBIDDEN",
         _ => "ADDON_ACTION_BLOCKED",
     };
-    // As in `refuse_tainted_caller`: a handler of the report can call the function again.
-    if !borrow_state(state)?.restriction_report_active {
-        report_refused_call(state, event, origin)?;
-    }
+    report_running_call(state, event, origin)?;
     Ok(true)
 }
 

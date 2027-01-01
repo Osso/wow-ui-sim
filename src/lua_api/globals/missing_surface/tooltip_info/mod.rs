@@ -6,6 +6,7 @@ mod item_detail_lines;
 mod item_effect_lines;
 mod item_level_line;
 mod item_set_lines;
+mod item_stat_lines;
 #[cfg(feature = "client-mists")]
 mod mists_currency;
 mod probes;

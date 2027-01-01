@@ -90,11 +90,7 @@ fn own_name(_id: i32, column: Option<&'static str>) -> Option<&'static str> {
 }
 
 /// The name of an `AreaTable` ID.
-#[cfg(not(any(
-    feature = "retail-12-1-5",
-    feature = "client-wowforever",
-    feature = "client-wrath"
-)))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wrath")))]
 pub(crate) fn area_name(id: i32) -> Option<&'static str> {
     area(id).map(|area| area.name)
 }

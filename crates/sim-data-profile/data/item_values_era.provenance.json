@@ -6,12 +6,17 @@
     "Item": "ed354b2d391087ac6e4ec323eabf3241ac0f286656963945a208e986c5988667",
     "ItemSparse": "eef48b88d1af6ea23872155819dc59342204b2f34c0b613df0405ef06f7a5145"
   },
+  "game_tables": {},
   "entries": {
     "weapons": 3086,
     "modifiers": 1003,
     "row_damages": 3174,
     "row_armor": 9927,
     "row_resistances": 1377,
+    "stat_lists": 9290,
+    "stat_kinds": 11922,
+    "stat_allocations": 0,
+    "stat_amounts": 11922,
     "ItemDamageOneHand": 0,
     "ItemDamageOneHandCaster": 0,
     "ItemDamageTwoHand": 0,
@@ -24,7 +29,11 @@
     "ItemArmorQuality": 0,
     "ItemArmorShield": 0,
     "ArmorLocation": 0,
-    "block": 0
+    "block": 0,
+    "budget": 0,
+    "ItemSocketCostPerLevel": 0,
+    "CombatRatingsMultByILvl": 0,
+    "StaminaMultByILvl": 0
   },
-  "sha256": "2d1fcbf17b609c3a4e2dcad7fbb7b7fe716a1c89a445294638878b77e51855ec"
+  "sha256": "b30230d45865d4d5dda894bf342d25bffaece6852111d8cfad9751d341f141bb"
 }

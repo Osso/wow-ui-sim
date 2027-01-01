@@ -132,5 +132,5 @@ fn map_and_stat_labels_distinguish_the_selected_language_table() {
     ))]
     assert_eq!(labels, (Some("World Map"), None));
     #[cfg(feature = "client-wrath")]
-    assert_eq!(labels, (Some("Map"), Some("[PH]")));
+    assert_eq!(labels, (Some("World Map"), None));
 }

@@ -11,7 +11,7 @@ fn lines_at(id: u32, level: Option<u16>) -> Vec<String> {
         .into_iter()
         .map(|line| match line.right {
             Some(right) => format!("{} | {right}", line.left),
-            None if line.is_raised => format!("{} (green)", line.left),
+            None if line.tone == Tone::Green => format!("{} (green)", line.left),
             None => line.left,
         })
         .collect()

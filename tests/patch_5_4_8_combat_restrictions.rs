@@ -21,6 +21,12 @@ fn assert_cvar_combat_restrictions(env: &WowLuaEnv) {
             observations.insert(name.into(), serde_json::json!({"status": "not-readable"}));
             continue;
         }
+        // The captured flag of the client, `isSecure`: `nameplateShowEnemies` lost the protection.
+        let is_secure = format!("return (select(6, C_CVar.GetCVarInfo('{name}'))) == true");
+        if !env.eval::<bool>(&is_secure).unwrap() {
+            observations.insert(name.into(), serde_json::json!({"status": "not-secure"}));
+            continue;
+        }
         env.state().borrow_mut().player.in_combat = false;
         env.exec(&format!("assert(SetCVar('{name}', '0'))"))
             .unwrap();
