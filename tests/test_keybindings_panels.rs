@@ -488,6 +488,8 @@ vanilla_absent_panel_fixture! {
 fn keybind_a_opens_achievements() {
     test_timeout! {
         let env = setup_env();
+        // Stock 3.3.5 opens the panel only for a character with an achievement (`UIParent.lua:352`).
+        env.state().borrow_mut().world.earned_achievements.insert(6);
         env.send_key_press("A", None).expect("A keybind failed");
         assert!(
             frame_is_shown(&env, "AchievementFrame"),

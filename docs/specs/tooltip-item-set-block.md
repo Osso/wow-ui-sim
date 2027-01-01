@@ -3,13 +3,13 @@
 ## What it must do
 
 - [ ] An item with a set shows the block directly after the item effects.
-- [ ] The block has a blank row, the name with the worn and total pieces (`ITEM_SET_NAME`), and one row per piece, two spaces in front, in the order of the client.
+- [x] The block has a blank row, the name with the worn and total pieces (`ITEM_SET_NAME`), and one row per piece, two spaces in front, in the order of the client.
 - [ ] A set with a skill has its [row](tooltip-item-requirement-rows.md) between the name and the pieces.
 - [ ] The name is `NORMAL_FONT_COLOR`, a worn piece `SET_ITEM_COLOR`, another piece `DISABLED_FONT_COLOR`. A worn variant (same set, same slot) counts for the listed piece of its slot.
 - [ ] After a second blank row come the bonuses, by number of pieces. An active bonus is `FRIENDLY_STATUS_COLOR` (`ITEM_SET_BONUS`), another one gray with its number (`ITEM_SET_BONUS_GRAY`).
 - [ ] A legacy set shows `ITEM_SET_LEGACY_INACTIVE_BONUS`, and none of its bonuses is active.
 - [ ] A bonus of another specialization has no row. If all bonuses belong to other specializations, `ITEM_SET_BONUS_NO_VALID_SPEC` stands there.
-- [ ] An item without a set has no block.
+- [x] An item without a set has no block.
 
 `tools/gen_item_sets.py` writes the sets of each client.
 

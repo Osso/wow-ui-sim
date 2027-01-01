@@ -72,7 +72,7 @@ and the [EditBox contract](../specs/editbox-text-position-selection.md).
 
 ### Mists
 
-**INFERRED (not yet captured):** `mists-lua-errors.json` contains **0 records, exit 0**. The first Edit Mode layouts now follow `PLAYER_ENTERING_WORLD`, so `Blizzard_ActionBar/Classic/StanceBarOverrides.lua:14` has its form count. The next Mists build must confirm it and complete [`mists-lua-errors.meta.json`](mists-lua-errors.meta.json). The Mists CI guard accepts exactly this file (`scripts/check-mists-lua-errors.sh`).
+**VERIFIED (2026-12-31, `b8edacb501`, build server without a game install):** `mists-lua-errors.json` contains **0 records, exit 0**. The first Edit Mode layouts now follow `PLAYER_ENTERING_WORLD`, so `Blizzard_ActionBar/Classic/StanceBarOverrides.lua:14` has its form count. Source and hash: [`mists-lua-errors.meta.json`](mists-lua-errors.meta.json). The Mists CI guard accepts exactly this file (`scripts/check-mists-lua-errors.sh`).
 
 **Earlier captures:** 1 record at `7fb951a5d8` (that stance bar warning), 0 records at `bc0a2ddd5` (2026-11-16), and before it 4 records / 10 occurrences from `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisibilityInfo`.
 

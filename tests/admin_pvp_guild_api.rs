@@ -463,7 +463,7 @@ fn test_guild_control_set_rank_does_not_error() {
 /// Wrath does not have the function.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn test_get_guild_faction_group_returns_default_faction() {
+fn guild_faction_group_is_minus_one_without_a_supplied_race_row() {
     let env = env();
     let faction: i32 = env.eval("return GetGuildFactionGroup()").unwrap();
     assert_eq!(faction, -1);
