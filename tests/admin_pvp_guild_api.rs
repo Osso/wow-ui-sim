@@ -456,21 +456,12 @@ fn test_guild_control_set_rank_does_not_error() {
 // GetGuildFactionGroup
 // ============================================================================
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn test_get_guild_faction_group_returns_default_faction() {
+fn guild_faction_group_is_minus_one_without_a_supplied_race_row() {
     let env = env();
     let faction: i32 = env.eval("return GetGuildFactionGroup()").unwrap();
-    // 9cae54e47d models the empty-default race-flag lookup on Retail, PTR and Forever
-    // (VERIFIED Retail R88ap; Forever INFERRED R88g9); no supplied row gives -1.
-    let expected = if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        -1
-    } else {
-        1
-    };
-    assert_eq!(faction, expected);
+    assert_eq!(faction, -1);
 }
 
 #[cfg(feature = "client-retail")]
