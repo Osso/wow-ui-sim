@@ -222,6 +222,8 @@ pub struct SimState {
     pub system_chat_log: Vec<String>,
     pub adventure_map: AdventureMapState,
     pub encounter_journal: EncounterJournalState,
+    #[cfg(modern_retail_api)]
+    pub adventure_journal: crate::c_api::c_adventure_journal::AdventureJournal,
     /// VERIFIED (Forever 1.60.1.70707) / INFERRED (Retail 12.1.5.70688) R88fb: host-supplied raid-lock rows.
     pub(crate) completed_encounters: Vec<crate::c_api::c_raid_locks::RaidLockRow>,
     /// Supplied A_Admin.SetRaidDifficultyRedirects rows (R88fb lockout sharing).

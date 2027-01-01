@@ -305,6 +305,8 @@ macro_rules! build_empty_sim_state {
             talking_head: Default::default(),
             adventure_map: AdventureMapState::default(),
             encounter_journal: EncounterJournalState::default(),
+            #[cfg(modern_retail_api)]
+            adventure_journal: Default::default(),
             completed_encounters: Vec::new(),
             raid_difficulty_redirects: Vec::new(),
             #[cfg(feature = "client-wowforever")]

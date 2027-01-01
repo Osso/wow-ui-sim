@@ -519,40 +519,6 @@ fn a_section_with_an_unknown_spell_has_no_ability_icon() {
         .unwrap();
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn adventure_journal_suggestions_seed_visible_cards() {
-    let env = env();
-    env.exec(
-        r#"
-        assert(C_AdventureJournal.CanBeShown() == true)
-        C_AdventureJournal.UpdateSuggestions()
-
-        local suggestions = {}
-        C_AdventureJournal.GetSuggestions(suggestions)
-
-        assert(C_AdventureJournal.GetNumAvailableSuggestions() >= 3)
-        assert(#suggestions == 3)
-        for index, suggestion in ipairs(suggestions) do
-            assert(type(suggestion.title) == "string" and suggestion.title ~= "", index)
-            assert(type(suggestion.description) == "string" and suggestion.description ~= "", index)
-            assert(type(suggestion.buttonText) == "string" and suggestion.buttonText ~= "", index)
-            assert(type(suggestion.iconPath) == "string" and suggestion.iconPath ~= "", index)
-        end
-
-        assert(suggestions[1].iconPath == "Interface\\Icons\\Achievement_Dungeon_UlduarRaid_Titan_01")
-        assert(suggestions[2].iconPath == "Interface\\Icons\\INV_Nerubian_Ring_01_Color5")
-        assert(suggestions[3].iconPath == "Interface\\Icons\\INV_Misc_ScrollUnrolled03")
-
-        C_AdventureJournal.SetPrimaryOffset(1)
-        assert(C_AdventureJournal.GetPrimaryOffset() == 1)
-        C_AdventureJournal.SetPrimaryOffset(999)
-        assert(C_AdventureJournal.GetPrimaryOffset() == C_AdventureJournal.GetNumAvailableSuggestions() - 1)
-        "#,
-    )
-    .unwrap();
-}
-
 #[test]
 fn encounter_journal_search_surface_is_available_and_empty() {
     let env = env();

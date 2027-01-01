@@ -210,7 +210,7 @@ pub(crate) mod c_action_bar_spell_slots;
 pub mod c_addon_profiler;
 pub mod c_addons;
 pub(crate) mod c_addons_local_table;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(modern_retail_api)]
 pub(crate) mod c_adventure_journal;
 pub mod c_allied_races;
 pub mod c_ardenweald_gardening;

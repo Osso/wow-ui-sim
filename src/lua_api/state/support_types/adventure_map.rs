@@ -157,13 +157,6 @@ pub struct EncounterJournalState {
     /// Currently active EJ tab (1=Suggested, 2=Dungeons, 3=Raids,
     /// 4=Loot, 5=Search).
     pub current_tab: u32,
-    /// Zero-based carousel offset for `C_AdventureJournal` suggestions.
-    pub adventure_primary_offset: u32,
-    /// INFERRED: R88dn (native evidence pending). The pinned
-    /// `AdventureGuideUtil.lua:10-11` consumer gates the Encounter Journal
-    /// on this supplied availability observation; normal characters default true.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    pub adventure_can_be_shown: bool,
     /// INFERRED R88dj (native evidence pending): supplied encounter rows by UI map ID.
     pub(crate) map_encounters:
         HashMap<u32, Vec<crate::c_api::c_encounter_journal_map::EncounterJournalMapEncounter>>,
@@ -189,9 +182,6 @@ impl Default for EncounterJournalState {
             search_results: Vec::new(),
             search_finished: true,
             current_tab: 3,
-            adventure_primary_offset: 0,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-            adventure_can_be_shown: true,
             map_encounters: HashMap::new(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             item_set_catalog: Default::default(),
