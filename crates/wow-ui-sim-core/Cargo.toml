@@ -63,7 +63,7 @@ asset-resolver = { git = "https://github.com/Osso/asset-resolver", rev = "612a1c
 cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
 cascette-crypto = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
 cascette-formats = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
-casc-extract = { git = "https://github.com/Osso/casc-extract", rev = "23ed6202c861ae96d43cbe2699118715458f96d9", optional = true }
+casc-extract = { git = "https://github.com/Osso/casc-extract", rev = "bb0dac9b12410598764d146fde4b5d13a7392ac3", optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 httpdate = "1"
 tar = "0.4.45"
