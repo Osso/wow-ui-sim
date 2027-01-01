@@ -293,10 +293,9 @@ fn write_tooltip_line_frame(
         }
         // The next layout gives a wrapped row its width again.
         frame.width = 0.0;
-        if super::rows::rows_show_with_text() {
-            // No `show_order`: the tooltip draws its row texts itself.
-            frame.visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
-        }
+    }
+    if super::rows::rows_show_with_text() {
+        super::line_data::show_row_with_text(&mut sim, line_id);
     }
     Ok(())
 }

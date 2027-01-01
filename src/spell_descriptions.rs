@@ -89,7 +89,7 @@ mod tests {
         let spells: &[u32] = if cfg!(feature = "client-mists") {
             &[33757, 52172, 115869, 127850]
         } else {
-            &[6603, 16191]
+            &[6603]
         };
         for spell in spells {
             assert!(super::shared_spell_description(*spell).is_some(), "{spell}");

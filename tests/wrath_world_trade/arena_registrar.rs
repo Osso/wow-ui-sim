@@ -95,7 +95,7 @@ fn a_used_charter_opens_its_window_with_the_signatures() {
         sign("Aster")
         assert(not PetitionFrame:IsShown() and not pcall(sign, "Birch"), "a full charter")
         use_charter()
-        assert(PetitionFrameMemberName2:GetText() == "Aster" and not PetitionFrameRequestButton:IsEnabled())
+        assert(PetitionFrameMemberName2:GetText() == "Aster" and PetitionFrameRequestButton:IsEnabled() == 0)
         TurnInArenaPetition(3, 1, 1, 1, 7, 1, 1, 1, 3, 1, 1, 1)
         assert(GetArenaTeam(2) == "Wall Breakers", "the new name")
         "#,

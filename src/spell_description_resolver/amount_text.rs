@@ -195,7 +195,7 @@ fn short_text(value: i64, unit: i64, unit_name: &str) -> String {
 
 /// The client string with its places filled in order.
 pub(crate) fn filled(name: &str, values: &[&str]) -> String {
-    let template = ["%lld", "%d", "%c", "%.1f"]
+    let template = ["%lld", "%d", "%c", "%.1f", "%g"]
         .iter()
         .fold(client_string(name).to_owned(), |text, place| {
             text.replace(place, "%s")

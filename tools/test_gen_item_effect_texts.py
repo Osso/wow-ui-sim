@@ -894,7 +894,7 @@ class CommittedTextTest(unittest.TestCase):
                 self.assertIn("  6 charges.  Lasts 10 min.  ", texts["974"])
 
     def test_a_spell_without_a_text_in_the_client_has_an_empty_row(self):
-        empty = {"mists": {"33757", "52172", "115869", "127850"}, "wowforever": {"6603", "16191"},
+        empty = {"mists": {"33757", "52172", "115869", "127850"}, "wowforever": {"6603"},
                  "wrath": {"33757", "52172"}, "era": {"6603", "16191"}}
         for client in ("retail", "ptr", "mists", "wowforever", "wrath", "era"):
             found = {key for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv") if not text.strip()}

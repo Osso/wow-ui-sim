@@ -2030,7 +2030,11 @@ fn forever_backpack_hover_renders_socket_texture_rows() {
             );
             env.exec(&format!("{input}\n{BACKPACK_SOCKET_HOVER}"))
                 .unwrap();
-            assert_eq!(rendered_socket_colors(&env), colors);
+            assert_eq!(
+                rendered_socket_colors(&env),
+                colors,
+                "item {index}, inventory {inventory}"
+            );
             env.exec("GameTooltip:Hide()").unwrap();
             assert!(rendered_socket_colors(&env).is_empty());
         }

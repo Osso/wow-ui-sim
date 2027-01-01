@@ -1,4 +1,4 @@
-local new_configuration, write_configuration, read_number, wrap_value, render_duration_units, render_numeric_text, has_get_rounding = ...
+local new_configuration, write_configuration, read_number, wrap_value, render_duration_units, render_numeric_text, native_scope, has_get_rounding = ...
 local type, error, setmetatable, getmetatable, newproxy = type, error, setmetatable, getmetatable, newproxy
 local floor, huge, tostring = math.floor, math.huge, tostring
 local configurations = setmetatable({}, { __mode = "k" })
@@ -122,13 +122,17 @@ local function require_unit_count(count)
   return count
 end
 
+local function call_curve(curve, seconds)
+  return curve:Evaluate(seconds)
+end
+
 -- Evaluates the configured curve for `key`, or validates its static value.
 local function evaluate_setting(object, seconds, key, validate)
   local values = require_evaluation(object, seconds)
   local curve = values[key .. "Curve"]
   if curve ~= nil then
     -- Keep authenticated wrappers intact at the configurable callback boundary.
-    local value, secret = read_number(curve:Evaluate(seconds))
+    local value, secret = read_number(native_scope(call_curve, curve, seconds))
     value = validate(value)
     return secret and wrap_value(value) or value
   end

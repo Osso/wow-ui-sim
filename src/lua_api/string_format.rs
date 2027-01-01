@@ -389,28 +389,28 @@ mod tests {
     const FORMAT_ARGUMENT_ERROR_PROBE: &str = r#"
             local ok, err = pcall(function() return string.format('%s') end)
             assert(not ok)
-            assert(err == "bad argument #2 to 'format' (string expected, got no value)")
+            assert(err:match('^.-:%d+: (.*)$') == "bad argument #2 to 'format' (string expected, got no value)")
 
             ok, err = pcall(function() return string.format('%2$s', 'first') end)
             assert(not ok)
-            assert(err == "bad argument #3 to 'format' (string expected, got no value)")
+            assert(err:match('^.-:%d+: (.*)$') == "bad argument #3 to 'format' (string expected, got no value)")
 
             ok, err = pcall(function() return string.format('%s', false) end)
             assert(not ok)
-            assert(err == "bad argument #2 to 'format' (string expected, got boolean)")
+            assert(err:match('^.-:%d+: (.*)$') == "bad argument #2 to 'format' (string expected, got boolean)")
 
             ok, err = pcall(function() return string.format('%t', 'not numeric') end)
             assert(not ok)
-            assert(err == "bad argument #2 to 'format' (number expected, got string)")
+            assert(err:match('^.-:%d+: (.*)$') == "bad argument #2 to 'format' (number expected, got string)")
 
             local fmt = string.format
             ok, err = pcall(function() return fmt('%s') end)
             assert(not ok)
-            assert(err == "bad argument #2 to 'fmt' (string expected, got no value)")
+            assert(err:match('^.-:%d+: (.*)$') == "bad argument #2 to 'fmt' (string expected, got no value)")
 
             ok, err = pcall(function() return string:format('%s') end)
             assert(not ok)
-            assert(err == "calling 'format' on bad self (string expected, got table)")
+            assert(err:match('^.-:%d+: (.*)$') == "calling 'format' on bad self (string expected, got table)")
         "#;
 
     #[test]
@@ -456,7 +456,7 @@ mod tests {
                 == '0/0/0/0')
             local ok, err = pcall(function() return string.format('%u', nil) end)
             assert(not ok)
-            assert(err == "bad argument #2 to 'format' (number expected, got nil)")
+            assert(err:match('^.-:%d+: (.*)$') == "bad argument #2 to 'format' (number expected, got nil)")
         "#,
         )
         .expect("only %d and %i should replace conversion failures with zero");
@@ -554,7 +554,7 @@ mod tests {
             r#"
             local ok, err = pcall(function() return string.format('%t', secretwrap('12')) end)
             assert(not ok)
-            assert(err == "bad argument #2 to 'format' (number expected, got string)")
+            assert(err:match('^.-:%d+: (.*)$') == "bad argument #2 to 'format' (number expected, got string)")
         "#,
         )
         .expect("numeric conversion should reject a secret-marked string without reading it");
@@ -583,7 +583,7 @@ mod tests {
 
             local ok, err = pcall(function() return string.format('%t') end)
             assert(not ok)
-            assert(err == "bad argument #2 to 'format' (number expected, got no value)")
+            assert(err:match('^.-:%d+: (.*)$') == "bad argument #2 to 'format' (number expected, got no value)")
         "#,
         )
         .expect("numeric conversion should format secret numbers into secret results");

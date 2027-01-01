@@ -98,7 +98,7 @@ fn original_public_source_resolves_configured_caster_and_preserves_identity_secr
                 if issecretvalue(id) and before then
                     assert(not canaccessvalue(guid))
                     assert(not pcall(secretunwrap,guid))
-                    assert(issecretvalue(guid..''))
+                    assert(issecretvalue(guid..''), 'joined text is secret')
                     CasterSecretResult=guid
                 else
                     assert(secretunwrap(guid)=='Creature-0-1-2-3-19750-000000ABCD')

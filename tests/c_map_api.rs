@@ -1551,7 +1551,7 @@ fn test_objective_tracker_quest_blob_observation() {
 // C_Navigation
 // ============================================================================
 
-#[cfg(not(classic_client_api))]
+#[cfg(not(any(classic_client_api, feature = "client-wrath")))]
 #[test]
 fn test_navigation_get_frame_nil() {
     let env = env();

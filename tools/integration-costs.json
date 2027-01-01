@@ -184,7 +184,7 @@
   "action_count_outputs::strict_slot_domain_rejects_invalid_public_inputs_in_both_caller_frames": 0.344651,
   "action_count_outputs::strict_threshold_equality_fractional_and_negative_are_numeric": 0.358832,
   "action_count_outputs::supplied_zero_is_display_string_zero_not_absence": 0.220686,
-  "action_count_outputs::tainted_math_length_and_scalar_observation_deny_without_private_leaks": 0.329747,
+  "action_count_outputs::tainted_math_and_scalar_observation_deny_without_private_leaks": 0.329747,
   "action_count_outputs::u32_max_quantity_has_exact_public_number_and_decimal_thresholds": 0.375688,
   "action_count_outputs::valid_charges_override_display_only_separate_use_seven_display_three": 0.209373,
   "action_count_outputs::zero_max_charges_are_ignored_and_live_charge_updates_are_visible": 0.358389,

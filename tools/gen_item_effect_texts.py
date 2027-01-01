@@ -4,8 +4,8 @@ Retail extract does not have or has with other words.
 
 Usage: python3 tools/gen_item_effect_texts.py CACHE_DIR [CLIENT...]
 
-CACHE_DIR keeps the downloaded DB2 tables. The build is the one of
-crates/sim-data-profile/data/item_effects_<client>.rs. Era and Anniversary share the Era files.
+CACHE_DIR keeps the downloaded DB2 tables. The build is the newer one of
+crates/sim-data-profile/data/item_effects_<client>.rs and spells_<client>.provenance.json. Era and Anniversary share the Era files.
 
 data/item_effect_texts/<client>-spells.tsv: spell ID, flag, description of each spell of an item
 effect, of the spellbook of each class, of its glyphs and of the pets. The flag "h" hides the total cooldown (attribute 6 bit 0).
@@ -717,8 +717,15 @@ def enchantment_tokens(tables):
     return [" ".join(ENCHANTMENT_TOKEN.findall(row["Name_lang"] or "")) for row in tables.rows("SpellItemEnchantment")]
 
 
+def text_build(client):
+    """The newer build of the item effects and the spell table: an amount needs the effects that the table counts."""
+    path = ROOT / f"crates/sim-data-profile/data/spells_{client}.provenance.json"
+    builds = effect_build(client), json.loads(path.read_text())["build"]
+    return max(builds, key=lambda build: [int(part) for part in build.split(".")])
+
+
 def write_client(client, cache):
-    tables = NamedDurations(client, cache, effect_build(client))
+    tables = NamedDurations(client, cache, text_build(client))
     source = (ROOT / f"crates/sim-data-profile/data/item_effects_{client}.rs").read_text()
     effects = [tuple(map(int, row)) for row in ROW.findall(source)]
     spells = {spell for _, _, spell, trigger, _ in effects if trigger != LEARN and spell > 0}

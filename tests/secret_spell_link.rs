@@ -58,7 +58,7 @@ fn numeric_secret_selector_returns_whole_secret_spell_link() {
                 assert(secretunwrap(Link) == C_Spell.GetSpellLink(19750), 'secure payload matches public link')
             else
                 assert(not pcall(secretunwrap, Link), 'tainted caller cannot unwrap link')
-                assert(issecretvalue(Link .. 'suffix'), 'a joined secret link is secret')
+                assert(issecretvalue(Link .. 'suffix'), 'text joined with the link is secret')
             end
         "#,
             tainted,

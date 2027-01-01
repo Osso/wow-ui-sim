@@ -216,7 +216,8 @@ const COLOR_GLOBAL_CHANNELS: &str = r#"
 #[test]
 fn test_item_quality_desc_globals() {
     let env = WowLuaEnv::new().unwrap();
-    for i in 0..=8 {
+    let last = if cfg!(feature = "client-wrath") { 7 } else { 8 };
+    for i in 0..=last {
         let expr = format!("return type(ITEM_QUALITY{}_DESC)", i);
         let ty: String = env.eval(&expr).unwrap();
         assert_eq!(ty, "string", "ITEM_QUALITY{}_DESC should be string", i);
@@ -312,7 +313,13 @@ fn test_wrong_constant_snapshot_matches_expected_values() {
         )
         .unwrap();
     assert_eq!(max_lengths, (305, 12, 24));
+}
 
+/// Wrath does not have all of these strings.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn test_item_and_raid_string_snapshot() {
+    let env = WowLuaEnv::new().unwrap();
     let strings: (String, String, String, String, String, String) = env
         .eval(
             r#"
@@ -419,7 +426,12 @@ fn test_legacy_garrison_constants_match_expected_values() {
 #[test]
 fn test_expansion_name_globals() {
     let env = WowLuaEnv::new().unwrap();
-    for i in 0..=10 {
+    let last = if cfg!(feature = "client-wrath") {
+        2
+    } else {
+        10
+    };
+    for i in 0..=last {
         let expr = format!("return type(EXPANSION_NAME{})", i);
         let ty: String = env.eval(&expr).unwrap();
         assert_eq!(ty, "string", "EXPANSION_NAME{} should be string", i);

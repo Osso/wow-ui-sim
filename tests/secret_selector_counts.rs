@@ -75,6 +75,7 @@ fn original(env: &WowLuaEnv, file: &str, start: &str, end: &str) {
 }
 
 fn load_viewer(env: &WowLuaEnv) {
+    common::load_color_globals(env);
     env.exec("CooldownViewerCooldownItemMixin = {}; CooldownViewerItemDataMixin = {}; CooldownViewerItemMixin = {}").unwrap();
     original(
         env,

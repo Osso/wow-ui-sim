@@ -69,7 +69,7 @@
 696		Increases armor by $s1 and increases health regeneration by $s2 health per 5 sec.
 699		Drains $s1 health every $t1 second to the caster.
 700		Asleep.
-702		Physical damage done reduced by $s1.
+702		Physical damage done reduced by $w1.
 703		$s1 damage every $t1 seconds.
 704		Decreases armor by $s2. Target will not flee and will ignore Fear and Horror effects.
 706		Increases armor by $s1, Shadow resistance by $s2 and increases health regeneration by $s3 health per 5 sec.
@@ -99,7 +99,7 @@
 970		$s1 Shadow damage every $t1 seconds.
 974		Reduces casting or channeling time lost when damaged by $s2% and attacks heal the shielded target for $s1.
 976		Shadow resistance increased by $s1.
-980		$o1 Shadow damage over $d.
+980		$?$w3>0[${$o1*($w3/100+1)}][$o1] Shadow damage over $d.
 992		$s1 Shadow damage every $t1 seconds.
 1002		Directly controlling pet.
 1006		Increases armor by $w1.
@@ -119,7 +119,7 @@
 1090		Asleep.
 1094		$s1 Fire damage every $t1 seconds.
 1098		Enslaved.
-1108		Physical damage done reduced by $s1.
+1108		Physical damage done reduced by $w1.
 1120		$s2 Shadow damage every $t2 seconds.
 1126		Increases armor by $s1.
 1127		Restores $/5;s1 health per second.
@@ -293,15 +293,15 @@ Movement speed slowed by $s1%.
 6131		Frozen in place.
 6136		Movement slowed by $w1% and time between attacks increased by $w2%.
 6141		$1279977s1 Frost damage every $t3 $lsecond:seconds;.
-6143		Absorbs $w1 Frost damage.$?s11189[ $w2% chance to reflect Frost spells and effects.][]
+6143		Absorbs $w1 Frost damage.$?$w2!=0[ $w2% chance to negate Frost damage.][]
 6150		Ranged attack speed increased by $s1%.
 6190		Reduces melee attack power by $w1.
 6192		Increases your melee attack power by $w1.
 6196		Cannot move while using Farsight.
-6205		Physical damage done reduced by $s1.
+6205		Physical damage done reduced by $w1.
 6213		Feared.
 6215		Feared.
-6217		$o1 Shadow damage over $d.
+6217		$?$w3>0[${$o1*($w3/100+1)}][$o1] Shadow damage over $d.
 6219		$1282383s1 Fire damage every $t3 seconds.
 6222		$s1 Shadow damage every $t1 seconds.
 6223		$s1 Shadow damage every $t1 seconds.
@@ -358,7 +358,7 @@ Movement speed slowed by $s1%.
 7400		Taunted.
 7402		Taunted.
 7405		Armor decreased by $s1.
-7646		Physical damage done reduced by $s1.
+7646		Physical damage done reduced by $w1.
 7648		$s1 Shadow damage every $t1 seconds.
 7651		Drains $s1 health every $t1 second to the caster.
 7658		Decreases armor by $s2. Target will not flee and will ignore Fear and Horror effects.
@@ -435,8 +435,8 @@ Movement speed slowed by $s1%.
 8455		Increases magic damage taken by up to $s1 and healing by up to $s2.
 8457		Absorbs $w1 Fire damage.$?s11094[ $w2% chance to reflect Fire spells and effects.][]
 8458		Absorbs $w1 Fire damage.$?s11094[ $w2% chance to reflect Fire spells and effects.][]
-8461		Absorbs $w1 Frost damage.$?s11189[ $w2% chance to reflect Frost spells and effects.][]
-8462		Absorbs $w1 Frost damage.$?s11189[ $w2% chance to reflect Frost spells and effects.][]
+8461		Absorbs $w1 Frost damage.$?$w2!=0[ $w2% chance to negate Frost damage.][]
+8462		Absorbs $w1 Frost damage.$?$w2!=0[ $w2% chance to negate Frost damage.][]
 8492		Movement slowed by $w1%.
 8494		Absorbs physical damage, draining mana instead.
 8495		Absorbs physical damage, draining mana instead.
@@ -545,7 +545,7 @@ Movement slowed by $s2%.
 10170		Increases magic damage taken by up to $s1 and healing by up to $s2.
 10173		Reduces magic damage taken by up to $s1 and healing by up to $s2.
 10174		Reduces magic damage taken by up to $s1 and healing by up to $s2.
-10177		Absorbs $w1 Frost damage.$?s11189[ $w2% chance to reflect Frost spells and effects.][]
+10177		Absorbs $w1 Frost damage.$?$w2!=0[ $w2% chance to negate Frost damage.][]
 10179		Movement slowed by $w1%.
 10180		Movement slowed by $w1%.
 10181		Movement slowed by $w1%.
@@ -665,7 +665,7 @@ Movement slowed by $s2%.
 11405		Increases Strength by $s1.
 11406		Attack Power increased by $w1 against Demons.
 11407		Detects Demons.
-11426		Absorbs $w1 damage.
+11426		Absorbs $w1 damage and increases Frost damage dealt by ${$w2}%.
 11474		Shadow damage dealt by spells and abilities is increased by up to $s1.
 11549		Increases your melee attack power by $w1.
 11550		Increases your melee attack power by $w1.
@@ -700,11 +700,11 @@ Movement slowed by $s2%.
 11700		Drains $s1 health every $t1 second to the caster.
 11703		Drains $s1 Mana each second to the caster.
 11704		Drains $s1 Mana each second to the caster.
-11707		Physical damage done reduced by $s1.
-11708		Physical damage done reduced by $s1.
-11711		$o1 Shadow damage over $d.
-11712		$o1 Shadow damage over $d.
-11713		$o1 Shadow damage over $d.
+11707		Physical damage done reduced by $w1.
+11708		Physical damage done reduced by $w1.
+11711		$?$w3>0[${$o1*($w3/100+1)}][$o1] Shadow damage over $d.
+11712		$?$w3>0[${$o1*($w3/100+1)}][$o1] Shadow damage over $d.
+11713		$?$w3>0[${$o1*($w3/100+1)}][$o1] Shadow damage over $d.
 11717		Decreases armor by $s2. Target will not flee and will ignore Fear and Horror effects.
 11719		Speaking Demonic increasing casting time by $s1%.
 11725		Enslaved.
@@ -750,7 +750,7 @@ Movement slowed by $s2%.
 12543		Stunned. Any damage will break the effect.
 12561		Absorbs Fire damage.
 12562		Stunned. Any damage will break the effect.
-12579		Taking $s1% increased damage from the caster's Cone of Cold spell.
+12579		Taking $s1% increased damage and $s2% increased spell power coefficient from the caster's next Cone of Cold spell.
 12608		Slightly increased stealth detection.
 12685		Reduced threat level.
 12686		Increased Attack Power by $s1 and melee attack speed by $s2%.
@@ -1014,7 +1014,7 @@ Increases time between attacks by $s2%.
 18202		Bleeding for $s1 damage every $t1 sec.
 18203		$s1 Nature damage inflicted every $t1 sec.
 18208		$s1 Nature damage inflicted every $t1 sec.
-18223		Movement speed slowed by $s1%.
+18223		Movement speed slowed by $w1%.
 18264		Intellect increased by $s1.
 18265		Drains $s1 health to the caster every $t1 secs.
 18278		Cannot cast spells.
@@ -1577,7 +1577,7 @@ Healing increased by up to $s2.
 28272		Cannot attack or cast spells.  Increased regeneration.
 28282		Inflicts the will of the Ashbringer upon the wielder.
 28347		Increases melee and ranged attack power by 600. Wielder takes 5% damage to their health every second if not an evil extradimensional entity.
-28609		Absorbs $w1 Frost damage.$?s11189[ $w2% chance to reflect Frost spells and effects.][]
+28609		Absorbs $w1 Frost damage.$?$w2!=0[ $w2% chance to negate Frost damage.][]
 28610		Absorbs $w1 Shadow damage.
 28682		Increases critical strike chance from Fire damage spells by $s1%.
 28753		$1s mana restored.
