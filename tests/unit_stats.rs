@@ -330,7 +330,7 @@ fn unit_stat_indexes_map_to_strength_agility_stamina_intellect() {
 // ── UnitResistance ────────────────────────────────────────────────────────────
 
 #[test]
-fn unit_resistance_returns_four_zero_values() {
+fn unit_resistance_without_race_or_item_bonus_is_zero() {
     let env = env();
     let (base, res, pos, neg): (i32, i32, i32, i32) =
         env.eval(r#"return UnitResistance("player", 2)"#).unwrap();

@@ -54,6 +54,8 @@ Supplies the three results of `C_PvP.GetZonePVPInfo()` (on Wrath the global `Get
 
 On Forever, each replacement synchronously sends `ZONE_CHANGED` after storing all three results, so the original minimap caption and its open territory tooltip update without changing the zone name or map. INFERRED (audit 52); the native event selection and equal-write policy are UNKNOWN.
 
+The type `arena` makes the player and the group free for all (`UnitIsPVPFreeForAll`); a change of this flag sends `UNIT_FACTION` for each of them.
+
 ### A_Admin.SetInstanceInfo(name, instanceType, difficulty, maxPlayers, lfgDungeonID?, isDynamic?)
 
 INFERRED: On PTR, `GetDungeonDifficultyID()` reads the selected difficulty if present, otherwise the current instance difficulty. It returns `1` if that value is not positive. See `tests/ptr_startup_color_difficulty.rs`.

@@ -1063,6 +1063,11 @@ pub enum TransmogSearch {
 }
 
 impl WorldState {
+    /// The client token of a free-for-all PvP area is "arena".
+    pub fn is_free_for_all(&self) -> bool {
+        self.pvp_type == "arena"
+    }
+
     /// The club of the guild: the supplied ID, else the ID of the scenario; none without a guild.
     pub fn guild_club_id(&self) -> Option<&str> {
         self.guild_name.as_ref()?;

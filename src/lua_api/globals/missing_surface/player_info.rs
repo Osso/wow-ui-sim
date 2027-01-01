@@ -23,9 +23,6 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-/// Relative content difficulty: 2 = equal level.
-const RELATIVE_CONTENT_DIFFICULTY_EQUAL: f64 = 2.0;
-
 pub(super) fn register_player_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInfo")?;
     table_set_rust_fn_static(state, ns, "GetAlternateFormInfo", get_alternate_form_info)?;
@@ -54,12 +51,6 @@ pub(super) fn register_player_info_surface(state: &mut LuaState) -> LuaResult<()
     }
     table_set_rust_fn_static(state, ns, "GetNativeDisplayID", get_native_display_id)?;
     table_set_rust_fn_static(state, ns, "GetGlidingInfo", get_gliding_info)?;
-    table_set_rust_fn_static(
-        state,
-        ns,
-        "GetContentDifficultyCreatureForPlayer",
-        get_content_difficulty_creature,
-    )?;
     table_set_rust_fn_static(
         state,
         ns,
@@ -148,13 +139,6 @@ fn get_gliding_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(movement.flying || movement.mounted));
     state.push(Val::Num(forward_speed));
     Ok(3)
-}
-
-fn get_content_difficulty_creature(state: &mut LuaState) -> LuaResult<u32> {
-    // Ignores unitToken — returns equal difficulty for the simulated player.
-    let _ = state;
-    state.push(Val::Num(RELATIVE_CONTENT_DIFFICULTY_EQUAL));
-    Ok(1)
 }
 
 fn can_player_use_mount_equipment(state: &mut LuaState) -> LuaResult<u32> {

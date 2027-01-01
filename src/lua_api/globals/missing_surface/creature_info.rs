@@ -53,13 +53,13 @@ pub(super) fn register_creature_info_surface(state: &mut LuaState) -> LuaResult<
         state,
         table_ref,
         "GetCreatureFamilyIDs",
-        c_creature_info_get_creature_family_ids,
+        crate::c_api::creature_family::family_ids,
     )?;
     table_set_rust_fn_static(
         state,
         table_ref,
         "GetCreatureFamilyInfo",
-        c_creature_info_get_creature_family_info,
+        crate::c_api::creature_family::family_info,
     )?;
     table_set_rust_fn_static(
         state,
@@ -143,16 +143,6 @@ fn c_creature_info_get_creature_type_info(state: &mut LuaState) -> LuaResult<u32
     );
     state.push(info);
     Ok(1)
-}
-
-fn c_creature_info_get_creature_family_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let ids = create_table(state);
-    state.push(ids);
-    Ok(1)
-}
-
-fn c_creature_info_get_creature_family_info(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 fn c_creature_info_get_faction_info(state: &mut LuaState) -> LuaResult<u32> {

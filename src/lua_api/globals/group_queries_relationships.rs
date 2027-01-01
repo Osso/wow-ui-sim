@@ -173,11 +173,18 @@ pub(super) fn unit_realm_relationship(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) use super::super::real::party_ai::unit_in_party_is_ai;
 
-/// `UnitIsPVPFreeForAll(unit)` — FFA PVP is not modeled.
+/// `UnitIsPVPFreeForAll(unit)`. INFERRED: the zone type "arena" (`A_Admin.SetZonePVP`) makes the player
+/// and the group members free for all.
 pub(super) fn unit_is_pvp_free_for_all(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let is_free_for_all = {
+        let sim = borrow_state(state)?;
+        let is_of_the_group =
+            canonical_unit(&sim, &unit) == "player" || visible_party_member(&sim, &unit).is_some();
+        sim.world.is_free_for_all() && is_of_the_group
+    };
+    state.push(Val::Bool(is_free_for_all));
+    finish_identity_restricted(state, &[&unit], 1)
 }
 
 /// `UnitPhaseReason(unit)` — no phase/Chromie-time reason is modeled.

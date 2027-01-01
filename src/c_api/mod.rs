@@ -476,6 +476,7 @@ pub mod container_purchase;
 pub(crate) mod container_purchase_args;
 pub mod container_quest;
 pub(crate) mod container_socketing;
+pub(crate) mod creature_family;
 pub mod engraving_inputs;
 pub mod external_event_url;
 #[cfg(feature = "client-wowforever")]

@@ -658,27 +658,35 @@ fn test_c_creature_info_get_creature_type_info_unknown() {
 // ============================================================================
 
 #[test]
-fn test_c_creature_info_get_creature_family_ids_empty() {
+fn creature_family_ids_name_the_rows_of_the_client() {
     let env = env();
     let count: i32 = env
         .eval(
             r#"
             local n = 0
-            for _ in pairs(C_CreatureInfo.GetCreatureFamilyIDs()) do n = n + 1 end
+            for _, id in ipairs(C_CreatureInfo.GetCreatureFamilyIDs()) do
+                local info = C_CreatureInfo.GetCreatureFamilyInfo(id)
+                assert(info.id == id and info.name ~= "")
+                n = n + 1
+            end
             return n
             "#,
         )
         .unwrap();
-    assert_eq!(count, 0);
+    assert!(count > 20, "{count}");
 }
 
 #[test]
-fn test_c_creature_info_get_creature_family_info_nil() {
+fn creature_family_info_gives_name_and_icon() {
     let env = env();
-    let is_nil: bool = env
-        .eval("return C_CreatureInfo.GetCreatureFamilyInfo(1) == nil")
-        .unwrap();
-    assert!(is_nil);
+    env.exec(
+        r#"
+        local wolf = C_CreatureInfo.GetCreatureFamilyInfo(1)
+        assert(wolf.name == "Wolf" and wolf.iconFile == 132203)
+        assert(C_CreatureInfo.GetCreatureFamilyInfo(9999) == nil)
+        "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================
