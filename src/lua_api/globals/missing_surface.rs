@@ -39,6 +39,7 @@ mod zone_ability;
 
 use crate::c_api;
 use crate::lua_api::globals::real::stdlib_arguments::{text_argument, usage_error};
+use crate::lua_api::globals::utility_system_spell::JoinedText;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val};
 
@@ -606,16 +607,11 @@ fn strsub(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn strconcat(state: &mut LuaState) -> LuaResult<u32> {
-    let nargs = state.top.saturating_sub(state.base);
-    let mut result = String::new();
-    for index in 0..nargs {
-        if let Some(text) = val_to_string(state, state.stack_get(state.base + index)) {
-            result.push_str(&text);
-        }
+    let mut joined = JoinedText::default();
+    for index in state.base..state.top {
+        joined.append(state, state.stack_get(index));
     }
-    let value = create_string(state, &result);
-    state.push(value);
-    Ok(1)
+    joined.push(state)
 }
 
 fn strlenutf8(state: &mut LuaState) -> LuaResult<u32> {

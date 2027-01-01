@@ -6,7 +6,7 @@ Evidence for existing rows: the 3.3.5a (build 12340) client decompile, read stat
 
 | Function | Required behaviour | Stock Lua / previous simulator |
 |---|---|---|
-| `strjoin(sep, ...)` | Concatenates with `lua_concat` semantics: strings and numbers (formatted `%.14g`) only. Any other value raises `attempt to concatenate a <type> value`. The separator is used only between two pieces. | Skipped `nil` and accepted booleans |
+| `strjoin(sep, ...)` | Concatenates with `lua_concat` semantics: strings and numbers (formatted `%.14g`) only. Any other value raises `attempt to concatenate a <type> value`. The separator is used only between two pieces. A secret piece gives a secret text. | Skipped `nil` and accepted booleans |
 | `date(format, ...)` | `date("")` raises `'date' format too long`. Other formats behave like `os.date`. | Returned `""` |
 | `bit.mod(a, b)` | When `b` truncates to zero (`-1 < b < 1`), returns `1 / b`, e.g. `bit.mod(5, 0.5) == 2` and `bit.mod(5, 0) == math.huge`. | Integer modulo by zero |
 | `loadstring(s)` | Skips a leading UTF-8 BOM (`EF BB BF`). A BOM later in the chunk is still a syntax error. | Syntax error |
