@@ -1340,6 +1340,16 @@ def lock_closure_digest(lock_bytes, package_id, root_dependencies=None):
     return hashlib.sha256(json.dumps(sorted(content), separators=(",", ":")).encode()).hexdigest()
 
 
+@cache
+def committed_lock(worktree, sha256):
+    """The Cargo.lock with this SHA256 from any commit of the repository."""
+    for revision in git(worktree, "log", "--all", "--format=%H", "--", "Cargo.lock").decode().split():
+        found = subprocess.run(["git", "-C", str(worktree), "show", f"{revision}:Cargo.lock"], capture_output=True)
+        if found.returncode == 0 and hashlib.sha256(found.stdout).hexdigest() == sha256:
+            return found.stdout
+    raise ValueError(f"no commit has the Cargo.lock {sha256}")
+
+
 def client_certificate_name(slot, name, record):
     """Every client links its unit to the same unhashed output: keep one certificate per client.
 
@@ -1400,16 +1410,14 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
         old = previous.get(client_name) or previous.get(name)
         if record.get("fresh") is not False:
             comparable = dict(old) if old else {}
-            if "lock_closure" in certificate and old:
-                if "lock_closure" not in comparable:
-                    revision = current.get("previous_revision")
+            if old:
+                if comparable.get("lock_closure") != certificate["lock_closure"]:
+                    # The certificate can come from a launcher that computed the digest in another way.
                     try:
-                        lock = git(Path(current["worktree"]), "show", f"{revision}:Cargo.lock") if revision else b""
-                        if hashlib.sha256(lock).hexdigest() != old.get("inputs", {}).get("Cargo.lock"):
-                            raise ValueError("legacy lock digest mismatch")
+                        lock = committed_lock(Path(current["worktree"]), old.get("inputs", {}).get("Cargo.lock"))
                         comparable["lock_closure"] = digest(lock, package_id, root_dependencies)
-                    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
-                        raise LockClosureRejected(f"unverifiable legacy lock for {output}") from None
+                    except (OSError, subprocess.CalledProcessError, ValueError, KeyError) as error:
+                        raise LockClosureRejected(f"unverifiable old lock for {output}: {error}") from error
                 if comparable["lock_closure"] != certificate["lock_closure"]:
                     raise LockClosureRejected(f"lock closure changed for {output}")
                 comparable["inputs"] = dict(comparable["inputs"], **{"Cargo.lock": hashes.get("Cargo.lock")})
@@ -1675,6 +1683,10 @@ def finish_build(slot, receipt, current, previous, artifacts, returncode):
             dylib_eviction = {str(path.relative_to(slot)) for path in (Path(artifact_path(record)), *dylib)}
         identified = bool(fingerprints)
         for output in outputs:
+            if cargo_v2_build_unit(output.parent.parent):
+                fingerprints.add(output.parent.parent / "fingerprint")
+                identified = True
+                continue
             if output.parent.parent.name == "build":
                 fingerprint = output.parent.name
                 profile = output.parent.parent.parent

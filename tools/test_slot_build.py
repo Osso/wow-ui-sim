@@ -3490,10 +3490,13 @@ class LockClosureTransitionTests(unittest.TestCase):
                 f'[[package]]\nname = "leaf"\nversion = "{version}"\n'
                 'source = "registry+https://github.com/rust-lang/crates.io-index"\n')
 
-    def setup_transition(self, depends="stable"):
+    def setup_transition(self, depends="stable", unit_folder=False):
         self.package_id = f"path+file://{self.tree}#probe@0.1.0"
         self.output = self.slot / "debug/deps/libprobe-123.rlib"
         self.fingerprint = self.slot / "debug/.fingerprint/probe-123/lib-probe"
+        if unit_folder:  # the layout of Cargo 1.100
+            unit = self.slot / "debug/build/probe/0123456789abcdef"
+            self.output, self.fingerprint = unit / "out/libprobe-123.rlib", unit / "fingerprint/lib-probe"
         self.output.parent.mkdir(parents=True)
         self.output.write_bytes(b"compiled artifact")
         self.output.with_name("probe-123.d").write_text(
@@ -3536,7 +3539,7 @@ class LockClosureTransitionTests(unittest.TestCase):
         self.git("add", "Cargo.lock")
         self.git("commit", "-qm", "change leaf")
 
-    def make_legacy(self, revision=None, mismatch=False):
+    def make_legacy(self, mismatch=False, lock_closure=None):
         import hashlib
         path = self.slot / ".verified-source-identity.json"
         previous = json.loads(path.read_text())
@@ -3545,9 +3548,9 @@ class LockClosureTransitionTests(unittest.TestCase):
         certificate = {"inputs": dict(certificate["inputs"]), "sha256": certificate["sha256"]}
         certificate["inputs"]["Cargo.lock"] = hashlib.sha256(
             b"different lock" if mismatch else self.lock_old.encode()).hexdigest()
+        if lock_closure:
+            certificate["lock_closure"] = lock_closure
         previous["artifact_certificates"] = {str(self.output.relative_to(self.slot)): certificate}
-        if revision is not None:
-            previous["identity"]["head"] = revision
         path.write_text(json.dumps(previous))
 
     def test_patched_package_without_build_script_is_certified_unless_its_files_change(self):
@@ -4108,35 +4111,51 @@ version = "1.0.0"
         self.assertEqual(receipt["result"], "stale-artifacts")
         self.assertFalse(self.output.exists())
 
-    def test_legacy_certificate_migrates_from_matching_revision(self):
-        self.setup_transition()
-        self.make_legacy()
-        self.change_lock()
-        error, receipt = self.execute(True)
-        self.assertIsNone(error, error)
-        self.assertEqual(receipt["result"], "success")
-        self.assertTrue(self.output.exists())
+    def test_old_certificate_is_compared_through_its_committed_lock(self):
+        for name, lock_closure in (("no digest", None), ("digest of another launcher", "0" * 64)):
+            with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                self.use_new_repository(Path(directory))
+                self.setup_transition()
+                self.make_legacy(lock_closure=lock_closure)
+                # The slot was last used by a later commit than the one with the lock of the certificate.
+                self.change_lock()
+                path = self.slot / ".verified-source-identity.json"
+                previous = json.loads(path.read_text())
+                previous["identity"]["head"] = self.git("rev-parse", "HEAD").decode().strip()
+                path.write_text(json.dumps(previous))
+                error, receipt = self.execute(True)
+                self.assertIsNone(error, error)
+                self.assertEqual(receipt["result"], "success")
+                self.assertTrue(self.output.exists())
+
+    def test_digest_of_another_launcher_rejects_changed_closure(self):
+        self.setup_transition("middle")
+        self.make_legacy(lock_closure="0" * 64)
+        self.change_lock("middle")
+        error, _ = self.execute(True)
+        self.assertIn("lock closure changed", error)
+        self.assertFalse(self.output.exists())
+
+    def use_new_repository(self, slot):
+        """Isolate each persisted receipt and its git history."""
+        original = self.slot, self.tree
+        self.addCleanup(lambda: (setattr(self, "slot", original[0]), setattr(self, "tree", original[1])))
+        self.slot, self.tree = slot, slot / "tree"
+        (self.tree / "src").mkdir(parents=True)
+        self.git("init", "-q")
+        self.git("config", "user.email", "test@example.com")
+        self.git("config", "user.name", "Test")
+        (self.tree / "src/main.rs").write_text("fn main() {}")
+        (self.tree / "Cargo.toml").write_text('[package]\nname="probe"\nversion="0.1.0"\n')
+        self.git("add", ".")
+        self.git("commit", "-qm", "initial")
 
     def test_unverifiable_legacy_certificate_evicts_output_and_fingerprint(self):
-        for case in ("missing_revision", "digest_mismatch"):
-            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
-                # Isolate each persisted receipt and its git history.
-                original_slot, original_tree = self.slot, self.tree
-                self.slot = Path(directory)
-                self.tree = self.slot / "tree"
-                self.tree.mkdir()
-                self.git("init", "-q")
-                self.git("config", "user.email", "test@example.com")
-                self.git("config", "user.name", "Test")
-                (self.tree / "src").mkdir()
-                (self.tree / "src/main.rs").write_text("fn main() {}")
-                (self.tree / "Cargo.toml").write_text('[package]\nname="probe"\nversion="0.1.0"\n')
-                self.git("add", ".")
-                self.git("commit", "-qm", "initial")
-                self.setup_transition()
-                self.make_legacy(revision="0000000000000000000000000000000000000000"
-                                 if case == "missing_revision" else None,
-                                 mismatch=case == "digest_mismatch")
+        for unit_folder in (False, True):
+            with self.subTest(unit_folder=unit_folder), tempfile.TemporaryDirectory() as directory:
+                self.use_new_repository(Path(directory))
+                self.setup_transition(unit_folder=unit_folder)
+                self.make_legacy(mismatch=True)
                 self.change_lock()
                 error, receipt = self.execute(True)
                 self.assertIsNotNone(error)
@@ -4145,7 +4164,6 @@ version = "1.0.0"
                     self.assertFalse(self.output.exists(), "rejected output must be evicted")
                 with self.subTest(artifact="fingerprint"):
                     self.assertFalse(self.fingerprint.exists(), "fingerprint must be evicted")
-                self.slot, self.tree = original_slot, original_tree
 
     def test_non_lock_source_change_still_rejects_fresh_artifact(self):
         self.setup_transition()

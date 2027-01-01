@@ -532,14 +532,16 @@ of a build script covers only the `build-dependencies`. The worker rereads
 `Cargo.lock` for each requested repository output that reaches lock validation.
 Within one certification pass it reuses a digest
 only for identical lock bytes and the same package ID. It discards the cache
-before the next pass. For a legacy certificate,
-the worker reads `Cargo.lock` from the recorded revision and uses it only when its
-SHA256 matches the certificate's lock input. A missing revision, failed Git read,
-or digest mismatch rejects the fresh artifact. A changed closure also rejects it.
+before the next pass. A certificate without a digest, or with another digest (launchers of
+other worktrees can compute it in another way), is compared again: the worker finds the
+`Cargo.lock` with the certificate's SHA256 in the Git history and computes its digest in
+the present way. When no commit has that file, the fresh artifact is rejected. A changed
+closure also rejects it.
 For lock-closure rejections and uncertified fresh artifacts, the worker evicts the
 rejected record's outputs and matching fingerprint entries and records them in
 `evicted_artifacts` in the receipt. For an uplifted executable, the worker
 identifies its matching hashed `deps` artifact and evicts it with its fingerprint.
+An output in `build/<package>/<hash>/out/` is evicted with the `fingerprint` folder beside `out/`.
 For a `build/<package>/<hash>/out/` executable, eviction requires a unique hard
 link to the promoted executable and a matching `bin-<target>` marker. This lets
 an old certificate that used the aggregate `.d` be replaced by a rebuilt one.
