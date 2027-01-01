@@ -1,6 +1,6 @@
 //! Batch46, exact row382: GetAuraSlots argument authentication only.
 //! Strict representations are INFERRED; retained batches are not native pagination.
-#![cfg(feature = "retail-12-0-5")]
+#![cfg(feature = "unit-aura-queries")]
 
 use rilua::LuaApiMut;
 use rilua::table_security::{wrap_host_secret_number, wrap_host_secret_string};

@@ -22,13 +22,9 @@ local function expectObjectType(frame, expectedType, message)
 end
 
 expect(AuthChallengeFrame ~= nil, "AuthChallengeFrame must exist")
-local parent = AuthChallengeFrame and AuthChallengeFrame:GetParent()
-local parentName = parent and parent:GetName() or "nil"
-expect(parent == UIParent,
-       "AuthChallengeFrame must be parented to UIParent, got "
-       .. parentName .. " (" .. tostring(parent) .. " vs " .. tostring(UIParent) .. ")")
-expect(AuthChallengeFrame:GetFrameStrata() == UIParent:GetFrameStrata(),
-       "AuthChallengeFrame must inherit UIParent's effective strata")
+expect(AuthChallengeFrame:GetParent() == nil, "AuthChallengeFrame has no parent in the stock XML")
+expect(AuthChallengeFrame:GetFrameStrata() == "MEDIUM",
+       "AuthChallengeFrame must have the default strata, got " .. AuthChallengeFrame:GetFrameStrata())
 expect(not AuthChallengeFrame:HasFixedFrameStrata(),
        "AuthChallengeFrame BLIZZARD token must not fix its strata")
 expect(not AuthChallengeFrame:IsShown(), "AuthChallengeFrame must start hidden")
@@ -49,7 +45,7 @@ if inputFrame ~= nil then
     expectObjectType(inputFrame[inputName], "EditBox", "AuthChallengeFrame.InputFrame." .. inputName)
   end
 
-  expectObjectType(inputFrame.Submit, "Button", "AuthChallengeFrame.InputFrame.Submit")
+  expect(inputFrame.Submit == nil, "the stock XML gives the submit button no key")
   expectObjectType(inputFrame.Prompt, "FontString", "AuthChallengeFrame.InputFrame.Prompt")
   expectObjectType(inputFrame.Info, "FontString", "AuthChallengeFrame.InputFrame.Info")
   expectObjectType(inputFrame.Error, "FontString", "AuthChallengeFrame.InputFrame.Error")

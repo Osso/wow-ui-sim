@@ -1,7 +1,7 @@
 //! Batch45: exact Retail 12.0.5 source/register row378, fixture/spec only.
 //! Mapping, strict representations, miss/errors and wrapper-output policy are INFERRED.
 //! Native aura-access restrictions and secrecy from secret curve POINTS are not modeled.
-#![cfg(feature = "retail-12-0-5")]
+#![cfg(feature = "unit-aura-queries")]
 
 use rilua::LuaApiMut;
 use rilua::table_security::{wrap_host_secret_number, wrap_host_secret_string, wrap_secret};

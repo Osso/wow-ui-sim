@@ -6,6 +6,7 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 
 - [ ] Before the first stock Lua file, `_G`, `math`, `string`, `table` and each `C_*` table have only these functions: a name of the wowless list (`api_profile_<client>.rs`), a name of the keep list (`native_keep_<client>.rs`), or an internal name that starts with `__`. This applies to the login and character screens too.
 - [ ] A `C_*` table that is not in the wowless list and has no member left is removed.
+- [ ] Retail, PTR and Forever have each function that the wowless list names for `C_CatalogShop`, `C_NeighborhoodInitiative` and the `C_Hous*` namespaces. Test: `housing_and_shop_namespaces_have_each_native_function`.
 - [ ] Mists, Era, Anniversary and Wrath have no `C_TooltipInfo`, in `_G` or in the secure environment. VERIFIED for Mists (answer 492), INFERRED for the others. The `GameTooltip:Set...` methods work without it.
 - [ ] Mists, Era and Anniversary do not have the 40 namespaces of `LATER_NAMESPACES` (`src/c_api/absent_namespaces.rs`), for example `C_Covenants` and `C_ClickBindings`. INFERRED: they are not in the readable registrations of Mists or the name strings of Era (answer 505), not in the wowless lists, and stock files use them only behind a nil test. Test: `tests/absent_namespaces.rs`.
 - [ ] Mists also has no `C_ArtifactUI`: nil, not `false`. INFERRED: it is not in the readable registrations of Mists (answer 505). Its stock readers have no nil test, but they run only for an artifact event or an artifact reward. Test: `tests/absent_namespaces.rs`.

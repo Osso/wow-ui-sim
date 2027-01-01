@@ -1,6 +1,6 @@
 //! Row376 only: slot argument security, with retained store/DTO behavior.
 //! Strict representations are inferred; native access/output secrecy excluded.
-#![cfg(feature = "retail-12-0-5")]
+#![cfg(feature = "unit-aura-queries")]
 
 use rilua::LuaApiMut;
 use rilua::table_security::{wrap_host_secret_number, wrap_host_secret_string};
