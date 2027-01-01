@@ -491,7 +491,7 @@ fn p1207_conditional_tm_and_cached_secure_action_observe_live_marker_state() {
             assert(debug.getstacktaint() == 'MarkerAudit')
         end
         debug.setobjecttaint(denied, 'MarkerAudit')
-        denied()
+        assert(securecall(pcall, denied))
         local macroArgs = {'/tm ~8', 'LeftButton', 'extra'}
         for position = 1, 3 do
             local args = {unpack(macroArgs)}
@@ -503,7 +503,7 @@ fn p1207_conditional_tm_and_cached_secure_action_observe_live_marker_state() {
                 assert(debug.getstacktaint() == 'MarkerAudit')
             end
             debug.setobjecttaint(positionalDenied, 'MarkerAudit')
-            positionalDenied()
+            assert(securecall(pcall, positionalDenied))
         end
         assert(GetRaidTargetIndex('player') == 4)
         SetRaidTarget('player', 0)

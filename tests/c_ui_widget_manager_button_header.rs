@@ -305,8 +305,7 @@ fn load_bounded_cached_button_header_provider(env: &WowLuaEnv) {
     let addons = wow_ui_sim::paths::default_blizzard_ui_addons_path()
         .expect("active Retail/PTR profile cache required; no alternate source");
     let widgets = addons.join("Blizzard_UIWidgets");
-    // Exact existing draft sequence, no guessed additional prerequisites.
-    // GREEN-side dependency sufficiency remains pending runtime evidence.
+    crate::common::load_color_globals(env);
     load_cached_lua(env, &widgets.join("Blizzard_UIWidgetManager.lua"));
     env.exec("UIWidgetManager = CreateFromMixins(UIWidgetManagerMixin); UIWidgetManager:OnLoad()")
         .expect("initialize actual cached manager registration state");

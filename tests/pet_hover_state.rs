@@ -111,7 +111,7 @@ fn pet_hover_public_mutations_from_tainted_caller_update_owned_state() {
             assert(debug.getstacktaint() == 'PetHoverProbe')
         end
         debug.setobjecttaint(addon, 'PetHoverProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(debug.getstacktaint() == nil)
         "#,
     )

@@ -99,11 +99,11 @@ fn warm_source_checks_preserve_secret_replacement_and_clear() {
         assert(t:SetTexture(secretwrap(path)))
         local function denied() assert(not pcall(t.GetTexture, t)) end
         debug.setobjecttaint(denied, 'CacheSecretProbe')
-        denied()
+        assert(securecall(pcall, denied))
         assert(t:SetTexture(path))
         local function public() assert(t:GetTexture() == path) end
         debug.setobjecttaint(public, 'CacheSecretProbe')
-        public()
+        assert(securecall(pcall, public))
         assert(t:SetTexture(secretwrap(path)))
         assert(t:SetTexture(secretwrap(nil)))
         assert(t:GetTexture() == nil)

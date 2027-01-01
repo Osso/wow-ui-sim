@@ -120,7 +120,7 @@ fn reject_host_secrets(env: &WowLuaEnv, tainted: bool) {
         let call = format!("ProbeSoundSecret(SoundSecretRoots[{index}])");
         let code = if tainted {
             format!(
-                "local function addon() assert(debug.getstacktaint() == 'SoundSecretFixture'); {call}; assert(debug.getstacktaint() == 'SoundSecretFixture') end; debug.setobjecttaint(addon, 'SoundSecretFixture'); addon(); assert(issecure())"
+                "local function addon() assert(debug.getstacktaint() == 'SoundSecretFixture'); {call}; assert(debug.getstacktaint() == 'SoundSecretFixture') end; debug.setobjecttaint(addon, 'SoundSecretFixture'); assert(securecall(pcall, addon)); assert(issecure())"
             )
         } else {
             format!("assert(issecure()); {call}; assert(issecure())")
@@ -141,7 +141,7 @@ fn reject_host_secrets(env: &WowLuaEnv, tainted: bool) {
         .expect("rooted identity and actual frame survive rejection and GC");
     }
     let recovery = if tainted {
-        "local function addon() assert(debug.getstacktaint() == 'SoundSecretFixture'); RemoveSound(101); assert(debug.getstacktaint() == 'SoundSecretFixture') end; debug.setobjecttaint(addon, 'SoundSecretFixture'); addon(); assert(issecure())"
+        "local function addon() assert(debug.getstacktaint() == 'SoundSecretFixture'); RemoveSound(101); assert(debug.getstacktaint() == 'SoundSecretFixture') end; debug.setobjecttaint(addon, 'SoundSecretFixture'); assert(securecall(pcall, addon)); assert(issecure())"
     } else {
         "assert(issecure()); RemoveSound(101); assert(issecure())"
     };

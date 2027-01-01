@@ -34,7 +34,9 @@ const PRELUDE: &str = r#"
     end
     function AuditAddon(fn, ...)
         debug.setobjecttaint(fn, AUDIT_ADDON)
-        return fn(...)
+        local result = {securecall(pcall, fn, ...)}
+        assert(result[1], result[2])
+        return unpack(result, 2, table.maxn(result))
     end
     function AuditInitIcon(frame)
         frame:SetSize(20, 20)

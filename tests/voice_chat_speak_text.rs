@@ -159,7 +159,7 @@ fn assert_never_secret_rejections(env: &WowLuaEnv, tainted: bool) {
     env.exec(
         r#"
         assert(debug.getstacktaint() == nil)
-        ProbeNeverSecretSpeech()
+        assert(securecall(pcall, ProbeNeverSecretSpeech))
         assert(debug.getstacktaint() == nil)
         assert(issecretvalue(SpeechSecretNumber) and secretunwrap(SpeechSecretNumber) == 7)
         assert(issecretvalue(SpeechSecretText) and secretunwrap(SpeechSecretText) == 'Secret speech')

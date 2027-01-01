@@ -333,7 +333,7 @@ fn missing_stats_tainted_callers_receive_opaque_host_outputs() {
             assert(not pcall(UnitWeaponAttackPower, weaponUnitInput))
         end
         debug.setobjecttaint(probe, 'MissingStatProbe')
-        probe()
+        assert(securecall(pcall, probe))
         assertMissingStatOutputs(true)
     "#,
     )

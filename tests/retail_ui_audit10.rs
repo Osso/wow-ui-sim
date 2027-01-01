@@ -94,6 +94,7 @@ fn create_button_conserves_reagents_and_creates_pants(env: &WowLuaEnv) {
 }
 const CRAFT: &str = r#"
     A_Admin.ClearBags(); A_Admin.AddBagItem(0,4,2840,28)
+    A_Admin.AddBagItem(0,5,5956,1) -- the recipe requires a Blacksmith Hammer
     ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
     -- The page opens with the newest expansion line; these recipes are Classic ones.
     ProfessionsFrame:SetProfessionInfo(C_TradeSkillUI.GetProfessionInfoBySkillLineID(2477))

@@ -586,7 +586,7 @@ fn secret_fixture_env() -> WowLuaEnv {
         end
         function runDestroyAddon(callback)
             debug.setobjecttaint(callback, 'HousingDestroyFixture')
-            local ok, message = pcall(callback)
+            local ok, message = securecall(pcall, callback)
             assert(ok, message)
             assert(issecure(), 'fixture caller must remain secure')
         end

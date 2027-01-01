@@ -153,7 +153,7 @@ mod current {
                 assert(debug.getstacktaint() == 'BookLoCProbe')
             end
             debug.setobjecttaint(probe, 'BookLoCProbe')
-            probe()
+            assert(securecall(pcall, probe))
             assert(issecure())
             "#
         ))

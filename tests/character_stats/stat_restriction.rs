@@ -94,7 +94,7 @@ fn stat_restriction_tainted_callers_receive_opaque_host_results() {
             if GetUnitSpeed then assert(not pcall(GetUnitSpeed, unitInput)) end
         end
         debug.setobjecttaint(tainted, 'StatRestrictionProbe')
-        tainted()
+        assert(securecall(pcall, tainted))
         assertStatOutputs(true)
         "#,
     )
