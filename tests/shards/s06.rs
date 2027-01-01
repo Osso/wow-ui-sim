@@ -506,6 +506,9 @@ mod guild_invite_preference;
 #[path = "../guild_member_list_dropdown.rs"]
 mod guild_member_list_dropdown;
 
+#[path = "../guild_tabard.rs"]
+mod guild_tabard;
+
 #[path = "../housing_customize_mode.rs"]
 mod housing_customize_mode;
 

@@ -37,6 +37,9 @@ mod admin_movement_api;
 #[path = "../admin_vault_api.rs"]
 mod admin_vault_api;
 
+#[path = "../adventure_journal.rs"]
+mod adventure_journal;
+
 #[path = "../anchor_string_targets.rs"]
 mod anchor_string_targets;
 
@@ -754,11 +757,17 @@ mod publication_deprecated_alias;
 #[path = "../pvp_subzone_poi.rs"]
 mod pvp_subzone_poi;
 
+#[path = "../quest_details.rs"]
+mod quest_details;
+
 #[path = "../quest_frame_show_quest_portrait.rs"]
 mod quest_frame_show_quest_portrait;
 
 #[path = "../quest_readiness.rs"]
 mod quest_readiness;
+
+#[path = "../recipe_requirements.rs"]
+mod recipe_requirements;
 
 #[path = "../recruit_a_friend_cooldown.rs"]
 mod recruit_a_friend_cooldown;
@@ -783,6 +792,9 @@ mod run_tests_party;
 
 #[path = "../runtime_persistence_paths.rs"]
 mod runtime_persistence_paths;
+
+#[path = "../saved_instance_window.rs"]
+mod saved_instance_window;
 
 #[path = "../scroll_widgets_minimal.rs"]
 mod scroll_widgets_minimal;
@@ -825,6 +837,9 @@ mod spell_confirmation_prompts;
 
 #[path = "../ss_p1_ptr_preservation.rs"]
 mod ss_p1_ptr_preservation;
+
+#[path = "../startup_namespace_models.rs"]
+mod startup_namespace_models;
 
 #[path = "../status_tracking_bar_selection_hidden.rs"]
 mod status_tracking_bar_selection_hidden;
@@ -996,6 +1011,9 @@ mod unit_empowered_stage_percentages;
 #[path = "../unit_event_second_unit.rs"]
 mod unit_event_second_unit;
 
+#[path = "../unit_family_resistance_difficulty.rs"]
+mod unit_family_resistance_difficulty;
+
 #[path = "../unit_in_subgroup.rs"]
 mod unit_in_subgroup;
 
@@ -1053,6 +1071,9 @@ mod wrath_quest_log_projection;
 #[path = "../wrath_residual_b.rs"]
 mod wrath_residual_b;
 
+#[path = "../wrath_world_map_areas.rs"]
+mod wrath_world_map_areas;
+
 #[path = "../xml_create_error_reporting.rs"]
 mod xml_create_error_reporting;
 
@@ -1067,6 +1088,3 @@ mod xml_intrinsic_tags;
 
 #[path = "../xml_parsing_animations.rs"]
 mod xml_parsing_animations;
-
-#[path = "../startup_namespace_models.rs"]
-mod startup_namespace_models;
