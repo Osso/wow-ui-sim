@@ -643,10 +643,6 @@ impl WowLuaEnv {
         log("[Startup] apply_post_load_workarounds: begin");
         super::workarounds::apply(self);
         log("[Startup] apply_post_load_workarounds: workarounds complete");
-        let _ = self.exec(
-            "rawset(_G, 'seterrorhandler', debug.newsecurefunction(rawget(_G, 'seterrorhandler')))",
-        );
-        log("[Startup] apply_post_load_workarounds: seterrorhandler restored");
     }
 
     /// Start the fake chat once, at the first world entry.
