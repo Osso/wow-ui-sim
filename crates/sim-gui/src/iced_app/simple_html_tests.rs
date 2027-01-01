@@ -263,7 +263,9 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
     rebuild_hittable_cache(&app);
     let batch = rendered_html(&app);
     let heading = color_span(&batch, [1.0, 0.0, 0.0, 1.0]);
-    let body = color_span(&batch, [0.0, 1.0, 0.0, 1.0]);
+    // The XML of the region gives its links this color and brackets: `|cff06ff07|H%s|h[%s]|h|r`.
+    let link_color = [6.0 / 255.0, 1.0, 7.0 / 255.0, 1.0];
+    let body = color_span(&batch, link_color);
     let section = color_span(&batch, [0.0, 0.0, 1.0, 1.0]);
     let end = color_span(&batch, [1.0, 1.0, 0.0, 1.0]);
     assert!(heading.1 < body.0 && body.1 < section.0 && section.1 < end.0);
@@ -274,7 +276,7 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
     let quads: Vec<_> = batch
         .vertices
         .chunks_exact(4)
-        .filter(|q| q[0].color == [0.0, 1.0, 0.0, 1.0])
+        .filter(|q| q[0].color == link_color)
         .map(|q| {
             Point::new(
                 (q[0].position[0] + q[2].position[0]) / 2.0,
@@ -308,7 +310,7 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
         (
             true,
             "h1:inert".into(),
-            "|Hh1:inert|hFirst second third fourth fifth sixth|h".into(),
+            "|Hh1:inert|h[First second third fourth fifth sixth]|h".into(),
             "LeftButton".into()
         )
     );
