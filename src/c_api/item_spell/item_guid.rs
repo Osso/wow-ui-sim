@@ -15,8 +15,10 @@ use crate::c_api::item_spell::{container_item_link, item_guid_for_bag_slot, pars
 use crate::lua_api::SimState;
 use crate::lua_api::globals::inventory_probes::inventory_item_link;
 use crate::lua_api::globals::real::cursor_model;
-#[cfg(feature = "client-wowforever")]
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+#[cfg(ptr_forever_api)]
+use crate::lua_api::globals::state_backed_queries::{
+    dispatch_event_now, dispatch_named_game_error,
+};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -32,7 +34,7 @@ pub(super) fn register_guid_queries(state: &mut LuaState, table: GcRef<Table>) -
     table_set_rust_fn_static(state, table, "GetItemIDByGUID", get_item_id_by_guid)?;
     table_set_rust_fn_static(state, table, "GetItemLinkByGUID", get_item_link_by_guid)?;
     table_set_rust_fn_static(state, table, "GetItemLocation", get_item_location)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     {
         table_set_rust_fn_static(state, table, "DeleteItem", delete_item)?;
         table_set_rust_fn_static(state, table, "ConfirmDeleteItem", confirm_delete_item)?;
@@ -117,18 +119,30 @@ fn is_guid_in_inventory(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// ItemSparse.Bonding of a quest item.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 const BIND_QUEST: u8 = 4;
+
+/// The client refuses to delete these (answer 632). Forever does not have them.
+#[cfg(ptr_forever_api)]
+const INDESTRUCTIBLE_ITEMS: [u32; 2] = [122270, 122284];
 
 /// `C_Item.ConfirmDeleteItem(itemGUID)`. The usage text and the event are VERIFIED (answer 543); the
 /// client can also delete at once, by a test that is UNKNOWN. INFERRED: the client asks first, and a
 /// quest item has the quest warning.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn confirm_delete_item(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Str(_)) {
         return Err(runtime_error("Usage: C_Item.ConfirmDeleteItem(itemGUID)"));
     }
     let guid = read_guid(state)?;
+    if is_indestructible(&*borrow_state(state)?, &guid) {
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_ITEM_CANT_BE_DESTROYED",
+            "ERR_ITEM_CANT_BE_DESTROYED",
+        )?;
+        return Ok(0);
+    }
     let Some((name, quality, bonding)) = deletable_item(&*borrow_state(state)?, &guid) else {
         return Ok(0);
     };
@@ -144,8 +158,14 @@ fn confirm_delete_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(ptr_forever_api)]
+fn is_indestructible(sim: &SimState, guid: &str) -> bool {
+    let item = resolve_guid(sim, guid).and_then(|place| place.item_id(sim));
+    item.is_some_and(|id| INDESTRUCTIBLE_ITEMS.contains(&id))
+}
+
 /// The name, the quality and the binding of an item in a bag that no other action holds.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn deletable_item(sim: &SimState, guid: &str) -> Option<(&'static str, u8, u8)> {
     let place = resolve_guid(sim, guid).filter(|place| matches!(place, ItemSlot::Bag(..)))?;
     if super::item_equip::is_locked_at(sim, place) {
@@ -157,9 +177,9 @@ fn deletable_item(sim: &SimState, guid: &str) -> Option<(&'static str, u8, u8)> 
     Some((item.name, item.quality, bonding))
 }
 
-// Forever 70707 ItemDocumentation.lua:103. INFERRED local owned-stack removal. The deletion of a
+// `ItemDocumentation.lua` of PTR and Forever. INFERRED local owned-stack removal. The deletion of a
 // worn item is not modeled.
-#[cfg(feature = "client-wowforever")]
+#[cfg(ptr_forever_api)]
 fn delete_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(ItemSlot::Bag(bag, slot)) = resolved_guid(state)? else {
         return Ok(0);

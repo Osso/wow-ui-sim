@@ -432,9 +432,9 @@ const INPUT_CALLS: &[(&str, &str)] = &[
     ("C_Calendar.", "UpdateEvent"),
     #[cfg(any(modern_retail_api, feature = "client-mists"))]
     ("C_AuctionHouse.", "PlaceBid"),
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     ("C_Item.", "DeleteItem"),
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(ptr_forever_api)]
     ("C_Item.", "ConfirmDeleteItem"),
 ];
 
@@ -448,6 +448,37 @@ fn some_calls_of_addon_code_need_an_input() {
         assert_no_report(&env, &call);
         env.state().borrow_mut().mouse_buttons.input_scope = false;
     }
+}
+
+/// Clean room answer 632.
+#[cfg(feature = "client-ptr")]
+#[test]
+fn two_items_cannot_be_deleted() {
+    env_in_combat(false)
+        .exec(
+            r#"
+            local events = {}
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("DELETE_ITEM_CONFIRM")
+            frame:RegisterEvent("UI_ERROR_MESSAGE")
+            frame:SetScript("OnEvent", function(_, event, first, text)
+                events[#events + 1] = event == "UI_ERROR_MESSAGE" and text or event
+            end)
+            local function delete(item)
+                A_Admin.ClearBags()
+                A_Admin.AddBagItem(0, 1, item, 1)
+                events = {}
+                C_Item.ConfirmDeleteItem(C_Item.GetItemGUID({ bagID = 0, slotIndex = 1 }))
+                return table.concat(events, ";")
+            end
+            assert(delete(122270) == ERR_ITEM_CANT_BE_DESTROYED, "token")
+            assert(delete(122284) == ERR_ITEM_CANT_BE_DESTROYED, "second token")
+            assert(delete(6948) == "DELETE_ITEM_CONFIRM", "another item")
+            C_Item.DeleteItem(C_Item.GetItemGUID({ bagID = 0, slotIndex = 1 }))
+            assert(C_Container.GetContainerItemID(0, 1) == nil, "the item is deleted")
+            "#,
+        )
+        .unwrap();
 }
 
 #[cfg(chat_lockdown_api)]
