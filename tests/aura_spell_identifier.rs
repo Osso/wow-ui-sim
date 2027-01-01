@@ -367,7 +367,7 @@ fn actual_secret_identifier_rejection_survives_gc_and_preserves_caller_taint() {
             assert(debug.getstacktaint() == 'AuraIdentifierFixture')
         end
         debug.setobjecttaint(addon, 'AuraIdentifierFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
         "#,
     )

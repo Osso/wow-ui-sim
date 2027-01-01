@@ -39,7 +39,7 @@ fn fixture() -> WowLuaEnv {
 
 fn addon(env: &WowLuaEnv, body: &str) {
     env.exec(&format!(
-        "local function probe() assert(debug.getstacktaint() == 'SoundAddon'); {body}; assert(debug.getstacktaint() == 'SoundAddon') end; debug.setobjecttaint(probe, 'SoundAddon'); probe(); assert(issecure())"
+        "local function probe() assert(debug.getstacktaint() == 'SoundAddon'); {body}; assert(debug.getstacktaint() == 'SoundAddon') end; debug.setobjecttaint(probe, 'SoundAddon'); assert(securecall(pcall, probe)); assert(issecure())"
     )).expect("actual stamped addon closure and outer secure recovery");
 }
 

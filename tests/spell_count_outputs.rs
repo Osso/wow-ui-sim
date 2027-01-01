@@ -23,7 +23,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'SpellCountProbe')
         end
         debug.setobjecttaint(addon, 'SpellCountProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
     end
     function SCReject(api, position, denial, ...)

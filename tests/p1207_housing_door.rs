@@ -121,7 +121,7 @@ fn door_authenticates_all_three_arguments_before_any_validation() {
             end
             assert(debug.getstacktaint() == 'DoorProbe')
         end
-        debug.setobjecttaint(probe, 'DoorProbe'); probe()
+        debug.setobjecttaint(probe, 'DoorProbe'); assert(securecall(pcall, probe))
         assert(issecure() and issecretvalue(SecretRoom) and issecretvalue(SecretComponent) and issecretvalue(SecretDoor))
         Door(SecretRoom, SecretComponent, SecretDoor, true)
     "#).unwrap();

@@ -21,7 +21,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'ActionCountProbe')
         end
         debug.setobjecttaint(addon, 'ActionCountProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(issecure())
     end
     function ACReject(api, position, denial, ...)

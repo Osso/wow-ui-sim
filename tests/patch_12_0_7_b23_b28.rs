@@ -46,7 +46,7 @@ fn environment() -> WowLuaEnv {
 
 fn addon(env: &WowLuaEnv, body: &str) {
     env.exec(&format!(
-        "local function probe() assert(debug.getstacktaint() == 'SliceAddon'); {body}; assert(debug.getstacktaint() == 'SliceAddon') end; debug.setobjecttaint(probe, 'SliceAddon'); probe(); assert(issecure())"
+        "local function probe() assert(debug.getstacktaint() == 'SliceAddon'); {body}; assert(debug.getstacktaint() == 'SliceAddon') end; debug.setobjecttaint(probe, 'SliceAddon'); assert(securecall(pcall, probe)); assert(issecure())"
     )).expect("stamped addon closure with secure outer recovery");
 }
 
