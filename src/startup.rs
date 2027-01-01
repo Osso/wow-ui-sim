@@ -8,74 +8,6 @@ use crate::lua_api::WowLuaEnv;
 use crate::screen::ScreenKind;
 use rilua::{LuaApiMut, Val};
 
-const UNIT_FRAME_SET_UNIT_LUA: &str = r#"
-    if not UnitFrame_SetUnit then return end
-
-    local frames = {
-        {
-            frame = PlayerFrame,
-            unit = "player",
-            healthbar = PlayerFrame and PlayerFrame_GetHealthBar and PlayerFrame_GetHealthBar(),
-            manabar = PlayerFrame and PlayerFrame_GetManaBar and PlayerFrame_GetManaBar(),
-        },
-        {
-            frame = PetFrame,
-            unit = "pet",
-            healthbar = PetFrameHealthBar,
-            manabar = PetFrameManaBar,
-        },
-        {
-            frame = TargetFrame,
-            unit = "target",
-            healthbar = TargetFrame and TargetFrame.healthbar,
-            manabar = TargetFrame and TargetFrame.manabar,
-        },
-        {
-            frame = FocusFrame,
-            unit = "focus",
-            healthbar = FocusFrame and FocusFrame.healthbar,
-            manabar = FocusFrame and FocusFrame.manabar,
-        },
-    }
-
-    for _, info in ipairs(frames) do
-        if info.frame and info.healthbar then
-            local ok, err = pcall(UnitFrame_SetUnit,
-                info.frame, info.unit, info.healthbar, info.manabar)
-            if not ok then
-                print("[startup] UnitFrame_SetUnit("
-                    .. (info.frame:GetName() or "?") .. ", "
-                    .. info.unit .. ") failed: " .. tostring(err))
-            end
-        end
-    end
-"#;
-
-const FORCE_SHOW_PARTY_MEMBER_FRAMES_LUA: &str = r#"
-    if not PartyFrame or not PartyFrame.PartyMemberFramePool then return end
-    local pool = PartyFrame.PartyMemberFramePool
-    local i = 0
-    for mf in pool:EnumerateActive() do
-        i = i + 1
-        if not mf.layoutIndex then mf.layoutIndex = i end
-        if not mf.unitToken then
-            mf.unitToken = "party" .. mf.layoutIndex
-        end
-        pcall(function() mf:Setup() end)
-    end
-    for mf in pool:EnumerateActive() do
-        if PartyFrame:ShouldShow() and UnitExists(mf.unitToken) then
-            mf:Show()
-            pcall(function() UnitFrame_Update(mf, true) end)
-            pcall(function() mf:UpdatePet() end)
-            pcall(function() mf:UpdateAuras() end)
-            pcall(function() mf:UpdateOnlineStatus() end)
-            pcall(function() mf:UpdateArt() end)
-        end
-    end
-    PartyFrame:Layout()
-"#;
-
 const GLUE_HIDE_CHAT: &str = r#"
     if GeneralDockManager then GeneralDockManager:Hide() end
     if ChatFrame1 then ChatFrame1:Hide() end
@@ -91,12 +23,6 @@ const GLUE_LOGIN_HIDE_CHAT: &str = r#"
         if ChatFrame1EditBox then ChatFrame1EditBox:Hide() end
     end
     if CharCustomizeFrame then CharCustomizeFrame:Hide() end
-"#;
-
-const UNBLOCK_HIDDEN_SPLASH_ALERTS: &str = r#"
-    if AlertFrame and SplashFrame and not SplashFrame:IsShown() then
-        AlertFrame:SetAlertsEnabled(true, "splashFrame")
-    end
 "#;
 
 fn log_with_timestamp(env: &WowLuaEnv, message: &str) {
@@ -157,7 +83,6 @@ pub fn apply_delay_with_tick(env: &WowLuaEnv, delay: Option<u64>) {
         if let Err(error) = env.fire_on_update(now.duration_since(previous).as_secs_f64()) {
             log_with_timestamp(env, &format!("[delay OnUpdate] error: {error}"));
         }
-        normalize_headless_frame_positions(env);
         previous = now;
     }
 }
@@ -203,14 +128,6 @@ pub fn prewarm_player_spells_spellbook(env: &WowLuaEnv) -> bool {
 pub fn fire_one_on_update_tick(env: &WowLuaEnv) {
     if let Err(e) = env.fire_on_update(0.016) {
         log_with_timestamp(env, &format!("[OnUpdate tick] error: {e}"));
-    }
-    normalize_headless_frame_positions(env);
-}
-
-/// Fire one GUI startup OnUpdate tick without applying headless-only layout normalizers.
-pub fn fire_gui_startup_on_update_tick(env: &WowLuaEnv) {
-    if let Err(e) = env.fire_on_update(0.016) {
-        log_with_timestamp(env, &format!("[GUI OnUpdate tick] error: {e}"));
     }
 }
 
@@ -269,11 +186,6 @@ fn dismiss_headless_glue_overlays(env: &WowLuaEnv) {
     );
 }
 
-fn unblock_hidden_splash_alerts(env: &WowLuaEnv) {
-    let _ = env.exec(UNBLOCK_HIDDEN_SPLASH_ALERTS);
-}
-
-/// Fire startup events to simulate WoW login sequence.
 pub fn fire_startup_events(env: &WowLuaEnv) {
     env.set_screen_mode(ScreenKind::Game);
     time_startup_step(env, "login sequence", || fire_login_sequence(env, false));
@@ -286,12 +198,6 @@ pub fn fire_startup_events(env: &WowLuaEnv) {
     });
     time_startup_step(env, "FIRST_FRAME_RENDERED", || {
         fire_simple_event(env, "FIRST_FRAME_RENDERED")
-    });
-    time_startup_step(env, "unblock hidden splash alerts", || {
-        unblock_hidden_splash_alerts(env)
-    });
-    time_startup_step(env, "post-event workarounds", || {
-        env.apply_post_event_workarounds()
     });
 }
 
@@ -309,7 +215,6 @@ pub fn fire_startup_events_for_screen(env: &WowLuaEnv, screen: ScreenKind) {
 fn show_startup_screen(env: &WowLuaEnv) -> ScreenKind {
     let screen = env.state().borrow().screen_kind;
     fire_startup_events_for_screen(env, screen);
-    env.apply_post_event_workarounds();
     settle_startup_animation_groups(env);
     dismiss_headless_glue_overlays(env);
     screen
@@ -652,7 +557,6 @@ fn finish_wrath_world_entry(env: &WowLuaEnv) {
 fn fire_post_login_events(env: &WowLuaEnv) {
     let fire = |name| fire_simple_event(env, name);
 
-    call_unit_frame_set_unit(env);
     fire_unit_aura(env);
 
     fire("PET_UI_UPDATE");
@@ -675,7 +579,7 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     if !has_chat_cache(env) {
         fire_chat_settings(env);
     }
-    finish_post_login_events(env);
+    publish_login_lfd_locks(env);
 }
 
 /// The player setup sends this event before PLAYER_LOGIN, only for a character that is already
@@ -731,11 +635,6 @@ fn fire_chat_event(env: &WowLuaEnv, event: &str, name: Option<&str>, tail: &[Val
     }
 }
 
-fn finish_post_login_events(env: &WowLuaEnv) {
-    publish_login_lfd_locks(env);
-    seed_buff_durations(env);
-}
-
 /// The reply to the lock request of the world entry. INFERRED: it comes after PLAYER_ENTERING_WORLD.
 /// The stock Dungeon Finder fills its lock list and its dungeon list from the two events.
 fn publish_login_lfd_locks(env: &WowLuaEnv) {
@@ -761,38 +660,11 @@ pub fn resize_party_state(state: &mut crate::lua_api::SimState, size: usize) {
     state.party_leader_index = None;
 }
 
-fn normalize_headless_frame_positions(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if PlayerCastingBarFrame then
-            PlayerCastingBarFrame:SetAlpha(1)
-        end
-    "#,
-    );
-}
-
 /// Fire a simple event with no arguments, logging to stderr.
 fn fire_simple_event(env: &WowLuaEnv, name: &str) {
     log_with_timestamp(env, &format!("[Startup] Firing {name}"));
     if let Err(e) = env.fire_event(name) {
         log_with_timestamp(env, &format!("Error firing {name}: {e}"));
-    }
-}
-
-/// Call `UnitFrame_SetUnit` on the main unit frames after PLAYER_ENTERING_WORLD.
-///
-/// In real WoW, `PlayerFrame_ToPlayerArt` calls `UnitFrame_SetUnit` during
-/// `PLAYER_ENTERING_WORLD`. `UnitFrame_Initialize` (called during `OnLoad`)
-/// already sets `self.unit`, but `UnitFrame_SetUnit` also registers unit events
-/// on health/mana bars, sets the `"unit"` attribute, and calls `UnitFrame_Update`.
-/// If something in the event chain errors before reaching `UnitFrame_SetUnit`,
-/// the unit binding is incomplete. This ensures the call happens for each frame.
-pub fn call_unit_frame_set_unit(env: &WowLuaEnv) {
-    if let Err(e) = env.exec(UNIT_FRAME_SET_UNIT_LUA) {
-        log_with_timestamp(
-            env,
-            &format!("[startup] call_unit_frame_set_unit error: {e}"),
-        );
     }
 }
 
@@ -805,146 +677,18 @@ fn fire_unit_aura(env: &WowLuaEnv) {
     }
 }
 
-/// Force-show party member frames after GROUP_ROSTER_UPDATE.
-///
-/// UpdateRaidAndPartyFrames() hides all party frames first, then calls
-/// CompactRaidFrameManager_UpdateShown() which errors on missing dividerVerticalPool,
-/// preventing PartyFrame:UpdatePartyFrames() from re-showing them.
-/// This safety net shows each member frame individually with pcall wrappers.
+/// Tell the stock frames that the group has changed.
 pub fn refresh_party_frames(env: &WowLuaEnv) {
     fire_simple_event(env, "GROUP_ROSTER_UPDATE");
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         // INFERRED R88g8 (native evidence pending): GROUP_ROSTER_UPDATE can load RaidUI.
         fire_simple_event(env, "RAID_ROSTER_UPDATE");
     }
-    force_show_party_member_frames(env);
-}
-
-fn force_show_party_member_frames(env: &WowLuaEnv) {
-    if let Err(e) = env.exec(FORCE_SHOW_PARTY_MEMBER_FRAMES_LUA) {
-        log_with_timestamp(env, &format!("[startup] party frame safety-net error: {e}"));
-    }
-}
-
-/// Seed buff duration text so it's visible immediately without waiting
-/// for the first OnUpdate tick. OnUpdate handlers maintain it afterwards.
-///
-/// A permanent aura carries `duration == 0` and `expirationTime == 0`, so
-/// `expirationTime - GetTime()` is negative and the icon renders a countdown
-/// running backwards from zero. Blizzard gates the same computation on
-/// `info.duration > 0 and info.expirationTime > 0` (BuffFrame.lua:812, again at
-/// :1026); that guard is applied here, so an aura with no duration gets no
-/// timer text at all.
-const SEED_BUFF_DURATIONS_LUA: &str = r#"
-        if not BuffFrame or not BuffFrame.auraFrames then return end
-        for _, b in ipairs(BuffFrame.auraFrames) do
-            if b:IsVisible() and b.UpdateDuration then
-                local timeLeft = b.timeLeft
-                local info = b.buttonInfo
-                if not timeLeft and info
-                        and info.duration and info.duration > 0
-                        and info.expirationTime and info.expirationTime > 0 then
-                    timeLeft = info.expirationTime - GetTime()
-                    if info.timeMod and info.timeMod > 0 then
-                        timeLeft = timeLeft / info.timeMod
-                    end
-                end
-                if timeLeft and timeLeft > 0 then
-                    pcall(b.UpdateDuration, b, timeLeft)
-                end
-            end
-        end
-    "#;
-
-pub fn seed_buff_durations(env: &WowLuaEnv) {
-    let _ = env.exec(SEED_BUFF_DURATIONS_LUA);
 }
 
 #[cfg(test)]
-mod seed_buff_duration_tests {
+mod tests {
     use super::*;
-
-    /// A permanent aura reports `duration == 0` and `expirationTime == 0`.
-    /// Subtracting `GetTime()` from that yields a negative number, which the
-    /// icon rendered as a countdown running backwards ("-2 s"). Blizzard gates
-    /// the same computation on both fields being positive.
-    #[test]
-    fn permanent_auras_get_no_duration_text() {
-        let env = WowLuaEnv::new().unwrap();
-        let (timed, permanent, no_info, zero_duration, stale_negative): (
-            String,
-            String,
-            String,
-            String,
-            String,
-        ) = env
-            .eval(&format!(
-                r#"
-                local seen = {{}}
-                local function frame(name, duration, expirationTime, presetTimeLeft)
-                    return {{
-                        name = name,
-                        timeLeft = presetTimeLeft,
-                        buttonInfo = duration and
-                            {{ duration = duration, expirationTime = expirationTime }} or nil,
-                        IsVisible = function() return true end,
-                        UpdateDuration = function(self, timeLeft)
-                            seen[self.name] = timeLeft
-                        end,
-                    }}
-                end
-
-                BuffFrame = {{ auraFrames = {{
-                    frame("timed", 3600, GetTime() + 1800),
-                    frame("permanent", 0, 0),
-                    frame("no_info", nil, nil),
-                    -- Discriminates the duration guard from the timeLeft>0 guard:
-                    -- expiry is in the future, so a positive timeLeft would pass
-                    -- the second check, but Blizzard requires BOTH fields positive.
-                    frame("zero_duration", 0, GetTime() + 600),
-                    -- The frame already carries a stale negative timeLeft, so the
-                    -- duration guard never runs for it. Only the timeLeft>0 check
-                    -- keeps this one from rendering a backwards countdown.
-                    frame("stale_negative", 3600, GetTime() + 1800, -5),
-                }} }}
-
-                {snippet}
-
-                local function report(key)
-                    local v = seen[key]
-                    if v == nil then return "none" end
-                    return v > 0 and "positive" or "NONPOSITIVE"
-                end
-                return report("timed"), report("permanent"), report("no_info"),
-                    report("zero_duration"), report("stale_negative")
-                "#,
-                snippet = SEED_BUFF_DURATIONS_LUA
-            ))
-            .unwrap();
-
-        assert_eq!(
-            timed, "positive",
-            "an aura with a real duration keeps its timer"
-        );
-        assert_eq!(
-            permanent, "none",
-            "a permanent aura must get no timer text; a negative countdown is the defect"
-        );
-        assert_eq!(
-            no_info, "none",
-            "an aura with no buttonInfo must be skipped"
-        );
-        assert_eq!(
-            zero_duration, "none",
-            "duration 0 means permanent even when expirationTime is in the future; \
-             this is the case the duration guard catches and the timeLeft>0 guard does not"
-        );
-        assert_eq!(
-            stale_negative, "none",
-            "a frame carrying a stale negative timeLeft must not render it; \
-             this is the case only the timeLeft>0 guard catches"
-        );
-    }
 
     /// `--delay` has to reach a timer that came due while sleeping and to
     /// report the elapsed time to OnUpdate; a bare sleep did neither

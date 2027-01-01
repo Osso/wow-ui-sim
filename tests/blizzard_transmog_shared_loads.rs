@@ -352,7 +352,6 @@ fn dep_directories_exist_on_disk() {
 #[test]
 fn runtime_load_keeps_removed_inventory_slot_global_private() {
     let env = fresh_game_env();
-    env.apply_post_event_workarounds();
 
     let result: String = env
         .eval(
@@ -385,7 +384,6 @@ post_wrath_ui_fixture! {
 #[test]
 fn direct_load_keeps_removed_inventory_slot_global_private() {
     let env = fresh_game_env();
-    env.apply_post_event_workarounds();
     // Retail 12.1.0 removed the public global (`src/lua_api/globals/register.rs`
     // registers `inventory_slot` under `not(retail-12-1-0)`). WowForever is a
     // pre-12.1 client and keeps it public, so assert the load does not change the

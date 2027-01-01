@@ -388,7 +388,6 @@ post_wrath_ui_fixture! {
 #[test]
 fn test_enter_exit_edit_mode_core_steps() {
     let env = env_with_action_bar();
-    env.apply_post_event_workarounds();
     let failures: String = env
         .eval(
             r#"

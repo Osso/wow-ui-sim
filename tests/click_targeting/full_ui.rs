@@ -35,7 +35,6 @@ pub(crate) fn env_with_full_ui_configured(configure: impl FnOnce(&WowLuaEnv)) ->
     }
     env.apply_post_load_workarounds();
     fire_startup_events(&env);
-    env.apply_post_event_workarounds();
     let _ = global_frames::hide_runtime_hidden_frames(&*env.rilua());
     env
 }

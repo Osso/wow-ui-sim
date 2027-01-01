@@ -557,7 +557,6 @@ const AUGMENT_WOWLESS_DATA_LUA: &str = r#"
 /// OnUpdate ticks fire, so the test suite sees augmented data from the start.
 pub fn run_startup(env: &WowLuaEnv) {
     fire_startup_events_headless(env);
-    env.apply_post_event_workarounds();
     env.state().borrow_mut().widgets.rebuild_anchor_index();
     process_pending_timers(env);
     augment_wowless_data(env);

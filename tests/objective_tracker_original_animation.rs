@@ -62,7 +62,6 @@ fn original_header_animation_survives_post_event_and_repeat_application() {
             .unwrap();
         // The real startup hook is the producer under test. No vendor replacement,
         // time advancement, artificial animation sink or asserted final alpha.
-        env.apply_post_event_workarounds();
         let playing: bool = env
             .eval("return QuestObjectiveTracker.Header.AddAnim:IsPlaying()")
             .unwrap();
@@ -83,7 +82,6 @@ fn collapsed_and_empty_header_animation_are_preserved() {
     ] {
         env.exec(layout).unwrap();
         env.exec("QuestObjectiveTracker.Header:PlayAddAnimation(); assert(QuestObjectiveTracker.Header.AddAnim:IsPlaying())").unwrap();
-        env.apply_post_event_workarounds();
         let playing: bool = env
             .eval("return QuestObjectiveTracker.Header.AddAnim:IsPlaying()")
             .unwrap();

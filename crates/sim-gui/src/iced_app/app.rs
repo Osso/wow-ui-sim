@@ -64,7 +64,7 @@ impl GuiStartupProgress {
     /// Preserve the settling budget, but never consume two timer snapshots in one turn.
     fn advance(&mut self, env: &WowLuaEnv) -> bool {
         if self.timer_passes_remaining == 0 {
-            wow_ui_sim::startup::fire_gui_startup_on_update_tick(env);
+            wow_ui_sim::startup::fire_one_on_update_tick(env);
             if env.state().borrow().simulator_exit_requested {
                 return false;
             }
@@ -638,7 +638,6 @@ impl App {
         if self.exit_requested() || !env.is_ui_environment_usable() {
             return;
         }
-        env.apply_post_event_workarounds();
         wow_ui_sim::startup::settle_startup_animation_groups(&env);
     }
 

@@ -2,7 +2,7 @@ use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, find_toc_file};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::{
-    fire_gui_startup_on_update_tick, fire_startup_events_for_screen, process_pending_timers,
+    fire_one_on_update_tick, fire_startup_events_for_screen, process_pending_timers,
 };
 use wow_ui_sim::toc::TocFile;
 
@@ -75,7 +75,8 @@ assert(scroll:GetCurrentLayerIndex() == levels[currentIndex].layerIndex)
 #[test]
 fn world_map_navbar_shows_real_zone_hierarchy() {
     let env = load_full_game_ui();
-    env.exec(NAVBAR_ZONE_PROBE).expect("world map breadcrumb text");
+    env.exec(NAVBAR_ZONE_PROBE)
+        .expect("world map breadcrumb text");
 }
 
 #[cfg(feature = "client-retail")]
@@ -143,7 +144,7 @@ fn forever_world_map_show_and_sustained_updates_are_error_free() {
         .expect("the Forever world-map binding should dispatch its handlers");
     for _ in 0..60 {
         env.state().borrow_mut().ensure_layout_rects();
-        fire_gui_startup_on_update_tick(&env);
+        fire_one_on_update_tick(&env);
         process_pending_timers(&env);
     }
 
@@ -196,23 +197,29 @@ fn assert_party_quest_count_tracks_supplied_members(env: &WowLuaEnv) {
 
 fn settle_world_map(env: &WowLuaEnv) {
     for _ in 0..10 {
-        fire_gui_startup_on_update_tick(env);
+        fire_one_on_update_tick(env);
         process_pending_timers(env);
     }
 }
 
 fn assert_map_canvas_state(env: &WowLuaEnv, map_id: u32) {
-    let (width,height) = if cfg!(feature = "client-wowforever") { (1002,668) } else { (3840,2560) };
+    let (width, height) = if cfg!(feature = "client-wowforever") {
+        (1002, 668)
+    } else {
+        (3840, 2560)
+    };
     let script = two_map_canvas_proof()
         .replace("{map_id}", &map_id.to_string())
         .replace("{expected_width}", &width.to_string())
         .replace("{expected_height}", &height.to_string());
-    env.exec(&script).expect("original WorldMap SetMapID should build canvas state");
+    env.exec(&script)
+        .expect("original WorldMap SetMapID should build canvas state");
 }
 
 fn assert_exploration_pin_state(env: &WowLuaEnv, map_id: u32) {
     let script = EXPLORED_PIN_STATE_PROOF.replace("{map_id}", &map_id.to_string());
-    env.exec(&script).expect("original exploration consumer should render model data");
+    env.exec(&script)
+        .expect("original exploration consumer should render model data");
 }
 
 #[test]
@@ -221,7 +228,8 @@ fn original_world_map_vignette_provider_uses_supplied_records() {
     let env = load_full_game_ui();
     env.eval::<()>("ToggleWorldMap()").expect("open WorldMap");
     settle_world_map(&env);
-    env.exec(VIGNETTE_PROVIDER_PROOF).expect("vignette consumer proof");
+    env.exec(VIGNETTE_PROVIDER_PROOF)
+        .expect("vignette consumer proof");
 }
 
 const VIGNETTE_PROVIDER_PROOF: &str = r#"
@@ -253,7 +261,11 @@ fn world_map_canvas_uses_model_for_two_maps() {
     env.eval::<()>("ToggleWorldMap()")
         .expect("ToggleWorldMap should open the WorldMap");
     settle_world_map(&env);
-    let maps = if cfg!(feature = "client-wowforever") { [1436,1429] } else { [947,2248] };
+    let maps = if cfg!(feature = "client-wowforever") {
+        [1436, 1429]
+    } else {
+        [947, 2248]
+    };
     for map_id in maps {
         assert_map_canvas_state(&env, map_id);
         settle_world_map(&env);
@@ -931,7 +943,10 @@ fn blizzard_map_canvas_pin_frame_levels_manager_default_range_seeds_at_2000(env:
 #[test]
 fn blizzard_map_canvas_toc_is_absent_from_wrath_cache() {
     let dir = map_canvas_dir();
-    assert!(!dir.is_dir(), "the Wrath cache must not contain Blizzard_MapCanvas");
+    assert!(
+        !dir.is_dir(),
+        "the Wrath cache must not contain Blizzard_MapCanvas"
+    );
     assert!(find_toc_file(&dir).is_none());
 }
 

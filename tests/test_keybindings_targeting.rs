@@ -160,7 +160,6 @@ fn setup_env() -> common::LockedEnv {
         load_targeting_ui(&env, &ui);
         env.apply_post_load_workarounds();
         fire_startup_events(&env);
-        env.apply_post_event_workarounds();
         let _ = global_frames::hide_runtime_hidden_frames(&*env.rilua());
         env
     })

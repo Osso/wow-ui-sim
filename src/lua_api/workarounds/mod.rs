@@ -52,18 +52,3 @@ pub(crate) fn sanitize_imported_wtf_addon_saved_variables(
 ) {
     temporary::details_saved_variables::sanitize_imported_wtf_addon(state, addon_name);
 }
-
-pub fn apply_post_event(env: &crate::lua_api::WowLuaEnv) {
-    show_chat_after_startup(env);
-}
-
-fn show_chat_after_startup(env: &crate::lua_api::WowLuaEnv) {
-    let screen = env.state().borrow().screen_kind;
-    // Retail/PTR/Forever Login's GlueParent owns chat visibility. Preserve the
-    // legacy profiles' existing post-event chat fixture outside that scope.
-    let is_modeled_login = screen == crate::screen::ScreenKind::Login
-        && crate::c_api::game_mode_display::modern_profile();
-    if screen != crate::screen::ScreenKind::CharacterSelect && !is_modeled_login {
-        crate::lua_api::chat_init::show_chat_frame(env);
-    }
-}

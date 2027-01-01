@@ -100,6 +100,39 @@ fn startup_runs_the_variables_loaded_callbacks() {
     }
 }
 
+/// Each aura has one button. A second `Setup` of a member frame makes a second pool of buttons.
+#[cfg(classic_client_api)]
+#[test]
+fn a_party_member_shows_each_aura_once() {
+    test_timeout! {
+        let env = load_settled_game_ui();
+        let (members, auras, doubled): (i32, i32, String) = env
+            .eval(
+                r#"
+                local members, auras, doubled = 0, 0, {}
+                for member in PartyFrame.PartyMemberFramePool:EnumerateActive() do
+                    if member:IsVisible() then members = members + 1 end
+                    local seen = {}
+                    for _, button in ipairs({ member.AuraFrameContainer:GetChildren() }) do
+                        if button:IsShown() and button.auraInstanceID then
+                            auras = auras + 1
+                            if seen[button.auraInstanceID] then
+                                table.insert(doubled, member.unitToken .. ":" .. button.auraInstanceID)
+                            end
+                            seen[button.auraInstanceID] = true
+                        end
+                    end
+                end
+                return members, auras, table.concat(doubled, " ")
+                "#,
+            )
+            .unwrap();
+        assert_eq!(members, 4, "the start makes a party of four others");
+        assert!(auras > 0, "a member has an aura");
+        assert_eq!(doubled, "");
+    }
+}
+
 #[test]
 fn button_pulse_onupdate_still_updates_active_buttons() {
     test_timeout! {

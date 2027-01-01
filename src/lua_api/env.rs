@@ -649,16 +649,11 @@ impl WowLuaEnv {
         log("[Startup] apply_post_load_workarounds: seterrorhandler restored");
     }
 
-    /// Apply workarounds that must run after startup events.
-    pub fn apply_post_event_workarounds(&self) {
-        if !self
-            .state()
-            .borrow_mut()
-            .mark_post_event_workarounds_applied()
-        {
-            return;
+    /// Start the fake chat once, at the first world entry.
+    pub(super) fn start_fake_chat(&self) {
+        if self.state().borrow_mut().mark_fake_chat_started() {
+            super::chat_init::start_fake_chat(self);
         }
-        super::workarounds::apply_post_event(self);
     }
 }
 

@@ -18,7 +18,7 @@ The simulator keeps selected compatibility publications available for addon load
 ## Implementation inventory
 
 - `src/lua_api/env_events.rs` — dispatches all world-entry listeners before requesting cleanup.
-- `src/lua_api/env.rs` — once-only post-event workaround application.
+- `src/lua_api/env.rs` — once-only start of the fake chat.
 - `src/startup.rs` — real login/world/post-login event sequence and final cleanup request.
 - `src/ptr/compat_bootstrap.rs` — compatibility publication and strict-removal entry points.
 - `src/ptr/strict_removals.lua` — selected removals and CVar wrappers.

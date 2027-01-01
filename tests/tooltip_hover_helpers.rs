@@ -50,5 +50,5 @@ pub fn open_character_panel(env: &WowLuaEnv) {
 
 pub fn refresh_buff_frame(env: &WowLuaEnv) {
     refresh_aura_frames(env);
-    wow_ui_sim::startup::seed_buff_durations(env);
+    wow_ui_sim::startup::fire_one_on_update_tick(env);
 }

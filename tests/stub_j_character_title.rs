@@ -48,7 +48,7 @@ fn original_character_env() -> WowLuaEnv {
     )
     .unwrap();
     env.apply_post_load_workarounds();
-    assert!(!env.state().borrow().post_event_workarounds_applied);
+    assert!(!env.state().borrow().fake_chat_started);
     env.exec(r#"
         for _, callback in ipairs({ToggleCharacter, CharacterFrameMixin.ShowSubFrame, CharacterFrameMixin.UpdateTitle}) do
             assert(debug.getinfo(callback).source:find('Blizzard_UIPanels_Game/Mainline/CharacterFrame.lua', 1, true))
@@ -82,7 +82,7 @@ fn exercise_title(tab: &str, expected: &str) {
     assert_title(&env, tab, expected);
     env.exec("JHeadTexture = JHeadIcon:GetTexture()").unwrap();
     env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
-    assert!(env.state().borrow().post_event_workarounds_applied);
+    assert!(env.state().borrow().fake_chat_started);
     println!("J title after first post-event hook");
     env.exec("assert(CharacterHeadSlot.icon == JHeadIcon, 'slot identity'); assert(JHeadIcon:GetTexture() == JHeadTexture, 'slot texture')").unwrap();
     assert_title(&env, tab, expected);
@@ -139,7 +139,7 @@ fn original_character_display_callbacks_survive_postload_and_world_entry() {
     assert_original_display_callbacks(&env);
     env.exec("ToggleCharacter('PaperDollFrame', true)").unwrap();
     env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
-    assert!(env.state().borrow().post_event_workarounds_applied);
+    assert!(env.state().borrow().fake_chat_started);
     assert_original_display_callbacks(&env);
 }
 

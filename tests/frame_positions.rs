@@ -71,7 +71,6 @@ fn create_env() -> WowLuaEnv {
     fire_startup_events(&env);
     #[cfg(feature = "client-mists")]
     watched_reputation::supply_watched_reputation(&env);
-    env.apply_post_event_workarounds();
     env.state().borrow_mut().widgets.rebuild_anchor_index();
     process_pending_timers(&env);
     fire_one_on_update_tick(&env);

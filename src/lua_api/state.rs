@@ -449,7 +449,7 @@ macro_rules! build_empty_sim_state {
             is_logged_in: $runtime.is_logged_in,
             startup_script_watchdog_phase: true,
             script_watchdog_timeout_override: None,
-            post_event_workarounds_applied: false,
+            fake_chat_started: false,
             screen_first_display_state: $runtime.screen_first_display_state,
             account_save_enabled: $runtime.account_save_enabled,
             account_save_in_progress: $runtime.account_save_in_progress,
@@ -2127,11 +2127,11 @@ impl SimState {
         }
     }
 
-    pub fn mark_post_event_workarounds_applied(&mut self) -> bool {
-        if self.post_event_workarounds_applied {
+    pub fn mark_fake_chat_started(&mut self) -> bool {
+        if self.fake_chat_started {
             return false;
         }
-        self.post_event_workarounds_applied = true;
+        self.fake_chat_started = true;
         true
     }
 

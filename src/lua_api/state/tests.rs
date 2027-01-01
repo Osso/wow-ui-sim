@@ -19,14 +19,14 @@ fn empty_runtime_state_new_seeds_expected_runtime_defaults() {
 }
 
 #[test]
-fn post_event_workaround_marker_is_one_shot() {
+fn fake_chat_starts_once() {
     let session = tempfile::tempdir().unwrap();
     let mut state = SimState::with_session_wtf_path(session.path().to_path_buf());
 
-    assert!(!state.post_event_workarounds_applied);
-    assert!(state.mark_post_event_workarounds_applied());
-    assert!(state.post_event_workarounds_applied);
-    assert!(!state.mark_post_event_workarounds_applied());
+    assert!(!state.fake_chat_started);
+    assert!(state.mark_fake_chat_started());
+    assert!(state.fake_chat_started);
+    assert!(!state.mark_fake_chat_started());
 }
 
 #[test]

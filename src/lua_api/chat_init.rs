@@ -1,32 +1,9 @@
-//! Chat frame initialization — simulator features, not workarounds.
-//!
-//! Shows ChatFrame1 and posts fake chat messages for a realistic UI appearance.
-//! The vendor files and Edit Mode own its layout.
-//!
+//! Fake chat messages for a realistic UI appearance: a simulator feature, not a workaround.
+//! The vendor files and Edit Mode own the chat frames.
 use super::WowLuaEnv;
 
-// Wrath's native startup shows and links its own chat frame.
-const PRESERVE_NATIVE_CHAT_LAYOUT: bool = cfg!(feature = "client-wrath");
-
-/// Show ChatFrame1 and set DEFAULT_CHAT_FRAME after addon loading.
-pub fn show_chat_frame(env: &WowLuaEnv) {
-    activate_chat_frame(env);
-    start_fake_chat(env);
-}
-
-/// Prepare the real Blizzard chat frame before third-party addons run.
-pub fn prepare_for_third_party_addons(env: &WowLuaEnv) {
-    activate_chat_frame(env);
-}
-
-fn activate_chat_frame(env: &WowLuaEnv) {
-    if PRESERVE_NATIVE_CHAT_LAYOUT {
-        return;
-    }
-    let _ = env.exec(SHOW_CHAT_FRAME_LUA);
-}
-
-fn start_fake_chat(env: &WowLuaEnv) {
+/// Register the fake messages and start their tickers.
+pub fn start_fake_chat(env: &WowLuaEnv) {
     register_fake_chat_data(env);
     schedule_fake_chat_tickers(env);
 }
@@ -72,16 +49,6 @@ const FAKE_CHAT_METHOD: &str = if cfg!(feature = "client-wrath") {
 } else {
     "AddMessage"
 };
-
-const SHOW_CHAT_FRAME_LUA: &str = r#"
-    if ChatFrame1 then
-        ChatFrame1:Show()
-        DEFAULT_CHAT_FRAME = ChatFrame1
-        if ChatFrame1EditBox then
-            ChatFrame1.editBox = ChatFrame1EditBox
-        end
-    end
-"#;
 
 const FAKE_CHAT_MESSAGES_LUA: &str = r#"
     if not ChatFrame1 then return end

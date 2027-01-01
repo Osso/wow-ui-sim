@@ -274,7 +274,6 @@ fn game_boot_lua_errors_pipeline_finishes() {
     test_timeout! {
         let env = load_game_screen();
         take_lua_errors(&env);
-        env.apply_post_event_workarounds();
         assert_no_lua_errors_after_stage(&env, "game boot post-event workarounds");
         env.state().borrow_mut().widgets.rebuild_anchor_index();
         assert_no_lua_errors_after_stage(&env, "game boot anchor-index rebuild");

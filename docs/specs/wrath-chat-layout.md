@@ -1,11 +1,10 @@
 # Wrath native chat layout preservation
 
-Wrath startup keeps the geometry and editbox state produced by original `FloatingChatFrame`/`ChatFrame` consumers. Simulator preparation lives in `src/lua_api/chat_init.rs`; [diagnosis](../wiki/investigations/wrath-chat-layout.md) records the boundary and source evidence.
+Wrath startup keeps the geometry and editbox state produced by original `FloatingChatFrame`/`ChatFrame` consumers. No simulator step shows or places the chat windows; [diagnosis](../wiki/investigations/wrath-chat-layout.md) records the boundary and source evidence.
 
 ## What it must do
 
-- [x] Preparation before third-party addons preserves native chat dimensions, anchor, editbox dimensions and visibility.
-- [x] Post-load and post-event preparation do not replace that native surface with simulator-authored modern geometry.
+- [x] The post-load step preserves native chat dimensions, anchor, editbox dimensions and visibility.
 - [x] No startup or headless step writes the edit box width on any client.
 - [x] Retail chat preparation and layout remain unchanged in the bounded preservation cases.
 
@@ -15,11 +14,11 @@ Wrath startup keeps the geometry and editbox state produced by original `Floatin
 
 ## Implementation inventory
 
-- `src/lua_api/chat_init.rs` — chat activation on the other clients; Wrath skips it.
+- None: [the start does not patch the stock UI](startup-stock-ui.md).
 
 ## Tests asserting this spec
 
-- `tests/chat_frame/native_layout.rs` — original native load followed by pre-addon/post-load/post-event preparation, comparing observable surface snapshots.
+- `tests/chat_frame/native_layout.rs` — original native load followed by the post-load step, comparing observable surface snapshots.
 - `tests/chat_frame/layout_lock.rs`, `tests/chat_frame/scrollbar.rs` — original native chat/scroll-control geometry.
 - `tests/chat_frame.rs` — chat input and Retail preservation cases.
 

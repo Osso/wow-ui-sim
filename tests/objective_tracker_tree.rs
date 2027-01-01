@@ -74,7 +74,6 @@ fn load_settled_game_ui() -> WowLuaEnv {
 pub(crate) fn settle_prefork_game_ui(env: &WowLuaEnv) {
     // Game-only tail of settle_headless_startup, without replaying login events.
     // Glue refresh/dismiss steps have no published Glue frames in this fixture.
-    env.apply_post_event_workarounds();
     wow_ui_sim::startup::settle_startup_animation_groups(env);
     {
         let mut state = env.state().borrow_mut();

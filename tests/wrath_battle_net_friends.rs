@@ -17,7 +17,6 @@ fn load_game_ui() -> WowLuaEnv {
     }
     env.apply_post_load_workarounds();
     fire_startup_events(&env);
-    env.apply_post_event_workarounds();
     process_pending_timers(&env);
     fire_one_on_update_tick(&env);
     env.state().borrow_mut().lua_errors.clear();

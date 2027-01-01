@@ -789,9 +789,6 @@ fn load_startup_addons_inner(
     startup_trace::time_load_step("load Blizzard addons", || {
         addon_loading::load_blizzard_addons(env, saved_vars, screen)
     });
-    startup_trace::time_load_step("prepare chat frame for third-party addons", || {
-        wow_ui_sim::lua_api::chat_init::prepare_for_third_party_addons(env)
-    });
     load_startup_third_party_addons(args, screen, env, saved_vars);
     Ok(())
 }
