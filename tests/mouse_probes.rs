@@ -194,11 +194,16 @@ fn is_mouse_button_down_reads_named_button_state() {
 #[test]
 fn mouse_probe_globals_live_under_real_globals_boundary() {
     assert!(
-        !source_path("src/lua_api/globals/mouse_probes.rs").exists(),
+        !source_path("src/lua_api/globals/mouse_probes.rs").exists()
+            && !source_path("crates").read_dir().unwrap().any(|dir| dir
+                .unwrap()
+                .path()
+                .join("src/lua_api/globals/mouse_probes.rs")
+                .exists()),
         "mouse probe globals are modeled through simulator input state and belong under globals::real",
     );
     assert!(
-        source_path("src/lua_api/globals/real/mouse_probes.rs").exists(),
+        source_path("crates/sim-frames/src/lua_api/globals/real/mouse_probes.rs").exists(),
         "mouse probe globals should stay classified as real modeled Lua globals",
     );
 }

@@ -5,64 +5,23 @@ use super::env_init::{init_builtin_frames, init_lua_state};
 use super::env_lifecycle::SessionEnd;
 use super::state::SimState;
 use crate::Result;
-use crate::font::WowFontSystem;
 use crate::lua_api::globals::missing_surface::tooltip_info::TOOLTIP_GETTERS;
-use crate::lua_api::methods::{
-    borrow_state_mut, create_string, registry_get, registry_set, table_set,
-};
+use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::registry_get;
+use crate::lua_api::methods::registry_set;
+use crate::lua_api::methods::table_set;
 use crate::xml::{clear_templates, register_intrinsic_templates};
-use rilua::vm::state::LuaState;
-use rilua::{LuaApi, LuaApiMut, LuaResult, Val};
+use rilua::LuaApi;
+use rilua::LuaApiMut;
+use rilua::Val;
+pub(crate) use sim_base::lua_api::env::WowLuaAppData;
+pub(super) use sim_system::lua_api::env::BootstrapKind;
+use sim_system::lua_api::env::EVAL_RESULTS_REGISTRY_KEY;
+use sim_system::lua_api::env::clear_app_data_handles;
+use sim_system::lua_api::env::install_app_data_lua_handle;
+use sim_system::lua_api::env::timed_startup_phase;
 use std::cell::RefCell;
 use std::rc::Rc;
-
-const EVAL_RESULTS_REGISTRY_KEY: &str = "__wow_eval_results";
-
-/// Allocate the next opaque timer id for this environment.
-///
-/// Native WoW has one timer-id space per client. Each `WowLuaEnv` is a
-/// separate simulated client, so the counter lives in `SimState` instead of a
-/// process-global static that parallel environments would share.
-pub(crate) fn next_timer_id(state: &mut LuaState) -> LuaResult<u64> {
-    Ok(borrow_state_mut(state)?.allocate_timer_id())
-}
-
-#[derive(Clone)]
-pub(crate) struct WowLuaAppData {
-    pub(crate) sim_state: Rc<RefCell<SimState>>,
-    pub(crate) lua: Option<Rc<RefCell<rilua::Lua>>>,
-    pub(crate) font_system: Option<Rc<RefCell<WowFontSystem>>>,
-    /// Sticky dirty bit for rebuilding `SimState::on_update_frames` from
-    /// registry handler caches when incremental sync could not borrow state.
-    pub(crate) on_update_cache_dirty: bool,
-    /// Pre-interned handles for the hot-literal whitelist. Populated by
-    /// `HotLiteralRegistry::install` during bootstrap (Track 1 sub-item 2).
-    /// `None` on a fresh VM before the register-globals pass runs.
-    pub(crate) hot_literals: Option<crate::lua_api::hot_literals::HotLiteralHandles>,
-    /// Frozen slot vector for the Track 3 global-slot fast path.
-    /// Populated by `global_slots::install` at the end of
-    /// `init_lua_state`. `None` on a fresh VM before bootstrap runs.
-    pub(crate) global_slots: Option<crate::lua_api::global_slots::GlobalSlotTable>,
-    pub(crate) addon_modules: Option<sim_addon_source::ModuleRegistry>,
-    /// The helpers of the generated XML chunks. The registry owns them;
-    /// `loader_script_bindings::register_all` sets both.
-    pub(crate) xml_helpers: Option<[Val; 8]>,
-}
-
-impl WowLuaAppData {
-    pub(crate) fn new(sim_state: Rc<RefCell<SimState>>) -> Self {
-        Self {
-            sim_state,
-            lua: None,
-            font_system: None,
-            on_update_cache_dirty: true,
-            hot_literals: None,
-            global_slots: None,
-            addon_modules: None,
-            xml_helpers: None,
-        }
-    }
-}
 
 /// The WoW Lua environment.
 pub struct WowLuaEnv {
@@ -72,14 +31,6 @@ pub struct WowLuaEnv {
     pub(super) bootstrap_kind: BootstrapKind,
     pub(super) host_world_entry_identity: bool,
     post_startup_exec_hook: RefCell<Option<Box<dyn FnOnce(&WowLuaEnv)>>>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum BootstrapKind {
-    Initial,
-    Reload,
-    HostWorldEntry,
-    Logout,
 }
 
 pub(super) type ReloadLoader =
@@ -638,38 +589,6 @@ impl WowLuaEnv {
             super::chat_init::start_fake_chat(self);
         }
     }
-}
-
-fn timed_startup_phase<T>(label: &str, action: impl FnOnce() -> T) -> T {
-    let phase_start = std::time::Instant::now();
-    let result = action();
-    crate::logging::eprintln_elapsed(&format!(
-        "[Startup] {label} in {:.2?}",
-        phase_start.elapsed()
-    ));
-    result
-}
-
-fn install_app_data_lua_handle(lua: &Rc<RefCell<rilua::Lua>>, handle: &Rc<RefCell<rilua::Lua>>) {
-    let mut lua_ref = lua.borrow_mut();
-    let app_data = lua_ref
-        .state_mut()
-        .app_data_mut::<WowLuaAppData>()
-        .expect("WowLuaEnv rilua app_data should always exist");
-    app_data.lua = Some(Rc::clone(handle));
-}
-
-fn clear_app_data_handles(lua: &Rc<RefCell<rilua::Lua>>) {
-    let Ok(mut lua_ref) = lua.try_borrow_mut() else {
-        return;
-    };
-
-    let Some(app_data) = lua_ref.state_mut().app_data_mut::<WowLuaAppData>() else {
-        return;
-    };
-
-    app_data.lua = None;
-    app_data.font_system = None;
 }
 
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]

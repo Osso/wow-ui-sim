@@ -1,9 +1,3 @@
-//! `LE_GAME_ERR_*` names and numbers of the built client.
-//! `tools/gen_game_error_constants.py` writes the table files. Wrath has no source.
-
-#[cfg(not(feature = "client-wrath"))]
-use super::IntDef;
-
 #[cfg(not(feature = "client-wrath"))]
 #[cfg_attr(feature = "client-ptr", path = "ptr.rs")]
 #[cfg_attr(feature = "client-wowforever", path = "wowforever.rs")]

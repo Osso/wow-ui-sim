@@ -1,13 +1,14 @@
 //! Quest log, unit menus, social, LFD, LFR and PvP.
 
+use super::Functions;
 use super::quest_actions as actions;
 use super::quest_log as log;
 use super::quest_rewards as rewards;
 use super::social;
 use super::social_guild as guild;
 use super::unit_menu as menu;
-use super::{Aliases, Functions};
 use crate::lua_api::globals::group_verbs::convert_to_raid;
+pub(super) use sim_quests::lua_api::globals::real::wrath_globals::social_quest::ALIASES;
 
 pub(super) const FUNCTIONS: Functions = &[
     ("AddFriend", social::add_friend),
@@ -67,21 +68,4 @@ pub(super) const FUNCTIONS: Functions = &[
     ("SortWho", crate::c_api::who_routing::sort_who),
     ("StartDuel", menu::start_duel),
     ("TogglePVP", crate::c_api::c_pvp::pvp_flag::toggle_pvp),
-];
-
-pub(super) const ALIASES: Aliases = &[
-    ("CanEditOfficerNote", "C_GuildInfo", "CanEditOfficerNote"),
-    ("CanViewOfficerNote", "C_GuildInfo", "CanViewOfficerNote"),
-    (
-        "GetAutoCompletePresenceID",
-        "C_AutoComplete",
-        "GetAutoCompletePresenceID",
-    ),
-    ("GetIgnoreName", "C_FriendList", "GetIgnoreName"),
-    ("GetNumIgnores", "C_FriendList", "GetNumIgnores"),
-    ("GetNumWhoResults", "C_FriendList", "GetNumWhoResults"),
-    ("GuildRoster", "C_GuildInfo", "GuildRoster"),
-    ("PromoteToLeader", "C_PartyInfo", "PromoteToLeader"),
-    ("SetGuildInfoText", "C_GuildInfo", "SetInfoText"),
-    ("SetSelectedIgnore", "C_FriendList", "SetSelectedIgnore"),
 ];

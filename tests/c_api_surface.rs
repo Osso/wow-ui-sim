@@ -444,7 +444,12 @@ fn c_api_temporary_shims_source() -> String {
 #[test]
 fn c_api_temporary_shims_module_is_removed() {
     assert!(
-        !source_path("src/c_api/temporary_shims/mod.rs").exists(),
+        !source_path("src/c_api/temporary_shims/mod.rs").exists()
+            && !source_path("crates").read_dir().unwrap().any(|dir| dir
+                .unwrap()
+                .path()
+                .join("src/c_api/temporary_shims/mod.rs")
+                .exists()),
         "temporary compatibility defaults should live under lua_api::workarounds, not c_api::temporary_shims"
     );
 }
@@ -537,10 +542,26 @@ fn c_addons_scripts_disallowed_for_beta_defaults_false() {
 
 #[test]
 fn glue_login_static_defaults_are_permanent_shims() {
-    let c_login = include_str!("../src/c_api/c_login.rs");
-    let c_glue = include_str!("../src/c_api/c_glue.rs");
-    let permanent_login = include_str!("../src/c_api/permanent_shims/c_login.rs");
-    let permanent_glue = include_str!("../src/c_api/permanent_shims/c_glue.rs");
+    let c_login = concat!(
+        include_str!("../crates/sim-base/src/c_api/c_login.rs"),
+        include_str!("../crates/sim-combat/src/c_api/c_login.rs"),
+        include_str!("../crates/sim-loading/src/c_api/c_login.rs"),
+        include_str!("../crates/sim-social/src/c_api/c_login.rs"),
+        include_str!("../crates/sim-housing/src/c_api/c_login.rs"),
+        include_str!("../src/c_api/c_login.rs")
+    );
+    let c_glue = concat!(
+        include_str!("../crates/sim-social/src/c_api/c_glue.rs"),
+        include_str!("../src/c_api/c_glue.rs")
+    );
+    let permanent_login = concat!(
+        include_str!("../crates/sim-loading/src/c_api/permanent_shims/c_login.rs"),
+        include_str!("../src/c_api/permanent_shims/c_login.rs")
+    );
+    let permanent_glue = concat!(
+        include_str!("../crates/sim-base/src/c_api/permanent_shims/c_glue.rs"),
+        include_str!("../crates/sim-social/src/c_api/permanent_shims/c_glue.rs")
+    );
 
     for name in [
         "IsLauncherLogin",
@@ -573,7 +594,18 @@ fn glue_login_static_defaults_are_permanent_shims() {
 #[test]
 fn item_targeting_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
-    let item_spell = include_str!("../src/c_api/item_spell/mod.rs");
+    let item_spell = concat!(
+        include_str!("../crates/sim-base/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-system/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-combat/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-loading/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-items/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-social/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-frames/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-quests/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-housing/src/c_api/item_spell/mod.rs"),
+        include_str!("../src/c_api/item_spell/mod.rs")
+    );
 
     assert!(
         !temporary_shims.contains("c_item_targeting"),
@@ -588,7 +620,18 @@ fn item_targeting_defaults_are_not_c_api_temporary_shims() {
 #[test]
 fn container_no_state_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
-    let item_spell = include_str!("../src/c_api/item_spell/mod.rs");
+    let item_spell = concat!(
+        include_str!("../crates/sim-base/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-system/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-combat/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-loading/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-items/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-social/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-frames/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-quests/src/c_api/item_spell/mod.rs"),
+        include_str!("../crates/sim-housing/src/c_api/item_spell/mod.rs"),
+        include_str!("../src/c_api/item_spell/mod.rs")
+    );
 
     assert!(
         !temporary_shims.contains("c_container_defaults"),
@@ -603,7 +646,10 @@ fn container_no_state_defaults_are_not_c_api_temporary_shims() {
 #[test]
 fn pet_battle_static_fallbacks_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
+    let registration = concat!(
+        include_str!("../crates/sim-system/src/c_api/registration.rs"),
+        include_str!("../src/c_api/registration.rs")
+    );
 
     assert!(
         !temporary_shims.contains("c_pet_battles_static_fallbacks"),
@@ -653,7 +699,18 @@ fn transmog_sets_availability_tracks_character_eligibility_and_collection() {
 #[test]
 fn level_link_spell_lock_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
-    let c_api = include_str!("../src/c_api/mod.rs");
+    let c_api = concat!(
+        include_str!("../crates/sim-base/src/c_api/mod.rs"),
+        include_str!("../crates/sim-system/src/c_api/mod.rs"),
+        include_str!("../crates/sim-combat/src/c_api/mod.rs"),
+        include_str!("../crates/sim-loading/src/c_api/mod.rs"),
+        include_str!("../crates/sim-items/src/c_api/mod.rs"),
+        include_str!("../crates/sim-social/src/c_api/mod.rs"),
+        include_str!("../crates/sim-frames/src/c_api/mod.rs"),
+        include_str!("../crates/sim-quests/src/c_api/mod.rs"),
+        include_str!("../crates/sim-housing/src/c_api/mod.rs"),
+        include_str!("../src/c_api/mod.rs")
+    );
 
     assert!(
         !temporary_shims.contains("c_level_link_spell_lock"),
@@ -688,7 +745,18 @@ fn date_arithmetic_agrees_with_the_calendar_comparison() {
 #[test]
 fn pvp_talent_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
-    let c_api = include_str!("../src/c_api/mod.rs");
+    let c_api = concat!(
+        include_str!("../crates/sim-base/src/c_api/mod.rs"),
+        include_str!("../crates/sim-system/src/c_api/mod.rs"),
+        include_str!("../crates/sim-combat/src/c_api/mod.rs"),
+        include_str!("../crates/sim-loading/src/c_api/mod.rs"),
+        include_str!("../crates/sim-items/src/c_api/mod.rs"),
+        include_str!("../crates/sim-social/src/c_api/mod.rs"),
+        include_str!("../crates/sim-frames/src/c_api/mod.rs"),
+        include_str!("../crates/sim-quests/src/c_api/mod.rs"),
+        include_str!("../crates/sim-housing/src/c_api/mod.rs"),
+        include_str!("../src/c_api/mod.rs")
+    );
 
     assert!(
         !temporary_shims.contains("c_specialization_pvp_talents"),
@@ -703,7 +771,10 @@ fn pvp_talent_defaults_are_not_c_api_temporary_shims() {
 #[test]
 fn spell_metadata_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
+    let registration = concat!(
+        include_str!("../crates/sim-system/src/c_api/registration.rs"),
+        include_str!("../src/c_api/registration.rs")
+    );
 
     for module in [
         "c_spell_classification",
@@ -724,7 +795,18 @@ fn spell_metadata_defaults_are_not_c_api_temporary_shims() {
 #[test]
 fn minimap_tracking_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
-    let c_api = include_str!("../src/c_api/mod.rs");
+    let c_api = concat!(
+        include_str!("../crates/sim-base/src/c_api/mod.rs"),
+        include_str!("../crates/sim-system/src/c_api/mod.rs"),
+        include_str!("../crates/sim-combat/src/c_api/mod.rs"),
+        include_str!("../crates/sim-loading/src/c_api/mod.rs"),
+        include_str!("../crates/sim-items/src/c_api/mod.rs"),
+        include_str!("../crates/sim-social/src/c_api/mod.rs"),
+        include_str!("../crates/sim-frames/src/c_api/mod.rs"),
+        include_str!("../crates/sim-quests/src/c_api/mod.rs"),
+        include_str!("../crates/sim-housing/src/c_api/mod.rs"),
+        include_str!("../src/c_api/mod.rs")
+    );
 
     // `c_minimap_quest_blob` is a modeled module; only the bare `c_minimap` shim is forbidden.
     let declares_shim = |source: &str| {
@@ -745,8 +827,21 @@ fn minimap_tracking_defaults_are_not_c_api_temporary_shims() {
 #[test]
 fn party_info_static_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
-    let registration = include_str!("../src/c_api/registration.rs");
-    let missing_surface = include_str!("../src/lua_api/globals/missing_surface.rs");
+    let registration = concat!(
+        include_str!("../crates/sim-system/src/c_api/registration.rs"),
+        include_str!("../src/c_api/registration.rs")
+    );
+    let missing_surface = concat!(
+        include_str!("../crates/sim-base/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-system/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-combat/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-items/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-social/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-frames/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-quests/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-housing/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../src/lua_api/globals/missing_surface.rs")
+    );
 
     assert!(
         !temporary_shims.contains("c_party_info_static_fallbacks"),
@@ -765,8 +860,21 @@ fn party_info_static_defaults_are_not_c_api_temporary_shims() {
 
 #[test]
 fn pet_battle_static_defaults_have_no_c_api_fallback_registration_hook() {
-    let registration = include_str!("../src/c_api/registration.rs");
-    let missing_surface = include_str!("../src/lua_api/globals/missing_surface.rs");
+    let registration = concat!(
+        include_str!("../crates/sim-system/src/c_api/registration.rs"),
+        include_str!("../src/c_api/registration.rs")
+    );
+    let missing_surface = concat!(
+        include_str!("../crates/sim-base/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-system/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-combat/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-items/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-social/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-frames/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-quests/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-housing/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../src/lua_api/globals/missing_surface.rs")
+    );
 
     assert!(
         !registration.contains("register_pet_battle_fallback_tables")
@@ -777,8 +885,21 @@ fn pet_battle_static_defaults_have_no_c_api_fallback_registration_hook() {
 
 #[test]
 fn world_activity_defaults_have_no_empty_c_api_registration_hook() {
-    let registration = include_str!("../src/c_api/registration.rs");
-    let missing_surface = include_str!("../src/lua_api/globals/missing_surface.rs");
+    let registration = concat!(
+        include_str!("../crates/sim-system/src/c_api/registration.rs"),
+        include_str!("../src/c_api/registration.rs")
+    );
+    let missing_surface = concat!(
+        include_str!("../crates/sim-base/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-system/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-combat/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-items/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-social/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-frames/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-quests/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../crates/sim-housing/src/lua_api/globals/missing_surface.rs"),
+        include_str!("../src/lua_api/globals/missing_surface.rs")
+    );
 
     assert!(
         !registration.contains("register_world_activity_tables")
@@ -789,8 +910,18 @@ fn world_activity_defaults_have_no_empty_c_api_registration_hook() {
 
 #[test]
 fn display_safe_area_defaults_are_permanent_shims() {
-    let c_api = include_str!("../src/c_api/mod.rs");
-    let permanent_shims = include_str!("../src/c_api/permanent_shims/mod.rs");
+    // Only the root module: the crate that holds `c_ui` must make it public for the root.
+    let c_api = include_str!(concat!(
+        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
+        "/src/c_api/mod.rs"
+    ));
+    let permanent_shims = concat!(
+        include_str!("../crates/sim-base/src/c_api/permanent_shims/mod.rs"),
+        include_str!("../crates/sim-loading/src/c_api/permanent_shims/mod.rs"),
+        include_str!("../crates/sim-social/src/c_api/permanent_shims/mod.rs"),
+        include_str!("../crates/sim-frames/src/c_api/permanent_shims/mod.rs"),
+        include_str!("../src/c_api/permanent_shims/mod.rs")
+    );
 
     assert!(
         !c_api.contains("pub mod c_ui;"),
@@ -805,8 +936,25 @@ fn display_safe_area_defaults_are_permanent_shims() {
 #[cfg(not(classic_client_api))]
 #[test]
 fn fog_of_war_lookup_surface_is_permanent_shim() {
-    let c_api = include_str!("../src/c_api/mod.rs");
-    let permanent_shims = include_str!("../src/c_api/permanent_shims/mod.rs");
+    let c_api = concat!(
+        include_str!("../crates/sim-base/src/c_api/mod.rs"),
+        include_str!("../crates/sim-system/src/c_api/mod.rs"),
+        include_str!("../crates/sim-combat/src/c_api/mod.rs"),
+        include_str!("../crates/sim-loading/src/c_api/mod.rs"),
+        include_str!("../crates/sim-items/src/c_api/mod.rs"),
+        include_str!("../crates/sim-social/src/c_api/mod.rs"),
+        include_str!("../crates/sim-frames/src/c_api/mod.rs"),
+        include_str!("../crates/sim-quests/src/c_api/mod.rs"),
+        include_str!("../crates/sim-housing/src/c_api/mod.rs"),
+        include_str!("../src/c_api/mod.rs")
+    );
+    let permanent_shims = concat!(
+        include_str!("../crates/sim-base/src/c_api/permanent_shims/mod.rs"),
+        include_str!("../crates/sim-loading/src/c_api/permanent_shims/mod.rs"),
+        include_str!("../crates/sim-social/src/c_api/permanent_shims/mod.rs"),
+        include_str!("../crates/sim-frames/src/c_api/permanent_shims/mod.rs"),
+        include_str!("../src/c_api/permanent_shims/mod.rs")
+    );
 
     assert!(
         !c_api.contains("pub mod c_fog_of_war;"),
@@ -821,7 +969,18 @@ fn fog_of_war_lookup_surface_is_permanent_shim() {
 #[test]
 fn transmog_outfit_slot_defaults_are_not_c_api_temporary_shims() {
     let temporary_shims = c_api_temporary_shims_source();
-    let c_api = include_str!("../src/c_api/mod.rs");
+    let c_api = concat!(
+        include_str!("../crates/sim-base/src/c_api/mod.rs"),
+        include_str!("../crates/sim-system/src/c_api/mod.rs"),
+        include_str!("../crates/sim-combat/src/c_api/mod.rs"),
+        include_str!("../crates/sim-loading/src/c_api/mod.rs"),
+        include_str!("../crates/sim-items/src/c_api/mod.rs"),
+        include_str!("../crates/sim-social/src/c_api/mod.rs"),
+        include_str!("../crates/sim-frames/src/c_api/mod.rs"),
+        include_str!("../crates/sim-quests/src/c_api/mod.rs"),
+        include_str!("../crates/sim-housing/src/c_api/mod.rs"),
+        include_str!("../src/c_api/mod.rs")
+    );
 
     assert!(
         !temporary_shims.contains("c_transmog_outfit_slots"),

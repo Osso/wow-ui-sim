@@ -13,6 +13,7 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
+use sim_system::lua_api::globals::ui_visibility::set_in_world_ui_visibility;
 
 /// The same transition as `UIParent:Show()` and `UIParent:Hide()`: the visible descendants run
 /// their OnShow or OnHide before UIParent (clean room answer 546).
@@ -31,12 +32,6 @@ fn set_ui_visibility(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     set_ui_parent_visibility(state, visible)?;
-    Ok(0)
-}
-
-/// `SetInWorldUIVisibility(visible)` — currently a no-op compatibility shim.
-fn set_in_world_ui_visibility(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<bool>::from_stack(state, 1)?;
     Ok(0)
 }
 

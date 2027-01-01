@@ -97,11 +97,16 @@ fn voice_chat_is_talking_reads_state_field() {
 #[test]
 fn voice_chat_probe_globals_live_under_real_globals_boundary() {
     assert!(
-        !source_path("src/lua_api/globals/voice_chat_probes.rs").exists(),
+        !source_path("src/lua_api/globals/voice_chat_probes.rs").exists()
+            && !source_path("crates").read_dir().unwrap().any(|dir| dir
+                .unwrap()
+                .path()
+                .join("src/lua_api/globals/voice_chat_probes.rs")
+                .exists()),
         "voice chat probe globals are modeled through SimState and belong under globals::real",
     );
     assert!(
-        source_path("src/lua_api/globals/real/voice_chat_probes.rs").exists(),
+        source_path("crates/sim-social/src/lua_api/globals/real/voice_chat_probes.rs").exists(),
         "voice chat probe globals should stay classified as real modeled Lua globals",
     );
 }

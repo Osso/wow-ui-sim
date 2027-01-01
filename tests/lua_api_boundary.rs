@@ -11,7 +11,12 @@ fn env() -> WowLuaEnv {
 #[test]
 fn lua_api_globals_temporary_shims_module_is_removed() {
     assert!(
-        !source_path("src/lua_api/globals/temporary_shims/mod.rs").exists(),
+        !source_path("src/lua_api/globals/temporary_shims/mod.rs").exists()
+            && !source_path("crates").read_dir().unwrap().any(|dir| dir
+                .unwrap()
+                .path()
+                .join("src/lua_api/globals/temporary_shims/mod.rs")
+                .exists()),
         "temporary Lua compatibility defaults should register directly from missing_surface or lua_api::workarounds, not through globals::temporary_shims"
     );
 }
@@ -31,11 +36,16 @@ fn modeled_c_lfg_info_reports_inactive_unknown_follower_dungeon() {
 #[test]
 fn modeled_c_death_recap_lives_in_c_api() {
     assert!(
-        !source_path("src/lua_api/globals/missing_surface/death_recap.rs").exists(),
+        !source_path("src/lua_api/globals/missing_surface/death_recap.rs").exists()
+            && !source_path("crates").read_dir().unwrap().any(|dir| dir
+                .unwrap()
+                .path()
+                .join("src/lua_api/globals/missing_surface/death_recap.rs")
+                .exists()),
         "modeled C_DeathRecap state belongs under src/c_api, not lua_api::globals::missing_surface"
     );
     assert!(
-        source_path("src/c_api/c_death_recap.rs").exists(),
+        source_path("crates/sim-quests/src/c_api/c_death_recap.rs").exists(),
         "C_DeathRecap should have an explicit C API owner"
     );
 }

@@ -2,8 +2,19 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn legacy_spell_flyout_globals_are_not_c_api_registration() {
-    let c_spell_book = include_str!("../src/c_api/c_spell_book.rs");
-    let utility_registration = include_str!("../src/lua_api/globals/utility_system_spell/mod.rs");
+    let c_spell_book = concat!(
+        include_str!("../crates/sim-base/src/c_api/c_spell_book.rs"),
+        include_str!("../crates/sim-combat/src/c_api/c_spell_book.rs"),
+        include_str!("../src/c_api/c_spell_book.rs")
+    );
+    let utility_registration = concat!(
+        include_str!("../crates/sim-base/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../crates/sim-system/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../crates/sim-combat/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../crates/sim-frames/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../crates/sim-quests/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../src/lua_api/globals/utility_system_spell/mod.rs")
+    );
 
     assert!(
         !c_spell_book.contains("state.global, \"GetFlyoutInfo\"")

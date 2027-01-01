@@ -4,7 +4,6 @@ pub mod action_count_info;
 #[cfg(feature = "retail-12-0-5")]
 pub mod aura_entry_ids;
 pub mod calendar_day_event_record;
-pub mod collection_name_search;
 pub mod encounter_timeline_model;
 pub mod engraving_inputs;
 pub mod loot_history_model;

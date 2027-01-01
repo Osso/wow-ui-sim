@@ -23,8 +23,11 @@ MANIFEST_PATH = ROOT / "crates/sim-data/data/manifest_interface_data.rs"
 ATLAS_DIR = ROOT / "crates/sim-data-profile/data"
 BLIZZARD_UI_FILE_MANIFEST_DIR = ROOT / "data/blizzard-ui-files"
 LISTFILE_OVERRIDES = ROOT / "data/listfile-overrides.csv"
+# The crates of the core. The other crates are not scanned.
+CORE_CRATES = ("base", "system", "combat", "loading", "items", "social", "frames", "quests", "housing")
 SCAN_PATHS = [
     ROOT / "src",
+    *(ROOT / f"crates/sim-{name}/src" for name in CORE_CRATES),
     ROOT / "Interface/AddOns",
 ]
 FONT_PATHS = [

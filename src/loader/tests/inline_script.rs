@@ -5,7 +5,6 @@ use super::lua_file::load_lua_file;
 #[cfg(feature = "client-retail")]
 use crate::loader::load_addon;
 use crate::lua_api::WowLuaEnv;
-use crate::xml::parse_xml_file;
 use rilua::LuaApi;
 const INLINE_SCRIPT_ERROR_XML: &str = r#"<Ui>
             <Script>
@@ -104,20 +103,6 @@ const SECURE_RETAIL_HANDLER_PROBE: &str = r#"
                 frame:GetAttribute("ObservedAddonValue") or "",
                 frame:GetAttribute("ObservedSecureValue") or ""
             "#;
-
-#[test]
-fn test_parse_wowless_test_xml() {
-    let path = std::path::Path::new("Interface/TestAddOns/Wowless/test.xml");
-    if !path.exists() {
-        return; // Skip if Wowless addon not present
-    }
-    let result = parse_xml_file(path);
-    assert!(
-        result.is_ok(),
-        "Wowless test.xml should parse: {:?}",
-        result.err()
-    );
-}
 
 #[test]
 fn test_xml_inline_script_error_continues() {

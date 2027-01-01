@@ -23,10 +23,7 @@ fn diff_constants_wrong_path() -> PathBuf {
 
 fn constants_lua_path(file: &str) -> PathBuf {
     PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
-        .join("src")
-        .join("lua_api")
-        .join("globals")
-        .join("enum_data")
+        .join("crates/sim-system/src/lua_api/globals/enum_data")
         .join(file)
 }
 

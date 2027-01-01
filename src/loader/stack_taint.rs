@@ -1,38 +1,10 @@
 use super::error::LoadError;
 use crate::lua_api::LoaderEnv;
-use crate::lua_api::taint::{
-    StackTaints, clear_active_stack_taint, restore_active_stack_taint, set_frame_taint,
-};
-use rilua::vm::state::LuaState;
+use crate::lua_api::taint::set_frame_taint;
+pub(crate) use sim_base::loader::stack_taint::clear;
+pub(crate) use sim_base::loader::stack_taint::restore;
+pub(crate) use sim_base::loader::stack_taint::with_source;
 use std::convert::Infallible;
-
-pub(crate) fn clear(state: &mut LuaState) -> StackTaints {
-    clear_active_stack_taint(state)
-}
-
-pub(crate) fn restore(state: &mut LuaState, saved_taints: StackTaints) {
-    restore_active_stack_taint(state, saved_taints);
-}
-
-pub(crate) fn with_secure_stack<T, E>(
-    state: &mut LuaState,
-    f: impl FnOnce(&mut LuaState) -> Result<T, E>,
-) -> Result<T, E> {
-    with_source(state, None, f)
-}
-
-/// Run `f` under `source` instead of the caller's taint, then restore the caller.
-pub(crate) fn with_source<T>(
-    state: &mut LuaState,
-    source: Option<&str>,
-    f: impl FnOnce(&mut LuaState) -> T,
-) -> T {
-    let saved_taints = clear(state);
-    set_frame_taint(state, source);
-    let result = f(state);
-    restore(state, saved_taints);
-    result
-}
 
 /// Run `apply` for an XML slot under the source of its declaration: the running
 /// source when the element declares the slot, else that of the innermost

@@ -1,0 +1,217 @@
+//! Runtime access to the selected Forever spell cache.
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use crate::spells::SpellInfo;
+use serde::Deserialize;
+use serde_json::Value;
+
+static CATALOG: OnceLock<Result<Catalog, String>> = OnceLock::new();
+
+#[derive(Deserialize)]
+struct FileData {
+    schema: u32,
+    build: String,
+    tables: BTreeMap<String, Table>,
+}
+#[derive(Deserialize)]
+struct Table {
+    layout_hash: String,
+    unreadable_records: usize,
+    rows: Vec<BTreeMap<String, Value>>,
+}
+pub struct Catalog {
+    spells: BTreeMap<u32, SpellInfo>,
+    pub descriptions: BTreeMap<u32, &'static str>,
+}
+fn data_path() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("locate executable: {e}"))?;
+    let bundled = exe
+        .parent()
+        .ok_or("executable has no parent")?
+        .join("spells/wowforever/spells.json");
+    if bundled.is_file() {
+        return Ok(bundled);
+    }
+    dirs::cache_dir()
+        .map(|path| path.join("wow-ui-sim/spells/wowforever/spells.json"))
+        .ok_or_else(|| "cannot determine Forever spell cache directory".into())
+}
+fn load() -> Result<Catalog, String> {
+    let path = data_path()?;
+    load_from(&path)
+}
+fn load_from(path: &Path) -> Result<Catalog, String> {
+    let contents = std::fs::read(path).map_err(|e| {
+        format!(
+            "cannot read Forever spell data {}: {e}; run `wow-cli casc sync-forever-spells`",
+            path.display()
+        )
+    })?;
+    let data: FileData = serde_json::from_slice(&contents)
+        .map_err(|e| format!("invalid Forever spell data {}: {e}", path.display()))?;
+    parse(data)
+}
+fn table<'a>(
+    data: &'a FileData,
+    name: &str,
+    hash: &str,
+) -> Result<&'a [BTreeMap<String, Value>], String> {
+    let table = data
+        .tables
+        .get(name)
+        .ok_or_else(|| format!("Forever spell cache missing {name}"))?;
+    if table.layout_hash != hash {
+        return Err(format!(
+            "Forever spell cache {name} has incorrect layout {}",
+            table.layout_hash
+        ));
+    }
+    let _unreadable = table.unreadable_records;
+    Ok(&table.rows)
+}
+fn number(row: &BTreeMap<String, Value>, key: &str) -> Result<i64, String> {
+    row.get(key)
+        .and_then(Value::as_i64)
+        .ok_or_else(|| format!("Forever spell row missing integer {key}"))
+}
+fn integer(row: &BTreeMap<String, Value>, key: &str) -> Result<u32, String> {
+    u32::try_from(number(row, key)?).map_err(|_| format!("Forever spell row has invalid {key}"))
+}
+fn text(row: &BTreeMap<String, Value>, key: &str) -> Result<&'static str, String> {
+    let value = row
+        .get(key)
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("Forever spell row missing string {key}"))?;
+    Ok(Box::leak(value.to_owned().into_boxed_str()))
+}
+fn keyed_rows<'a>(
+    rows: &'a [BTreeMap<String, Value>],
+    field: &str,
+    selected: &BTreeSet<u32>,
+) -> Result<BTreeMap<u32, Vec<&'a BTreeMap<String, Value>>>, String> {
+    let mut result: BTreeMap<u32, Vec<_>> = BTreeMap::new();
+    for row in rows {
+        let id = integer(row, field)?;
+        if !selected.contains(&id) {
+            return Err(format!("Forever spell cache contains unselected ID {id}"));
+        }
+        result.entry(id).or_default().push(row);
+    }
+    if result.keys().copied().collect::<BTreeSet<_>>() != *selected {
+        return Err(format!("Forever spell cache is missing {field} records"));
+    }
+    Ok(result)
+}
+fn one<'a>(
+    rows: &'a BTreeMap<u32, Vec<&'a BTreeMap<String, Value>>>,
+    id: u32,
+    label: &str,
+) -> Result<&'a BTreeMap<String, Value>, String> {
+    let entries = &rows[&id];
+    if entries.len() != 1 {
+        return Err(format!("Forever spell {id}: expected one {label} row"));
+    }
+    Ok(entries[0])
+}
+type SpellRow = BTreeMap<String, Value>;
+type KeyedSpellRows<'a> = BTreeMap<u32, Vec<&'a SpellRow>>;
+
+struct SpellTables<'a> {
+    names: KeyedSpellRows<'a>,
+    texts: KeyedSpellRows<'a>,
+    misc: KeyedSpellRows<'a>,
+    effects: KeyedSpellRows<'a>,
+}
+
+impl<'a> SpellTables<'a> {
+    fn load(data: &'a FileData, selected: &BTreeSet<u32>) -> Result<Self, String> {
+        Ok(Self {
+            names: keyed_rows(table(data, "SpellName", "782EE721")?, "ID", selected)?,
+            texts: keyed_rows(table(data, "Spell", "E3D134FB")?, "ID", selected)?,
+            misc: keyed_rows(table(data, "SpellMisc", "434B3607")?, "SpellID", selected)?,
+            effects: keyed_rows(table(data, "SpellEffect", "5362E3D4")?, "SpellID", selected)?,
+        })
+    }
+}
+
+fn parse(data: FileData) -> Result<Catalog, String> {
+    if data.schema != 1 || data.build != "1.60.1.70685" || data.tables.len() != 5 {
+        return Err("unsupported Forever spell cache schema or build".into());
+    }
+    let selected = crate::forever_spell_data::selected_ids()?;
+    let tables = SpellTables::load(&data, &selected)?;
+    let mut catalog = Catalog {
+        spells: BTreeMap::new(),
+        descriptions: BTreeMap::new(),
+    };
+    for id in selected {
+        insert_spell(&mut catalog, &tables, id)?;
+    }
+    Ok(catalog)
+}
+
+fn insert_spell(catalog: &mut Catalog, tables: &SpellTables<'_>, id: u32) -> Result<(), String> {
+    let name = one(&tables.names, id, "name")?;
+    let texts = one(&tables.texts, id, "text")?;
+    let (misc, effect) = default_rows(tables, id)?;
+    catalog
+        .spells
+        .insert(id, parse_spell(id, name, texts, misc, effect)?);
+    catalog
+        .descriptions
+        .insert(id, text(texts, "Description_lang")?);
+    Ok(())
+}
+
+/// The two default rows every selected spell must have (misc difficulty 0,
+/// effect difficulty 0 + index 0). `parse_spell` reads the same pair.
+fn default_rows<'a>(
+    tables: &SpellTables<'a>,
+    id: u32,
+) -> Result<(&'a SpellRow, &'a SpellRow), String> {
+    let misc = tables.misc[&id]
+        .iter()
+        .find(|r| number(r, "DifficultyID") == Ok(0))
+        .ok_or_else(|| format!("Forever spell {id} lacks default misc"))?;
+    let effect = tables.effects[&id]
+        .iter()
+        .find(|r| number(r, "DifficultyID") == Ok(0) && number(r, "EffectIndex") == Ok(0))
+        .ok_or_else(|| format!("Forever spell {id} lacks default effect"))?;
+    Ok((misc, effect))
+}
+
+fn parse_spell(
+    id: u32,
+    name: &SpellRow,
+    texts: &SpellRow,
+    misc: &SpellRow,
+    effect: &SpellRow,
+) -> Result<SpellInfo, String> {
+    Ok(SpellInfo {
+        name: text(name, "Name_lang")?,
+        subtext: text(texts, "NameSubtext_lang")?,
+        icon_file_data_id: integer(misc, "SpellIconFileDataID")?,
+        school_mask: integer(misc, "SchoolMask")?,
+        implicit_target: u8::try_from(integer(effect, "ImplicitTarget_0")?)
+            .map_err(|_| format!("Forever spell {id} has invalid target"))?,
+    })
+}
+
+pub fn catalog() -> Result<&'static Catalog, String> {
+    CATALOG.get_or_init(load).as_ref().map_err(Clone::clone)
+}
+pub fn spell(id: u32) -> Option<&'static SpellInfo> {
+    catalog().unwrap_or_else(|e| panic!("{e}")).spells.get(&id)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn missing_cache_reports_the_generation_command() {
+        let dir = tempfile::tempdir().unwrap();
+        let error = load_from(&dir.path().join("missing.json")).err().unwrap();
+        assert!(error.contains("wow-cli casc sync-forever-spells"));
+    }
+}

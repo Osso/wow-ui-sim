@@ -2,6 +2,7 @@
 """Emit the cfg-aware SimState field table with defining modules and owner layers."""
 
 import argparse
+import glob
 import os
 import re
 from collections import Counter, defaultdict
@@ -245,7 +246,24 @@ def collect_file_defs(root, filepath, defs):
     return
 
 
+# The parts of the simulator core have one module tree: `sim_base::x` and `crate::x` are the same path.
+CORE_PART = re.compile(r"^crates/sim-(?:base|system|combat|loading|items|social|frames|quests|housing)/")
+CORE_NAME = re.compile(r"\bsim_(?:base|system|combat|loading|items|social|frames|quests|housing)::")
+
+
+def core_places(root, rel):
+    """Each place of a path `src/...` in the parts of the core."""
+    parts = sorted(glob.glob(os.path.join(root, "crates", "sim-*", rel)))
+    found = [path for path in parts if CORE_PART.match(os.path.relpath(path, root))]
+    return found + [os.path.join(root, rel)]
+
+
+def read_code(path):
+    return CORE_NAME.sub("crate::", strip_comments(open(path, encoding="utf-8", errors="ignore").read()))
+
+
 def module_path(rel):
+    rel = CORE_PART.sub("", rel)
     if rel.startswith("src/"):
         prefix, rest = "crate::", rel[4:]
     elif rel.startswith("crates/"):
@@ -261,6 +279,7 @@ def module_path(rel):
 
 
 def owner_layer(rel):
+    rel = CORE_PART.sub("", rel)
     path = "/" + rel
     if "/lua_api/state_types/" in path:
         return "core/state_types"
@@ -279,17 +298,15 @@ def collect_imports(root, defs):
     ctx = {"imports": {}, "aliases": {}, "globs": []}
     rels = ("src/lua_api/state.rs", "src/lua_api/state/sim_state.rs", "src/lua_api/state_types/mod.rs")
     for rel in rels:
-        path = os.path.join(root, rel)
-        if not os.path.exists(path):
-            continue
-        text = strip_comments(open(path, encoding="utf-8", errors="ignore").read())
-        for stmt in re.findall(r"(?:pub\s+)?use\s+[^;]+;", text, re.S):
-            parse_use_statement(stmt, module_path(rel), ctx)
+        for path in filter(os.path.exists, core_places(root, rel)):
+            for stmt in re.findall(r"(?:pub\s+)?use\s+[^;]+;", read_code(path), re.S):
+                parse_use_statement(stmt, module_path(rel), ctx)
     for base in ("src/c_api", "src/lua_api/globals/real", "src/lua_api/state_types"):
-        for dirpath, _, filenames in os.walk(os.path.join(root, base)):
-            for filename in filenames:
-                if filename.endswith(".rs"):
-                    collect_reexport_file(root, os.path.join(dirpath, filename), ctx)
+        for place in core_places(root, base):
+            for dirpath, _, filenames in os.walk(place):
+                for filename in filenames:
+                    if filename.endswith(".rs"):
+                        collect_reexport_file(root, os.path.join(dirpath, filename), ctx)
     expand_globs(defs, ctx)
     expand_reexport_globs(defs, ctx)
     return ctx
@@ -297,7 +314,7 @@ def collect_imports(root, defs):
 
 def collect_reexport_file(root, filepath, ctx):
     rel = os.path.relpath(filepath, root)
-    text = strip_comments(open(filepath, encoding="utf-8", errors="ignore").read())
+    text = read_code(filepath)
     pattern = r"pub(?:\s*\([^)]*\))?\s+use\s+[^;]+;"
     for stmt in re.findall(pattern, text, re.S):
         parse_use_statement(stmt, module_path(rel), ctx)
@@ -349,7 +366,8 @@ def register_use_item(item, base, current_mod, ctx):
     if alias == "self":
         alias = target.split("::")[-1]
     ctx["imports"].setdefault(alias, target)
-    ctx["aliases"][current_mod + "::" + alias] = target
+    if target != current_mod + "::" + alias:
+        ctx["aliases"][current_mod + "::" + alias] = target
 
 
 def resolve_use_path(path, current_mod):
@@ -558,8 +576,9 @@ def main():
     parser.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     parser.add_argument("--out", default="-")
     args = parser.parse_args()
-    source = open(os.path.join(args.root, "src/lua_api/state/sim_state.rs"), encoding="utf-8").read()
-    fields = parse_fields(source)
+    places = filter(os.path.exists, core_places(args.root, "src/lua_api/state/sim_state.rs"))
+    sources = (open(place, encoding="utf-8").read() for place in places)
+    fields = parse_fields(next(source for source in sources if "pub struct SimState" in source))
     defs = collect_defs(args.root)
     ctx = collect_imports(args.root, defs)
     for field in fields:

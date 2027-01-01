@@ -5,6 +5,8 @@ use crate::lua_api::globals::admin_spec::complete_specialization_change;
 use crate::lua_api::globals::combat_verbs::recovery::CooldownNotice;
 use crate::lua_api::script_helpers::root_dispatch_values;
 use rilua::{LuaApiMut, Val};
+use sim_combat::lua_api::cast_completion::COMPLETION_EVENTS;
+use sim_combat::lua_api::cast_completion::take_completed_cast;
 
 #[cfg(all(test, feature = "player-cast-durations"))]
 #[path = "cast_completion/duration_tests.rs"]
@@ -19,33 +21,12 @@ mod interrupted_tests;
 #[path = "cast_completion/tests.rs"]
 mod tests;
 
-/// Take the completed cast and its resolved recipient before dispatching callbacks.
-fn take_completed_cast(
-    state: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
-) -> Option<CastingState> {
-    let mut s = state.borrow_mut();
-    let c = s.casting.as_ref()?;
-    let now = s.clock_elapsed().as_secs_f64();
-    if now < c.end_time() {
-        return None;
-    }
-    s.casting.take()
-}
-
 #[cfg(all(test, feature = "player-cast-durations"))]
 fn extract_completed_cast(
     state: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
 ) -> Option<(u32, u32)> {
     take_completed_cast(state).map(|cast| (cast.cast_id, cast.spell_id))
 }
-
-/// The end events of a completed cast. The Classic order is INFERRED from Mists (clean room
-/// request 106, item 6). The order of Retail, PTR and Forever is not traced.
-const COMPLETION_EVENTS: [&str; 2] = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-    ["UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_SUCCEEDED"]
-} else {
-    ["UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_STOP"]
-};
 
 /// Fire `COMPLETION_EVENTS` with the identity of the cast.
 pub(crate) fn fire_cast_complete_events(

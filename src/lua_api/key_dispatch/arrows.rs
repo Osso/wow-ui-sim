@@ -2,13 +2,10 @@
 
 use super::{WowLuaEnv, unmodified_key_name};
 use crate::Result;
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::text_attribute_event::set_frame_text_value;
 use crate::lua_api::methods::create_string;
 use rilua::LuaApiMut;
-
-/// Wrath has no arrow script, and there Up and Down recall the history also without Alt.
-const HAS_ARROW_SCRIPT: bool = !matches!(ACTIVE, ClientProfile::Wrath);
+use sim_system::lua_api::key_dispatch::arrows::HAS_ARROW_SCRIPT;
 
 impl WowLuaEnv {
     /// VERIFIED on Retail, Forever and Mists, INFERRED on the other clients except Wrath

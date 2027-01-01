@@ -1,50 +1,62 @@
-use super::{
-    CRAFTING_ORDERS_NAMESPACE, TRADE_SKILL_NAMESPACE, c_crafting_orders_get_order_claim_info,
-    c_trade_skill_ui_close_trade_skill, c_trade_skill_ui_craft_recipe,
-    c_trade_skill_ui_get_all_profession_trade_skill_lines, c_trade_skill_ui_get_all_recipe_ids,
-    c_trade_skill_ui_get_base_profession_info, c_trade_skill_ui_get_categories,
-    c_trade_skill_ui_get_category_info, c_trade_skill_ui_get_child_profession_info,
-    c_trade_skill_ui_get_child_profession_infos, c_trade_skill_ui_get_crafting_order_count,
-    c_trade_skill_ui_get_dependent_reagents, c_trade_skill_ui_get_num_recipes,
-    c_trade_skill_ui_get_num_trade_skills, c_trade_skill_ui_get_profession_by_inventory_slot,
-    c_trade_skill_ui_get_profession_info_by_recipe_id,
-    c_trade_skill_ui_get_profession_inventory_slots, c_trade_skill_ui_get_profession_skill_line_id,
-    c_trade_skill_ui_get_profession_slots, c_trade_skill_ui_get_professions,
-    c_trade_skill_ui_get_recipe_description, c_trade_skill_ui_get_recipe_info,
-    c_trade_skill_ui_get_recipe_item_link, c_trade_skill_ui_get_recipe_num_reagents,
-    c_trade_skill_ui_get_recipe_output_item_data, c_trade_skill_ui_get_recipe_reagent_info,
-    c_trade_skill_ui_get_recipe_reagent_item_link, c_trade_skill_ui_get_recipe_schematic,
-    c_trade_skill_ui_get_recipes_tracked, c_trade_skill_ui_get_trade_skill_display_name,
-    c_trade_skill_ui_get_trade_skill_list_link, c_trade_skill_ui_get_trade_skill_texture,
-    c_trade_skill_ui_is_data_source_changing, c_trade_skill_ui_is_npc_crafting,
-    c_trade_skill_ui_is_recipe_craftable, c_trade_skill_ui_is_recipe_in_skill_line,
-    c_trade_skill_ui_is_recipe_learned, c_trade_skill_ui_is_recipe_tracked,
-    c_trade_skill_ui_is_runeforging, c_trade_skill_ui_is_trade_skill_guild,
-    c_trade_skill_ui_is_trade_skill_guild_member, c_trade_skill_ui_is_trade_skill_ready,
-    c_trade_skill_ui_open_trade_skill, c_trade_skill_ui_set_profession_child_skill_line_id,
-    c_trade_skill_ui_set_recipe_tracked, ensure_namespace, is_trade_skill_linked, recipe_needs,
-};
-use crate::lua_api::methods::create_table;
-use crate::lua_bridge::table_set_rust_fn_static;
-use rilua::vm::gc::arena::GcRef;
+use sim_items::lua_api::globals::missing_surface::professions::professions_registration::NamespaceMethod;
+use sim_items::lua_api::globals::missing_surface::professions::professions_registration::VANILLA_TRADE_SKILL_METHODS;
+pub(super) use sim_items::lua_api::globals::missing_surface::professions::professions_registration::register_crafting_order_namespace;
+use sim_items::lua_api::globals::missing_surface::professions::professions_registration::register_namespace_methods;
+use sim_items::lua_api::globals::missing_surface::professions::professions_registration::stub_empty_table;
+use sim_items::lua_api::globals::missing_surface::professions::professions_registration::stub_false;
+use sim_items::lua_api::globals::missing_surface::professions::professions_registration::stub_nil;
+use sim_items::lua_api::globals::missing_surface::professions::professions_registration::stub_true;
+use sim_items::lua_api::globals::missing_surface::professions::professions_registration::stub_zero;
+use super::TRADE_SKILL_NAMESPACE;
+use super::c_trade_skill_ui_close_trade_skill;
+use super::c_trade_skill_ui_craft_recipe;
+use super::c_trade_skill_ui_get_all_profession_trade_skill_lines;
+use super::c_trade_skill_ui_get_all_recipe_ids;
+use super::c_trade_skill_ui_get_base_profession_info;
+use super::c_trade_skill_ui_get_categories;
+use super::c_trade_skill_ui_get_category_info;
+use super::c_trade_skill_ui_get_child_profession_info;
+use super::c_trade_skill_ui_get_child_profession_infos;
+use super::c_trade_skill_ui_get_crafting_order_count;
+use super::c_trade_skill_ui_get_dependent_reagents;
+use super::c_trade_skill_ui_get_num_recipes;
+use super::c_trade_skill_ui_get_num_trade_skills;
+use super::c_trade_skill_ui_get_profession_by_inventory_slot;
+use super::c_trade_skill_ui_get_profession_info_by_recipe_id;
+use super::c_trade_skill_ui_get_profession_inventory_slots;
+use super::c_trade_skill_ui_get_profession_skill_line_id;
+use super::c_trade_skill_ui_get_profession_slots;
+use super::c_trade_skill_ui_get_professions;
+use super::c_trade_skill_ui_get_recipe_description;
+use super::c_trade_skill_ui_get_recipe_info;
+use super::c_trade_skill_ui_get_recipe_item_link;
+use super::c_trade_skill_ui_get_recipe_num_reagents;
+use super::c_trade_skill_ui_get_recipe_output_item_data;
+use super::c_trade_skill_ui_get_recipe_reagent_info;
+use super::c_trade_skill_ui_get_recipe_reagent_item_link;
+use super::c_trade_skill_ui_get_recipe_schematic;
+use super::c_trade_skill_ui_get_recipes_tracked;
+use super::c_trade_skill_ui_get_trade_skill_display_name;
+use super::c_trade_skill_ui_get_trade_skill_list_link;
+use super::c_trade_skill_ui_get_trade_skill_texture;
+use super::c_trade_skill_ui_is_data_source_changing;
+use super::c_trade_skill_ui_is_npc_crafting;
+use super::c_trade_skill_ui_is_recipe_craftable;
+use super::c_trade_skill_ui_is_recipe_in_skill_line;
+use super::c_trade_skill_ui_is_recipe_learned;
+use super::c_trade_skill_ui_is_recipe_tracked;
+use super::c_trade_skill_ui_is_runeforging;
+use super::c_trade_skill_ui_is_trade_skill_guild;
+use super::c_trade_skill_ui_is_trade_skill_guild_member;
+use super::c_trade_skill_ui_is_trade_skill_ready;
+use super::c_trade_skill_ui_open_trade_skill;
+use super::c_trade_skill_ui_set_profession_child_skill_line_id;
+use super::c_trade_skill_ui_set_recipe_tracked;
+use super::ensure_namespace;
+use super::is_trade_skill_linked;
+use super::recipe_needs;
 use rilua::vm::state::LuaState;
-use rilua::vm::table::Table;
-use rilua::{LuaResult, Val};
-
-type NamespaceMethod = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
-
-/// The functions of the 1.15.9 `TradeSkillUIDocumentation.lua`; `c_trade_skill_quality`
-/// registers `GetItemReagentQualityInfo` and `guild_trade_skills` the fourth.
-const VANILLA_TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
-    (
-        "GetTradeSkillDisplayName",
-        c_trade_skill_ui_get_trade_skill_display_name,
-    ),
-    (
-        "GetTradeSkillTexture",
-        c_trade_skill_ui_get_trade_skill_texture,
-    ),
-];
+use rilua::LuaResult;
 
 const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
     (
@@ -184,31 +196,6 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
     ("CraftRecipe", c_trade_skill_ui_craft_recipe),
 ];
 
-const CRAFTING_ORDER_METHODS: &[NamespaceMethod] = &[
-    ("AreOrderNotesDisabled", stub_false),
-    ("CanOrderSkillAbility", stub_false),
-    ("CloseCrafterCraftingOrders", stub_noop),
-    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
-    ("GetClaimedOrder", stub_nil),
-    ("GetCrafterBuckets", stub_empty_table),
-    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
-    ("GetCrafterOrders", stub_empty_table),
-    ("GetCraftingOrderTime", stub_zero),
-    ("GetOrderClaimInfo", c_crafting_orders_get_order_claim_info),
-    ("GetPersonalOrdersInfo", stub_empty_table),
-    ("OpenCrafterCraftingOrders", stub_noop),
-    ("OrderCanBeRecrafted", stub_false),
-    (
-        "ShouldShowCraftingOrderTab",
-        crate::c_api::crafting_order_lines::should_show_tab,
-    ),
-    (
-        "SkillLineHasOrders",
-        crate::c_api::crafting_order_lines::skill_line_has_orders,
-    ),
-    ("UpdateIgnoreList", stub_noop),
-];
-
 pub(super) fn register_trade_skill_namespace(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, TRADE_SKILL_NAMESPACE)?;
     let methods = if crate::client_profile::ACTIVE.is_vanilla_client() {
@@ -218,51 +205,4 @@ pub(super) fn register_trade_skill_namespace(state: &mut LuaState) -> LuaResult<
     };
     register_namespace_methods(state, table_ref, methods)?;
     Ok(())
-}
-
-pub(super) fn register_crafting_order_namespace(state: &mut LuaState) -> LuaResult<()> {
-    let orders_ref = ensure_namespace(state, CRAFTING_ORDERS_NAMESPACE)?;
-    register_namespace_methods(state, orders_ref, CRAFTING_ORDER_METHODS)?;
-    Ok(())
-}
-
-fn register_namespace_methods(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-    methods: &[NamespaceMethod],
-) -> LuaResult<()> {
-    for &(name, func) in methods {
-        table_set_rust_fn_static(state, table_ref, name, func)?;
-    }
-    Ok(())
-}
-
-fn stub_noop(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
-fn stub_nil(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    Ok(1)
-}
-
-fn stub_false(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn stub_true(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    Ok(1)
-}
-
-fn stub_zero(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
-fn stub_empty_table(state: &mut LuaState) -> LuaResult<u32> {
-    let table = create_table(state);
-    state.push(table);
-    Ok(1)
 }

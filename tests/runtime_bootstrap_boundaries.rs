@@ -2,7 +2,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn c_macro_namespace_is_not_generic_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_Macro = C_Macro or __wow_namespace()"),
@@ -12,7 +13,8 @@ fn c_macro_namespace_is_not_generic_runtime_bootstrap_fallback() {
 
 #[test]
 fn state_backed_namespaces_are_not_generic_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for namespace in ["C_PaperDollInfo", "C_StorePublic", "C_Widget"] {
         let fallback = format!("{namespace} = {namespace} or __wow_namespace()");
@@ -25,7 +27,8 @@ fn state_backed_namespaces_are_not_generic_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn profession_spec_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_ProfSpecs"),
@@ -35,7 +38,8 @@ fn profession_spec_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn game_time_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("GameTime_GetTime"),
@@ -65,7 +69,8 @@ fn game_time_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn audio_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_CombatAudioAlert"),
@@ -79,7 +84,8 @@ fn audio_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn ui_frame_manager_is_not_a_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("UIFrameManager"),
@@ -89,7 +95,8 @@ fn ui_frame_manager_is_not_a_runtime_bootstrap_fallback() {
 
 #[test]
 fn recruit_a_friend_surface_is_not_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_RecruitAFriend"),
@@ -100,7 +107,8 @@ fn recruit_a_friend_surface_is_not_runtime_bootstrap_fallback() {
 #[cfg(not(classic_client_api))]
 #[test]
 fn transmog_sets_surface_is_not_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_TransmogSets"),
@@ -110,7 +118,8 @@ fn transmog_sets_surface_is_not_runtime_bootstrap_fallback() {
 
 #[test]
 fn duration_util_surface_is_not_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_DurationUtil"),
@@ -120,7 +129,8 @@ fn duration_util_surface_is_not_runtime_bootstrap_fallback() {
 
 #[test]
 fn club_surface_is_not_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_Club"),
@@ -130,7 +140,8 @@ fn club_surface_is_not_runtime_bootstrap_fallback() {
 
 #[test]
 fn event_utils_surface_is_not_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_EventUtils"),
@@ -140,7 +151,8 @@ fn event_utils_surface_is_not_runtime_bootstrap_fallback() {
 
 #[test]
 fn proxy_object_factories_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_CurveUtil"),
@@ -158,7 +170,8 @@ fn proxy_object_factories_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn callback_registry_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("CallbackRegistryMixin"),
@@ -180,7 +193,8 @@ fn callback_registry_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn pool_constructor_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("function CreateFramePool"),
@@ -206,7 +220,8 @@ fn pool_constructor_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn debug_environment_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for symbol in [
         "GetGlobalEnvironment",
@@ -229,7 +244,8 @@ fn debug_environment_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn client_info_queries_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for symbol in [
         "GetBuildInfo",
@@ -262,7 +278,8 @@ fn client_info_queries_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn formatting_utilities_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for symbol in [
         "GetText",
@@ -303,7 +320,8 @@ fn formatting_utilities_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn performance_metric_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for symbol in [
         "GetFramerate",
@@ -323,8 +341,10 @@ fn performance_metric_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn display_scale_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
-    let shared_bootstrap = include_str!("../src/lua_api/env_init/shared_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let shared_bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua");
 
     for symbol in ["GetDefaultScale", "GetMinRenderScale", "GetMaxRenderScale"] {
         assert!(
@@ -340,7 +360,8 @@ fn display_scale_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn action_button_util_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("ActionButtonUtil"),
@@ -350,7 +371,8 @@ fn action_button_util_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn c_cvar_surface_is_not_runtime_bootstrap_fallback() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_CVar"),
@@ -364,7 +386,8 @@ fn c_cvar_surface_is_not_runtime_bootstrap_fallback() {
 
 #[test]
 fn color_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_UIColor"),
@@ -382,7 +405,8 @@ fn color_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn merchant_and_raid_lock_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_MerchantFrame"),
@@ -396,7 +420,8 @@ fn merchant_and_raid_lock_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn state_backed_traits_and_xml_util_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("C_Traits ="),
@@ -410,7 +435,8 @@ fn state_backed_traits_and_xml_util_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn locale_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("function GetLocale"),
@@ -420,7 +446,8 @@ fn locale_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn request_load_callbacks_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for callback in [
         "RequestLoadItemDataByID",
@@ -436,7 +463,8 @@ fn request_load_callbacks_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn tail_inert_globals_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for fallback in [
         "IsPlayerInWorld",
@@ -459,7 +487,8 @@ fn tail_inert_globals_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn weapon_enchant_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("function GetWeaponEnchantInfo"),
@@ -469,7 +498,8 @@ fn weapon_enchant_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn catalog_shop_soundkit_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for fallback in [
         "CATALOG_SHOP_SELECT_NAV_MENU",
@@ -484,7 +514,8 @@ fn catalog_shop_soundkit_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn transmog_util_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for fallback in [
         "__wow_make_transmog_location",
@@ -502,7 +533,8 @@ fn transmog_util_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn assisted_combat_manager_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("AssistedCombatManager"),
@@ -512,7 +544,8 @@ fn assisted_combat_manager_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn combat_log_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("CombatLogInbound"),
@@ -522,7 +555,8 @@ fn combat_log_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn seconds_formatter_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for fallback in ["SecondsFormatter", "SecondsFormatterMixin"] {
         assert!(
@@ -534,7 +568,8 @@ fn seconds_formatter_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn shared_xml_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for fallback in [
         "CreateAnchor",
@@ -557,7 +592,8 @@ fn shared_xml_utility_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn top_level_parent_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for fallback in [
         "GetAppropriateTopLevelParent",
@@ -575,7 +611,8 @@ fn top_level_parent_defaults_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn base_nine_slice_dialog_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("BaseNineSliceDialogMixin"),
@@ -620,7 +657,8 @@ fn state_backed_namespaces_still_have_registered_members() {
 
 #[test]
 fn economy_inventory_queries_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for symbol in [
         "GetMoney",
@@ -638,7 +676,8 @@ fn economy_inventory_queries_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn channel_queries_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     assert!(
         !bootstrap.contains("function GetChannelList"),
@@ -648,7 +687,8 @@ fn channel_queries_are_not_runtime_bootstrap_fallbacks() {
 
 #[test]
 fn achievement_category_queries_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
 
     for symbol in [
         "GetCategoryList",

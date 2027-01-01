@@ -1,0 +1,13 @@
+pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::HAS_CURSOR;
+pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::TargetCheck;
+pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::cancel;
+pub(super) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::check_target;
+#[cfg(feature = "client-mists")]
+pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::finish_in_socket;
+pub(super) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::fire_current_cast_changed;
+pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::is_current_spell;
+pub(super) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::keeps_same_spell;
+pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::report_target_error;
+pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::start;
+#[cfg(feature = "client-mists")]
+pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::waiting_spell;

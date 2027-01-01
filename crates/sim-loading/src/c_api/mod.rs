@@ -1,0 +1,27 @@
+pub mod action_macros;
+pub mod c_addon_profiler;
+pub mod c_addons;
+pub mod c_addons_local_table;
+pub mod c_login;
+pub mod helpers;
+pub mod item_spell;
+pub mod mount_summon;
+pub mod number_argument;
+#[cfg(feature = "retail-12-0-0")]
+pub mod patch_retired_members;
+pub mod permanent_shims;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub mod scenario_observations;
+pub mod secure_publication;
+pub mod secure_publication_data;
+pub(crate) use helpers::ensure_namespace;
+pub(crate) use helpers::global_val;
+#[cfg(feature = "retail-12-1-0")]
+pub(crate) use helpers::mark_namespace_keys_removed;
+pub(crate) use helpers::register_namespace_function_with_flags;
+pub(crate) use helpers::register_namespace_value_with_flags;
+pub(crate) use helpers::register_namespace_values_with_flags;
+pub(crate) use helpers::set_global_val;
+#[cfg(feature = "retail-12-0-0")]
+pub(crate) use patch_retired_members::RETIRED_4_0_1_GLOBALS;
+pub(crate) use secure_publication::separate_flag3_destination_function_object;

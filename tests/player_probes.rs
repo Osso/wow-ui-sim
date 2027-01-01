@@ -107,11 +107,16 @@ fn player_has_hearthstone_false_when_flag_off() {
 #[test]
 fn player_probe_globals_live_under_real_globals_boundary() {
     assert!(
-        !source_path("src/lua_api/globals/player_probes.rs").exists(),
+        !source_path("src/lua_api/globals/player_probes.rs").exists()
+            && !source_path("crates").read_dir().unwrap().any(|dir| dir
+                .unwrap()
+                .path()
+                .join("src/lua_api/globals/player_probes.rs")
+                .exists()),
         "player probe globals are modeled through SimState and belong under globals::real",
     );
     assert!(
-        source_path("src/lua_api/globals/real/player_probes.rs").exists(),
+        source_path("crates/sim-system/src/lua_api/globals/real/player_probes.rs").exists(),
         "player probe globals should stay classified as real modeled Lua globals",
     );
 }

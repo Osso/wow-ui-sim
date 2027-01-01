@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data/secure-publication/retail-12-1-5-70688.csv"
-OUTPUT = ROOT / "src/c_api/secure_publication_data.rs"
+OUTPUT = ROOT / "crates/sim-loading/src/c_api/secure_publication_data.rs"
 PROVENANCE = ROOT / "data/secure-publication/provenance.json"
 SOURCE_SHA256 = "3a8922d84756171f666fe79b61068d3344ce2db866250dede1de384fa9878f82"
 EXPECTED_ROWS = 6_763
@@ -106,7 +106,7 @@ def render_rust(rows):
         "pub(crate) const CONTEXT_GLUE: u8 = 1;",
         "pub(crate) const CONTEXT_BOTH: u8 = 2;",
         "",
-        "pub(crate) const VERIFIED_MEMBERS: &[(&str, &str, u8, u8)] = &[",
+        "pub const VERIFIED_MEMBERS: &[(&str, &str, u8, u8)] = &[",
     ]
     context_codes = {"Game": "0", "Glue": "1", "both": "2"}
     for row in verified:
@@ -145,7 +145,7 @@ def build_provenance(rows, rust_output):
         "context_counts": dict(Counter(row["context"] for row in rows)),
         "runtime_rows": "VERIFIED only; INFERRED rows remain in the source CSV",
         "generator": "tools/gen_r88y_secure_publication.py",
-        "generated_table": "src/c_api/secure_publication_data.rs",
+        "generated_table": "crates/sim-loading/src/c_api/secure_publication_data.rs",
         "generated_table_sha256": sha256(rust_output.encode("utf-8")),
     }
 

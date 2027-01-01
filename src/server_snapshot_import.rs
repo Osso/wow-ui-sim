@@ -4,9 +4,13 @@
 //! startup we load that file, pick the requested/latest character snapshot, and
 //! seed the simulator state before Blizzard consumers initialize.
 
+use sim_loading::server_snapshot_import::ENABLE_OVERRIDES_BODY;
+use sim_loading::server_snapshot_import::KEYBINDINGS_BODY;
+use sim_loading::server_snapshot_import::SERVER_SNAPSHOT_ADDON;
+use sim_loading::server_snapshot_import::parse_addon_enable_overrides_text;
+use sim_loading::server_snapshot_import::snapshot_chunk;
 mod action_bars;
 mod bags;
-mod collections;
 mod fields;
 
 use crate::c_api::c_edit_mode_cache::copy_lua_value;
@@ -15,77 +19,6 @@ use crate::saved_variables::SavedVariablesManager;
 use rilua::{LuaApiMut, Val};
 use sim_edit_mode::LayoutSnapshot;
 use std::collections::HashMap;
-
-const SERVER_SNAPSHOT_ADDON: &str = "ServerSnapshot";
-
-/// Lua prelude that resolves the snapshot to use into a local `snapshot`.
-///
-/// Picks `lastCharacterKey` when present, otherwise the newest capture. Leaves
-/// `snapshot` as nil when no usable snapshot exists; each consumer below handles
-/// that case explicitly.
-const CHOOSE_SNAPSHOT_PRELUDE: &str = r#"
-local db = rawget(_G, "ServerSnapshotDB")
-local function chooseSnapshot()
-    if type(db) ~= "table" or type(db.characters) ~= "table" then
-        return nil
-    end
-
-    local key = db.lastCharacterKey
-    if type(key) == "string" and type(db.characters[key]) == "table" then
-        return db.characters[key]
-    end
-
-    local newestSnapshot = nil
-    local newestCapturedAt = nil
-    for _, snapshot in pairs(db.characters) do
-        if type(snapshot) == "table" then
-            local capturedAt = tonumber(snapshot.capturedAt) or 0
-            if newestSnapshot == nil or capturedAt > newestCapturedAt then
-                newestSnapshot = snapshot
-                newestCapturedAt = capturedAt
-            end
-        end
-    end
-    return newestSnapshot
-end
-
-local snapshot = chooseSnapshot()
-"#;
-
-/// One `key<TAB>command` line for each key of the snapshot.
-const KEYBINDINGS_BODY: &str = r#"
-local keybindings = type(snapshot) == "table" and snapshot.keybindings or nil
-local keys = type(keybindings) == "table" and keybindings.keys or nil
-local lines = {}
-for key, command in pairs(type(keys) == "table" and keys or {}) do
-    if type(key) == "string" and type(command) == "string" then
-        lines[#lines + 1] = key .. "\t" .. command
-    end
-end
-return table.concat(lines, "\n")
-"#;
-
-const ENABLE_OVERRIDES_BODY: &str = r#"
-local entries = type(snapshot) == "table"
-    and type(snapshot.addons) == "table"
-    and snapshot.addons.entries
-    or nil
-if type(entries) ~= "table" then
-    return ""
-end
-
-local rows = {}
-for name, entry in pairs(entries) do
-    if type(name) == "string" and type(entry) == "table" and type(entry.enabled) == "boolean" then
-        table.insert(rows, name .. "=" .. (entry.enabled and "1" or "0"))
-    end
-end
-return table.concat(rows, "\n")
-"#;
-
-fn snapshot_chunk(body: &str) -> String {
-    format!("{CHOOSE_SNAPSHOT_PRELUDE}{body}")
-}
 
 /// One domain of the selected character, `Nil` when the capture does not have it.
 fn snapshot_domain(env: &WowLuaEnv, name: &str) -> crate::Result<Val> {
@@ -148,19 +81,6 @@ pub fn read_edit_mode_layouts(
     let capture = copy_lua_value(env.rilua_mut().state_mut(), capture)?;
     saved_vars.set_edit_mode_snapshot(LayoutSnapshot::from_capture(&capture));
     Ok(())
-}
-
-fn parse_addon_enable_overrides_text(text: &str) -> HashMap<String, bool> {
-    text.lines()
-        .filter_map(|line| {
-            let (name, enabled) = line.split_once('=')?;
-            match enabled {
-                "1" => Some((name.to_string(), true)),
-                "0" => Some((name.to_string(), false)),
-                _ => None,
-            }
-        })
-        .collect()
 }
 
 /// Load ServerSnapshot SavedVariables from the configured WTF source and apply them.

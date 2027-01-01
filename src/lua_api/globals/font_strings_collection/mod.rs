@@ -17,11 +17,11 @@
 //! - `register_rilua_icon_list`: iterate `ICON_LIST_DATA`.
 //! - `C_PetJournal::GetPetInfoByPetID / GetPetInfoBySpeciesID`: lookup by ID.
 
+pub(crate) use sim_frames::lua_api::globals::font_strings_collection::set_global_val;
 pub mod colors;
 pub mod fonts;
 pub mod mount_journal;
 pub mod pet_journal;
-mod standard_fonts;
 pub mod toy_box;
 
 // Re-export the public API so callers importing from this module still work.
@@ -34,21 +34,8 @@ pub use fonts::{
 };
 pub use mount_journal::register_rilua_mount_journal;
 pub use pet_journal::register_rilua_pet_journal;
+use rilua::LuaResult;
 pub use toy_box::register_rilua_toy_box;
-
-use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
-
-// ── Shared global-table helper ────────────────────────────────────────────────
-
-pub(crate) fn set_global_val(state: &mut LuaState, name: &str, value: Val) {
-    let key = state.gc.intern_string(name.as_bytes());
-    let global = state.global;
-    if let Some(g) = state.gc.tables.get_mut(global) {
-        let _ = g.raw_set(Val::Str(key), value, &state.gc.string_arena);
-    }
-    state.gc.barrier_back(global);
-}
 
 // ── Main entry point ──────────────────────────────────────────────────────────
 

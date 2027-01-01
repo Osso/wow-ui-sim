@@ -3,8 +3,25 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn legacy_get_item_id_global_is_not_c_item_registration() {
-    let c_item = include_str!("../src/c_api/item_spell/c_item.rs");
-    let utility_registration = include_str!("../src/lua_api/globals/utility_system_spell/mod.rs");
+    let c_item = concat!(
+        include_str!("../crates/sim-base/src/c_api/item_spell/c_item.rs"),
+        include_str!("../crates/sim-combat/src/c_api/item_spell/c_item.rs"),
+        include_str!("../crates/sim-loading/src/c_api/item_spell/c_item.rs"),
+        include_str!("../crates/sim-items/src/c_api/item_spell/c_item.rs"),
+        include_str!("../crates/sim-social/src/c_api/item_spell/c_item.rs"),
+        include_str!("../crates/sim-frames/src/c_api/item_spell/c_item.rs"),
+        include_str!("../crates/sim-quests/src/c_api/item_spell/c_item.rs"),
+        include_str!("../crates/sim-housing/src/c_api/item_spell/c_item.rs"),
+        include_str!("../src/c_api/item_spell/c_item.rs")
+    );
+    let utility_registration = concat!(
+        include_str!("../crates/sim-base/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../crates/sim-system/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../crates/sim-combat/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../crates/sim-frames/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../crates/sim-quests/src/lua_api/globals/utility_system_spell/mod.rs"),
+        include_str!("../src/lua_api/globals/utility_system_spell/mod.rs")
+    );
 
     assert!(
         !c_item.contains("state.global, \"GetItemID\""),

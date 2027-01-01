@@ -1,6 +1,9 @@
 //! One sorted recipient list per key press: the focused EditBox, the keyboard
 //! frames and the binding handler (clean-room answer 170).
 
+pub(super) use sim_system::lua_api::key_dispatch::recipients::KeyPress;
+use sim_system::lua_api::key_dispatch::recipients::Offer;
+use sim_system::lua_api::key_dispatch::recipients::Recipient;
 use std::cmp::Reverse;
 
 use rilua::LuaApiMut;
@@ -12,45 +15,6 @@ use crate::lua_api::methods::create_string;
 use crate::lua_api::script_helpers::{get_dispatch_script, get_scripts_for_dispatch};
 use crate::lua_api::sim_substates::PendingRelease;
 use crate::widget::WidgetType;
-
-pub(super) struct KeyPress<'a> {
-    /// The key with the modifier prefix that the input named. Scripts get
-    /// `name()` and read the modifiers with `IsControlKeyDown` and the others.
-    pub(super) key: &'a str,
-    pub(super) text: Option<&'a str>,
-    pub(super) repeat: bool,
-}
-
-impl KeyPress<'_> {
-    /// The key alone: the script argument, and what the release is stored under.
-    pub(super) fn name(&self) -> &str {
-        unmodified_key_name(self.key)
-    }
-
-    /// SHIFT, CTRL and ALT change nothing for these in a focused EditBox.
-    pub(super) fn editbox_key(&self) -> &str {
-        match self.name() {
-            name @ ("ENTER" | "ESCAPE" | "TAB") => name,
-            _ => self.key,
-        }
-    }
-}
-
-#[derive(Clone, Copy)]
-enum Recipient {
-    EditBox(u64),
-    Frame(u64),
-    Binding,
-}
-
-/// What a recipient did with a key press.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Offer {
-    Forwarded,
-    Consumed,
-    /// Consumed, and no character follows.
-    ConsumedCharacter,
-}
 
 impl WowLuaEnv {
     /// Offer the press to one recipient after another until one consumes it.

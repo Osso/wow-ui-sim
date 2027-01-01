@@ -15,7 +15,7 @@ from pathlib import Path
 
 OUTPUT_DIR = (
     Path(__file__).resolve().parent.parent
-    / "src/lua_api/globals/strings/string_data/game_errors"
+    / "crates/sim-base/src/lua_api/globals/strings/string_data/game_errors"
 )
 
 # The last wowless commit with Retail 12.1.5.

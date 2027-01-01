@@ -4,6 +4,7 @@ use crate::lua_api::LoaderEnv;
 use crate::lua_api::methods::{borrow_lua, state_handle};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+pub(super) use sim_frames::lua_api::globals::create_frame::template_chain::runtime_loader_effects::region_name_parent;
 
 use super::runtime::NodeFrame;
 
@@ -30,15 +31,6 @@ pub(super) fn apply_node_layers(
         None => create(),
     }
     .map_err(|error| rilua::runtime_error(error.to_string()))
-}
-
-/// Name that `$parent` stands for in the regions of a frame.
-pub(super) fn region_name_parent<'a>(frame_name: &'a str, name_parent: &'a str) -> &'a str {
-    if crate::loader::helpers::private_xml_children() {
-        name_parent
-    } else {
-        frame_name
-    }
 }
 
 pub(super) fn create_chain_button_text(

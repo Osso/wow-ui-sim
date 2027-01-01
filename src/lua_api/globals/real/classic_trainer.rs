@@ -6,29 +6,40 @@ use super::classic_profession_values::{
     self as values, Global, int_arg, push_checked, push_number, push_optional, push_text,
 };
 use crate::c_api::classic_class_trainer::{self as class_trainer, ClassSpell};
+use crate::c_api::classic_professions;
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{List, Row};
-use crate::c_api::classic_professions::trainer::{self, Filters, Teaches};
-use crate::c_api::classic_professions::{self, BLACKSMITHING, ENCHANTING};
+use crate::c_api::classic_professions::trainer;
+use crate::c_api::classic_professions::trainer::Teaches;
 #[cfg(not(feature = "client-mists"))]
 use crate::c_api::classic_talents;
 #[cfg(feature = "client-mists")]
 use crate::c_api::mists_talents::unspent_talents;
 use crate::c_api::trainer_service;
-use crate::lua_api::globals::admin::{change_and_compare_bars, publish_learned_spell};
-use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
-use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::globals::unit_misc::read_existing_unit;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
+use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::SimState;
-#[cfg(feature = "client-wrath")]
-use crate::lua_bridge::FromStack;
-use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::LuaResult;
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+#[cfg(not(feature = "client-wrath"))]
+use sim_items::lua_api::globals::real::classic_trainer::FILTERS;
+use sim_items::lua_api::globals::real::classic_trainer::MAX_PRIMARY_PROFESSIONS;
+#[cfg(feature = "client-wrath")]
+use sim_items::lua_api::globals::real::classic_trainer::WRATH;
+use sim_items::lua_api::globals::real::classic_trainer::buy_recipe;
+use sim_items::lua_api::globals::real::classic_trainer::buy_spell;
+use sim_items::lua_api::globals::real::classic_trainer::close_trainer;
+use sim_items::lua_api::globals::real::classic_trainer::filters;
+use sim_items::lua_api::globals::real::classic_trainer::get_num_primary_professions;
+use sim_items::lua_api::globals::real::classic_trainer::is_tradeskill_trainer;
+use sim_items::lua_api::globals::real::classic_trainer::known_primary_professions;
+pub(crate) use sim_items::lua_api::globals::real::classic_trainer::register_admin;
 
 const GLOBALS: &[Global] = &[
     ("GetNumTrainerServices", get_num_services),
@@ -58,17 +69,6 @@ const GLOBALS: &[Global] = &[
     ("UnitCharacterPoints", unit_character_points),
 ];
 
-/// Only the 3.3.5 frame reads a step requirement.
-#[cfg(feature = "client-wrath")]
-const WRATH: &[Global] = &[("GetTrainerServiceStepReq", get_step_requirement)];
-
-/// Wrath keeps its filter globals in `wrath_startup_queries`.
-#[cfg(not(feature = "client-wrath"))]
-const FILTERS: &[Global] = &[
-    ("GetTrainerServiceTypeFilter", get_filter),
-    ("SetTrainerServiceTypeFilter", set_filter),
-];
-
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wrath")]
     let groups = [GLOBALS, WRATH];
@@ -86,77 +86,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         crate::c_api::helpers::checked::<()>,
     )?;
     Ok(())
-}
-
-pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(feature = "client-wrath")]
-    let builder = builder.set_function("SetTrainerStep", set_step)?;
-    builder.set_function("OpenTrainer", open_trainer)
-}
-
-fn filters(sim: &SimState) -> Filters {
-    #[cfg(feature = "client-wrath")]
-    return sim.wrath_trainer_filters;
-    #[cfg(not(feature = "client-wrath"))]
-    return sim.classic_professions.trainer_filters.0;
-}
-
-/// `A_Admin.OpenTrainer([name])`: `"Class"`, `"Blacksmithing"` or
-/// `"Enchanting"`.
-fn open_trainer(state: &mut LuaState) -> LuaResult<u32> {
-    let name = val_to_string(state, stack_val(state, 1));
-    let teaches = match name.as_deref() {
-        None => Teaches::Profession(BLACKSMITHING),
-        Some("Class") => Teaches::Class,
-        Some(name) => Teaches::Profession(profession_named(name)?),
-    };
-    let selected = {
-        let sim = borrow_state(state)?;
-        match teaches {
-            Teaches::Class => class_trainer::first_available(&sim),
-            Teaches::Profession(line) => trainer::first_available(&sim, line),
-        }
-    };
-    trainer::open(&mut *borrow_state_mut(state)?, teaches, selected);
-    show_interaction(state)?;
-    Ok(0)
-}
-
-fn profession_named(name: &str) -> LuaResult<u32> {
-    [BLACKSMITHING, ENCHANTING]
-        .into_iter()
-        .find(|&line| catalog::profession_name(line) == Some(name))
-        .ok_or_else(|| runtime_error("A_Admin.OpenTrainer: unknown trainer"))
-}
-
-fn interaction_id() -> LuaResult<i32> {
-    PLAYER_INTERACTION_TYPE
-        .1
-        .iter()
-        .position(|entry| *entry == "Trainer")
-        .map(|position| position as i32)
-        .ok_or_else(|| runtime_error("Enum.PlayerInteractionType.Trainer is not defined"))
-}
-
-/// Wrath UIParent opens on `TRAINER_SHOW`, later clients through the
-/// player-interaction manager.
-fn show_interaction(state: &mut LuaState) -> LuaResult<()> {
-    let interaction = interaction_id()?;
-    borrow_state_mut(state)?.open_interaction(interaction);
-    if cfg!(feature = "client-wrath") {
-        fire_named_event_state(state, "TRAINER_SHOW", &[]);
-        return Ok(());
-    }
-    let argument = [Val::Num(f64::from(interaction))];
-    fire_named_event_state(state, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", &argument);
-    Ok(())
-}
-
-fn close_trainer(state: &mut LuaState) -> LuaResult<u32> {
-    let interaction = interaction_id()?;
-    borrow_state_mut(state)?.end_interaction(interaction);
-    fire_named_event_state(state, "TRAINER_CLOSED", &[]);
-    Ok(0)
 }
 
 /// One row of the open trainer.
@@ -294,42 +223,6 @@ fn buy_service(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn buy_recipe(state: &mut LuaState, recipe: &Recipe) -> LuaResult<()> {
-    if !trainer::learn(&mut *borrow_state_mut(state)?, recipe) {
-        return Ok(());
-    }
-    fire_named_event_state(state, "PLAYER_MONEY", &[]);
-    fire_named_event_state(state, "TRAINER_UPDATE", &[]);
-    let (trade, craft) = {
-        let sim = borrow_state(state)?;
-        let professions = &sim.classic_professions;
-        (
-            professions.trade_line == Some(recipe.skill_line),
-            professions.craft_line == Some(recipe.skill_line),
-        )
-    };
-    if trade {
-        fire_named_event_state(state, "TRADE_SKILL_UPDATE", &[]);
-    }
-    if craft {
-        fire_named_event_state(state, "CRAFT_UPDATE", &[]);
-    }
-    Ok(())
-}
-
-/// INFERRED event order: the money, the learned spell as for `A_Admin.LearnSpell`, then
-/// the trainer.
-fn buy_spell(state: &mut LuaState, entry: &ClassSpell) -> LuaResult<()> {
-    let (placed, bars) = change_and_compare_bars(state, |sim| class_trainer::learn(sim, entry))?;
-    let Some(placed) = placed else {
-        return Ok(());
-    };
-    fire_named_event_state(state, "PLAYER_MONEY", &[]);
-    publish_learned_spell(state, entry.spell, &bars, &placed)?;
-    fire_named_event_state(state, "TRAINER_UPDATE", &[]);
-    Ok(())
-}
-
 fn collapse_header(state: &mut LuaState) -> LuaResult<u32> {
     set_collapsed(state, true)
 }
@@ -385,27 +278,6 @@ fn get_cost(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(false));
     Ok(2)
-}
-
-/// `stepName, isDone`: nothing without a step.
-#[cfg(feature = "client-wrath")]
-fn get_step_requirement(state: &mut LuaState) -> LuaResult<u32> {
-    let Some((name, is_done)) = borrow_state(state)?.trainer.step.clone() else {
-        return Ok(0);
-    };
-    push_text(state, &name);
-    push_checked(state, is_done);
-    Ok(2)
-}
-
-/// `A_Admin.SetTrainerStep(name, isDone)`; no name removes the step.
-#[cfg(feature = "client-wrath")]
-fn set_step(state: &mut LuaState) -> LuaResult<u32> {
-    let name = Option::<String>::from_stack(state, 1)?;
-    let is_done = Option::<bool>::from_stack(state, 2)?.unwrap_or_default();
-    borrow_state_mut(state)?.trainer.step = name.map(|name| (name, is_done));
-    fire_named_event_state(state, "TRAINER_UPDATE", &[]);
-    Ok(0)
 }
 
 fn get_description(state: &mut LuaState) -> LuaResult<u32> {
@@ -490,13 +362,6 @@ fn get_ability_requirement(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-fn is_tradeskill_trainer(state: &mut LuaState) -> LuaResult<u32> {
-    let teaches = borrow_state(state)?.classic_professions.trainer.teaches;
-    let open = matches!(teaches, Some(Teaches::Profession(_)));
-    push_checked(state, open);
-    Ok(1)
-}
-
 /// `isLearnSpell, isPetLearnSpell`: each service teaches a spell, and there is no pet trainer.
 fn is_learn_spell(state: &mut LuaState) -> LuaResult<u32> {
     let is_service = service_argument(state)?.is_some();
@@ -505,52 +370,9 @@ fn is_learn_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-const MAX_PRIMARY_PROFESSIONS: u32 = 2;
-
-fn known_primary_professions(state: &LuaState) -> u32 {
-    let known = primary_profession_skill_lines(state);
-    known.into_iter().flatten().count() as u32
-}
-
 #[cfg(not(feature = "client-mists"))]
 fn unspent_talents(sim: &SimState) -> u32 {
     classic_talents::unspent_points(sim, classic_talents::active_group(sim))
-}
-
-fn get_num_primary_professions(state: &mut LuaState) -> LuaResult<u32> {
-    push_number(state, known_primary_professions(state));
-    Ok(1)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn filter_index(state: &LuaState) -> LuaResult<usize> {
-    let name = val_to_string(state, stack_val(state, 1));
-    ["available", "unavailable", "used"]
-        .iter()
-        .position(|filter| Some(*filter) == name.as_deref())
-        .ok_or_else(|| runtime_error("unknown trainer service filter category"))
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn get_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let index = filter_index(state)?;
-    let shown = filters(&*borrow_state(state)?)[index];
-    state.push(Val::Bool(shown));
-    Ok(1)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let index = filter_index(state)?;
-    let shown = values::flag_arg(state, 2);
-    if filters(&*borrow_state(state)?)[index] != shown {
-        borrow_state_mut(state)?
-            .classic_professions
-            .trainer_filters
-            .0[index] = shown;
-        fire_named_event_state(state, "TRAINER_UPDATE", &[]);
-    }
-    Ok(0)
 }
 
 /// `talentPoints, professionSlots`: what the player has left. INFERRED: zeros for another unit.

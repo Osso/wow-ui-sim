@@ -8,10 +8,11 @@
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::c_api::c_character_creation_customizations::barber;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+pub(super) use sim_system::lua_api::globals::admin_events::toggle_debug_anchors;
+pub(super) use sim_system::lua_api::globals::admin_events::toggle_debug_borders;
 
 // ── Events ────────────────────────────────────────────────────────────────────
 
@@ -41,26 +42,4 @@ pub(super) fn fire_event_admin(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     barber::after_host_event(state, &event_name)?;
     Ok(0)
-}
-
-// ── Debug toggles ─────────────────────────────────────────────────────────────
-
-pub(super) fn toggle_debug_borders(state: &mut LuaState) -> LuaResult<u32> {
-    let mut st = borrow_state_mut(state)?;
-    st.debug_borders = !st.debug_borders;
-    st.invalidate_strata_buckets();
-    let result = st.debug_borders;
-    drop(st);
-    state.push(Val::Bool(result));
-    Ok(1)
-}
-
-pub(super) fn toggle_debug_anchors(state: &mut LuaState) -> LuaResult<u32> {
-    let mut st = borrow_state_mut(state)?;
-    st.debug_anchors = !st.debug_anchors;
-    st.invalidate_strata_buckets();
-    let result = st.debug_anchors;
-    drop(st);
-    state.push(Val::Bool(result));
-    Ok(1)
 }

@@ -1,0 +1,82 @@
+//! Precompiled rilua loader helpers.
+
+use crate::lua_api::methods::{extract_frame_id, table_get_static, table_set_static};
+use crate::lua_api::script_helpers::{
+    ScriptBinding, ScriptRun, get_script_entry, handler_message, record_text,
+    report_failed_handler_if_marked, report_handler_error, run_script_entry_with_report,
+};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+pub fn fire_onload(state: &mut LuaState, frame: Val) -> LuaResult<()> {
+    let frame_id = extract_frame_id(state, frame);
+    let old_self = set_global_self(state, frame);
+    if let Some(frame_id) = frame_id {
+        call_handlers(state, frame_id, frame, "OnLoad", "[OnLoad] ");
+        report_failed_handler_if_marked(state, frame_id, "OnLoad");
+    }
+    restore_global_self(state, old_self);
+    Ok(())
+}
+
+pub fn fire_onshow(state: &mut LuaState, frame: Val) -> LuaResult<()> {
+    let frame_id = extract_frame_id(state, frame);
+    if let Some(frame_id) = frame_id {
+        if !is_ancestor_visible(state, frame_id) {
+            return Ok(());
+        }
+        let old_self = set_global_self(state, frame);
+        call_handlers(state, frame_id, frame, "OnShow", "[OnShow] ");
+        report_failed_handler_if_marked(state, frame_id, "OnShow");
+        restore_global_self(state, old_self);
+    }
+    Ok(())
+}
+
+fn call_handlers(state: &mut LuaState, frame_id: u64, frame: Val, event: &str, label: &str) {
+    for index in 0..=2 {
+        let Some(binding) = ScriptBinding::from_index(index) else {
+            continue;
+        };
+        let Some(handler) = get_script_entry(state, frame_id, event, binding) else {
+            continue;
+        };
+        let run = ScriptRun::STORED;
+        let _ = run_script_entry_with_report(state, run, &handler, &[frame], |state, error| {
+            let raw = handler_message(state, error);
+            let record = record_text(state, error);
+            let display = format!("{label}{}: {record}", frame_name(state, frame_id));
+            report_handler_error(state, &display, &raw);
+        });
+    }
+}
+
+fn set_global_self(state: &mut LuaState, frame: Val) -> Val {
+    let globals = Val::Table(state.global);
+    let old_self = table_get_static(state, globals, "self");
+    table_set_static(state, globals, "self", frame);
+    old_self
+}
+
+fn restore_global_self(state: &mut LuaState, old_self: Val) {
+    table_set_static(state, Val::Table(state.global), "self", old_self);
+}
+
+fn frame_name(state: &LuaState, frame_id: u64) -> String {
+    state
+        .app_data::<crate::lua_api::WowLuaAppData>()
+        .and_then(|app| app.sim_state.try_borrow().ok())
+        .and_then(|sim| {
+            sim.widgets
+                .get(frame_id)
+                .and_then(|frame| frame.name.clone())
+        })
+        .unwrap_or_else(|| "?".to_string())
+}
+
+fn is_ancestor_visible(state: &LuaState, frame_id: u64) -> bool {
+    state
+        .app_data::<crate::lua_api::WowLuaAppData>()
+        .and_then(|app| app.sim_state.try_borrow().ok())
+        .is_some_and(|sim| sim.widgets.is_ancestor_visible(frame_id))
+}

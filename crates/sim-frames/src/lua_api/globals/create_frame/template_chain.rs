@@ -1,0 +1,611 @@
+//! Runtime template chain application: applies XML template inheritance to
+//! frames created via `CreateFrame("Frame", name, parent, "TemplateName")`.
+
+use sim_base::lua_api::globals::create_frame::template_chain::apply_template_key_values;
+pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::has_named_font_global;
+pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::unknown_child_template;
+use sim_base::lua_api::globals::create_frame::template_chain::with_template_source;
+pub mod attributes;
+pub mod builders;
+pub mod fast_types;
+mod parser;
+pub mod runtime;
+pub mod runtime_loader_effects;
+
+pub(super) use fast_types::{FastHandlerRef, FastLiteralValue, FastScriptInstall};
+
+use super::helpers::append_parent_array_entry;
+use super::helpers::apply_frame_mixin_with_partitions;
+use super::helpers::apply_frame_mixins;
+use super::helpers::resolve_xml_global;
+use crate::lua_api::frame::methods::widgets::find_health_bar;
+use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::call_function_state;
+use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::frame_ref;
+use crate::lua_api::methods::table_get;
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+use rustc_hash::FxHashSet;
+use std::borrow::Cow;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
+#[derive(Clone, Copy)]
+pub enum RuntimeTemplateOverrides<'a> {
+    None,
+    Frame(&'a crate::xml::FrameXml),
+    Initializer(Val),
+    Options(super::InitialFrameFlags),
+    /// Child frame of a template: its own node and the `$parent` text of its name.
+    Child(&'a crate::xml::FrameXml, &'a str),
+}
+
+pub fn fire_template_on_load(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    runtime::fire_frame_on_load(state, frame_id)
+}
+
+/// Apply the data of the element itself: mixins, then key values. Its attributes and flags are
+/// properties, which follow the templates.
+pub fn apply_own_node_data(
+    state: &mut LuaState,
+    frame_id: u64,
+    overrides: RuntimeTemplateOverrides<'_>,
+) -> LuaResult<()> {
+    match overrides {
+        RuntimeTemplateOverrides::None | RuntimeTemplateOverrides::Options(_) => Ok(()),
+        RuntimeTemplateOverrides::Frame(frame) | RuntimeTemplateOverrides::Child(frame, _) => {
+            crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
+                state, frame_id, frame,
+            )?;
+            apply_template_partition_marker(state, frame_id, frame);
+            apply_frame_mixins(state, frame_id, frame.combined_mixin().as_deref())?;
+            apply_node_tables(state, frame_id, frame)
+        }
+        RuntimeTemplateOverrides::Initializer(initializer) => {
+            let frame = frame_ref(state, frame_id)?;
+            crate::lua_api::script_helpers::call_void_function_state(state, initializer, &[frame])
+                .map_err(rilua::runtime_error)
+        }
+    }
+}
+
+pub fn apply_options_hidden(
+    state: &mut LuaState,
+    frame_id: u64,
+    overrides: RuntimeTemplateOverrides<'_>,
+) -> LuaResult<()> {
+    match overrides {
+        RuntimeTemplateOverrides::Options(flags) => flags.apply_hidden(state, frame_id),
+        _ => Ok(()),
+    }
+}
+
+/// `$parent` text for the anchors of the frame itself: the one that named it.
+pub fn anchor_name_parent<'a>(
+    state: &LuaState,
+    frame_id: u64,
+    overrides: RuntimeTemplateOverrides<'a>,
+) -> LuaResult<Cow<'a, str>> {
+    if let RuntimeTemplateOverrides::Child(_, name_parent) = overrides {
+        return Ok(Cow::Borrowed(name_parent));
+    }
+    let sim = borrow_state(state)?;
+    let parent_id = super::naming_parent(&sim, frame_id);
+    Ok(super::expand_parent_name(&sim, parent_id, "$parent"))
+}
+
+pub fn fire_deferred_child_on_loads(state: &mut LuaState, child_ids: &[u64]) -> LuaResult<()> {
+    for child_id in child_ids {
+        runtime::fire_frame_on_load(state, *child_id)?;
+        runtime::fire_frame_on_show(state, *child_id)?;
+        reindex_runtime_template_anchors(state, *child_id)?;
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Chain application
+// ---------------------------------------------------------------------------
+
+/// Link the frame to its parent for each template, then for the node of a template child. Every
+/// parentKey and parentArray stays; the last key is the one of the frame.
+pub fn apply_template_parent_links(
+    state: &mut LuaState,
+    frame_id: u64,
+    chain: &[Arc<crate::xml::TemplateEntry>],
+    own: Option<&crate::xml::FrameXml>,
+) -> LuaResult<()> {
+    let parent_id = borrow_state(state)?
+        .widgets
+        .get(frame_id)
+        .and_then(|frame| frame.parent_id);
+    let Some(parent_id) = parent_id else {
+        return Ok(());
+    };
+    for entry in chain {
+        with_template_source(state, entry, |state| {
+            declare_node_parent_key(state, parent_id, frame_id, &entry.frame)
+        })?;
+        append_node_parent_array(state, parent_id, frame_id, &entry.frame);
+    }
+    if let Some(node) = own {
+        declare_node_parent_key(state, parent_id, frame_id, node)?;
+        append_node_parent_array(state, parent_id, frame_id, node);
+    }
+    Ok(())
+}
+
+fn declare_node_parent_key(
+    state: &mut LuaState,
+    parent_id: u64,
+    frame_id: u64,
+    node: &crate::xml::FrameXml,
+) -> LuaResult<()> {
+    let Some(key) = node.parent_key.as_deref() else {
+        return Ok(());
+    };
+    crate::lua_api::globals::template::declare_parent_key(state, parent_id, key, frame_id)
+}
+
+fn append_node_parent_array(
+    state: &mut LuaState,
+    parent_id: u64,
+    frame_id: u64,
+    node: &crate::xml::FrameXml,
+) {
+    if let Some(array) = node.parent_array.as_deref() {
+        append_parent_array_entry(state, parent_id, array, frame_id);
+    }
+}
+
+pub fn apply_chain_data(
+    state: &mut LuaState,
+    frame_id: u64,
+    chain: &[Arc<crate::xml::TemplateEntry>],
+) -> LuaResult<()> {
+    for entry in chain {
+        crate::lua_api::frame::methods::forbidden_aspects::apply_xml_forbidden_aspects(
+            state,
+            frame_id,
+            &entry.frame,
+        )?;
+    }
+    for entry in chain {
+        with_template_source(state, entry, |state| {
+            apply_template_entry_data(state, frame_id, entry)
+        })?;
+    }
+    Ok(())
+}
+
+fn apply_template_entry_data(
+    state: &mut LuaState,
+    frame_id: u64,
+    entry: &crate::xml::TemplateEntry,
+) -> LuaResult<()> {
+    apply_template_partition_marker(state, frame_id, &entry.frame);
+    apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
+    let previous_local_source = install_template_local_source(state, entry.local_source);
+    apply_node_tables(state, frame_id, &entry.frame)?;
+    attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
+    restore_template_local_source(state, previous_local_source);
+    crate::lua_api::globals::template::direct::apply_node_flags(
+        &mut *borrow_state_mut(state)?,
+        frame_id,
+        &entry.frame,
+    );
+    Ok(())
+}
+
+/// Apply the `<Mixins>` and `<KeyValues>` blocks of one node.
+fn apply_node_tables(
+    state: &mut LuaState,
+    frame_id: u64,
+    frame: &crate::xml::FrameXml,
+) -> LuaResult<()> {
+    apply_block_mixins(state, frame_id, frame.mixins())?;
+    apply_template_key_values(state, frame_id, frame.all_key_values());
+    Ok(())
+}
+
+pub fn finalize_template_frame(
+    state: &mut LuaState,
+    frame_id: u64,
+    fire_on_load: bool,
+    overrides: RuntimeTemplateOverrides<'_>,
+) -> LuaResult<()> {
+    crate::lua_api::globals::template::repair_direct_child_parent_keys(state, frame_id)?;
+
+    reindex_runtime_template_anchors(state, frame_id)?;
+    find_health_bar(&mut *borrow_state_mut(state)?, frame_id);
+    if fire_on_load {
+        runtime::fire_frame_on_load(state, frame_id)?;
+        if !dispatches_initial_show_separately(overrides) {
+            runtime::fire_frame_on_show(state, frame_id)?;
+        }
+    }
+
+    // `OnLoad` handlers can change anchors.
+    reindex_runtime_template_anchors(state, frame_id)?;
+    Ok(())
+}
+
+fn dispatches_initial_show_separately(overrides: RuntimeTemplateOverrides<'_>) -> bool {
+    matches!(overrides, RuntimeTemplateOverrides::Options(_))
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+}
+
+/// Index the anchor dependents of a runtime template subtree and mark its
+/// rectangles dirty. Each anchor has its final target already.
+pub fn reindex_runtime_template_anchors(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)
+        .map_err(|error| rilua::runtime_error(error.to_string()))?;
+    let mut todo = vec![frame_id];
+    let mut seen = FxHashSet::default();
+    while let Some(current_id) = todo.pop() {
+        if !seen.insert(current_id) {
+            continue;
+        }
+        sim.widgets.reindex_anchor_dependents_for_frame(current_id);
+        sim.widgets.mark_rect_dirty(current_id);
+        let child_ids = sim
+            .widgets
+            .get(current_id)
+            .map(|frame| frame.children.clone())
+            .unwrap_or_default();
+        todo.extend(child_ids);
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Script helpers
+// ---------------------------------------------------------------------------
+
+pub(super) fn apply_template_partition_marker(
+    state: &mut LuaState,
+    frame_id: u64,
+    frame: &crate::xml::FrameXml,
+) {
+    if frame.use_forbidden_object_table {
+        crate::lua_api::globals::create_frame::mark_frame_uses_forbidden_object_table(
+            state, frame_id,
+        );
+    }
+}
+
+fn install_template_local_source(state: &mut LuaState, local_source: Option<Val>) -> Val {
+    let globals = Val::Table(state.global);
+    let previous =
+        crate::lua_api::methods::table_get_static(state, globals, "__wow_loading_addon_table");
+    if let Some(local_source) = local_source {
+        crate::lua_api::methods::table_set_static(
+            state,
+            globals,
+            "__wow_loading_addon_table",
+            local_source,
+        );
+    }
+    previous
+}
+
+fn restore_template_local_source(state: &mut LuaState, previous: Val) {
+    let globals = Val::Table(state.global);
+    crate::lua_api::methods::table_set_static(
+        state,
+        globals,
+        "__wow_loading_addon_table",
+        previous,
+    );
+}
+
+pub(super) fn apply_block_mixins(
+    state: &mut LuaState,
+    frame_id: u64,
+    mixins: Option<&crate::xml::MixinsXml>,
+) -> LuaResult<()> {
+    let Some(mixins) = mixins else {
+        return Ok(());
+    };
+    for mixin in &mixins.entries {
+        apply_frame_mixin_with_partitions(
+            state,
+            frame_id,
+            &mixin.key,
+            mixin.source.as_deref(),
+            mixin.target_partition.as_deref(),
+            mixin.inbound_partition.as_deref(),
+            mixin.secure_delegates.unwrap_or(false),
+        )?;
+    }
+    Ok(())
+}
+
+pub fn install_generated_scripts(
+    state: &mut LuaState,
+    frame_id: u64,
+    script_code: &str,
+) -> LuaResult<()> {
+    let chunk = format!(
+        "local frame, {} = ...\n{script_code}",
+        crate::loader::helpers::XML_HELPER_LOCALS
+    );
+    let saved_slots = state.global_slots.take();
+    let func =
+        crate::loader::chunk_cache::load_chunk(state, &chunk, "template-scripts-no-global-slots")
+            .map_err(|error| rilua::runtime_error(error.to_string()));
+    state.global_slots = saved_slots;
+    let func = func?;
+    crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &func)
+        .map_err(|error| rilua::runtime_error(error.to_string()))?;
+    let frame = frame_ref(state, frame_id)?;
+    let args = crate::lua_api::globals::loader_script_bindings::xml_chunk_arguments(state, frame)?;
+    crate::lua_api::script_helpers::call_void_function_state(
+        state,
+        Val::Function(func.gc_ref()),
+        &args,
+    )
+    .map_err(rilua::runtime_error)
+}
+
+pub fn scripts_support_fast_install(scripts: &crate::xml::ScriptsXml) -> bool {
+    collect_fast_handlers(scripts, false).is_some()
+}
+
+pub fn first_fast_install_miss(scripts: &crate::xml::ScriptsXml) -> Option<String> {
+    crate::loader::helpers::installed_scripts(scripts)
+        .into_iter()
+        .find(|&(name, script)| fast_script_install(name, script, false).is_none())
+        .map(|(name, script)| describe_fast_script_miss(name, script))
+}
+
+pub fn apply_fast_scripts(
+    state: &mut LuaState,
+    frame_id: u64,
+    scripts: &crate::xml::ScriptsXml,
+    intrinsic_default_scripts: bool,
+) -> LuaResult<bool> {
+    let Some(installs) = collect_fast_handlers(scripts, intrinsic_default_scripts) else {
+        return Ok(false);
+    };
+    if installs.is_empty() {
+        return Ok(true);
+    }
+
+    for (handler_name, install) in installs {
+        use crate::lua_api::frame::methods::text_attribute_event::accept_xml_script;
+        if accept_xml_script(state, frame_id, handler_name)? {
+            builders::install_fast_handler(state, frame_id, handler_name, install)?;
+        }
+    }
+
+    Ok(true)
+}
+
+/// The function that the `method` or `function` of an XML script names now. The client keeps this
+/// value, not the name. For a missing one it warns and the script gets no handler (answer 446).
+/// `named` is the attribute and its value.
+pub fn resolve_named_handler(
+    state: &mut LuaState,
+    frame_id: u64,
+    element: &str,
+    named: (&str, &str),
+) -> LuaResult<Option<Val>> {
+    let (kind, name) = named;
+    let handler = if kind == "method" {
+        resolve_xml_method(state, frame_id, name)?
+    } else {
+        resolve_xml_global(state, name)
+    };
+    if matches!(handler, Val::Function(_)) {
+        return Ok(Some(handler));
+    }
+    // The text on Wrath is UNKNOWN.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        use crate::lua_api::frame::methods::text_attribute_event::script_owner_label;
+        let owner = script_owner_label(state, frame_id);
+        crate::lua_api::warnings::queue_warning_state(
+            state,
+            format!("Frame {owner}: Unknown {kind} {name} in element {element}"),
+        );
+    }
+    Ok(None)
+}
+
+/// A normal read of the object. The binder also knows the methods of a forbidden object table.
+fn resolve_xml_method(state: &mut LuaState, frame_id: u64, method: &str) -> LuaResult<Val> {
+    let frame = frame_ref(state, frame_id)?;
+    let own = table_get(state, frame, method);
+    if matches!(own, Val::Function(_)) {
+        return Ok(own);
+    }
+    let binder = table_get(state, Val::Table(state.global), "__wow_bind_xml_method");
+    let method = create_string(state, method);
+    call_function_state(state, binder, &[frame, method, Val::Bool(true)])
+}
+
+type FastInstallEntry<'a> = (&'static str, FastScriptInstall<'a>);
+
+fn collect_fast_handlers(
+    scripts: &crate::xml::ScriptsXml,
+    intrinsic_default_scripts: bool,
+) -> Option<Vec<FastInstallEntry<'_>>> {
+    if !scripts.precompile.is_empty() {
+        return None;
+    }
+    crate::loader::helpers::installed_scripts(scripts)
+        .into_iter()
+        .map(|(name, script)| {
+            let install = fast_script_install(name, script, intrinsic_default_scripts)?;
+            Some((name, install))
+        })
+        .collect()
+}
+
+fn fast_script_install<'a>(
+    handler_name: &'static str,
+    script: &'a crate::xml::ScriptBodyXml,
+    intrinsic_default_scripts: bool,
+) -> Option<FastScriptInstall<'a>> {
+    let handler = fast_handler_ref(handler_name, script)?;
+    if matches!(handler, FastHandlerRef::NoOp) {
+        let binding =
+            crate::loader::helpers::intrinsic_binding_index(script.intrinsic_order.as_deref())
+                .or(intrinsic_default_scripts.then_some(0));
+        return Some(match binding {
+            Some(binding) => FastScriptInstall::Intrinsic {
+                handler,
+                new_first: binding == 0,
+            },
+            None => FastScriptInstall::Set(handler),
+        });
+    }
+    match script.intrinsic_order.as_deref() {
+        Some("precall") => Some(FastScriptInstall::Intrinsic {
+            handler,
+            new_first: true,
+        }),
+        Some("postcall") => Some(FastScriptInstall::Intrinsic {
+            handler,
+            new_first: false,
+        }),
+        Some(_) => None,
+        None => match script.inherit.as_deref() {
+            Some("append") => Some(FastScriptInstall::Chain {
+                handler,
+                new_first: true,
+            }),
+            Some("prepend") => Some(FastScriptInstall::Chain {
+                handler,
+                new_first: false,
+            }),
+            Some(_) => None,
+            None if intrinsic_default_scripts => Some(FastScriptInstall::Intrinsic {
+                handler,
+                new_first: true,
+            }),
+            None => Some(FastScriptInstall::Set(handler)),
+        },
+    }
+}
+
+fn fast_handler_ref<'a>(
+    handler_name: &'static str,
+    script: &'a crate::xml::ScriptBodyXml,
+) -> Option<FastHandlerRef<'a>> {
+    if crate::loader::helpers::script_clears_handler(script) {
+        return Some(FastHandlerRef::NoOp);
+    }
+    if let Some((kind, name)) = crate::loader::helpers::named_handler(script) {
+        return Some(FastHandlerRef::Named { kind, name });
+    }
+    if let Some(body) = script.body.as_deref() {
+        return parser::parse_inline_fast_handler(handler_name, body);
+    }
+    Some(FastHandlerRef::NoOp)
+}
+
+fn describe_fast_script_miss(handler_name: &str, script: &crate::xml::ScriptBodyXml) -> String {
+    let body = script.body.as_deref().unwrap_or("");
+    let body = body.trim().replace('\n', " ");
+    if let Some(intrinsic_order) = script.intrinsic_order.as_deref() {
+        format!("{handler_name}|intrinsic={intrinsic_order}|{body}")
+    } else if let Some(inherit) = script.inherit.as_deref() {
+        format!("{handler_name}|inherit={inherit}|{body}")
+    } else if let Some(method_name) = script.method.as_deref() {
+        format!("{handler_name}|method={method_name}|{body}")
+    } else if let Some(function_name) = script.function.as_deref() {
+        format!("{handler_name}|function={function_name}|{body}")
+    } else {
+        format!("{handler_name}|{body}")
+    }
+}
+
+pub fn is_actor_script_handler(handler: &str) -> bool {
+    matches!(
+        handler,
+        "OnLoad"
+            | "OnUpdate"
+            | "OnAnimFinished"
+            | "OnModelCleared"
+            | "OnModelLoaded"
+            | "OnModelLoading"
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{first_fast_install_miss, parser, scripts_support_fast_install};
+    use crate::xml::{ScriptBodyXml, ScriptsXml};
+
+    #[test]
+    fn scripts_support_fast_install_for_character_frame_tooltip_body() {
+        let body = r#"
+                        GameTooltip:SetOwner(self, "ANCHOR_RIGHT");
+                        GameTooltip:SetText(MicroButtonTooltipText(CHARACTER_INFO, "TOGGLECHARACTER0"), 1.0,1.0,1.0 );
+                    "#;
+        assert!(
+            parser::parse_inline_fast_handler("OnEnter", body).is_some(),
+            "parser miss"
+        );
+        let scripts = ScriptsXml {
+            on_enter: vec![ScriptBodyXml {
+                body: Some(body.to_string()),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        assert!(
+            scripts_support_fast_install(&scripts),
+            "miss={:?}",
+            first_fast_install_miss(&scripts)
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Small utility helpers
+// ---------------------------------------------------------------------------
+
+pub fn template_child_name(name: Option<&str>, subst_parent: &str) -> String {
+    name.map(|name| super::replace_parent_prefix(name, subst_parent).into_owned())
+        .unwrap_or_else(|| format!("__tpl_{}", crate::loader::helpers::rand_id()))
+}
+
+pub fn build_child_inherits(intrinsic: Option<&str>, inherits: Option<&str>) -> Option<String> {
+    match (intrinsic, inherits.filter(|value| !value.trim().is_empty())) {
+        (Some(base), Some(inherits)) => Some(format!("{base}, {inherits}")),
+        (Some(base), None) => Some(base.to_string()),
+        (None, Some(inherits)) => Some(inherits.to_string()),
+        (None, None) => None,
+    }
+}
+
+pub fn template_substitution_name(state: &LuaState, id: u64) -> LuaResult<String> {
+    if !crate::loader::helpers::private_xml_children() {
+        return Ok(frame_lookup_name(state, id));
+    }
+    let sim = borrow_state(state)?;
+    Ok(super::expand_parent_name(&sim, Some(id), "$parent").into_owned())
+}
+
+pub fn frame_lookup_name(state: &LuaState, frame_id: u64) -> String {
+    borrow_state(state)
+        .ok()
+        .and_then(|sim| {
+            sim.widgets
+                .get(frame_id)
+                .and_then(|frame| frame.name.clone())
+        })
+        .unwrap_or_else(|| format!("__frame_{frame_id}"))
+}
+
+pub fn sim_state_rc(state: &LuaState) -> LuaResult<Rc<RefCell<crate::lua_api::SimState>>> {
+    state
+        .app_data::<crate::lua_api::env::WowLuaAppData>()
+        .map(|app| app.sim_state.clone())
+        .ok_or_else(|| rilua::runtime_error("missing WowLuaAppData"))
+}

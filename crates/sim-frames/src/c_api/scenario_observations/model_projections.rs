@@ -1,0 +1,180 @@
+//! Queries projected from already modeled simulator records.
+use super::{borrow_state, borrow_state_mut, read_input, register_methods};
+use crate::lua_api::state::ProfessionQualityInfo;
+use crate::lua_bridge::{FromStack, TableBuilder};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val, runtime_error};
+
+pub fn register(state: &mut LuaState) -> LuaResult<()> {
+    // Retail and Forever CurrencyInfoDocumentation.lua:486,501.
+    register_methods(
+        state,
+        "C_CurrencyInfo",
+        &[
+            ("PlayerHasMaxQuantity", max_quantity),
+            ("PlayerHasMaxWeeklyQuantity", max_weekly_quantity),
+        ],
+    )
+}
+
+pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder
+        .set_function("SetActionProfessionQuality", supply_profession_quality)?
+        .set_function("SetCurrencyQuantityObservation", supply_currency_quantity)?
+        .set_function("SetTransmogSetSlotSources", supply_set_slot_sources)
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct QualityInput {
+    inventory_quality: i32,
+    icon_inventory: String,
+    icon_quality_container: String,
+}
+
+fn supply_profession_quality(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = i32::from_stack(state, 1)?;
+    let json = String::from_stack(state, 2)?;
+    let input: Option<QualityInput> = serde_json::from_str(&json)
+        .map_err(|err| runtime_error(format!("invalid action quality: {err}")))?;
+    let mut sim = borrow_state_mut(state)?;
+    match input {
+        Some(input) => {
+            sim.action_profession_quality.insert(
+                slot,
+                ProfessionQualityInfo {
+                    inventory_quality: input.inventory_quality,
+                    icon_inventory: input.icon_inventory,
+                    icon_quality_container: input.icon_quality_container,
+                },
+            );
+        }
+        None => {
+            sim.action_profession_quality.remove(&slot);
+        }
+    }
+    Ok(0)
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CurrencyQuantityInput {
+    currency_id: i32,
+    quantity: i32,
+    max_quantity: i32,
+    quantity_earned_this_week: i32,
+    max_weekly_quantity: i32,
+    total_earned: i32,
+    use_total_earned_for_max_qty: bool,
+}
+
+fn supply_currency_quantity(state: &mut LuaState) -> LuaResult<u32> {
+    let input: CurrencyQuantityInput = read_input(state)?;
+    if [
+        input.quantity,
+        input.max_quantity,
+        input.quantity_earned_this_week,
+        input.max_weekly_quantity,
+        input.total_earned,
+    ]
+    .iter()
+    .any(|value| *value < 0)
+    {
+        return Err(runtime_error("currency quantity must be nonnegative"));
+    }
+    #[cfg(feature = "client-wowforever")]
+    let (previous_quantity, currency_id) = store_currency_quantity(state, &input)?;
+    #[cfg(not(feature = "client-wowforever"))]
+    store_currency_quantity(state, &input)?;
+    #[cfg(feature = "client-wowforever")]
+    dispatch_currency_display_update(state, previous_quantity, currency_id, input.quantity)?;
+    Ok(0)
+}
+
+fn store_currency_quantity(
+    state: &mut LuaState,
+    input: &CurrencyQuantityInput,
+) -> LuaResult<(i32, i32)> {
+    let mut sim = borrow_state_mut(state)?;
+    let row = sim
+        .currency_info
+        .get_mut(&input.currency_id)
+        .ok_or_else(|| runtime_error("unknown currency ID"))?;
+    let previous_quantity = row.quantity;
+    row.quantity = input.quantity;
+    row.max_quantity = input.max_quantity;
+    row.quantity_earned_this_week = input.quantity_earned_this_week;
+    row.max_weekly_quantity = input.max_weekly_quantity;
+    row.total_earned = input.total_earned;
+    row.use_total_earned_for_max_qty = input.use_total_earned_for_max_qty;
+    Ok((previous_quantity, input.currency_id))
+}
+
+#[cfg(feature = "client-wowforever")]
+fn dispatch_currency_display_update(
+    state: &mut LuaState,
+    previous_quantity: i32,
+    currency_id: i32,
+    quantity: i32,
+) -> LuaResult<()> {
+    // VERIFIED (R88h266): a native path carries all five declared fields.
+    // INFERRED: this supplied write uses that path; gain source/destroy reason stay UNKNOWN.
+    let change = i64::from(quantity) - i64::from(previous_quantity);
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "CURRENCY_DISPLAY_UPDATE",
+        &[
+            Val::Num(f64::from(currency_id)),
+            Val::Num(f64::from(quantity)),
+            Val::Num(change as f64),
+            Val::Nil,
+            Val::Nil,
+        ],
+    )
+}
+
+fn max_quantity(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let at_max = borrow_state(state)?
+        .currency_info
+        .get(&id)
+        .is_some_and(|row| {
+            let quantity = if row.use_total_earned_for_max_qty {
+                row.total_earned
+            } else {
+                row.quantity
+            };
+            row.max_quantity > 0 && quantity >= row.max_quantity
+        });
+    state.push(Val::Bool(at_max));
+    Ok(1)
+}
+
+fn max_weekly_quantity(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let at_max = borrow_state(state)?
+        .currency_info
+        .get(&id)
+        .is_some_and(|row| {
+            row.max_weekly_quantity > 0 && row.quantity_earned_this_week >= row.max_weekly_quantity
+        });
+    state.push(Val::Bool(at_max));
+    Ok(1)
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SlotSourceInput {
+    set_id: i32,
+    slot: i32,
+    sources: Vec<i64>,
+}
+
+fn supply_set_slot_sources(state: &mut LuaState) -> LuaResult<u32> {
+    let input: SlotSourceInput = read_input(state)?;
+    borrow_state_mut(state)?
+        .transmog_sets
+        .slot_sources
+        .insert((input.set_id, input.slot), input.sources);
+    Ok(0)
+}

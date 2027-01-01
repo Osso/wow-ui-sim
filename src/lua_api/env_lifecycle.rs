@@ -1,83 +1,18 @@
 //! Fallible shutdown shared by GUI close, Lua Quit, logout and UI reload.
 
 use super::env::WowLuaEnv;
-use super::state::{LuaErrorRecord, SimState};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::saved_variables::SavedVariablesManager;
 use crate::{Error, Result};
 use rilua::{LuaApiMut, Val};
-use std::collections::BTreeMap;
-
-pub(crate) enum SessionLifecycle {
-    Active,
-    Incomplete(String),
-    /// The addon data that the completed session did not save.
-    Finished(Option<String>),
-}
-
-/// How the UI environment ends.
-#[derive(Clone, Copy, PartialEq)]
-pub(super) enum SessionEnd {
-    Reload,
-    /// Return to the character selection.
-    Logout,
-    ClientClose,
-}
-
-/// Addons that a closing environment does not save, with the reason.
-type SaveExclusions = BTreeMap<String, String>;
-
-/// Result of one save of a closing environment.
-struct SessionSave {
-    /// The addons and files that were not saved, with the reason.
-    unsaved: Option<String>,
-    layout_saved: bool,
-}
-
-pub(super) struct ShutdownState {
-    in_world: bool,
-    #[cfg(feature = "client-wrath")]
-    protected_actions: bool,
-    #[cfg(feature = "client-wrath")]
-    mirror_timers: Vec<super::state::MirrorTimer>,
-}
-
-impl SimState {
-    pub(crate) fn mark_addon_initialization_failed(
-        &mut self,
-        addon: impl Into<String>,
-        message: impl Into<String>,
-    ) {
-        self.addon_initialization_failures
-            .insert(addon.into(), message.into());
-    }
-
-    pub(crate) fn mark_addon_initialized(&mut self, addon: &str) {
-        self.addon_initialization_failures.remove(addon);
-    }
-
-    pub(crate) fn record_addon_initialization_errors_since(&mut self, first_record: usize) {
-        let errors: Vec<_> = self
-            .lua_error_records
-            .iter()
-            .skip(first_record)
-            .cloned()
-            .collect();
-        for error in errors {
-            match error.addon_name {
-                Some(addon) if addon != "__BuiltIn" => {
-                    self.mark_addon_initialization_failed(addon, error.message);
-                }
-                _ => {
-                    self.session_lifecycle = SessionLifecycle::Incomplete(format!(
-                        "UI initialization callback failed: {}",
-                        error.message
-                    ));
-                }
-            }
-        }
-    }
-}
+pub(crate) use sim_base::lua_api::env_lifecycle::SessionLifecycle;
+use sim_system::lua_api::env_lifecycle::SaveExclusions;
+pub(super) use sim_system::lua_api::env_lifecycle::SessionEnd;
+use sim_system::lua_api::env_lifecycle::SessionSave;
+pub(super) use sim_system::lua_api::env_lifecycle::ShutdownState;
+use sim_system::lua_api::env_lifecycle::callback_owners;
+use sim_system::lua_api::env_lifecycle::completed_result;
+use sim_system::lua_api::env_lifecycle::log_session_save;
 
 impl WowLuaEnv {
     /// Protect an owner's uninitialized globals until it is disabled or initialized again.
@@ -347,35 +282,6 @@ impl WowLuaEnv {
         }
         self.fire_event_with_args("ADDONS_UNLOADING", &[Val::Bool(closing_client)])?;
         self.fire_event("PLAYER_LOGOUT")
-    }
-}
-
-fn completed_result(unsaved: Option<String>) -> Result<()> {
-    match unsaved {
-        Some(unsaved) => Err(Error::Other(format!("SavedVariables not saved: {unsaved}"))),
-        None => Ok(()),
-    }
-}
-
-/// The addons whose callbacks failed, or `None` when a failure has no addon owner.
-fn callback_owners(records: &[LuaErrorRecord]) -> Option<SaveExclusions> {
-    if records.is_empty() {
-        return None;
-    }
-    records
-        .iter()
-        .map(|record| match &record.addon_name {
-            Some(owner) if owner != "__BuiltIn" => Some((owner.clone(), record.message.clone())),
-            _ => None,
-        })
-        .collect()
-}
-
-fn log_session_save(saved: &[String], unsaved: Option<&str>) {
-    let saved = saved.join(", ");
-    crate::logging::eprintln_elapsed(&format!("[wow-sim] SavedVariables saved: {saved}"));
-    if let Some(unsaved) = unsaved {
-        crate::logging::eprintln_elapsed(&format!("[wow-sim] SavedVariables not saved: {unsaved}"));
     }
 }
 

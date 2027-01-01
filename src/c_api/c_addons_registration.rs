@@ -1,7 +1,7 @@
 use super::*;
-
-type LuaTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
-type RustLuaFn = rilua::vm::closure::RustFn;
+use sim_loading::c_api::c_addons::c_addons_registration::LuaTableRef;
+use sim_loading::c_api::c_addons::c_addons_registration::RustLuaFn;
+use sim_loading::c_api::c_addons::c_addons_registration::register_method_group;
 
 const C_ADDONS_QUERY_METHODS: &[(&str, RustLuaFn)] = &[
     ("GetNumAddOns", c_addons_get_num_addons),
@@ -59,17 +59,6 @@ pub(super) fn register_c_addons_methods(state: &mut LuaState, t: LuaTableRef) ->
             "GetAddOnInterfaceVersion",
             c_addons_interface_version,
         )?;
-    }
-    Ok(())
-}
-
-fn register_method_group(
-    state: &mut LuaState,
-    t: LuaTableRef,
-    methods: &[(&'static str, RustLuaFn)],
-) -> LuaResult<()> {
-    for (name, rust_fn) in methods {
-        table_set_rust_fn_static(state, t, name, *rust_fn)?;
     }
     Ok(())
 }

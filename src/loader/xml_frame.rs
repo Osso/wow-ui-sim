@@ -1,6 +1,8 @@
 //! Frame creation from XML definitions.
 
 use crate::lua_api::LoaderEnv;
+pub use sim_loading::loader::xml_frame::fast_create_frame_profile_body_report;
+pub use sim_loading::loader::xml_frame::fast_create_frame_profile_report;
 
 use crate::loader::LoadTiming;
 use crate::loader::error::LoadError;
@@ -24,13 +26,6 @@ mod setup;
 #[cfg(test)]
 #[path = "xml_frame/tests.rs"]
 mod tests;
-
-/// Resolve a cached intrinsic declaration for tags not already mapped as intrinsics.
-pub(super) fn registered_intrinsic_tag(tag: &'static str) -> Option<&'static str> {
-    crate::xml::get_template(tag)
-        .filter(|template| template.frame.intrinsic == Some(true))
-        .map(|_| tag)
-}
 
 /// Create a frame from XML and return its resolved name, or None if skipped.
 ///
@@ -157,14 +152,6 @@ fn resolve_xml_parent_id(
         .filter(|_| !prepared.names_parent)
         .or(named_parent_id)
         .ok_or_else(|| LoadError::Lua(format!("Failed to locate XML parent frame {parent_name}")))
-}
-
-pub fn fast_create_frame_profile_report() -> Option<String> {
-    setup::fast_create_frame_profile_report()
-}
-
-pub fn fast_create_frame_profile_body_report() -> Option<String> {
-    setup::fast_create_frame_profile_body_report()
 }
 
 /// Run setup with the resolved parent and build Lua only if setup needs it.

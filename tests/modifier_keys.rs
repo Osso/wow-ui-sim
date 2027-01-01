@@ -21,11 +21,16 @@ fn all(env: &WowLuaEnv) -> (bool, bool, bool, bool, bool) {
 #[test]
 fn modifier_keys_live_under_real_globals_boundary() {
     assert!(
-        !source_path("src/lua_api/globals/modifier_keys.rs").exists(),
+        !source_path("src/lua_api/globals/modifier_keys.rs").exists()
+            && !source_path("crates").read_dir().unwrap().any(|dir| dir
+                .unwrap()
+                .path()
+                .join("src/lua_api/globals/modifier_keys.rs")
+                .exists()),
         "modifier-key globals are modeled through SimState and belong under globals::real",
     );
     assert!(
-        source_path("src/lua_api/globals/real/modifier_keys.rs").exists(),
+        source_path("crates/sim-system/src/lua_api/globals/real/modifier_keys.rs").exists(),
         "modifier-key globals should stay classified as real modeled Lua globals",
     );
 }

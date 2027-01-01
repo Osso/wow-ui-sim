@@ -1,0 +1,253 @@
+use super::classic_profession_values::{
+    self as values, Global, int_arg, push_number, push_optional, push_text,
+};
+use crate::c_api::c_trade_skill_cooldown::push_recipe_cooldown;
+use crate::c_api::classic_professions::catalog::{self, Recipe};
+use crate::c_api::classic_professions::list::{self, List};
+use crate::c_api::classic_professions::{self, EntryMask, Window};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::script_helpers::fire_named_event_state;
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+/// The 1.15.9 client has these functions; its CraftFrame does not call them.
+pub const UNUSED_BY_FRAME: &[Global] = &[
+    ("CraftIsEnchanting", is_enchanting),
+    ("CraftOnlyShowMakeable", only_show_makeable),
+    ("GetCraftCooldown", get_cooldown),
+    ("GetCraftNumMade", get_num_made),
+    ("GetCraftRecipeLink", get_recipe_link),
+    ("GetCraftSlots", get_slots),
+    ("GetCraftFilter", get_filter),
+    ("SetCraftFilter", set_filter),
+];
+
+fn current_list(state: &LuaState) -> LuaResult<Option<List>> {
+    let sim = borrow_state(state)?;
+    let professions = &sim.classic_professions;
+    Ok(professions
+        .craft_line
+        .map(|line| list::flat(&sim, &professions.craft, line)))
+}
+
+/// Recipe of a CraftFrame row.
+pub fn recipe_at(state: &LuaState, index: i32) -> LuaResult<Option<&'static Recipe>> {
+    Ok(current_list(state)?.and_then(|list| list.recipe(index)))
+}
+
+pub fn recipe_argument(state: &LuaState) -> LuaResult<Option<&'static Recipe>> {
+    recipe_at(state, int_arg(state, 1))
+}
+
+pub fn get_num_crafts(state: &mut LuaState) -> LuaResult<u32> {
+    let shown = current_list(state)?.map_or(0, |list| list.shown);
+    push_number(state, shown as u32);
+    Ok(1)
+}
+
+/// `name, subSpellName, type, numAvailable, isExpanded, trainingPointCost,
+/// requiredLevel`.
+pub fn get_craft_info(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(recipe) = recipe_argument(state)? else {
+        return Ok(0);
+    };
+    let (difficulty, available) = {
+        let sim = borrow_state(state)?;
+        let rank = classic_professions::rank(&sim, recipe.skill_line);
+        (
+            classic_professions::difficulty(recipe, rank),
+            classic_professions::available(&sim, recipe),
+        )
+    };
+    push_text(state, recipe.name);
+    push_text(state, "");
+    push_text(state, difficulty);
+    push_number(state, available);
+    state.push(Val::Nil);
+    push_number(state, 0);
+    push_number(state, 0);
+    Ok(7)
+}
+
+fn craft_line_name(state: &LuaState) -> LuaResult<Option<(&'static str, u32, u32)>> {
+    let sim = borrow_state(state)?;
+    Ok(sim.classic_professions.craft_line.and_then(|line| {
+        let name = catalog::profession_name(line)?;
+        Some((
+            name,
+            classic_professions::rank(&sim, line),
+            classic_professions::max_rank(&sim, line),
+        ))
+    }))
+}
+
+pub fn get_craft_name(state: &mut LuaState) -> LuaResult<u32> {
+    let name = craft_line_name(state)?.map(|(name, _, _)| name.to_string());
+    push_optional(state, name)
+}
+
+pub fn get_skill_line(state: &mut LuaState) -> LuaResult<u32> {
+    let Some((name, rank, max)) = craft_line_name(state)? else {
+        return Ok(0);
+    };
+    push_text(state, name);
+    push_number(state, rank);
+    push_number(state, max);
+    Ok(3)
+}
+
+/// Global string name of the create button of enchanting.
+pub fn get_button_token(state: &mut LuaState) -> LuaResult<u32> {
+    push_text(state, "ENSCRIBE");
+    Ok(1)
+}
+
+pub fn get_selection_index(state: &mut LuaState) -> LuaResult<u32> {
+    let selected = borrow_state(state)?.classic_professions.craft.selected;
+    let index = current_list(state)?.map_or(0, |list| list.index_of(selected));
+    push_number(state, index as u32);
+    Ok(1)
+}
+
+pub fn select_craft(state: &mut LuaState) -> LuaResult<u32> {
+    let selected = recipe_argument(state)?.map(|recipe| recipe.spell);
+    borrow_state_mut(state)?.classic_professions.craft.selected = selected;
+    Ok(0)
+}
+
+pub fn get_icon(state: &mut LuaState) -> LuaResult<u32> {
+    match recipe_argument(state)? {
+        Some(recipe) => push_number(state, values::recipe_icon(recipe)),
+        None => state.push(Val::Nil),
+    }
+    Ok(1)
+}
+
+pub fn get_description(state: &mut LuaState) -> LuaResult<u32> {
+    let text = recipe_argument(state)?
+        .filter(|recipe| !recipe.description.is_empty())
+        .map(|recipe| recipe.description.to_string());
+    push_optional(state, text)
+}
+
+pub fn get_num_reagents(state: &mut LuaState) -> LuaResult<u32> {
+    let count = recipe_argument(state)?.map_or(0, |recipe| recipe.reagents.len());
+    push_number(state, count as u32);
+    Ok(1)
+}
+
+pub fn get_reagent_info(state: &mut LuaState) -> LuaResult<u32> {
+    let recipe = recipe_argument(state)?;
+    values::push_reagent(state, recipe, int_arg(state, 2))
+}
+
+pub fn get_item_link(state: &mut LuaState) -> LuaResult<u32> {
+    let link = match recipe_argument(state)? {
+        Some(recipe) if recipe.item == 0 => Some(values::recipe_link(recipe)),
+        Some(recipe) => values::item_link(state, recipe.item)?,
+        None => None,
+    };
+    push_optional(state, link)
+}
+
+pub fn get_reagent_item_link(state: &mut LuaState) -> LuaResult<u32> {
+    let recipe = recipe_argument(state)?;
+    let link = match values::reagent(recipe, int_arg(state, 2)) {
+        Some((item, _)) => values::item_link(state, item.id)?,
+        None => None,
+    };
+    push_optional(state, link)
+}
+
+pub fn get_spell_focus(state: &mut LuaState) -> LuaResult<u32> {
+    let recipe = recipe_argument(state)?;
+    values::push_tools(state, recipe)
+}
+
+/// Only hunters have pet training points; the model has none.
+pub fn get_pet_training_points(state: &mut LuaState) -> LuaResult<u32> {
+    push_number(state, 0);
+    push_number(state, 0);
+    Ok(2)
+}
+
+pub fn close_craft(state: &mut LuaState) -> LuaResult<u32> {
+    values::close_window(state, true)?;
+    Ok(0)
+}
+
+pub fn no_headers(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
+}
+
+fn update_window(state: &mut LuaState, change: impl FnOnce(&mut Window)) -> LuaResult<()> {
+    change(&mut borrow_state_mut(state)?.classic_professions.craft);
+    fire_named_event_state(state, "CRAFT_UPDATE", &[]);
+    Ok(())
+}
+
+fn is_enchanting(state: &mut LuaState) -> LuaResult<u32> {
+    let line = borrow_state(state)?.classic_professions.craft_line;
+    values::push_checked(state, line == Some(classic_professions::ENCHANTING));
+    Ok(1)
+}
+
+fn only_show_makeable(state: &mut LuaState) -> LuaResult<u32> {
+    let makeable = values::flag_arg(state, 1);
+    if borrow_state(state)?.classic_professions.craft.makeable_only != makeable {
+        update_window(state, |window| window.makeable_only = makeable)?;
+    }
+    Ok(0)
+}
+
+/// No modeled enchantment has a cooldown.
+fn get_cooldown(state: &mut LuaState) -> LuaResult<u32> {
+    let recipe = recipe_argument(state)?.map(|recipe| recipe.spell);
+    push_recipe_cooldown(state, recipe)
+}
+
+fn get_num_made(state: &mut LuaState) -> LuaResult<u32> {
+    let (min, max) = recipe_argument(state)?.map_or((1, 1), |recipe| {
+        (recipe.min_made.max(1), recipe.max_made.max(1))
+    });
+    push_number(state, min);
+    push_number(state, max);
+    Ok(2)
+}
+
+fn get_recipe_link(state: &mut LuaState) -> LuaResult<u32> {
+    let link = recipe_argument(state)?.map(values::recipe_link);
+    push_optional(state, link)
+}
+
+fn get_slots(state: &mut LuaState) -> LuaResult<u32> {
+    let slots = {
+        let sim = borrow_state(state)?;
+        let professions = &sim.classic_professions;
+        professions
+            .craft_line
+            .map(|line| list::enchant_slots(professions, line))
+            .unwrap_or_default()
+    };
+    for slot in &slots {
+        push_text(state, slot);
+    }
+    Ok(slots.len() as u32)
+}
+
+/// `GetCraftFilter(index)`: whether this dropdown entry is selected.
+fn get_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let slots = borrow_state(state)?.classic_professions.craft.slots;
+    state.push(Val::Bool(
+        slots.is_chosen(int_arg(state, 1).max(0) as usize),
+    ));
+    Ok(1)
+}
+
+fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let slots = EntryMask::ALL.with(int_arg(state, 1).max(0) as usize, true, true);
+    if borrow_state(state)?.classic_professions.craft.slots != slots {
+        update_window(state, |window| window.slots = slots)?;
+    }
+    Ok(0)
+}

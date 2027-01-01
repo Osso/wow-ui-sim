@@ -1,4 +1,10 @@
 //! Validate factory templates before allocation and apply them after registration.
+pub(super) use sim_frames::lua_api::frame::methods::button_anchor_hierarchy::animations::templates::FactoryTemplate;
+pub(super) use sim_frames::lua_api::frame::methods::button_anchor_hierarchy::animations::templates::apply_template;
+use sim_frames::lua_api::frame::methods::button_anchor_hierarchy::animations::templates::compile_template;
+pub(super) use sim_frames::lua_api::frame::methods::button_anchor_hierarchy::animations::templates::find_factory_template;
+use sim_frames::lua_api::frame::methods::button_anchor_hierarchy::animations::templates::run_template_chunk;
+use sim_frames::lua_api::frame::methods::button_anchor_hierarchy::animations::templates::warn_factory_parent;
 use crate::loader::helpers_anim::{
     generate_animation_attributes_code, generate_animation_content_code,
     generate_animation_group_template_code, generate_animation_on_load_code,
@@ -6,55 +12,14 @@ use crate::loader::helpers_anim::{
 use crate::lua_api::animation::AnimationType;
 use crate::lua_api::globals::create_frame::validate_optional_child_template;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::warnings::queue_operation_warning_state;
-use crate::xml::{
-    AnimationXml, animation_factory_layers, animation_template_name, find_animation_factory_node,
-};
+use crate::xml::animation_factory_layers;
+use crate::xml::animation_template_name;
+use crate::xml::find_animation_factory_node;
 use rilua::vm::state::LuaState;
-use rilua::{Function, LuaError, LuaResult, Val, runtime_error};
-
-pub(super) struct FactoryTemplate {
-    key: String,
-    node: AnimationXml,
-}
-
-pub(super) fn find_factory_template(
-    state: &LuaState,
-    group_id: u64,
-    name: Option<String>,
-) -> LuaResult<Option<FactoryTemplate>> {
-    let Some(name) = name else {
-        return Ok(None);
-    };
-    let sim = borrow_state(state)?;
-    let key = name.to_ascii_lowercase();
-    let group = sim
-        .animation_groups
-        .get(&group_id)
-        .and_then(|g| g.name.as_deref());
-    let Some(node) = find_animation_factory_node(&name) else {
-        return Err(factory_entry_error(state, group, "Couldn't find", &name));
-    };
-    if sim.active_animation_template_nodes.contains(&key) {
-        return Err(factory_entry_error(state, group, "Recursively", &name));
-    }
-    Ok(Some(FactoryTemplate { key, node }))
-}
-
-fn factory_entry_error(
-    state: &LuaState,
-    group: Option<&str>,
-    reason: &str,
-    name: &str,
-) -> LuaError {
-    let group = group.unwrap_or("AnimationGroup");
-    let taint = rilua::api::stack_taint_origin(state)
-        .map(|origin| format!("\nLua Taint: {origin}"))
-        .unwrap_or_default();
-    runtime_error(format!(
-        "{group}:CreateAnimation(): {reason} inherited node \"{name}\"{taint}"
-    ))
-}
+use rilua::Function;
+use rilua::LuaResult;
+use rilua::Val;
+use rilua::runtime_error;
 
 pub(super) fn apply_factory_template(
     state: &mut LuaState,
@@ -115,11 +80,6 @@ fn apply_factory_parent(state: &mut LuaState, name: &str, animation: Val) -> Lua
     apply_factory_node(state, &FactoryTemplate { key, node }, animation)
 }
 
-fn warn_factory_parent(state: &mut LuaState, reason: &str, name: &str) -> LuaResult<()> {
-    queue_operation_warning_state(state, format!("{reason} inherited node: {name}"));
-    Ok(())
-}
-
 pub(super) fn prepare_group_template(
     state: &mut LuaState,
     name: Option<&str>,
@@ -129,37 +89,4 @@ pub(super) fn prepare_group_template(
     };
     let code = generate_animation_group_template_code(name).map_err(runtime_error)?;
     compile_template(state, &code).map(Some)
-}
-
-fn compile_template(state: &mut LuaState, code: &str) -> LuaResult<Function> {
-    let saved_slots = state.global_slots.take();
-    let function = crate::loader::chunk_cache::load_chunk(state, code, "animation-template")
-        .map_err(|error| runtime_error(error.to_string()));
-    state.global_slots = saved_slots;
-    let function = function?;
-    crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, &function)
-        .map_err(|error| runtime_error(error.to_string()))?;
-    Ok(function)
-}
-
-pub(super) fn apply_template(
-    state: &mut LuaState,
-    function: Option<Function>,
-    animation: Val,
-) -> LuaResult<()> {
-    if let Some(function) = function {
-        run_template_chunk(state, function, animation)?;
-    }
-    Ok(())
-}
-
-fn run_template_chunk(state: &mut LuaState, function: Function, animation: Val) -> LuaResult<()> {
-    let args =
-        crate::lua_api::globals::loader_script_bindings::xml_chunk_arguments(state, animation)?;
-    crate::lua_api::script_helpers::call_void_function_state(
-        state,
-        Val::Function(function.gc_ref()),
-        &args,
-    )
-    .map_err(runtime_error)
 }

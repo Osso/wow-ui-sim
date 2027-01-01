@@ -1,0 +1,319 @@
+//! INFERRED local Covenant progress and reward catalog from the Retail/Forever
+//! CovenantSanctumDocumentation.lua:65–171. Server eligibility is supplied.
+use super::borrow_state;
+use super::borrow_state_mut;
+use super::project;
+use super::register_methods;
+use super::renown_levels::LEVELS;
+use super::set_table_array;
+use crate::client_profile::ACTIVE;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{create_string, create_table, table_get, table_set, val_to_string};
+use crate::lua_bridge::{TableBuilder, stack_val};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val, runtime_error};
+use sim_base::c_api::scenario_observations::covenant_renown::Level;
+use sim_base::c_api::scenario_observations::covenant_renown::Progress;
+use sim_base::c_api::scenario_observations::covenant_renown::Reward;
+
+/// `Enum.RenownRewardsFlags`.
+const MILESTONE: u32 = 1;
+const CAPSTONE: u32 = 2;
+
+fn supported() -> bool {
+    ACTIVE.shares_retail_12_api()
+}
+
+pub fn register(state: &mut LuaState) -> LuaResult<()> {
+    if !supported() {
+        return Ok(());
+    }
+    register_methods(
+        state,
+        "C_CovenantSanctumUI",
+        &[
+            ("GetRenownLevel", level),
+            ("GetRenownLevels", levels),
+            ("GetRenownRewardsForLevel", rewards),
+            ("HasMaximumRenown", maxed),
+            ("IsWeeklyRenownCapped", weekly_capped),
+            ("IsPlayerInRenownCatchUpMode", catch_up),
+            ("RequestCatchUpState", request_catch_up),
+        ],
+    )?;
+    register_methods(state, "C_Covenants", &[("GetActiveCovenantID", active_id)])
+}
+
+pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if !supported() {
+        return Ok(builder);
+    }
+    builder
+        .set_function("SetCovenantRenown", supply_progress)?
+        .set_function("SetCovenantRenownRewards", supply_rewards)
+}
+
+fn active_id(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| Val::Num(f64::from(o.covenant_renown.active_id)))
+}
+
+fn level(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| {
+        Val::Num(f64::from(
+            o.covenant_renown.active_progress().map_or(0, |p| p.level),
+        ))
+    })
+}
+
+fn maxed(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| {
+        Val::Bool(
+            o.covenant_renown
+                .active_progress()
+                .is_some_and(|p| p.levels.last().is_some_and(|last| p.level >= last.level)),
+        )
+    })
+}
+
+fn weekly_capped(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| {
+        Val::Bool(
+            o.covenant_renown
+                .active_progress()
+                .is_some_and(|p| p.weekly_capped),
+        )
+    })
+}
+
+fn catch_up(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| {
+        Val::Bool(
+            o.covenant_renown
+                .active_progress()
+                .is_some_and(|p| p.catch_up),
+        )
+    })
+}
+
+fn request_catch_up(state: &mut LuaState) -> LuaResult<u32> {
+    dispatch_event_now(state, "COVENANT_RENOWN_CATCH_UP_STATE_UPDATE", &[])?;
+    Ok(0)
+}
+
+/// The levels of the client table for a covenant without supplied level rows.
+/// VERIFIED on Retail, PTR and Forever (clean-room 413, 416): one entry for each level with a
+/// reward row, the flags of all its rows, `locked` above the current level.
+fn table_levels(covenant: u32, current: u32) -> Vec<Level> {
+    let rows = LEVELS.iter().find(|(id, _)| *id == covenant);
+    rows.map_or(&[][..], |(_, levels)| *levels)
+        .iter()
+        .map(|&(level, flags)| Level {
+            level,
+            locked: level > current,
+            milestone: flags & MILESTONE != 0,
+            capstone: flags & CAPSTONE != 0,
+        })
+        .collect()
+}
+
+fn levels(state: &mut LuaState) -> LuaResult<u32> {
+    let id = selector(state, 1)?;
+    let rows = {
+        let sim = borrow_state(state)?;
+        let model = &sim.scenario_observations.covenant_renown;
+        // The current level is one value for all covenants, and 1 without data (clean-room 416).
+        let current = model.active_progress().map_or(1, |p| p.level);
+        model
+            .progress
+            .get(&id)
+            .map_or_else(|| table_levels(id, current), |p| p.levels.clone())
+    };
+    let array = create_table(state);
+    state.push(array);
+    for (i, row) in rows.into_iter().enumerate() {
+        let table = create_table(state);
+        set_table_array(state, array, (i + 1) as i64, table);
+        table_set(state, table, "level", Val::Num(f64::from(row.level)));
+        table_set(state, table, "locked", Val::Bool(row.locked));
+        table_set(state, table, "isMilestone", Val::Bool(row.milestone));
+        table_set(state, table, "isCapstone", Val::Bool(row.capstone));
+    }
+    Ok(1)
+}
+
+fn rewards(state: &mut LuaState) -> LuaResult<u32> {
+    let key = (selector(state, 1)?, selector(state, 2)?);
+    let rows = borrow_state(state)?
+        .scenario_observations
+        .covenant_renown
+        .rewards
+        .get(&key)
+        .cloned()
+        .unwrap_or_default();
+    let array = create_table(state);
+    state.push(array);
+    for (i, row) in rows.iter().enumerate() {
+        let table = create_table(state);
+        set_table_array(state, array, (i + 1) as i64, table);
+        for &(key, number) in &row.numbers {
+            table_set(state, table, key, Val::Num(f64::from(number)));
+        }
+        for (key, text) in &row.text {
+            let value = create_string(state, text);
+            table_set(state, table, key, value);
+        }
+    }
+    Ok(1)
+}
+
+fn supply_progress(state: &mut LuaState) -> LuaResult<u32> {
+    let id = selector(state, 1)?;
+    let progress = read_progress(state)?;
+    if id == 0 {
+        return Err(runtime_error("Covenant ID must be positive"));
+    }
+    let level = progress.level;
+    let previous = store_progress(state, id, progress)?;
+    if previous != level {
+        let args = [Val::Num(f64::from(level)), Val::Num(f64::from(previous))];
+        dispatch_event_now(state, "COVENANT_SANCTUM_RENOWN_LEVEL_CHANGED", &args)?;
+    }
+    Ok(0)
+}
+
+fn read_progress(state: &mut LuaState) -> LuaResult<Progress> {
+    let level = selector(state, 2)?;
+    let levels = read_rows(state, 3)?
+        .into_iter()
+        .map(|row| read_level(state, row))
+        .collect::<LuaResult<Vec<_>>>()?;
+    let ordered = levels
+        .iter()
+        .enumerate()
+        .all(|(i, row)| row.level as usize == i + 1);
+    let contains_level = levels.last().is_some_and(|last| level <= last.level);
+    if !ordered || !contains_level {
+        return Err(runtime_error(
+            "Covenant level rows must be ordered 1..max and include current level",
+        ));
+    }
+    let weekly_capped = boolean(stack_val(state, 4), "weeklyCapped")?;
+    let catch_up = boolean(stack_val(state, 5), "catchUp")?;
+    Ok(Progress {
+        level,
+        levels,
+        weekly_capped,
+        catch_up,
+    })
+}
+
+fn store_progress(state: &mut LuaState, id: u32, progress: Progress) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let model = &mut sim.scenario_observations.covenant_renown;
+    let previous = model.active_progress().map_or(0, |p| p.level);
+    model.active_id = id;
+    model.progress.insert(id, progress);
+    Ok(previous)
+}
+
+fn selector(state: &LuaState, index: i32) -> LuaResult<u32> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, index))?;
+    number(value, "Covenant selector")
+}
+
+fn read_rows(state: &LuaState, index: i32) -> LuaResult<Vec<Val>> {
+    let Val::Table(reference) = stack_val(state, index) else {
+        return Err(runtime_error("Covenant rows require an array"));
+    };
+    let table = state
+        .gc
+        .tables
+        .get(reference)
+        .ok_or_else(|| runtime_error("Covenant row array collected"))?;
+    Ok((1..=table.len(&state.gc.string_arena))
+        .map(|index| table.get_int(index as i64))
+        .collect())
+}
+
+fn read_level(state: &mut LuaState, row: Val) -> LuaResult<Level> {
+    Ok(Level {
+        level: number(table_get(state, row, "level"), "level")?,
+        locked: boolean(table_get(state, row, "locked"), "locked")?,
+        milestone: boolean(table_get(state, row, "isMilestone"), "isMilestone")?,
+        capstone: boolean(table_get(state, row, "isCapstone"), "isCapstone")?,
+    })
+}
+
+fn number(value: Val, name: &str) -> LuaResult<u32> {
+    match value {
+        Val::Num(n)
+            if n.is_finite() && n.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&n) =>
+        {
+            Ok(n as u32)
+        }
+        _ => Err(runtime_error(format!("{name} must be an unsigned integer"))),
+    }
+}
+
+fn boolean(value: Val, name: &str) -> LuaResult<bool> {
+    match value {
+        Val::Bool(flag) => Ok(flag),
+        _ => Err(runtime_error(format!("{name} must be a boolean"))),
+    }
+}
+
+fn supply_rewards(state: &mut LuaState) -> LuaResult<u32> {
+    let key = (selector(state, 1)?, selector(state, 2)?);
+    let rows = read_rows(state, 3)?
+        .into_iter()
+        .map(|row| read_reward(state, row))
+        .collect::<LuaResult<Vec<_>>>()?;
+    borrow_state_mut(state)?
+        .scenario_observations
+        .covenant_renown
+        .rewards
+        .insert(key, rows);
+    Ok(0)
+}
+
+fn read_reward(state: &mut LuaState, row: Val) -> LuaResult<Reward> {
+    let numbers = read_reward_numbers(state, row)?;
+    let mut text = Vec::new();
+    for key in ["name", "description", "toastDescription"] {
+        let value = table_get(state, row, key);
+        if matches!(value, Val::Nil) {
+            continue;
+        }
+        let Val::Str(_) = value else {
+            return Err(runtime_error(format!("{key} must be a string")));
+        };
+        let value =
+            val_to_string(state, value).ok_or_else(|| runtime_error("invalid reward string"))?;
+        text.push((key, value));
+    }
+    Ok(Reward { numbers, text })
+}
+
+fn read_reward_numbers(state: &mut LuaState, row: Val) -> LuaResult<Vec<(&'static str, u32)>> {
+    let mut numbers = vec![(
+        "uiOrder",
+        number(table_get(state, row, "uiOrder"), "uiOrder")?,
+    )];
+    for key in [
+        "itemID",
+        "spellID",
+        "mountID",
+        "transmogID",
+        "transmogSetID",
+        "titleMaskID",
+        "garrFollowerID",
+        "transmogIllusionSourceID",
+        "icon",
+    ] {
+        let value = table_get(state, row, key);
+        if !matches!(value, Val::Nil) {
+            numbers.push((key, number(value, key)?));
+        }
+    }
+    Ok(numbers)
+}

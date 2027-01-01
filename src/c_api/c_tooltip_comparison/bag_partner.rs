@@ -4,18 +4,20 @@
 //! for the other hand. INFERRED: only bags 0-4 and only items that the player can use; the order
 //! is item level, then place. A client can put the preference of the specialization first.
 
+use sim_items::c_api::c_tooltip_comparison::bag_partner::CARRIED_BAGS;
+use sim_items::c_api::c_tooltip_comparison::bag_partner::bag_place;
+use sim_items::c_api::c_tooltip_comparison::bag_partner::partner_level;
 use std::cmp::Reverse;
 
 use super::ItemIdentity;
-use super::model::{Method, SelectedItem, owned_comparison_level, upgraded_copy_guid};
+use super::model::Method;
+use super::model::SelectedItem;
+use super::model::upgraded_copy_guid;
 use super::worn::{Hands, MAIN_HAND, worn_item_needs_both_hands};
-use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::container_item_link;
-use crate::c_api::item_spell::item_equip::{find_identity_slot, missing_requirement};
+use crate::c_api::item_spell::item_equip::missing_requirement;
 use crate::lua_api::state::SimState;
 use sim_inventory::BagItem;
-
-const CARRIED_BAGS: std::ops::RangeInclusive<i32> = 0..=4;
 
 /// `None` when the worn item leaves a hand free, when the shown item needs both hands, or when no
 /// bag item fits.
@@ -58,29 +60,11 @@ fn partners_best_first(
         .collect()
 }
 
-fn bag_place(sim: &SimState, shown: &ItemIdentity) -> Option<(i32, i32)> {
-    match shown {
-        ItemIdentity::Guid { bag, slot, .. } => Some((*bag, *slot)),
-        ItemIdentity::Owned(identity) => match find_identity_slot(sim, *identity)? {
-            ItemSlot::Bag(bag, slot) => Some((bag, slot)),
-            ItemSlot::Equipment(_) => None,
-        },
-        ItemIdentity::Hyperlink(_) => None,
-    }
-}
-
 fn is_partner(sim: &SimState, shown: &Hands, item_id: u32) -> bool {
     let fits = Hands::of_item(sim, item_id).is_some_and(|hands| {
         !hands.needs_both && ((shown.main && hands.off) || (shown.off && hands.main))
     });
     fits && missing_requirement(sim, item_id).is_none()
-}
-
-fn partner_level(sim: &SimState, item: &BagItem) -> Option<u16> {
-    let identity = item.owned_identity.map(ItemIdentity::Owned);
-    identity
-        .and_then(|identity| owned_comparison_level(sim, &identity))
-        .or_else(|| sim.item_info(item.item_id).map(|info| info.item_level))
 }
 
 fn selected_partner(sim: &SimState, item: &BagItem) -> Option<SelectedItem> {

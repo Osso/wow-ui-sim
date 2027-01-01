@@ -1,14 +1,17 @@
-//! Legacy state readers; Wrath registration only.
-
-use crate::lua_api::globals::group_queries::relationships::is_group_leader;
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, stack_val};
-use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
-
-const OFFHAND_SLOT: i32 = 17;
-const SIMULATED_RAID_MIN_COMPANIONS: usize = 6;
+use rilua::LuaApiMut;
+use sim_system::lua_api::globals::real::wrath_startup_queries::get_bag_name;
+use sim_system::lua_api::globals::real::wrath_startup_queries::get_num_friends;
+use sim_system::lua_api::globals::real::wrath_startup_queries::get_party_leader_index;
+use sim_system::lua_api::globals::real::wrath_startup_queries::get_party_member;
+use sim_system::lua_api::globals::real::wrath_startup_queries::get_trainer_filter;
+use sim_system::lua_api::globals::real::wrath_startup_queries::is_party_leader;
+use sim_system::lua_api::globals::real::wrath_startup_queries::is_raid_leader;
+use sim_system::lua_api::globals::real::wrath_startup_queries::offhand_has_weapon;
+use sim_system::lua_api::globals::real::wrath_startup_queries::set_trainer_filter;
+use sim_system::lua_api::globals::real::wrath_startup_queries::unit_is_party_leader;
+use sim_system::lua_api::globals::real::wrath_startup_queries::unit_is_tapped;
+use sim_system::lua_api::globals::real::wrath_startup_queries::unit_is_tapped_by_all_threat_list;
+use sim_system::lua_api::globals::real::wrath_startup_queries::unit_is_tapped_by_player;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumFriends", get_num_friends)?;
@@ -42,181 +45,4 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::wrath_voice::register_all(lua)?;
     crate::lua_api::workarounds::wrath_startup_defaults::register_all(lua)?;
     Ok(())
-}
-
-/// All friends and the friends who are online.
-fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
-    let (total, online) = {
-        let friends = &borrow_state(state)?.social_friends;
-        let online = friends.iter().filter(|friend| friend.is_online).count();
-        (friends.len(), online)
-    };
-    state.push(Val::Num(total as f64));
-    state.push(Val::Num(online as f64));
-    Ok(2)
-}
-
-fn offhand_has_weapon(state: &mut LuaState) -> LuaResult<u32> {
-    let sim = borrow_state(state)?;
-    let offhand = sim.player.equipped_items.get(&OFFHAND_SLOT);
-    let weapon = offhand.is_some_and(|item| catalogued_item_is_weapon(&sim, item.item_id));
-    drop(sim);
-    state.push(Val::Bool(weapon));
-    Ok(1)
-}
-
-/// Weapon, two-hand weapon, main-hand weapon and off-hand weapon. Shields (14) and holdables (23)
-/// are not weapons; identity comes from equipped slot 17.
-fn catalogued_item_is_weapon(sim: &crate::lua_api::SimState, item_id: u32) -> bool {
-    sim.item_info(item_id)
-        .is_some_and(|item| matches!(item.inventory_type, 13 | 17 | 21 | 22))
-}
-
-fn trainer_filter_index(state: &LuaState) -> LuaResult<usize> {
-    let category = String::from_stack(state, 1)?;
-    match category.as_str() {
-        "available" => Ok(0),
-        "unavailable" => Ok(1),
-        "used" => Ok(2),
-        _ => Err(runtime_error("unknown trainer service filter category")),
-    }
-}
-
-fn get_trainer_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let index = trainer_filter_index(state)?;
-    let shown = borrow_state(state)?.wrath_trainer_filters[index];
-    state.push(Val::Bool(shown));
-    Ok(1)
-}
-
-fn set_trainer_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let index = trainer_filter_index(state)?;
-    // Original Wrath dropdown supplies numeric 0/1, not Lua truthiness (0 is true).
-    let shown = i32::from_stack(state, 2)? != 0;
-    if borrow_state(state)?.wrath_trainer_filters[index] != shown {
-        borrow_state_mut(state)?.wrath_trainer_filters[index] = shown;
-        dispatch_event_now(state, "TRAINER_UPDATE", &[])?;
-    }
-    Ok(0)
-}
-
-fn is_raid_leader(state: &mut LuaState) -> LuaResult<u32> {
-    let leader = {
-        let sim = borrow_state(state)?;
-        let raid = sim.party_members.len() >= SIMULATED_RAID_MIN_COMPANIONS;
-        raid && is_group_leader(&sim, "player")
-    };
-    state.push(Val::Bool(leader));
-    Ok(1)
-}
-
-fn get_bag_name(state: &mut LuaState) -> LuaResult<u32> {
-    let Val::Num(index) = stack_val(state, 1) else {
-        return Err(runtime_error("Usage: GetBagName(index)"));
-    };
-    if index == 0.0 {
-        let key = state.gc.intern_string(b"BACKPACK_TOOLTIP");
-        let name = state
-            .gc
-            .tables
-            .get(state.global)
-            .map(|table| table.get_str(key, &state.gc.string_arena))
-            .unwrap_or(Val::Nil);
-        state.push(name);
-        return Ok(1);
-    }
-    if !(1.0..12.0).contains(&index) {
-        state.push(Val::Nil);
-        return Ok(1);
-    }
-    crate::c_api::item_spell::c_container_get_bag_name(state)
-}
-
-fn get_party_leader_index(state: &mut LuaState) -> LuaResult<u32> {
-    let leader = {
-        let sim = borrow_state(state)?;
-        // Shared leader queries use zero-based member indices; None is player.
-        sim.party_leader_index
-            .filter(|&index| sim.party_group_active && index < 4 && index < sim.party_members.len())
-            .map_or(0, |index| index + 1)
-    };
-    state.push(Val::Num(leader as f64));
-    Ok(1)
-}
-
-fn get_party_member(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
-    let valid_slot = (1..=4).contains(&index);
-    let present = {
-        let sim = borrow_state(state)?;
-        valid_slot && sim.party_group_active && index as usize <= sim.party_members.len()
-    };
-    state.push(Val::Bool(present));
-    Ok(1)
-}
-
-fn read_unit_tap_flag(
-    state: &mut LuaState,
-    usage: &'static str,
-    select: impl FnOnce(crate::lua_api::state::WrathUnitTapState) -> bool,
-) -> LuaResult<u32> {
-    if !matches!(stack_val(state, 1), Val::Str(_)) {
-        return Err(runtime_error(usage));
-    }
-    let unit = String::from_stack(state, 1)?;
-    let flag = {
-        let sim = borrow_state(state)?;
-        if super::super::group_queries::unit_exists_in_state(&sim, &unit) {
-            let guid = super::super::unit_misc::guid_for_unit(&sim, &unit);
-            select(
-                sim.wrath_unit_tap_states
-                    .get(&guid)
-                    .copied()
-                    .unwrap_or_default(),
-            )
-        } else {
-            false
-        }
-    };
-    state.push(if flag { Val::Num(1.0) } else { Val::Nil });
-    Ok(1)
-}
-
-fn unit_is_tapped(state: &mut LuaState) -> LuaResult<u32> {
-    read_unit_tap_flag(state, "Usage: UnitIsTapped(unit)", |tap| tap.tapped)
-}
-
-fn unit_is_tapped_by_player(state: &mut LuaState) -> LuaResult<u32> {
-    read_unit_tap_flag(state, "Usage: UnitIsTappedByPlayer(unit)", |tap| {
-        tap.by_player
-    })
-}
-
-fn unit_is_tapped_by_all_threat_list(state: &mut LuaState) -> LuaResult<u32> {
-    read_unit_tap_flag(state, "Usage: UnitIsTappedByAllThreatList(unit)", |tap| {
-        tap.by_all_threat_list
-    })
-}
-
-fn unit_is_party_leader(state: &mut LuaState) -> LuaResult<u32> {
-    if !matches!(stack_val(state, 1), Val::Str(_)) {
-        return Err(runtime_error("Usage: UnitIsPartyLeader(unit)"));
-    }
-    let unit = String::from_stack(state, 1)?;
-    let leader = {
-        let sim = borrow_state(state)?;
-        !matches!(unit.as_str(), "pet" | "vehicle") && is_group_leader(&sim, &unit)
-    };
-    state.push(if leader { Val::Num(1.0) } else { Val::Nil });
-    Ok(1)
-}
-
-fn is_party_leader(state: &mut LuaState) -> LuaResult<u32> {
-    let leader = {
-        let sim = borrow_state(state)?;
-        let party = sim.party_members.len() < SIMULATED_RAID_MIN_COMPANIONS;
-        party && is_group_leader(&sim, "player")
-    };
-    state.push(Val::Bool(leader));
-    Ok(1)
 }

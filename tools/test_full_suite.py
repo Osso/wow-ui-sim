@@ -773,7 +773,7 @@ class CertifiedSuiteTests(unittest.TestCase):
                           ('test:enum_diff_coverage', 'enum_diff_coverage', 'test'),
                           ('bin:wow-sim', 'wow-sim', 'bin')])
 
-    def test_ptr_icu_selector_identifies_test_enabled_simulator_library(self):
+    def test_ptr_icu_selector_finds_the_one_library_with_the_tests(self):
         spec = importlib.util.spec_from_file_location(
             'run_ptr_icu_tests', RUNNER.parent.parent / '.github/scripts/run_ptr_icu_tests.py')
         selector = importlib.util.module_from_spec(spec)
@@ -792,10 +792,14 @@ class CertifiedSuiteTests(unittest.TestCase):
                            for name, executable in executables.items()]
                 build_log.write_text('\n'.join(json.dumps(record) for record in records) + '\n')
                 return build_log, executables
-            split_log, split = write_log('split', ('wow_ui_sim', 'wow_ui_sim_core', 'sim_gui'))
-            self.assertEqual(selector.read_test_binary(split_log), split['wow_ui_sim_core'].resolve())
-            pre_split_log, pre_split = write_log('pre-split', ('wow_ui_sim', 'sim_gui'))
-            self.assertEqual(selector.read_test_binary(pre_split_log), pre_split['wow_ui_sim'].resolve())
+            split_log, split = write_log('split', ('wow_ui_sim', 'wow_ui_sim_core', 'sim_system', 'sim_gui'))
+            self.assertEqual(selector.read_test_binaries(split_log),
+                             {name: split[name].resolve() for name in ('wow_ui_sim_core', 'sim_system')})
+            system = split['sim_system'].resolve()
+            with patch.object(selector, 'list_tests', lambda path, _: 'a: test' if path == system else ''):
+                self.assertEqual(selector.find_tests(selector.read_test_binaries(split_log), 'a'), (system, 'a: test'))
+            with patch.object(selector, 'list_tests', lambda *_: ''), self.assertRaises(RuntimeError):
+                selector.find_tests(selector.read_test_binaries(split_log), 'a')
 
     def test_optional_feature_is_forwarded_to_build(self):
         process = subprocess.run(

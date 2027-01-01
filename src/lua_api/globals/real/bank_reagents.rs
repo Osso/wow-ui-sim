@@ -1,27 +1,9 @@
-//! PTR and Forever bank-reagent permission query.
-
-/// UNKNOWN universal character default. EMULATED game scenario: a present
-/// player object with its permission bit clear and no active restriction rule.
-/// Fixtures supply this state; no bank-open, location, ownership or server
-/// inference is made.
-pub(crate) fn unknown_character_default() -> Option<bool> {
-    Some(false)
-}
-
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::WowLuaEnv;
-use crate::lua_api::methods::borrow_state;
 use rilua::LuaApiMut;
-use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
-
-pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
-        lua.state_mut()
-            .register_function("ReagentsFromBankAllowed", query)?;
-    }
-    Ok(())
-}
+use rilua::Val;
+use sim_items::lua_api::globals::real::bank_reagents::query;
+pub(crate) use sim_items::lua_api::globals::real::bank_reagents::register;
 
 /// Apply Forever's Game installer surface to the selected screen.
 pub(crate) fn update_screen_registration(env: &WowLuaEnv, is_glue: bool) {
@@ -36,21 +18,4 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, is_glue: bool) {
         LuaApiMut::register_function(&mut *lua, "ReagentsFromBankAllowed", query)
     };
     registration.expect("register ReagentsFromBankAllowed for the selected screen");
-}
-
-fn query(state: &mut LuaState) -> LuaResult<u32> {
-    let rule_key = crate::c_api::c_game_rules::key_from_name(state, "CraftFromBankRestricted");
-    let allowed = {
-        let sim = borrow_state(state)?;
-        sim.bank_reagent_object
-            .is_some_and(|permission| !sim.game_rules.rule_is_active(&rule_key) || permission)
-    };
-    publish_unknown_native_policy(state, allowed)
-}
-
-/// UNKNOWN native secret/publication policy. EMULATED ordinary Boolean using
-/// current execution provenance; no forced secret marker or taint reset.
-fn publish_unknown_native_policy(state: &mut LuaState, allowed: bool) -> LuaResult<u32> {
-    state.push(Val::Bool(allowed));
-    Ok(1)
 }

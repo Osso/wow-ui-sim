@@ -2,13 +2,25 @@
 //! not supported, so each arrow also shows the minimap arrow texture (INFERRED).
 use crate::lua_api::globals::create_frame::create_frame_instance;
 use crate::lua_api::globals::real::wrath_legacy_state::PlayerArrows;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, extract_frame_id, frame_ref,
-};
-use crate::lua_bridge::stack_val;
+use crate::lua_api::methods::borrow_state_mut;
 use crate::widget::WidgetType;
+use rilua::LuaApiMut;
+use rilua::LuaResult;
+use rilua::RustFn;
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use sim_system::lua_api::globals::real::wrath_map_arrows::LEVELS_ABOVE_MAP;
+use sim_system::lua_api::globals::real::wrath_map_arrows::MINI_MAP;
+use sim_system::lua_api::globals::real::wrath_map_arrows::Map;
+use sim_system::lua_api::globals::real::wrath_map_arrows::SIDE;
+use sim_system::lua_api::globals::real::wrath_map_arrows::WORLD_MAP;
+use sim_system::lua_api::globals::real::wrath_map_arrows::add_texture;
+use sim_system::lua_api::globals::real::wrath_map_arrows::arrows;
+use sim_system::lua_api::globals::real::wrath_map_arrows::call;
+use sim_system::lua_api::globals::real::wrath_map_arrows::position_arrows;
+use sim_system::lua_api::globals::real::wrath_map_arrows::resolve_parent;
+use sim_system::lua_api::globals::real::wrath_map_arrows::show_arrows;
+use sim_system::lua_api::globals::real::wrath_map_arrows::turn_arrows;
 
 const FUNCTIONS: &[(&str, RustFn)] = &[
     ("CreateMiniWorldMapArrowFrame", |state| {
@@ -31,28 +43,6 @@ const FUNCTIONS: &[(&str, RustFn)] = &[
     }),
     ("UpdateWorldMapArrowFrames", turn_arrows),
 ];
-
-/// One map: its creator function and the names of the arrow and of the effect around it.
-struct Map {
-    creator: &'static str,
-    arrow: &'static str,
-    effect: &'static str,
-}
-
-const MINI_MAP: Map = Map {
-    creator: "CreateMiniWorldMapArrowFrame",
-    arrow: "PlayerMiniArrowFrame",
-    effect: "PlayerMiniArrowEffectFrame",
-};
-const WORLD_MAP: Map = Map {
-    creator: "CreateWorldMapArrowFrame",
-    arrow: "PlayerArrowFrame",
-    effect: "PlayerArrowEffectFrame",
-};
-const TEXTURE: &str = "Interface\\Minimap\\MinimapArrow";
-/// INFERRED: side of the arrow, and its distance over the frame level of the map.
-const SIDE: f64 = 32.0;
-const LEVELS_ABOVE_MAP: i32 = 20;
 
 pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     FUNCTIONS
@@ -78,96 +68,6 @@ fn create_arrows(state: &mut LuaState, map: &Map) -> LuaResult<u32> {
         .map_arrows
         .insert(map.arrow, arrows);
     Ok(0)
-}
-
-fn arrows(state: &LuaState, map: &Map) -> LuaResult<Option<PlayerArrows>> {
-    Ok(borrow_state(state)?
-        .wrath_legacy
-        .map_arrows
-        .get(map.arrow)
-        .copied())
-}
-
-/// `Position…ArrowFrame(point, relativeTo, relativePoint, x, y)`.
-fn position_arrows(state: &mut LuaState, map: &Map) -> LuaResult<u32> {
-    let place: Vec<Val> = (1..=5).map(|index| stack_val(state, index)).collect();
-    let Some(arrows) = arrows(state, map)? else {
-        return Ok(0);
-    };
-    for id in [arrows.arrow, arrows.effect] {
-        call(state, id, "ClearAllPoints", &[])?;
-        call(state, id, "SetPoint", &place)?;
-    }
-    Ok(0)
-}
-
-fn show_arrows(state: &mut LuaState, map: &Map) -> LuaResult<u32> {
-    let method = if stack_val(state, 1).is_truthy() {
-        "Show"
-    } else {
-        "Hide"
-    };
-    let Some(arrows) = arrows(state, map)? else {
-        return Ok(0);
-    };
-    for id in [arrows.arrow, arrows.effect] {
-        call(state, id, method, &[])?;
-    }
-    Ok(0)
-}
-
-/// The arrows point to the direction of the player.
-fn turn_arrows(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    let facing = sim.player.facing.unwrap_or(0.0) as f32;
-    let arrows: Vec<PlayerArrows> = sim.wrath_legacy.map_arrows.values().copied().collect();
-    for arrow in arrows {
-        if let Some(texture) = sim.widgets.get_mut_visual(arrow.texture) {
-            texture.rotation = facing;
-        }
-    }
-    Ok(0)
-}
-
-fn call(state: &mut LuaState, id: u64, method: &str, arguments: &[Val]) -> LuaResult<Val> {
-    let object = frame_ref(state, id)?;
-    let key = Val::Str(state.gc.intern_string(method.as_bytes()));
-    let function = state.gettable(object, key)?;
-    call_function_state(state, function, &[&[object], arguments].concat())
-}
-
-fn add_texture(state: &mut LuaState, arrow: u64) -> LuaResult<u64> {
-    let layer = create_string(state, "OVERLAY");
-    let texture = call(state, arrow, "CreateTexture", &[Val::Nil, layer])?;
-    let id = extract_frame_id(state, texture).expect("new texture");
-    call(state, id, "SetAllPoints", &[])?;
-    let file = create_string(state, TEXTURE);
-    call(state, id, "SetTexture", &[file])?;
-    Ok(id)
-}
-
-fn resolve_parent(state: &LuaState, creator: &str) -> LuaResult<u64> {
-    let wrong_type = || runtime_error(format!("{creator}(): Wrong object type, expected frame"));
-    let value = stack_val(state, 1);
-    let Val::Table(reference) = value else {
-        return Err(runtime_error(format!("Usage: {creator}(parent)")));
-    };
-    let identity = state.gc.tables.get(reference).map(|table| table.get_int(0));
-    if matches!(identity, None | Some(Val::Nil)) {
-        return Err(runtime_error(format!(
-            "{creator}(): Couldn't find 'this' in parent object"
-        )));
-    }
-    let id = extract_frame_id(state, value).ok_or_else(wrong_type)?;
-    let sim = borrow_state(state)?;
-    let frame = sim.widgets.get(id).ok_or_else(wrong_type)?;
-    if matches!(
-        frame.widget_type,
-        WidgetType::Texture | WidgetType::FontString | WidgetType::Line
-    ) {
-        return Err(wrong_type());
-    }
-    Ok(id)
 }
 
 fn create_arrow(state: &mut LuaState, parent: u64, name: &str) -> LuaResult<u64> {

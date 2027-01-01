@@ -1,0 +1,354 @@
+//! Legacy global quest handlers shared by classic profile quest panels.
+
+use crate::c_api::quest_objectives;
+use crate::c_api::quest_readiness::dialog_row_quest_id;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::sim_substates::GossipQuestRow;
+use crate::lua_bridge::FromStack;
+use crate::quest_poi_blobs;
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+pub(crate) use sim_base::lua_api::globals::quest_surface::legacy_globals::legacy_quest_green_range;
+
+use super::data::authored_title;
+use super::handlers::{
+    has_quest_data, push_optional_bool, push_optional_i32, push_required_row, push_reward_row,
+    quest_list_index, reward_items_for_quest, selected_criteria_spell, selected_quest_id,
+};
+
+/// The text of the open NPC window, which `C_GossipInfo.GetText` also reads.
+pub fn get_greeting_text(state: &mut LuaState) -> LuaResult<u32> {
+    let text = borrow_state(state)?.gossip.text.clone();
+    let text = create_string(state, &text);
+    state.push(text);
+    Ok(1)
+}
+
+pub fn get_num_active_quests(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.gossip.active_quests.len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+pub fn get_num_available_quests(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.gossip.available_quests.len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+pub fn get_active_title(state: &mut LuaState) -> LuaResult<u32> {
+    let index = quest_list_index(state)?;
+    let row = borrow_state(state)?
+        .gossip
+        .active_quests
+        .get(index)
+        .cloned();
+    let Some(row) = row else {
+        return Ok(0);
+    };
+    let title = create_string(state, &row.title);
+    state.push(title);
+    let ready = if quest_objectives::ENABLED {
+        let sim = borrow_state(state)?;
+        crate::c_api::quest_readiness::is_ready(&sim, row.quest_id as i32)
+    } else {
+        row.is_complete.unwrap_or(false)
+    };
+    state.push(Val::Bool(ready));
+    Ok(2)
+}
+
+pub fn get_active_quest_id(state: &mut LuaState) -> LuaResult<u32> {
+    let index = quest_list_index(state)?;
+    let quest_id = borrow_state(state)?
+        .gossip
+        .active_quests
+        .get(index)
+        .map(|row| row.quest_id)
+        .unwrap_or(0);
+    state.push(Val::Num(quest_id as f64));
+    Ok(1)
+}
+
+pub fn is_active_quest_trivial(state: &mut LuaState) -> LuaResult<u32> {
+    push_active_quest_flag(state, |row| row.is_trivial)
+}
+
+pub fn is_active_quest_legendary(state: &mut LuaState) -> LuaResult<u32> {
+    push_active_quest_flag(state, |row| row.is_legendary)
+}
+
+/// A flag of the active gossip row at the Lua index in argument 1; false without a row.
+fn push_active_quest_flag(
+    state: &mut LuaState,
+    flag: fn(&GossipQuestRow) -> bool,
+) -> LuaResult<u32> {
+    let index = quest_list_index(state)?;
+    let value = borrow_state(state)?
+        .gossip
+        .active_quests
+        .get(index)
+        .is_some_and(flag);
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+pub fn get_available_title(state: &mut LuaState) -> LuaResult<u32> {
+    let index = quest_list_index(state)?;
+    let title = borrow_state(state)?
+        .gossip
+        .available_quests
+        .get(index)
+        .map(|row| row.title.clone())
+        .unwrap_or_default();
+    let title = create_string(state, &title);
+    state.push(title);
+    Ok(1)
+}
+
+pub fn get_available_quest_info(state: &mut LuaState) -> LuaResult<u32> {
+    let index = quest_list_index(state)?;
+    let row = borrow_state(state)?
+        .gossip
+        .available_quests
+        .get(index)
+        .cloned();
+    let Some(row) = row else {
+        return Ok(0);
+    };
+    state.push(Val::Bool(row.is_trivial));
+    push_optional_i32(state, row.frequency);
+    push_optional_bool(state, row.repeatable);
+    state.push(Val::Bool(row.is_legendary));
+    state.push(Val::Num(row.quest_id as f64));
+    state.push(Val::Bool(row.is_important));
+    state.push(Val::Bool(row.is_meta));
+    state.push(Val::Num(row.quest_info_id as f64));
+    Ok(8)
+}
+
+pub fn select_active_quest(state: &mut LuaState) -> LuaResult<u32> {
+    let index = quest_list_index(state)?;
+    let row = borrow_state(state)?
+        .gossip
+        .active_quests
+        .get(index)
+        .cloned();
+    let Some(row) = row else {
+        return Ok(0);
+    };
+    crate::c_api::quest_readiness::select_active_dialog(state, row.quest_id)
+}
+
+pub fn select_available_quest(state: &mut LuaState) -> LuaResult<u32> {
+    let index = quest_list_index(state)?;
+    let row = borrow_state(state)?
+        .gossip
+        .available_quests
+        .get(index)
+        .cloned();
+    let Some(row) = row else {
+        return Ok(0);
+    };
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let offer = sim
+            .quest_log_entries
+            .snapshot_gossip_offer(&row)
+            .map_err(|_| rilua::runtime_error("selected quest ID exceeds the rich-log range"))?;
+        sim.quest_log_entries.readiness.dialog = None;
+        sim.pending_quest_offer = Some(offer);
+        sim.open_quest_npc();
+        sim.selected_quest_log_id = Some(row.quest_id);
+    }
+    dispatch_event_now(state, "QUEST_DETAIL", &[])?;
+    Ok(0)
+}
+
+pub fn get_quest_id(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = selected_quest_id(state)?;
+    state.push(Val::Num(quest_id as f64));
+    Ok(1)
+}
+
+pub fn get_title_text(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = selected_quest_id(state)?;
+    let supplied = {
+        let sim = borrow_state(state)?;
+        sim.pending_quest_offer
+            .as_ref()
+            .filter(|row| row.quest_id == quest_id)
+            .map(|row| row.title.clone())
+            .or_else(|| {
+                sim.quest_log_entries
+                    .entries
+                    .iter()
+                    .find(|row| row.quest_id == quest_id)
+                    .map(|row| row.title.clone())
+            })
+    };
+    let title = match supplied {
+        Some(title) => title,
+        None => authored_title(quest_id).unwrap_or("Quest").to_owned(),
+    };
+    let title = create_string(state, &title);
+    state.push(title);
+    Ok(1)
+}
+
+pub fn get_quest_text(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = selected_quest_id(state)?;
+    let description = borrow_state(state)?
+        .quest_log_entries
+        .quest_descriptions
+        .get(&quest_id)
+        .cloned()
+        .unwrap_or_default();
+    let description = create_string(state, &description);
+    state.push(description);
+    Ok(1)
+}
+
+pub fn get_objective_text(state: &mut LuaState) -> LuaResult<u32> {
+    let objective_text = quest_objectives::read_selected_objective_text(state)?;
+    let objective_text = create_string(state, &objective_text);
+    state.push(objective_text);
+    Ok(1)
+}
+
+/// Legacy API: unsupplied material is nil; the original QuestFrame chooses Parchment.
+pub fn get_quest_background_material(state: &mut LuaState) -> LuaResult<u32> {
+    let material = {
+        let sim = borrow_state(state)?;
+        sim.selected_quest_log_id
+            .and_then(|id| i32::try_from(id).ok())
+            .and_then(|id| sim.quest_log_entries.background_materials.get(&id))
+            .cloned()
+    };
+    let value = material
+        .map(|material| create_string(state, &material))
+        .unwrap_or(Val::Nil);
+    state.push(value);
+    Ok(1)
+}
+
+pub fn get_num_quest_rewards(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = selected_quest_id(state)?;
+    let count = reward_items_for_quest(state, quest_id)?.len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+/// `GetQuestItemInfo(type, index)`: name, texture, count, quality, isUsable, itemID of the row.
+pub fn get_quest_item_info(state: &mut LuaState) -> LuaResult<u32> {
+    let reward_type = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let reward_index = Option::<f64>::from_stack(state, 2)?.unwrap_or(0.0) as usize;
+    if reward_type == "required" {
+        return push_required_row(state, reward_index);
+    }
+    let quest_id = dialog_row_quest_id(state, &reward_type)?;
+    let row = borrow_state(state)?
+        .quest_log_entries
+        .entries
+        .iter()
+        .find(|entry| Some(entry.quest_id) == quest_id)
+        .and_then(|entry| entry.reward_row(&reward_type, reward_index))
+        .cloned();
+    push_reward_row(state, row)
+}
+
+pub fn get_num_quest_leaderboards(state: &mut LuaState) -> LuaResult<u32> {
+    quest_objectives::get_legacy_objective_count(state)
+}
+
+pub fn get_quest_log_leaderboard(state: &mut LuaState) -> LuaResult<u32> {
+    quest_objectives::get_legacy_leaderboard(state)
+}
+
+pub fn get_quest_log_quest_text(state: &mut LuaState) -> LuaResult<u32> {
+    quest_objectives::get_legacy_quest_text(state)
+}
+
+pub fn get_quest_poi_blob_count(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as u32;
+    state.push(Val::Num(
+        quest_poi_blobs::get_quest_blobs(quest_id).len() as f64
+    ));
+    Ok(1)
+}
+
+pub fn have_quest_data(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
+    state.push(Val::Bool(has_quest_data(state, quest_id)?));
+    Ok(1)
+}
+
+pub fn is_current_quest_failed(state: &mut LuaState) -> LuaResult<u32> {
+    let is_failed = {
+        let sim_state = borrow_state(state)?;
+        sim_state
+            .selected_quest_log_id
+            .map(|id| id as i32)
+            .and_then(|quest_id| {
+                sim_state
+                    .quest_log_entries
+                    .entries
+                    .iter()
+                    .find(|entry| entry.quest_id == quest_id)
+                    .map(|entry| entry.is_failed)
+            })
+            .unwrap_or(false)
+    };
+    state.push(Val::Bool(is_failed));
+    Ok(1)
+}
+
+pub fn get_quest_log_criteria_spell(state: &mut LuaState) -> LuaResult<u32> {
+    push_selected_criteria_spell(state)
+}
+
+pub fn get_criteria_spell(state: &mut LuaState) -> LuaResult<u32> {
+    push_selected_criteria_spell(state)
+}
+
+fn push_selected_criteria_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let Some((spell_id, spell_name, spell_texture, finished)) = selected_criteria_spell(state)?
+    else {
+        return Ok(0);
+    };
+    let spell_name = create_string(state, &spell_name);
+    let spell_texture = create_string(state, &spell_texture);
+    state.push(Val::Num(spell_id as f64));
+    state.push(spell_name);
+    state.push(spell_texture);
+    state.push(Val::Bool(finished));
+    Ok(4)
+}
+
+pub fn get_quest_progress_bar_percent(state: &mut LuaState) -> LuaResult<u32> {
+    if quest_objectives::ENABLED {
+        return quest_objectives::get_percentage(state);
+    }
+    state.push(Val::Num(0.0));
+    Ok(1)
+}
+
+/// Classic `GetQuestGreenRange`: one number derived from the current player level.
+///
+/// The classic `Blizzard_UIParent` TOCs select the `Vanilla`/`Mists` body whose
+/// `GetRelativeDifficultyColor` calls this global (`era` cache
+/// `Blizzard_UIParent/Vanilla/UIParent.lua:1419`, `mists` cache
+/// `Blizzard_UIParent/Mists/UIParent.lua:1628`). No pinned
+/// `Blizzard_APIDocumentationGenerated` declares it, so the signature comes from
+/// that consumer: no arguments, one number.
+///
+/// The level/5 band table is the source-derived Wrath 12340 table
+/// (`docs/specs/wrath-quest-abandon.md`). Native Mists/Era/Anniversary bands are
+/// UNKNOWN; applying the classic-family table there is an EMULATED default that
+/// only moves the displayed quest-difficulty color.
+pub(super) fn get_quest_green_range(state: &mut LuaState) -> LuaResult<u32> {
+    let level = borrow_state(state)?.player.level;
+    state.push(Val::Num(f64::from(legacy_quest_green_range(level))));
+    Ok(1)
+}

@@ -15,7 +15,7 @@ from collections import defaultdict
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-OUTPUT_DIR = REPO / "src/c_api/item_spell/c_currency/categories"
+OUTPUT_DIR = REPO / "crates/sim-items/src/c_api/item_spell/c_currency/categories"
 PROFILES = (
     ("retail", REPO.parent / "data", "../data"),
     ("forever", REPO / "data/db2/wowforever-1.60.1.70707", "data/db2/wowforever-1.60.1.70707"),

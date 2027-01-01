@@ -1,23 +1,23 @@
 //! Context-menu copy, paste and removal requests (Retail 70688 WM41-A).
 //!
 //! An accepted request only marks the action pending; `server_answer` completes it.
-use super::{
-    civil::{days_in_month, numeric_argument},
-    context_policy::can_modify,
-    editable_access::local_player_guid,
-    editable_time::report_invalid,
-    selection::context_row,
-    server_answer::CalendarRequest,
-    submission_policy::{
-        DateParts, Outcome, clamp_month_index, finish, is_throttled, refresh_throttle,
-        within_creation_window,
-    },
-};
+use super::civil::numeric_argument;
+use super::context_policy::can_modify;
+use super::editable_time::report_invalid;
+use super::selection::context_row;
+use super::server_answer::CalendarRequest;
+use super::submission_policy::Outcome;
+use super::submission_policy::finish;
+use super::submission_policy::is_throttled;
+use super::submission_policy::refresh_throttle;
+use super::submission_policy::within_creation_window;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, runtime_error};
+use sim_combat::c_api::c_calendar::context_actions::own_invite_outcome;
+use sim_combat::c_api::c_calendar::context_actions::paste_target;
 
 pub(super) fn register(
     state: &mut LuaState,
@@ -85,20 +85,6 @@ fn paste_outcome(host: &SimState, offset: i32, day: u32) -> Outcome {
     }
 }
 
-/// The displayed month plus the offset; the simulator's displayed month is always
-/// initialized, so the current-time fallback does not arise.
-fn paste_target(host: &SimState, offset: i32, day: u32) -> Option<DateParts> {
-    let shown = host.calendar_displayed_month;
-    let index = clamp_month_index(
-        i64::from(shown.year) * 12 + i64::from(shown.month) - 1 + i64::from(offset),
-    );
-    let year = index.div_euclid(12) as i32;
-    let month = (index.rem_euclid(12) + 1) as u8;
-    (1..=u32::from(days_in_month(year, month)))
-        .contains(&day)
-        .then_some([year, i32::from(month), day as i32])
-}
-
 /// Permission precedes the pending check; removal leaves local rows and selections intact.
 fn remove_context(state: &mut LuaState) -> LuaResult<u32> {
     let outcome = {
@@ -122,26 +108,4 @@ fn remove_own_invite(state: &mut LuaState) -> LuaResult<u32> {
         own_invite_outcome(&host)
     };
     finish(state, outcome)
-}
-
-fn own_invite_outcome(host: &SimState) -> Outcome {
-    let policy = &host.calendar_context_policy;
-    let Some(event) = policy.editable.as_ref() else {
-        return Outcome::Ignore;
-    };
-    if event.is_new || policy.action_pending {
-        return Outcome::Ignore;
-    }
-    let player = local_player_guid(host);
-    let own = event
-        .invites
-        .iter()
-        .find(|invite| player.as_deref() == Some(invite.guid.as_str()));
-    match own {
-        None => Outcome::Ignore,
-        Some(invite) if invite.mod_status.as_deref() == Some("CREATOR") => {
-            Outcome::Error("CALENDAR_ERROR_DELETE_CREATOR_FAILED")
-        }
-        Some(_) => Outcome::Request(CalendarRequest::Remove(event.event_id.clone())),
-    }
 }

@@ -1,11 +1,17 @@
 //! Typed host observations for otherwise unmodeled client services.
 //! See docs/admin-api/scenario-observations.md for the input contracts.
 //! The empty observation is not a claim about native login state.
-use super::helpers::{read_input, register_methods, set_table_array};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
-use crate::lua_bridge::{FromStack, TableBuilder};
+use super::helpers::register_methods;
+use crate::lua_api::methods::borrow_state;
+#[cfg(feature = "retail-12-1-5")]
+use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_bridge::TableBuilder;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use sim_quests::c_api::scenario_observations::register_activity_observations;
+#[cfg(feature = "client-wowforever")]
+use sim_quests::c_api::scenario_observations::register_forever_observation_admin;
+use sim_quests::c_api::scenario_observations::register_presentation;
 mod activity_catalog;
 mod activity_readings;
 mod advancement_readings;
@@ -39,7 +45,6 @@ mod pet_displays;
 mod player_features;
 mod pvp_progress;
 mod quest_observation;
-mod renown_levels;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod sanctum_catalog;
 mod service_catalog;
@@ -47,56 +52,6 @@ mod splash_screen;
 mod trait_operations;
 mod upgrades;
 mod weekly_reward_status;
-
-#[derive(Debug, Default)]
-pub(crate) struct Observations {
-    #[cfg(feature = "client-wowforever")]
-    pub(super) area_poi_timers: std::collections::BTreeMap<i32, bool>,
-    #[cfg(feature = "client-wowforever")]
-    pub(super) dungeon_score_color_bands: std::collections::BTreeMap<u32, [u8; 3]>,
-    pub(super) event_toasts: super::event_toasts::ToastSnapshot,
-    pub(super) artifacts: super::c_artifact_ui::supplement::ArtifactObservations,
-    pub(crate) activity_catalog: activity_catalog::ActivityCatalog,
-    party_pose: party_pose::PartyPoseState,
-    splash_screen: splash_screen::SplashState,
-    #[cfg(modern_retail_api)]
-    bulletin: Option<bulletin::Bulletin>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    anima_display: anima_display::AnimaDisplay,
-    upgrades: upgrades::Upgrades,
-    service_catalog: service_catalog::ServiceCatalog,
-    client_catalog: client_catalog::ClientCatalog,
-    console_catalog: console_catalog::ConsoleCatalog,
-    interaction_catalog: interaction_catalog::InteractionCatalog,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    inspect_guilds: std::collections::BTreeMap<String, inspect_guild::InspectGuild>,
-    #[cfg(modern_retail_api)]
-    pub(crate) inspect_talent_loadout: crate::lua_api::talent_state::TalentLoadoutState,
-    layout_catalog: layout_catalog::LayoutCatalog,
-    quest_observation: quest_observation::QuestObservation,
-    activity_readings: activity_readings::ActivityReadings,
-    advancement_readings: advancement_readings::AdvancementReadings,
-    trait_operations: trait_operations::TraitOperations,
-    catalog_readings: catalog_readings::CatalogReadings,
-    player_features: player_features::PlayerFeatures,
-    group_activity: group_activity::GroupActivity,
-    pvp_progress: pvp_progress::PvpProgress,
-    weekly_reward_status: weekly_reward_status::WeeklyRewardStatus,
-    content_availability: content_availability::ContentAvailability,
-    covenant_renown: covenant_renown::CovenantRenown,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    sanctum_catalog: sanctum_catalog::SanctumCatalog,
-    minimap_presentation: minimap_presentation::MinimapPresentation,
-    #[cfg(modern_retail_api)]
-    mount_equipment: mount_equipment::MountEquipment,
-    housing_observation: housing_observation::HousingObservation,
-    gamepad_bindings: gamepad_bindings::GamepadBindings,
-    pet_displays: pet_displays::PetDisplays,
-    #[cfg(feature = "client-wowforever")]
-    gamepad_raw_devices: Vec<gamepad_raw::RawDevice>,
-    #[cfg(ptr_forever_api)]
-    gamepad_targeting: gamepad_targeting::Targeting,
-}
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_first_observations(state)?;
@@ -135,30 +90,6 @@ fn register_second_observations(state: &mut LuaState) -> LuaResult<()> {
     gamepad_raw::register(state)?;
     #[cfg(ptr_forever_api)]
     gamepad_targeting::register(state)?;
-    Ok(())
-}
-
-fn register_presentation(state: &mut LuaState) -> LuaResult<()> {
-    party_pose::register(state)?;
-    splash_screen::register(state)?;
-    register_methods(
-        state,
-        "C_GameRules",
-        &[(
-            "IsCharacterlessLoginActive",
-            super::game_mode_display::characterless_login,
-        )],
-    )
-}
-
-fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
-    activity_readings::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    {
-        sanctum_catalog::register(state)?;
-        super::c_garrison_talents::register(state)?;
-    }
-    anima_display::register(state)?;
     Ok(())
 }
 
@@ -222,73 +153,6 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             "SetGamePadConfigurationIDs",
             crate::c_api::gamepad_configuration::supply,
         )
-}
-
-#[cfg(feature = "client-wowforever")]
-fn register_forever_observation_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
-        .set_function(
-            "SetAreaPoiTimerMetadata",
-            super::c_area_poi_info::supply_timer_metadata,
-        )?
-        .set_function("SetWarModeCurrencyObservation", supply_war_mode_currency)?
-        .set_function("SetQuestWarModeEligibility", supply_quest_war_mode)?
-        .set_function("SetSurnameDisplayPolicy", supply_surname_policy)?
-        .set_function(
-            "SetWeeklyRewardProgress",
-            super::c_weekly_rewards::supply_progress,
-        )
-}
-
-#[cfg(feature = "client-wowforever")]
-fn supply_war_mode_currency(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
-    let applies = Option::<bool>::from_stack(state, 2)?;
-    let once = Option::<bool>::from_stack(state, 3)?;
-    let faction = Option::<i32>::from_stack(state, 4)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.currency_war_mode_bonus.insert(id, (applies, once));
-    if let Some(faction) = faction {
-        sim.currency_faction_grants.insert(id, faction);
-    } else {
-        sim.currency_faction_grants.remove(&id);
-    }
-    Ok(0)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn supply_quest_war_mode(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
-    let eligible = bool::from_stack(state, 2)?;
-    let mut sim = borrow_state_mut(state)?;
-    if eligible {
-        sim.quest_war_mode_eligibility.insert(id);
-    } else {
-        sim.quest_war_mode_eligibility.remove(&id);
-    }
-    Ok(0)
-}
-
-#[cfg(feature = "client-wowforever")]
-fn supply_surname_policy(state: &mut LuaState) -> LuaResult<u32> {
-    let display = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.should_display_surname = Some(display);
-    Ok(0)
-}
-
-fn project(state: &mut LuaState, value: impl FnOnce(&Observations) -> Val) -> LuaResult<u32> {
-    let result = value(&borrow_state(state)?.scenario_observations);
-    state.push(result);
-    Ok(1)
-}
-
-fn numbers(state: &mut LuaState, values: Vec<u32>) -> LuaResult<u32> {
-    let result = create_table(state);
-    for (index, value) in values.into_iter().enumerate() {
-        set_table_array(state, result, index as i64 + 1, Val::Num(f64::from(value)));
-    }
-    state.push(result);
-    Ok(1)
 }
 
 #[cfg(test)]

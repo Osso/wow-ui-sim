@@ -1,8 +1,9 @@
-//! The stored graphics setting (normal or raid) of Retail, PTR and Forever.
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static, table_set_rust_fn_unpaired};
+use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::table_set_rust_fn_unpaired;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_system::c_api::video_capabilities::current_setting::get_current_graphics_setting;
+use sim_system::c_api::video_capabilities::current_setting::set_current_graphics_setting;
 
 // INFERRED: the binding consumer only ever toggles 0 (normal) and 1 (raid);
 // other values are rejected without mutation, matching the documented
@@ -40,21 +41,4 @@ fn register_current_graphics_setting_member(
         table_set_rust_fn_unpaired(state, secureenv_ref, name, function)?;
     }
     Ok(())
-}
-
-fn get_current_graphics_setting(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?.current_graphics_setting;
-    state.push(Val::Num(f64::from(value)));
-    Ok(1)
-}
-
-fn set_current_graphics_setting(state: &mut LuaState) -> LuaResult<u32> {
-    let value = i32::from_stack(state, 1)?;
-    if !(0..=1).contains(&value) {
-        return Err(runtime_error(
-            "SetCurrentGraphicsSetting: setting must be 0 or 1",
-        ));
-    }
-    borrow_state_mut(state)?.current_graphics_setting = value;
-    Ok(0)
 }

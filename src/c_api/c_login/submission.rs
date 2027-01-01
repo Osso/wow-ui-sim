@@ -2,6 +2,7 @@
 //! and Anniversary, whose stock login screen calls them with the same arguments.
 use super::*;
 use rilua::vm::{gc::arena::GcRef, table::Table};
+use sim_social::c_api::c_login::submission::get_logon_queue_info;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "Login", login)?;
@@ -60,18 +61,4 @@ fn login(state: &mut LuaState) -> LuaResult<u32> {
         false,
     )?;
     Ok(0)
-}
-
-fn get_logon_queue_info(state: &mut LuaState) -> LuaResult<u32> {
-    let queue = borrow_state(state)?.glue_login.logon_queue;
-    let (queued, position, seconds) = match queue {
-        Some(queue) if queue.server_position > 1 => {
-            (true, queue.server_position - 1, queue.estimated_seconds)
-        }
-        _ => (false, 0, 0),
-    };
-    state.push(Val::Bool(queued));
-    state.push(Val::Num(f64::from(position)));
-    state.push(Val::Num(f64::from(seconds)));
-    Ok(3)
 }

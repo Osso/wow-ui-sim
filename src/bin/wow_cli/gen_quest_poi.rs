@@ -48,7 +48,7 @@ fn collect_required_quest_ids() -> Result<BTreeSet<u32>, Box<dyn std::error::Err
 
     for path in &[
         "src/lua_api/globals/c_quest_api.rs",
-        "src/quest_poi_blobs.rs",
+        "crates/sim-base/src/quest_poi_blobs.rs",
     ] {
         let src = std::fs::read_to_string(path)?;
         for line in src.lines() {

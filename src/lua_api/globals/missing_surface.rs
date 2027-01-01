@@ -1,5 +1,22 @@
 //! Restored rilua API surface for item, spell, tooltip, and small legacy globals.
 
+#[cfg(test)]
+use sim_base::lua_api::globals::missing_surface::LINE_TYPE_ITEM_BINDING;
+#[cfg(test)]
+use sim_base::lua_api::globals::missing_surface::LINE_TYPE_ITEM_NAME;
+use sim_base::lua_api::globals::missing_surface::LINE_TYPE_SPELL_DESCRIPTION;
+use sim_base::lua_api::globals::missing_surface::TOOLTIP_TYPE_ITEM;
+use sim_base::lua_api::globals::missing_surface::TOOLTIP_TYPE_SPELL;
+pub(super) use sim_base::lua_api::globals::missing_surface::ensure_namespace;
+pub(super) use sim_base::lua_api::globals::missing_surface::get_spell_link_global;
+pub(super) use sim_base::lua_api::globals::missing_surface::set_table_array;
+use sim_system::lua_api::globals::missing_surface::TOOLTIP_TYPE_UNIT_AURA;
+use sim_system::lua_api::globals::missing_surface::get_mouse_button_clicked;
+use sim_system::lua_api::globals::missing_surface::register_audio_and_utility_globals;
+use sim_system::lua_api::globals::missing_surface::register_scene_and_ui_globals;
+pub(crate) use sim_system::lua_api::globals::missing_surface::register_secure_environment_base_globals;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) use sim_system::lua_api::globals::missing_surface::set_admin_tutorial_flag;
 mod account_store;
 pub(crate) mod achievement_info;
 mod anima_diversion;
@@ -38,37 +55,12 @@ mod warband_scene;
 mod zone_ability;
 
 use crate::c_api;
-use crate::lua_api::globals::real::stdlib_arguments::{text_argument, usage_error};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
-use crate::lua_bridge::{FromStack, stack_val};
-
-use rilua::vm::gc::arena::GcRef;
+use crate::lua_api::methods::create_string;
+use crate::lua_bridge::FromStack;
+use rilua::LuaApiMut;
+use rilua::LuaResult;
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::vm::table::Table;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
-
-const TOOLTIP_TYPE_ITEM: f64 = 0.0;
-const TOOLTIP_TYPE_SPELL: f64 = 1.0;
-const TOOLTIP_TYPE_UNIT: f64 = 2.0;
-const TOOLTIP_TYPE_CURRENCY: f64 = 5.0;
-const TOOLTIP_TYPE_UNIT_AURA: f64 = 7.0;
-const TOOLTIP_TYPE_COMPANION_PET: f64 = 9.0;
-const TOOLTIP_TYPE_MINIMAP_MOUSEOVER: f64 = 21.0;
-
-const LINE_TYPE_UNIT_NAME: f64 = 2.0;
-const LINE_TYPE_SPELL_NAME: f64 = 13.0;
-const LINE_TYPE_ITEM_BINDING: f64 = 20.0;
-const LINE_TYPE_EQUIP_SLOT: f64 = 21.0;
-const LINE_TYPE_ITEM_NAME: f64 = 22.0;
-const LINE_TYPE_ITEM_LEVEL: f64 = 31.0;
-const LINE_TYPE_SPELL_PASSIVE: f64 = 33.0;
-const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
-
-pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    register_string_globals(lua)?;
-    super::real::lua_time::register_all(lua)?;
-    install_date_alias(lua)
-}
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_legacy_global_shims(lua)?;
@@ -84,11 +76,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     c_api::c_lobby_matchmaker_info::register(state)?;
     c_api::external_event_url::register(state)?;
     c_api::forever_startup::register(state)
-}
-
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn set_admin_tutorial_flag(state: &mut LuaState) -> LuaResult<u32> {
-    tutorial::set_tutorial_flag(state)
 }
 
 fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -109,70 +96,12 @@ fn register_legacy_global_shims(lua: &mut rilua::Lua) -> LuaResult<()> {
     encounter_journal::register_ej_globals(lua)
 }
 
-fn register_audio_and_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    #[cfg(feature = "client-wrath")]
-    LuaApiMut::register_function(lua, "PlaySound", super::real::legacy_sound::play_sound)?;
-    #[cfg(not(feature = "client-wrath"))]
-    LuaApiMut::register_function(lua, "PlaySound", c_api::c_sound::play_sound)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        let count = c_api::c_sound::get_sound_entry_count;
-        LuaApiMut::register_function(lua, "GetSoundEntryCount", count)?;
-    }
-    LuaApiMut::register_function(lua, "PlaySoundFile", play_sound_file)?;
-    #[cfg(not(feature = "client-wrath"))]
-    for (name, handler) in [
-        ("MuteSoundFile", mute_sound_file as rilua::RustFn),
-        ("UnmuteSoundFile", unmute_sound_file),
-    ] {
-        LuaApiMut::register_function(lua, name, handler)?;
-    }
-    LuaApiMut::register_function(lua, "StopSound", stop_sound)?;
-    LuaApiMut::register_function(lua, "LaunchURL", launch_url)?;
-    LuaApiMut::register_function(lua, "CopyToClipboard", copy_to_clipboard)?;
-    Ok(())
-}
-
 fn register_item_spell_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetSpellLink", get_spell_link_global)?;
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
         LuaApiMut::register_function(lua, "GetItemInfo", item_spell::c_item_get_item_info)?;
         LuaApiMut::register_function(lua, "GetItemClassInfo", get_item_class_info_global)?;
     }
-    Ok(())
-}
-
-fn register_scene_and_ui_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(
-        lua,
-        "MapSceneCharacterHighlightStart",
-        map_scene_character_highlight_start,
-    )?;
-    LuaApiMut::register_function(
-        lua,
-        "MapSceneCharacterHighlightEnd",
-        map_scene_character_highlight_end,
-    )?;
-    LuaApiMut::register_function(lua, "CreateAtlasMarkup", create_atlas_markup)?;
-    LuaApiMut::register_function(lua, "InGlue", in_glue)?;
-    LuaApiMut::register_function(
-        lua,
-        "CanHearthAndResurrectFromArea",
-        can_hearth_and_resurrect_from_area,
-    )?;
-    LuaApiMut::register_function(
-        lua,
-        "GetMaxLevelForLatestExpansion",
-        get_max_level_for_latest_expansion,
-    )?;
-    LuaApiMut::register_function(lua, "SetActionUIButton", set_action_ui_button)?;
-    Ok(())
-}
-
-fn register_string_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "strsub", strsub)?;
-    LuaApiMut::register_function(lua, "strconcat", strconcat)?;
-    LuaApiMut::register_function(lua, "strlenutf8", strlenutf8)?;
-    LuaApiMut::register_function(lua, "strcmputf8i", strcmputf8i)?;
     Ok(())
 }
 
@@ -184,30 +113,6 @@ fn register_spellbook_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     )?;
     LuaApiMut::register_function(lua, "GetMouseButtonClicked", get_mouse_button_clicked)?;
     Ok(())
-}
-
-fn install_date_alias(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let existing = LuaApiMut::get_global_val(lua, "date");
-    if matches!(existing, Val::Function(_)) {
-        return Ok(());
-    }
-
-    // WoW's date passes the format to strftime and raises when it writes nothing
-    // (3.3.5a Script_date; Retail 12.1.5 observation in Meorawr/elune#15).
-    lua.exec(
-        r#"
-if os ~= nil and type(os.date) == "function" then
-  local os_date = os.date
-  function date(format, ...)
-    if format == "" then
-      error("'date' format too long", 0)
-    end
-    return os_date(format, ...)
-  end
-end
-"#,
-    )
-    .map_err(|e| runtime_error(format!("date install: {e}")))
 }
 
 fn register_item_trait_surfaces(state: &mut LuaState) -> LuaResult<()> {
@@ -387,247 +292,10 @@ pub fn register_quest_log_overrides(lua: &mut rilua::Lua) -> LuaResult<()> {
     quest_log::register_quest_log_surface(state)
 }
 
-fn can_hearth_and_resurrect_from_area(state: &mut LuaState) -> LuaResult<u32> {
-    let allowed = hearth_and_resurrect_allowed(&*borrow_state(state)?);
-    state.push(Val::Bool(allowed));
-    Ok(1)
-}
-
-pub(super) fn hearth_and_resurrect_allowed(sim: &crate::lua_api::SimState) -> bool {
-    sim.pending_resurrect.is_some() && sim.can_teleport && sim.has_hearthstone
-}
-
-pub(super) fn get_spell_link_global(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
-    match item_spell::spell_link_for_id(spell_id) {
-        Some(link) => {
-            let link = create_string(state, &link);
-            state.push(link);
-        }
-        None => return push_missing_spell_link(state),
-    }
-    Ok(1)
-}
-
-/// VERIFIED for Mists: the first value is an empty text (clean-room answer 294); INFERRED for
-/// Era, Anniversary and Wrath. The native clients with the Retail 12 API have no such global.
-fn push_missing_spell_link(state: &mut LuaState) -> LuaResult<u32> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return Ok(0);
-    }
-    let empty = create_string(state, "");
-    state.push(empty);
-    Ok(1)
-}
-
 fn get_item_class_info_global(state: &mut LuaState) -> LuaResult<u32> {
     let class_id = i32::from_stack(state, 1)?;
     let name = create_string(state, item_spell::item_class_name(class_id));
     state.push(name);
-    Ok(1)
-}
-
-fn play_sound_file(state: &mut LuaState) -> LuaResult<u32> {
-    let path = text_argument(state, 1).unwrap_or_default();
-    let mut sim = borrow_state_mut(state)?;
-    sim.last_sound_file_requested = Some(path.clone());
-    if sound_file_key(&path).is_some_and(|file| sim.muted_sound_files.contains(&file)) {
-        return Ok(0);
-    }
-    if let Some(manager) = sim.sound_manager.as_mut() {
-        let _ = manager.play_sound_file(&path);
-    }
-    Ok(0)
-}
-
-/// Clean-room answer 642, VERIFIED on Retail, Forever and Mists: no value for a file with an ID,
-/// an error for ID zero.
-#[cfg(not(feature = "client-wrath"))]
-fn mute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
-    let file = sound_file_argument(state)?;
-    borrow_state_mut(state)?.muted_sound_files.insert(file);
-    Ok(0)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn unmute_sound_file(state: &mut LuaState) -> LuaResult<u32> {
-    let file = sound_file_argument(state)?;
-    borrow_state_mut(state)?.muted_sound_files.remove(&file);
-    Ok(0)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn sound_file_argument(state: &LuaState) -> LuaResult<String> {
-    text_argument(state, 1)
-        .and_then(|file| sound_file_key(&file))
-        .ok_or_else(|| runtime_error("Invalid fileDataID for sound"))
-}
-
-/// The file ID as text; none for ID zero. The bundled listfile holds only a part of the files, so
-/// a name that it does not have stays a name.
-fn sound_file_key(file: &str) -> Option<String> {
-    if let Ok(number) = file.trim().parse::<f64>() {
-        let id = number as u32;
-        return (id != 0).then(|| id.to_string());
-    }
-    let key = crate::limited_listfile::lookup_path(file).map_or_else(
-        || file.to_ascii_lowercase().replace('\\', "/"),
-        |id| id.to_string(),
-    );
-    (!key.is_empty()).then_some(key)
-}
-
-fn stop_sound(state: &mut LuaState) -> LuaResult<u32> {
-    let handle = u32::from_stack(state, 1)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.last_stopped_sound_handle = Some(handle);
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-    sim.headless_playback.stop(handle);
-    if let Some(manager) = sim.sound_manager.as_mut() {
-        manager.stop_sound(handle);
-    }
-    Ok(0)
-}
-
-fn launch_url(state: &mut LuaState) -> LuaResult<u32> {
-    let url = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
-    borrow_state_mut(state)?.last_launched_url = Some(url);
-    Ok(0)
-}
-
-const COPY_TO_CLIPBOARD_USAGE: &str =
-    "Usage: local length = CopyToClipboard(text [, removeMarkup])";
-
-/// Returns the number of bytes of the copied text, which ends at the first zero byte
-/// (clean-room 429). Any true value, also 0, removes the markup.
-fn copy_to_clipboard(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(raw) = text_argument(state, 1) else {
-        return Err(usage_error(state, 1, COPY_TO_CLIPBOARD_USAGE));
-    };
-    let raw = raw.split('\0').next().unwrap_or_default();
-    let remove_markup = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
-    let stored = if remove_markup {
-        crate::render::strip_clipboard_markup(raw)
-    } else {
-        raw.to_owned()
-    };
-    let length = stored.len();
-    let mut sim = borrow_state_mut(state)?;
-    sim.clipboard.last_text = Some(stored);
-    sim.clipboard.last_remove_markup = remove_markup;
-    drop(sim);
-    state.push(Val::Num(length as f64));
-    Ok(1)
-}
-
-/// `None` for a type that the client refuses. Bytes that are not UTF-8 are replaced: the simulator
-/// stores the clipboard as UTF-8.
-fn get_max_level_for_latest_expansion(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(f64::from(
-        crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL,
-    )));
-    Ok(1)
-}
-
-fn set_action_ui_button(state: &mut LuaState) -> LuaResult<u32> {
-    let button = stack_val(state, 1);
-    let action = u32::from_stack(state, 2)?;
-    let Some(button_id) = crate::lua_api::methods::extract_frame_id(state, button) else {
-        return Ok(0);
-    };
-    let mut sim = borrow_state_mut(state)?;
-    sim.action_ui_buttons.retain(|(id, _)| *id != button_id);
-    sim.action_ui_buttons.push((button_id, action));
-    Ok(0)
-}
-
-fn map_scene_character_highlight_start(state: &mut LuaState) -> LuaResult<u32> {
-    let guid = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
-    borrow_state_mut(state)?.highlighted_map_scene_character_guid = Some(guid);
-    Ok(0)
-}
-
-fn map_scene_character_highlight_end(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.highlighted_map_scene_character_guid = None;
-    Ok(0)
-}
-
-fn create_atlas_markup(state: &mut LuaState) -> LuaResult<u32> {
-    let atlas_name = match stack_val(state, 1) {
-        Val::Str(_) => val_to_string(state, stack_val(state, 1)).unwrap_or_default(),
-        _ => String::new(),
-    };
-    let text = if atlas_name.is_empty() {
-        String::new()
-    } else {
-        format!("|A:{atlas_name}:0:0|a")
-    };
-    let value = create_string(state, &text);
-    state.push(value);
-    Ok(1)
-}
-
-fn in_glue(state: &mut LuaState) -> LuaResult<u32> {
-    let is_glue = crate::lua_api::methods::borrow_state(state)
-        .map(|sim| sim.screen_kind.is_glue())
-        .unwrap_or(false);
-    state.push(Val::Bool(is_glue));
-    Ok(1)
-}
-
-fn strsub(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(text) = val_to_string(state, stack_val(state, 1)) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let start = i32::from_stack(state, 2).unwrap_or(1);
-    let end = i32::from_stack(state, 3).unwrap_or(-1);
-    let len = text.chars().count() as i32;
-    let normalize = |index: i32| {
-        if index < 0 {
-            (len + index + 1).max(1)
-        } else {
-            index.max(1)
-        }
-    };
-    let start = normalize(start);
-    let end = normalize(end).min(len);
-    let result = if start > end || start > len {
-        String::new()
-    } else {
-        text.chars()
-            .skip((start - 1) as usize)
-            .take((end - start + 1) as usize)
-            .collect::<String>()
-    };
-    let value = create_string(state, &result);
-    state.push(value);
-    Ok(1)
-}
-
-/// VERIFIED (clean-room answer 651l): no argument gives an empty text, one argument comes back as it
-/// is, and more are joined as the `..` operator does. INFERRED on the Classic clients.
-pub(crate) fn strconcat(state: &mut LuaState) -> LuaResult<u32> {
-    state.api_concat(state.top - state.base)?;
-    Ok(1)
-}
-
-fn strlenutf8(state: &mut LuaState) -> LuaResult<u32> {
-    let text = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
-    state.push(Val::Num(text.chars().count() as f64));
-    Ok(1)
-}
-
-fn strcmputf8i(state: &mut LuaState) -> LuaResult<u32> {
-    let left = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
-    let right = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    let ordering = left.to_lowercase().cmp(&right.to_lowercase());
-    let result = match ordering {
-        std::cmp::Ordering::Less => -1.0,
-        std::cmp::Ordering::Equal => 0.0,
-        std::cmp::Ordering::Greater => 1.0,
-    };
-    state.push(Val::Num(result));
     Ok(1)
 }
 
@@ -643,53 +311,6 @@ fn find_spell_book_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(slot.map_or(Val::Nil, |slot| Val::Num(f64::from(slot))));
     Ok(1)
-}
-
-fn get_mouse_button_clicked(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    Ok(1)
-}
-
-/// `name` must be a `&'static str` (typically a literal like `"C_Container"`)
-/// so the pointer-keyed static intern cache short-circuits on repeat calls.
-/// Every current caller passes a compile-time literal; `resolve_global_path`
-/// exists as a separate entry point for the parse-time / addon-author case.
-pub(super) fn ensure_namespace(
-    state: &mut LuaState,
-    name: &'static str,
-) -> LuaResult<GcRef<Table>> {
-    let key_ref = state.gc.intern_string_static(name.as_bytes());
-    let current = state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(key_ref, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    let table_ref = match current {
-        Val::Table(table_ref) => table_ref,
-        _ => {
-            let table_ref = state.gc.alloc_table(Table::new());
-            let global = state.global;
-            if let Some(globals) = state.gc.tables.get_mut(global) {
-                let _ = globals.raw_set(
-                    Val::Str(key_ref),
-                    Val::Table(table_ref),
-                    &state.gc.string_arena,
-                );
-            }
-            state.gc.barrier_back(global);
-            table_ref
-        }
-    };
-    Ok(table_ref)
-}
-
-pub(super) fn set_table_array(state: &mut LuaState, table: Val, index: i64, value: Val) {
-    let Val::Table(table_ref) = table else { return };
-    if let Some(table) = state.gc.tables.get_mut(table_ref) {
-        let _ = table.raw_set(Val::Num(index as f64), value, &state.gc.string_arena);
-    }
-    state.gc.barrier_back(table_ref);
 }
 
 #[cfg(test)]

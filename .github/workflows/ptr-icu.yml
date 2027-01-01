@@ -15,6 +15,11 @@ on:
       - 'src/c_api/c_intl/**'
       - 'src/c_api/c_intl.rs'
       - 'src/loader/bytecode_cache.rs'
+      - 'crates/sim-*/src/c_api/intl_native/**'
+      - 'crates/sim-*/src/c_api/intl_native.rs'
+      - 'crates/sim-*/src/c_api/c_intl/**'
+      - 'crates/sim-*/src/c_api/c_intl.rs'
+      - 'crates/sim-*/src/loader/bytecode_cache.rs'
       - 'vcpkg.json'
   push:
     branches: [master]
@@ -31,6 +36,11 @@ on:
       - 'src/c_api/c_intl/**'
       - 'src/c_api/c_intl.rs'
       - 'src/loader/bytecode_cache.rs'
+      - 'crates/sim-*/src/c_api/intl_native/**'
+      - 'crates/sim-*/src/c_api/intl_native.rs'
+      - 'crates/sim-*/src/c_api/c_intl/**'
+      - 'crates/sim-*/src/c_api/c_intl.rs'
+      - 'crates/sim-*/src/loader/bytecode_cache.rs'
       - 'vcpkg.json'
   workflow_dispatch:
 

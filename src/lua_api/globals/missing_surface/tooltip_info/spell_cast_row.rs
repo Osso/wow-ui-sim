@@ -1,12 +1,7 @@
-//! The row of a spell tooltip with the cast time on the left and the full cooldown on the right.
-//! VERIFIED on Retail and Mists (clean room answer 314, A and B). INFERRED: PTR and Forever do as
-//! Retail, the other clients as Mists. See `docs/specs/tooltip-spell-composition.md`.
-
-use super::super::LINE_TYPE_SPELL_PASSIVE;
-use super::builders::push_tooltip_line;
-use super::spell::{cast_time_text, highlight_color, push_highlight_pair};
+use super::spell::cast_time_text;
+use super::spell::push_highlight_pair;
 use super::spell_cooldown_lines::total_cooldown_text;
-use super::{global_text, val_to_string};
+use super::val_to_string;
 use crate::c_api::global_val;
 use crate::c_api::spell_affordability::{applicable_costs, total_cost_points};
 use crate::c_api::spell_tooltip::SpellTooltipInput;
@@ -14,11 +9,15 @@ use crate::c_api::spell_tooltip_cost::spell_cost_line;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state;
-use crate::spell_cast_rows::{CastRowRule, CastRowRules, PassiveLine, cast_row_rules};
+use crate::spell_cast_rows::CastRowRule;
+use crate::spell_cast_rows::CastRowRules;
+use crate::spell_cast_rows::cast_row_rules;
 use crate::spell_cast_times::player_cast_time_ms;
-use crate::spells::get_spell;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_items::lua_api::globals::missing_surface::tooltip_info::spell_cast_row::hidden_cast_text;
+use sim_items::lua_api::globals::missing_surface::tooltip_info::spell_cast_row::push_passive_line;
+use sim_items::lua_api::globals::missing_surface::tooltip_info::spell_cast_row::supplied_cast_ms;
 
 /// Return the index of the next row. Without a left text there is no row: the cooldown never moves
 /// to the left side.
@@ -55,51 +54,6 @@ pub(super) fn push_cast_row(
     };
     push_highlight_pair(state, lines, index, &left, cooldown.as_deref());
     Ok(index + 1)
-}
-
-/// VERIFIED on Retail, PTR and Forever, absent on Mists (clean room answers 314 and 402).
-fn push_passive_line(
-    state: &mut LuaState,
-    lines: Val,
-    index: i64,
-    spell_id: u32,
-    line: PassiveLine,
-) -> i64 {
-    let global = match line {
-        PassiveLine::Passive => "SPELL_PASSIVE",
-        PassiveLine::Upgrade => "SPELL_UPGRADE",
-        PassiveLine::Curio => "SPELL_CURIO",
-    };
-    let Some(text) = global_text(state, global) else {
-        return index;
-    };
-    if line == PassiveLine::Passive {
-        let color = Some(highlight_color(state));
-        push_tooltip_line(
-            state,
-            lines,
-            index,
-            LINE_TYPE_SPELL_PASSIVE,
-            &text,
-            color,
-            false,
-        );
-    } else {
-        // INFERRED: the right text of the name line is the subtext of the spell.
-        let subtext = get_spell(spell_id).map_or("", |spell| spell.subtext);
-        push_highlight_pair(state, lines, index, &text, Some(subtext));
-    }
-    index + 1
-}
-
-/// Retail keeps the cooldown on the right of a space. UNKNOWN, so without a row here: the row of
-/// Retail without a cooldown, and the left text of Mists.
-fn hidden_cast_text(has_cooldown: bool) -> Option<String> {
-    (has_cooldown && ACTIVE.shares_retail_12_api()).then(|| " ".to_owned())
-}
-
-fn supplied_cast_ms(input: &SpellTooltipInput, is_link: bool) -> Option<i32> {
-    input.link_cast_ms.filter(|_| is_link).or(input.cast_ms)
 }
 
 /// None if the client data does not give the text.

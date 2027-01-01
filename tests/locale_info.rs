@@ -5,9 +5,34 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn locale_info_global_is_classified_as_real_lua_api() {
-    let globals_mod = include_str!("../src/lua_api/globals/mod.rs");
-    let real_mod = include_str!("../src/lua_api/globals/real/mod.rs");
-    let registrar = include_str!("../src/lua_api/globals/register.rs");
+    let globals_mod = concat!(
+        include_str!("../crates/sim-base/src/lua_api/globals/mod.rs"),
+        include_str!("../crates/sim-system/src/lua_api/globals/mod.rs"),
+        include_str!("../crates/sim-combat/src/lua_api/globals/mod.rs"),
+        include_str!("../crates/sim-loading/src/lua_api/globals/mod.rs"),
+        include_str!("../crates/sim-items/src/lua_api/globals/mod.rs"),
+        include_str!("../crates/sim-social/src/lua_api/globals/mod.rs"),
+        include_str!("../crates/sim-frames/src/lua_api/globals/mod.rs"),
+        include_str!("../crates/sim-quests/src/lua_api/globals/mod.rs"),
+        include_str!("../crates/sim-housing/src/lua_api/globals/mod.rs"),
+        include_str!("../src/lua_api/globals/mod.rs")
+    );
+    let real_mod = concat!(
+        include_str!("../crates/sim-base/src/lua_api/globals/real/mod.rs"),
+        include_str!("../crates/sim-system/src/lua_api/globals/real/mod.rs"),
+        include_str!("../crates/sim-combat/src/lua_api/globals/real/mod.rs"),
+        include_str!("../crates/sim-loading/src/lua_api/globals/real/mod.rs"),
+        include_str!("../crates/sim-items/src/lua_api/globals/real/mod.rs"),
+        include_str!("../crates/sim-social/src/lua_api/globals/real/mod.rs"),
+        include_str!("../crates/sim-frames/src/lua_api/globals/real/mod.rs"),
+        include_str!("../crates/sim-quests/src/lua_api/globals/real/mod.rs"),
+        include_str!("../crates/sim-housing/src/lua_api/globals/real/mod.rs"),
+        include_str!("../src/lua_api/globals/real/mod.rs")
+    );
+    let registrar = concat!(
+        include_str!("../crates/sim-system/src/lua_api/globals/register.rs"),
+        include_str!("../src/lua_api/globals/register.rs")
+    );
 
     assert!(
         !globals_mod.contains("pub mod locale_info;"),

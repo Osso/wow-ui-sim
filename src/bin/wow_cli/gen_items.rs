@@ -66,7 +66,7 @@ fn collect_shared_item_ids(
     sparse_csv: &Path,
 ) -> Result<BTreeSet<u32>, Box<dyn std::error::Error>> {
     let mut required_ids = collect_required_item_ids(wow_data);
-    let defaults = std::fs::read_to_string("src/lua_api/state_defaults.rs")?;
+    let defaults = std::fs::read_to_string("crates/sim-base/src/lua_api/state_defaults.rs")?;
     collect_number_literals_after(&defaults, "heirloom(", &mut required_ids);
     required_ids.extend(collect_keystone_item_ids(wow_data)?);
     required_ids.extend(collect_child_item_ids(wow_data)?);
@@ -660,7 +660,7 @@ fn collect_required_item_ids(wow_data: &Path) -> BTreeSet<u32> {
     let mut ids = BTreeSet::new();
 
     // Equipped items seeded in state defaults: e(211993), e(211995), etc.
-    if let Ok(src) = std::fs::read_to_string("src/lua_api/state_defaults.rs") {
+    if let Ok(src) = std::fs::read_to_string("crates/sim-base/src/lua_api/state_defaults.rs") {
         collect_number_literals_after(&src, "e(", &mut ids);
     }
 
@@ -670,9 +670,9 @@ fn collect_required_item_ids(wow_data: &Path) -> BTreeSet<u32> {
     }
 
     // Profession data: item_id, output_item_id, reagent item_ids
-    if let Ok(src) =
-        std::fs::read_to_string("src/lua_api/globals/profession_data/retail_recipes.rs")
-    {
+    if let Ok(src) = std::fs::read_to_string(
+        "crates/sim-base/src/lua_api/globals/profession_data/retail_recipes.rs",
+    ) {
         collect_number_literals_after(&src, "item_id: ", &mut ids);
         collect_number_literals_after(&src, "output_item_id: ", &mut ids);
     }
@@ -696,7 +696,7 @@ fn collect_required_item_ids(wow_data: &Path) -> BTreeSet<u32> {
     }
 
     // Bag items from state.rs default backpack
-    if let Ok(src) = std::fs::read_to_string("src/lua_api/state.rs") {
+    if let Ok(src) = std::fs::read_to_string("crates/sim-base/src/lua_api/state.rs") {
         collect_number_literals_after(&src, "item_id: ", &mut ids);
     }
 

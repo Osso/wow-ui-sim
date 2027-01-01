@@ -1,0 +1,43 @@
+//! Shared cooldown-duration selection; interval policies are simulator inferences.
+
+use super::charge_state::spent_charge_recovery;
+use crate::lua_api::SimState;
+use crate::lua_api::globals::action_bar_api::spell_cooldown_times;
+
+/// The start and the duration of the global cooldown for a spell that waits for it.
+pub fn global_cooldown_of(sim: &SimState, spell_id: u32) -> Option<(f64, f64)> {
+    sim.gcd
+        .filter(|_| crate::spell_recovery::global_cooldown_ms(spell_id).is_some())
+}
+
+/// The start and the duration of the running cooldown of the spell, without the global cooldown.
+/// VERIFIED on Retail (clean room answer 147, item 5): the charge recovery counts when all charges
+/// are spent, also with one charge, and it wins if it does not end before the other cooldown.
+pub fn running_spell_cooldown(sim: &SimState, spell_id: u32, now: f64) -> Option<(f64, f64)> {
+    let cooldown = sim.spell_cooldowns.get(&spell_id);
+    cooldown
+        .map(|cooldown| (cooldown.start, cooldown.duration))
+        .into_iter()
+        .chain(spent_charge_recovery(sim, spell_id))
+        .filter(|(start, duration)| start + duration > now)
+        .max_by(|a, b| (a.0 + a.1).total_cmp(&(b.0 + b.1)))
+}
+
+pub fn select_cooldown_duration_times(
+    sim: &SimState,
+    spell_id: u32,
+    now: f64,
+    ignore_gcd: bool,
+) -> (f64, f64) {
+    let (start, duration) = if ignore_gcd {
+        running_spell_cooldown(sim, spell_id, now).unwrap_or((0.0, 0.0))
+    } else {
+        spell_cooldown_times(sim, spell_id, now)
+    };
+    let inactive = start <= 0.0 || duration <= 0.0;
+    if cfg!(feature = "retail-12-0-5") && inactive {
+        (0.0, 0.0)
+    } else {
+        (start, duration)
+    }
+}

@@ -1,17 +1,13 @@
 //! The private duration-only ICU ABI shared by PTR and Forever.
+pub(super) use sim_base::c_api::seconds_formatter::units::DurationPart;
+use sim_combat::c_api::seconds_formatter::units::validate_parts;
 use std::ffi::c_char;
 
-use crate::c_api::native_icu::{
-    Error, NativeError, NativeString, checked_length, locale_string, validate_finite,
-};
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub(super) struct DurationPart {
-    pub value: f64,
-    pub unit: i32,
-    pub fraction_digits: i32,
-}
+use crate::c_api::native_icu::Error;
+use crate::c_api::native_icu::NativeError;
+use crate::c_api::native_icu::NativeString;
+use crate::c_api::native_icu::checked_length;
+use crate::c_api::native_icu::locale_string;
 
 unsafe extern "C" {
     fn wow_icu_duration_units(
@@ -24,28 +20,6 @@ unsafe extern "C" {
         output: *mut NativeString,
         error: *mut NativeError,
     ) -> i32;
-}
-
-fn validate_parts(parts: &[DurationPart], width: i32, whitespace: i32) -> Result<(), Error> {
-    if !(1..=4).contains(&parts.len())
-        || !(0..=2).contains(&width)
-        || !(0..=2).contains(&whitespace)
-    {
-        return Err(Error(
-            "invalid duration unit list, width, or whitespace mode".into(),
-        ));
-    }
-    for part in parts {
-        validate_finite(part.value)?;
-        let valid_unit = (0..=3).contains(&part.unit);
-        let valid_precision = matches!(part.fraction_digits, 0 | 3);
-        if part.value < 0.0 || !valid_unit || !valid_precision {
-            return Err(Error(
-                "invalid duration unit value, interval, or precision".into(),
-            ));
-        }
-    }
-    Ok(())
 }
 
 pub(super) fn format_duration_units(

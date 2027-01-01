@@ -23,7 +23,7 @@ from classic_db2 import (
 
 OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
 TEXT_PROVENANCE = OUTPUT.parent / "item_effect_texts/provenance.json"
-CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "src/client_profile.rs"
+CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "crates/sim-base/src/client_profile.rs"
 
 
 def level_cap(client):

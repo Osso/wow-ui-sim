@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
-SIMULATOR_CVARS = ROOT / "src" / "cvars.rs"
+SIMULATOR_CVARS = ROOT / "crates/sim-base/src/cvars.rs"
 REVISION = "74352f0cca5771652346baf862081ec87ebbe129"
 # The last capture of product `wow` before it moved from 12.1.5 to 12.1.7.
 RETAIL_12_1_5_REVISION = "10b4a6c1b19c05ca0e0742b8d904038bcf001b67"

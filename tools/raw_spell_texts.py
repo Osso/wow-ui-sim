@@ -14,18 +14,18 @@ from talent_points import CLIENTS as TALENT_CLIENTS
 
 ROOT = Path(__file__).resolve().parent.parent
 SHARED = "crates/sim-data/data/spell_descriptions.rs"
-RESOLVER = "src/spell_description_resolver.rs"
+RESOLVER = "crates/sim-combat/src/spell_description_resolver.rs"
 FOREVER = (
-    "src/spell_descriptions.rs",
-    "src/forever_starter_spells.rs",
-    "src/c_api/forever_talents/spell_catalog.rs",
+    "crates/sim-combat/src/spell_descriptions.rs",
+    "crates/sim-combat/src/forever_starter_spells.rs",
+    "crates/sim-combat/src/c_api/forever_talents/spell_catalog.rs",
 )
 FOREVER_CACHE_IDS = "data/forever-spell-ids.txt"
-BOOK = "src/lua_api/globals/spellbook_data.rs"
-RETAIL_BOOK = "src/lua_api/globals/spellbook_data/retail.rs"
+BOOK = "crates/sim-base/src/lua_api/globals/spellbook_data.rs"
+RETAIL_BOOK = "crates/sim-base/src/lua_api/globals/spellbook_data/retail.rs"
 # The auras that the simulator applies itself: the buffs and debuffs of the seeded units, and the seeded mounts.
-SEEDED_AURAS = "src/lua_api/game_data/seeded_auras.rs"
-SEEDED_MOUNTS = "src/lua_api/state_defaults.rs"
+SEEDED_AURAS = "crates/sim-base/src/lua_api/game_data/seeded_auras.rs"
+SEEDED_MOUNTS = "crates/sim-base/src/lua_api/state_defaults.rs"
 FOREVER_MOUNTS = "data/db2/wowforever-1.60.1.70707/MountRows.tsv"
 
 RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\.)*)")'
@@ -82,14 +82,14 @@ def constant_entries(path):
 
 
 def client_names():
-    source = (ROOT / "src/spell_description_resolver/references.rs").read_text()
+    source = (ROOT / "crates/sim-combat/src/spell_description_resolver/references.rs").read_text()
     return sorted(set(CLIENT_NAME.findall(source)))
 
 
 def variables():
     source = (ROOT / RESOLVER).read_text()
     yield from ((int(match[1]), match[2]) for match in VARIABLES_ARM.finditer(source))
-    effects = (ROOT / "src/spell_description_resolver/retail_effects.rs").read_text()
+    effects = (ROOT / "crates/sim-combat/src/spell_description_resolver/retail_effects.rs").read_text()
     yield from ((0, match[1]) for match in VARIABLES_CONST.finditer(effects))
 
 

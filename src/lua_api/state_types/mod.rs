@@ -9,7 +9,6 @@ pub mod collections;
 pub mod crafting;
 pub mod data;
 pub mod group_member_counts;
-pub mod letter_stationery;
 pub mod lfg_rewards;
 pub mod mythic_plus_scenario;
 pub mod player_choice;

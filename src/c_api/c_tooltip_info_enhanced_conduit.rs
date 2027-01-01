@@ -30,23 +30,19 @@ use crate::spell_description_resolver::resolve_complete_description;
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-
-/// `Enum.TooltipDataType.EnhancedConduit`; the only conduit-typed enum value.
-const TOOLTIP_TYPE_CONDUIT: f64 = 13.0;
-const LINE_TYPE_SPELL_NAME: f64 = 13.0;
-const LINE_TYPE_ITEM_LEVEL: f64 = 31.0;
-const LINE_TYPE_ITEM_BINDING: f64 = 20.0;
-const LINE_TYPE_SPELL_DESCRIPTION: f64 = 34.0;
-const LINE_TYPE_PLAIN: f64 = 0.0;
-const DEFAULT_RANK_QUALITY: u8 = 4;
-/// WM108 §B2: the added ranks and the exact-rank row requirement.
-const ENHANCED_RANK_BONUS: i64 = 2;
-/// The highlight-colour token the description rewrites (WM108 §B3 context).
-const HIGHLIGHT_TOKEN: &str = "|cffffffff";
-/// `|c` plus eight hex digits.
-const COLOR_TOKEN_LEN: usize = 10;
-
-const USAGE: &str = "Usage: local data = C_TooltipInfo.GetEnhancedConduit(conduitID, rank)";
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::DEFAULT_RANK_QUALITY;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::ENHANCED_RANK_BONUS;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::LINE_TYPE_ITEM_BINDING;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::LINE_TYPE_ITEM_LEVEL;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::LINE_TYPE_PLAIN;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::LINE_TYPE_SPELL_DESCRIPTION;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::LINE_TYPE_SPELL_NAME;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::TOOLTIP_TYPE_CONDUIT;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::USAGE;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::color_channel;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::conduit_type_label;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::enhanced_color;
+use sim_items::c_api::c_tooltip_info_enhanced_conduit::replace_color_token;
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetEnhancedConduit", get_enhanced_conduit)
@@ -157,21 +153,6 @@ fn rank_properties(rank: i32) -> (u32, u8) {
         .unwrap_or((0, DEFAULT_RANK_QUALITY))
 }
 
-fn conduit_type_label(state: &mut LuaState, conduit_type: u8) -> LuaResult<Option<String>> {
-    let key = match conduit_type {
-        0 => "CONDUIT_TYPE_FINESSE",
-        1 => "CONDUIT_TYPE_POTENCY",
-        2 => "CONDUIT_TYPE_ENDURANCE",
-        _ => return Ok(None),
-    };
-    Ok(global_text(state, key))
-}
-
-/// The enhanced colour, when the named-colour surface resolves it.
-fn enhanced_color(state: &mut LuaState) -> Option<(f64, f64, f64)> {
-    named_color(state, "SOULBIND_CONDUIT_ENHANCED_COLOR")
-}
-
 /// WM108 §B3: the description replaces highlight-colour tokens with
 /// enhanced-colour tokens. Without a resolved enhanced colour the text is
 /// published unchanged.
@@ -193,30 +174,4 @@ fn enhanced_description(
         color_channel(blue)
     );
     Ok(replace_color_token(&description, &token))
-}
-
-/// Replace every `|c` token whose eight hex digits equal the highlight colour,
-/// ignoring hex case, with `replacement`.
-fn replace_color_token(description: &str, replacement: &str) -> String {
-    let mut out = String::with_capacity(description.len());
-    let mut rest = description;
-    while let Some(index) = rest.find("|c") {
-        out.push_str(&rest[..index]);
-        let token_end = index + COLOR_TOKEN_LEN;
-        if token_end <= rest.len()
-            && rest[index + 2..token_end].eq_ignore_ascii_case(&HIGHLIGHT_TOKEN[2..])
-        {
-            out.push_str(replacement);
-            rest = &rest[token_end..];
-        } else {
-            out.push_str("|c");
-            rest = &rest[index + 2..];
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
-fn color_channel(value: f64) -> u8 {
-    (value.clamp(0.0, 1.0) * 255.0).round() as u8
 }

@@ -19,7 +19,7 @@ from pathlib import Path
 from classic_db2 import Tables
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT = ROOT / "src/c_api/scenario_observations/renown_levels.rs"
+OUTPUT = ROOT / "crates/sim-quests/src/c_api/scenario_observations/renown_levels.rs"
 MAINLINE_BUILDS = {"retail": "12.1.5.70448", "ptr": "12.1.7.70493"}
 FOREVER_BUILD = "1.60.1.70707"
 FOREVER_CSV = ROOT / f"data/db2/wowforever-{FOREVER_BUILD}/RenownRewards.csv"

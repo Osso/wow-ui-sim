@@ -3,11 +3,8 @@
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use super::content::set_item_tooltip;
-use super::content::{apply_tooltip_lines, run_script_then_show};
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::c_api::classic_class_trainer as class_trainer;
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-use crate::c_api::classic_professions::catalog::Recipe;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 use crate::lua_api::globals::real::classic_craft::recipe_at;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
@@ -16,21 +13,19 @@ use crate::lua_api::globals::real::classic_trainer;
 #[cfg(classic_client_api)]
 use crate::lua_api::globals::real::pet_spell_book;
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
-use crate::lua_api::tooltip::TooltipLine;
-use crate::lua_bridge::stack_val;
 #[cfg(classic_client_api)]
 use crate::spell_description_resolver::resolve_spell_description;
+use rilua::LuaResult;
+#[cfg(any(
+    any(feature = "client-era", feature = "client-anniversary"),
+    classic_client_api
+))]
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
-
-const DESCRIPTION_COLOR: (f32, f32, f32) = (1.0, 0.82, 0.0);
-
-fn index_arg(state: &LuaState, position: i32) -> i32 {
-    match stack_val(state, position) {
-        Val::Num(value) => value as i32,
-        _ => 0,
-    }
-}
+use sim_frames::lua_api::frame::methods::widgets::tooltip::profession::index_arg;
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+use sim_frames::lua_api::frame::methods::widgets::tooltip::profession::show_recipe;
+use sim_frames::lua_api::frame::methods::widgets::tooltip::profession::show_spell;
 
 pub(super) fn set_trainer_service(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip_id = frame_id_from_stack(state, 1)?;
@@ -101,45 +96,4 @@ pub(super) fn set_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(entry.is_some()));
     Ok(1)
-}
-
-/// The recipe itself: its name and description.
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-fn show_recipe(state: &mut LuaState, tooltip_id: u64, recipe: &Recipe) -> LuaResult<()> {
-    show_spell(
-        state,
-        tooltip_id,
-        recipe.name,
-        recipe.description,
-        recipe.spell,
-    )
-}
-
-fn show_spell(
-    state: &mut LuaState,
-    tooltip_id: u64,
-    name: &str,
-    description: &str,
-    spell: u32,
-) -> LuaResult<()> {
-    let mut lines = vec![line(name, (1.0, 1.0, 1.0), false)];
-    if !description.is_empty() {
-        lines.push(line(description, DESCRIPTION_COLOR, true));
-    }
-    apply_tooltip_lines(state, tooltip_id, lines, Some(spell), true)?;
-    run_script_then_show(state, tooltip_id, Some("OnTooltipSetSpell"))
-}
-
-fn line(text: &str, color: (f32, f32, f32), wrap: bool) -> TooltipLine {
-    TooltipLine {
-        left_text: text.to_string(),
-        left_color: color,
-        left_segments: Vec::new(),
-        right_text: None,
-        right_color: color,
-        right_segments: Vec::new(),
-        wrap,
-        attachments: Vec::new(),
-        inset: 0.0,
-    }
 }

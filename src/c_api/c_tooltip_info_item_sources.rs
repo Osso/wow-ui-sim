@@ -12,12 +12,10 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-
-const QUEST_ITEM_USAGE: &str =
-    "Usage: local data = C_TooltipInfo.GetQuestItem(type, itemIndex [, allowCollectionText])";
-const QUEST_LOG_ITEM_USAGE: &str = "Usage: local data = C_TooltipInfo.GetQuestLogItem(type, itemIndex [, questID, allowCollectionText])";
-
-const GUILD_BANK_USAGE: &str = "Usage: local data = C_TooltipInfo.GetGuildBankItem(tab, slot)";
+use sim_items::c_api::c_tooltip_info_item_sources::GUILD_BANK_USAGE;
+use sim_items::c_api::c_tooltip_info_item_sources::QUEST_ITEM_USAGE;
+use sim_items::c_api::c_tooltip_info_item_sources::QUEST_LOG_ITEM_USAGE;
+use sim_items::c_api::c_tooltip_info_item_sources::required_item_id;
 
 pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
     let selector = String::from_stack(state, 1)?.to_ascii_lowercase();
@@ -37,29 +35,6 @@ pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     publish_item_tooltip(state, item_id)
-}
-
-// INFERRED: the supplied progress row already carries an item name.
-fn required_item_id(state: &LuaState, index: usize) -> LuaResult<Option<u32>> {
-    let sim = borrow_state(state)?;
-    let item_id = crate::c_api::quest_objectives::progress_requirements_for_active_dialog(&sim)
-        .and_then(|requirements| requirements.items.get(index))
-        .and_then(|item| {
-            item.item_id
-                .or_else(|| missing_required_item_id(&item.name))
-        });
-    Ok(item_id)
-}
-
-/// Replaces the item ID of a quest progress row that the input gave without `itemID`. Remove this
-/// when the input requires `itemID`. The player often does not have the item, so the name search of `GetItemInfo`
-/// cannot find it.
-fn missing_required_item_id(name: &str) -> Option<u32> {
-    crate::items::catalog_ids()
-        .filter(|&id| {
-            crate::items::get_item(id).is_some_and(|item| item.name.eq_ignore_ascii_case(name))
-        })
-        .min()
 }
 
 pub(crate) fn get_quest_log_item(state: &mut LuaState) -> LuaResult<u32> {

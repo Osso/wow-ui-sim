@@ -17,11 +17,16 @@ fn arm_cursor_glyph(env: &WowLuaEnv, name: &str) {
 #[test]
 fn glyph_globals_live_under_real_globals_boundary() {
     assert!(
-        !source_path("src/lua_api/globals/glyph_state.rs").exists(),
+        !source_path("src/lua_api/globals/glyph_state.rs").exists()
+            && !source_path("crates").read_dir().unwrap().any(|dir| dir
+                .unwrap()
+                .path()
+                .join("src/lua_api/globals/glyph_state.rs")
+                .exists()),
         "glyph globals are modeled through SimState and belong under globals::real",
     );
     assert!(
-        source_path("src/lua_api/globals/real/glyph_state.rs").exists(),
+        source_path("crates/sim-combat/src/lua_api/globals/real/glyph_state.rs").exists(),
         "glyph globals should stay classified as real modeled Lua globals",
     );
 }

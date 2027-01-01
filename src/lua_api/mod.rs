@@ -3,7 +3,6 @@
 pub(crate) mod addon_modules;
 mod addon_scan;
 pub mod animation;
-mod builtin_frames;
 pub mod cast_completion;
 #[cfg(feature = "retail-12-0-5")]
 mod cast_success;
@@ -21,13 +20,10 @@ mod env_rilua;
 mod env_runtime;
 mod env_transitions;
 pub(crate) mod event_callback_lists;
-#[cfg(not(feature = "client-wrath"))]
-pub(crate) use env_runtime::set_display_size_from_lua;
 pub(crate) mod execution_budget;
 pub(crate) mod frame;
 pub(crate) mod frame_substates;
 pub(crate) mod game_data;
-pub(crate) mod global_colors;
 pub(crate) mod global_slots;
 pub mod globals;
 pub(crate) mod handler_timing;
@@ -64,18 +60,12 @@ mod unsupported_unit_inputs;
 #[cfg(feature = "retail-12-0-5")]
 pub use cast_success::CastSuccess;
 pub(crate) mod spellcast_events;
-pub(crate) mod start_pools;
 pub mod state;
-mod state_defaults;
-pub(crate) mod state_frame_level;
-mod state_hit_grid;
-mod state_raise;
 pub(crate) mod state_render;
 pub(crate) mod state_types;
 pub(crate) mod string_format;
 pub(crate) mod string_format_legacy;
 pub(crate) mod taint;
-pub(crate) mod talent_state;
 mod timer_dispatch;
 pub(crate) mod timer_layout;
 mod timer_processing;
@@ -84,11 +74,8 @@ pub(crate) mod tracked_recipes;
 pub(crate) mod warnings;
 pub mod workarounds;
 pub(crate) mod workarounds_editmode;
-pub(crate) mod wrath_arguments;
-
-// Re-export public types
-pub(crate) use env::WowLuaAppData;
 pub use env::WowLuaEnv;
+pub use env_runtime::UI_REFERENCE_HEIGHT;
 pub use frame::methods::button_anchor_hierarchy::refresh_button_font;
 pub use frame::methods::forbidden_aspects::input_propagation_forced;
 pub use frame::methods::widgets::set_slider_value_from_drag;
@@ -114,7 +101,3 @@ pub use state::{
     SpellFlyoutInfo, SpellFlyoutSlot, tick_party_health,
 };
 pub use tooltip::TooltipData;
-
-// Crate-internal re-exports
-pub(crate) use env::next_timer_id;
-pub use env_runtime::UI_REFERENCE_HEIGHT;

@@ -2,6 +2,9 @@ use super::{StoreVasGuildFollowInfoInput, StoreVasGuildMasterInfoInput};
 use crate::c_api::c_store_glue;
 use crate::lua_api::WowLuaEnv;
 use rilua::Val;
+use sim_social::c_api::store_vas_model::responses::quote_lua_string;
+use sim_social::c_api::store_vas_model::responses::replace_guild_master_record;
+use sim_social::c_api::store_vas_model::responses::same_guid;
 
 pub fn receive_bnet_transfer_validation(
     env: &WowLuaEnv,
@@ -81,19 +84,6 @@ fn update_guild_master_info(
     Ok(())
 }
 
-fn replace_guild_master_record(
-    records: &mut Vec<StoreVasGuildMasterInfoInput>,
-    record: StoreVasGuildMasterInfoInput,
-) {
-    let existing = records
-        .iter()
-        .position(|row| same_guid(&row.guid, &record.guid));
-    match existing {
-        Some(index) => records[index] = record,
-        None => records.push(record),
-    }
-}
-
 /// A second message for a GUID does not replace the stored entry (VERIFIED on Retail, INFERRED on
 /// PTR and Forever; answer 434).
 fn store_first_guild_follow_info(env: &WowLuaEnv, info: &StoreVasGuildFollowInfoInput) {
@@ -102,12 +92,6 @@ fn store_first_guild_follow_info(env: &WowLuaEnv, info: &StoreVasGuildFollowInfo
     if !records.iter().any(|row| same_guid(&row.guid, &info.guid)) {
         records.push(info.clone());
     }
-}
-
-fn same_guid(left: &str, right: &str) -> bool {
-    let left = crate::c_api::store_guid::parse(left.as_bytes());
-    let right = crate::c_api::store_guid::parse(right.as_bytes());
-    matches!((left, right), (crate::c_api::store_guid::Outcome::Known(a), crate::c_api::store_guid::Outcome::Known(b)) if a == b)
 }
 
 fn nonempty_guid(env: &WowLuaEnv, guid: &str) -> Val {
@@ -132,36 +116,4 @@ fn guild_follow_info_table(
         info.faction_changed
     );
     env.eval::<Val>(&code)
-}
-
-fn quote_lua_string(value: &str) -> String {
-    let mut quoted = String::from("\"");
-    for character in value.chars() {
-        append_lua_character(&mut quoted, character);
-    }
-    quoted.push('"');
-    quoted
-}
-
-fn append_lua_character(quoted: &mut String, character: char) {
-    match character {
-        '"' => quoted.push_str("\\\""),
-        '\\' => quoted.push_str("\\\\"),
-        '\n' => quoted.push_str("\\n"),
-        '\r' => quoted.push_str("\\r"),
-        '\t' => quoted.push_str("\\t"),
-        character if character.is_control() => {
-            for byte in character.to_string().bytes() {
-                append_lua_byte_escape(quoted, byte);
-            }
-        }
-        character => quoted.push(character),
-    }
-}
-
-fn append_lua_byte_escape(quoted: &mut String, byte: u8) {
-    quoted.push('\\');
-    quoted.push(char::from(b'0' + byte / 100));
-    quoted.push(char::from(b'0' + byte / 10 % 10));
-    quoted.push(char::from(b'0' + byte % 10));
 }

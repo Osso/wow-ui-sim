@@ -1,0 +1,16 @@
+pub mod c_item;
+pub mod cursor_slot_compatibility;
+pub mod helpers;
+pub mod item_cast;
+pub mod item_charges;
+pub mod item_effects;
+pub mod item_equip;
+pub(crate) use c_item::c_item_is_item_in_range;
+pub(crate) use c_item::item_guid_for_bag_slot;
+pub(crate) use c_item::item_link_for_id;
+pub(crate) use c_item::parse_item_guid;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) use c_item::parse_item_id_key;
+pub(crate) use c_item::parse_prefixed_id;
+pub(crate) use c_item::spell_link_for_id;
+pub(crate) use item_effects::selected_use_spell;

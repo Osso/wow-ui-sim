@@ -1,0 +1,17 @@
+pub mod admin;
+pub mod admin_auction_house;
+pub mod admin_collections;
+pub mod combat_verbs;
+pub mod font_strings_collection;
+pub mod housing;
+pub mod inventory_verbs;
+pub mod lfg_list;
+pub mod missing_surface;
+#[cfg(not(feature = "client-wrath"))]
+pub mod pet_battles;
+pub mod real;
+pub mod security;
+pub mod spellbook_data;
+pub mod state_backed_queries;
+pub mod transmog_outfit_info;
+pub mod unit_misc;

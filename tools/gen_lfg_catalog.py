@@ -444,7 +444,7 @@ def main():
     if source:
         write_sources(source)
     for module, export in CATALOGS.items():
-        path = ROOT / "src/lua_api/state/defaults/lfg" / f"{module}.rs"
+        path = ROOT / "crates/sim-base/src/lua_api/state/defaults/lfg" / f"{module}.rs"
         path.write_text(catalog_source(export), encoding="utf-8")
 
 

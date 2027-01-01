@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = "12.1.5.70391"
 LOCALE = "enUS"
 DB2_DIR = ROOT / "data" / "db2" / f"retail-{BUILD}"
-OUTPUT = ROOT / "src" / "c_api" / "tooltip_azerite_catalog_data.rs"
+OUTPUT = ROOT / "crates/sim-items/src/c_api/tooltip_azerite_catalog_data.rs"
 PROVENANCE = DB2_DIR / "tooltip-azerite-catalog-provenance.json"
 ESSENCE_COLUMNS = ("ID", "Name_lang")
 POWER_COLUMNS = (
@@ -123,12 +123,12 @@ def render_header(essence_hash, power_hash):
         f"//! AzeriteEssencePower.csv SHA-256: {power_hash}.",
         "",
         "#[derive(Clone, Copy, Debug)]",
-        "pub(crate) struct AzeriteEssenceCatalogRecord {",
-        "    pub(crate) id: u32,",
-        "    pub(crate) name: &'static str,",
+        "pub struct AzeriteEssenceCatalogRecord {",
+        "    pub id: u32,",
+        "    pub name: &'static str,",
         "}",
         "",
-        "pub(crate) static AZERITE_ESSENCES: &[AzeriteEssenceCatalogRecord] = &[",
+        "pub static AZERITE_ESSENCES: &[AzeriteEssenceCatalogRecord] = &[",
     ]
 
 
@@ -177,18 +177,18 @@ def render_power_record(record):
 def render_power_section(powers):
     lines = [
         "#[derive(Clone, Copy, Debug)]",
-        "pub(crate) struct AzeriteEssencePowerRecord {",
-        "    pub(crate) essence_id: u32,",
-        "    pub(crate) rank: u32,",
-        "    pub(crate) source_alliance: &'static str,",
-        "    pub(crate) source_horde: &'static str,",
-        "    pub(crate) major_power_description: u32,",
-        "    pub(crate) minor_power_description: u32,",
-        "    pub(crate) major_power_actual: u32,",
-        "    pub(crate) minor_power_actual: u32,",
+        "pub struct AzeriteEssencePowerRecord {",
+        "    pub essence_id: u32,",
+        "    pub rank: u32,",
+        "    pub source_alliance: &'static str,",
+        "    pub source_horde: &'static str,",
+        "    pub major_power_description: u32,",
+        "    pub minor_power_description: u32,",
+        "    pub major_power_actual: u32,",
+        "    pub minor_power_actual: u32,",
         "}",
         "",
-        "pub(crate) static AZERITE_ESSENCE_POWERS: &[AzeriteEssencePowerRecord] = &[",
+        "pub static AZERITE_ESSENCE_POWERS: &[AzeriteEssencePowerRecord] = &[",
     ]
     for record in powers:
         lines.extend(render_power_record(record))

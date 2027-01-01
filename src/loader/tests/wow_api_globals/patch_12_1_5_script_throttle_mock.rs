@@ -5,6 +5,7 @@
 //!
 //! Retail, PTR and Forever have the getter. The CVar
 //! registration test in src/cvars.rs must agree with this file.
+#[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::WowLuaEnv;
 
 #[cfg(feature = "retail-12-1-5")]

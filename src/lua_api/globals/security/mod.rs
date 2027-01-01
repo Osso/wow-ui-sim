@@ -22,17 +22,10 @@
 //! compiler (`compile_with_rilua`). Entry point for the rilua-side loading path.
 
 use rilua::{LuaApiMut, LuaResult, Val};
-
-mod cmd_option;
-#[cfg(modern_retail_api)]
-pub(crate) use cmd_option::mouse_button_name;
-pub(crate) use cmd_option::resolve_cmd_option_with_explicit_unit;
-#[cfg(feature = "retail-12-0-5")]
-pub(crate) use cmd_option::resolve_cmd_option_with_unit;
+pub(crate) use sim_system::lua_api::globals::security::register_environment_helpers;
+use sim_system::lua_api::globals::security::register_secure_command_option_parse;
 mod environment;
-mod hook_forbidden;
 mod loader_env;
-mod pcall_with_env;
 mod retail_secret_helpers;
 pub(super) mod secret_values;
 mod secure_env;
@@ -40,24 +33,19 @@ mod securecallmethod;
 mod value_access;
 
 pub use loader_env::{compile_chunk_rilua, exec_chunk_rilua};
-pub(crate) use secure_env::{
-    SECURE_ENV_BASE_NAMES_KEY, mark_secure_replay_state, native_registration_destinations,
-    publish_secure_env_key_if_vacant, register_native_function_if_missing_with_flags,
-    register_native_function_with_flags, register_pair_list_function,
-    register_unknown_allowlist_function, secure_env_table, secure_replay_env_table,
-    set_secure_env_key_state,
-};
+pub(crate) use secure_env::mark_secure_replay_state;
+pub(crate) use secure_env::native_registration_destinations;
+pub(crate) use secure_env::publish_secure_env_key_if_vacant;
+pub(crate) use secure_env::register_native_function_if_missing_with_flags;
+pub(crate) use secure_env::register_native_function_with_flags;
+pub(crate) use secure_env::register_pair_list_function;
+pub(crate) use secure_env::register_unknown_allowlist_function;
+pub(crate) use secure_env::secure_env_table;
+pub(crate) use secure_env::secure_replay_env_table;
 pub use secure_env::{
     create_secure_environment, create_secure_replay_environment, log_secure_nil_reads, mark_secure,
     mark_secure_state,
 };
-
-pub(crate) use value_access::named_view_target;
-
-/// Register the secure-environment base helpers before the shared secure table is built.
-pub(crate) fn register_environment_helpers(lua: &mut rilua::Lua) -> LuaResult<()> {
-    environment::register_environment_helpers(lua)
-}
 
 /// Register security globals through their classified publication routes.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -103,15 +91,6 @@ fn register_secure_value_access(lua: &mut rilua::Lua) -> LuaResult<()> {
         retail_secret_helpers::register(lua)?;
     }
     secret_values::register_scrub_fallbacks(lua)
-}
-
-fn register_secure_command_option_parse(lua: &mut rilua::Lua) -> LuaResult<()> {
-    // UNKNOWN (R88k.7): retained secure allowlist entry; native flags are not established. Evidence: pr46-49-decomp-answers.md, sections R88k.7.
-    secure_env::register_unknown_allowlist_function(
-        lua,
-        "SecureCmdOptionParse",
-        cmd_option::secure_cmd_option_parse,
-    )
 }
 
 /// Register a fallback when nil; Retail uses the verified R88y destination flag. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.

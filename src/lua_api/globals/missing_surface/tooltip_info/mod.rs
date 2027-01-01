@@ -1,3 +1,20 @@
+pub(crate) use sim_base::lua_api::globals::missing_surface::tooltip_info::TOOLTIP_GETTERS;
+pub(crate) use sim_base::lua_api::globals::missing_surface::tooltip_info::global_text;
+pub(crate) use sim_base::lua_api::globals::missing_surface::tooltip_info::uses_stance_spell_content;
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::append_line;
+use sim_items::lua_api::globals::missing_surface::tooltip_info::append_line_with_right;
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::compose_tooltip;
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::format_global_numeric;
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::format_global_pair;
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::format_global_text;
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::format_global_texts;
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::item_quality_color;
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::named_color;
+use sim_items::lua_api::globals::missing_surface::tooltip_info::register_tooltip_methods;
+#[cfg(modern_retail_api)]
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::tooltip_for_cost_currency;
+#[cfg(feature = "retail-12-0-5")]
+pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::tooltip_for_missing_item_by_id;
 mod aura_lines;
 mod builders;
 mod cooldown_text;
@@ -7,8 +24,6 @@ mod item_effect_lines;
 mod item_level_line;
 mod item_set_lines;
 mod item_stat_lines;
-#[cfg(feature = "client-mists")]
-mod mists_currency;
 mod probes;
 mod recipe_rank;
 mod resolved_action;
@@ -24,17 +39,15 @@ mod unit;
 mod use_requirement_lines;
 
 use super::ensure_namespace;
-use crate::lua_api::methods::{
-    call_function_state, create_string, registry_set, table_get, table_set, val_to_string,
-};
+use crate::lua_api::methods::registry_set;
+use crate::lua_api::methods::val_to_string;
 use crate::lua_bridge::table_set_rust_fn_static;
 pub(crate) use builders::OwnedPresentation;
+pub(crate) use builders::build_unresolved_conversion_item_tooltip;
 #[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use builders::empty_untyped_tooltip;
-pub(crate) use builders::{
-    build_item_interaction_cleansing_tooltip, build_quest_party_progress_tooltip,
-    build_unresolved_conversion_item_tooltip, format_text, name_by_guid,
-};
+pub(crate) use builders::name_by_guid;
 use builders::{
     ensure_pet_info_state, get_pet_tamers_for_map, get_spell_for_pet_action, is_pet_action_passive,
 };
@@ -45,7 +58,6 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 pub(crate) use sources::tooltip_for_currency;
-pub(crate) use unit::unit_guid;
 
 pub(super) fn register_tooltip_surface(state: &mut LuaState) -> LuaResult<()> {
     register_pet_info_surface(state)?;
@@ -76,10 +88,6 @@ pub(super) fn register_pet_info_surface(state: &mut LuaState) -> LuaResult<()> {
     )?;
     Ok(())
 }
-
-/// The registry name of the `C_TooltipInfo` table: the `GameTooltip` methods of clients without
-/// that global use it too.
-pub(crate) const TOOLTIP_GETTERS: &str = "__wow_tooltip_getters";
 
 fn register_c_tooltip_info(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_TooltipInfo")?;
@@ -280,14 +288,6 @@ pub(crate) fn tooltip_for_item_context_with_sell_price(
     }
 }
 
-/// Publish an unpopulated GetItemByID result for an initial catalog miss.
-#[cfg(feature = "retail-12-0-5")]
-pub(crate) fn tooltip_for_missing_item_by_id(state: &mut LuaState) -> rilua::Val {
-    let tooltip = builders::empty_tooltip(state, super::TOOLTIP_TYPE_ITEM);
-    builders::stamp_data_instance(state, tooltip);
-    tooltip
-}
-
 /// R82 item descriptor bridge; parsing and selection remain in the dispatcher.
 pub(crate) fn tooltip_for_item_hyperlink(
     state: &mut LuaState,
@@ -295,18 +295,6 @@ pub(crate) fn tooltip_for_item_hyperlink(
     hide_vendor_price: bool,
 ) -> LuaResult<Option<Val>> {
     sources::tooltip_for_item_link(state, parsed, hide_vendor_price)
-}
-
-/// The item ID of an item or toy payload.
-pub(crate) fn shown_item_id(state: &mut LuaState, tooltip: Val) -> Option<u32> {
-    let Val::Num(kind) = table_get(state, tooltip, "type") else {
-        return None;
-    };
-    let is_item = kind == super::TOOLTIP_TYPE_ITEM || kind == spell::TOOLTIP_TYPE_TOY;
-    match table_get(state, tooltip, "id") {
-        Val::Num(id) if is_item && id > 0.0 => Some(id as u32),
-        _ => None,
-    }
 }
 
 /// R82 link flags are kept separate from ordinary spell-ID queries.
@@ -318,11 +306,6 @@ pub(crate) use probes::trade_skill_item_tooltip;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) use spell::SpellQueryOptions;
 pub(crate) use spell::{tooltip_for_button_spell, tooltip_for_mount_link};
-
-pub(crate) fn uses_stance_spell_content() -> bool {
-    use crate::client_profile::ACTIVE;
-    ACTIVE.shares_retail_12_api()
-}
 
 /// Feed a spell ID through the existing spell payload builder. The identical
 /// bridge is used by every spell-identifying getter, so the published type/id and
@@ -340,49 +323,9 @@ pub(crate) fn append_spell_to_tooltip(
     spell::append_spell_to_tooltip(state, tooltip, spell_id)
 }
 
-/// Feed a merchant currency cost through the existing currency payload builder.
-/// The native cost getter passes an explicit zero quantity rather than the
-/// extended-cost amount (decomp Round 6 §2c), so the record's identity is the
-/// only composition input this path supplies. A currency identity with no
-/// resident currency row keeps the verified type-5 identity and publishes no
-/// lines, because the native post-title rows are UNKNOWN.
-///
-/// Forever's documented currency-cost getter uses the Retail producer by inference.
-#[cfg(modern_retail_api)]
-pub(crate) fn tooltip_for_cost_currency(state: &mut LuaState, currency_id: u32) -> LuaResult<Val> {
-    let currency = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        i32::try_from(currency_id)
-            .ok()
-            .and_then(|id| sim.currency_info.get(&id))
-            .cloned()
-    };
-    if let Some(currency) = currency {
-        return Ok(sources::tooltip_for_currency_title(
-            state,
-            currency.currency_id,
-            &currency.name,
-            currency.quality,
-            0,
-        ));
-    }
-    let saved_top = state.top;
-    let tooltip =
-        builders::create_identified_tooltip(state, super::TOOLTIP_TYPE_CURRENCY, currency_id);
-    state.push(tooltip);
-    builders::stamp_data_instance(state, tooltip);
-    state.top = saved_top;
-    Ok(tooltip)
-}
-
 /// Resolved spell description text for getters that compose their own rows.
 pub(crate) fn spell_description_text(state: &LuaState, spell_id: u32) -> String {
     spell::resolved_spell_description(state, spell_id)
-}
-
-/// Item quality color shared by item names, conduit rows, and keystone titles.
-pub(crate) fn item_quality_color(quality: u8) -> (f64, f64, f64) {
-    builders::item_quality_color(quality)
 }
 
 /// WM97 DQ4: relic-aware item composition for the viewed artifact's socket.
@@ -451,207 +394,6 @@ pub(crate) fn tooltip_for_selected_indexed_aura(
     aura: Option<crate::lua_api::state::AuraInfo>,
 ) -> rilua::Val {
     aura_lines::tooltip_for_unit_aura(state, aura)
-}
-
-/// Feed the selected totem's text through the existing tooltip publication path.
-pub(crate) fn tooltip_for_totem_text(
-    state: &mut LuaState,
-    name: &str,
-    remaining: &str,
-) -> LuaResult<rilua::Val> {
-    builders::tooltip_for_totem_text(state, name, remaining)
-}
-
-/// Bounded custom payload identity for getters that compose their own lines.
-/// The shared D56 stamp stays in one place; the caller supplies the declared
-/// `Enum.TooltipDataType` and, when the getter has one, its identity id.
-pub(crate) fn compose_tooltip(state: &mut LuaState, tooltip_type: f64, id: Option<f64>) -> Val {
-    let tooltip = builders::empty_tooltip(state, tooltip_type);
-    if let Some(id) = id {
-        table_set(state, tooltip, "id", Val::Num(id));
-    }
-    builders::stamp_data_instance(state, tooltip);
-    tooltip
-}
-
-/// Append one line after the payload's current last line.
-pub(crate) fn append_line(
-    state: &mut LuaState,
-    tooltip: Val,
-    line_type: f64,
-    text: &str,
-    color: Option<(f64, f64, f64)>,
-) -> Val {
-    append_line_with_right(state, tooltip, line_type, text, color, None, None)
-}
-
-/// Append one double line (left and right text) after the current last line.
-pub(crate) fn append_double_line(
-    state: &mut LuaState,
-    tooltip: Val,
-    line_type: f64,
-    left_text: &str,
-    left_color: Option<(f64, f64, f64)>,
-    right_text: &str,
-    right_color: Option<(f64, f64, f64)>,
-) -> Val {
-    append_line_with_right(
-        state,
-        tooltip,
-        line_type,
-        left_text,
-        left_color,
-        Some(right_text),
-        right_color,
-    )
-}
-
-fn append_line_with_right(
-    state: &mut LuaState,
-    tooltip: Val,
-    line_type: f64,
-    left_text: &str,
-    left_color: Option<(f64, f64, f64)>,
-    right_text: Option<&str>,
-    right_color: Option<(f64, f64, f64)>,
-) -> Val {
-    let saved_top = state.top;
-    state.push(tooltip);
-    let lines = table_get(state, tooltip, "lines");
-    let index = next_line_index(state, lines);
-    let line =
-        builders::push_tooltip_line(state, lines, index, line_type, left_text, left_color, false);
-    if let Some(right_text) = right_text {
-        publish_right_side(state, line, right_text, right_color);
-    }
-    state.top = saved_top;
-    line
-}
-
-/// Give a row its right text. The caller keeps the row alive.
-fn publish_right_side(
-    state: &mut LuaState,
-    line: Val,
-    right_text: &str,
-    right_color: Option<(f64, f64, f64)>,
-) {
-    let saved_top = state.top;
-    if builders::uses_modern_tooltip_data() {
-        let rgb = right_color.unwrap_or_else(|| builders::normal_color(state));
-        let color = builders::color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
-        state.push(color);
-        crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
-        crate::c_api::tooltip_data::publish_side(state, line, true, Some(right_text), color);
-    } else {
-        let text = create_string(state, right_text);
-        table_set(state, line, "rightText", text);
-        builders::publish_legacy_color(state, line, "rightColor", right_color);
-    }
-    state.top = saved_top;
-}
-
-fn next_line_index(state: &mut LuaState, lines: Val) -> i64 {
-    let Val::Table(lines_ref) = lines else {
-        return 1;
-    };
-    let mut index = 1;
-    while state
-        .gc
-        .tables
-        .get(lines_ref)
-        .is_some_and(|table| table.get_int(index) != Val::Nil)
-    {
-        index += 1;
-    }
-    index
-}
-
-/// Format a pinned global string with one numeric argument.
-pub(crate) fn format_global_numeric(
-    state: &mut LuaState,
-    key: &str,
-    value: f64,
-) -> LuaResult<String> {
-    let template = crate::c_api::global_val(state, key);
-    let formatter = crate::c_api::global_val(state, "format");
-    let formatted = call_function_state(state, formatter, &[template, Val::Num(value)])?;
-    val_to_string(state, formatted)
-        .ok_or_else(|| rilua::runtime_error(format!("localized formatter did not return {key}")))
-}
-
-/// Format a pinned global string with two numeric arguments (for example
-/// `TOOLTIP_TALENT_RANK`, which carries a current and a maximum rank).
-pub(crate) fn format_global_pair(
-    state: &mut LuaState,
-    key: &str,
-    first: f64,
-    second: f64,
-) -> LuaResult<String> {
-    let template = crate::c_api::global_val(state, key);
-    let formatter = crate::c_api::global_val(state, "format");
-    let formatted = call_function_state(
-        state,
-        formatter,
-        &[template, Val::Num(first), Val::Num(second)],
-    )?;
-    val_to_string(state, formatted)
-        .ok_or_else(|| rilua::runtime_error(format!("localized formatter did not return {key}")))
-}
-
-/// Format a pinned global string with one text argument.
-pub(crate) fn format_global_text(
-    state: &mut LuaState,
-    key: &str,
-    value: &str,
-) -> LuaResult<String> {
-    format_global_texts(state, key, &[value])
-}
-
-/// Format a pinned global string with text arguments.
-pub(crate) fn format_global_texts(
-    state: &mut LuaState,
-    key: &str,
-    values: &[impl AsRef<str>],
-) -> LuaResult<String> {
-    let formatter = crate::c_api::global_val(state, "format");
-    let mut arguments = vec![crate::c_api::global_val(state, key)];
-    for value in values {
-        arguments.push(create_string(state, value.as_ref()));
-    }
-    let formatted = call_function_state(state, formatter, &arguments)?;
-    val_to_string(state, formatted)
-        .ok_or_else(|| rilua::runtime_error(format!("localized formatter did not return {key}")))
-}
-
-/// Client color row as RGB, or `None` when the client has no such color.
-pub(crate) fn named_color(state: &mut LuaState, key: &str) -> Option<(f64, f64, f64)> {
-    builders::client_color(state, key.as_bytes())
-}
-
-/// `text` in the color code of a named color.
-fn colored_text(state: &mut LuaState, text: &str, color: &str) -> Option<String> {
-    let (red, green, blue) = named_color(state, color)?;
-    let [red, green, blue] = [red, green, blue].map(|part| (part * 255.0).round() as u8);
-    Some(format!("|cff{red:02x}{green:02x}{blue:02x}{text}|r"))
-}
-
-/// Pinned global string value, or `None` when the global is absent.
-pub(crate) fn global_text(state: &mut LuaState, key: &str) -> Option<String> {
-    let value = crate::c_api::global_val(state, key);
-    val_to_string(state, value)
-}
-
-type TooltipScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
-
-fn register_tooltip_methods(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-    entries: &[(&'static str, TooltipScriptFn)],
-) -> LuaResult<()> {
-    for &(name, func) in entries {
-        table_set_rust_fn_static(state, table_ref, name, func)?;
-    }
-    Ok(())
 }
 
 fn register_item_spell_aura_methods(

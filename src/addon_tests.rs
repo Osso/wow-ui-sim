@@ -5,53 +5,13 @@
 
 use crate::lua_api::WowLuaEnv;
 use crate::startup::{fire_one_on_update_tick, process_frame_timers};
+use sim_loading::addon_tests::ASYNC_START;
+use sim_loading::addon_tests::MAX_ASYNC_TICKS;
+use sim_loading::addon_tests::SYNC_RUNNER;
+use sim_loading::addon_tests::TEST_RESET;
+use sim_loading::addon_tests::collect_test_files;
+use sim_loading::addon_tests::print_summary_and_exit;
 use std::path::PathBuf;
-
-const MAX_ASYNC_TICKS: u32 = 500;
-
-/// Reset test registry between files (TestFramework globals stay alive).
-const TEST_RESET: &str = r#"
-__addon_tests = {}
-__addon_test_results = {}
-__async_done = false
-__async_error = nil
-"#;
-
-/// Run one sync test and store its result; async tests are handled separately.
-const SYNC_RUNNER: &str = r#"
-local t = __addon_tests[idx]
-if not t.async then
-    local ok, err = pcall(t.fn)
-    __addon_test_results[#__addon_test_results + 1] = {
-        name = t.name,
-        ok = ok,
-        err = ok and "" or tostring(err),
-    }
-end
-"#;
-
-/// Start a single async test by index. Sets up __async_done tracking.
-/// `idx` is prepended by `run_async_test` as `local idx = <n>` — this chunk has
-/// no varargs, so it must use that local rather than `...`.
-const ASYNC_START: &str = r#"
-local t = __addon_tests[idx]
-__async_done = false
-__async_error = nil
-local function done(assertion_fn)
-    if assertion_fn then
-        local ok, err = pcall(assertion_fn)
-        if not ok then
-            __async_error = tostring(err)
-        end
-    end
-    __async_done = true
-end
-local ok, err = pcall(t.fn, done)
-if not ok then
-    __async_error = tostring(err)
-    __async_done = true
-end
-"#;
 
 /// Load the TestFramework addon (provides test/async_test/assertions).
 fn load_test_framework(env: &WowLuaEnv) {
@@ -163,39 +123,6 @@ fn report_test_file_result(env: &WowLuaEnv, path: &PathBuf) -> (u32, u32) {
             (0, 1)
         }
     }
-}
-
-fn print_summary_and_exit(
-    addon_name: &str,
-    total_passed: u32,
-    total_failed: u32,
-    has_load_errors: bool,
-) {
-    let total = total_passed + total_failed;
-    eprintln!(
-        "\n{total} tests, \x1b[32m{total_passed} passed\x1b[0m, \x1b[31m{total_failed} failed\x1b[0m"
-    );
-    if has_load_errors {
-        eprintln!("{addon_name}: Lua errors during addon loading");
-    }
-    if total_failed > 0 || has_load_errors {
-        std::process::exit(1);
-    }
-}
-
-/// Collect .lua files from a tests directory.
-fn collect_test_files(dir: &PathBuf) -> Result<Vec<PathBuf>, String> {
-    let files: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_err(|e| format!("Failed to read {}: {e}", dir.display()))?
-        .filter_map(|entry| entry.ok())
-        .map(|entry| entry.path())
-        .filter(|p| p.extension().is_some_and(|ext| ext == "lua"))
-        .collect();
-
-    if files.is_empty() {
-        return Err(format!("No .lua test files found in {}", dir.display()));
-    }
-    Ok(files)
 }
 
 /// Run a single test file: reset registry, load file, run sync then async tests.

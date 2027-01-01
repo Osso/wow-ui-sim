@@ -1,9 +1,7 @@
-//! Supplied frame visibility for the original UIFrameManager.
-
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, TableBuilder};
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use sim_system::c_api::c_frame_manager::query_visibility;
+pub(crate) use sim_system::c_api::c_frame_manager::register_admin;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let publish = if crate::client_profile::registers_retail_12_1_models() {
@@ -17,30 +15,4 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetFrameVisibilityState",
         query_visibility,
     )
-}
-
-pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetManagedFrameVisibility", supply_visibility)
-}
-
-fn read_frame_type(state: &LuaState) -> LuaResult<usize> {
-    match u32::from_stack(state, 1)? {
-        // UIFrameManagerDocumentation.lua:52–60.
-        frame_type @ (0 | 1) => Ok(frame_type as usize),
-        _ => Err(runtime_error("expected a UIFrameType")),
-    }
-}
-
-fn supply_visibility(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_type = read_frame_type(state)?;
-    let shown = bool::from_stack(state, 2)?;
-    borrow_state_mut(state)?.managed_frame_visibility[frame_type] = shown;
-    Ok(0)
-}
-
-fn query_visibility(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_type = read_frame_type(state)?;
-    let shown = borrow_state(state)?.managed_frame_visibility[frame_type];
-    state.push(Val::Bool(shown));
-    Ok(1)
 }

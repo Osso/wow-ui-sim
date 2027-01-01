@@ -1,15 +1,5 @@
-//! Generate a small profile cache from an authenticated UIDungeonScoreRarity DB2.
-use serde::Serialize;
+use sim_quests::dungeon_score_rarity_data::Cache;
 use std::ops::Range;
-
-#[derive(Serialize)]
-struct Cache {
-    schema: u32,
-    profile: String,
-    build: String,
-    layout_hash: String,
-    rows: Vec<std::collections::BTreeMap<String, serde_json::Value>>,
-}
 
 pub fn generate(
     profile: &str,

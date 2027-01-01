@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 
 ROOT = None  # data/products of the wowless clone
-OUT = Path(__file__).resolve().parents[1] / "src/xml/warning_schema.rs"
+OUT = Path(__file__).resolve().parents[1] / "crates/sim-base/src/xml/warning_schema.rs"
 
 PRODUCTS = {
     "MAINLINE": "wow",
@@ -386,7 +386,7 @@ def profile_api_parts():
         "    pub create_frame_taint: bool,",
         "}",
         "",
-        "fn active_variant() -> (&'static str, &'static str, &'static ProductRuntime) {",
+        "pub fn active_variant() -> (&'static str, &'static str, &'static ProductRuntime) {",
         "    use crate::client_profile::ClientProfile::{",
         "        Anniversary, Era, Mists, Ptr, Retail, WowForever, Wrath,",
         "    };",

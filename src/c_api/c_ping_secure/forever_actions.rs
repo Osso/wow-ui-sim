@@ -4,56 +4,19 @@
 use super::eligibility::{check_eligibility, record_submission};
 use super::sends::{FAILED_GENERIC, SendResult, push_result};
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use crate::lua_api::methods::borrow_state;
+use crate::lua_bridge::FromStack;
+use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::LuaResult;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, runtime_error};
-use std::collections::HashMap;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum ActionKind {
-    Item,
-    Spell,
-    Category,
-}
-
-#[derive(Default, Debug)]
-pub struct ActionObservations(HashMap<(ActionKind, u32), u8>);
-
-// PingConstantsDocumentation.lua:56–64.
-const ACTION_READY: u8 = 6;
-const ACTION_NOT_READY: u8 = 9;
-const FAILED_UNSPECIFIED: u8 = 7;
+use sim_base::c_api::c_ping_secure::forever_actions::ActionKind;
+use sim_combat::c_api::c_ping_secure::forever_actions::FAILED_UNSPECIFIED;
+pub(crate) use sim_combat::c_api::c_ping_secure::forever_actions::register_admin;
 
 pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "SendPlayerItemPing", send_item)?;
     table_set_rust_fn_static(state, table, "SendPlayerSpellPing", send_spell)?;
     table_set_rust_fn_static(state, table, "SendPlayerSpellCategoryPing", send_category)
-}
-
-pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetPingActionObservation", supply_action)
-}
-
-fn supply_action(state: &mut LuaState) -> LuaResult<u32> {
-    let kind = match String::from_stack(state, 1)?.as_str() {
-        "itemID" => ActionKind::Item,
-        "spellID" => ActionKind::Spell,
-        "spellCategoryID" => ActionKind::Category,
-        _ => return Err(runtime_error("expected a player ping action kind")),
-    };
-    let id = u32::from_stack(state, 2)?;
-    let subject = u32::from_stack(state, 3)?;
-    if id == 0 || !(u32::from(ACTION_READY)..=u32::from(ACTION_NOT_READY)).contains(&subject) {
-        return Err(runtime_error(
-            "expected positive ID and action ping subject",
-        ));
-    }
-    borrow_state_mut(state)?
-        .ping_action_observations
-        .0
-        .insert((kind, id), subject as u8);
-    Ok(0)
 }
 
 fn send_item(state: &mut LuaState) -> LuaResult<u32> {

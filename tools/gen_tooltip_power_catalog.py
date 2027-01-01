@@ -14,7 +14,7 @@ import hashlib
 import pathlib
 import sys
 
-OUTPUT = pathlib.Path("src/c_api/tooltip_power_catalog_data.rs")
+OUTPUT = pathlib.Path("crates/sim-base/src/c_api/tooltip_power_catalog_data.rs")
 TABLES = (
     "AzeritePower",
     "SoulbindConduit",

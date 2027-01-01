@@ -1,0 +1,654 @@
+//! Hierarchy methods (parent/children/regions) and create-region methods.
+
+use super::shared::resolve_region_frame_template;
+#[cfg(feature = "forbidden-aspects")]
+use crate::lua_api::frame::methods::forbidden_aspects;
+use crate::lua_api::frame::methods::methods_helpers::{
+    can_change_protected_state_for, emit_addon_action_blocked,
+};
+use crate::lua_api::frame::methods::text_attribute_event::{
+    refresh_text_after_scale_change, refresh_text_wrap_after_parent_change,
+};
+use crate::lua_api::globals::create_frame::helpers_shared::register_region;
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, clear_child_from_rilua_parent_key, extract_frame_id,
+    frame_id_from_stack, frame_ref, val_to_string,
+};
+use crate::lua_bridge::{FromStack, IntoStack, stack_val};
+use crate::widget::{MASK_TEXTURE_LIMIT, WidgetRegistry};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val, runtime_error};
+
+// ── Hierarchy methods ─────────────────────────────────────────────────────────
+
+pub(super) fn get_parent(state: &mut LuaState) -> LuaResult<u32> {
+    use super::shared::frame_global_or_ref;
+    let id = frame_id_from_stack(state, 1)?;
+    let parent_id = {
+        let sim = borrow_state(state)?;
+        sim.widgets.get(id).and_then(|f| f.parent_id)
+    };
+    match parent_id {
+        Some(pid) => {
+            let val = frame_global_or_ref(state, pid)?;
+            #[cfg(feature = "forbidden-aspects")]
+            let val = {
+                let receiver = stack_val(state, 1);
+                crate::lua_api::script_object_transfer::project_parent_return(state, receiver, val)?
+            };
+            state.push(val);
+            Ok(1)
+        }
+        None => {
+            state.push(Val::Nil);
+            Ok(1)
+        }
+    }
+}
+
+pub(super) fn set_parent(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let parent_val = stack_val(state, 2);
+    let new_parent_id = extract_frame_id(state, parent_val);
+    if !can_change_protected_state_for(state, id) {
+        emit_addon_action_blocked(state, id, "SetParent");
+        return Ok(0);
+    }
+    #[cfg(feature = "forbidden-aspects")]
+    forbidden_aspects::ensure_forbidden_aspect_absent(state, id, "ChangeParent")?;
+    #[cfg(feature = "forbidden-aspects")]
+    if let Some(parent_id) = new_parent_id {
+        forbidden_aspects::ensure_forbidden_aspects_already_owned(
+            state,
+            id,
+            parent_id,
+            forbidden_aspects::INHERITANCE_PARENT,
+        )?;
+    }
+    {
+        let sim = borrow_state(state)?;
+        if super::super::methods_hierarchy::would_create_parent_cycle(
+            &sim.widgets,
+            id,
+            new_parent_id,
+        ) {
+            return Err(runtime_error("SetParent would create a parent cycle"));
+        }
+    }
+    if super::animations::reparent_animation(state, id)? {
+        return Ok(0);
+    }
+    reparent_frame_and_notify(state, id, new_parent_id)
+}
+
+fn read_effective_scale(state: &LuaState, id: u64) -> LuaResult<Option<f32>> {
+    let sim = borrow_state(state)?;
+    Ok(sim.widgets.get(id).map(|frame| frame.effective_scale))
+}
+
+/// `SetParent` with the present parent does nothing (clean-room answer 475 Q6). The default
+/// `UIParent` of a frame made without a parent does not count.
+fn is_public_parent(state: &LuaState, id: u64, parent_id: Option<u64>) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let frame = sim.widgets.get(id);
+    Ok(frame.is_some_and(|frame| frame.parent_id == parent_id && !frame.default_parent))
+}
+
+fn reparent_frame_and_notify(
+    state: &mut LuaState,
+    id: u64,
+    new_parent_id: Option<u64>,
+) -> LuaResult<u32> {
+    if is_public_parent(state, id, new_parent_id)? {
+        return Ok(0);
+    }
+    let was_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
+    let old_scale = read_effective_scale(state, id)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        apply_parent_change(&mut sim, id, new_parent_id);
+    }
+    if read_effective_scale(state, id)? == old_scale {
+        refresh_text_wrap_after_parent_change(state, id);
+    } else {
+        refresh_text_after_scale_change(state, id);
+    }
+    let is_visible = borrow_state(state)?.widgets.is_ancestor_visible(id);
+    if was_visible != is_visible {
+        super::super::core_state::visibility::dispatch_parent_visibility_change(
+            state, id, is_visible,
+        )?;
+    }
+    Ok(0)
+}
+
+pub(crate) fn apply_parent_change(
+    sim: &mut crate::lua_api::SimState,
+    id: u64,
+    new_parent_id: Option<u64>,
+) {
+    let old_parent_id = sim.widgets.get(id).and_then(|frame| frame.parent_id);
+    super::super::methods_hierarchy::reparent_widget(&mut sim.widgets, id, new_parent_id);
+    if old_parent_id != new_parent_id {
+        sim.invalidate_strata_buckets();
+        sim.queue_hit_grid_eligibility_change(id);
+    }
+    sim.widgets.copy_forbidden_to_moved_child(id);
+    if let Some(f) = sim.widgets.get_mut_visual(id) {
+        f.default_parent = false;
+    }
+    sim.on_update_frames.request(id);
+    sim.widgets.mark_rect_dirty(id);
+}
+
+/// The child frames of a frame: no regions, animation objects or actors.
+fn listed_children(sim: &crate::lua_api::SimState, id: u64) -> Vec<u64> {
+    let children = sim
+        .widgets
+        .get(id)
+        .map_or(&[][..], |frame| &frame.children[..]);
+    children
+        .iter()
+        .copied()
+        .filter(|&child| is_frame_child(sim, child))
+        .collect()
+}
+
+pub(super) fn get_num_children(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let count = listed_children(&*borrow_state(state)?, id).len() as i32;
+    count.into_stack(state)
+}
+
+pub(super) fn get_children(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let children = listed_children(&*borrow_state(state)?, id);
+    for &child in &children {
+        let val = frame_ref(state, child)?;
+        state.push(val);
+    }
+    Ok(children.len() as u32)
+}
+
+/// The regions of a frame without the masks of `SetMask`, which are no objects in the client
+/// (clean-room answer 456, part 1). Such a mask has the parent of its texture.
+fn listed_regions(sim: &crate::lua_api::SimState, id: u64) -> Vec<u64> {
+    let children = sim
+        .widgets
+        .get(id)
+        .map_or(&[][..], |frame| &frame.children[..]);
+    let own_masks: Vec<u64> = children
+        .iter()
+        .filter_map(|&child| sim.widgets.get(child)?.own_mask)
+        .collect();
+    children
+        .iter()
+        .copied()
+        .filter(|child| is_region_type(sim, *child) && !own_masks.contains(child))
+        .collect()
+}
+
+pub(super) fn get_num_regions(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let count = {
+        let sim = borrow_state(state)?;
+        listed_regions(&sim, id).len() as i32
+    };
+    count.into_stack(state)
+}
+
+fn is_region_type(sim: &crate::lua_api::SimState, cid: u64) -> bool {
+    use crate::widget::WidgetType;
+    sim.widgets
+        .get(cid)
+        .map(|c| {
+            matches!(
+                c.widget_type,
+                WidgetType::Texture | WidgetType::FontString | WidgetType::Line
+            )
+        })
+        .unwrap_or(false)
+}
+
+fn is_frame_child(sim: &crate::lua_api::SimState, cid: u64) -> bool {
+    // Animation backing widgets are not SimpleFrame children. They have
+    // a separate public enumeration through GetAnimationGroups/GetAnimations.
+    if sim.anim_frame_to_group.contains_key(&cid) || sim.anim_frame_to_anim.contains_key(&cid) {
+        return false;
+    }
+    // INFERRED: an actor is listed only by GetActorAtIndex (docs/specs/model-scene-actor-scripts.md).
+    !is_region_type(sim, cid)
+        && sim
+            .widgets
+            .get(cid)
+            .is_some_and(|child| child.object_type_name.as_deref() != Some("ModelSceneActor"))
+}
+
+pub(super) fn get_regions(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let regions = listed_regions(&*borrow_state(state)?, id);
+    for &region in &regions {
+        let val = frame_ref(state, region)?;
+        state.push(val);
+    }
+    Ok(regions.len() as u32)
+}
+
+pub(super) fn get_additional_regions(state: &mut LuaState) -> LuaResult<u32> {
+    let _id = frame_id_from_stack(state, 1)?;
+    Ok(0)
+}
+
+pub(super) fn get_parent_key(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let key = find_live_parent_key(state, id)?;
+    state.push(key);
+    Ok(1)
+}
+
+fn find_live_parent_key(state: &mut LuaState, child_id: u64) -> LuaResult<Val> {
+    let parent_id = borrow_state(state)?
+        .widgets
+        .get(child_id)
+        .and_then(|frame| frame.parent_id);
+    let Some(parent_id) = parent_id else {
+        return Ok(Val::Nil);
+    };
+    let Val::Table(parent) = frame_ref(state, parent_id)? else {
+        return Ok(Val::Nil);
+    };
+    let child = frame_ref(state, child_id)?;
+    let parent = state
+        .gc
+        .tables
+        .get(parent)
+        .ok_or_else(|| runtime_error("parent table has been collected"))?;
+    select_raw_parent_key(state, parent, child)
+}
+
+fn select_raw_parent_key(
+    state: &LuaState,
+    parent: &rilua::vm::table::Table,
+    child: Val,
+) -> LuaResult<Val> {
+    let mut key = Val::Nil;
+    let mut first_match = Val::Nil;
+    while let Some((next_key, value)) = parent.next(key, &state.gc.string_arena)? {
+        key = next_key;
+        let Val::Str(reference) = key else { continue };
+        if value != child {
+            continue;
+        }
+        let starts_uppercase = state
+            .gc
+            .string_arena
+            .get(reference)
+            .and_then(|text| text.data().first())
+            .is_some_and(u8::is_ascii_uppercase);
+        if starts_uppercase {
+            return Ok(key);
+        }
+        if first_match.is_nil() {
+            first_match = key;
+        }
+    }
+    Ok(first_match)
+}
+
+pub(super) fn set_parent_key(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let key = String::from_stack(state, 2)?;
+    let clear_existing = bool::from_stack(state, 3)?;
+    let parent_id = {
+        let sim = borrow_state(state)?;
+        sim.widgets.get(id).and_then(|f| f.parent_id)
+    };
+    let Some(pid) = parent_id else {
+        return Ok(0);
+    };
+
+    let aliases_to_clear = update_parent_key_state(state, pid, id, &key, clear_existing)?;
+
+    for alias in aliases_to_clear {
+        clear_child_from_rilua_parent_key(state, pid, &alias, id)?;
+    }
+    crate::lua_api::methods::sync_child_to_rilua(state, pid, &key, id)?;
+    Ok(0)
+}
+
+pub(super) fn clear_parent_key(state: &mut LuaState) -> LuaResult<u32> {
+    let child_id = frame_id_from_stack(state, 1)?;
+    let parent_id = borrow_state(state)?
+        .widgets
+        .get(child_id)
+        .and_then(|child| child.parent_id);
+    let Some(parent_id) = parent_id else {
+        return Ok(0);
+    };
+    let keys = parent_keys_for_child(&borrow_state(state)?.widgets, parent_id, child_id);
+    {
+        let mut sim = borrow_state_mut(state)?;
+        remove_parent_keys(&mut sim.widgets, parent_id, &keys);
+        if !sim.widgets.is_button_slot_texture(child_id)
+            && let Some(child) = sim.widgets.get_mut(child_id)
+        {
+            child.parent_key = None;
+        }
+    }
+    for key in keys {
+        clear_child_from_rilua_parent_key(state, parent_id, &key, child_id)?;
+    }
+    Ok(0)
+}
+
+fn update_parent_key_state(
+    state: &mut LuaState,
+    parent_id: u64,
+    child_id: u64,
+    key: &str,
+    clear_existing: bool,
+) -> LuaResult<Vec<String>> {
+    let existing_key = if clear_existing {
+        None
+    } else {
+        let key = find_live_parent_key(state, child_id)?;
+        val_to_string(state, key)
+    };
+    let mut sim = borrow_state_mut(state)?;
+    let aliases_to_clear = clear_existing
+        .then(|| parent_keys_for_child(&sim.widgets, parent_id, child_id))
+        .unwrap_or_default();
+    remove_parent_keys(&mut sim.widgets, parent_id, &aliases_to_clear);
+    if sim.widgets.is_other_button_slot(parent_id, key, child_id) {
+        return Ok(aliases_to_clear);
+    }
+    if let Some(parent) = sim.widgets.get_mut_visual(parent_id) {
+        parent.children_keys.insert(key.to_string(), child_id);
+    }
+    if !sim.widgets.is_button_slot_texture(child_id)
+        && let Some(child) = sim.widgets.get_mut(child_id)
+    {
+        child.parent_key = Some(existing_key.unwrap_or_else(|| key.to_string()));
+    }
+    Ok(aliases_to_clear)
+}
+
+/// Remove the keys of a child. A texture stays in its button slot.
+fn remove_parent_keys(widgets: &mut WidgetRegistry, parent_id: u64, keys: &[String]) {
+    for key in keys {
+        if widgets.button_slot(parent_id, key).is_none()
+            && let Some(parent) = widgets.get_mut_visual(parent_id)
+        {
+            parent.children_keys.remove(key);
+        }
+    }
+}
+
+fn parent_keys_for_child(widgets: &WidgetRegistry, parent_id: u64, child_id: u64) -> Vec<String> {
+    widgets
+        .get(parent_id)
+        .map(|parent| {
+            parent
+                .children_keys
+                .iter()
+                .filter_map(|(key, mapped_id)| (*mapped_id == child_id).then(|| key.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+// ── Create methods ────────────────────────────────────────────────────────────
+
+pub fn apply_draw_layer(frame: &mut crate::widget::Frame, layer: Option<String>) {
+    use crate::widget::DrawLayer;
+    if let Some(layer_str) = layer {
+        if let Some(draw_layer) = DrawLayer::from_str(&layer_str) {
+            frame.draw_layer = draw_layer;
+        }
+    }
+}
+
+pub fn validate_texture_draw_layer(layer: Option<&str>) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+        return Ok(());
+    }
+    if let Some(layer) = layer
+        && crate::widget::DrawLayer::from_str(layer).is_none()
+    {
+        return Err(runtime_error(
+            "CreateTexture draw layer must be a valid draw layer name",
+        ));
+    }
+    Ok(())
+}
+
+pub fn register_child_with_strata(
+    state: &mut LuaState,
+    parent_id: u64,
+    child_id: u64,
+    widget: crate::widget::Frame,
+) -> LuaResult<()> {
+    register_region(state, widget)?;
+    let mut sim = borrow_state_mut(state)?;
+    let parent_props = sim
+        .widgets
+        .get(parent_id)
+        .map(|p| (p.frame_strata, p.frame_level));
+    sim.widgets.add_child(parent_id, child_id);
+    sim.invalidate_strata_buckets();
+    if let Some((parent_strata, parent_level)) = parent_props {
+        if let Some(f) = sim.widgets.get_mut_visual(child_id) {
+            f.frame_strata = parent_strata;
+            f.frame_level = parent_level + 1;
+        }
+    }
+    Ok(())
+}
+
+pub struct TextureCreationOptions {
+    pub parent_id: u64,
+    pub name: Option<String>,
+    pub object_type_name: Option<&'static str>,
+    pub layer: Option<String>,
+    pub inherits: Option<String>,
+    pub sub_level: Option<i32>,
+    pub source_location: Option<String>,
+}
+
+pub fn resolve_texture_frame_template(name: Option<&str>) -> LuaResult<Option<&str>> {
+    resolve_region_frame_template(name, crate::xml::has_texture_template)
+}
+
+pub fn build_texture_frame(options: &TextureCreationOptions) -> crate::widget::Frame {
+    use crate::widget::{Frame, WidgetType};
+
+    let mut texture = Frame::new(
+        WidgetType::Texture,
+        options.name.clone(),
+        Some(options.parent_id),
+    );
+    texture.source_location = options.source_location.clone();
+    texture.is_mask = options.object_type_name == Some("MaskTexture");
+    if let Some(object_type_name) = options.object_type_name {
+        texture.object_type_name = Some(object_type_name.to_string());
+    }
+    apply_draw_layer(&mut texture, options.layer.clone());
+    if let Some(sub_level) = options.sub_level {
+        texture.draw_sub_layer = sub_level;
+    }
+    texture
+}
+
+pub fn register_child_widget(
+    state: &mut LuaState,
+    parent_id: u64,
+    child_id: u64,
+    widget: crate::widget::Frame,
+) -> LuaResult<()> {
+    register_region(state, widget)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.widgets.add_child(parent_id, child_id);
+    sim.invalidate_strata_buckets();
+    Ok(())
+}
+
+/// Whether the native type test "is a Texture" accepts this object: a Texture,
+/// a MaskTexture and a Line (clean-room answer 262, VERIFIED for Retail and Mists).
+fn is_texture_type(state: &LuaState, id: u64) -> LuaResult<bool> {
+    use crate::widget::WidgetType;
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .widgets
+        .get(id)
+        .is_some_and(|frame| matches!(frame.widget_type, WidgetType::Texture | WidgetType::Line)))
+}
+
+/// The receiver of a mask method. Only a Texture has these methods; a method
+/// that Lua takes from one also works on the other texture types.
+fn masked_texture_self(state: &LuaState) -> LuaResult<u64> {
+    let id = frame_id_from_stack(state, 1)?;
+    if is_texture_type(state, id)? {
+        Ok(id)
+    } else {
+        Err(runtime_error("Wrong object type for function"))
+    }
+}
+
+pub(super) fn add_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
+    let texture_id = masked_texture_self(state)?;
+    if let Some(mask_id) = extract_frame_id(state, stack_val(state, 2)) {
+        add_mask_to_texture(state, texture_id, mask_id)?;
+    }
+    Ok(0)
+}
+
+fn add_mask_to_texture(state: &mut LuaState, texture_id: u64, mask_id: u64) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if !sim.widgets.get(mask_id).is_some_and(|mask| mask.is_mask) {
+        return Ok(());
+    }
+    sim.change_mask_textures(texture_id, |masks| add_mask_texture_id(masks, mask_id))
+        .unwrap_or(Ok(()))
+}
+
+/// `<MaskedTexture childKey>`: put the mask on the object that the key found,
+/// or report that the key names no texture. Arguments: mask, object, key.
+pub fn mask_texture_for_xml(state: &mut LuaState) -> LuaResult<u32> {
+    let mask_id = frame_id_from_stack(state, 1)?;
+    if let Some(found) = extract_frame_id(state, stack_val(state, 2))
+        && is_texture_type(state, found)?
+    {
+        add_mask_to_texture(state, found, mask_id)?;
+        return Ok(0);
+    }
+    let key = String::from_stack(state, 3)?;
+    warn_unresolved_mask(state, mask_id, &key)?;
+    Ok(0)
+}
+
+fn warn_unresolved_mask(state: &LuaState, mask_id: u64, key: &str) -> LuaResult<()> {
+    let sim = borrow_state(state)?;
+    let mask = sim.widgets.get(mask_id);
+    let owner = mask
+        .and_then(|mask| mask.parent_id)
+        .and_then(|id| sim.widgets.get(id));
+    let label = |frame: Option<&crate::widget::Frame>| {
+        frame
+            .and_then(|frame| frame.parent_key.clone().or_else(|| frame.name.clone()))
+            .unwrap_or_else(|| "unnamed".into())
+    };
+    tracing::warn!(
+        "mask texture '{}' of frame '{}': childKey '{key}' names no texture",
+        label(mask),
+        label(owner)
+    );
+    Ok(())
+}
+
+/// VERIFIED (clean-room 136): an add beyond the limit is a Lua error. The count
+/// is checked first, so it also errors for a mask that the region has.
+fn add_mask_texture_id(masks: &mut Vec<u64>, mask_id: u64) -> LuaResult<()> {
+    if masks.len() >= MASK_TEXTURE_LIMIT {
+        return Err(runtime_error(format!(
+            "Texture already has the maximum number of mask textures ({MASK_TEXTURE_LIMIT})"
+        )));
+    }
+    if !masks.contains(&mask_id) {
+        masks.push(mask_id);
+    }
+    Ok(())
+}
+
+pub(super) fn remove_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
+    let texture_id = masked_texture_self(state)?;
+    let Some(mask_id) = extract_frame_id(state, stack_val(state, 2)) else {
+        return Ok(0);
+    };
+    let mut sim = borrow_state_mut(state)?;
+    sim.change_mask_textures(texture_id, |masks| masks.retain(|id| *id != mask_id));
+    Ok(0)
+}
+
+/// The masks of `AddMaskTexture`, without the mask of `SetMask` (clean-room answer 456, part 1).
+fn added_masks(sim: &crate::lua_api::SimState, texture_id: u64) -> impl Iterator<Item = u64> + '_ {
+    let texture = sim.widgets.get(texture_id);
+    let own_mask = texture.and_then(|texture| texture.own_mask);
+    texture
+        .into_iter()
+        .flat_map(|texture| texture.mask_textures.iter().copied())
+        .filter(move |&mask| Some(mask) != own_mask)
+}
+
+pub(super) fn get_num_mask_textures(state: &mut LuaState) -> LuaResult<u32> {
+    let texture_id = masked_texture_self(state)?;
+    let count = {
+        let sim = borrow_state(state)?;
+        added_masks(&sim, texture_id).count()
+    };
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+pub(super) fn get_mask_texture(state: &mut LuaState) -> LuaResult<u32> {
+    let texture_id = masked_texture_self(state)?;
+    let index = i64::from_stack(state, 2).unwrap_or(1);
+    let mask_id = {
+        let sim = borrow_state(state)?;
+        if index <= 0 {
+            None
+        } else {
+            added_masks(&sim, texture_id).nth((index - 1) as usize)
+        }
+    };
+    if let Some(mask_id) = mask_id {
+        let mask_ref = frame_ref(state, mask_id)?;
+        state.push(mask_ref);
+    } else {
+        state.push(Val::Nil);
+    }
+    Ok(1)
+}
+
+pub(super) fn attach_texture(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::widget::{Frame, WidgetType};
+    let parent_id = frame_id_from_stack(state, 1)?;
+    let texture = Frame::new(WidgetType::Texture, None, Some(parent_id));
+    let child_id = texture.id;
+    register_child_widget(state, parent_id, child_id, texture)?;
+    let val = frame_ref(state, child_id)?;
+    state.push(val);
+    Ok(1)
+}
+
+pub(super) fn attach_font_string(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::widget::{Frame, WidgetType};
+    let parent_id = frame_id_from_stack(state, 1)?;
+    let fontstring = Frame::new(WidgetType::FontString, None, Some(parent_id));
+    let child_id = fontstring.id;
+    register_child_widget(state, parent_id, child_id, fontstring)?;
+    let val = frame_ref(state, child_id)?;
+    state.push(val);
+    Ok(1)
+}

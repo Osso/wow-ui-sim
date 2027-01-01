@@ -1,0 +1,9 @@
+pub use sim_base::lua_api::state_types::collections::AchievementInfo;
+pub use sim_base::lua_api::state_types::collections::AchievementStatistic;
+pub use sim_base::lua_api::state_types::collections::GreatVaultActivity;
+pub use sim_base::lua_api::state_types::collections::GreatVaultActivityReward;
+pub use sim_base::lua_api::state_types::collections::LfdDungeonInfo;
+#[cfg(feature = "client-wrath")]
+pub use sim_base::lua_api::state_types::collections::MapChildRect;
+pub use sim_base::lua_api::state_types::collections::MapData;
+pub use sim_base::lua_api::state_types::collections::MapRect;

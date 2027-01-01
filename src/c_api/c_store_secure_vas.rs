@@ -1,5 +1,7 @@
 //! StoreSecure VAS lookups and operations, VERIFIED on Retail.
 
+use sim_social::c_api::c_store_secure_vas::CLASSIC_MEMBERS;
+pub(super) use sim_social::c_api::c_store_secure_vas::pending_error;
 mod completion;
 mod lookups;
 mod purchase;
@@ -8,11 +10,8 @@ pub(super) mod shop_queries;
 
 use super::c_store_glue::{Member, publish_namespace};
 use crate::client_profile::ACTIVE;
-use crate::lua_api::methods::borrow_state_mut;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, runtime_error};
-
-pub(super) const INVALID_ARGUMENT: &str = "invalid argument";
 
 const MEMBERS: &[Member] = &[
     ("GetRealmList", lookups::get_realm_list),
@@ -60,18 +59,6 @@ const MODERN_MEMBERS: &[Member] = &[
     ),
 ];
 
-/// Only the Classic clients have these (VERIFIED Mists, answer 148).
-const CLASSIC_MEMBERS: &[Member] = &[
-    (
-        "GetCurrentRealmCategory",
-        lookups::get_current_realm_category,
-    ),
-    (
-        "GetCurrentRealmContentSet",
-        lookups::get_current_realm_content_set,
-    ),
-];
-
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     publish_namespace(state, "C_StoreSecure", MEMBERS)?;
     let own = if ACTIVE.shares_retail_12_api() {
@@ -80,12 +67,4 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         CLASSIC_MEMBERS
     };
     publish_namespace(state, "C_StoreSecure", own)
-}
-
-pub(super) fn pending_error(state: &mut LuaState, method: &str) -> LuaResult<()> {
-    let message = borrow_state_mut(state)?.store_glue.pending_error.take();
-    if let Some(message) = message {
-        return Err(runtime_error(format!("{method}(): {message}")));
-    }
-    Ok(())
 }

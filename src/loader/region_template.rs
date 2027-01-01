@@ -13,35 +13,12 @@ use crate::lua_api::globals::create_frame::{
     declaration_source, expand_parent_name, has_named_font_global,
 };
 use crate::lua_api::methods::{borrow_lua, borrow_state, state_handle};
-use crate::widget::WidgetType;
 use crate::xml::TextureXml;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, runtime_error};
-
-#[derive(Clone, Copy, PartialEq)]
-enum RegionKind {
-    Texture,
-    Mask,
-    Line,
-    /// Its factory refuses an unknown template name before the load.
-    VectorGraphics,
-}
-
-fn region_kind(state: &LuaState, region_id: u64) -> LuaResult<RegionKind> {
-    let sim = borrow_state(state)?;
-    let Some(region) = sim.widgets.get(region_id) else {
-        return Ok(RegionKind::Texture);
-    };
-    Ok(if region.is_mask {
-        RegionKind::Mask
-    } else if region.widget_type == WidgetType::Line {
-        RegionKind::Line
-    } else if region.object_type_name.as_deref() == Some("VectorGraphics") {
-        RegionKind::VectorGraphics
-    } else {
-        RegionKind::Texture
-    })
-}
+use sim_loading::loader::region_template::NewRegion;
+use sim_loading::loader::region_template::RegionKind;
+use sim_loading::loader::region_template::region_kind;
 
 /// Load the texture template `name` into a new Texture, MaskTexture, Line or VectorGraphics.
 pub(crate) fn apply_texture_template(
@@ -96,13 +73,6 @@ pub(crate) fn apply_font_string_template(
         let text = resolve_fontstring_text(env, resolved.element.text.as_deref());
         fontstring_body_code(&resolved, parent, &text, args)
     })
-}
-
-struct NewRegion {
-    parent_id: u64,
-    region_id: u64,
-    /// The name of the region in the generated code.
-    variable: &'static str,
 }
 
 /// Run the code of `body` under the source of the template, as for a frame template. `body` gets

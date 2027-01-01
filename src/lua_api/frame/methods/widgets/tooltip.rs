@@ -1,6 +1,3 @@
-//! GameTooltip widget methods.
-
-mod attachments;
 mod compare;
 mod content;
 #[cfg(classic_client_api)]
@@ -23,22 +20,11 @@ mod pet_totem;
 ))]
 mod profession;
 mod quest;
-mod row_textures;
-mod rows;
 mod shown_item;
-mod sizing;
-mod template_textures;
-pub(crate) mod text_markup;
 #[cfg(not(modern_retail_api))]
 mod tracking;
-pub(crate) use attachments::release_tooltip_attachments;
-pub(crate) use health_bar::{find_health_bar, hide_health_bar, update_health_bars};
-pub(crate) use line_data::{set_line_secret_origin, sync_tooltip_title};
-pub(crate) use owner::clear_tooltip_for_hide;
-pub(crate) use sizing::{
-    anchor_tooltip_lines, size_tooltip_on_native_trigger, size_wrath_tooltip_on_show,
-};
-mod wrath;
+pub(crate) use health_bar::find_health_bar;
+pub(crate) use health_bar::update_health_bars;
 
 use self::content::*;
 #[cfg(classic_client_api)]
@@ -159,11 +145,6 @@ const TOOLTIP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ),
     ("SetCompareItem", compare::set_compare_item),
 ];
-
-/// Tooltip side of the shared `SetUnit` name; dispatched by `widgets::set_unit`.
-pub(super) fn set_tooltip_unit(state: &mut LuaState) -> LuaResult<u32> {
-    set_unit(state)
-}
 
 pub(super) fn register_tooltip(state: &mut LuaState, metatable: GcRef<Table>) -> LuaResult<()> {
     for (name, func) in TOOLTIP_METHODS {

@@ -1,15 +1,17 @@
 //! Retail/PTR use supplied transmog sources; Forever uses supplied item mappings.
 //! TooltipInfoDocumentation.lua:458 declares the getter on Retail, PTR and Forever.
 
+#[cfg(any(feature = "client-wowforever", feature = "retail-12-0-5"))]
 use crate::c_api::tooltip_getter_args::signed;
+#[cfg(any(feature = "client-wowforever", feature = "retail-12-0-5"))]
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_item_context;
+#[cfg(any(feature = "client-wowforever", feature = "retail-12-0-5"))]
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-
-const USAGE: &str =
-    "Usage: local data = C_TooltipInfo.GetItemByItemModifiedAppearanceID(itemModifiedAppearanceID)";
+#[cfg(any(feature = "client-wowforever", feature = "retail-12-0-5"))]
+use sim_housing::c_api::tooltip_info_retail_epoch_and_forever::c_tooltip_info_appearance::USAGE;
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(

@@ -1,5 +1,6 @@
 //! Workarounds that are still required on the live rilua path.
 
+pub(crate) use sim_loading::lua_api::workarounds::apply_permanent_bootstrap;
 pub(crate) mod permanent;
 mod temporary;
 
@@ -11,10 +12,6 @@ pub(crate) use temporary::secure_legacy_unit_globals::{
 
 #[cfg(feature = "client-wrath")]
 pub(crate) use temporary::wrath_startup_defaults;
-
-pub(crate) fn apply_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    permanent::apply_bootstrap(lua)
-}
 
 pub(crate) fn apply_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::build_identity_defaults::apply_bootstrap(lua)?;

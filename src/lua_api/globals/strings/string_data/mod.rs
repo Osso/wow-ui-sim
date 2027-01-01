@@ -10,20 +10,14 @@
 //! - `game_enums` - Structured data and game error enums
 //! - `game_errors` - Game error numbers of each client
 
+pub use sim_base::lua_api::globals::strings::string_data::IntDef;
+pub use sim_system::lua_api::globals::strings::string_data::FloatDef;
+pub use sim_system::lua_api::globals::strings::string_data::StringDef;
 pub mod core_strings;
 pub mod frame_tutorials;
 pub mod game_enums;
 pub mod game_errors;
 pub mod more_strings;
-
-/// String constant definition: (name, value)
-pub type StringDef = (&'static str, &'static str);
-
-/// Integer constant definition: (name, value)
-pub type IntDef = (&'static str, i32);
-
-/// Float constant definition: (name, value)
-pub type FloatDef = (&'static str, f64);
 
 pub use core_strings::*;
 pub use frame_tutorials::*;

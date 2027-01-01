@@ -1,0 +1,9 @@
+#[cfg(feature = "client-wrath")]
+pub(crate) use sim_base::lua_api::globals::real::cursor_presentation::BUY;
+pub(crate) use sim_base::lua_api::globals::real::cursor_presentation::REPAIR;
+#[cfg(feature = "client-wrath")]
+pub(crate) use sim_base::lua_api::globals::real::cursor_presentation::UNABLE_BUY;
+#[cfg(feature = "client-wrath")]
+pub(crate) use sim_base::lua_api::globals::real::cursor_presentation::display;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) use sim_base::lua_api::globals::real::cursor_presentation::display_vendor_hover;

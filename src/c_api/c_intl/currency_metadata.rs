@@ -1,9 +1,11 @@
 //! Catalogue-checked ICU4C currency metadata; native WoW/data equivalence is unverified.
+use rilua::LuaResult;
+use rilua::Val;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, Val, runtime_error};
+use sim_items::c_api::c_intl::currency_metadata::read_style;
 
-use crate::c_api::intl_native::{self, CurrencyNameStyle};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::c_api::intl_native;
+use crate::lua_bridge::table_set_rust_fn_static;
 
 use super::number_formatting::{native_error, push_text, read_locale};
 
@@ -23,19 +25,6 @@ pub(super) fn register_context(state: &mut LuaState, metatable: GcRef<Table>) ->
     table_set_rust_fn_static(state, metatable, "GetCurrencyName", |s| {
         currency_name(s, true)
     })
-}
-
-fn read_style(state: &LuaState, index: i32) -> LuaResult<CurrencyNameStyle> {
-    match stack_val(state, index) {
-        Val::Num(0.0) => Ok(CurrencyNameStyle::Symbol),
-        Val::Num(1.0) => Ok(CurrencyNameStyle::NarrowSymbol),
-        Val::Num(2.0) => Ok(CurrencyNameStyle::Long),
-        Val::Num(3.0) => Ok(CurrencyNameStyle::FormalSymbol),
-        Val::Num(4.0) => Ok(CurrencyNameStyle::VariantSymbol),
-        _ => Err(runtime_error(
-            "currency name style must be an integer from 0 to 4",
-        )),
-    }
 }
 
 fn currency_name(state: &mut LuaState, context: bool) -> LuaResult<u32> {

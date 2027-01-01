@@ -15,6 +15,3 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     progress::register(state)?;
     vault::register(state)
 }
-
-#[cfg(feature = "client-wowforever")]
-pub(super) use progress::supply_progress;

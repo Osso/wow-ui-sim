@@ -11,9 +11,7 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-
-const USAGE: &str =
-    "Usage: local data = C_TooltipInfo.GetBagItemChild(bagIndex, slotIndex, equipSlotIndex)";
+use sim_items::c_api::c_tooltip_info_bag_child::USAGE;
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetBagItemChild", get_bag_item_child)

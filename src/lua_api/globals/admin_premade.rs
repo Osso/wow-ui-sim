@@ -9,39 +9,8 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-
-// ── Premade listings ──────────────────────────────────────────────────────────
-
-pub(super) fn add_premade_listing(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::state_types::PremadeListing;
-    let name = String::from_stack(state, 1)?;
-    let comment = String::from_stack(state, 2)?;
-    let activity_id = u32::from_stack(state, 3)?;
-    let num = i32::from_stack(state, 4)?;
-    let max = i32::from_stack(state, 5)?;
-    let mut st = borrow_state_mut(state)?;
-    let id = st.world.premade_listings.len() as u32 + 1;
-    let mut listing = PremadeListing {
-        search_result_id: id,
-        name,
-        comment,
-        leader_name: "Player".to_string(),
-        activity_id,
-        max_members: max,
-        party_guid: format!("Party-3-0000-1234-{:08X}", id),
-        ..Default::default()
-    };
-    listing.set_num_members(num);
-    st.world.premade_listings.push(listing);
-    drop(st);
-    state.push(Val::Num(id as f64));
-    Ok(1)
-}
-
-pub(super) fn clear_premade_listings(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.world.premade_listings.clear();
-    Ok(0)
-}
+pub(super) use sim_system::lua_api::globals::admin_premade::add_premade_listing;
+pub(super) use sim_system::lua_api::globals::admin_premade::clear_premade_listings;
 
 pub(super) fn update_premade_listing(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::stack_val;

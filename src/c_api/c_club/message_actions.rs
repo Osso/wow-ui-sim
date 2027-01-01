@@ -10,6 +10,7 @@ use crate::lua_api::methods::{borrow_state_mut, create_table};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+use sim_combat::c_api::c_club::message_actions::last_community_chat_line;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     let functions: &[(&str, rilua::RustFn)] = &[
@@ -115,12 +116,6 @@ fn messages_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let mut messages = resolved_guild_messages(state)?;
     messages.retain(|message| (oldest..=newest).contains(&message.id));
     push_messages(state, &messages)
-}
-
-/// VERIFIED (508-B): before the first community line there is no result. The simulator sends no
-/// `CHAT_MSG_COMMUNITIES_CHANNEL`.
-fn last_community_chat_line(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 /// The simulator always has the complete member lists, so `FocusMembers` requests nothing and

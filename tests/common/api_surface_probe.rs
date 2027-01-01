@@ -47,12 +47,21 @@ pub fn read_text(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
 }
 
+fn files_in(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir)
+        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+        .map(|entry| entry.expect("directory entry").path())
+        .collect()
+}
+
 /// Lua definitions (`function X.Name(` / `Name = function`) in temporary workarounds.
 fn temporary_workaround_definitions() -> String {
-    let dir = repo_path(TEMPORARY_WORKAROUNDS);
-    let entries = std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
-    let mut paths: Vec<PathBuf> = entries
-        .map(|entry| entry.expect("workaround").path())
+    let crates = files_in(&repo_path("crates"));
+    let mut paths: Vec<PathBuf> = std::iter::once(repo_path(""))
+        .chain(crates)
+        .map(|root| root.join(TEMPORARY_WORKAROUNDS))
+        .filter(|dir| dir.is_dir())
+        .flat_map(|dir| files_in(&dir))
         .collect();
     paths.sort();
     paths

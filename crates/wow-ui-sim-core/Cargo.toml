@@ -4,13 +4,22 @@ version.workspace = true
 edition = "2024"
 description = "World of Warcraft UI simulator core runtime and API"
 license = "GPL-3.0-only"
-build = "../../build/core.rs"
+build = "../../build/sim_crate.rs"
 
 [lib]
 name = "wow_ui_sim_core"
 path = "../../src/core_lib.rs"
 
 [dependencies]
+sim-base = { path = "../sim-base", default-features = false }
+sim-system = { path = "../sim-system", default-features = false }
+sim-combat = { path = "../sim-combat", default-features = false }
+sim-loading = { path = "../sim-loading", default-features = false }
+sim-items = { path = "../sim-items", default-features = false }
+sim-social = { path = "../sim-social", default-features = false }
+sim-frames = { path = "../sim-frames", default-features = false }
+sim-quests = { path = "../sim-quests", default-features = false }
+sim-housing = { path = "../sim-housing", default-features = false }
 sim-render = { path = "../sim-render" }
 sim-texture = { path = "../sim-texture" }
 sim-widget = { path = "../sim-widget" }
@@ -26,134 +35,97 @@ sim-inventory = { path = "../sim-inventory", default-features = false }
 sim-lua-bridge = { path = "../sim-lua-bridge" }
 sim-data = { path = "../sim-data" }
 sim-data-profile = { path = "../sim-data-profile" }
-icu_casemap = { version = "=2.1.1", default-features = false, features = ["compiled_data"], optional = true }
-icu_locale_core = { version = "=2.1.1", default-features = false, features = ["alloc"], optional = true }
-icu_locale = { version = "=2.1.1", default-features = false, features = ["compiled_data"], optional = true }
-icu_collator = { version = "=2.1.1", default-features = false, features = ["compiled_data"], optional = true }
-icu_normalizer = { version = "=2.1.1", default-features = false, features = ["compiled_data"], optional = true }
-icu_plurals = { version = "=2.1.1", default-features = false, features = ["compiled_data"], optional = true }
-icu_properties = { version = "=2.1.2", default-features = false, features = ["compiled_data"], optional = true }
-unicode-blocks = { version = "=0.1.10", optional = true }
-fixed_decimal = { version = "=0.7.0", features = ["ryu"], optional = true }
-icu_segmenter = { version = "=2.1.1", default-features = false, features = ["compiled_data", "auto"], optional = true }
 # mlua removed — rilua is the sole Lua VM
 rilua = { git = "https://github.com/Osso/rilua.git", rev = "ccc37342e9c1ca5b34cc9cc171dff05063453390" }
-quick-xml = { version = "0.41", features = ["serialize"] }
-serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 dirs = "5.0"
-thiserror = "2.0"
 tracing = "0.1"
 image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png", "tga", "webp"] }
-image-blp = "1"
-tokio = { version = "1", features = ["rt", "sync"] }
-libc = "0.2"
-glob = "0.3"
-clap = { version = "4", features = ["derive"] }
-regex = "1"
-walkdir = "2"
-phf = { version = "0.11", features = ["macros"] }
-rodio = { version = "0.21", default-features = false, features = ["mp3", "playback", "vorbis", "wav"], optional = true }
 
 # Text rendering
-cosmic-text = "0.15"
-unicode-linebreak = "0.1.5"
-rustc-hash = "2.1.2"
 asset-resolver = { git = "https://github.com/Osso/asset-resolver", rev = "612a1ca22b080fa1a4c0bfbd38f10aa17fc1d318", optional = true }
-cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
-cascette-crypto = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
-cascette-formats = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
-casc-extract = { git = "https://github.com/Osso/casc-extract", rev = "bb0dac9b12410598764d146fde4b5d13a7392ac3", optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
-httpdate = "1"
-tar = "0.4.45"
-flate2 = "1.1.9"
-base64 = "0.22.1"
-sha2 = "0.10"
 
 
 [build-dependencies]
-cc = { version = "=1.2.52", optional = true }
-pkg-config = { version = "=0.3.32", optional = true }
-vcpkg = { version = "=0.2.15", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
 
 [features]
 # Dev-dependencies can enable test-only observations without changing stock builds.
-test-support = []
-optional-tests = []
-tools = []
-ellesmere-acceptance = ["client-wowforever"]
+test-support = ["sim-base/test-support", "sim-system/test-support", "sim-combat/test-support", "sim-loading/test-support", "sim-items/test-support", "sim-social/test-support", "sim-frames/test-support", "sim-quests/test-support", "sim-housing/test-support"]
+optional-tests = ["sim-base/optional-tests", "sim-system/optional-tests", "sim-combat/optional-tests", "sim-loading/optional-tests", "sim-items/optional-tests", "sim-social/optional-tests", "sim-frames/optional-tests", "sim-quests/optional-tests", "sim-housing/optional-tests"]
+tools = ["sim-base/tools", "sim-system/tools", "sim-combat/tools", "sim-loading/tools", "sim-items/tools", "sim-social/tools", "sim-frames/tools", "sim-quests/tools", "sim-housing/tools"]
+ellesmere-acceptance = ["client-wowforever", "sim-base/ellesmere-acceptance", "sim-system/ellesmere-acceptance", "sim-combat/ellesmere-acceptance", "sim-loading/ellesmere-acceptance", "sim-items/ellesmere-acceptance", "sim-social/ellesmere-acceptance", "sim-frames/ellesmere-acceptance", "sim-quests/ellesmere-acceptance", "sim-housing/ellesmere-acceptance"]
 default = ["sound", "casc", "client-retail"]
-sound = ["rodio", "casc"]
-casc = ["dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats", "dep:casc-extract"]
-rehash-stats = ["rilua/rehash-stats"]
-intern-stats = ["rilua/intern-stats"]
-housing-room-queries = []
-housing-blueprints = ["housing-room-queries"]
-housing-host-state = []
-profession-spec-paths = []
-housing-inspect-mode = []
-house-exterior-model = []
-unit-aura-queries = []
-aura-instance-cancel = []
-bnet-chat = []
-bnet-presence = []
-bnet-friend-social = []
-simulated-mouse-input = []
-encounter-warning-settings = []
-encounter-warning-visibility = []
-encounter-warning-previews = []
-lfg-endgame-edit-policy = []
-nameplate-configuration = []
-explicit-stat-inputs = []
-garrison-host-inputs = []
-lair-state-queries = []
-temporary-enchant-cancel = []
-quest-hub-relations = []
-fullscreen-browser-close = []
-rest-policy-flags = []
-boolean-color-selection = []
-nameplate-hit-test-insets = []
-cooldown-alert-types = []
-spell-classification-queries = []
-player-combat-query = []
-raid-target-removal = []
-totem-duration = []
-table-count-info = []
-weather-state = []
-cinematic-summary = []
-charged-power-points = []
-retail-12-0-0 = ["rest-policy-flags", "player-combat-query", "raid-target-removal", "boolean-color-selection", "bnet-chat", "nameplate-configuration", "cooldown-alert-types", "spell-classification-queries", "encounter-warning-settings", "aura-instance-enumeration", "action-spell-range", "housing-host-state"]
-retail-12-0-5 = ["retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "encounter-warning-visibility", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "native-duration-formatting", "base-spell-relationships", "aura-spell-classifications", "maw-power-model"]
-retail-12-0-7 = ["retail-12-0-5", "simulated-mouse-input", "maw-power-rarity-info", "housing-room-queries"]
-retail-12-1-0 = ["retail-12-0-7", "bnet-friend-social", "encounter-warning-previews", "housing-blueprints", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-aspects", "numeric-rule-formatters", "aura-containers", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close"]
-retail-12-1-5 = ["retail-12-1-0", "c-intl", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects", "sim-data-profile/retail-12-1-5", "sim-game-rules/retail-12-1-5"]
-native-duration-formatting = ["dep:cc", "dep:pkg-config", "dep:vcpkg", "dep:icu_locale_core"]
+sound = ["casc", "sim-base/sound", "sim-system/sound", "sim-combat/sound", "sim-loading/sound", "sim-items/sound", "sim-social/sound", "sim-frames/sound", "sim-quests/sound", "sim-housing/sound"]
+casc = ["dep:asset-resolver", "sim-base/casc", "sim-system/casc", "sim-combat/casc", "sim-loading/casc", "sim-items/casc", "sim-social/casc", "sim-frames/casc", "sim-quests/casc", "sim-housing/casc"]
+rehash-stats = ["rilua/rehash-stats", "sim-base/rehash-stats", "sim-system/rehash-stats", "sim-combat/rehash-stats", "sim-loading/rehash-stats", "sim-items/rehash-stats", "sim-social/rehash-stats", "sim-frames/rehash-stats", "sim-quests/rehash-stats", "sim-housing/rehash-stats"]
+intern-stats = ["rilua/intern-stats", "sim-base/intern-stats", "sim-system/intern-stats", "sim-combat/intern-stats", "sim-loading/intern-stats", "sim-items/intern-stats", "sim-social/intern-stats", "sim-frames/intern-stats", "sim-quests/intern-stats", "sim-housing/intern-stats"]
+housing-room-queries = ["sim-base/housing-room-queries", "sim-system/housing-room-queries", "sim-combat/housing-room-queries", "sim-loading/housing-room-queries", "sim-items/housing-room-queries", "sim-social/housing-room-queries", "sim-frames/housing-room-queries", "sim-quests/housing-room-queries", "sim-housing/housing-room-queries"]
+housing-blueprints = ["housing-room-queries", "sim-base/housing-blueprints", "sim-system/housing-blueprints", "sim-combat/housing-blueprints", "sim-loading/housing-blueprints", "sim-items/housing-blueprints", "sim-social/housing-blueprints", "sim-frames/housing-blueprints", "sim-quests/housing-blueprints", "sim-housing/housing-blueprints"]
+housing-host-state = ["sim-base/housing-host-state", "sim-system/housing-host-state", "sim-combat/housing-host-state", "sim-loading/housing-host-state", "sim-items/housing-host-state", "sim-social/housing-host-state", "sim-frames/housing-host-state", "sim-quests/housing-host-state", "sim-housing/housing-host-state"]
+profession-spec-paths = ["sim-base/profession-spec-paths", "sim-system/profession-spec-paths", "sim-combat/profession-spec-paths", "sim-loading/profession-spec-paths", "sim-items/profession-spec-paths", "sim-social/profession-spec-paths", "sim-frames/profession-spec-paths", "sim-quests/profession-spec-paths", "sim-housing/profession-spec-paths"]
+housing-inspect-mode = ["sim-base/housing-inspect-mode", "sim-system/housing-inspect-mode", "sim-combat/housing-inspect-mode", "sim-loading/housing-inspect-mode", "sim-items/housing-inspect-mode", "sim-social/housing-inspect-mode", "sim-frames/housing-inspect-mode", "sim-quests/housing-inspect-mode", "sim-housing/housing-inspect-mode"]
+house-exterior-model = ["sim-base/house-exterior-model", "sim-system/house-exterior-model", "sim-combat/house-exterior-model", "sim-loading/house-exterior-model", "sim-items/house-exterior-model", "sim-social/house-exterior-model", "sim-frames/house-exterior-model", "sim-quests/house-exterior-model", "sim-housing/house-exterior-model"]
+unit-aura-queries = ["sim-base/unit-aura-queries", "sim-system/unit-aura-queries", "sim-combat/unit-aura-queries", "sim-loading/unit-aura-queries", "sim-items/unit-aura-queries", "sim-social/unit-aura-queries", "sim-frames/unit-aura-queries", "sim-quests/unit-aura-queries", "sim-housing/unit-aura-queries"]
+aura-instance-cancel = ["sim-base/aura-instance-cancel", "sim-system/aura-instance-cancel", "sim-combat/aura-instance-cancel", "sim-loading/aura-instance-cancel", "sim-items/aura-instance-cancel", "sim-social/aura-instance-cancel", "sim-frames/aura-instance-cancel", "sim-quests/aura-instance-cancel", "sim-housing/aura-instance-cancel"]
+bnet-chat = ["sim-base/bnet-chat", "sim-system/bnet-chat", "sim-combat/bnet-chat", "sim-loading/bnet-chat", "sim-items/bnet-chat", "sim-social/bnet-chat", "sim-frames/bnet-chat", "sim-quests/bnet-chat", "sim-housing/bnet-chat"]
+bnet-presence = ["sim-base/bnet-presence", "sim-system/bnet-presence", "sim-combat/bnet-presence", "sim-loading/bnet-presence", "sim-items/bnet-presence", "sim-social/bnet-presence", "sim-frames/bnet-presence", "sim-quests/bnet-presence", "sim-housing/bnet-presence"]
+bnet-friend-social = ["sim-base/bnet-friend-social", "sim-system/bnet-friend-social", "sim-combat/bnet-friend-social", "sim-loading/bnet-friend-social", "sim-items/bnet-friend-social", "sim-social/bnet-friend-social", "sim-frames/bnet-friend-social", "sim-quests/bnet-friend-social", "sim-housing/bnet-friend-social"]
+simulated-mouse-input = ["sim-base/simulated-mouse-input", "sim-system/simulated-mouse-input", "sim-combat/simulated-mouse-input", "sim-loading/simulated-mouse-input", "sim-items/simulated-mouse-input", "sim-social/simulated-mouse-input", "sim-frames/simulated-mouse-input", "sim-quests/simulated-mouse-input", "sim-housing/simulated-mouse-input"]
+encounter-warning-settings = ["sim-base/encounter-warning-settings", "sim-system/encounter-warning-settings", "sim-combat/encounter-warning-settings", "sim-loading/encounter-warning-settings", "sim-items/encounter-warning-settings", "sim-social/encounter-warning-settings", "sim-frames/encounter-warning-settings", "sim-quests/encounter-warning-settings", "sim-housing/encounter-warning-settings"]
+encounter-warning-visibility = ["sim-base/encounter-warning-visibility", "sim-system/encounter-warning-visibility", "sim-combat/encounter-warning-visibility", "sim-loading/encounter-warning-visibility", "sim-items/encounter-warning-visibility", "sim-social/encounter-warning-visibility", "sim-frames/encounter-warning-visibility", "sim-quests/encounter-warning-visibility", "sim-housing/encounter-warning-visibility"]
+encounter-warning-previews = ["sim-base/encounter-warning-previews", "sim-system/encounter-warning-previews", "sim-combat/encounter-warning-previews", "sim-loading/encounter-warning-previews", "sim-items/encounter-warning-previews", "sim-social/encounter-warning-previews", "sim-frames/encounter-warning-previews", "sim-quests/encounter-warning-previews", "sim-housing/encounter-warning-previews"]
+lfg-endgame-edit-policy = ["sim-base/lfg-endgame-edit-policy", "sim-system/lfg-endgame-edit-policy", "sim-combat/lfg-endgame-edit-policy", "sim-loading/lfg-endgame-edit-policy", "sim-items/lfg-endgame-edit-policy", "sim-social/lfg-endgame-edit-policy", "sim-frames/lfg-endgame-edit-policy", "sim-quests/lfg-endgame-edit-policy", "sim-housing/lfg-endgame-edit-policy"]
+nameplate-configuration = ["sim-base/nameplate-configuration", "sim-system/nameplate-configuration", "sim-combat/nameplate-configuration", "sim-loading/nameplate-configuration", "sim-items/nameplate-configuration", "sim-social/nameplate-configuration", "sim-frames/nameplate-configuration", "sim-quests/nameplate-configuration", "sim-housing/nameplate-configuration"]
+explicit-stat-inputs = ["sim-base/explicit-stat-inputs", "sim-system/explicit-stat-inputs", "sim-combat/explicit-stat-inputs", "sim-loading/explicit-stat-inputs", "sim-items/explicit-stat-inputs", "sim-social/explicit-stat-inputs", "sim-frames/explicit-stat-inputs", "sim-quests/explicit-stat-inputs", "sim-housing/explicit-stat-inputs"]
+garrison-host-inputs = ["sim-base/garrison-host-inputs", "sim-system/garrison-host-inputs", "sim-combat/garrison-host-inputs", "sim-loading/garrison-host-inputs", "sim-items/garrison-host-inputs", "sim-social/garrison-host-inputs", "sim-frames/garrison-host-inputs", "sim-quests/garrison-host-inputs", "sim-housing/garrison-host-inputs"]
+lair-state-queries = ["sim-base/lair-state-queries", "sim-system/lair-state-queries", "sim-combat/lair-state-queries", "sim-loading/lair-state-queries", "sim-items/lair-state-queries", "sim-social/lair-state-queries", "sim-frames/lair-state-queries", "sim-quests/lair-state-queries", "sim-housing/lair-state-queries"]
+temporary-enchant-cancel = ["sim-base/temporary-enchant-cancel", "sim-system/temporary-enchant-cancel", "sim-combat/temporary-enchant-cancel", "sim-loading/temporary-enchant-cancel", "sim-items/temporary-enchant-cancel", "sim-social/temporary-enchant-cancel", "sim-frames/temporary-enchant-cancel", "sim-quests/temporary-enchant-cancel", "sim-housing/temporary-enchant-cancel"]
+quest-hub-relations = ["sim-base/quest-hub-relations", "sim-system/quest-hub-relations", "sim-combat/quest-hub-relations", "sim-loading/quest-hub-relations", "sim-items/quest-hub-relations", "sim-social/quest-hub-relations", "sim-frames/quest-hub-relations", "sim-quests/quest-hub-relations", "sim-housing/quest-hub-relations"]
+fullscreen-browser-close = ["sim-base/fullscreen-browser-close", "sim-system/fullscreen-browser-close", "sim-combat/fullscreen-browser-close", "sim-loading/fullscreen-browser-close", "sim-items/fullscreen-browser-close", "sim-social/fullscreen-browser-close", "sim-frames/fullscreen-browser-close", "sim-quests/fullscreen-browser-close", "sim-housing/fullscreen-browser-close"]
+rest-policy-flags = ["sim-base/rest-policy-flags", "sim-system/rest-policy-flags", "sim-combat/rest-policy-flags", "sim-loading/rest-policy-flags", "sim-items/rest-policy-flags", "sim-social/rest-policy-flags", "sim-frames/rest-policy-flags", "sim-quests/rest-policy-flags", "sim-housing/rest-policy-flags"]
+boolean-color-selection = ["sim-base/boolean-color-selection", "sim-system/boolean-color-selection", "sim-combat/boolean-color-selection", "sim-loading/boolean-color-selection", "sim-items/boolean-color-selection", "sim-social/boolean-color-selection", "sim-frames/boolean-color-selection", "sim-quests/boolean-color-selection", "sim-housing/boolean-color-selection"]
+nameplate-hit-test-insets = ["sim-base/nameplate-hit-test-insets", "sim-system/nameplate-hit-test-insets", "sim-combat/nameplate-hit-test-insets", "sim-loading/nameplate-hit-test-insets", "sim-items/nameplate-hit-test-insets", "sim-social/nameplate-hit-test-insets", "sim-frames/nameplate-hit-test-insets", "sim-quests/nameplate-hit-test-insets", "sim-housing/nameplate-hit-test-insets"]
+cooldown-alert-types = ["sim-base/cooldown-alert-types", "sim-system/cooldown-alert-types", "sim-combat/cooldown-alert-types", "sim-loading/cooldown-alert-types", "sim-items/cooldown-alert-types", "sim-social/cooldown-alert-types", "sim-frames/cooldown-alert-types", "sim-quests/cooldown-alert-types", "sim-housing/cooldown-alert-types"]
+spell-classification-queries = ["sim-base/spell-classification-queries", "sim-system/spell-classification-queries", "sim-combat/spell-classification-queries", "sim-loading/spell-classification-queries", "sim-items/spell-classification-queries", "sim-social/spell-classification-queries", "sim-frames/spell-classification-queries", "sim-quests/spell-classification-queries", "sim-housing/spell-classification-queries"]
+player-combat-query = ["sim-base/player-combat-query", "sim-system/player-combat-query", "sim-combat/player-combat-query", "sim-loading/player-combat-query", "sim-items/player-combat-query", "sim-social/player-combat-query", "sim-frames/player-combat-query", "sim-quests/player-combat-query", "sim-housing/player-combat-query"]
+raid-target-removal = ["sim-base/raid-target-removal", "sim-system/raid-target-removal", "sim-combat/raid-target-removal", "sim-loading/raid-target-removal", "sim-items/raid-target-removal", "sim-social/raid-target-removal", "sim-frames/raid-target-removal", "sim-quests/raid-target-removal", "sim-housing/raid-target-removal"]
+totem-duration = ["sim-base/totem-duration", "sim-system/totem-duration", "sim-combat/totem-duration", "sim-loading/totem-duration", "sim-items/totem-duration", "sim-social/totem-duration", "sim-frames/totem-duration", "sim-quests/totem-duration", "sim-housing/totem-duration"]
+table-count-info = ["sim-base/table-count-info", "sim-system/table-count-info", "sim-combat/table-count-info", "sim-loading/table-count-info", "sim-items/table-count-info", "sim-social/table-count-info", "sim-frames/table-count-info", "sim-quests/table-count-info", "sim-housing/table-count-info"]
+weather-state = ["sim-base/weather-state", "sim-system/weather-state", "sim-combat/weather-state", "sim-loading/weather-state", "sim-items/weather-state", "sim-social/weather-state", "sim-frames/weather-state", "sim-quests/weather-state", "sim-housing/weather-state"]
+cinematic-summary = ["sim-base/cinematic-summary", "sim-system/cinematic-summary", "sim-combat/cinematic-summary", "sim-loading/cinematic-summary", "sim-items/cinematic-summary", "sim-social/cinematic-summary", "sim-frames/cinematic-summary", "sim-quests/cinematic-summary", "sim-housing/cinematic-summary"]
+charged-power-points = ["sim-base/charged-power-points", "sim-system/charged-power-points", "sim-combat/charged-power-points", "sim-loading/charged-power-points", "sim-items/charged-power-points", "sim-social/charged-power-points", "sim-frames/charged-power-points", "sim-quests/charged-power-points", "sim-housing/charged-power-points"]
+retail-12-0-0 = ["rest-policy-flags", "player-combat-query", "raid-target-removal", "boolean-color-selection", "bnet-chat", "nameplate-configuration", "cooldown-alert-types", "spell-classification-queries", "encounter-warning-settings", "aura-instance-enumeration", "action-spell-range", "housing-host-state", "sim-base/retail-12-0-0", "sim-system/retail-12-0-0", "sim-combat/retail-12-0-0", "sim-loading/retail-12-0-0", "sim-items/retail-12-0-0", "sim-social/retail-12-0-0", "sim-frames/retail-12-0-0", "sim-quests/retail-12-0-0", "sim-housing/retail-12-0-0"]
+retail-12-0-5 = ["retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "encounter-warning-visibility", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "native-duration-formatting", "base-spell-relationships", "aura-spell-classifications", "maw-power-model", "sim-base/retail-12-0-5", "sim-system/retail-12-0-5", "sim-combat/retail-12-0-5", "sim-loading/retail-12-0-5", "sim-items/retail-12-0-5", "sim-social/retail-12-0-5", "sim-frames/retail-12-0-5", "sim-quests/retail-12-0-5", "sim-housing/retail-12-0-5"]
+retail-12-0-7 = ["retail-12-0-5", "simulated-mouse-input", "maw-power-rarity-info", "housing-room-queries", "sim-base/retail-12-0-7", "sim-system/retail-12-0-7", "sim-combat/retail-12-0-7", "sim-loading/retail-12-0-7", "sim-items/retail-12-0-7", "sim-social/retail-12-0-7", "sim-frames/retail-12-0-7", "sim-quests/retail-12-0-7", "sim-housing/retail-12-0-7"]
+retail-12-1-0 = ["retail-12-0-7", "bnet-friend-social", "encounter-warning-previews", "housing-blueprints", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-aspects", "numeric-rule-formatters", "aura-containers", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "sim-base/retail-12-1-0", "sim-system/retail-12-1-0", "sim-combat/retail-12-1-0", "sim-loading/retail-12-1-0", "sim-items/retail-12-1-0", "sim-social/retail-12-1-0", "sim-frames/retail-12-1-0", "sim-quests/retail-12-1-0", "sim-housing/retail-12-1-0"]
+retail-12-1-5 = ["retail-12-1-0", "c-intl", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects", "sim-data-profile/retail-12-1-5", "sim-game-rules/retail-12-1-5", "sim-base/retail-12-1-5", "sim-system/retail-12-1-5", "sim-combat/retail-12-1-5", "sim-loading/retail-12-1-5", "sim-items/retail-12-1-5", "sim-social/retail-12-1-5", "sim-frames/retail-12-1-5", "sim-quests/retail-12-1-5", "sim-housing/retail-12-1-5"]
+native-duration-formatting = ["sim-base/native-duration-formatting", "sim-system/native-duration-formatting", "sim-combat/native-duration-formatting", "sim-loading/native-duration-formatting", "sim-items/native-duration-formatting", "sim-social/native-duration-formatting", "sim-frames/native-duration-formatting", "sim-quests/native-duration-formatting", "sim-housing/native-duration-formatting"]
 # The crates of `C_Intl`; the clients of `cfg(modern_retail_api)` turn it on.
-c-intl = ["native-duration-formatting", "dep:icu_casemap", "dep:icu_locale", "dep:icu_collator", "dep:icu_normalizer", "dep:icu_plurals", "dep:icu_properties", "dep:unicode-blocks", "dep:fixed_decimal", "dep:icu_segmenter"]
-base-spell-relationships = []
-maw-power-model = []
-maw-power-rarity-info = ["maw-power-model"]
-action-spell-range = []
-aura-spell-classifications = []
-timed-signal-maps = []
-aura-xml-widgets = ["sim-xml/aura-xml-widgets"]
-aura-containers = ["aura-instance-enumeration", "sim-data-profile/aura-containers"]
-aura-instance-enumeration = []
-on-update-modes = []
-player-cast-durations = []
-forbidden-aspects = []
-forbidden-animation-aspects = ["forbidden-aspects"]
-numeric-rule-formatters = []
-interaction-dialogs = []
-profile-retail = ["sim-data-profile/profile-retail", "sim-game-rules/profile-retail", "sim-inventory/profile-retail"]
-client-retail = ["sim-game-rules/client-retail", "charged-power-points", "interaction-dialogs", "profile-retail", "cinematic-summary", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "profession-spec-paths"]
-client-ptr = ["retail-12-1-5", "charged-power-points", "interaction-dialogs", "cinematic-summary", "garrison-host-inputs", "explicit-stat-inputs", "profession-spec-paths", "sim-inventory/client-ptr", "sim-data-profile/client-ptr"]
-client-wrath = ["action-spell-range", "interaction-dialogs", "sim-data-profile/client-wrath", "sim-inventory/client-wrath"]
-client-mists = ["cinematic-summary", "action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "spell-classification-queries", "sim-data-profile/client-mists"]
-client-era = ["cinematic-summary", "action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "spell-classification-queries", "aura-spell-classifications", "sim-data-profile/client-era"]
-client-anniversary = ["cinematic-summary", "action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "spell-classification-queries", "aura-spell-classifications", "sim-data-profile/client-anniversary"]
-client-wowforever = ["c-intl", "sim-game-rules/client-wowforever", "sim-inventory/client-wowforever", "charged-power-points", "interaction-dialogs", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info", "sim-data-profile/client-wowforever"]
+c-intl = ["native-duration-formatting", "sim-base/c-intl", "sim-system/c-intl", "sim-combat/c-intl", "sim-loading/c-intl", "sim-items/c-intl", "sim-social/c-intl", "sim-frames/c-intl", "sim-quests/c-intl", "sim-housing/c-intl"]
+base-spell-relationships = ["sim-base/base-spell-relationships", "sim-system/base-spell-relationships", "sim-combat/base-spell-relationships", "sim-loading/base-spell-relationships", "sim-items/base-spell-relationships", "sim-social/base-spell-relationships", "sim-frames/base-spell-relationships", "sim-quests/base-spell-relationships", "sim-housing/base-spell-relationships"]
+maw-power-model = ["sim-base/maw-power-model", "sim-system/maw-power-model", "sim-combat/maw-power-model", "sim-loading/maw-power-model", "sim-items/maw-power-model", "sim-social/maw-power-model", "sim-frames/maw-power-model", "sim-quests/maw-power-model", "sim-housing/maw-power-model"]
+maw-power-rarity-info = ["maw-power-model", "sim-base/maw-power-rarity-info", "sim-system/maw-power-rarity-info", "sim-combat/maw-power-rarity-info", "sim-loading/maw-power-rarity-info", "sim-items/maw-power-rarity-info", "sim-social/maw-power-rarity-info", "sim-frames/maw-power-rarity-info", "sim-quests/maw-power-rarity-info", "sim-housing/maw-power-rarity-info"]
+action-spell-range = ["sim-base/action-spell-range", "sim-system/action-spell-range", "sim-combat/action-spell-range", "sim-loading/action-spell-range", "sim-items/action-spell-range", "sim-social/action-spell-range", "sim-frames/action-spell-range", "sim-quests/action-spell-range", "sim-housing/action-spell-range"]
+aura-spell-classifications = ["sim-base/aura-spell-classifications", "sim-system/aura-spell-classifications", "sim-combat/aura-spell-classifications", "sim-loading/aura-spell-classifications", "sim-items/aura-spell-classifications", "sim-social/aura-spell-classifications", "sim-frames/aura-spell-classifications", "sim-quests/aura-spell-classifications", "sim-housing/aura-spell-classifications"]
+timed-signal-maps = ["sim-base/timed-signal-maps", "sim-system/timed-signal-maps", "sim-combat/timed-signal-maps", "sim-loading/timed-signal-maps", "sim-items/timed-signal-maps", "sim-social/timed-signal-maps", "sim-frames/timed-signal-maps", "sim-quests/timed-signal-maps", "sim-housing/timed-signal-maps"]
+aura-xml-widgets = ["sim-xml/aura-xml-widgets", "sim-base/aura-xml-widgets", "sim-system/aura-xml-widgets", "sim-combat/aura-xml-widgets", "sim-loading/aura-xml-widgets", "sim-items/aura-xml-widgets", "sim-social/aura-xml-widgets", "sim-frames/aura-xml-widgets", "sim-quests/aura-xml-widgets", "sim-housing/aura-xml-widgets"]
+aura-containers = ["aura-instance-enumeration", "sim-data-profile/aura-containers", "sim-base/aura-containers", "sim-system/aura-containers", "sim-combat/aura-containers", "sim-loading/aura-containers", "sim-items/aura-containers", "sim-social/aura-containers", "sim-frames/aura-containers", "sim-quests/aura-containers", "sim-housing/aura-containers"]
+aura-instance-enumeration = ["sim-base/aura-instance-enumeration", "sim-system/aura-instance-enumeration", "sim-combat/aura-instance-enumeration", "sim-loading/aura-instance-enumeration", "sim-items/aura-instance-enumeration", "sim-social/aura-instance-enumeration", "sim-frames/aura-instance-enumeration", "sim-quests/aura-instance-enumeration", "sim-housing/aura-instance-enumeration"]
+on-update-modes = ["sim-base/on-update-modes", "sim-system/on-update-modes", "sim-combat/on-update-modes", "sim-loading/on-update-modes", "sim-items/on-update-modes", "sim-social/on-update-modes", "sim-frames/on-update-modes", "sim-quests/on-update-modes", "sim-housing/on-update-modes"]
+player-cast-durations = ["sim-base/player-cast-durations", "sim-system/player-cast-durations", "sim-combat/player-cast-durations", "sim-loading/player-cast-durations", "sim-items/player-cast-durations", "sim-social/player-cast-durations", "sim-frames/player-cast-durations", "sim-quests/player-cast-durations", "sim-housing/player-cast-durations"]
+forbidden-aspects = ["sim-base/forbidden-aspects", "sim-system/forbidden-aspects", "sim-combat/forbidden-aspects", "sim-loading/forbidden-aspects", "sim-items/forbidden-aspects", "sim-social/forbidden-aspects", "sim-frames/forbidden-aspects", "sim-quests/forbidden-aspects", "sim-housing/forbidden-aspects"]
+forbidden-animation-aspects = ["forbidden-aspects", "sim-base/forbidden-animation-aspects", "sim-system/forbidden-animation-aspects", "sim-combat/forbidden-animation-aspects", "sim-loading/forbidden-animation-aspects", "sim-items/forbidden-animation-aspects", "sim-social/forbidden-animation-aspects", "sim-frames/forbidden-animation-aspects", "sim-quests/forbidden-animation-aspects", "sim-housing/forbidden-animation-aspects"]
+numeric-rule-formatters = ["sim-base/numeric-rule-formatters", "sim-system/numeric-rule-formatters", "sim-combat/numeric-rule-formatters", "sim-loading/numeric-rule-formatters", "sim-items/numeric-rule-formatters", "sim-social/numeric-rule-formatters", "sim-frames/numeric-rule-formatters", "sim-quests/numeric-rule-formatters", "sim-housing/numeric-rule-formatters"]
+interaction-dialogs = ["sim-base/interaction-dialogs", "sim-system/interaction-dialogs", "sim-combat/interaction-dialogs", "sim-loading/interaction-dialogs", "sim-items/interaction-dialogs", "sim-social/interaction-dialogs", "sim-frames/interaction-dialogs", "sim-quests/interaction-dialogs", "sim-housing/interaction-dialogs"]
+profile-retail = ["sim-data-profile/profile-retail", "sim-game-rules/profile-retail", "sim-inventory/profile-retail", "sim-base/profile-retail", "sim-system/profile-retail", "sim-combat/profile-retail", "sim-loading/profile-retail", "sim-items/profile-retail", "sim-social/profile-retail", "sim-frames/profile-retail", "sim-quests/profile-retail", "sim-housing/profile-retail"]
+client-retail = ["sim-game-rules/client-retail", "charged-power-points", "interaction-dialogs", "profile-retail", "cinematic-summary", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "profession-spec-paths", "sim-base/client-retail", "sim-system/client-retail", "sim-combat/client-retail", "sim-loading/client-retail", "sim-items/client-retail", "sim-social/client-retail", "sim-frames/client-retail", "sim-quests/client-retail", "sim-housing/client-retail"]
+client-ptr = ["retail-12-1-5", "charged-power-points", "interaction-dialogs", "cinematic-summary", "garrison-host-inputs", "explicit-stat-inputs", "profession-spec-paths", "sim-inventory/client-ptr", "sim-data-profile/client-ptr", "sim-base/client-ptr", "sim-system/client-ptr", "sim-combat/client-ptr", "sim-loading/client-ptr", "sim-items/client-ptr", "sim-social/client-ptr", "sim-frames/client-ptr", "sim-quests/client-ptr", "sim-housing/client-ptr"]
+client-wrath = ["action-spell-range", "interaction-dialogs", "sim-data-profile/client-wrath", "sim-inventory/client-wrath", "sim-base/client-wrath", "sim-system/client-wrath", "sim-combat/client-wrath", "sim-loading/client-wrath", "sim-items/client-wrath", "sim-social/client-wrath", "sim-frames/client-wrath", "sim-quests/client-wrath", "sim-housing/client-wrath"]
+client-mists = ["cinematic-summary", "action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "spell-classification-queries", "sim-data-profile/client-mists", "sim-base/client-mists", "sim-system/client-mists", "sim-combat/client-mists", "sim-loading/client-mists", "sim-items/client-mists", "sim-social/client-mists", "sim-frames/client-mists", "sim-quests/client-mists", "sim-housing/client-mists"]
+client-era = ["cinematic-summary", "action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "spell-classification-queries", "aura-spell-classifications", "sim-data-profile/client-era", "sim-base/client-era", "sim-system/client-era", "sim-combat/client-era", "sim-loading/client-era", "sim-items/client-era", "sim-social/client-era", "sim-frames/client-era", "sim-quests/client-era", "sim-housing/client-era"]
+client-anniversary = ["cinematic-summary", "action-spell-range", "bnet-chat", "bnet-presence", "interaction-dialogs", "nameplate-configuration", "nameplate-hit-test-insets", "lfg-endgame-edit-policy", "spell-classification-queries", "aura-spell-classifications", "sim-data-profile/client-anniversary", "sim-base/client-anniversary", "sim-system/client-anniversary", "sim-combat/client-anniversary", "sim-loading/client-anniversary", "sim-items/client-anniversary", "sim-social/client-anniversary", "sim-frames/client-anniversary", "sim-quests/client-anniversary", "sim-housing/client-anniversary"]
+client-wowforever = ["c-intl", "sim-game-rules/client-wowforever", "sim-inventory/client-wowforever", "charged-power-points", "interaction-dialogs", "player-combat-query", "raid-target-removal", "totem-duration", "table-count-info", "weather-state", "cinematic-summary", "rest-policy-flags", "boolean-color-selection", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "garrison-host-inputs", "explicit-stat-inputs", "nameplate-configuration", "nameplate-hit-test-insets", "cooldown-alert-types", "spell-classification-queries", "lfg-endgame-edit-policy", "encounter-warning-settings", "encounter-warning-visibility", "encounter-warning-previews", "simulated-mouse-input", "bnet-chat", "bnet-presence", "bnet-friend-social", "timed-signal-maps", "profession-spec-paths", "housing-blueprints", "housing-host-state", "housing-inspect-mode", "house-exterior-model", "unit-aura-queries", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-animation-aspects", "numeric-rule-formatters", "aura-containers", "native-duration-formatting", "base-spell-relationships", "action-spell-range", "aura-spell-classifications", "maw-power-rarity-info", "sim-data-profile/client-wowforever", "sim-base/client-wowforever", "sim-system/client-wowforever", "sim-combat/client-wowforever", "sim-loading/client-wowforever", "sim-items/client-wowforever", "sim-social/client-wowforever", "sim-frames/client-wowforever", "sim-quests/client-wowforever", "sim-housing/client-wowforever"]

@@ -46,4 +46,4 @@ def generate(addons: Path) -> str:
 
 
 if __name__ == "__main__":
-    (ROOT / "src/event/ptr_documented_events.rs").write_text(generate(ADDONS))
+    (ROOT / "crates/sim-base/src/event/ptr_documented_events.rs").write_text(generate(ADDONS))

@@ -6,6 +6,8 @@
 
 use crate::lua_api::LoaderEnv;
 use crate::xml;
+use sim_loading::loader::xml_layer_batch::CollectedTexture;
+use sim_loading::loader::xml_layer_batch::collected_texture_for;
 
 use super::LoadTiming;
 use super::error::LoadError;
@@ -20,14 +22,6 @@ pub(super) struct LayerLoadContext<'a, 'env> {
     env: &'a LoaderEnv<'env>,
     pub(super) parent_ref: &'a str,
     pub(super) name_parent: &'a str,
-}
-
-struct CollectedTexture<'a> {
-    texture: &'a xml::TextureXml,
-    is_mask: bool,
-    is_line: bool,
-    draw_layer: String,
-    sub_level: i32,
 }
 
 #[derive(Default)]
@@ -71,26 +65,6 @@ impl LayerBatch {
                 .collect()
         })
     }
-}
-
-fn collected_texture_for<'a>(
-    element: &'a xml::LayerElement,
-    draw_layer: &str,
-    sub_level: i32,
-) -> Option<CollectedTexture<'a>> {
-    let (texture, is_mask, is_line) = match element {
-        xml::LayerElement::Texture(t) => (t, false, false),
-        xml::LayerElement::Line(t) => (t, false, true),
-        xml::LayerElement::MaskTexture(t) => (t, true, false),
-        xml::LayerElement::FontString(_) | xml::LayerElement::VectorGraphics(_) => return None,
-    };
-    Some(CollectedTexture {
-        texture,
-        is_mask,
-        is_line,
-        draw_layer: draw_layer.to_string(),
-        sub_level,
-    })
 }
 
 fn append_single_texture(

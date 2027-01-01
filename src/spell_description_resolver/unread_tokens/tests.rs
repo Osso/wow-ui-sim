@@ -1,6 +1,6 @@
 use super::super::{resolve_text, resolve_tooltip_description};
 use super::*;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::WowLuaEnv;
 use crate::lua_api::state::SimState;
 
@@ -23,16 +23,6 @@ const MISSPELLED: u32 = 1329;
 /// Three variables without a definition.
 #[cfg(feature = "client-wrath")]
 const MISSPELLED: u32 = 66109;
-/// The texts of the client that have a value in the client and none here, for the default player. A smaller number
-/// is progress: write it here. A larger one is a new gap.
-const GAPS: usize = match ACTIVE {
-    ClientProfile::Retail | ClientProfile::Ptr => 74,
-    ClientProfile::WowForever => 2,
-    ClientProfile::Mists
-    | ClientProfile::Wrath
-    | ClientProfile::Era
-    | ClientProfile::Anniversary => 0,
-};
 
 /// The text, whether it fails in the client, and whether it has a gap.
 fn read(sim: &SimState, spell_id: u32, text: &str) -> (String, bool, bool) {
@@ -131,34 +121,4 @@ fn a_failure_in_the_text_of_another_spell_stays_there() {
     let (shown, has_failed, has_gap) = read(&sim, UNKNOWN, &format!("a $@spelldesc{MISSPELLED} b"));
     assert_eq!(shown, format!("a {inner} b"));
     assert!(!has_failed && !has_gap);
-}
-
-#[test]
-fn the_number_of_the_gaps_does_not_grow() {
-    let sim = SimState::default();
-    let (mut texts, mut failed, mut gaps) = (0, Vec::new(), Vec::new());
-    for id in (1..2_000_000).filter(|id| crate::spell_lookup::spell_exists(*id)) {
-        let failures = Failures::default();
-        let reader = Reader {
-            failures: Some(&failures),
-            ..Reader::new(&sim)
-        };
-        if super::super::spell_description(&reader, id).is_none() {
-            continue;
-        }
-        texts += 1;
-        if failures.client.get() {
-            failed.push(id);
-        }
-        if failures.simulator.get() {
-            gaps.push(id);
-        }
-    }
-    assert!(texts > 1000, "{texts}");
-    assert_eq!(
-        gaps.len(),
-        GAPS,
-        "{texts} texts, {} failed: {failed:?}, gaps: {gaps:?}",
-        failed.len()
-    );
 }

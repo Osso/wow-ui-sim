@@ -1,0 +1,30 @@
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_DEBUFF_SELF_ALERT_VALUES_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_PARTY_PERCENT_VALUES_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_PLAYER_CAST_FORMAT_VALUES_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_PLAYER_DEBUFF_FORMAT_VALUES_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_PLAYER_HEALTH_FORMAT_VALUES_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_SAY_IF_TARGETED_TYPE_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_TARGET_CAST_FORMAT_VALUES_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_TARGET_DEATH_BEHAVIOR_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_TARGET_HEALTH_FORMAT_VALUES_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_THROTTLE;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_TYPE;
+pub use sim_base::lua_api::globals::enum_data::combat_system::COMBAT_AUDIO_ALERT_UNIT;
+pub use sim_base::lua_api::globals::enum_data::combat_system::DAMAGE_METER_SESSION_TYPE;
+pub use sim_base::lua_api::globals::enum_data::combat_system::DAMAGE_METER_TYPE;
+#[cfg(not(feature = "client-wrath"))]
+pub use sim_base::lua_api::globals::enum_data::combat_system::ENCOUNTER_EVENT_COLOR_TRIGGER;
+#[cfg(not(feature = "client-wrath"))]
+pub use sim_base::lua_api::globals::enum_data::combat_system::ENCOUNTER_EVENT_COLOR_TRIGGER_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::ENCOUNTER_EVENT_SEVERITY;
+pub use sim_base::lua_api::globals::enum_data::combat_system::ENCOUNTER_TIMELINE_EVENT_STATE;
+pub use sim_base::lua_api::globals::enum_data::combat_system::ENCOUNTER_TIMELINE_TRACK;
+pub use sim_base::lua_api::globals::enum_data::combat_system::NAME_PLATE_STYLE;
+pub use sim_base::lua_api::globals::enum_data::combat_system::PREY_HUNT_PROGRESS_STATE;
+pub use sim_base::lua_api::globals::enum_data::combat_system::RAID_DISPEL_DISPLAY_TYPE;
+#[cfg(any(feature = "client-wowforever", feature = "retail-12-1-0"))]
+pub use sim_base::lua_api::globals::enum_data::combat_system::RAID_DISPEL_OVERLAY_TYPE;
+#[cfg(any(feature = "client-wowforever", feature = "retail-12-1-0"))]
+pub use sim_base::lua_api::globals::enum_data::combat_system::RAID_DISPEL_OVERLAY_TYPE_META;
+pub use sim_base::lua_api::globals::enum_data::combat_system::SPELL_AURA_VISIBILITY_TYPE;
+pub use sim_base::lua_api::globals::enum_data::combat_system::STATUS_BAR_FILL_STYLE;

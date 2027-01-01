@@ -1,173 +1,25 @@
 use super::env::WowLuaEnv;
-use super::env_init::record_addon_time;
-use super::handler_timing;
-use super::state::SimState;
 use crate::Result;
-use crate::lua_api::methods::{
-    call_function as call_rilua_function, create_string, frame_ref, val_to_string,
-};
-use crate::lua_api::script_helpers::{
-    ScriptBinding, ScriptDispatchHandler, ScriptRun, error_with_traceback,
-    event_matches_unit_filter, for_each_dispatch_script, get_event_listeners, get_script,
-    get_scripts_for_dispatch, handler_message, report_failed_handler_if_marked,
-    report_handler_error, root_dispatch_values, run_script_entry_with_report,
-};
+use crate::lua_api::methods::call_function as call_rilua_function;
+use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::frame_ref;
+use crate::lua_api::script_helpers::ScriptBinding;
+use crate::lua_api::script_helpers::ScriptDispatchHandler;
+use crate::lua_api::script_helpers::event_matches_unit_filter;
+use crate::lua_api::script_helpers::get_event_listeners;
+use crate::lua_api::script_helpers::get_script;
+use crate::lua_api::script_helpers::get_scripts_for_dispatch;
+use crate::lua_api::script_helpers::report_failed_handler_if_marked;
+use crate::lua_api::script_helpers::root_dispatch_values;
 use rilua::{LuaApi, LuaApiMut, Val};
-use std::cell::RefCell;
+use sim_base::lua_api::env_events::call_widget_handler_state;
+use sim_system::lua_api::env_events::EventTraceLabel;
+pub(crate) use sim_system::lua_api::env_events::event_dispatch_trace_enabled;
+use sim_system::lua_api::env_events::is_input_script;
+use sim_system::lua_api::env_events::matching_slash_handlers;
+use sim_system::lua_api::env_events::trace_event_phase;
 use std::collections::HashMap;
-use std::env;
-use std::rc::Rc;
-use std::time::{Duration, Instant};
-
-type EventTraceLabel = (String, Instant);
-
-pub(crate) fn event_dispatch_trace_enabled(event: &str) -> bool {
-    let Some(filter) = env::var_os("WOW_SIM_TRACE_EVENT_DISPATCH") else {
-        return false;
-    };
-    let filter = filter.to_string_lossy();
-    filter == "*" || filter.split(',').any(|name| name.trim() == event)
-}
-
-fn trace_event_phase(event: &str, phase: &str, started: Instant) {
-    if !event_dispatch_trace_enabled(event) {
-        return;
-    }
-    eprintln!(
-        "[event-dispatch] event={event} phase={phase} duration_ms={:.3}",
-        started.elapsed().as_secs_f64() * 1000.0
-    );
-}
-
-fn log_widget_handler_timing(
-    state: &Rc<RefCell<SimState>>,
-    widget_id: u64,
-    addon_idx: Option<u16>,
-    handler_name: &str,
-    duration: Duration,
-    source: Option<&str>,
-) {
-    if !handler_timing::should_log(duration) {
-        return;
-    }
-
-    let (addon_name, frame_name) = {
-        let sim = state.borrow();
-        let addon_name = addon_idx
-            .and_then(|idx| sim.addons.get(idx as usize))
-            .map(|addon| addon.folder_name.clone());
-        let frame_name = sim
-            .widgets
-            .get(widget_id)
-            .and_then(|frame| frame.name.clone());
-        (addon_name, frame_name)
-    };
-
-    handler_timing::log_with_source(
-        addon_name.as_deref(),
-        handler_name,
-        frame_name.as_deref(),
-        widget_id,
-        duration,
-        source,
-    );
-}
-
-fn widget_handler_source_label(state: &rilua::vm::state::LuaState, handler: Val) -> Option<String> {
-    let Val::Function(func_ref) = handler else {
-        return None;
-    };
-    handler_timing::lua_closure_source_label(state, func_ref)
-}
-
-fn widget_handler_error_message(
-    state: &Rc<RefCell<SimState>>,
-    widget_id: u64,
-    addon_idx: Option<u16>,
-    handler_name: &str,
-    source: Option<&str>,
-    error: &str,
-) -> String {
-    let (addon_name, frame_name) = {
-        let sim = state.borrow();
-        let addon_name = addon_idx
-            .and_then(|idx| sim.addons.get(idx as usize))
-            .map(|addon| addon.folder_name.clone())
-            .unwrap_or_else(|| "__BuiltIn".to_string());
-        let frame_name = sim
-            .widgets
-            .get(widget_id)
-            .and_then(|frame| frame.name.clone())
-            .unwrap_or_else(|| format!("#{widget_id}"));
-        (addon_name, frame_name)
-    };
-
-    let mut message = format!("[{handler_name}] frame={frame_name} addon={addon_name}");
-    if let Some(source) = source.filter(|source| !source.is_empty()) {
-        message.push_str(" source=");
-        message.push_str(source);
-    }
-    message.push_str(": ");
-    message.push_str(error);
-    message
-}
-
-fn global_hash_entries(
-    state: &rilua::vm::state::LuaState,
-    globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> Vec<(Val, Val)> {
-    state
-        .gc
-        .tables
-        .get(globals)
-        .map(|table| table.hash_entries())
-        .unwrap_or_default()
-}
-
-fn slash_command_name(key: &str) -> Option<&str> {
-    if !key.starts_with("SLASH_") {
-        return None;
-    }
-    let suffix = &key[6..];
-    let name = suffix.trim_end_matches(|c: char| c.is_ascii_digit());
-    (!name.is_empty()).then_some(name)
-}
-
-fn matching_slash_handlers(
-    state: &mut rilua::vm::state::LuaState,
-    globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-    slash_table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-    command: &str,
-) -> Vec<(String, Val)> {
-    let entries = global_hash_entries(state, globals);
-    let mut matches = Vec::new();
-
-    for (key, value) in entries {
-        let Some(key_string) = val_to_string(state, key) else {
-            continue;
-        };
-        let Some(name) = slash_command_name(&key_string) else {
-            continue;
-        };
-        let Some(slash_command) = val_to_string(state, value) else {
-            continue;
-        };
-        if slash_command.to_lowercase() != command {
-            continue;
-        }
-
-        let handler_key = state.gc.intern_string(name.as_bytes());
-        let handler = state
-            .gc
-            .tables
-            .get(slash_table_ref)
-            .map(|table| table.get_str(handler_key, &state.gc.string_arena))
-            .unwrap_or(Val::Nil);
-        matches.push((name.to_string(), handler));
-    }
-
-    matches
-}
+use std::time::Instant;
 
 impl WowLuaEnv {
     /// Supply an account-currency response and notify listeners.
@@ -738,123 +590,6 @@ impl WowLuaEnv {
 
         Ok(false)
     }
-}
-
-/// The scripts that a key or a mouse button of the host starts. VERIFIED for
-/// `OnMouseDown`, `OnMouseUp`, `OnKeyDown` and `OnEnterPressed` (clean room 633); the scripts of
-/// a click share the scope of `fire_click_scripts`. UNKNOWN for the others: add-on code in them can reload the UI.
-fn is_input_script(handler_name: &str) -> bool {
-    matches!(
-        handler_name,
-        "OnDoubleClick"
-            | "OnMouseDown"
-            | "OnMouseUp"
-            | "OnMouseWheel"
-            | "OnHyperlinkClick"
-            | "OnKeyDown"
-            | "OnKeyUp"
-            | "OnChar"
-            | "OnEnterPressed"
-            | "OnEscapePressed"
-            | "OnSpacePressed"
-            | "OnTabPressed"
-    )
-}
-
-/// Same binding/filter, budget, error and timing policy as fire_script_handler.
-/// Active loader callers must not acquire the Lua RefCell again.
-pub(crate) fn fire_script_handler_state(
-    state: &mut rilua::vm::state::LuaState,
-    widget_id: u64,
-    handler_name: &str,
-    extra_args: Vec<Val>,
-) -> Result<()> {
-    let sim = state
-        .app_data::<super::env::WowLuaAppData>()
-        .map(|data| Rc::clone(&data.sim_state))
-        .ok_or_else(|| crate::Error::Other("missing WowLuaAppData".to_string()))?;
-    let addon_idx = sim
-        .borrow()
-        .widgets
-        .get(widget_id)
-        .and_then(|frame| frame.owner_addon);
-    let handlers = get_scripts_for_dispatch(state, widget_id, handler_name);
-    if handlers.is_empty() {
-        return Ok(());
-    }
-    let frame = frame_ref(state, widget_id)?;
-    let mut call_args = Vec::with_capacity(extra_args.len() + 1);
-    call_args.push(frame);
-    call_args.extend(extra_args);
-    // The shared host policy clears its owner at return, as before. This active
-    // entry point additionally restores the caller's owner after nested loading.
-    let previous_addon = sim.borrow().executing_addon_index;
-    let result = for_each_dispatch_script(state, &handlers, &call_args, |state, handler| {
-        call_widget_handler_state(
-            state,
-            &sim,
-            widget_id,
-            addon_idx,
-            handler_name,
-            handler,
-            &call_args,
-        );
-        Ok(())
-    });
-    sim.borrow_mut().executing_addon_index = previous_addon;
-    Ok(result?)
-}
-
-fn call_widget_handler_state(
-    state: &mut rilua::vm::state::LuaState,
-    sim: &Rc<RefCell<SimState>>,
-    widget_id: u64,
-    addon_idx: Option<u16>,
-    handler_name: &str,
-    handler: &ScriptDispatchHandler,
-    call_args: &[Val],
-) -> Val {
-    let start = Instant::now();
-    sim.borrow_mut().executing_addon_index = addon_idx;
-    let event = (handler_name == "OnEvent")
-        .then(|| {
-            call_args
-                .get(1)
-                .and_then(|value| val_to_string(state, *value))
-        })
-        .flatten();
-    let run = ScriptRun::limited(widget_id, event.as_deref());
-    let results = run_script_entry_with_report(state, run, handler, call_args, |state, error| {
-        let raw = handler_message(state, error);
-        let text = error_with_traceback(state, error);
-        let source = widget_handler_source_label(state, handler.handler);
-        let message = widget_handler_error_message(
-            sim,
-            widget_id,
-            addon_idx,
-            handler_name,
-            source.as_deref(),
-            &text,
-        );
-        report_handler_error(state, &message, &raw);
-    });
-    let returned = results
-        .ok()
-        .and_then(|results| results.first().copied())
-        .unwrap_or(Val::Nil);
-    sim.borrow_mut().executing_addon_index = None;
-    let elapsed = start.elapsed();
-    record_addon_time(sim, addon_idx, &start);
-    let source = widget_handler_source_label(state, handler.handler);
-    log_widget_handler_timing(
-        sim,
-        widget_id,
-        addon_idx,
-        handler_name,
-        elapsed,
-        source.as_deref(),
-    );
-    returned
 }
 
 #[cfg(test)]

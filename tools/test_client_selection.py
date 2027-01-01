@@ -22,16 +22,13 @@ PROFILES = {
 PROBE = """
 pub type Result<T> = std::result::Result<T, ()>;
 pub mod blizzard_ui_sync {
-    pub struct Identity { pub version: String, pub build: String }
-    pub fn ptr_client_identity() -> crate::Result<Identity> { unreachable!() }
     pub fn default_cache_addons_path() -> crate::Result<std::path::PathBuf> { unreachable!() }
-    pub fn cached_blizzard_ui_addons_path() -> Option<std::path::PathBuf> { unreachable!() }
 }
-#[path="src/client_profile.rs"] pub mod profile;
+#[path="crates/sim-base/src/client_profile.rs"] pub mod profile;
 use profile::*;
 pub fn check_exports() {
     let _ = (CLIENT_BUILD_DATE, CLIENT_DISPLAY_EXPANSION_LEVEL, CLIENT_INTERFACE,
-        client_identity, ACTIVE.publishes_item_use_line(), ACTIVE.uses_native_map_canvas_pin_refresh());
+        ACTIVE.publishes_item_use_line(), ACTIVE.uses_native_map_canvas_pin_refresh());
 }
 """
 

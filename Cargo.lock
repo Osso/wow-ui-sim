@@ -4902,6 +4902,70 @@ dependencies = [
 ]
 
 [[package]]
+name = "sim-base"
+version = "0.1.0"
+dependencies = [
+ "asset-resolver",
+ "base64",
+ "cascette-client-storage",
+ "cascette-crypto",
+ "clap",
+ "cosmic-text",
+ "dirs",
+ "image 0.25.9",
+ "image-blp",
+ "libc",
+ "phf",
+ "quick-xml",
+ "regex",
+ "rilua",
+ "rodio",
+ "rustc-hash 2.1.4",
+ "serde",
+ "serde_json",
+ "sim-addon-source",
+ "sim-data",
+ "sim-data-profile",
+ "sim-edit-mode",
+ "sim-event",
+ "sim-game-rules",
+ "sim-housing-state",
+ "sim-input",
+ "sim-inventory",
+ "sim-lua-bridge",
+ "sim-render",
+ "sim-texture",
+ "sim-toc",
+ "sim-widget",
+ "sim-xml",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "unicode-linebreak",
+]
+
+[[package]]
+name = "sim-combat"
+version = "0.1.0"
+dependencies = [
+ "phf",
+ "rilua",
+ "serde",
+ "serde_json",
+ "sim-base",
+ "sim-data",
+ "sim-data-profile",
+ "sim-game-rules",
+ "sim-input",
+ "sim-lua-bridge",
+ "sim-render",
+ "sim-texture",
+ "sim-widget",
+ "tracing",
+]
+
+[[package]]
 name = "sim-data"
 version = "0.1.0"
 dependencies = [
@@ -4925,6 +4989,28 @@ dependencies = [
 [[package]]
 name = "sim-event"
 version = "0.1.0"
+
+[[package]]
+name = "sim-frames"
+version = "0.1.0"
+dependencies = [
+ "cosmic-text",
+ "rilua",
+ "rustc-hash 2.1.4",
+ "serde",
+ "serde_json",
+ "sim-base",
+ "sim-data",
+ "sim-data-profile",
+ "sim-inventory",
+ "sim-lua-bridge",
+ "sim-render",
+ "sim-texture",
+ "sim-widget",
+ "sim-xml",
+ "tempfile",
+ "tracing",
+]
 
 [[package]]
 name = "sim-game-rules"
@@ -4974,6 +5060,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "sim-housing"
+version = "0.1.0"
+dependencies = [
+ "rilua",
+ "serde",
+ "serde_json",
+ "sim-base",
+ "sim-data",
+ "sim-data-profile",
+ "sim-event",
+ "sim-game-rules",
+ "sim-housing-state",
+ "sim-inventory",
+ "sim-lua-bridge",
+]
+
+[[package]]
 name = "sim-housing-state"
 version = "0.1.0"
 dependencies = [
@@ -4990,10 +5093,80 @@ name = "sim-inventory"
 version = "0.1.0"
 
 [[package]]
+name = "sim-items"
+version = "0.1.0"
+dependencies = [
+ "rilua",
+ "serde",
+ "serde_json",
+ "sim-base",
+ "sim-data",
+ "sim-data-profile",
+ "sim-event",
+ "sim-input",
+ "sim-inventory",
+ "sim-lua-bridge",
+]
+
+[[package]]
+name = "sim-loading"
+version = "0.1.0"
+dependencies = [
+ "asset-resolver",
+ "casc-extract",
+ "cascette-client-storage",
+ "cascette-crypto",
+ "cascette-formats",
+ "dirs",
+ "flate2",
+ "glob",
+ "httpdate",
+ "image 0.25.9",
+ "libc",
+ "regex",
+ "reqwest 0.12.28",
+ "rilua",
+ "rustc-hash 2.1.4",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sim-addon-source",
+ "sim-base",
+ "sim-data-profile",
+ "sim-inventory",
+ "sim-lua-bridge",
+ "sim-texture",
+ "sim-widget",
+ "sim-xml",
+ "tar",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "sim-lua-bridge"
 version = "0.1.0"
 dependencies = [
  "rilua",
+]
+
+[[package]]
+name = "sim-quests"
+version = "0.1.0"
+dependencies = [
+ "dirs",
+ "libc",
+ "rilua",
+ "serde",
+ "serde_json",
+ "sim-base",
+ "sim-data",
+ "sim-data-profile",
+ "sim-event",
+ "sim-inventory",
+ "sim-lua-bridge",
+ "sim-widget",
 ]
 
 [[package]]
@@ -5006,6 +5179,72 @@ dependencies = [
  "sim-texture",
  "sim-widget",
  "wgpu",
+]
+
+[[package]]
+name = "sim-social"
+version = "0.1.0"
+dependencies = [
+ "rilua",
+ "serde",
+ "serde_json",
+ "sim-base",
+ "sim-data",
+ "sim-data-profile",
+ "sim-event",
+ "sim-game-rules",
+ "sim-input",
+ "sim-inventory",
+ "sim-lua-bridge",
+ "sim-widget",
+]
+
+[[package]]
+name = "sim-system"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "cc",
+ "dirs",
+ "fixed_decimal",
+ "flate2",
+ "icu_casemap",
+ "icu_collator",
+ "icu_locale",
+ "icu_locale_core",
+ "icu_normalizer",
+ "icu_plurals",
+ "icu_properties",
+ "icu_segmenter",
+ "image 0.25.9",
+ "image-blp",
+ "libc",
+ "pkg-config",
+ "quick-xml",
+ "regex",
+ "rilua",
+ "rustc-hash 2.1.4",
+ "serde",
+ "serde_json",
+ "sim-addon-source",
+ "sim-base",
+ "sim-data",
+ "sim-data-profile",
+ "sim-edit-mode",
+ "sim-event",
+ "sim-game-rules",
+ "sim-input",
+ "sim-lua-bridge",
+ "sim-render",
+ "sim-texture",
+ "sim-toc",
+ "sim-widget",
+ "sim-xml",
+ "tempfile",
+ "tracing",
+ "unicode-blocks",
+ "vcpkg",
+ "walkdir",
 ]
 
 [[package]]
@@ -7043,65 +7282,37 @@ name = "wow-ui-sim-core"
 version = "0.1.0"
 dependencies = [
  "asset-resolver",
- "base64",
- "casc-extract",
- "cascette-client-storage",
- "cascette-crypto",
- "cascette-formats",
- "cc",
- "clap",
- "cosmic-text",
  "dirs",
- "fixed_decimal",
- "flate2",
- "glob",
- "httpdate",
- "icu_casemap",
- "icu_collator",
- "icu_locale",
- "icu_locale_core",
- "icu_normalizer",
- "icu_plurals",
- "icu_properties",
- "icu_segmenter",
  "image 0.25.9",
- "image-blp",
- "libc",
- "phf",
- "pkg-config",
- "quick-xml",
- "regex",
  "reqwest 0.12.28",
  "rilua",
- "rodio",
- "rustc-hash 2.1.4",
- "serde",
  "serde_json",
- "sha2",
  "sim-addon-source",
+ "sim-base",
+ "sim-combat",
  "sim-data",
  "sim-data-profile",
  "sim-edit-mode",
  "sim-event",
+ "sim-frames",
  "sim-game-rules",
+ "sim-housing",
  "sim-housing-state",
  "sim-input",
  "sim-inventory",
+ "sim-items",
+ "sim-loading",
  "sim-lua-bridge",
+ "sim-quests",
  "sim-render",
+ "sim-social",
+ "sim-system",
  "sim-texture",
  "sim-toc",
  "sim-widget",
  "sim-xml",
- "tar",
  "tempfile",
- "thiserror 2.0.21",
- "tokio",
  "tracing",
- "unicode-blocks",
- "unicode-linebreak",
- "vcpkg",
- "walkdir",
 ]
 
 [[package]]

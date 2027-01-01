@@ -1,0 +1,11 @@
+#[cfg(not(feature = "client-wrath"))]
+pub use sim_base::lua_api::state_types::data::pvp_fields::ArenaOpponent;
+pub use sim_base::lua_api::state_types::data::pvp_fields::BattlefieldVehicle;
+#[cfg(not(feature = "client-wrath"))]
+pub use sim_base::lua_api::state_types::data::pvp_fields::CrowdControlRemover;
+#[cfg(not(feature = "client-wrath"))]
+pub use sim_base::lua_api::state_types::data::pvp_fields::CrowdControlWindow;
+pub use sim_base::lua_api::state_types::data::pvp_fields::PostMatchItem;
+pub use sim_base::lua_api::state_types::data::pvp_fields::PvpMatchFlags;
+pub use sim_base::lua_api::state_types::data::pvp_fields::SkirmishInfo;
+pub use sim_base::lua_api::state_types::data::pvp_fields::TrainingGroundKind;

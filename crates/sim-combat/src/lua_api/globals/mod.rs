@@ -1,0 +1,37 @@
+//! Global WoW API modules that still exist in the current tree.
+
+pub mod action_bar_api;
+pub mod admin;
+pub mod admin_interactions;
+pub mod admin_party_target_helpers;
+pub mod admin_spec;
+pub mod auras;
+pub mod channel_verbs;
+pub mod chat_status;
+pub mod combat_verbs;
+pub mod cooldown_probes;
+pub mod currency_data;
+pub mod enum_data;
+pub mod font_strings_collection;
+pub mod group_queries;
+pub mod guild_verbs;
+pub mod hero_talents;
+pub mod inventory_verbs;
+pub mod keybindings;
+pub mod lua_duration_object;
+pub mod missing_surface;
+pub mod profession_data;
+pub mod quest_surface;
+pub mod real;
+pub mod security;
+pub mod spell_macro_verbs;
+pub mod spell_state_probes;
+pub mod spellbook_data;
+pub mod state_backed_queries;
+pub mod targeting_verbs;
+pub mod trade_verbs;
+pub mod unit_api;
+pub mod unit_misc;
+pub mod unit_probes;
+pub mod unit_stats;
+pub mod utility_system_spell;

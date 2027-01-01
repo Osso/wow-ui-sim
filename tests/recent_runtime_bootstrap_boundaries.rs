@@ -538,8 +538,10 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
 
 #[test]
 fn recently_moved_startup_defaults_are_not_runtime_bootstrap_fallbacks() {
-    let bootstrap = include_str!("../src/lua_api/env_init/runtime_surface_bootstrap.lua");
-    let shared_bootstrap = include_str!("../src/lua_api/env_init/shared_bootstrap.lua");
+    let bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua");
+    let shared_bootstrap =
+        include_str!("../crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua");
 
     for &(needle, owner) in RECENTLY_MOVED_BOOTSTRAP_FALLBACKS {
         assert!(

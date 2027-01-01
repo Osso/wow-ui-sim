@@ -159,7 +159,7 @@ fn collect_required_spell_ids(
         ],
     )?;
     let spellbook_ids = collect_ids_from_file(
-        "src/lua_api/globals/spellbook_data.rs",
+        "crates/sim-base/src/lua_api/globals/spellbook_data.rs",
         &["spell(", "passive("],
     )?;
     let mount_ids: BTreeSet<u32> = wow_ui_sim::lua_api::SimState::default()

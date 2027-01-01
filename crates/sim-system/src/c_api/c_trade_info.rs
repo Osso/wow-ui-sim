@@ -1,0 +1,137 @@
+//! Retail trade state supplied by the host; PTR 12.1.7 `TradeInfoDocumentation.lua` is identical.
+//! INFERRED (R88co): Forever's selected family TradeFrame uses this API surface.
+
+use crate::lua_api::globals::real::cursor_model;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::state_types::CursorInfo;
+use crate::lua_bridge::{FromStack, TableBuilder};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, runtime_error};
+
+#[cfg(not(feature = "client-wrath"))]
+pub mod namespace;
+
+const MAX_MONEY_AMOUNT: f64 = 9_007_199_254_740_991.0;
+const CURSOR_MONEY_LIMIT: u64 = 100_000_000_000;
+
+pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function(
+        "SetTradeMoneyPickupRestricted",
+        set_pickup_trade_money_restricted,
+    )
+}
+
+fn pickup_restricted(state: &LuaState) -> LuaResult<bool> {
+    Ok(borrow_state(state)?.pickup_trade_money_restricted)
+}
+
+fn set_pickup_trade_money_restricted(state: &mut LuaState) -> LuaResult<u32> {
+    let restricted = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.pickup_trade_money_restricted = restricted;
+    Ok(0)
+}
+
+pub fn pickup_trade_money(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED — check the supplied restriction result before reading arguments.
+    if pickup_restricted(state)? {
+        // UNKNOWN — the native restriction-report side effect is not modeled.
+        return Ok(0);
+    }
+
+    let amount = read_money_amount(state, "PickupTradeMoney")?;
+    // INFERRED — a held item without a free source keeps the cursor and the offer.
+    if !crate::c_api::cursor_return::can_return(&*borrow_state(state)?) {
+        return Ok(0);
+    }
+    if !deduct_trade_offer_amount(state, amount)? {
+        // INFERRED — this simulator returns no values; native response is unknown.
+        return Ok(0);
+    }
+
+    // VERIFIED — update the offer before attempting the cursor setter.
+    set_trade_money_cursor(state, amount)?;
+    // INFERRED — the simulator returns no values on success; native return count is unknown.
+    Ok(0)
+}
+
+fn deduct_trade_offer_amount(state: &mut LuaState, amount: u64) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(trade) = sim.active_trade.as_mut() else {
+        // INFERRED — return no values without a host-supplied trade;
+        // native no-trade behavior is unknown.
+        return Ok(false);
+    };
+    if amount > trade.player_money {
+        // VERIFIED — an amount above the offer skips removal and cursor handling.
+        return Ok(false);
+    }
+    if amount > 0 {
+        trade.player_money -= amount;
+        if amount < CURSOR_MONEY_LIMIT {
+            // INFERRED — copper that `SetTradeCurrency` offered is still in the wallet.
+            let deposited = amount.min(trade.deposited_money);
+            trade.deposited_money -= deposited;
+            sim.player.money -= (amount - deposited) as i64;
+        }
+        // UNKNOWN — packet submission, trade flag, optional hook and change counter are not modeled.
+    }
+    Ok(true)
+}
+
+fn read_money_amount(state: &LuaState, api: &str) -> LuaResult<u64> {
+    let Some(amount) = Option::<f64>::from_stack(state, 1)? else {
+        // VERIFIED — the native parser has a required-argument error path;
+        // exact error details are unknown.
+        return Err(runtime_error(format!("{api} requires a money amount")));
+    };
+    if !amount.is_finite() || !(0.0..=MAX_MONEY_AMOUNT).contains(&amount) {
+        // VERIFIED — the converter rejects this numeric range.
+        // INFERRED — this simulator surfaces conversion failure as a Lua error.
+        return Err(runtime_error(format!(
+            "{api} amount is outside the supported money range"
+        )));
+    }
+    // VERIFIED — check the range first, then truncate toward zero.
+    Ok(amount.trunc() as u64)
+}
+
+/// INFERRED — use the simulator's generic money cursor path below the verified
+/// exclusive bound. Other native amount, mode and security checks are unknown.
+fn set_trade_money_cursor(state: &mut LuaState, amount: u64) -> LuaResult<()> {
+    if amount == 0 || amount >= CURSOR_MONEY_LIMIT {
+        return Ok(());
+    }
+    cursor_model::place(state, CursorInfo::Money { copper: amount })
+}
+
+// R88h203: clear local acceptance and dispatch with the retained target state.
+pub fn cancel_trade_accept(state: &mut LuaState) -> LuaResult<u32> {
+    use rilua::Val;
+    let target = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(trade) = sim.active_trade.as_mut() else {
+            return Ok(0);
+        };
+        if !trade.player_accepted {
+            return Ok(0);
+        }
+        trade.player_accepted = false;
+        let target = trade.target_accepted;
+        remove_pending_accept_updates(&mut sim.events);
+        target
+    };
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "TRADE_ACCEPT_UPDATE",
+        &[Val::Num(0.0), Val::Num(f64::from(u8::from(target)))],
+    )?;
+    Ok(0)
+}
+
+fn remove_pending_accept_updates(events: &mut crate::event::EventQueue) {
+    for event in events.drain() {
+        if event.name != "TRADE_ACCEPT_UPDATE" {
+            events.push(event);
+        }
+    }
+}

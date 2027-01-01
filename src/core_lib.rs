@@ -9,16 +9,13 @@ include!("../tests/common/profile_fixtures.rs");
 pub mod addon_enable_state;
 pub mod addon_tests;
 pub mod app_icon_render;
-mod areas;
 pub mod asset_resolver_config;
 pub mod atlas;
 pub(crate) use sim_data_profile::atlas_data;
 pub(crate) use sim_data_profile::atlas_elements;
-mod base_attributes;
 pub mod blizzard_ui_sync;
 pub mod c_api;
 pub mod casc_asset_fallback;
-pub(crate) mod class_power;
 pub mod client_profile;
 pub mod config;
 pub mod dungeon_score_rarity_data;
@@ -27,9 +24,6 @@ pub mod dungeon_score_rarity_runtime;
 pub mod forever_db2;
 pub mod forever_spell_data;
 mod forever_spell_runtime;
-#[cfg(feature = "client-wowforever")]
-mod forever_starter_spells;
-mod fs_atomic;
 pub use sim_data::currencies;
 pub mod cvars;
 pub mod debug_helpers;
@@ -71,10 +65,7 @@ pub mod lua_server;
 #[cfg(not(unix))]
 #[path = "lua_server_windows.rs"]
 pub mod lua_server;
-mod macro_icon_catalog;
 pub use sim_data::manifest_interface_data;
-#[cfg(not(feature = "client-wrath"))]
-mod client_map_tables;
 pub mod map_art;
 pub mod map_exploration;
 #[cfg(feature = "client-mists")]
@@ -89,12 +80,8 @@ pub mod render;
 pub mod saved_variables;
 pub mod screen;
 pub mod screenshot_output;
-mod seen_choices;
 pub mod self_test;
 pub mod server_snapshot_import;
-mod server_time;
-#[path = "../data/shown_item_types.rs"]
-mod shown_item_types;
 pub mod sound;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::specializations;
@@ -102,18 +89,8 @@ pub use sim_data::spec_display_spells;
 #[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::specializations;
 pub(crate) mod base_mana;
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-mists",
-    feature = "client-era",
-    feature = "client-anniversary",
-    feature = "client-wowforever"
-))]
-pub(crate) mod class_spellbook;
-mod mount_capabilities;
 pub mod peaceful_spells;
 pub mod player_power;
-mod priority_auras;
 pub mod spell_amounts;
 pub mod spell_auto_place;
 pub mod spell_cast_rows;
@@ -139,7 +116,6 @@ pub use sim_data::ui_maps;
 pub(crate) mod socket_texts;
 pub(crate) mod spell_requirements;
 pub(crate) mod use_requirements;
-pub(crate) mod weapon_damage;
 pub mod widget;
 #[cfg(any(
     feature = "client-wrath",

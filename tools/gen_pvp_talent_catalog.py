@@ -11,7 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/pvp-talents/retail-12.1.5.70783"
-OUTPUT = ROOT / "src/c_api/c_tooltip_info_pvp_talent_data.rs"
+OUTPUT = ROOT / "crates/sim-base/src/c_api/c_tooltip_info_pvp_talent_data.rs"
 TABLES = {
     "PvpTalent": {
         "file_data_id": 1302853,

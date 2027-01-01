@@ -1,0 +1,1 @@
+pub const BAR_VALUE_SECRET_ASPECT: u32 = 16384;

@@ -1,14 +1,14 @@
 //! Merchant, loot, mail, trade, world map, taxi and stable.
 
+pub(super) use sim_system::lua_api::globals::real::wrath_globals::world_trade::ALIASES;
 mod loot;
 mod mail;
 mod master_loot;
 mod merchant;
 mod stable;
 mod world_map;
-pub(crate) use world_map::{player_ui_map, shown_ui_map};
 
-use super::{Aliases, Functions};
+use super::Functions;
 use crate::c_api::c_pvp::outdoor_wait_state;
 use crate::c_api::c_trade_info::pickup_trade_money;
 use crate::c_api::container_purchase::refund;
@@ -175,16 +175,4 @@ pub(super) const FUNCTIONS: Functions = &[
     ("TakeInboxTextItem", mail::take_inbox_text_item),
     ("UpdateMapHighlight", world_map::update_map_highlight),
     ("ZoomOut", world_map::zoom_out),
-];
-
-pub(super) const ALIASES: Aliases = &[
-    ("AddTradeMoney", "C_TradeInfo", "AddTradeMoney"),
-    ("GetCoinIcon", "C_CurrencyInfo", "GetCoinIcon"),
-    ("GetCoinText", "C_CurrencyInfo", "GetCoinText"),
-    (
-        "GetCoinTextureString",
-        "C_CurrencyInfo",
-        "GetCoinTextureString",
-    ),
-    ("GetItemCount", "C_Item", "GetItemCount"),
 ];

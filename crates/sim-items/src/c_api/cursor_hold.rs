@@ -1,0 +1,9 @@
+pub(crate) use sim_base::c_api::cursor_hold::hand_over_held_item;
+pub(crate) use sim_base::c_api::cursor_hold::held_item;
+pub(crate) use sim_base::c_api::cursor_hold::held_slot;
+pub(crate) use sim_base::c_api::cursor_hold::hold;
+pub(crate) use sim_base::c_api::cursor_hold::is_split;
+pub(crate) use sim_base::c_api::cursor_hold::pick_up;
+pub(crate) use sim_base::c_api::cursor_hold::publish_source;
+pub(crate) use sim_base::c_api::cursor_hold::take_from_slot;
+pub(crate) use sim_base::c_api::cursor_hold::take_held_item;

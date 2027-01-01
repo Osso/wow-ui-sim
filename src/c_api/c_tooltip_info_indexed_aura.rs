@@ -7,14 +7,15 @@ use crate::lua_api::globals::auras::{
     AuraFilter, aura_matches_filter_string, collect_visible_unit_auras,
 };
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_selected_indexed_aura;
-use crate::lua_api::methods::val_to_string;
 use crate::lua_api::state::AuraInfo;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
-use rilua::table_security::unwrap_secret;
+use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::LuaResult;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaResult, Val};
+use sim_items::c_api::c_tooltip_info_indexed_aura::authenticate_arguments;
+use sim_items::c_api::c_tooltip_info_indexed_aura::parse_filter;
+use sim_items::c_api::c_tooltip_info_indexed_aura::parse_string;
 
 /// Publish only into the existing, globally rooted namespace.
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -44,45 +45,6 @@ fn get_indexed_aura(state: &mut LuaState, usage: &str, polarity: AuraFilter) -> 
     // Publish the builder result immediately, before another VM allocation.
     state.push(tooltip);
     Ok(1)
-}
-
-fn authenticate_arguments(state: &LuaState, api_name: &str) -> LuaResult<[Val; 3]> {
-    let mut arguments = [Val::Nil; 3];
-    for (offset, argument) in arguments.iter_mut().enumerate() {
-        let position = offset as i32 + 1;
-        *argument = unwrap_secret(state, stack_val(state, position)).map_err(|error| {
-            rilua::runtime_error(format!("{api_name}: argument {position}: {error}"))
-        })?;
-    }
-    Ok(arguments)
-}
-
-fn parse_string(state: &LuaState, value: Val, position: i32, api_name: &str) -> LuaResult<String> {
-    val_to_string(state, value).ok_or_else(|| {
-        rilua::runtime_error(format!(
-            "{api_name}: argument {position} requires a UTF-8 string"
-        ))
-    })
-}
-
-/// The polarity of the getter goes before the filter: the stock target frames of Mists and Wrath
-/// pass `RAID` alone to `SetUnitDebuff`.
-fn parse_filter(
-    state: &LuaState,
-    value: Val,
-    polarity: AuraFilter,
-    api_name: &str,
-) -> LuaResult<String> {
-    let own = if matches!(polarity, AuraFilter::Harmful) {
-        "HARMFUL"
-    } else {
-        "HELPFUL"
-    };
-    if value.is_nil() {
-        return Ok(own.to_owned());
-    }
-    let filter = parse_string(state, value, 3, api_name)?;
-    Ok(format!("{own}|{filter}"))
 }
 
 fn select_indexed_aura(
