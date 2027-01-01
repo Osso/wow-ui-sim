@@ -221,6 +221,26 @@ fn bid_of_another_player_does_not_reduce_the_price() {
     );
 }
 
+/// The listing has a minimum bid of 100. The test of the minimum precedes the wallet test.
+#[test]
+fn a_bid_below_the_minimum_is_refused() {
+    let env = env_with_money();
+    let min_bid: i64 = env.eval("return Enum.AuctionHouseError.MinBid").unwrap();
+    let refused = |money| (false, money, format!("ERROR{min_bid}"));
+    assert_eq!(bid_on_a_led_listing(false, 5000, 99), refused(5000));
+    assert_eq!(bid_on_a_led_listing(false, 50, 99), refused(50));
+}
+
+/// A price above the buyout is reduced to it and is then no bid below the minimum.
+#[test]
+fn a_buyout_at_the_minimum_bid_is_accepted() {
+    let env = env_with_money();
+    seed_searchable_auction(&env, 555, 1000, 1000);
+    env.exec("assert(C_AuctionHouse.PlaceBid(555, 1500))")
+        .unwrap();
+    assert_eq!(env.state().borrow().player.money, STARTING_MONEY - 1000);
+}
+
 #[test]
 fn place_bid_returns_false_for_unknown_auction_id() {
     let env = env_with_money();

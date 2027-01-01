@@ -210,12 +210,16 @@ fn settle_bid_or_buyout(
 ) -> LuaResult<bool> {
     let buyout = row.buyout_amount > 0 && amount >= row.buyout_amount;
     let price = if buyout { row.buyout_amount } else { amount };
+    if !buyout && price < minimum_bid(&*borrow_state(state)?, auction_id) {
+        refuse_bid(state, publish_bid_below_minimum)?;
+        return Ok(false);
+    }
     let (needed, money) = {
         let sim = borrow_state(state)?;
         (needed_money(&sim, &row, price), sim.player.money)
     };
     if money < needed {
-        refuse_unaffordable(state)?;
+        refuse_bid(state, publish_insufficient_funds)?;
         return Ok(false);
     }
     if buyout {
@@ -228,10 +232,21 @@ fn settle_bid_or_buyout(
     Ok(accepted)
 }
 
-fn refuse_unaffordable(state: &mut LuaState) -> LuaResult<()> {
+/// The minimum bid that the search results give for the listing.
+fn minimum_bid(sim: &SimState, auction_id: i64) -> i64 {
+    sim.auction_item_searches
+        .values()
+        .flat_map(|bucket| &bucket.entries)
+        .find(|entry| entry.auction_id == auction_id)
+        .and_then(|entry| entry.min_bid)
+        .unwrap_or(0)
+}
+
+/// The original Buyout dialog installs its event handler after `PlaceBid` returns.
+fn refuse_bid(state: &mut LuaState, publish: fn(&mut LuaState) -> LuaResult<u32>) -> LuaResult<()> {
     crate::lua_api::timer_layout::defer_rust_event(
         state,
-        publish_insufficient_funds,
+        publish,
         "C_AuctionHouse.ItemPurchaseRejected",
     )?;
     Ok(())
@@ -258,11 +273,18 @@ fn settle_item_buyout(
     Ok(true)
 }
 
-// VERIFIED (474): the event and its payload on Retail, PTR, Forever and Mists.
-// The original Buyout dialog installs its event handler after PlaceBid returns.
 fn publish_insufficient_funds(state: &mut LuaState) -> LuaResult<u32> {
-    let insufficient_funds = auction_enum(state, "AuctionHouseError", "NotEnoughMoney");
-    dispatch_event_now(state, "AUCTION_HOUSE_SHOW_ERROR", &[insufficient_funds])?;
+    publish_auction_error(state, "NotEnoughMoney")
+}
+
+fn publish_bid_below_minimum(state: &mut LuaState) -> LuaResult<u32> {
+    publish_auction_error(state, "MinBid")
+}
+
+/// VERIFIED (474): the event and its payload on Retail, PTR, Forever and Mists.
+fn publish_auction_error(state: &mut LuaState, member: &str) -> LuaResult<u32> {
+    let error = auction_enum(state, "AuctionHouseError", member);
+    dispatch_event_now(state, "AUCTION_HOUSE_SHOW_ERROR", &[error])?;
     Ok(0)
 }
 
