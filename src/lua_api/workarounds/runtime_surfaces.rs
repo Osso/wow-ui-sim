@@ -43,13 +43,6 @@ pub(super) fn patch_map_exploration_pin_mixin_for_runtime_addon_load(
     temporary::map_exploration_pin::patch_for_runtime_addon_load(env);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(super) fn patch_toggle_collections_journal_for_runtime_addon_load(
-    env: &crate::lua_api::LoaderEnv<'_>,
-) {
-    temporary::mount_journal_dynamic_flight_popup::patch(env);
-}
-
 pub(crate) fn patch_shared_xml_anim_mixins(
     env: &crate::lua_api::LoaderEnv<'_>,
 ) -> Result<(), crate::Error> {

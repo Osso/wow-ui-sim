@@ -201,10 +201,6 @@ pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_n
     #[cfg(feature = "client-mists")]
     crate::mists::post_load::apply_for_runtime_addon_load(env, addon_name);
     patch_runtime_core_addon_surfaces(env, addon_name);
-    #[cfg(not(modern_retail_api))]
-    if addon_name == "Blizzard_Collections" {
-        patch_toggle_collections_journal_for_runtime_addon_load(env);
-    }
     patch_runtime_feature_addon_surfaces(env, addon_name);
 }
 

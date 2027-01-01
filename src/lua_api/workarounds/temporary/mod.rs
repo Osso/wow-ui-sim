@@ -31,8 +31,6 @@ pub(crate) mod main_menu_microbutton_click;
 pub(crate) mod map_canvas_scroll_container_legacy;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod map_exploration_pin;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod mount_journal_dynamic_flight_popup;
 pub(crate) mod secure_env_global_snapshot;
 pub(crate) mod secure_legacy_unit_globals;
 pub(crate) mod shared_xml_anim_mixins;
