@@ -6,7 +6,7 @@ The character create, paid service and in-game store screens check a name in the
 
 ### `IsCharacterNameValid(name)`
 
-- [ ] Retail and PTR Glue screens, Forever, and the Classic clients publish it. It returns `true, nil`, or `false` and the name of a global string. VERIFIED (Retail, PTR, Forever); the `nil` is INFERRED.
+- [ ] The Glue screens of Retail, PTR, Mists, Era and Anniversary publish it, and Forever on every screen. INFERRED for the Classic clients. It returns `true, nil`, or `false` and the name of a global string. VERIFIED (Retail, PTR, Forever); the `nil` is INFERRED.
 - [ ] A string is required; a number converts to text. Otherwise it raises the usage error. VERIFIED; the error for a table, boolean or function is INFERRED.
 - [ ] The first failure wins (VERIFIED):
 
