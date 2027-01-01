@@ -1,12 +1,12 @@
 //! `UnitResistance(unit, school)`. See `docs/specs/unit-family-resistance-difficulty.md`.
 
-use super::{canonical_unit, push_stat_number, stack_i32, stats_for, unit_token};
+use super::{canonical_unit, stack_i32, stats_for, unit_token};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::borrow_state;
-use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 use sim_data_profile::item_value_table::client_table;
 
 const ARMOR: i32 = 0;
@@ -50,7 +50,7 @@ pub(super) fn unit_resistance(state: &mut LuaState) -> LuaResult<u32> {
         [value.base, total, value.positive, value.negative]
     };
     for result in results {
-        push_stat_number(state, result)?;
+        state.push(Val::Num(result));
     }
     Ok(4)
 }
