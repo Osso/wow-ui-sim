@@ -7,6 +7,7 @@ use crate::lua_api::script_helpers::{
 };
 use crate::lua_bridge::stack_val;
 use rilua::LuaResult;
+use rilua::vm::callinfo::TaintName;
 use rilua::vm::state::LuaState;
 
 /// The name of the closure: a test finds the replacement functions with it.
@@ -29,7 +30,7 @@ fn call_hooked_function(state: &mut LuaState) -> LuaResult<u32> {
     let upvalues = rust_closure_upvalues(state)?;
     let args = current_rust_args(state);
     let count = call_and_push(state, upvalues[0], &args)?;
-    let installer = val_to_string(state, upvalues[2]);
+    let installer = val_to_string(state, upvalues[2]).map(TaintName::from);
     call_script_hook_protected(state, upvalues[1], installer, &args);
     Ok(count)
 }
