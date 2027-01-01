@@ -1,4 +1,6 @@
 //! Eligibility input proof, not a working storefront. Outbound sinks are test-only.
+#[cfg(not(feature = "client-wrath"))]
+use wow_ui_sim::c_api::store_catalog_model::StoreEntryInput;
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -126,12 +128,27 @@ fn assert_choice(env: &WowLuaEnv, subscription: bool, game_time: bool, expected:
     assert_eq!(env.state().borrow().lua_errors.len(), errors_before);
 }
 
+/// The shop has one entry, in `group_id`.
+#[cfg(not(feature = "client-wrath"))]
+fn supply_shop_entry(env: &WowLuaEnv, group_id: u32) {
+    let mut sim = env.state().borrow_mut();
+    sim.store_glue.store_secure.catalog.entries = vec![StoreEntryInput {
+        entry_id: 1003,
+        product_id: 2003,
+        group_id,
+        order: 1,
+        banner_type: 0,
+        hidden: false,
+        nydus_link: None,
+    }];
+}
+
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn original_subscription_helper_tracks_supplied_group_eligibility() {
     let env = load_original_helper();
-    // Fixed secure lists deliberately contradict the supplied observations.
-    env.exec("__wow_store_state.productsByGroup[156] = {}; __wow_store_state.productsByGroup[37] = {1003}").unwrap();
+    // The shop entries deliberately contradict the supplied observations.
+    supply_shop_entry(&env, 37);
     assert_choice(&env, true, false, "subscription,toggle");
     assert_choice(&env, false, true, "gametime,toggle");
     assert_choice(&env, false, false, "sound,url:22");
@@ -159,7 +176,7 @@ fn original_subscription_helper_tracks_supplied_group_eligibility() {
     // Restore and observe the tuple before changing membership alone.
     assert_choice(&env, true, false, "subscription,toggle");
     // Membership changes cannot change the same supplied eligibility result.
-    env.exec("__wow_store_state.productsByGroup[156] = {1003}; __wow_store_state.productsByGroup[37] = {}").unwrap();
+    supply_shop_entry(&env, 156);
     assert_choice(&env, true, false, "subscription,toggle");
     assert_choice(&env, false, true, "gametime,toggle");
     assert_choice(&env, false, false, "sound,url:22");

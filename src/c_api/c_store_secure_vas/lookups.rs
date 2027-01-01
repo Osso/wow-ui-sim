@@ -2,6 +2,7 @@ use super::INVALID_ARGUMENT;
 use crate::c_api::c_store_glue;
 use crate::c_api::helpers;
 use crate::c_api::store_guid::{Outcome, parse};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static as set_static,
 };
@@ -29,7 +30,11 @@ pub(super) fn get_realm_list(state: &mut LuaState) -> LuaResult<u32> {
         .clone();
     rows.sort_by(|left, right| right.character_count.cmp(&left.character_count));
     super::pending_error(state, "GetRealmList")?;
-    push_realms(state, &rows, false);
+    if ACTIVE.shares_retail_12_api() {
+        push_realms(state, &rows, false);
+    } else {
+        push_realm_names(state, &rows);
+    }
     Ok(1)
 }
 
@@ -52,9 +57,14 @@ pub(super) fn get_characters_for_realm(state: &mut LuaState) -> LuaResult<u32> {
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let realm_address = read_realm_address(state, 1, GET_CHARACTERS)?;
-    let guild_only = read_truthy_argument(state, 2, GET_CHARACTERS)?;
-    let rows = characters_for_realm(state, realm_address, guild_only)?;
+    let rows = if ACTIVE.shares_retail_12_api() {
+        let realm_address = read_realm_address(state, 1, GET_CHARACTERS)?;
+        let guild_only = read_truthy_argument(state, 2, GET_CHARACTERS)?;
+        characters_for_realm(state, realm_address, guild_only)?
+    } else {
+        let realm_name = read_text_bytes(state, 1, GET_CHARACTERS)?;
+        characters_for_realm_name(state, &realm_name)?
+    };
     super::pending_error(state, GET_CHARACTERS)?;
     push_characters(state, &rows);
     Ok(1)
@@ -143,6 +153,28 @@ pub(super) fn get_vas_service_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED: the category ID of the realm list, 0 while the host supplies none.
+pub(super) fn get_current_realm_category(state: &mut LuaState) -> LuaResult<u32> {
+    push_realm_number(state, |vas| vas.current_realm_category)
+}
+
+/// INFERRED: the expansion of the realm content, 0 while the host supplies none.
+pub(super) fn get_current_realm_content_set(state: &mut LuaState) -> LuaResult<u32> {
+    push_realm_number(state, |vas| vas.current_realm_content_set)
+}
+
+fn push_realm_number(
+    state: &mut LuaState,
+    read: fn(&crate::c_api::store_vas_model::StoreVasState) -> u32,
+) -> LuaResult<u32> {
+    if c_store_glue::restricted_call(state)? {
+        return Ok(0);
+    }
+    let number = read(&borrow_state(state)?.store_glue.store_secure.vas);
+    state.push(Val::Num(f64::from(number)));
+    Ok(1)
+}
+
 fn characters_for_realm(
     state: &LuaState,
     realm_address: u32,
@@ -157,6 +189,26 @@ fn characters_for_realm(
         .filter(|row| !guild_only || is_guild_character(row, &vas.guild_character_guids))
         .cloned()
         .collect();
+    rows.sort_by(compare_characters);
+    Ok(rows)
+}
+
+/// The Classic shop names a realm by its text (VERIFIED argument on Mists, answer 424).
+fn characters_for_realm_name(
+    state: &LuaState,
+    realm_name: &[u8],
+) -> LuaResult<Vec<crate::c_api::store_vas_model::StoreVasCharacterInput>> {
+    let mut rows = borrow_state(state)?
+        .store_glue
+        .store_secure
+        .vas
+        .characters
+        .clone();
+    rows.retain(|row| {
+        row.realm_name
+            .as_ref()
+            .is_some_and(|name| name.as_bytes() == realm_name)
+    });
     rows.sort_by(compare_characters);
     Ok(rows)
 }
@@ -371,6 +423,19 @@ pub(super) fn read_secure_argument(state: &LuaState, index: i32, method: &str) -
 
 pub(super) fn guid_matches(guid: &Outcome, text: &str) -> bool {
     matches!((guid, parse(text.as_bytes())), (Outcome::Known(left), Outcome::Known(right)) if *left == right)
+}
+
+/// The stock Classic shop shows each element of `GetRealmList` as text.
+fn push_realm_names(
+    state: &mut LuaState,
+    realms: &[crate::c_api::store_vas_model::StoreVasRealmInput],
+) {
+    let result = create_table(state);
+    state.push(result);
+    for (index, realm) in realms.iter().enumerate() {
+        let name = create_string(state, &realm.realm_name);
+        helpers::set_table_array(state, result, index as i64 + 1, name);
+    }
 }
 
 fn push_realms(

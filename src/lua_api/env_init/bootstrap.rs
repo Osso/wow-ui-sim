@@ -110,7 +110,7 @@ pub(super) fn init_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Res
     })
 }
 
-fn runtime_surface_arguments(secure_call: Val) -> [Val; 7] {
+fn runtime_surface_arguments(secure_call: Val) -> [Val; 5] {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let classic_combat = matches!(
         ACTIVE,
@@ -125,8 +125,6 @@ fn runtime_surface_arguments(secure_call: Val) -> [Val; 7] {
         Val::Bool(classic_combat),
         Val::Bool(ACTIVE == ClientProfile::WowForever),
         Val::Bool(vanilla),
-        Val::Bool(ACTIVE.uses_retail_model()),
-        Val::Bool(ACTIVE.uses_retail_model()),
         Val::Bool(ACTIVE.shares_retail_12_api()),
         secure_call,
     ]

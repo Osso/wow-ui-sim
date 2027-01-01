@@ -1,4 +1,4 @@
-//! Empty-default host inputs for the Retail C_StoreSecure VAS surface.
+//! Empty-default host inputs for the C_StoreSecure VAS surface.
 
 use std::collections::{HashMap, HashSet};
 
@@ -11,6 +11,9 @@ pub use responses::{
 pub struct StoreVasState {
     pub realms: Vec<StoreVasRealmInput>,
     pub vas_realms: Vec<StoreVasRealmInput>,
+    /// Realm of the player, for the realm rules of the Classic shop.
+    pub current_realm_category: u32,
+    pub current_realm_content_set: u32,
     pub characters: Vec<StoreVasCharacterInput>,
     pub character_objects: Vec<StoreVasCharacterInput>,
     pub guild_character_guids: HashSet<String>,

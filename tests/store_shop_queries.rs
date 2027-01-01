@@ -1,10 +1,5 @@
 //! `C_StoreSecure` lookups that more clients than Retail have (docs/specs/store-secure-vas.md).
-#![cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::c_api::store_catalog_model::{
     StoreEntryInput, StoreProductInput, StoreProductSharedData,
@@ -140,8 +135,8 @@ fn the_lookups_are_in_both_environments() {
     };
     assert_eq!(published("HasProductType"), (true, true));
     assert_eq!(published("IsVASEligibleCharacterGUID"), (true, true));
-    // Mists does not have the guild follow functions.
-    let follow = !cfg!(feature = "client-mists");
+    // The Classic clients do not have the guild follow functions.
+    let follow = cfg!(modern_retail_api);
     for name in [
         "GetVASGuildFollowInfoForCharacterByGUID",
         "RequestCharacterGuildFollowInfo",
@@ -150,7 +145,7 @@ fn the_lookups_are_in_both_environments() {
     }
 }
 
-#[cfg(not(feature = "client-mists"))]
+#[cfg(modern_retail_api)]
 mod guild_follow {
     use super::{CHARACTER, error_of, tainted_value_count};
     use wow_ui_sim::c_api::store_vas_model::{

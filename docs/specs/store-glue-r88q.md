@@ -45,13 +45,13 @@ Generated C_StoreGlue/C_StoreSecure namespace declarations were not found in the
 
 Every client but Wrath uses the model. The guessed `C_StoreGlue` functions with their `_state` table and the Lua definitions of `GetVASErrors`, `SetDisconnectOnLogout` and `SetVASProductReady` are gone. **INFERRED (Mists, Era, Anniversary):** their stock `Classic/CharacterSelect.lua:577,585,770,1003,1071` makes the same calls and reads the purchase result in the same order (product, state, errors), and their `C_StoreSecure` lists have the three setters and readers. Wrath 3.3.5a has no store.
 
-The product catalog and the character-service purchase of the classic clients still come from `runtime_surface_bootstrap.lua`.
+The product catalog and the character-service purchase are in `store-secure-catalog.md` and `store-secure-vas.md`.
 
 ## Verification
 
 Optional tests drive selected original Glue consumers and real XML list templates. The R88q/R88w selectors use at least two distinct backed records plus absence. Runtime receipts are evidence artifacts, not part of this behavior spec; native parity outside Retail remains separately labeled.
 
-**INFERRED (simulator mapping):** Retail fixtures seed host product rows in the modeled Store catalog so the original Glue consumer can resolve the product IDs returned by q1. R88q.q1 verifies that the consumer passes the ID to `C_StoreSecure.GetProductInfo`; it does not prove how native product details are acquired. Other profiles retain their compatibility-bootstrap fixture. Evidence: `pr46-49-decomp-answers.md`, section `R88q.q1`.
+**INFERRED (simulator mapping):** Retail fixtures seed host product rows in the modeled Store catalog so the original Glue consumer can resolve the product IDs returned by q1. R88q.q1 verifies that the consumer passes the ID to `C_StoreSecure.GetProductInfo`; it does not prove how native product details are acquired. Evidence: `pr46-49-decomp-answers.md`, section `R88q.q1`.
 
 ## Tests asserting this spec
 

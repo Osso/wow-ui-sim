@@ -45,18 +45,23 @@ const MEMBERS: &[Member] = &[
     ),
     ("GetCurrencyID", get_currency_id),
     ("GetCurrencyInfo", get_currency_info),
-    ("IsDynamicBundle", is_dynamic_bundle),
-    ("HasDynamicPriceData", has_dynamic_price_data),
-    ("RequestAllDynamicPriceInfo", request_all_dynamic_price_info),
     ("GetProductList", get_product_list),
     ("GetPurchaseList", get_purchase_list),
 ];
 
-pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !ACTIVE.uses_retail_model() {
-        return Ok(());
+/// Absent on Mists (VERIFIED, answer 148).
+const MODERN_MEMBERS: &[Member] = &[
+    ("IsDynamicBundle", is_dynamic_bundle),
+    ("HasDynamicPriceData", has_dynamic_price_data),
+    ("RequestAllDynamicPriceInfo", request_all_dynamic_price_info),
+];
+
+pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    publish_namespace(state, "C_StoreSecure", MEMBERS)?;
+    if ACTIVE.shares_retail_12_api() {
+        publish_namespace(state, "C_StoreSecure", MODERN_MEMBERS)?;
     }
-    publish_namespace(state, "C_StoreSecure", MEMBERS)
+    Ok(())
 }
 
 fn pending_error(state: &mut LuaState, method: &str) -> LuaResult<()> {
@@ -83,7 +88,13 @@ fn get_product_groups(state: &mut LuaState) -> LuaResult<u32> {
     let result = create_table(state);
     state.push(result);
     for (index, (group_id, parent_id)) in groups.into_iter().enumerate() {
-        append_group_row(state, result, index, group_id, parent_id);
+        if ACTIVE.shares_retail_12_api() {
+            append_group_row(state, result, index, group_id, parent_id);
+        } else {
+            // The stock Classic shop gives each element to `SetID`.
+            let id = Val::Num(f64::from(group_id));
+            set_table_array(state, result, index as i64 + 1, id);
+        }
     }
     Ok(1)
 }

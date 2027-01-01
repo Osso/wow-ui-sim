@@ -1,6 +1,6 @@
 # Retail StoreSecure catalog and list state
 
-This contract covers the Retail `C_StoreSecure` catalog, availability, currency, dynamic-price, and list-request methods implemented under `src/c_api/`. Native findings are from Retail 12.1.5.70688 (R88ad.1/R88ad.2); original consumer tests use the pinned Retail 12.1.5.70783 UI cache. **VERIFIED (pinned Retail 12.1.5.70783 generated API directory):** it has no `C_StoreSecure` declaration; the original consumers provide the selected call sites. See the [system page](../wiki/systems/store-secure-catalog.md) for the state model.
+This contract covers the `C_StoreSecure` catalog, availability, currency, dynamic-price, and list-request methods implemented under `src/c_api/`. Native findings are from Retail 12.1.5.70688 (R88ad.1/R88ad.2); original consumer tests use the pinned Retail 12.1.5.70783 UI cache. **VERIFIED (pinned Retail 12.1.5.70783 generated API directory):** it has no `C_StoreSecure` declaration; the original consumers provide the selected call sites. See the [system page](../wiki/systems/store-secure-catalog.md) for the state model.
 
 ## What it must do
 
@@ -33,8 +33,8 @@ This contract covers the Retail `C_StoreSecure` catalog, availability, currency,
 
 ### Profile boundary
 
-- [ ] Register this modeled surface only for Retail. Keep the prior bootstrap path for uncovered profiles; Mists behavior remains UNKNOWN and is not treated as native evidence.
-- [x] On Wrath, Mists, Era and Anniversary `GetProductGroups` returns a new list of numeric group IDs, as their `Blizzard_StoreUISecure.lua` gives each entry to `SetID` (Wrath has no store files, INFERRED). On Forever it returns records with `groupID`. The group itself is simulator data.
+- [ ] Every client but Wrath uses this model and starts with an empty shop: no invented product, price, realm or character. The members of Mists are VERIFIED (answer 148): it has no `IsDynamicBundle`, `HasDynamicPriceData` and `RequestAllDynamicPriceInfo`. INFERRED: the behavior outside Retail, and Era and Anniversary as Mists. Wrath has no store files and no model.
+- [ ] On Mists, Era and Anniversary `GetProductGroups` returns a new list of numeric group IDs, as their `Blizzard_StoreUISecure.lua` gives each entry to `SetID`. On Forever it returns records with `groupID`.
 - [ ] Keep the methods available in `secureenv` after the original Retail `Blizzard_EnvironmentCleanup` path.
 
 ## How it works
@@ -47,9 +47,8 @@ This contract covers the Retail `C_StoreSecure` catalog, availability, currency,
 
 - `src/c_api/store_catalog_model.rs` — host inputs, query predicates, and response updates.
 - `src/c_api/c_store_secure_catalog.rs` — Retail C API registration and Lua publication.
-- `src/c_api/c_store_secure.rs` — Retail selection and retained non-Retail group path.
+- `src/c_api/c_store_secure.rs` — registration on every client with a shop.
 - `src/c_api/c_store_glue.rs` and `src/c_api/store_glue_model.rs` — shared callbacks and request submissions.
-- `src/lua_api/env_init/runtime_surface_bootstrap.lua` — skips the replaced Retail guesses and retains other-profile bootstrap behavior.
 
 ## Tests asserting this spec
 
@@ -62,7 +61,7 @@ This contract covers the Retail `C_StoreSecure` catalog, availability, currency,
 
 - [ ] Add direct tests for restricted execution, secret argument access, pending-error consumption, and no-argument methods with extra/wrong-type arguments.
 - [ ] The full disconnect cleanup of catalog and purchase row arrays, disconnect notification order, native currency metadata rows, server response timing, and the complete distribution-state writer remain UNKNOWN; keep those inputs empty until supplied.
-- [ ] Mists and other non-Retail native catalog behavior is UNKNOWN; this change does not promote Retail findings to those profiles.
+- [ ] The native behavior outside Retail is INFERRED, not checked. `GetCurrencyRegion` and `RequestPriceInfo`, which Mists has, are not registered; no stock file calls them.
 
 ## Out of scope
 
