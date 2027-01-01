@@ -26,8 +26,6 @@ pub(crate) mod details_saved_variables;
 pub(crate) mod fog_of_war_pin;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod legacy_store_ui;
-#[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
-pub(crate) mod main_menu_microbutton_click;
 pub(crate) mod map_canvas_scroll_container_legacy;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod map_exploration_pin;

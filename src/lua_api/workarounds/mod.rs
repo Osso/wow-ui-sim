@@ -33,11 +33,6 @@ struct WorkaroundStep {
 }
 
 const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
-    #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
-    WorkaroundStep {
-        label: "patch_ui_parent_panel_toggles",
-        apply: patch_ui_parent_panel_toggles,
-    },
     #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_character_frame_title_refresh",

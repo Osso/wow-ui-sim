@@ -1,10 +1,5 @@
 use super::*;
 
-#[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
-pub(super) fn patch_ui_parent_panel_toggles(env: &crate::lua_api::WowLuaEnv) {
-    temporary::main_menu_microbutton_click::patch(env);
-}
-
 pub(super) fn patch_damage_meter_initial_scrollbox_extent(env: &crate::lua_api::LoaderEnv<'_>) {
     temporary::damage_meter_scrollbox::patch(env);
 }
