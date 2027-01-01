@@ -6,7 +6,7 @@
 - [ ] The item class decides, not the slot (VERIFIED on Retail, PTR, Forever and Mists, clean room answer 583): weapon, armor, reagent and projectile have the row. A Hearthstone and a bag have none.
 - [ ] Retail, PTR and Forever also show it for profession equipment and artifact relics, but not for a keystone. INFERRED: that the reagent without the row is the keystone.
 - [ ] The row has the normal color; on Wrath the highlight color (INFERRED for Mists and Wrath).
-- [ ] On Retail, PTR and Forever the line has the field `itemLevel`.
+- [x] On Retail, PTR and Forever the line has the field `itemLevel`.
 - [ ] Era and Anniversary never show the row. INFERRED.
 - [ ] Wrath shows the row only with its option `showItemLevel`. VERIFIED: stock `InterfaceOptionsPanels.lua` has the option.
 
