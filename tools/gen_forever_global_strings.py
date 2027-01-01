@@ -77,6 +77,7 @@ def generate(source, output, client="Forever 1.60.1.70707", option=""):
     lines.append("};")
     output.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Generated {len(strings)} strings: {output}")
+    print(f"Next, for a faster build: wow-cli generate direct-maps {output}")
 
 
 if __name__ == "__main__":

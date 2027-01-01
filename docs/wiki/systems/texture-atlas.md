@@ -14,7 +14,7 @@ See [TextureManager storage](../../texture-atlas-system.md#structure) for decode
 
 ## Atlas Lookup (`crates/sim-frames/src/atlas.rs`)
 
-The atlas database is a compiled perfect hash map (`phf_map!`) with ~50K entries built from WoW CSV exports at compile time.
+The atlas database is a perfect hash map (`phf::Map`) that `wow-cli generate atlas` writes from WoW CSV exports.
 
 ```rust
 pub struct AtlasInfo {

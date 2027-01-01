@@ -206,6 +206,8 @@ fn generate_output_files(
 
     let mut elem_out = File::create(elem_path)?;
     let elem_count = write_element_map(&mut elem_out, &atlas_data.elements)?;
+    super::direct_maps::convert_file(output_path)?;
+    super::direct_maps::convert_file(elem_path)?;
 
     Ok(GeneratedOutput {
         count,

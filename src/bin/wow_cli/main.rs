@@ -18,6 +18,7 @@
 
 mod audit_api;
 mod csv_util;
+mod direct_maps;
 #[path = "../../../crates/sim-data-profile/data/gen_area_table.rs"]
 mod gen_area_table;
 mod gen_atlas;
@@ -276,6 +277,8 @@ enum GenerateTarget {
     Items(gen_items::Options),
     /// Generate crates/sim-data-profile/data/atlas.rs from UiTextureAtlas CSVs
     Atlas(gen_atlas::Options),
+    /// Write the `phf_map!` tables of generated Rust files as direct data, which builds faster
+    DirectMaps(direct_maps::Options),
     /// Generate crates/sim-data/data/currencies.rs from CurrencyTypes CSV
     Currencies,
     /// Generate crates/sim-data-profile/data/global_strings.rs from GlobalStrings CSV
@@ -399,6 +402,7 @@ fn run_generator(target: GenerateTarget) {
         GenerateTarget::Spells(options) => gen_spells::run(options),
         GenerateTarget::Items(options) => gen_items::run(options),
         GenerateTarget::Atlas(options) => gen_atlas::run(options),
+        GenerateTarget::DirectMaps(options) => direct_maps::run(options),
         GenerateTarget::Currencies => gen_currencies::run(),
         GenerateTarget::GlobalStrings => gen_global_strings::run(),
         GenerateTarget::GlobalColors => gen_global_colors::run(),

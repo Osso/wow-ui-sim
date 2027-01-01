@@ -11,6 +11,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - [x] Preserve root exactly-one-client validation.
 - [x] Retail spell and area-name APIs return names from pinned DB2 exports and preserve missing-ID results.
 - [x] Preserve the existing spell and description rows for `171851` (Garn Nighthowl), even though the mount is no longer seeded. Restore the missing spell and description rows for `23227` (Swift Palomino), `171850` (Llothien Prowler), and `2656` (Mining Journal) from the pinned Retail 12.1.5.70391 generation.
+- [x] The atlas, atlas element and global string tables of Retail, PTR and Forever are direct `phf::Map` data, with the hash key, displacements, entry order and values that `phf_map!` gives.
 - [ ] Generators and Docker builds use the moved files.
 - [x] **VERIFIED (DB2 70391 enUS):** Every default heirloom has a matching catalog item ID, name, inventory type and icon. The original Retail and Forever journal hover must display the corresponding item title, and `C_Item.GetItemNameByID` must return the same name. Native scaled stat amounts and upgrade wording remain UNKNOWN.
 
@@ -29,6 +30,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `crates/sim-data/data/traits.rs`: generated trait catalog and Paladin tree regression; the pinned input hashes are in `data/spell-catalog/70391-refresh-source.json`.
 - `crates/sim-data-profile/data/gen_area_table.rs`: Rust name-index generator. `tools/gen_spell_table.py`: names, icons and attributes of all spells of each client ([client spell table](client-spell-table.md)).
 - `crates/sim-data/data/spell_descriptions.rs`: generated description rows. The [Retail mount tooltip spec](tooltip-spell-mount-identifiers.md#retail-ui74-mount-regression) defines the consumer checks for `23227` and `171850`.
+- `src/bin/wow_cli/direct_maps.rs`: writes `phf_map!` tables as direct data (`wow-cli generate direct-maps FILE…`); `generate atlas` uses it. The Classic tables still use the macro.
 - `src/bin/wow_cli/main.rs`: path-based generator module registration.
 - `src/bin/wow_cli/gen_items.rs`, `crates/sim-data/data/items.rs`: include default heirloom IDs and their pinned DB2 rows.
 - `src/c_api/c_spell.rs`, `src/c_api/c_map.rs`: Retail public name lookups.

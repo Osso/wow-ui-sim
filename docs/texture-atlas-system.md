@@ -60,7 +60,7 @@ pub struct AtlasLookup {
 }
 ```
 
-The atlas database is a **perfect hash map** (`phf_map!`) with ~50K entries, compiled at build time from WoW CSV exports.
+The atlas database is a **perfect hash map** (`phf::Map`) that `wow-cli generate atlas` writes from WoW CSV exports.
 
 ### Atlas Lookup (crates/sim-frames/src/atlas.rs)
 

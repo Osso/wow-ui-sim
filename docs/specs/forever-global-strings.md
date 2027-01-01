@@ -15,9 +15,10 @@ Build-specific source URL and SHA-256: adjacent `global-strings-provenance.json`
 
 ```text
 python3 tools/gen_forever_global_strings.py
+wow-cli generate direct-maps crates/sim-data-profile/data/global_strings_wowforever.rs
 ```
 
-The generator writes the existing PHF table representation used by string registration. It uses Python's CSV reader because the legacy line-oriented generator cannot preserve the snapshot's 38 multiline records. It introduces no runtime dependency.
+The generator writes a `phf_map!` table. The second command replaces it with the same `phf::Map` as direct data, so that a build does not parse the rows and calculate the hash again. It uses Python's CSV reader because the legacy line-oriented generator cannot preserve the snapshot's 38 multiline records. It introduces no runtime dependency.
 
 ## Build update from 69913 to 70532 — 2026-10-30
 
