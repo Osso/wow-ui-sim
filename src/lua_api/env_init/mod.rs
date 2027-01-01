@@ -101,6 +101,11 @@ fn initialize_bootstrap_registry_and_secure_base(
         // R88ag/R88af.3 formatter; other profiles keep master's patch (timer_layout). Evidence: pr46-49-decomp-answers.md, sections R88ag, R88af.3.
         crate::lua_api::string_format::patch_string_format(lua)?;
     }
+    // The only producer of `settablesecurity`, `secretwrap`, `secretunwrap` and `issecretvalue`
+    // on these clients. Before the helpers, which fill only missing names, and before the secure
+    // publication, so that both environments share one function value.
+    #[cfg(modern_retail_api)]
+    rilua::table_security::register_table_security(lua)?;
     super::globals::security::register_environment_helpers(lua)?;
     super::globals::missing_surface::register_secure_environment_base_globals(lua)?;
     LuaApiMut::register_function(lua, "forceinsecure", forceinsecure)?;
@@ -138,7 +143,6 @@ fn register_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()>
     #[cfg(modern_retail_api)]
     super::globals::real::profession_spell_selection::register(lua)?;
     trace_debug_getter_values(lua, "after_runtime_bootstrap");
-    super::globals::security::register_retail_secret_values(lua)?;
     Ok(())
 }
 
@@ -253,8 +257,6 @@ fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::lua_api::addon_modules::enabled() {
         crate::lua_api::addon_modules::initialize(lua.state_mut())?;
     }
-    #[cfg(modern_retail_api)]
-    rilua::table_security::register_table_security(lua)?;
     Ok(())
 }
 
@@ -264,8 +266,9 @@ fn install_secure_runtime_surface(
 ) -> crate::Result<()> {
     super::globals::real::protected_globals::install(lua)?;
     remove_host_libraries(lua)?;
-    // temporary: master's `_G` snapshot where native publication is UNKNOWN.
-    // Master took it after protected-global wrapping, before color overrides.
+    // Before the snapshot, so that the secure `Blizzard_Colors` of Forever has the model.
+    crate::c_api::c_color_overrides::register(lua)?;
+    // temporary: `_G` snapshot where native publication is UNKNOWN, after protected-global wrapping.
     copy_globals_into_secureenv_without_publication_evidence(lua)?;
     super::globals::security::log_secure_nil_reads(lua)?;
     if crate::lua_api::addon_modules::enabled() {
@@ -274,9 +277,6 @@ fn install_secure_runtime_surface(
     // retire-workarounds-96: Forever flag-3 counterparts for the six retired
     // Unit globals; must run after the snapshot above. Other profiles no-op.
     publish_forever_verified_unit_globals(lua)?;
-    // Register the model after secureenv construction. The R88y pass applies Evidence: pr46-49-decomp-answers.md, sections R88y.
-    // verified destinations for the active screen. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
-    crate::c_api::c_color_overrides::register(lua)?;
     #[cfg(feature = "forbidden-aspects")]
     super::script_object_transfer::install(lua)?;
     enable_taint_and_wrap_loadstring(lua)?;

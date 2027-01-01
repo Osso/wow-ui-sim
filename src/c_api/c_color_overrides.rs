@@ -726,6 +726,24 @@ mod tests {
         members
     }
 
+    /// The stock `ColorManager.lua` also runs in the secure environment.
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn forever_secure_environment_shares_the_color_overrides() {
+        WowLuaEnv::new()
+            .unwrap()
+            .exec(
+                r#"
+            local secure = rawget(__secureenv, "C_ColorOverrides")
+            secure.SetColorOverride(0, { r = 1, g = 0, b = 0, a = 1 })
+            assert(C_ColorOverrides.GetColorOverrideInfo(0).overrideType == 0)
+            C_ColorOverrides.ClearColorOverrides()
+            assert(secure.GetColorOverrideInfo(0) == nil)
+        "#,
+            )
+            .unwrap();
+    }
+
     #[cfg(feature = "client-wowforever")]
     #[test]
     fn forever_quality_defaults_come_from_forever_catalog() {

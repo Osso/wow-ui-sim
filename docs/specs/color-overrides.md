@@ -23,6 +23,7 @@ This spec defines the Retail `C_ColorOverrides` API and its state model. PTR reg
 ### Namespace and persistence
 
 - [ ] The Retail secure environment exposes the six simulator-implemented `C_ColorOverrides` members selected by VERIFIED flag-3 R88y rows, without publishing unimplemented members. Evidence: pr46-49-decomp-answers.md, sections R88y.
+- [ ] On Forever the secure environment has the same six members with the same records. The stock `ColorManager.lua` calls them there when a secure addon depends on `Blizzard_Colors`. INFERRED from Retail (flag 3).
 - [x] Explicit save/load seams round-trip two active records through `playerColorOverrides`; loading replaces stale active records.
 
 ## How it works
