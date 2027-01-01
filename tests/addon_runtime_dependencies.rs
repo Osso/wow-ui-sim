@@ -391,6 +391,43 @@ fn optional_dependency_failure_does_not_fail_parent_load() {
     assert!(!tree.ran("OptionalGlueOnlyProbeRan"));
 }
 
+/// Clean-room answer 475, Q5: the test of the required dependencies precedes every load.
+#[test]
+fn a_missing_required_dependency_stops_the_load_before_the_optional_one() {
+    let tree = AddonTree::new(ScreenKind::Game);
+    tree.add("RefusalOptionalProbe", "", "RefusalOptionalRan = true");
+    tree.add("RefusalRequiredProbe", "", "RefusalRequiredRan = true");
+    tree.add(
+        "RefusalNestedProbe",
+        "## RequiredDeps: RefusalRequiredProbe, RefusalAbsentProbe",
+        "RefusalNestedRan = true",
+    );
+    for parent in ["RefusalParentProbe", "RefusalGrandparentProbe"] {
+        let required = match parent {
+            "RefusalParentProbe" => "RefusalRequiredProbe, RefusalAbsentProbe",
+            _ => "RefusalNestedProbe",
+        };
+        tree.add(
+            parent,
+            &format!("## OptionalDeps: RefusalOptionalProbe\n## RequiredDeps: {required}"),
+            "RefusalParentRan = true",
+        );
+        let (loaded, reason) = tree.load(parent);
+        assert!(!loaded);
+        if cfg!(modern_retail_api) {
+            assert_eq!(reason.as_deref(), Some("DEP_MISSING"));
+        }
+        for global in [
+            "RefusalOptionalRan",
+            "RefusalRequiredRan",
+            "RefusalNestedRan",
+            "RefusalParentRan",
+        ] {
+            assert!(!tree.ran(global), "{parent}: {global}");
+        }
+    }
+}
+
 #[test]
 fn startup_optional_dependency_loads_before_required_dependency() {
     let tree = AddonTree::new(ScreenKind::Game);

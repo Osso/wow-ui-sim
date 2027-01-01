@@ -75,6 +75,8 @@ fn load_runtime_addon_with_dependencies(
     );
     crate::loader::trace_load_addon(origin, format!("begin {addon_name}"));
     let (toc, screen) = read_runtime_addon_toc(&loader_env.toc_cache(), state, addon_name, origin)?;
+    let mut checked = HashSet::from([addon_name.to_string()]);
+    check_required_dependencies(state, loader_env, &toc, screen, origin, &mut checked)?;
     let mut loading_guard = crate::loader::begin_addon_load(loader_env, addon_name, &toc)?;
     load_runtime_addon_dependencies(state, loader_env, addon_name, &toc, screen, origin)?;
     let mut result =
@@ -159,6 +161,41 @@ fn read_runtime_addon_toc(
     Ok((toc, screen))
 }
 
+/// A load tests its required dependencies before it loads anything, also its optional
+/// dependencies. An addon that is loaded or in progress is satisfied. VERIFIED (475) on
+/// Retail, Forever and Mists. INFERRED: the test includes their own required dependencies.
+fn check_required_dependencies(
+    state: &LuaState,
+    loader_env: &LoaderEnv<'_>,
+    toc: &TocFile,
+    screen: ScreenKind,
+    origin: crate::loader::LoadAddonTraceOrigin,
+    checked: &mut HashSet<String>,
+) -> Result<(), LoadError> {
+    for dependency in toc.dependencies_for_screen(screen) {
+        if super::addon_is_disabled(state, &dependency) {
+            return Err(disabled_dep_error(&dependency));
+        }
+        if is_addon_loaded_by_name(state, &dependency)
+            || is_addon_loading_by_name(state, &dependency)
+            || !checked.insert(dependency.clone())
+        {
+            continue;
+        }
+        let tocs = loader_env.toc_cache();
+        let dependency_toc = match read_runtime_addon_toc(&tocs, state, &dependency, origin) {
+            Ok((dependency_toc, _)) => dependency_toc,
+            Err(LoadError::WrongActiveInterface) => {
+                return Err(LoadError::DepWrongActiveInterface(dependency));
+            }
+            Err(LoadError::Missing) => return Err(LoadError::DepMissing(dependency)),
+            Err(error) => return Err(error),
+        };
+        check_required_dependencies(state, loader_env, &dependency_toc, screen, origin, checked)?;
+    }
+    Ok(())
+}
+
 fn load_runtime_addon_dependencies(
     state: &mut LuaState,
     loader_env: &LoaderEnv<'_>,
@@ -180,18 +217,7 @@ fn load_runtime_addon_dependencies(
     }
     for dependency in toc.dependencies_for_screen(screen) {
         crate::loader::trace_load_addon(origin, format!("{addon_name} -> dep {dependency}"));
-        if super::addon_is_disabled(state, &dependency) {
-            return Err(disabled_dep_error(&dependency));
-        }
-        match load_runtime_addon_recursive(state, loader_env, &dependency) {
-            Err(LoadError::WrongActiveInterface) => {
-                return Err(LoadError::DepWrongActiveInterface(dependency));
-            }
-            Err(LoadError::Missing) if crate::loader::uses_verified_load_with_semantics() => {
-                return Err(LoadError::DepMissing(dependency));
-            }
-            result => result?,
-        }
+        load_runtime_addon_recursive(state, loader_env, &dependency)?;
     }
     Ok(())
 }
