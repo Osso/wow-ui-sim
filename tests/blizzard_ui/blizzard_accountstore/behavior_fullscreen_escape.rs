@@ -81,9 +81,8 @@
 //!   would surface here.
 //!
 //! - `on_key_down_with_escape_does_not_invoke_leave_store_button_click`
-//!   — replaces `LeaveStoreButton.Click` with a tracker (via the
-//!   `debug.getfenv(frame)[1]` per-instance override path documented in
-//!   AGENTS.md), AND replaces SetAccountStoreShown with a tracker that
+//!   — replaces `LeaveStoreButton.Click` with a tracker in
+//!   the field of the button, AND replaces SetAccountStoreShown with a tracker that
 //!   confirms the ESCAPE dispatch fired; asserts the LeaveStoreButton.Click
 //!   tracker received ZERO calls while the SetAccountStoreShown tracker
 //!   received exactly one. PLAN tripwire that flips if a future change
@@ -345,13 +344,9 @@ fn seed_leave_store_button_click_tracker(env: &WowLuaEnv) {
         r#"
         _G.__behavior_fullscreen_escape_leave_click_calls = 0
         local button = FullscreenAccountStoreContainer.LeaveStoreButton
-        local env_table = debug.getfenv(button)
-        local instance_table = env_table and env_table[1]
-        if instance_table then
-            instance_table.Click = function(_self)
-                _G.__behavior_fullscreen_escape_leave_click_calls =
-                    _G.__behavior_fullscreen_escape_leave_click_calls + 1
-            end
+        button.Click = function(_self)
+            _G.__behavior_fullscreen_escape_leave_click_calls =
+                _G.__behavior_fullscreen_escape_leave_click_calls + 1
         end
         return
         "#,
@@ -363,11 +358,7 @@ fn teardown_leave_store_button_click_tracker(env: &WowLuaEnv) {
     env.eval::<()>(
         r#"
         local button = FullscreenAccountStoreContainer.LeaveStoreButton
-        local env_table = debug.getfenv(button)
-        local instance_table = env_table and env_table[1]
-        if instance_table then
-            instance_table.Click = nil
-        end
+        button.Click = nil
         _G.__behavior_fullscreen_escape_leave_click_calls = nil
         return
         "#,

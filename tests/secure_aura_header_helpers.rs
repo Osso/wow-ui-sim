@@ -216,13 +216,8 @@ fn load_helper_ui_for_spec(spec_index: i32) -> WowLuaEnv {
         r#"
         assert(ClassTalentHelper and PlayerSpellsFrame)
         assert(PlayerCastingBarFrame and OverlayPlayerCastingBarFrame)
-        function FrameFields(frame)
-            local environment = debug.getfenv(frame)
-            assert(environment and type(environment[1]) == 'table', 'real frame backing table')
-            return environment[1]
-        end
         function AssertCleanField(frame, field)
-            local clean, owner = issecurevariable(FrameFields(frame), field)
+            local clean, owner = issecurevariable(frame, field)
             assert(clean, field .. ' tainted by ' .. tostring(owner))
         end
         function RunAddonHelper(helper, argument)
@@ -260,7 +255,7 @@ fn load_helper_ui_for_spec(spec_index: i32) -> WowLuaEnv {
         local function dirtyControl() control.probe = true end
         debug.setobjecttaint(dirtyControl, 'HeaderHelperAudit')
         assert(securecall(pcall, dirtyControl))
-        local clean, owner = issecurevariable(FrameFields(control), 'probe')
+        local clean, owner = issecurevariable(control, 'probe')
         assert(not clean and owner == 'HeaderHelperAudit', 'field-taint negative control')
         "#,
     )

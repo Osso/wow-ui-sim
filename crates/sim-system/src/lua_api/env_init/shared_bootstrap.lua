@@ -132,25 +132,6 @@ if CreateAndInitFromMixin == nil and not retireCreateAndInitFromMixinFallback th
   end
 end
 
-local function __wow_frame_fields(object)
-  local ok, env = pcall(debug.getfenv, object)
-  if ok and type(env) == "table" and type(env[1]) == "table" then
-    return env[1]
-  end
-  if type(object) == "table" then
-    return object
-  end
-  return nil
-end
-
-local function __wow_rawget_object(object, key)
-  local fields = __wow_frame_fields(object)
-  if type(fields) == "table" then
-    return rawget(fields, key)
-  end
-  return nil
-end
-
 local __wow_debug_getmetatable = debug and debug.getmetatable
 local __wow_native_method_wrappers = setmetatable({}, { __mode = "k" })
 local __wow_native_method_indexes = setmetatable({}, { __mode = "k" })
@@ -292,7 +273,7 @@ local function getForbiddenObjectTable(object)
   if public and __wow_forbidden_object_tables[public] == object then
     return object
   end
-  if __wow_frame_fields(object) == nil then
+  if type(object) ~= "table" then
     return object
   end
   local forbidden = __wow_forbidden_object_tables[object]
@@ -312,7 +293,7 @@ local function __wow_xml_object_partition(object, partition)
 end
 
 local function __wow_xml_object_uses_forbidden_table(object)
-  return __wow_rawget_object(object, "__wowUseForbiddenObjectTable") == true
+  return type(object) == "table" and rawget(object, "__wowUseForbiddenObjectTable") == true
     or rawget(_G, "__wowLoadingUseForbiddenObjectTable") == true
 end
 

@@ -6,6 +6,7 @@ use crate::lua_api::frame::methods::{
 use crate::lua_api::methods::get_frame_env_for_debug;
 use crate::lua_api::methods::registry_set;
 use crate::lua_api::methods::table_set_static;
+use crate::lua_bridge::stack_val;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::{LuaApiMut, Val};
 pub(crate) use sim_system::lua_api::env_init::frames::init_builtin_frames;
@@ -36,12 +37,6 @@ pub(super) fn init_frame_metatable(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::wrath::frame_methods::register_all(state, frame_index)?;
 
     state.backed_store_hook = Some(mirror_child_key);
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "__wow_get_frame_env",
-        get_frame_env_for_debug,
-    )?;
 
     // Pin the shared frame metatable and its `__index` for the lifetime
     // of the VM. Method registration only happens here at init, so the

@@ -179,9 +179,9 @@ The image supports headless tests and `screenshot` using Mesa software Vulkan. I
 
 Source-inspected 2026-10-09: [`methods.rs::frame_ref`](src/lua_api/methods.rs) caches and returns actual `Val::Table` values. [`table_builder.rs::create_frame_table`](src/lua_bridge/table_builder.rs) allocates a Lua table with native `(index, generation)` backing and a separate identity token at slot `[0]`; the frame itself is not userdata. [`from_stack.rs::FrameRef<A>`](src/lua_bridge/from_stack.rs) is a Rust-side typed handle/extraction abstraction, not the Lua value type. Method lookup evidence lives in the [method-dispatch wiki](docs/wiki/investigations/method-dispatch-refactor.md).
 
-`methods.rs::get_frame_env_for_debug`, registered as `__wow_get_frame_env`, returns a new envelope table whose slot `[1]` contains the per-frame fields table. The fields table is the frame table itself. An assignment is an ordinary VM table store, slot taint included ([table field taint](docs/specs/table-field-taint.md)).
+The fields of a frame are in the frame table itself. An assignment is an ordinary VM table store, slot taint included ([table field taint](docs/specs/table-field-taint.md)).
 
-Public `rawget`, `rawset`, `type`, and `debug.getfenv` wrapper behavior is unverified here, including the public `debug.getfenv(frame)[1]` path. Table representation invalidates the old userdata-failure rationale; it does not establish unconditional raw-operation success, exact public `type` output, or native WoW parity.
+Public `rawget`, `rawset` and `type` behavior is unverified here. Table representation invalidates the old userdata-failure rationale; it does not establish unconditional raw-operation success, exact public `type` output, or native WoW parity.
 
 ## Lua + Rust Architecture
 

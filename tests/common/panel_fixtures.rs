@@ -454,16 +454,8 @@ const SUBFRAME_NAMES_SECTION_LUA: &str = r#"
 const MISSING_ONLOAD_METHODS_SECTION_LUA: &str = r#"
     local missingOnLoadMethods = {}
     local function childAliases(parent, child)
-        if not debug or not debug.getfenv then
-            return ""
-        end
-        local env = debug.getfenv(parent)
-        local fields = env and env[1]
-        if type(fields) ~= "table" then
-            return ""
-        end
         local aliases = {}
-        for key, value in pairs(fields) do
+        for key, value in pairs(parent) do
             if value == child and type(key) == "string" then
                 table.insert(aliases, key)
             end

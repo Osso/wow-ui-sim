@@ -1,55 +1,7 @@
-//! Frame field storage, and the mixin method names that the simulator adds to each Wrath frame.
+//! The mixin method names that the simulator adds to each Wrath frame.
 //! The six clients with a native method list do not have them (`tests/widget_type_methods.rs`).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-#[test]
-fn test_frame_debug_env_does_not_change_table_length() {
-    let env = WowLuaEnv::new().unwrap();
-
-    let result: (f64, bool, String) = env
-        .eval(
-            r#"
-            local frame = CreateFrame("Frame", "TestFrameDebugEnvLength", UIParent)
-            frame.menuGenerator = function() end
-            local fields = debug.getfenv(frame)[1]
-            return #frame, type(fields) == "table", tostring(rawget(frame, 1))
-        "#,
-        )
-        .unwrap();
-
-    assert_eq!(
-        result.0, 0.0,
-        "hidden frame fields should not occupy the frame array part: raw slot 1 was {}",
-        result.2
-    );
-    assert!(result.1, "debug.getfenv(frame)[1] should expose fields");
-}
-
-#[test]
-fn test_frame_debug_env_exposes_live_newindex_fields() {
-    let env = WowLuaEnv::new().unwrap();
-
-    let result: (String, f64, String, f64, f64) = env
-        .eval(
-            r#"
-            local frame = CreateFrame("Frame", "TestFrameDebugEnvSnapshot", UIParent)
-            frame.beforeEnv = "before"
-            frame.count = 1
-            local fields = debug.getfenv(frame)[1]
-            frame.afterEnv = "after"
-            frame.count = 2
-            return fields.beforeEnv, fields.count, fields.afterEnv, frame.count, rawget(frame, "count")
-        "#,
-        )
-        .unwrap();
-
-    assert_eq!(result.0, "before");
-    assert_eq!(result.1, 2.0);
-    assert_eq!(result.2, "after");
-    assert_eq!(result.3, 2.0);
-    assert_eq!(result.4, 2.0);
-}
 
 #[cfg(feature = "client-wrath")]
 #[test]
@@ -114,11 +66,11 @@ fn test_widget_misc_setup_and_alert_methods_persist_runtime_fields() {
             local frame = CreateFrame("Frame", "TestWidgetMiscFrame", UIParent)
             local fallbackGenerator = function() end
             frame:SetupMenu(fallbackGenerator)
-            local fields = debug.getfenv(frame)[1]
+            local fields = frame
             local fallbackStored = fields.menuGenerator == fallbackGenerator
 
             local overrideFrame = CreateFrame("Frame", "TestWidgetMiscOverrideFrame", UIParent)
-            local overrideFields = debug.getfenv(overrideFrame)[1]
+            local overrideFields = overrideFrame
             local overrideGenerator = function() end
             overrideFields.SetupMenu = function(self, generator)
                 rawset(overrideFields, "calledGenerator", generator)
@@ -158,7 +110,7 @@ fn test_widget_misc_is_menu_open_uses_dropdown_menu_state() {
         .eval(
             r#"
             local frame = CreateFrame("Frame", "TestWidgetMiscMenuFrame", UIParent)
-            local fields = debug.getfenv(frame)[1]
+            local fields = frame
             local closed = frame:IsMenuOpen() == false
 
             fields.menu = {}
@@ -186,13 +138,13 @@ fn test_widget_misc_set_owning_dialog_delegates_or_stores_state() {
             r#"
             local frame = CreateFrame("Frame", "TestWidgetMiscOwningDialogFrame", UIParent)
             local dialog = CreateFrame("Frame", "TestWidgetMiscOwningDialogDialog", UIParent)
-            local fields = debug.getfenv(frame)[1]
+            local fields = frame
             frame:SetOwningDialog(dialog)
             local stored = fields.owningDialog == dialog
 
             local overrideFrame = CreateFrame("Frame", "TestWidgetMiscOwningDialogOverrideFrame", UIParent)
             local overrideDialog = CreateFrame("Frame", "TestWidgetMiscOwningDialogOverrideDialog", UIParent)
-            local overrideFields = debug.getfenv(overrideFrame)[1]
+            local overrideFields = overrideFrame
             overrideFields.SetOwningDialog = function(self, value)
                 rawset(overrideFields, "storedDialog", value)
             end
@@ -228,7 +180,7 @@ fn test_widget_misc_registration_methods_delegate_or_store_state() {
             local childA = CreateFrame("Frame", nil, frame)
             local childB = CreateFrame("Frame", nil, frame)
             local background = frame:CreateTexture(nil, "BACKGROUND")
-            local fields = debug.getfenv(frame)[1]
+            local fields = frame
 
             frame:RegisterFontStrings(fontA, fontB)
             frame:RegisterFrames(childA, childB)
@@ -240,7 +192,7 @@ fn test_widget_misc_registration_methods_delegate_or_store_state() {
 
             local overrideFrame = CreateFrame("Frame", "TestWidgetMiscRegistrationOverrideFrame", UIParent)
             local overrideFont = overrideFrame:CreateFontString(nil, "OVERLAY")
-            local overrideFields = debug.getfenv(overrideFrame)[1]
+            local overrideFields = overrideFrame
             overrideFields.RegisterFontStrings = function(self, ...)
                 rawset(overrideFields, "storedCount", select("#", ...))
                 rawset(overrideFields, "storedFirst", ...)
@@ -282,7 +234,7 @@ fn test_widget_misc_register_font_string_delegates_or_adds_to_set() {
             local frame = CreateFrame("Frame", "TestWidgetMiscRegisterFontStringFrame", UIParent)
             local fontA = frame:CreateFontString(nil, "OVERLAY")
             local fontB = frame:CreateFontString(nil, "OVERLAY")
-            local fields = debug.getfenv(frame)[1]
+            local fields = frame
             fields.fontStrings = {}
 
             frame:RegisterFontString(fontA)
@@ -291,7 +243,7 @@ fn test_widget_misc_register_font_string_delegates_or_adds_to_set() {
 
             local overrideFrame = CreateFrame("Frame", "TestWidgetMiscRegisterFontStringOverrideFrame", UIParent)
             local overrideFont = overrideFrame:CreateFontString(nil, "OVERLAY")
-            local overrideFields = debug.getfenv(overrideFrame)[1]
+            local overrideFields = overrideFrame
             overrideFields.RegisterFontString = function(self, fontString)
                 rawset(overrideFields, "storedSelf", self)
                 rawset(overrideFields, "storedFontString", fontString)
@@ -327,7 +279,7 @@ fn test_widget_misc_item_button_methods_delegate_or_store_state() {
         .eval(
             r#"
             local frame = CreateFrame("Frame", "TestWidgetMiscItemFrame", UIParent)
-            local fields = debug.getfenv(frame)[1]
+            local fields = frame
             local translator = function(selection) return selection end
             frame:SetSelectionTranslator(translator)
             local translatorStored = fields.selectionTranslator == translator
@@ -336,7 +288,7 @@ fn test_widget_misc_item_button_methods_delegate_or_store_state() {
             local scaleStored = fields.itemButtonScale == 0.65
 
             local overrideFrame = CreateFrame("Frame", "TestWidgetMiscItemOverrideFrame", UIParent)
-            local overrideFields = debug.getfenv(overrideFrame)[1]
+            local overrideFields = overrideFrame
             local overrideTranslator = function(selection) return selection.data end
             overrideFields.SetSelectionTranslator = function(self, value)
                 rawset(overrideFields, "storedTranslator", value)
@@ -392,12 +344,12 @@ fn test_widget_misc_visual_methods_delegate_or_store_state() {
         .eval(
             r##"
             local frame = CreateFrame("Frame", "TestWidgetMiscVisualFrame", UIParent)
-            local frameFields = debug.getfenv(frame)[1]
+            local frameFields = frame
             frame:SetDefaultText("fallback")
             local defaultStored = frameFields.defaultText == "fallback"
 
             local texture = frame:CreateTexture(nil, "ARTWORK")
-            local textureFields = debug.getfenv(texture)[1]
+            local textureFields = texture
             texture:SetVisuals("left", 42, true)
             local visualStored = textureFields.visualArgs
                 and textureFields.visualArgs[1] == "left"
@@ -405,13 +357,13 @@ fn test_widget_misc_visual_methods_delegate_or_store_state() {
                 and textureFields.visualArgs[3] == true
 
             local overrideFrame = CreateFrame("Frame", "TestWidgetMiscVisualOverrideFrame", UIParent)
-            local overrideFrameFields = debug.getfenv(overrideFrame)[1]
+            local overrideFrameFields = overrideFrame
             overrideFrameFields.SetDefaultText = function(self, text)
                 rawset(overrideFrameFields, "storedDefaultText", text)
             end
 
             local overrideTexture = overrideFrame:CreateTexture(nil, "ARTWORK")
-            local overrideTextureFields = debug.getfenv(overrideTexture)[1]
+            local overrideTextureFields = overrideTexture
             overrideTextureFields.SetVisuals = function(self, ...)
                 rawset(overrideTextureFields, "visualCount", select("#", ...))
                 rawset(overrideTextureFields, "visualFirst", (...))
@@ -452,7 +404,7 @@ fn test_widget_misc_widget_set_methods_delegate_or_store_registration() {
         .eval(
             r##"
             local frame = CreateFrame("Frame", "TestWidgetSetFrame", UIParent)
-            local fields = debug.getfenv(frame)[1]
+            local fields = frame
             local layout = function() end
             local init = function() end
 
@@ -467,7 +419,7 @@ fn test_widget_misc_widget_set_methods_delegate_or_store_registration() {
             local fallbackCleared = fields.widgetSetRegistration == nil
 
             local overrideFrame = CreateFrame("Frame", "TestWidgetSetOverrideFrame", UIParent)
-            local overrideFields = debug.getfenv(overrideFrame)[1]
+            local overrideFields = overrideFrame
             overrideFields.RegisterForWidgetSet = function(self, ...)
                 rawset(overrideFields, "registerCount", select("#", ...))
                 rawset(overrideFields, "registeredWidgetSetID", ...)
