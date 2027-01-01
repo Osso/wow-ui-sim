@@ -193,9 +193,6 @@ pub fn fire_startup_events(env: &WowLuaEnv) {
         fire_world_enter_sequence(env)
     });
     time_startup_step(env, "post-login events", || fire_post_login_events(env));
-    time_startup_step(env, "close startup special windows", || {
-        crate::lua_api::workarounds::close_startup_special_windows_before_first_frame(env)
-    });
     time_startup_step(env, "FIRST_FRAME_RENDERED", || {
         fire_simple_event(env, "FIRST_FRAME_RENDERED")
     });

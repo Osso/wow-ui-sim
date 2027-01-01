@@ -9,6 +9,7 @@ The start sends the events of the client. The stock UI makes its own frames from
 - [x] A party member shows each aura once. (A second `Setup` of a member frame made a second button pool on Mists, Era and Anniversary.)
 - [x] A stock frame without an anchor (`QuestInfoRequiredMoneyFrame`) keeps its shown state and is not drawn, because it has no valid rect. No step hides it.
 - [x] An addon that replaces `seterrorhandler` keeps its function after the load.
+- [x] The start closes no window. A window that an addon opens at login stays open, as in the client; a first-run window stays closed when the saved variables hold its choice.
 - [x] The fake chat of the simulator starts once, at the first world entry. It does not run on the login and character screens.
 
 ## Implementation inventory
@@ -22,6 +23,7 @@ The start sends the events of the client. The stock UI makes its own frames from
 - `tests/glue_character_select.rs` — `mainline_direct_start_retrieves_the_character_list`.
 - `crates/sim-gui/src/iced_app/strata_emit.rs` — `render_list_skips_unanchored_child_frames`.
 - `src/lua_api/env_lifecycle_tests.rs` — `the_end_of_the_load_keeps_a_replaced_seterrorhandler`.
+- `tests/startup_special_frames.rs` — `a_welcome_window_opens_until_its_saved_choice_exists`.
 - `tests/chat_init.rs` — fake chat.
 
 ## Known gaps

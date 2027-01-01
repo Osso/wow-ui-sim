@@ -644,9 +644,6 @@ impl App {
     fn finish_gui_startup(&mut self) {
         {
             let env = self.env.borrow();
-            wow_ui_sim::lua_api::workarounds::close_startup_special_windows_before_first_frame(
-                &env,
-            );
             let mut state = env.state().borrow_mut();
             state.widgets.rebuild_anchor_index();
             state.initialize_render_state();

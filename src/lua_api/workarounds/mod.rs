@@ -41,10 +41,6 @@ pub(crate) fn apply_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<(
     temporary::debug_environment_defaults::apply_bootstrap(lua)
 }
 
-pub fn close_startup_special_windows_before_first_frame(env: &crate::lua_api::WowLuaEnv) {
-    temporary::startup_windows::close_before_first_frame(env);
-}
-
 pub(crate) fn sanitize_imported_wtf_addon_saved_variables(
     state: &mut rilua::vm::state::LuaState,
     addon_name: &str,

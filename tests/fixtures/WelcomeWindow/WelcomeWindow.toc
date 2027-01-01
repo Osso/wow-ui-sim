@@ -1,0 +1,4 @@
+## Interface: 120105
+## Title: Welcome Window
+## SavedVariables: WelcomeWindowDB
+WelcomeWindow.lua
