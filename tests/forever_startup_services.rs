@@ -628,11 +628,14 @@ fn forever_original_gamepad_core_removes_temporary_cvars() {
 
 #[test]
 fn forever_original_bank_tabs_project_maximum_state() {
-    let env = startup();
+    // The panel makes its tab buttons while it loads, and only for a bank with tabs.
+    let env = startup_with(|env| {
+        env.exec("A_Admin.SetShouldUsePlayerBagsInBank(false)")
+            .unwrap();
+    });
     let bank_type = env.eval::<i32>("return BankPanel.bankType").unwrap();
     env.exec(
         r#"
-        A_Admin.SetShouldUsePlayerBagsInBank(false)
         BankPanel:RefreshBankTabs()
         assert(BankPanel.PurchaseTab:IsShown())
         assert(C_Bank.HasMaxBankTabs(BankPanel.bankType) == false)
