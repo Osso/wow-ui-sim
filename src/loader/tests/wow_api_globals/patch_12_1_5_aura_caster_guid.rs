@@ -96,15 +96,12 @@ fn aura_caster_guid_validates_required_arguments() {
 #[test]
 fn aura_caster_guid_preserves_retail_absence() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
+    env.exec(
+        r#"
             assert(rawget(C_UnitAuras, 'GetAuraCasterGUID') == nil)
             assert(C_UnitAuras.GetAuraCasterGUID == nil)
             assert(type(C_UnitAuras.GetAuraDataByAuraInstanceID) == 'function')
         "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    )
+    .unwrap();
 }

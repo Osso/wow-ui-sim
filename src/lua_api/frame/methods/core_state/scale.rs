@@ -54,7 +54,6 @@ pub fn set_scale(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `SetupFullscreenScale(frame)`: the frame gets the largest scale, at most 1, at which it fits the
 /// screen. The limit is VERIFIED (clean-room answer 651l), the size rule INFERRED.
-#[cfg(modern_retail_api)]
 pub(crate) fn setup_fullscreen_scale(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id(state, 1)?;
     let scale = {

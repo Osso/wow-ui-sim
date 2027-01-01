@@ -18,7 +18,7 @@ User decision, October 17, 2026: `ShouldKnowUnitHealth(unit)` reads explicitly s
 
 - `src/lua_api/state/sim_state.rs`, `state.rs`: one empty-by-default `unit_health_knowledge` map, keyed by supplied unit token.
 - `src/lua_api/globals/real/unit_health_knowledge.rs`: modeled non-C global reading that map.
-- `src/era/compat_bootstrap.rs`: narrow registration shared by Era/Anniversary; no other profile publication.
+- `src/era/mod.rs`: narrow registration shared by Era/Anniversary; no other profile publication.
 
 ## Tests asserting this spec
 

@@ -76,6 +76,4 @@ fn patch_12_1_5_tooltip_line_enums_publication() {
     let env = WowLuaEnv::new().unwrap();
     let expected = expected_members();
     assert_publication(&env, &expected);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
-    assert_publication(&env, &expected);
 }

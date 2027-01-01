@@ -1,4 +1,4 @@
-//! Old player globals of Retail, PTR and Forever that no stock file calls (clean-room answer 651l).
+//! Old player globals of every client except Wrath that no stock file calls (clean-room answer 651l).
 
 use crate::c_api::helpers::checked;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;

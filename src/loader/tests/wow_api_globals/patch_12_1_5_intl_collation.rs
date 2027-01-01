@@ -89,9 +89,6 @@ fn intl_collation_locales_and_validation() {
 #[test]
 fn intl_collation_preserves_retail_absence() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec("assert(C_Intl == nil); assert(LuaLocaleContext == nil)")
-            .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    env.exec("assert(C_Intl == nil); assert(LuaLocaleContext == nil)")
+        .unwrap();
 }

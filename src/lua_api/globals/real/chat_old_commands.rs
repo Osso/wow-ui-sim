@@ -1,4 +1,4 @@
-//! Old chat and Battle.net globals of Retail, PTR and Forever that no stock file calls.
+//! Old chat and Battle.net globals of every client except Wrath that no stock file calls.
 //! Evidence: clean-room answer 651j.
 
 use crate::c_api::helpers::usage_text;

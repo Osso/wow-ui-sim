@@ -34,15 +34,11 @@ fn assert_player_data_flags(env: &WowLuaEnv, ptr: bool) {
 fn patch_12_1_5_player_data_flag_enums_ptr() {
     let env = WowLuaEnv::new().unwrap();
     assert_player_data_flags(&env, true);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
-    assert_player_data_flags(&env, true);
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn patch_12_1_5_player_data_flag_enums_retail() {
     let env = WowLuaEnv::new().unwrap();
-    assert_player_data_flags(&env, false);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
     assert_player_data_flags(&env, false);
 }

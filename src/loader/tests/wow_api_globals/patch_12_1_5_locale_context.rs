@@ -35,15 +35,12 @@ fn locale_context_storage_ptr() {
 #[test]
 fn locale_context_storage_retail_absence() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
+    env.exec(
+        r#"
             assert(C_Intl == nil)
             assert(rawget(_G, "LuaLocaleContext") == nil)
             assert(GetLocale() == "enUS")
         "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    )
+    .unwrap();
 }

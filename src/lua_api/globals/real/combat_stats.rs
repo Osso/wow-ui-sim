@@ -251,7 +251,7 @@ fn get_spell_penetration(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -261,7 +261,7 @@ fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -271,7 +271,7 @@ fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> {
     let sim = borrow_state(state)?;
     Ok(sim
@@ -282,7 +282,7 @@ fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> 
         .map(|item| item.inventory_type))
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn is_dual_wielding(state: &mut LuaState) -> LuaResult<u32> {
     let main = equipped_item_inv_type(state, 16)?;
     let off = equipped_item_inv_type(state, 17)?;
@@ -291,16 +291,16 @@ fn is_dual_wielding(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Forever reads the ranged slot (18). Retail has no ranged slot: bows, guns,
+/// Forever, Era and Anniversary have the ranged slot (18). Retail and Mists have none: bows, guns,
 /// crossbows and wands are main-hand weapons (slot 16). INFERRED (R-ag10-15).
-#[cfg(modern_retail_api)]
-const RANGED_WEAPON_SLOT: i32 = if cfg!(feature = "client-wowforever") {
+#[cfg(not(feature = "client-wrath"))]
+const RANGED_WEAPON_SLOT: i32 = if cfg!(any(feature = "client-wowforever", vanilla_client_api)) {
     18
 } else {
     16
 };
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
     let inv_type = equipped_item_inv_type(state, RANGED_WEAPON_SLOT)?;
     let ranged = matches!(inv_type, Some(15 | 25 | 26));
@@ -308,7 +308,7 @@ fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn unit_has_relic_slot(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -481,15 +481,15 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
         "GetUnitHealthRegenRateFromSpirit",
         super::spirit_regen::get_unit_health_rate,
     ),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("GetOverrideAPBySpellPower", get_override_ap_by_spell_power),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("GetOverrideSpellPowerByAP", get_override_spell_power_by_ap),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("IsDualWielding", is_dual_wielding),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("IsRangedWeapon", is_ranged_weapon),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("UnitHasRelicSlot", unit_has_relic_slot),
     ("GetHitModifier", get_hit_modifier),
     #[cfg(feature = "client-ptr")]

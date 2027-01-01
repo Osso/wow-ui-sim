@@ -1,4 +1,4 @@
-//! Old loot, trade and tabard globals of Retail, PTR and Forever that no stock file calls.
+//! Old loot, trade and tabard globals of every client except Wrath that no stock file calls.
 //!
 //! Evidence: clean-room answer 651h. The loot slots have no source and no master loot roll, and a
 //! trade has no currency offer.
@@ -16,9 +16,12 @@ use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
 const FUNCTIONS: &[(&str, RustFn)] = &[
     ("GetLootInfo", loot_info),
     ("GetLootSourceInfo", loot_source_info),
+    #[cfg(modern_retail_api)]
     ("CancelMasterLootRoll", cancel_master_loot_roll),
     ("SetLootPortrait", set_loot_portrait),
+    #[cfg(modern_retail_api)]
     ("GetPlayerTradeCurrency", no_trade_currency),
+    #[cfg(modern_retail_api)]
     ("GetTargetTradeCurrency", no_trade_currency),
     // The client asks the server for the tabard designer.
     ("GetTabardInfo", checked::<()>),
@@ -78,6 +81,7 @@ fn loot_source_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+#[cfg(modern_retail_api)]
 fn cancel_master_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
     usage_integer(state, "Usage: CancelMasterLootRoll(slot)")?;
     Ok(0)
@@ -94,6 +98,7 @@ fn set_loot_portrait(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(modern_retail_api)]
 fn no_trade_currency(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     state.push(Val::Num(0.0));

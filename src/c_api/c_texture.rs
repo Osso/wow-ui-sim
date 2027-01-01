@@ -218,7 +218,7 @@ fn set_url_texture(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Whether `value` is a Texture object.
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn is_texture(state: &LuaState, value: Val) -> LuaResult<bool> {
     use crate::lua_api::methods::{borrow_state, extract_frame_id};
     let Some(id) = extract_frame_id(state, value) else {

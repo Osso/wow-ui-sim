@@ -1,6 +1,6 @@
 # Era/Anniversary startup producers — A
 
-Finite data and existing modeled inputs required by the installed Vanilla startup consumers. Implementation lives in `src/c_api/classic_startup_data.rs`, `src/c_api/class_catalog.rs`, and existing color/PvP/plain-global producers. Source-derived simulator policies, not native-client parity.
+Finite data and existing modeled inputs required by the installed Vanilla startup consumers. Implementation lives in `src/lua_api/env_init/enums.rs`, `src/c_api/class_catalog.rs`, and existing color/PvP/plain-global producers. Source-derived simulator policies, not native-client parity.
 
 ## What it must do
 
@@ -18,13 +18,13 @@ Finite data and existing modeled inputs required by the installed Vanilla startu
 
 ## Implementation inventory
 
-- `src/c_api/classic_startup_data.rs`: finite quality API and quality/quest constants, initialized before vendor loading.
+- `src/lua_api/env_init/enums.rs`: quality and quest constants, initialized before vendor loading.
 - `src/c_api/class_catalog.rs`: selected enumeration and canonical ID lookup.
 - `src/lua_api/globals/font_strings_collection/colors.rs`: shared Classic palette selection.
 - `src/lua_api/globals/pvp_probes.rs`, `state_types/pvp.rs`: honor registration and contribution projection.
 - `src/lua_api/globals/real/publication_12_0_0.rs`: shared capability accessor; unrelated registrations remain Retail-gated.
 - `src/lua_api/globals/register.rs`, `real/mod.rs`, `state.rs`, `state/sim_state.rs`: shared capability storage and narrow registration.
-- `src/era/compat_bootstrap.rs`, `compat_bootstrap.lua`: finite producer initialization and retired yesterday shim.
+- `src/era/mod.rs`: registrations of Era and Anniversary only.
 - `src/lua_api/globals/social_probes.rs`, `missing_surface/creature_info.rs`: global enumeration and canonical C API consumer of the same model.
 
 ## Tests asserting this spec

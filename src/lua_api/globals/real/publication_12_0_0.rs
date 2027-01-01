@@ -2,11 +2,8 @@
 //! INFERRED: no native producer/default evidence; cost zero, marker system on,
 //! clothing shown, empty role/threat/class inputs. No persistence or 3D rendering.
 
-#[cfg(feature = "world-marker-placement")]
-#[cfg(feature = "world-marker-placement")]
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state;
-#[cfg(feature = "world-marker-placement")]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -87,22 +84,16 @@ fn is_raid_marker_active(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(crate) fn register_classic_marker_state(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "IsRaidMarkerActive", is_raid_marker_active)
-}
-
 /// Retail/Forever RaidMarkersDocumentation blocks are byte-identical. VERIFIED consumer
 /// contract: the CompactRaidFrameManager uses these functions to update world-marker state.
 /// Restricted-action authorization and optional token position are not modeled.
 pub(crate) fn register_world_marker_state(lua: &mut rilua::Lua) -> LuaResult<()> {
-    register_classic_marker_state(lua)?;
+    LuaApiMut::register_function(lua, "IsRaidMarkerActive", is_raid_marker_active)?;
     LuaApiMut::register_function(lua, "ClearRaidMarker", clear_raid_marker)?;
-    #[cfg(feature = "world-marker-placement")]
     LuaApiMut::register_function(lua, "PlaceRaidMarker", place_raid_marker)?;
     Ok(())
 }
 
-#[cfg(feature = "world-marker-placement")]
 fn place_raid_marker(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     Option::<String>::from_stack(state, 2)?;
@@ -121,7 +112,7 @@ fn place_raid_marker(state: &mut LuaState) -> LuaResult<u32> {
 
 fn clear_raid_marker(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<i32>::from_stack(state, 1)?;
-    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let mut sim = borrow_state_mut(state)?;
     let markers = &mut sim.plain_global_inputs.active_raid_markers;
     match index {
         Some(index) => {
@@ -153,7 +144,7 @@ pub(crate) fn admin_set_active_raid_markers(state: &mut LuaState) -> LuaResult<u
             }
         }
     }
-    crate::lua_api::methods::borrow_state_mut(state)?
+    borrow_state_mut(state)?
         .plain_global_inputs
         .active_raid_markers = markers;
     Ok(0)

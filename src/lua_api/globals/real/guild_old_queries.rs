@@ -1,4 +1,4 @@
-//! Old guild globals of Retail, PTR and Forever that no stock file calls.
+//! Old guild globals of every client except Wrath that no stock file calls.
 //!
 //! Evidence: clean-room answer 651c. The simulator has no guild trade skill list, so its calls only
 //! check their arguments and read an empty list.

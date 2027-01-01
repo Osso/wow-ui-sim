@@ -44,7 +44,7 @@ pub(crate) mod build_info;
 pub(crate) mod camera_fov_defaults;
 pub(crate) mod channel_invites;
 pub mod character_list_flags;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod chat_old_commands;
 pub(crate) mod chat_type_index;
 pub(crate) mod classic_character_select;
@@ -172,7 +172,7 @@ pub mod glue_state;
 pub(crate) mod glue_vas_lock;
 pub mod glyph_state;
 pub mod gossip_probes;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod group_finder_old_queries;
 pub(crate) mod group_loot;
 pub(crate) mod group_role_counts;
@@ -182,7 +182,7 @@ pub(crate) mod guild_bank_withdrawal;
 pub mod guild_invites;
 pub mod guild_logo;
 pub mod guild_membership;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod guild_old_queries;
 #[cfg(community_api)]
 pub mod guild_rewards;
@@ -249,7 +249,7 @@ pub mod lfg_role_check;
 pub mod locale_info;
 #[cfg(modern_retail_api)]
 pub(crate) mod loot_and_quest_notices;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod loot_and_trade_old_queries;
 pub mod loot_method;
 pub mod loot_specialization;
@@ -299,7 +299,7 @@ pub(crate) mod player_actions;
 pub mod player_facing;
 pub mod player_identity;
 pub(crate) mod player_languages;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod player_old_queries;
 pub mod player_probes;
 pub(crate) mod player_requests;
@@ -336,7 +336,7 @@ pub(crate) mod quest_objective_info;
 pub(crate) mod quest_reward_reads;
 pub(crate) mod quest_reward_values;
 pub(crate) mod quest_spell_target;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod raid_profiles;
 #[cfg(feature = "raid-target-removal")]
 pub(crate) mod raid_targets;

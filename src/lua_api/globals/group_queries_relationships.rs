@@ -194,6 +194,16 @@ pub(super) fn unit_phase_reason(state: &mut LuaState) -> LuaResult<u32> {
     finish_identity_restricted(state, &[&unit], 1)
 }
 
+/// `UnitInPhase(unit)`, the older form of `UnitPhaseReason`: true for each unit that exists.
+#[cfg(classic_client_api)]
+pub(super) fn unit_in_phase(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let exists =
+        super::super::unit_misc::existing_guid_for_unit(&*borrow_state(state)?, &unit).is_some();
+    state.push(Val::Bool(exists));
+    Ok(1)
+}
+
 // INFERRED: Forever UnitDocumentation.lua:1589. Group membership is keyed by identity.
 #[cfg(feature = "client-wowforever")]
 pub(super) fn unit_in_any_group(state: &mut LuaState) -> LuaResult<u32> {

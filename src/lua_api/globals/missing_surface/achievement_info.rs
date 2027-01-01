@@ -13,7 +13,7 @@
 mod categories;
 mod category_points;
 pub(crate) mod guild_members;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod latest_lists;
 mod registration;
 

@@ -139,6 +139,8 @@ fn register_unit_relationships(state: &mut LuaState) {
         relationships::unit_is_pvp_free_for_all,
     );
     set_global(state, "UnitPhaseReason", relationships::unit_phase_reason);
+    #[cfg(classic_client_api)]
+    set_global(state, "UnitInPhase", relationships::unit_in_phase);
     set_global(state, "UnitHasLFGDeserter", lfd_deserter::unit_has_deserter);
     set_global(
         state,

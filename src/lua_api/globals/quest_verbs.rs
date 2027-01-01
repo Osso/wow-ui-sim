@@ -555,6 +555,12 @@ fn register_quest_portrait_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
         "GetQuestPortraitGiver",
         crate::c_api::c_quest_log::portrait::get_offer_portrait,
     )?;
+    #[cfg(classic_client_api)]
+    LuaApiMut::register_function(
+        lua,
+        "GetQuestLogPortraitGiver",
+        crate::c_api::c_quest_log::portrait::get_portrait,
+    )?;
     #[cfg(modern_retail_api)]
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(

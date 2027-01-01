@@ -246,14 +246,14 @@ fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     #[cfg(feature = "client-mists")]
     {
-        crate::mists::compat_bootstrap::init(lua)?;
+        crate::mists::init(lua)?;
         crate::c_api::mists_reputation_list::register(lua.state_mut())?;
         crate::c_api::item_spell::register_mists_legacy_globals(lua.state_mut())?;
     }
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-    crate::era::compat_bootstrap::init(lua)?;
+    crate::era::init(lua)?;
     #[cfg(feature = "retail-12-1-0")]
-    crate::ptr::compat_bootstrap::init(lua)?;
+    crate::ptr::init(lua)?;
     if crate::lua_api::addon_modules::enabled() {
         crate::lua_api::addon_modules::initialize(lua.state_mut())?;
     }

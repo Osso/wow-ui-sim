@@ -84,17 +84,14 @@ fn patch_12_1_5_weather_admin_validation_is_atomic() {
 #[test]
 fn patch_12_1_5_weather_namespace_absent_on_retail() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
+    env.exec(
+        r#"
             assert(rawget(_G, "C_Weather") == nil)
             assert(C_Weather == nil, "global namespace fallback must preserve absence")
             assert(rawget(_G, "C_Weather") == nil)
             assert(rawget(A_Admin, "SetWeather") == nil)
             assert(rawget(_G, "WeatherInfo") == nil)
         "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    )
+    .unwrap();
 }

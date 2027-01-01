@@ -11,9 +11,8 @@ use crate::lua_api::WowLuaEnv;
 #[test]
 fn script_throttle_mock_returns_exact_fresh_tables() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
+    env.exec(
+        r#"
             assert(type(rawget(_G, "GetScriptBucketThrottleLimits")) == "function")
             assert(select('#', GetScriptBucketThrottleLimits()) == 1)
             local first = GetScriptBucketThrottleLimits()
@@ -41,8 +40,6 @@ fn script_throttle_mock_returns_exact_fresh_tables() {
             first.extra = true
             assert(second.extra == nil and GetScriptBucketThrottleLimits().extra == nil)
             "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    )
+    .unwrap();
 }

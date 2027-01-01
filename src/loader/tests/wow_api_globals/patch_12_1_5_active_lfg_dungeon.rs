@@ -34,8 +34,6 @@ fn active_lfg_dungeon_name_tracks_instance_and_catalog_changes() {
     assert_eq!(active_name(&env), "Updated Ara-Kara");
     env.state().borrow_mut().world.instance_lfg_dungeon_id = Some(CITY_OF_THREADS_ID);
     assert_eq!(active_name(&env), "City of Threads");
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
-    assert_eq!(active_name(&env), "City of Threads");
     env.state().borrow_mut().world.instance_lfg_dungeon_id = None;
     assert_eq!(active_name(&env), "");
 }
@@ -84,16 +82,13 @@ fn active_lfg_dungeon_name_reports_unknown_instance_id() {
 #[test]
 fn active_lfg_dungeon_name_remains_absent_on_retail() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
+    env.exec(
+        r#"
             assert(rawget(C_LFGInfo, "GetActiveLFGDungeonName") == nil)
             assert(C_LFGInfo.GetActiveLFGDungeonName == nil)
             assert(rawget(C_LFGInfo, "GetActiveLFGDungeonName") == nil)
             assert(C_LFGInfo.CanPlayerUseLFD())
             "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    )
+    .unwrap();
 }

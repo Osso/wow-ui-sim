@@ -40,15 +40,11 @@ fn assert_publication(env: &WowLuaEnv, ptr: bool) {
 fn patch_12_1_5_tiered_entrance_enums_ptr() {
     let env = WowLuaEnv::new().unwrap();
     assert_publication(&env, true);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
-    assert_publication(&env, true);
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn patch_12_1_5_tiered_entrance_enums_retail() {
     let env = WowLuaEnv::new().unwrap();
-    assert_publication(&env, false);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
     assert_publication(&env, false);
 }

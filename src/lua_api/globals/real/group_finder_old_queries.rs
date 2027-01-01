@@ -1,4 +1,4 @@
-//! Old group finder globals of Retail, PTR and Forever that no stock file calls.
+//! Old group finder globals of every client except Wrath that no stock file calls.
 //!
 //! Evidence: clean-room answer 651b. The Raid Browser and the flexible raids are gone, so their
 //! lists are empty: the calls check their arguments and give what the client gives for no entry.

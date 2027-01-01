@@ -1,4 +1,4 @@
-//! Raid frame profiles of the account, which Retail, PTR and Forever still have.
+//! Raid frame profiles of the account, on every client except Wrath.
 //!
 //! Evidence: clean-room answer 651d. The option names are those of the Classic raid frames; their
 //! default values and the group of each name are INFERRED.
