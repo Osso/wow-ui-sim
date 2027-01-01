@@ -8,23 +8,6 @@ use crate::lua_api::WowLuaEnv;
 use crate::screen::ScreenKind;
 use rilua::{LuaApiMut, Val};
 
-const GLUE_HIDE_CHAT: &str = r#"
-    if GeneralDockManager then GeneralDockManager:Hide() end
-    if ChatFrame1 then ChatFrame1:Hide() end
-    if ChatFrame1Tab then ChatFrame1Tab:Hide() end
-    if ChatFrame1EditBox then ChatFrame1EditBox:Hide() end
-"#;
-
-const GLUE_LOGIN_HIDE_CHAT: &str = r#"
-    if AllowChatFramesToShow and ChatFrame1 and not AllowChatFramesToShow(ChatFrame1) then
-        if GeneralDockManager then GeneralDockManager:Hide() end
-        if ChatFrame1 then ChatFrame1:Hide() end
-        if ChatFrame1Tab then ChatFrame1Tab:Hide() end
-        if ChatFrame1EditBox then ChatFrame1EditBox:Hide() end
-    end
-    if CharCustomizeFrame then CharCustomizeFrame:Hide() end
-"#;
-
 fn log_with_timestamp(env: &WowLuaEnv, message: &str) {
     let start_time = env.state().borrow().start_time;
     eprintln!("{} {}", crate::logging::elapsed_prefix(start_time), message);
@@ -365,7 +348,6 @@ fn fire_glue_startup_events(env: &WowLuaEnv, screen: ScreenKind) {
             &format!("Error switching glue screen to {screen_name}: {e}"),
         );
     }
-    apply_glue_screen_visibility(env, screen);
     if screen == ScreenKind::CharacterSelect {
         await_character_list(env);
     }
@@ -380,32 +362,6 @@ fn await_character_list(env: &WowLuaEnv) {
     if !crate::client_profile::ACTIVE.has_classic_glue() {
         let login = &mut env.state().borrow_mut().glue_login;
         login.await_character_list();
-    }
-}
-
-fn apply_glue_screen_visibility(env: &WowLuaEnv, screen: ScreenKind) {
-    let screen_name = match screen {
-        ScreenKind::Game => return,
-        ScreenKind::CharacterSelect => "charselect",
-        ScreenKind::CharacterCreate => "charcreate",
-        ScreenKind::Login => "login",
-    };
-    let hide_chat = if screen == ScreenKind::Login {
-        // Login screen only hides chat when AllowChatFramesToShow returns false
-        GLUE_LOGIN_HIDE_CHAT
-    } else {
-        GLUE_HIDE_CHAT
-    };
-    let script = format!(
-        "if GlueParent_GetCurrentScreen and GlueParent_GetCurrentScreen() == \"{screen_name}\" then\n\
-         {hide_chat}\n\
-         end"
-    );
-    if let Err(e) = env.exec(&script) {
-        log_with_timestamp(
-            env,
-            &format!("[Startup] glue visibility normalization failed: {e}"),
-        );
     }
 }
 
