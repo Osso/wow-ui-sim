@@ -143,7 +143,7 @@ fn blizzard_recent_allies_toc_lists_three_files_in_dependency_order() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_recent_allies_allows_all_screens_via_allow_load_both() {
     let toc = TocFile::from_file(&recent_allies_toc()).expect("Blizzard_RecentAllies TOC parse");
@@ -164,7 +164,7 @@ fn blizzard_recent_allies_allows_all_screens_via_allow_load_both() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_recent_allies_appears_in_eager_game_discovery() {
     let game_addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
@@ -284,7 +284,7 @@ fn blizzard_recent_allies_virtual_templates_not_in_global_env(env: &WowLuaEnv) {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_recent_allies_has_no_named_non_virtual_frames() {
     let xml_path =

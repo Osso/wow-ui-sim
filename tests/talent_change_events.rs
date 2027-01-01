@@ -150,6 +150,7 @@ fn set_selection_fires_currency_update_event() {
 #[test]
 fn hero_purchase_increments_hero_currency_spent() {
     let env = env();
+    crate::common::learn_hero_talents(&env);
     let result: String = env
         .eval(
             r#"

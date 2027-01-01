@@ -391,7 +391,7 @@ fn explicit_csv_generation_uses_canvas_geometry_and_local_slices() {
     assert!(
         std::fs::read_to_string(elements_output)
             .unwrap()
-            .contains("35224u32 => \"ui-hud-minimap-frame-cycle\"")
+            .contains("35224u32 => \"UI-HUD-Minimap-Frame-Cycle\"")
     );
 }
 

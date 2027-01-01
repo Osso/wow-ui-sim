@@ -189,7 +189,7 @@ fn excluded_from_eager_discovery_via_load_on_demand() {
     );
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn root_directory_holds_bootstrap_and_two_files() {
     let mut entries: Vec<String> = std::fs::read_dir(remix_dir())

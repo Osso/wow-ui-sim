@@ -9,40 +9,49 @@ fn start_request_without_timeout_skips_timer_creation() {
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
         let timer_count_before_start = timer_count(env);
 
-        let probe: NoTimeoutPathProbe = env
+        let (timer_after_start_is_nil, running_after_start): (bool, bool) = env
             .eval(
                 r#"
-                local responseCount = 0
-                local request = AsyncRequests:CreateAsyncRequest({
+                NoTimeoutResponses = 0
+                NoTimeoutRequest = AsyncRequests:CreateAsyncRequest({
                     requestFunction = function() end,
                     responseEventName = "PLAYER_LOGIN",
                     responseEventCallback = function()
-                        responseCount = responseCount + 1
+                        NoTimeoutResponses = NoTimeoutResponses + 1
                     end,
                 })
 
-                request:StartRequest()
-                local timeoutTimerAfterStartIsNil = request.timeoutTimer == nil
-                local runningAfterStart = request.isRunning
-
-                A_Admin.FireEvent("PLAYER_LOGIN")
-
-                return responseCount,
-                       timeoutTimerAfterStartIsNil,
-                       runningAfterStart,
-                       request.isRunning,
-                       request:IsEventRegistered("PLAYER_LOGIN"),
-                       request.timeoutTimer == nil
+                NoTimeoutRequest:StartRequest()
+                return NoTimeoutRequest.timeoutTimer == nil, NoTimeoutRequest.isRunning
                 "#,
             )
-            .expect("no-timeout path probe must run cleanly");
-
-        assert_no_timeout_path_probe(probe);
+            .expect("no-timeout start must run cleanly");
+        // Counted before the response: other addons start timers at PLAYER_LOGIN.
         assert_eq!(
             timer_count(env),
             timer_count_before_start,
             "StartRequest without timeoutSeconds must not create a timer"
         );
+
+        let (responses, running, registered, timer_is_nil): (i32, bool, bool, bool) = env
+            .eval(
+                r#"
+                A_Admin.FireEvent("PLAYER_LOGIN")
+                return NoTimeoutResponses,
+                       NoTimeoutRequest.isRunning,
+                       NoTimeoutRequest:IsEventRegistered("PLAYER_LOGIN"),
+                       NoTimeoutRequest.timeoutTimer == nil
+                "#,
+            )
+            .expect("no-timeout response must run cleanly");
+        assert_no_timeout_path_probe((
+            responses,
+            timer_after_start_is_nil,
+            running_after_start,
+            running,
+            registered,
+            timer_is_nil,
+        ));
     });
 }
 

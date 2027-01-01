@@ -469,7 +469,7 @@ pub(crate) fn is_local_player_unit(sim: &crate::lua_api::state::SimState, unit: 
 }
 
 fn comparison_unit_token(state: &LuaState, index: i32) -> LuaResult<Option<String>> {
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(modern_retail_api)]
     {
         let input = crate::lua_bridge::stack_val(state, index);
         if rilua::table_security::is_secret_value(state, input) {

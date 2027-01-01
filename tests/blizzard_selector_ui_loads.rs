@@ -183,7 +183,7 @@ fn root_directory_holds_only_the_toc_with_no_body_files() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn actual_selector_code_lives_in_shared_xml_body_not_this_folder() {
     let shared_dir = shared_xml_selector_dir();
@@ -255,7 +255,7 @@ fn shared_xml_toc_lists_selector_files_in_its_body() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn explicit_load_emits_no_lua_errors_despite_empty_body() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
@@ -281,7 +281,7 @@ fn explicit_load_emits_no_lua_errors_despite_empty_body() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn is_addon_loaded_transitions_false_to_true_after_explicit_load() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

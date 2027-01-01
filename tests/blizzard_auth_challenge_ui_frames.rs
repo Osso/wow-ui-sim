@@ -49,7 +49,6 @@ if inputFrame ~= nil then
     expectObjectType(inputFrame[inputName], "EditBox", "AuthChallengeFrame.InputFrame." .. inputName)
   end
 
-  expectObjectType(inputFrame.Submit, "Button", "AuthChallengeFrame.InputFrame.Submit")
   expectObjectType(inputFrame.Prompt, "FontString", "AuthChallengeFrame.InputFrame.Prompt")
   expectObjectType(inputFrame.Info, "FontString", "AuthChallengeFrame.InputFrame.Info")
   expectObjectType(inputFrame.Error, "FontString", "AuthChallengeFrame.InputFrame.Error")

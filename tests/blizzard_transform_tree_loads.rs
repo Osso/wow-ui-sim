@@ -93,7 +93,7 @@ fn toc_is_load_on_demand_with_no_dependencies() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_both_permits_every_screen() {
     let toc = TocFile::from_file(&transform_tree_toc()).expect("TOC parses");
@@ -151,7 +151,7 @@ fn toc_raw_bytes_pin_five_directives_and_five_lua_files() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn body_lists_five_lua_files_in_dependency_order() {
     let toc = TocFile::from_file(&transform_tree_toc()).expect("TOC parses");
@@ -200,7 +200,7 @@ fn absent_from_every_screen_eager_discovery() {
     }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn azerite_ui_declares_transform_tree_as_hard_dependency() {
     let azerite_toc = blizzard_ui_dir()
@@ -228,7 +228,7 @@ fn azerite_ui_declares_transform_tree_as_hard_dependency() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn no_other_addon_declares_transform_tree_as_dependency() {
     let entries = std::fs::read_dir(blizzard_ui_dir()).expect("BlizzardUI dir reads");

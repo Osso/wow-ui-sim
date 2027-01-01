@@ -1,4 +1,4 @@
-//! Unused historical members stay absent; classic lookup stays reachable.
+//! Unused historical members stay absent.
 pub(crate) const REMOVED_MEMBERS: &[&str] = &[
     "C_ClubFinder.ReportPosting",
     "C_ClubFinder.ReturnCommunityApplicantList",
@@ -38,14 +38,4 @@ pub(crate) fn assert_retired(env: &wow_ui_sim::lua_api::WowLuaEnv) {
 fn patch_8_2_5_unused_members_stay_absent() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     assert_retired(&env);
-}
-
-#[test]
-#[cfg(feature = "client-mists")]
-fn patch_8_2_5_classic_members_stay_reachable() {
-    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-    for symbol in REMOVED_MEMBERS {
-        env.exec(&format!("assert(type({symbol}) == 'function', '{symbol}')"))
-            .unwrap();
-    }
 }

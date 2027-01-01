@@ -115,6 +115,7 @@ fn has_unspent_hero_talent_points_defaults_to_remaining_points_for_active_subtre
         .unwrap();
         return;
     }
+    crate::common::learn_hero_talents(&env);
     let (has_unspent, num_points): (bool, i32) = env
         .eval("return C_ClassTalents.HasUnspentHeroTalentPoints()")
         .unwrap();

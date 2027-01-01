@@ -535,14 +535,14 @@ const PET_LFG_PAYLOAD_PROBE: &str = r#"
             if pet.canAttachToDecor ~= false or pet.creatureModelScale ~= 1 then return "pet-12-1" end
             if C_PetJournal.GetPetInfoTableBySpeciesID(999999) ~= nil then return "pet-unknown" end
 
-            -- Activity 493 belongs to Rated Battlegrounds (category 9), not Dungeons (2).
+            -- Activity 19 belongs to Rated Battlegrounds (category 9), not Dungeons (2).
             C_LFGList.Search(2)
             if C_LFGList.GetSearchResultInfo(7) ~= nil then return "lfg-category" end
             C_LFGList.Search(9)
             local listing = C_LFGList.GetSearchResultInfo(7)
             if type(listing) ~= "table" then return "lfg-type" end
             if listing.searchResultID ~= 7 or listing.name ~= "RBG yolo" then return "lfg-identity" end
-            if listing.activityID ~= 493 or listing.activityIDs[1] ~= 493 then return "lfg-activity" end
+            if listing.activityID ~= 19 or listing.activityIDs[1] ~= 19 then return "lfg-activity" end
             if listing.numMembers ~= 7 or listing.maxMembers ~= 10 then return "lfg-size" end
             if listing.partyGUID ~= "Party-3-0000-1234-00000007" then return "lfg-guid" end
             if listing.censored ~= false then return "lfg-censored" end

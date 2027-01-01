@@ -116,7 +116,7 @@ fn toc_lists_two_files_in_root_directory() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allows_screen_returns_true_only_for_game_when_allowload_absent() {
     let toc = TocFile::from_file(&rpe_toc()).expect("Blizzard_RPE_TurnStrafe TOC should parse");
@@ -327,7 +327,7 @@ fn virtual_templates_stay_off_global_scope(env: &WowLuaEnv) {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn xml_declares_two_virtual_templates_and_zero_named_frames() {
     let xml_text = std::fs::read_to_string(rpe_dir().join("Blizzard_RPE_TurnStrafe.xml"))

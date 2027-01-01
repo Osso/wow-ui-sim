@@ -1109,22 +1109,22 @@ fn test_patch_12_1_item_spell_paperdoll_bridges() {
         "#,
     );
 }
+/// The 3.3.5 client does not stream.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn background_loading_is_complete() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("assert(GetBackgroundLoadingStatus() == 0)")
+        .unwrap();
+}
+
 #[test]
 fn test_startup_service_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
-    let (background_ty, background_status, debugstack_ty, debugstack_value, issecure_ty, secure): (
-        String,
-        i64,
-        String,
-        String,
-        String,
-        bool,
-    ) = env
-        .eval(
+    let (debugstack_ty, debugstack_value, issecure_ty, secure): (String, String, String, bool) =
+        env.eval(
             r#"
-            return type(GetBackgroundLoadingStatus),
-                GetBackgroundLoadingStatus(),
-                type(debugstack),
+            return type(debugstack),
                 debugstack(1),
                 type(issecure),
                 issecure()
@@ -1132,8 +1132,6 @@ fn test_startup_service_globals_exist() {
         )
         .unwrap();
 
-    assert_eq!(background_ty, "function");
-    assert_eq!(background_status, 0);
     assert_eq!(debugstack_ty, "function");
     assert!(
         debugstack_value.contains("in main chunk") || debugstack_value.contains("in function"),
@@ -1426,7 +1424,13 @@ const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
 fn test_startup_social_and_lfg_globals_exist() {
     type Surface = (String, bool, String, bool, i64, String, String, i64, String);
     let env = WowLuaEnv::new().unwrap();
-    let category = if cfg!(client_map_tables) { 118 } else { 9 };
+    let category = if cfg!(feature = "client-mists") {
+        125
+    } else if cfg!(client_map_tables) {
+        118
+    } else {
+        9
+    };
     env.exec(&format!("LISTING_7_CATEGORY = {category}"))
         .unwrap();
     let values: Surface = env.eval(STARTUP_SOCIAL_LFG_QUERY).unwrap();

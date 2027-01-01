@@ -956,6 +956,7 @@ fn test_staged_changes_expose_refunds() {
 #[test]
 fn test_staged_changes_expose_selection_swaps() {
     let env = env_with_active_config();
+    crate::common::learn_hero_talents(&env);
     let swap_node: i32 = env
         .eval(
             r#"

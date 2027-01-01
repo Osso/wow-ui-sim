@@ -173,6 +173,18 @@ fn glyph_middles(batch: &QuadBatch, color: [f32; 4]) -> Vec<f32> {
     middles
 }
 
+#[cfg(feature = "client-retail")]
+fn glyph_colors(batch: &QuadBatch) -> Vec<[f32; 4]> {
+    let mut colors: Vec<_> = batch
+        .vertices
+        .iter()
+        .filter(|v| v.tex_index == crate::render::shader::GLYPH_ATLAS_TEX_INDEX)
+        .map(|v| v.color)
+        .collect();
+    colors.dedup();
+    colors
+}
+
 fn color_span(batch: &QuadBatch, color: [f32; 4]) -> (f32, f32) {
     let ys: Vec<_> = batch
         .vertices
@@ -263,7 +275,12 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
     rebuild_hittable_cache(&app);
     let batch = rendered_html(&app);
     let heading = color_span(&batch, [1.0, 0.0, 0.0, 1.0]);
-    let body = color_span(&batch, [0.0, 1.0, 0.0, 1.0]);
+    // The XML of the region gives its links this color and brackets: `|cff06ff07|H%s|h[%s]|h|r`.
+    let link_color = glyph_colors(&batch)
+        .into_iter()
+        .find(|color| color.map(|part| (part * 255.0).round() as u8) == [6, 255, 7, 255])
+        .expect("link glyphs in the color of the XML");
+    let body = color_span(&batch, link_color);
     let section = color_span(&batch, [0.0, 0.0, 1.0, 1.0]);
     let end = color_span(&batch, [1.0, 1.0, 0.0, 1.0]);
     assert!(heading.1 < body.0 && body.1 < section.0 && section.1 < end.0);
@@ -274,7 +291,7 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
     let quads: Vec<_> = batch
         .vertices
         .chunks_exact(4)
-        .filter(|q| q[0].color == [0.0, 1.0, 0.0, 1.0])
+        .filter(|q| q[0].color == link_color)
         .map(|q| {
             Point::new(
                 (q[0].position[0] + q[2].position[0]) / 2.0,
@@ -308,7 +325,7 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
         (
             true,
             "h1:inert".into(),
-            "|Hh1:inert|hFirst second third fourth fifth sixth|h".into(),
+            "|cff06ff07|Hh1:inert|h[First second third fourth fifth sixth]|h|r".into(),
             "LeftButton".into()
         )
     );

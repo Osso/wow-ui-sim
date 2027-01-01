@@ -268,6 +268,8 @@ fn assert_item_level_color_surface(env: &WowLuaEnv) {
     assert!(channels_ok, "GetItemLevelColor channels should be numbers");
 }
 
+/// 3.3.5 has none of these names.
+#[cfg(not(feature = "client-wrath"))]
 const FOLLOWUP_SURFACES: &str = r#"
     local appearanceSlotInfo, illusionSlotInfo = C_TransmogOutfitInfo.GetAllSlotLocationInfo()
     assert(type(C_Club.GetClubStreamNotificationSettings("guild-0")) == "table", "club stream")
@@ -282,14 +284,13 @@ const FOLLOWUP_SURFACES: &str = r#"
     RequestGuildRewards()
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn startup_followup_surfaces_expose_safe_defaults() {
     test_timeout! {
         let env = load_and_startup_env();
         env.exec(FOLLOWUP_SURFACES)
             .expect("follow-up startup surfaces should expose safe defaults");
-        // Wrath has no `UnitInSubgroup`.
-        #[cfg(not(feature = "client-wrath"))]
         env.exec(r#"assert(UnitInSubgroup("player") == false, "player subgroup")"#)
             .expect("the player is in no subgroup");
         #[cfg(feature = "retail-12-1-5")]

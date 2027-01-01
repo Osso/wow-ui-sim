@@ -625,6 +625,7 @@ Increases Physical damage done by 15% for 6 sec$#?s417046[, and instantly grants
 5221		Shred the target, causing 155% damage plus $#51s to the target.  Must be behind the target.  Awards 1 combo point.
 5225		Shows the location of all nearby humanoids on the minimap.  Only one type of thing can be tracked at a time.
 5227		Underwater breath lasts 300% longer than normal.
+5229		Instantly generates 10 Rage and another 20 Rage over 10 sec, but  reduces base armor by 27% in Bear Form and 16% in Dire Bear Form. The druid is considered in combat for the duration.
 5232		Increases the friendly target's armor by 88 and all attributes by 3 for 1 |4hour:hrs;.
 5234		Increases the friendly target's armor by 203, all attributes by 8 and all resistances by 7 for 1 |4hour:hrs;.
 5242		The warrior shouts, increasing the melee attack power of all party or raid members within 20 yards by $#170s.  Lasts 3 min.

@@ -15,9 +15,9 @@ fn patch_12_1_5_aura_application_options_default() {
         "#,
         )
         .expect("application-bar options should process");
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     assert_eq!(actual, (Some(0.0), 5.0, 1.0));
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     assert_eq!(actual, (None, 5.0, 1.0));
 }
 }
@@ -37,9 +37,9 @@ fn patch_12_1_5_aura_application_options_explicit() {
         "#,
         )
         .expect("application-bar options should process");
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     assert_eq!(actual, (Some(2.0), 7.0, 0.0));
-    #[cfg(not(feature = "retail-12-1-5"))]
+    #[cfg(not(modern_retail_api))]
     assert_eq!(actual, (None, 7.0, 0.0));
 }
 }
