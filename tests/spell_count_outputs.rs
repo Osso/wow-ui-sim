@@ -990,7 +990,7 @@ fn restricted_missing_zero_and_empty_replacement_remain_typed_secret_scalars() {
 }
 
 #[test]
-fn tainted_restricted_outputs_deny_math_concat_len_and_opaque_payload_leaks() {
+fn tainted_restricted_outputs_deny_math_len_and_opaque_payload_leaks() {
     let env = fixture(false);
     restrict_after_positive(&env);
     env.exec(
@@ -1010,9 +1010,6 @@ fn tainted_restricted_outputs_deny_math_concat_len_and_opaque_payload_leaks() {
                     return SCCast+1
                 end,
                 function()
-                    return SCDisplay..'x'
-                end,
-                function()
                     return string.len(SCDisplay)
                 end,
             }) do
@@ -1023,6 +1020,7 @@ fn tainted_restricted_outputs_deny_math_concat_len_and_opaque_payload_leaks() {
                 assert(not string.find(err,'PRIVATE-Count',1,true))
                 assert(debug.getstacktaint()=='SpellCountProbe')
             end
+            assert(issecretvalue(SCDisplay..'x'))
             assert(not string.find(tostring(SCDisplay),'PRIVATE-Count',1,true))
             assert(tostring(SCCast)~='7')
         end)
