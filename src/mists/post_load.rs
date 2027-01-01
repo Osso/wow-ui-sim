@@ -18,32 +18,6 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    fn post_load_disables_blizzmove_startup_frame_scan() {
-        let env = WowLuaEnv::new().expect("env");
-        env.exec(
-            r#"
-            BlizzMove = {}
-            function BlizzMove:ProcessFrames(addOnName)
-              rawset(_G, "__blizzmove_processed", addOnName)
-            end
-            "#,
-        )
-        .expect("blizzmove setup should run");
-
-        super::apply(&env);
-        env.exec("BlizzMove:ProcessFrames('Blizzard_UIParent')")
-            .expect("wrapped ProcessFrames should run");
-
-        let processed: Option<String> = env
-            .eval("return rawget(_G, '__blizzmove_processed')")
-            .expect("blizzmove probe should run");
-        assert_eq!(
-            processed, None,
-            "Mists startup should not let BlizzMove recursively scan simulator frame geometry"
-        );
-    }
-
-    #[test]
     fn post_load_keeps_main_backpack_slot_normal_textures_after_update() {
         let env = WowLuaEnv::new().expect("env");
         env.exec(

@@ -24,7 +24,6 @@ pub(crate) use temporary::wrath_startup_defaults;
 pub(crate) use temporary::pet_spec_catalog_default::default_catalog as default_pet_spec_catalog;
 
 use logging::log_step;
-pub(crate) use runtime_surfaces::patch_shared_xml_anim_mixins;
 use runtime_surfaces::*;
 
 struct WorkaroundStep {

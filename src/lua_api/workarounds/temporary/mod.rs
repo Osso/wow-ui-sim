@@ -22,7 +22,6 @@ pub(crate) mod details_saved_variables;
 pub(crate) mod legacy_store_ui;
 pub(crate) mod secure_env_global_snapshot;
 pub(crate) mod secure_legacy_unit_globals;
-pub(crate) mod shared_xml_anim_mixins;
 pub(crate) mod startup_windows;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_arena_roster;

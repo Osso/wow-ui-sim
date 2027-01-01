@@ -718,17 +718,6 @@ fn push_patch_warning(
         .push(format!("Failed to {what} for {folder_name}: {e}"));
 }
 
-fn patch_shared_xml_anim_mixins(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = crate::lua_api::workarounds::patch_shared_xml_anim_mixins(env) {
-        push_patch_warning(
-            result,
-            "Blizzard_SharedXML",
-            "patch Blizzard_SharedXML animation mixins",
-            &e,
-        );
-    }
-}
-
 fn build_addon_context<'a>(
     env: &LoaderEnv<'a>,
     toc: &'a TocFile,
