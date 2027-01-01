@@ -123,19 +123,11 @@ fn apply_core_foundation_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn apply_core_foundation_frame_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::character_services_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
-    apply_core_foundation_journal_defaults(lua)?;
     apply_core_foundation_environment_defaults(lua)
 }
 
 fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::debug_environment_defaults::apply_bootstrap(lua)
-}
-
-#[cfg(not(modern_retail_api))]
-fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::achievement_search_preview::apply_bootstrap(lua)?;
-    Ok(())
 }
 
 pub fn close_startup_special_windows_before_first_frame(env: &crate::lua_api::WowLuaEnv) {
@@ -151,11 +143,6 @@ pub(crate) fn sanitize_imported_wtf_addon_saved_variables(
 
 pub(crate) fn apply_cpp_mixin_stubs_after_lua_file(env: &crate::lua_api::LoaderEnv<'_>) {
     let _ = temporary::cpp_mixin_stubs::patch_after_lua_file(env);
-}
-
-#[cfg(not(modern_retail_api))]
-pub(crate) fn patch_achievement_search_preview_for_addon_load(env: &crate::lua_api::LoaderEnv<'_>) {
-    let _ = temporary::achievement_search_preview::patch_for_addon_load(env);
 }
 
 fn runtime_surface_patch_functions(folder_name: &str) -> Option<&'static [&'static str]> {

@@ -10,8 +10,6 @@ pub(crate) mod wrath_minimap_ping_coordinates;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_startup_defaults;
 
-#[cfg(not(modern_retail_api))]
-pub(crate) mod achievement_search_preview;
 #[cfg(not(feature = "retail-12-1-5"))]
 #[cfg(any(not(feature = "client-wowforever"), test))]
 pub(crate) mod character_frame_surface_refresh;

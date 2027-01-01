@@ -704,10 +704,6 @@ fn apply_blizzard_post_load_patches(
 
     match folder_name {
         "Blizzard_SharedXML" => patch_shared_xml_anim_mixins(env, result),
-        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-        "Blizzard_AchievementUI" => {
-            crate::lua_api::workarounds::patch_achievement_search_preview_for_addon_load(env)
-        }
         _ => {}
     }
 }
