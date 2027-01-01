@@ -185,7 +185,10 @@ fn register_bootstrap_shared_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "unit-aura-queries")]
     register_bootstrap_unit_aura_queries(lua)?;
     #[cfg(classic_client_api)]
-    crate::c_api::c_unit_aura_altered_form::register(lua.state_mut())?;
+    {
+        crate::c_api::c_unit_aura_altered_form::register(lua.state_mut())?;
+        crate::c_api::c_unit_aura_filter_query::register(lua.state_mut())?;
+    }
     #[cfg(not(feature = "client-wrath"))]
     crate::c_api::aura_duration::register(lua.state_mut())?;
     crate::c_api::private_aura_anchors::register(lua.state_mut())?;
@@ -318,8 +321,11 @@ fn register_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_unit_details(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    super::real::unit_power_display_mod::register_all(lua)?;
+    #[cfg(community_api)]
+    {
+        super::real::unit_power_display_mod::register_all(lua)?;
+        super::real::unit_power_bars::register_all(lua)?;
+    }
     #[cfg(modern_retail_api)]
     super::real::preferred_interact::register_all(lua)?;
     super::unit_misc::register_all(lua)?;

@@ -430,7 +430,7 @@ pub struct PlayerState {
     #[cfg(modern_retail_api)]
     pub(crate) essence_fraction: f64,
     /// INFERRED (R88dy, native evidence pending): supplied display modifiers by PowerType.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     pub power_display_modifiers: HashMap<i32, f64>,
     /// Explicit regen pairs indexed by power type; no mana/player-stat alias.
     #[cfg(feature = "explicit-stat-inputs")]
@@ -920,10 +920,9 @@ pub struct WorldState {
     pub current_arena_record_flag: bool,
     pub arena_surrender_allowed: bool,
     pub arena_surrender_requested: bool,
-    /// Numeric active-player guild identity; zero means no guild.
-    pub guild_id: u64,
     /// Zero-based active-player rank into the existing guild_ranks rights cache.
     pub guild_player_rank: usize,
+    /// `None`: the player is in no guild.
     pub guild_name: Option<String>,
     /// The guild must take a new name (`A_Admin.SetGuildRenameRequired`).
     #[cfg(community_api)]

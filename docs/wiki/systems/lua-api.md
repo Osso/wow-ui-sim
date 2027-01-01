@@ -645,7 +645,7 @@ For known WoW texture paths resolved by the bundled texture manifest, `Texture:G
 
 **Party connection input** — Active `admin.rs` registration exposes the shared setter; `PartyMember.connected` feeds party-token and aggregate queries. Mutation precedes synchronous edge dispatch with no state borrow held. Non-party token behavior remains unchanged. [Contract](../../specs/party-connection.md) owns cached payload evidence, inferred semantics, actual six-case RED, eight-case GREEN plus 47 controls, independent bounded acceptance and snapshot-scoped default Rust gates; parent startup is saved evidence, not independently verified, and concurrent unrelated test edits are excluded; no native or source-accounting completion credit.
 
-**Core overrides** — `print` appends to `SimState.console_output`; `ipairs` iterates frame children; `getmetatable` returns a fake metatable exposing all frame methods; `string.format` maps `%F` → `%f` for LuaJIT compatibility.
+**Core overrides** — `print` appends to `SimState.console_output`; `getmetatable` returns a fake metatable exposing all frame methods; `string.format` maps `%F` → `%f` for LuaJIT compatibility.
 
 **Unit GUID presence** — Since `2938de6e1`, public `UnitGUID(unit)` uses the shared existing-identity resolver. It returns one Lua `nil` when the token has no modeled unit presence or resolves only to the internal unknown/empty identity; modeled player, assigned target/focus, and active party identities remain strings. The initial six-case group was RED at tests-only `147a6a776` (four missing-identity failures; two present-identity controls). Independent verification passes all six within 79 unit API cases, 24 targeting controls plus a nested consumer, format/check and readability; `/tmp/cross-version-unit-guid-verification-ledger.md`. The targeting fixture logs 12 missing-dependency Lua errors despite passing assertions; no clean full-UI claim. Wowless's `UnitGUID.lua` supports the bounded modeled rule (`unit and unit.guid or nil`). Cached retail and Mists `Deprecated_ArenaUI.lua` consume GUID truthiness, but its remote-update comment explicitly distinguishes this from `UnitExists`; no native-client behavior or UnitExists equivalence is claimed. See [Unit GUID presence](../../specs/unit-guid-presence.md).
 
@@ -961,7 +961,7 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [Inline XML scroll arguments](../../specs/xml-scroll-arguments.md) — inline callback locals, preserved varargs, and bounded saved proof
 - [set-parent-cycles.md](../../specs/set-parent-cycles.md) — public hierarchy cycle-rejection contract and limits
 - [chat_window_defaults.rs](../../../src/lua_api/workarounds/temporary/chat_window_defaults.rs) — temporary chat-window name/docking state and public round-trip defaults
-- [compat_overrides.rs](../../../src/lua_api/globals/compat_overrides.rs) — `print`, `ipairs` and the Wrath library aliases
+- [compat_overrides.rs](../../../src/lua_api/globals/compat_overrides.rs) — `print` and the Wrath library aliases
 - [c_click_bindings.rs](../../../src/c_api/c_click_bindings.rs) — modeled per-environment interaction profile
 - [click_bindings_defaults.rs](../../../src/lua_api/workarounds/temporary/click_bindings_defaults.rs) — inert `ExecuteBinding` and temporary helpers
 - [loot.rs](../../../src/lua_api/globals/missing_surface/encounter_journal/loot.rs) — local Encounter Journal filter coercion

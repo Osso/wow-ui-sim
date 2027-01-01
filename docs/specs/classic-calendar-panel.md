@@ -25,4 +25,4 @@
 - [ ] The simulator supplies no Classic holidays, raid resets or events; the month grid is empty.
 - [ ] A submitted event is not answered: no server reply is modeled.
 - [ ] Wrath cannot open an existing event: `CalendarOpenEvent`, `CalendarGetEventInfo`, `CalendarEventGetStatusOptions`, `CalendarEventGetInviteResponseTime` and the answer actions are not registered.
-- [ ] No arena team model: `IsInArenaTeam` is false.
+- [x] Wrath `IsInArenaTeam` tells whether the player has an [arena team](wrath-arena-teams.md).

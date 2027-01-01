@@ -45,7 +45,6 @@ fn guild_edit_permissions_track_officer_status() {
         let mut state = env.state().borrow_mut();
         state.player.present = true;
         state.world.guild_name = Some("Heroes of Azeroth".into());
-        state.world.guild_id = 73;
         state.world.guild_player_rank = 0;
         state.world.guild_ranks = vec![GuildRank {
             name: "Member".into(),

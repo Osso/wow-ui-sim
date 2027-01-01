@@ -12,8 +12,7 @@ mod register_handler_builders;
 
 pub(super) use self::assignment_builders::build_assignment_handler;
 use self::assignment_builders::{
-    build_ancestor_assignment_handler, build_global_assignment_handler,
-    build_nested_assignment_handler, build_nested_global_pair_table_assignment_handler,
+    build_ancestor_assignment_handler, build_nested_assignment_handler,
     build_parent_assignment_handler, build_set_frame_level_from_parent_handler,
 };
 use self::builder_function_family::build_function_family_handler;
@@ -216,13 +215,6 @@ fn try_terminal_direct_assignment_handler(
                 .map(Some)
                 .map(Some)
         }
-        FastHandlerRef::AssignGlobalFieldLiteral {
-            target_path,
-            field,
-            value,
-        } => build_global_assignment_handler(state, target_path, field, *value)
-            .map(Some)
-            .map(Some),
         _ => Ok(None),
     }
 }
@@ -239,20 +231,6 @@ fn try_terminal_assignment_handler(
         } => build_nested_assignment_handler(state, parent_field, field, *value)
             .map(Some)
             .map(Some),
-        FastHandlerRef::AssignNestedGlobalPairTable {
-            parent_field,
-            field,
-            first_path,
-            second_path,
-        } => build_nested_global_pair_table_assignment_handler(
-            state,
-            parent_field,
-            field,
-            first_path,
-            second_path,
-        )
-        .map(Some)
-        .map(Some),
         FastHandlerRef::AssignParentField { field, value } => {
             build_parent_assignment_handler(state, field, *value)
                 .map(Some)
@@ -333,30 +311,10 @@ fn try_sequence_conditional_handler(
     state: &mut LuaState,
     handler_ref: &FastHandlerRef<'_>,
 ) -> LuaResult<Option<Option<Val>>> {
-    if let Some(result) = try_conditional_global_field_equals_variant(state, handler_ref)? {
-        return Ok(Some(result));
-    }
     if let Some(result) = try_conditional_self_noargs_variant(state, handler_ref)? {
         return Ok(Some(result));
     }
     try_conditional_self_field_variant(state, handler_ref)
-}
-
-fn try_conditional_global_field_equals_variant(
-    state: &mut LuaState,
-    handler_ref: &FastHandlerRef<'_>,
-) -> LuaResult<Option<Option<Val>>> {
-    let FastHandlerRef::ConditionalGlobalFieldEqualsStringThen {
-        target_path,
-        field,
-        value,
-        then_ref,
-    } = handler_ref
-    else {
-        return Ok(None);
-    };
-    build_conditional_global_field_equals_handler(state, target_path, field, value, then_ref)
-        .map(Some)
 }
 
 fn try_conditional_self_noargs_variant(
@@ -387,41 +345,6 @@ fn try_conditional_self_field_variant(
         return Ok(None);
     };
     build_conditional_self_field_handler(state, field, then_ref, else_ref).map(Some)
-}
-
-fn build_conditional_global_field_equals_handler(
-    state: &mut LuaState,
-    target_path: &str,
-    field: &str,
-    value: &str,
-    then_ref: &FastHandlerRef<'_>,
-) -> LuaResult<Option<Val>> {
-    let then_handler = build_fast_handler(state, then_ref.clone())?;
-    let target =
-        crate::lua_api::globals::create_frame::helpers::resolve_global_path(state, target_path);
-    let field = create_string(state, field);
-    let value = create_string(state, value);
-    let builder = load_template(
-        state,
-        r#"
-            local target, field, value, then_handler = ...
-            return function(self, ...)
-                if not target or target[field] ~= value then
-                    return
-                end
-                if then_handler then
-                    return then_handler(self, ...)
-                end
-            end
-        "#,
-        "template-inline-conditional-global-field-equals-string-then",
-    )?;
-    crate::lua_api::methods::call_function_state(
-        state,
-        Val::Function(builder.gc_ref()),
-        &[target, field, value, then_handler.unwrap_or(Val::Nil)],
-    )
-    .map(Some)
 }
 
 fn build_conditional_self_noargs_handler(

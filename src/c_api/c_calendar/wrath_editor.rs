@@ -186,7 +186,7 @@ fn set_repeat_option(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_in_arena_team(state: &mut LuaState) -> LuaResult<u32> {
-    let member = borrow_state(state)?.wrath_legacy.calendar.in_arena_team;
+    let member = borrow_state(state)?.wrath_legacy.arena_teams.any();
     state.push(Val::Bool(member));
     Ok(1)
 }

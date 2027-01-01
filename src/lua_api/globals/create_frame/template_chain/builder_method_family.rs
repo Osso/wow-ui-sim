@@ -1,5 +1,4 @@
 use super::{FastHandlerRef, load_template};
-use crate::lua_api::globals::create_frame::helpers::resolve_global_path;
 use crate::lua_api::methods::create_string;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -74,12 +73,6 @@ fn build_reference_self_field_method_variant(
     handler_ref: &FastHandlerRef<'_>,
 ) -> LuaResult<Option<Val>> {
     match handler_ref {
-        FastHandlerRef::SelfFieldMethodWithGlobalArg {
-            field,
-            method_name,
-            arg_path,
-        } => build_self_field_method_with_global_arg_handler(state, field, method_name, arg_path)
-            .map(Some),
         FastHandlerRef::SelfFieldMethodWithSelfFieldArg {
             field,
             method_name,
@@ -437,33 +430,6 @@ fn build_self_field_method_with_number_arg_handler(
         state,
         Val::Function(builder.gc_ref()),
         &[field_name, method_name, Val::Num(value)],
-    )
-}
-
-fn build_self_field_method_with_global_arg_handler(
-    state: &mut LuaState,
-    field: &str,
-    method_name: &str,
-    arg_path: &str,
-) -> LuaResult<Val> {
-    let builder = load_template(
-        state,
-        r#"
-            local field_name, method_name, resolved_arg = ...
-            return function(self, ...)
-                local target = self[field_name]
-                return target[method_name](target, resolved_arg)
-            end
-        "#,
-        "template-self-field-method-global-handler",
-    )?;
-    let field_name = create_string(state, field);
-    let method_name = create_string(state, method_name);
-    let resolved_arg = resolve_global_path(state, arg_path);
-    crate::lua_api::methods::call_function_state(
-        state,
-        Val::Function(builder.gc_ref()),
-        &[field_name, method_name, resolved_arg],
     )
 }
 

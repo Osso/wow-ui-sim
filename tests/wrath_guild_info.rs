@@ -38,7 +38,6 @@ fn supply(env: &WowLuaEnv, text: &str, editable: bool) {
     sim.player.present = true;
     sim.world.guild_name = Some("Guild info fixture".into());
     sim.world.guild_rank = Some("Officer".into());
-    sim.world.guild_id = 73;
     sim.world.guild_player_rank = 1;
     sim.world.guild_info_text = text.into();
     // Reuse existing positional rights. Position 13 represents native 0x10000.
@@ -70,7 +69,7 @@ fn native_info_onshow_projects_empty_and_supplied_cache_in_both_permission_branc
 }
 
 #[test]
-fn native_info_onshow_uses_player_presence_guild_id_and_player_rank_rights() {
+fn native_info_onshow_uses_player_presence_guild_membership_and_player_rank_rights() {
     test_timeout! {
         let env = setup();
         supply(&env, "Roster permission probe", true);
@@ -80,12 +79,12 @@ fn native_info_onshow_uses_player_presence_guild_id_and_player_rank_rights() {
         {
             let mut sim = env.state().borrow_mut();
             sim.player.present = true;
-            sim.world.guild_id = 0;
+            sim.world.guild_name = None;
         }
         env.exec("AssertNativeGuildInfo('Roster permission probe', false)").unwrap();
         {
             let mut sim = env.state().borrow_mut();
-            sim.world.guild_id = 73;
+            sim.world.guild_name = Some("Guild info fixture".into());
             sim.world.guild_player_rank = 0;
         }
         env.exec("AssertNativeGuildInfo('Roster permission probe', false)").unwrap();
@@ -94,13 +93,38 @@ fn native_info_onshow_uses_player_presence_guild_id_and_player_rank_rights() {
     }
 }
 
+fn can_edit_guild_info(env: &WowLuaEnv) -> bool {
+    env.eval("return CanEditGuildInfo() ~= nil").unwrap()
+}
+
+#[test]
+fn a_joined_guild_gives_the_rights_of_the_rank() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.JoinGuild('Knights of Dawn', 'Officer', 2)")
+        .unwrap();
+    assert!(can_edit_guild_info(&env));
+    env.exec("A_Admin.JoinGuild('Knights of Dawn', 'Member', 2)")
+        .unwrap();
+    assert!(!can_edit_guild_info(&env));
+    env.exec("A_Admin.SetGuildInfo('Knights of Dawn', 'Officer', 2)")
+        .unwrap();
+    assert!(can_edit_guild_info(&env));
+}
+
+#[test]
+fn a_player_who_left_the_guild_has_no_rights_in_it() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.JoinGuild('Knights of Dawn', 'Officer', 2) C_GuildInfo.Leave()")
+        .unwrap();
+    assert!(!can_edit_guild_info(&env));
+}
+
 #[test]
 fn initialized_world_has_no_synthetic_guild_membership_or_roster() {
     let env = WowLuaEnv::new().unwrap();
     let state = env.state().borrow();
     assert_eq!(state.world.guild_name, None);
     assert_eq!(state.world.guild_rank, None);
-    assert_eq!(state.world.guild_id, 0);
     assert_eq!(state.world.guild_num_members, 0);
     assert!(state.world.guild_ranks.is_empty());
     assert!(state.world.guild_members.is_empty());
@@ -129,7 +153,7 @@ fn getter_results_preserve_native_arity_types_ignored_arguments_and_cache_indepe
     .unwrap();
     {
         let mut sim = env.state().borrow_mut();
-        sim.world.guild_id = 0;
+        sim.world.guild_name = None;
         sim.world.guild_info_text = "retained cache without membership".into();
         sim.events.drain();
     }

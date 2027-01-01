@@ -19,7 +19,7 @@ pub mod frame_methods;
 #[cfg(feature = "client-wrath")]
 pub(crate) fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::lua_api::globals::real;
-    use crate::lua_api::workarounds::{permanent, wrath_arena_roster};
+    use crate::lua_api::workarounds::permanent;
 
     real::wrath_legacy::register_all(lua)?;
     real::wrath_legacy_lfg::register_all(lua)?;
@@ -28,7 +28,7 @@ pub(crate) fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     real::wrath_calendar::register(lua)?;
     real::wrath_barber_shop::register(lua)?;
     real::wrath_item_socketing::register(lua)?;
-    wrath_arena_roster::register(lua)?;
+    real::wrath_arena_teams::register_all(lua)?;
     real::wrath_auction_catalog::register(lua)?;
     permanent::wrath_absent_services::register(lua)?;
     Ok(())

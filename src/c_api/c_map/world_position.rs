@@ -8,9 +8,9 @@ use rilua::{LuaResult, Val, runtime_error};
 
 use super::assignment_choice::{Point, choose, single, world_map_rows};
 use super::assignments::{Assignment, map_system, rows_of};
-use super::create_world_position_vector;
 use super::map_conversion::position_on_map;
 use super::map_rects::map_link;
+use crate::c_api::helpers::new_vector2;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, table_get};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -76,7 +76,7 @@ fn push_result(state: &mut LuaState, result: Option<(i32, Point)>) -> LuaResult<
     let Some((id, (x, y))) = result else {
         return Ok(0);
     };
-    let position = create_world_position_vector(state, f64::from(x), f64::from(y))?;
+    let position = new_vector2(state, f64::from(x), f64::from(y))?;
     state.push(Val::Num(f64::from(id)));
     state.push(position);
     Ok(2)

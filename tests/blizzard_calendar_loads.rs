@@ -155,19 +155,50 @@ fn calendar_show_and_hide_run_without_errors(env: &WowLuaEnv) {
 }
 }
 
-fn calendar_test_record(id: &str) -> wow_ui_sim::c_api::c_calendar::day_event_record::CalendarDayEventRecord {
-    use wow_ui_sim::c_api::c_calendar::day_event_record::{CalendarDayEventRecord, CalendarTimeRecord};
-    let time = CalendarTimeRecord { month_day: 15, month: 4, weekday: 4, year: 2026.0, hour: 12.0, minute: 0.0 };
+fn calendar_test_record(
+    id: &str,
+) -> wow_ui_sim::c_api::c_calendar::day_event_record::CalendarDayEventRecord {
+    use wow_ui_sim::c_api::c_calendar::day_event_record::{
+        CalendarDayEventRecord, CalendarTimeRecord,
+    };
+    let time = CalendarTimeRecord {
+        month_day: 15,
+        month: 4,
+        weekday: 4,
+        year: 2026.0,
+        hour: 12.0,
+        minute: 0.0,
+    };
     CalendarDayEventRecord {
-        event_id: id.into(), category_flags: 0, invite_role_markers: 0,
-        primary_identity: "Player-1-OTHER".into(), alternate_identity: None,
-        holiday: None, raid_id: 0, raid_name: None,
-        title: id.into(), is_custom_title: false,
-        start_time: time.clone(), end_time: time.clone(), calendar_type: "GUILD_EVENT".into(),
-        sequence_type: "".into(), event_type: 0, icon_texture: None, mod_status: "CREATOR".into(),
-        has_pending_invite: false, invite_status: 0, invited_by: "".into(), difficulty: 0.0, invite_type: 0,
-        sequence_index: 0, num_sequence_days: 1.0, difficulty_name: "".into(),
-        dont_display_banner: false, dont_display_end: false, club_id: "".into(), is_locked: false,
+        event_id: id.into(),
+        category_flags: 0,
+        invite_role_markers: 0,
+        primary_identity: "Player-1-OTHER".into(),
+        alternate_identity: None,
+        holiday: None,
+        raid_id: 0,
+        raid_name: None,
+        title: id.into(),
+        is_custom_title: false,
+        start_time: time.clone(),
+        end_time: time.clone(),
+        calendar_type: "GUILD_EVENT".into(),
+        sequence_type: "".into(),
+        event_type: 0,
+        icon_texture: None,
+        mod_status: "CREATOR".into(),
+        has_pending_invite: false,
+        invite_status: 0,
+        invited_by: "".into(),
+        difficulty: 0.0,
+        invite_type: 0,
+        sequence_index: 0,
+        num_sequence_days: 1.0,
+        difficulty_name: "".into(),
+        dont_display_banner: false,
+        dont_display_end: false,
+        club_id: "".into(),
+        is_locked: false,
     }
 }
 
@@ -272,7 +303,6 @@ fn calendar_context_menu_reflects_supplied_permissions(env: &WowLuaEnv) {
     {
         use wow_ui_sim::c_api::c_calendar::CalendarEditableAccess;
         let mut state = env.state().borrow_mut();
-        state.world.guild_id = 7;
         state.calendar_context_policy.guild_club_id = Some(42);
         state.calendar_context_policy.guild_rank_rights = 0x100000;
         state.calendar_context_policy.edit_subsystem_available = true;
@@ -464,7 +494,8 @@ fn calendar_context_copy_denial_preserves_clipboard(env: &WowLuaEnv) {
 }
 
 fn calendar_paste_observer(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetManualClock(100)
         calendarPasteEvents = {}
         local observer = CreateFrame('Frame')
@@ -473,7 +504,9 @@ fn calendar_paste_observer(env: &WowLuaEnv) {
         observer:SetScript('OnEvent', function(_, name, ...)
             table.insert(calendarPasteEvents, {name = name, count = select('#', ...), value = ...})
         end)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 prefork_full_ui_case! {
@@ -659,7 +692,13 @@ fn calendar_submit_fixture(env: &WowLuaEnv) {
     load_addon(&env.loader_env(), &calendar_toc()).unwrap();
     {
         let mut state = env.state().borrow_mut();
-        state.calendar_now = CivilDateTime { year: 2026, month: 4, day: 14, hour: 12, minute: 0 };
+        state.calendar_now = CivilDateTime {
+            year: 2026,
+            month: 4,
+            day: 14,
+            hour: 12,
+            minute: 0,
+        };
         state.game_clock.time = Some((12, 0));
     }
     env.exec(r#"
@@ -688,16 +727,27 @@ fn calendar_submit_fixture(env: &WowLuaEnv) {
     "#).unwrap();
 }
 
-fn calendar_new_event(date: (i32, i32, i32), time: (u32, u32)) -> wow_ui_sim::c_api::c_calendar::CalendarEditableAccess {
+fn calendar_new_event(
+    date: (i32, i32, i32),
+    time: (u32, u32),
+) -> wow_ui_sim::c_api::c_calendar::CalendarEditableAccess {
     wow_ui_sim::c_api::c_calendar::CalendarEditableAccess {
-        event_id: "0".into(), category_flags: 0x1, is_new: true, title: b"Raid".to_vec(),
-        date: Some(date), time: Some(time), creator_identity: "Player-1-00000001".into(),
+        event_id: "0".into(),
+        category_flags: 0x1,
+        is_new: true,
+        title: b"Raid".to_vec(),
+        date: Some(date),
+        time: Some(time),
+        creator_identity: "Player-1-00000001".into(),
         ..Default::default()
     }
 }
 
 fn calendar_set_pending(env: &WowLuaEnv, pending: bool) {
-    env.state().borrow_mut().calendar_context_policy.action_pending = pending;
+    env.state()
+        .borrow_mut()
+        .calendar_context_policy
+        .action_pending = pending;
 }
 
 prefork_full_ui_case! {
@@ -1650,7 +1700,6 @@ fn future_day_menu_respects_guild_announcement_permission(env: &WowLuaEnv) {
     env.exec("A_Admin.SetGuildInfo('Audit Guild', 'Member', 2)").unwrap();
     {
         let mut sim = env.state().borrow_mut();
-        sim.world.guild_id = 7;
         sim.calendar_context_policy.guild_club_id = Some(42);
         sim.calendar_context_policy.edit_subsystem_available = true;
     }

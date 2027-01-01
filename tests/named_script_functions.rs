@@ -200,6 +200,54 @@ fn a_charter_is_turned_in_only_from_the_bags() {
     .unwrap();
 }
 
+/// The charter keeps the name that the window gives it.
+#[test]
+fn a_used_guild_charter_opens_its_petition() {
+    let env = WowLuaEnv::new().unwrap();
+    let needed = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    )) {
+        4
+    } else {
+        9
+    };
+    env.exec(&format!("Needed = {needed}")).unwrap();
+    env.exec(
+        r#"
+        local shown = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("PETITION_SHOW")
+        frame:SetScript("OnEvent", function() shown = shown + 1 end)
+        local slots = C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots
+        local item = C_Container and C_Container.GetContainerItemID or GetContainerItemID
+        local use = C_Container and C_Container.UseContainerItem or UseContainerItem
+        local function use_charter()
+            for bag = 0, 4 do
+                for slot = 1, slots(bag) do
+                    if item(bag, slot) == 5863 then return use(bag, slot) end
+                end
+            end
+            error("no charter in the bags")
+        end
+        A_Admin.LeaveGuild()
+        A_Admin.SetMoney(5000)
+        BuyGuildCharter("Night Watch")
+        use_charter()
+        local kind, title, _, most, originator, own, least = GetPetitionInfo()
+        assert(shown == 1 and kind == "guild" and title == "Night Watch")
+        assert(originator == UnitName("player") and own and not CanSignPetition())
+        assert(least == Needed and most == Needed and GetNumPetitionNames() == 0, least)
+        RenamePetition("Day Watch")
+        ClosePetition()
+        use_charter()
+        assert(select(2, GetPetitionInfo()) == "Day Watch", "the new name")
+        "#,
+    )
+    .unwrap();
+}
+
 /// Clean-room answer 458, item 3.
 #[test]
 fn a_petition_is_offered_to_the_target_only_while_it_is_open() {

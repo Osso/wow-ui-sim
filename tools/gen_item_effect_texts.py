@@ -43,6 +43,9 @@ from talent_points import CLIENTS as TALENT_CLIENTS, changeable_effects, changes
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/item_effect_texts"
+# A token of a spell in the name of an enchantment (answer 660).
+ENCHANTMENT_TOKEN = re.compile(r"\$(?:spell|\d+)@spelldesc\d+|\$\d+[A-Za-z]+\d*")
+NAME_TEXT = re.compile(r"@spelldesc(\d+)")
 ROW = re.compile(r"^\s*\((\d+), (\d+), (-?\d+), (-?\d+), (\d+)\)", re.M)
 LEARN = 6
 # SpellEffect.Effect: create item, create trade skill item, craft item.
@@ -709,6 +712,11 @@ def write_talent_points(tables, found):
     return {"talent points": len(rows)}
 
 
+def enchantment_tokens(tables):
+    """The spell tokens in the name of each enchantment."""
+    return [" ".join(ENCHANTMENT_TOKEN.findall(row["Name_lang"] or "")) for row in tables.rows("SpellItemEnchantment")]
+
+
 def write_client(client, cache):
     tables = NamedDurations(client, cache, effect_build(client))
     source = (ROOT / f"crates/sim-data-profile/data/item_effects_{client}.rs").read_text()
@@ -732,6 +740,8 @@ def write_client(client, cache):
     named = {int(spell) for aura in auras.values() for kind, spell in OTHER_TEXT.findall(aura) if kind == "desc"}
     spells |= named - shared_spells()
     texts = list(spell_rows(text, spells, replaced, left_out))
+    enchantments = enchantment_tokens(tables)
+    text.outside.update(int(spell) for tokens in enchantments for spell in NAME_TEXT.findall(tokens))
     while added := text.outside - spells - shared_spells():
         spells |= added
         texts += spell_rows(text, added, replaced, left_out)
@@ -744,6 +754,7 @@ def write_client(client, cache):
     generated = {spell for spell, _, shown in texts if not WEAPON_TOKEN.search(shown)}
     raw = [*raw_texts(tables, generated), *auras.items()]
     raw += [(spell, " ".join(KEPT_TOKEN.findall(shown))) for spell, _, shown in texts]
+    raw += [(0, tokens) for tokens in enchantments if "$" in text.resolve(0, tokens)]
     text.keep_raw_amounts(raw)
     if client in MODERN_CLIENTS:
         text.keep_mastery_factors()

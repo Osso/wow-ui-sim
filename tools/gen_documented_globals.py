@@ -28,6 +28,8 @@ CAPTURED_ENUMS = (
     "ItemCreationContext",
     "ItemModification",
 )
+# Retail 12.1.5 does not have these.
+CAPTURED_KIOSK_ENUMS = ("KioskExperience",)
 
 
 def captured_value(text):
@@ -115,7 +117,7 @@ def main():
         check_capture_version(capture, builds[client])
         enums[client] = documented(args.cache / client / "AddOns")
         listed = wowless_enums(capture / "enums.yaml")
-        for name in CAPTURED_ENUMS:
+        for name in CAPTURED_ENUMS + (() if client == "retail" else CAPTURED_KIOSK_ENUMS):
             if name in enums[client]:
                 raise SystemExit(f"{client} documents {name}")
             enums[client][name] = (listed[name], computed_meta(listed[name]))

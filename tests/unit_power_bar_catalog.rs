@@ -1,4 +1,4 @@
-#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#![cfg(community_api)]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
 

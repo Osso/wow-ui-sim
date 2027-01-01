@@ -1,4 +1,4 @@
-//! Bounded Retail 12.0.5 instance filtering over the existing aura model.
+//! Bounded instance filtering over the existing aura model.
 
 use super::aura_filter::AuraFilterContext;
 use super::unit_aura_access::require_unit_aura_access;

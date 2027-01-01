@@ -11,14 +11,14 @@ Retail/PTR `C_StableInfo.GetStablePetInfo(index)` reads explicit per-slot observ
 
 ### Supplied observations
 
-- [x] Accept a complete profile-specific PetInfo or explicit empty observation per slot. Missing/cleared observations raise a named native-unknown error, not an inferred empty result.
-- [x] Return fresh records/ability arrays for populated observations and exactly one nil for explicit empty observations. Never infer a slot observation from the active-pet list.
+- [x] Accept a complete profile-specific PetInfo or nil per slot. A slot without a record returns one nil: the documentation declares the result nullable, and the stock `FindFirstPet` reads every slot and tests for nil.
+- [x] Return fresh records/ability arrays for populated observations. Never infer a slot record from the active-pet list.
 - [x] Preserve independent environment state, copied inputs, transactional input validation, replacement and clearing.
 - [x] Feed installed original selected StableFrame.RefreshSelectedPetData and bounded secondary-slot SetPet control flow; changing supplied slots and values changes what the consumers receive.
 
 Pinned declarations: each profile's `Blizzard_APIDocumentationGenerated/StableInfoDocumentation.lua`: Retail70448 function66–79 and PetInfo193–214; PTR70493 function88–101 and PetInfo215–241; Forever70532 agrees with PTR but is unchanged. All declare required luaIndex and nullable PetInfo; none declares MayReturnNothing. Retail has16 fields and PTR21. Numeric/string/boolean/array values are supplied, including documented-default uiModelSceneID; no native values are guessed.
 
-Simulator inputs: `A_Admin.SetStablePetInfo(slot, record_or_nil)` supplies a record or known empty; `A_Admin.ClearStablePetInfo(slot)` restores unknown. Positive integral representable slot and matching record.slotID are simulator validation policies, not native argument-validation claims.
+Simulator inputs: `A_Admin.SetStablePetInfo(slot, record_or_nil)` supplies a record or an empty slot; `A_Admin.ClearStablePetInfo(slot)` removes it. Positive integral representable slot and matching record.slotID are simulator validation policies, not native argument-validation claims.
 
 ## How it works
 

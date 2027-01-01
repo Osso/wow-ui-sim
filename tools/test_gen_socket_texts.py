@@ -46,7 +46,14 @@ class SocketTexts(unittest.TestCase):
         text = SimpleNamespace(level_amounts=None, resolve=lambda _, name: name.replace("$9s1", "3"))
         self.assertEqual(enchant_text(text, enchantment("+$k2 Haste and $9s1%")), ("", "+5 Haste and 3%"))
         self.assertEqual(enchant_text(text, enchantment("+$k1 Agility")), ("", "+1 Agility"))
-        self.assertIsNone(enchant_text(text, enchantment("+$8s1 All Stats")))
+        self.assertEqual(enchant_text(text, enchantment("+$8s1 All Stats")), ("", "+$8s1 All Stats"))
+
+    def test_the_letters_of_an_amount_need_a_digit(self):
+        text = SimpleNamespace(level_amounts=None)
+        random = enchantment("+$i Stamina (+$n/+$f)")
+        self.assertEqual(enchant_text(text, random, True), ("", "+0 Stamina (++"))
+        self.assertIsNone(enchant_text(text, random))
+        self.assertEqual(enchant_text(text, enchantment("+$n2 and $f3, $k.")), ("", "+5 and 10, "))
 
     def test_a_scaling_amount_has_its_curve_and_its_levels(self):
         for client, last in (("retail", 123), ("mists", 100)):

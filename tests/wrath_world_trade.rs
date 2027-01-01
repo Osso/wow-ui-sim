@@ -7,6 +7,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[path = "wrath_world_trade/action_tooltips.rs"]
 mod action_tooltips;
+#[path = "wrath_world_trade/arena_registrar.rs"]
+mod arena_registrar;
 #[path = "wrath_world_trade/event_count.rs"]
 mod event_count;
 #[path = "wrath_world_trade/loot.rs"]

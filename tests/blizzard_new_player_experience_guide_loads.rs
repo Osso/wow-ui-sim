@@ -38,6 +38,19 @@ fn load_new_player_experience_guide_after_fork(env: &WowLuaEnv) {
 }
 
 #[test]
+fn guide_window_names_the_default_achievement() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local required, optional, count = C_PlayerMentorship.GetMentorRequirements()
+        assert(#required == 1 and #optional == 0 and count == 0)
+        assert(GetAchievementLink(required[1]):find("[3000 Quests Completed]", 1, true))
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn blizzard_npe_guide_find_toc_resolves_bare_variant() {
     let resolved =
         find_toc_file(&guide_dir()).expect("Blizzard_NewPlayerExperienceGuide TOC resolves");

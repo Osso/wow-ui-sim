@@ -21,6 +21,7 @@ Published members:
   `IsSessionTimed`, `IsSessionActive`, `ShouldDeleteAllCharacters`. Every
   Forever-only method is VERIFIED absent on Retail. Forever `StartSession`
   takes `durationSeconds`; Retail `StartSession` reads no Lua argument.
+- [x] `Enum.KioskExperience` is `One` = 0 and `Two` = 1 on Forever and PTR, and absent on Retail (VERIFIED, wowless captures).
 - [ ] PTR 70668 has these 16 functions and not `GetCharacterTemplateSetIndex` (VERIFIED, clean-room
   answer 648). INFERRED: they behave as on Forever; both clients have the same stock consumers.
 
@@ -94,8 +95,7 @@ Unresolved, not invented:
   `IsEnabled`/`IsCompetitiveModeEnabled` return booleans, not the native byte.
 - The native shutdown callback with reason 5 and packet sends are UNKNOWN
   downstream effects and are not modeled.
-- `Enum.KioskExperience` values are not published by this change; the offline
-  gate ignores the experience argument.
+- The offline gate ignores the experience argument.
 
 Mists, Era and Anniversary use the same session model. Their API lists have `GetCharacterTemplateSetIndex`, `GetKioskLoginInfo`, `IsCompetitiveModeEnabled`, `IsEnabled`, `IsExpired`, `IsInLobby`, `ShutdownSession` and `StartSession`, and no housing or god mode function. Wrath has no `Kiosk`.
 

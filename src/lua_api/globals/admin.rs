@@ -75,7 +75,8 @@ use super::admin_equipment::{
 };
 use super::admin_events::{fire_event_admin, toggle_debug_anchors, toggle_debug_borders};
 use super::admin_interactions::{
-    close_mailbox, open_guild_bank, open_item_upgrade, open_mailbox, set_interaction_npc,
+    close_mailbox, open_guild_bank, open_item_upgrade, open_mailbox, open_petition_vendor,
+    set_interaction_npc,
 };
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use super::admin_interactions::{
@@ -221,6 +222,8 @@ fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilde
 }
 
 fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wrath")]
+    let builder = super::real::wrath_arena_teams::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_housing::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
@@ -270,8 +273,7 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::console_presentation::register_admin(builder)?;
     let builder = crate::c_api::event_toasts::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
-    let builder = super::real::unit_observations::register_admin(builder)?;
-    super::real::unit_power_bars::register_admin(builder)
+    super::real::unit_observations::register_admin(builder)
 }
 
 #[cfg(not(feature = "client-wrath"))]
@@ -491,6 +493,8 @@ fn register_admin_inventory(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::inspect_honor::register_admin(builder)?;
     #[cfg(classic_client_api)]
     let builder = super::real::classic_inspect_pvp::register_admin(builder)?;
+    #[cfg(classic_client_api)]
+    let builder = crate::c_api::c_seasons::register_admin(builder)?;
     register_admin_social_names(builder)
 }
 
@@ -732,14 +736,15 @@ fn register_player_profile(b: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_player_classic_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        b.set_function(
-            "SetWrathGlyphSocket",
-            super::admin_spec::set_wrath_glyph_socket,
-        )?
-        .set_function(
-            "SetWrathUnspentTalentPoints",
-            super::admin_spec::set_wrath_unspent_talent_points,
-        )?
+        b.set_function("OpenPetitionVendor", open_petition_vendor)?
+            .set_function(
+                "SetWrathGlyphSocket",
+                super::admin_spec::set_wrath_glyph_socket,
+            )?
+            .set_function(
+                "SetWrathUnspentTalentPoints",
+                super::admin_spec::set_wrath_unspent_talent_points,
+            )?
     } else {
         b
     };
@@ -758,8 +763,10 @@ fn register_player_modern_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetPlayerStagger",
         crate::lua_api::globals::real::unit_stagger::set_player_stagger,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     let b = super::real::unit_power_display_mod::register_admin(b)?;
+    #[cfg(community_api)]
+    let b = super::real::unit_power_bars::register_admin(b)?;
     Ok(b)
 }
 

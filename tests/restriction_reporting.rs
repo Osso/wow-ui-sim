@@ -7,7 +7,6 @@ fn reporter_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     {
         let mut sim = env.state().borrow_mut();
-        sim.world.guild_id = 42;
         sim.world.guild_player_rank = 0;
         sim.guild_request_inputs.transport_available = true;
     }

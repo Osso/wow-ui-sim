@@ -7,6 +7,7 @@ use super::item_equip::{
     OwnedItemEquipInputs, ensure_identity, find_identity_slot, identity_at, is_locked_at,
     is_refundable,
 };
+use crate::c_api::guild_charter::open_used_charter;
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::protected_globals::refused_inside;
@@ -36,6 +37,9 @@ pub(crate) fn use_item_at(
     unit: Option<&str>,
 ) -> LuaResult<()> {
     if is_locked_at(&*borrow_state(state)?, slot) {
+        return Ok(());
+    }
+    if open_used_charter(state, slot)? {
         return Ok(());
     }
     let prompt = {

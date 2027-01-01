@@ -176,7 +176,7 @@ pub(crate) mod action_slot;
 #[cfg(feature = "action-spell-range")]
 pub mod action_spell_range;
 pub mod action_usability;
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+#[cfg(community_api)]
 mod addon_messages;
 pub(crate) mod ammo_slot;
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
@@ -535,6 +535,8 @@ pub mod c_report_system;
 pub mod c_reputation;
 pub(crate) mod c_roleset;
 pub mod c_scenario_info;
+#[cfg(classic_client_api)]
+pub(crate) mod c_seasons;
 pub mod c_secrets;
 pub mod c_settings_util;
 pub mod c_social;
@@ -583,6 +585,8 @@ pub(crate) mod c_trade_skill_profession_info;
 pub mod c_trade_skill_quality;
 mod c_trade_skill_source;
 pub(crate) mod c_trait_system;
+#[cfg(classic_client_api)]
+mod classic_secrets;
 pub(crate) mod crafting_order_lines;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_faction_catalog;
@@ -736,7 +740,7 @@ pub mod c_unit_aura_cooldown_spells;
 pub(crate) mod c_unit_aura_dispel_color;
 #[cfg(feature = "unit-aura-queries")]
 pub(crate) mod c_unit_aura_display_count;
-#[cfg(feature = "unit-aura-queries")]
+#[cfg(any(feature = "unit-aura-queries", classic_client_api))]
 pub(crate) mod c_unit_aura_filter_query;
 #[cfg(feature = "unit-aura-queries")]
 pub(crate) mod c_unit_aura_index_queries;
@@ -1113,6 +1117,11 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     c_aura_container_util::register(state)?;
     #[cfg(modern_retail_api)]
     c_secrets::register(state)?;
+    #[cfg(classic_client_api)]
+    {
+        classic_secrets::register(state)?;
+        c_seasons::register(state)?;
+    }
     Ok(())
 }
 

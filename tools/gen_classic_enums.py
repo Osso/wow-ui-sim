@@ -168,18 +168,18 @@ def rust_value(value):
 def row(name, values):
     ordered = sorted(values.items(), key=lambda item: (item[1], item[0]))
     members = ", ".join(f'("{key}", {rust_value(value)})' for key, value in ordered)
-    condition = '    #[cfg(feature = "client-mists")]\n' if name.removesuffix("Meta") in MISTS_ONLY else ""
-    return f'{condition}    ("{name}", &[{members}]),'
+    return f'    ("{name}", &[{members}]),'
 
 
 def enum_rows(tables, strings):
     lines = []
     for name, (values, meta) in sorted(tables.items()):
+        condition = ['    #[cfg(feature = "client-mists")]'] if name in MISTS_ONLY else []
         is_string = isinstance(next(iter(values.values())), str)
         if is_string == strings:
-            lines.append(row(name, values))
+            lines += [*condition, row(name, values)]
         if meta and not strings:
-            lines.append(row(f"{name}Meta", meta))
+            lines += [*condition, row(f"{name}Meta", meta)]
     return lines
 
 

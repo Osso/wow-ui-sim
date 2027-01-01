@@ -18,8 +18,6 @@ pub struct CalendarContext {
     pub last_invite_time_ms: u64,
     /// One-based choice of `CalendarEventGetRepeatOptions`; 0 before the editor sets it.
     pub repeat_option: u8,
-    /// No arena team model sets this yet.
-    pub in_arena_team: bool,
 }
 
 #[cfg(feature = "client-wrath")]
@@ -32,7 +30,6 @@ impl Default for CalendarContext {
             invite_throttle_bypass: false,
             last_invite_time_ms: 0,
             repeat_option: 0,
-            in_arena_team: false,
         }
     }
 }
@@ -165,6 +162,8 @@ pub struct WrathLegacyState {
     pub searched_raid: Option<i32>,
     #[cfg(feature = "client-wrath")]
     pub calendar: CalendarContext,
+    #[cfg(feature = "client-wrath")]
+    pub arena_teams: super::wrath_arena_teams::model::ArenaTeams,
     #[cfg(feature = "client-wrath")]
     pub trade_skill_filters: TradeSkillFilters,
     /// Faction IDs that the player moved to the inactive list.

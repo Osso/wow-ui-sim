@@ -8,6 +8,7 @@ The 12.0.5 [source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 2
 - [x] Taint stamping and protected-action denial are unchanged on Classic.
 - [x] Restricted stat and cooldown inputs yield ordinary numbers on Classic (already true before this change; control).
 - [x] Duration objects and numeric/color curve constructors work on Classic (already true; control).
+- [ ] `C_Secrets` of Mists, Era and Anniversary reports no restriction: each `Should...` query and `HasSecretRestrictions` is false, each secrecy level is `NeverSecret`, and `CanCompareUnitTokens` is true (INFERRED from line 213).
 - [ ] Every secret-producing API and injected VM secrets on Classic.
 - [ ] Chat, guild and combat-log clauses of line 214.
 
@@ -19,9 +20,11 @@ The 12.0.5 [source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 2
 
 - `src/client_profile.rs` — runtime predicate `uses_secret_values()`.
 - `src/lua_api/globals/security/secret_values.rs` — marker production and closure classification consult it.
+- `src/c_api/classic_secrets.rs` — `C_Secrets`.
 
 ## Tests asserting this spec
 
+- `tests/addon_startup_surface.rs` — `C_Secrets` on Mists, Era and Anniversary.
 - `tests/classic_secret_policy.rs` — seven cases, compiled only on the four Classic profiles.
 - `tests/security_api.rs` — seven expectations follow the profile predicate.
 

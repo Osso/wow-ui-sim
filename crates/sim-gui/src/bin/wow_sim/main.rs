@@ -453,7 +453,9 @@ fn init_environment(
         let mut state = env.state().borrow_mut();
         let mut addon_base_paths =
             vec![runtime_blizzard_ui_addons_path_with_setup().map_err(startup_blizzard_ui_help)?];
-        addon_base_paths.extend(args.read_addon_paths());
+        let addon_paths = args.read_addon_paths();
+        wow_ui_sim::render::font::select_addon_font_roots(addon_paths.clone());
+        addon_base_paths.extend(addon_paths);
         state.addon_base_paths = addon_base_paths;
     }
     wow_ui_sim::xml::register_intrinsic_templates();

@@ -214,7 +214,7 @@ in the same 0.0-1.0 map space used by the QuestPOI APIs.
 ### Registration Flow (`globals_legacy.rs:44-52`)
 
 ```rust
-register_print, register_custom_ipairs, register_custom_getmetatable,
+register_print, register_custom_getmetatable,
 register_create_frame, register_submodule_apis, register_ui_strings_and_fonts,
 patch_string_format
 ```
@@ -222,7 +222,6 @@ patch_string_format
 ### Core Overrides
 
 - **print** -- Appends to `SimState.console_output`, tab-separated
-- **ipairs** -- Custom iterator for frames (returns children), falls back to original for tables
 - **getmetatable** -- Returns fake metatable with widget-filtered `__index` methods; direct userdata calls still resolve through the shared `FrameRef` registration path
 - **string.format** -- Converts `%F` -> `%f` (WoW LuaJIT vs standard Lua 5.1)
 

@@ -282,7 +282,9 @@ macro_rules! build_empty_sim_state {
             gamepad_runtime: Default::default(),
             #[cfg(any(modern_retail_api, classic_client_api))]
             unit_observations: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(classic_client_api)]
+            active_season: None,
+            #[cfg(community_api)]
             unit_power_bars: Default::default(),
             legacy_sound_drivers: Default::default(),
             guild_bank_logs: Default::default(),
@@ -1215,7 +1217,7 @@ macro_rules! build_empty_sim_state {
             legacy_loot_mode: false,
             guild_registrar_open: false,
             pet_stables_open: false,
-            stable_active_pets: None,
+            stable_active_pets: Vec::new(),
             stable_pet_slots: HashMap::new(),
             #[cfg(any(feature = "client-wrath", classic_client_api))]
             stable_slots: 0,

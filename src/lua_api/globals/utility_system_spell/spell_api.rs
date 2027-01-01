@@ -422,7 +422,7 @@ fn unit_power_type(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_power_bar_id(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     let id = {
         let unit =
             val_to_string(state, stack_val(state, 1)).unwrap_or_else(|| "player".to_string());
@@ -432,7 +432,7 @@ fn unit_power_bar_id(state: &mut LuaState) -> LuaResult<u32> {
         )?
         .unwrap_or_default()
     };
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+    #[cfg(not(community_api))]
     let id = 0;
     state.push(Val::Num(f64::from(id)));
     Ok(1)

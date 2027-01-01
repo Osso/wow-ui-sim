@@ -1,8 +1,8 @@
 //! Cooldown widget methods.
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 mod countdown_formatter;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 pub(crate) use countdown_formatter::tick_countdown_formatters;
 mod timing;
 pub(crate) use timing::tick_cooldowns;
@@ -38,10 +38,10 @@ const UPDATE_COOLDOWN_VISIBILITY: bool = !matches!(ACTIVE, ClientProfile::Wrath)
 const SET_COOLDOWN_USAGE: &str = "Usage: self:SetCooldown(start, duration [, modRate])";
 const SET_COOLDOWN_UNIX_USAGE: &str = "Usage: self:SetCooldownUNIX(start, duration [, modRate])";
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 const FORMATTER_ROOTS: &str = "__cooldown_countdown_formatter_roots";
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 fn set_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::lua_duration_object::formatting::identify_formatter;
     use crate::lua_api::methods::{create_table, registry_get, registry_set, table_set};
@@ -67,7 +67,7 @@ fn set_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 fn get_countdown_formatter(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let roots = crate::lua_api::methods::registry_get(state, FORMATTER_ROOTS);
@@ -907,9 +907,9 @@ const COOLDOWN_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("SetReverse", set_reverse),
     ("GetReverse", get_reverse),
     // Countdown number formatting
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     ("SetCountdownFormatter", set_countdown_formatter),
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     ("GetCountdownFormatter", get_countdown_formatter),
     ("SetHideCountdownNumbers", set_hide_countdown_numbers),
     ("GetHideCountdownNumbers", get_hide_countdown_numbers),

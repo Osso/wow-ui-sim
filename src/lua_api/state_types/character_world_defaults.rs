@@ -30,6 +30,7 @@ pub fn seeded_world_state() -> WorldState {
         instance_difficulty_name: String::new(),
         guild_name: Some("Heroes of Azeroth".into()),
         guild_rank: Some("Member".into()),
+        guild_player_rank: 2,
         guild_num_members: 2,
         guild_ranks: default_guild_ranks(),
         guild_members: default_guild_members(),
@@ -54,6 +55,7 @@ pub fn seeded_world_state() -> WorldState {
         ws.guild_info_text.clear();
         ws.guild_name = None;
         ws.guild_rank = None;
+        ws.guild_player_rank = 0;
         ws.guild_num_members = 0;
         ws.guild_members.clear();
         ws.guild_ranks.clear();

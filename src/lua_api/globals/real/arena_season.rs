@@ -13,7 +13,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) const INITIAL_SEASON: u32 = if cfg!(feature = "client-wrath") { 8 } else { 0 };
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    #[cfg(not(modern_retail_api))]
+    #[cfg(classic_client_api)]
     LuaApiMut::register_function(lua, "GetArenaTeam", arena_team)?;
     #[cfg(classic_client_api)]
     LuaApiMut::register_function(lua, "GetCurrentArenaSeasonUsesTeams", season_uses_teams)?;
@@ -22,10 +22,9 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetCurrentArenaSeason", current_season)
 }
 
-/// `GetArenaTeam(id)`: Mists, Era and Anniversary have no arena teams, and the player of Wrath is in
-/// none.
-/// INFERRED: the first value, the team name, is nil then (`Classic/PVPFrameBase.lua:376,603`, Wrath `PVPFrame.lua:115`).
-#[cfg(not(modern_retail_api))]
+/// `GetArenaTeam(id)`: Mists, Era and Anniversary have no arena teams.
+/// INFERRED: the first value, the team name, is nil then (`Classic/PVPFrameBase.lua:376,603`).
+#[cfg(classic_client_api)]
 fn arena_team(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Nil);
     Ok(1)

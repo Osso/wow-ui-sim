@@ -151,6 +151,39 @@ fn exclusive_environment_without_a_root_does_not_restore_candidates() {
 }
 
 #[test]
+fn addon_fonts_load_from_the_selected_cli_roots() {
+    const ROOT: &str = "WOW_SIM_FONT_ROOT_TEST";
+    const FONT: &str = "Interface\\AddOns\\FontFixture\\Text.ttf";
+    if let Some(root) = std::env::var_os(ROOT) {
+        let args = Args::try_parse_from(["wow-sim", "--addons-path", root.to_str().unwrap()]);
+        let env = WowLuaEnv::new().unwrap();
+        let fonts = Rc::new(RefCell::new(WowFontSystem::new_without_casc()));
+        init_environment(&args.unwrap(), &env, &fonts).unwrap();
+        let is_missing = wow_ui_sim::render::font::addon_font_file_missing;
+        assert!(!is_missing(FONT));
+        assert!(is_missing("Interface\\AddOns\\FontFixture\\Other.ttf"));
+        return;
+    }
+    let temp = tempfile::tempdir().unwrap();
+    std::fs::create_dir(temp.path().join("FontFixture")).unwrap();
+    std::fs::write(temp.path().join("FontFixture/Text.ttf"), b"font").unwrap();
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "exclusive_path_tests::addon_fonts_load_from_the_selected_cli_roots",
+            "--nocapture",
+        ])
+        .env(ROOT, temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
 fn repeated_cli_addon_paths_are_accepted() {
     let temp = tempfile::tempdir().unwrap();
     let first = temp.path().join("first");

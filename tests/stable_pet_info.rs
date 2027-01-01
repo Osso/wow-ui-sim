@@ -88,11 +88,8 @@ const ORIGINAL_OBSERVER: &str = r#"
         StableFrame:RefreshSelectedPetData()
         return StableFrame.selectedPet
     end
-    function assertUnknownSelection(slot)
-        local ok, reason=pcall(refreshSelected, slot)
-        assert(not ok and tostring(reason):find(
-            'native-unknown: C_StableInfo.GetStablePetInfo',1,true), tostring(reason))
-        assert(tostring(reason):find('slot '..slot,1,true), tostring(reason))
+    function assertEmptySelection(slot)
+        assert(refreshSelected(slot)==nil, 'slot '..slot)
     end
     function observeSecondary(wanted)
         local list=StableFrame.ActivePetList
@@ -118,7 +115,7 @@ fn original_selected_pet_refresh_tracks_slots_and_empty() {
     let env = load_original_stable();
     env.exec(
         r#"
-        assertUnknownSelection(2)
+        assertEmptySelection(2)
         local first=suppliedSlotPet(2,'First observation')
         local second=suppliedSlotPet(7,'Second observation')
         A_Admin.SetStablePetInfo(2,first)
@@ -141,18 +138,18 @@ fn original_selected_pet_refresh_tracks_slots_and_empty() {
 }
 
 #[test]
-fn original_selected_pet_refresh_reports_unknown_after_clear() {
+fn original_selected_pet_refresh_is_empty_after_clear() {
     let first = load_original_stable();
     let second = load_original_stable();
     first
         .exec(
             r#"
-        assertUnknownSelection(3)
+        assertEmptySelection(3)
         own=suppliedSlotPet(3,'First environment')
         A_Admin.SetStablePetInfo(3,own)
         assertSlotRecord(refreshSelected(3),own)
         A_Admin.ClearStablePetInfo(3)
-        assertUnknownSelection(3)
+        assertEmptySelection(3)
         own.name='Recovered observation'
         A_Admin.SetStablePetInfo(3,own)
         assertSlotRecord(refreshSelected(3),own)
@@ -162,7 +159,7 @@ fn original_selected_pet_refresh_reports_unknown_after_clear() {
     second
         .exec(
             r#"
-        assertUnknownSelection(3)
+        assertEmptySelection(3)
         own=suppliedSlotPet(3,'Second environment')
         A_Admin.SetStablePetInfo(3,own)
         assertSlotRecord(refreshSelected(3),own)
@@ -184,10 +181,7 @@ fn original_active_refresh_consumes_secondary_slot_observation() {
     env.exec(
         r#"
         A_Admin.SetActivePetList({})
-        -- Establish target reachability before any new admin input exists.
-        local ok, reason=pcall(StableFrame.ActivePetList.Refresh,StableFrame.ActivePetList)
-        assert(not ok and tostring(reason):find(
-            'native-unknown: C_StableInfo.GetStablePetInfo',1,true),tostring(reason))
+        observeSecondary(nil)
         local slot=(Constants.PetConsts_PostCata or Constants.PetConsts).EXTRA_PET_STABLE_SLOT+1
         local pet=suppliedSlotPet(slot,'Secondary observation')
         A_Admin.SetStablePetInfo(slot,pet)
@@ -210,7 +204,7 @@ fn stable_slot_snapshots_validate_copy_and_profile_shape() {
     let env = load_original_stable();
     env.exec(
         r#"
-        assertUnknownSelection(2)
+        assertEmptySelection(2)
         local pet=suppliedSlotPet(2,'Snapshot observation')
         A_Admin.SetStablePetInfo(2,pet)
         pet.name='Caller mutation'
@@ -242,7 +236,7 @@ fn stable_slot_snapshots_validate_copy_and_profile_shape() {
         assert(refreshSelected(2)==nil)
         assert(select('#',C_StableInfo.GetStablePetInfo(2))==1)
         A_Admin.ClearStablePetInfo(2)
-        assertUnknownSelection(2)
+        assertEmptySelection(2)
     "#,
     )
     .unwrap();

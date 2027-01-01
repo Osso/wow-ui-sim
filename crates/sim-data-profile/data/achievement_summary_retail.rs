@@ -1,18 +1,75 @@
-//! Generated from Retail DB2 build 12.1.5.70688 by tools/gen_achievement_summary.py.
+//! Generated from retail DB2 build 12.1.5.70688 by tools/gen_achievement_summary.py.
 //! https://wago.tools/db2/Achievement/csv?build=12.1.5.70688&locale=enUS
 //! SHA-256: 91ec759668a530e9b9bf334d1d4bb362929eb50bf9631ac9fd19b11d1a2d5507
 //! https://wago.tools/db2/Achievement_Category/csv?build=12.1.5.70688&locale=enUS
 //! SHA-256: a54b5705b7cf3970380c23364e86be2e3a4c562e59aad7ef82afecc5e888fc4a
 pub const SUMMARY_ROWS: &[(i32, &str, &str, i32, i32, u32)] = &[
     (7, "Level 20", "Reach level 20.", 10, 2097156, 236563),
-    (42, "Eastern Kingdoms Explorer", "Explore the regions of Eastern Kingdoms.", 25, 131072, 236759),
-    (116, "Professional Journeyman", "Obtain 150 skill points in a \"Classic\" category of a primary profession.", 10, 0, 134327),
-    (503, "50 Quests Completed", "Complete 50 quests.", 10, 131072, 236664),
-    (513, "100 Honorable Kills", "Get 100 honorable kills.", 10, 131072, 236648),
-    (545, "Shave and a Haircut", "Visit a Barber Shop and alter your appearance.", 10, 0, 133801),
-    (948, "Ambassador of the Alliance", "Earn Exalted reputation with all six Alliance factions.", 10, 131072, 236592),
+    (
+        42,
+        "Eastern Kingdoms Explorer",
+        "Explore the regions of Eastern Kingdoms.",
+        25,
+        131072,
+        236759,
+    ),
+    (
+        116,
+        "Professional Journeyman",
+        "Obtain 150 skill points in a \"Classic\" category of a primary profession.",
+        10,
+        0,
+        134327,
+    ),
+    (
+        503,
+        "50 Quests Completed",
+        "Complete 50 quests.",
+        10,
+        131072,
+        236664,
+    ),
+    (
+        513,
+        "100 Honorable Kills",
+        "Get 100 honorable kills.",
+        10,
+        131072,
+        236648,
+    ),
+    (
+        545,
+        "Shave and a Haircut",
+        "Visit a Barber Shop and alter your appearance.",
+        10,
+        0,
+        133801,
+    ),
+    (
+        948,
+        "Ambassador of the Alliance",
+        "Earn Exalted reputation with all six Alliance factions.",
+        10,
+        131072,
+        236592,
+    ),
+    (
+        978,
+        "3000 Quests Completed",
+        "Complete 3000 quests.",
+        50,
+        131072,
+        236671,
+    ),
     (1017, "Can I Keep Him?", "Obtain a pet.", 10, 131072, 132599),
-    (6566, "Just a Pup", "Raise a pet to level 5.", 5, 131072, 651383),
+    (
+        6566,
+        "Just a Pup",
+        "Raise a pet to level 5.",
+        5,
+        131072,
+        651383,
+    ),
     (7433, "Newbie", "Raise a pet to level 3.", 5, 131072, 651382),
 ];
 pub const ROOT_CATEGORY_NAMES: &[(i32, &str)] = &[

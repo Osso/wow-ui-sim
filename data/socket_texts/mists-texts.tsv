@@ -26,7 +26,10 @@
 40	SpellScaling.Unknown1 1 1 0.67000001669 0 0	Sharpened (+{1} Damage)
 41	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Health
 43		Iron Spike (8-12)
+44		Absorption ($7423s1)
+63		Absorption ($7447s1)
 64		+3 Spirit
+65		+$7452s1 All Resistances
 66	SpellScaling.Unknown4 1 60 0.16599999368 0 0	+{1} Stamina
 67		+1 Damage
 68		+1 Strength
@@ -208,6 +211,7 @@
 246	SpellScaling.Unknown4 1 60 3.33299994469 0 0	+{1} Mana
 247	SpellScaling.Unknown4 1 60 0.16599999368 0 0	+{1} Agility
 248	SpellScaling.Unknown4 1 60 0.16599999368 0 0	+{1} Strength
+249		+$7784s1 Beastslaying
 250	SpellScaling.Unknown4 1 60 0.16599999368 0 0	+{1}  Weapon Damage
 251		+1 Intellect
 252		+6 Spirit
@@ -333,19 +337,24 @@
 844		+2 Mining
 845		+2 Herbalism
 846		+5 Fishing
+847		+$13624s1 All Stats
 848	SpellScaling.Unknown4 1 60 5 0 0	+{1} Armor
 849	SpellScaling.Unknown4 1 60 0.5 0 0	+{1} Agility
 850	SpellScaling.Unknown4 1 60 5.82999992371 0 0	+{1} Health
 851	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Spirit
 852	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Stamina
+853		+$13650s1 Beastslaying
+854		+$13651s1 Elemental Slayer
 855		+5 Fire Resistance
 856	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Strength
 857	SpellScaling.Unknown4 1 60 8.33300018311 0 0	+{1} Mana
 863	SpellScaling.Unknown4 1 60 1.66600000858 0 0	+{1} Parry
 864		+4 Weapon Damage
 865		+5 Skinning
+866		+$13625s1 All Stats
 883		+15 Agility
 884	SpellScaling.Unknown4 1 60 8.33300018311 0 0	+{1} Armor
+903		+$13796s1 All Resistances
 904	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Agility
 905	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Intellect
 906		+5 Mining
@@ -361,6 +370,7 @@
 925	SpellScaling.Unknown4 1 60 0.5 0 0	+{1} Dodge
 926	SpellScaling.Unknown4 1 60 1.33299994469 0 0	+{1} Frost Resistance
 927	SpellScaling.Unknown4 1 60 1.16600000858 0 0	+{1} Strength
+928		+$13824s1 All Stats
 929	SpellScaling.Unknown4 1 60 1.16600000858 0 0	+{1} Stamina
 930		+2% Mount Speed
 931	SpellScaling.Unknown4 1 60 1.66600000858 0 0	+{1} Haste
@@ -837,8 +847,11 @@
 1885	SpellScaling.Unknown4 1 60 1.5 0 0	+{1} Strength
 1886	SpellScaling.Unknown4 1 60 1.5 0 0	+{1} Stamina
 1887	SpellScaling.Unknown4 1 60 1.16600000858 0 0	+{1} Agility
+1888		+$19992s1 All Resistances
 1889	SpellScaling.Unknown4 1 60 11.67000007629 0 0	+{1} Armor
 1890	SpellScaling.Unknown4 1 60 1.66600000858 1.66600000858 0	+{1} Spirit and +{2} Stamina
+1891		+$19988s1 All Stats
+1892		+$19990s1 Health
 1893	SpellScaling.Unknown4 1 60 16.67000007629 0 0	+{1} Mana
 1894		Icy Chill
 1895		+9 Damage
@@ -1287,11 +1300,13 @@
 2403		+1 health every 5 sec.
 2404		+1 health every 5 sec.
 2405		+1 health every 5 sec.
+2406		+$21346s1 health every 5 sec.
 2407		+2 health every 5 sec.
 2408		+2 health every 5 sec.
 2409		+2 health every 5 sec.
 2410		+3 health every 5 sec.
 2411		+3 health every 5 sec.
+2412		+$21596s1 health every 5 sec.
 2413		+5 health every 5 sec.
 2414		+4 health every 5 sec.
 2415		+4 health every 5 sec.
@@ -1318,12 +1333,14 @@
 2436		+9 health every 5 sec.
 2437		+9 health every 5 sec.
 2438		+10 health every 5 sec.
+2443		+$21930s1 Frost Spell Damage
 2463	SpellScaling.Unknown4 1 60 1.16600000858 0 0	+{1} Fire Resistance
 2483	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Fire Resistance
 2484	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Frost Resistance
 2485	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Arcane Resistance
 2486	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Nature Resistance
 2487	SpellScaling.Unknown4 1 60 0.83300000429 0 0	+{1} Shadow Resistance
+2488		+$18676s1 All Resistances
 2503	SpellScaling.Unknown4 1 60 0.83329999447 0 0	+{1} Dodge
 2504	SpellScaling.Unknown4 1 60 5 0 0	+{1} Spell Power
 2505	SpellScaling.Unknown4 1 60 5 0 0	+{1} Spell Power
@@ -1358,6 +1375,9 @@
 2611		zzOLDBlank
 2612		+18 Spell Power
 2613		+2% Threat
+2614		+$25064s1 Shadow Spell Power
+2615		+$25066s1 Frost Spell Power
+2616		+$25065s1 Fire Spell Power
 2617	SpellScaling.Unknown4 1 60 2.66599988937 0 0	+{1} Spell Power
 2618		+15 Agility
 2619	SpellScaling.Unknown4 1 60 2.5 0 0	+{1} Fire Resistance
@@ -1387,14 +1407,18 @@
 2658	SpellScaling.Unknown4 1 70 1.25 1.25 0	+{1} Hit and +{2} Critical Strike
 2659	SpellScaling.Unknown4 1 70 18.75 0 0	+{1} Health
 2660		+150 Mana
+2661		+$27959s1 All Stats
 2662	SpellScaling.Unknown4 1 70 15 0 0	+{1} Armor
 2663		+7 Resist All
+2664		+$27963s1 Resist All
 2665	SpellScaling.Unknown4 1 70 4.375 0 0	+{1} Spirit
 2666	SpellScaling.Unknown4 1 70 3.75 0 0	+{1} Intellect
 2667	SpellScaling.Unknown4 1 70 8.75 0 0	+{1} Attack Power
 2668	SpellScaling.Unknown4 1 70 2.5 0 0	+{1} Strength
 2669	SpellScaling.Unknown4 1 70 5 0 0	+{1} Spell Power
 2670	SpellScaling.Unknown4 1 70 4.375 0 0	+{1} Agility
+2671		+$27979s1 Arcane and Fire Spell Power
+2672		+$27980s1 Shadow and Frost Spell Power
 2673		Mongoose
 2674		Spellsurge
 2675		Battlemaster
@@ -1402,6 +1426,7 @@
 2677		Superior Mana Oil
 2678		Superior Wizard Oil
 2679	SpellScaling.Unknown4 1 70 1.5 0 0	+{1} Spirit
+2680		+$27963s1 Resist All
 2681	SpellScaling.Unknown4 1 60 1.66600000858 0 0	+{1} Nature Resistance
 2682	SpellScaling.Unknown4 1 60 1.66600000858 0 0	+{1} Frost Resistance
 2683	SpellScaling.Unknown4 1 60 1.66600000858 0 0	+{1} Shadow Resistance
@@ -1519,6 +1544,8 @@
 2795		Comfortable Insoles
 2796		+15 Dodge
 2797		+9 Dodge
+2799		+0 Stamina (++
+2800		+0 Armor (++
 2801	SpellScaling.Unknown4 1 70 1 0 0	+{1} PvP Resilience
 2827	SpellScaling.Unknown4 1 70 3.5 0 0	+{1} Critical Strike and 1% Spell Reflect
 2828		Chance to Increase Spell Cast Speed
@@ -1619,6 +1646,7 @@
 2928	SpellScaling.Unknown4 1 70 1.5 0 0	+{1} Intellect
 2929	SpellScaling.Unknown4 1 70 0.25 0 0	+{1} Weapon Damage
 2930	SpellScaling.Unknown4 1 70 1.25 0 0	+{1} Intellect
+2931		+$19988s1 All Stats
 2932		+4 Dodge
 2933	SpellScaling.Unknown4 1 70 1.875 0 0	+{1} PvP Resilience
 2934	SpellScaling.Unknown4 1 70 1.25 0 0	+{1} Critical Strike
@@ -1685,6 +1713,7 @@
 2995	SpellScaling.Unknown4 1 70 1.5 1.875 0	+{2} Critical Strike and +{1} Spell Power
 2996	SpellScaling.Unknown4 1 70 1.625 0 0	+{1} Critical Strike
 2997	SpellScaling.Unknown4 1 70 2.5 1.875 0	+{2} Critical Strike and +{1} Attack Power
+2998		+$35442s1 All Resistances
 2999	SpellScaling.Unknown4 1 70 2.125 2 0	+{2} Parry and +{1} Dodge
 3000		+18 Stamina, +12 Dodge, and +12 PvP Resilience
 3001	SpellScaling.Unknown4 1 70 2 2.25 0	+{1} Intellect and +{2} Spirit
@@ -1752,7 +1781,9 @@
 3090		+5 Parry and +4 PvP Resilience
 3091		+5 Critical Strike and +5 PvP Power
 3092	SpellScaling.Unknown4 1 70 0.375 0 0	+{1} Critical Strike
+3093		+$37362s1 Attack Power vs Undead and Demons
 3094	SpellScaling.Unknown4 1 70 0.5 0 0	+{1} Expertise
+3095		+$37890s1 Resist All
 3096	SpellScaling.Unknown4 1 70 2.125 2 0	+{1} Strength and +{2} Intellect
 3097	SpellScaling.Unknown4 1 70 0.25 0 0	+{1} Spirit
 3098	SpellScaling.Unknown4 1 70 0.25 0 0	+{1} Spell Power
@@ -1866,15 +1897,19 @@
 3239		Icebreaker Weapon
 3240		+23 Spell Power
 3241		Lifeward
+3242		+$18676s1 Resist All
 3243	SpellScaling.Unknown4 1 80 1.75 0 0	+{1} PvP Power
 3244	SpellScaling.Unknown4 1 80 0.875 0.875 0	+{1} Spirit and +{2} Stamina
 3245	SpellScaling.Unknown4 1 80 1.25 0 0	+{1} PvP Resilience
 3246	SpellScaling.Unknown4 1 80 1.75 0 0	+{1} Spell Power
+3247		+$44594s1 Attack Power versus Undead
 3248		+18 Expertise
 3249	SpellScaling.Unknown4 1 80 1 0 0	+{1} Critical Strike
 3250		Icewalker
 3251		Giantslaying
+3252		+$44624s1 All Stats
 3253	SpellScaling.Unknown4 1 80 0 0.625 0	+2% Threat and +{2} Parry
+3254		+$44627s1 All Stats
 3255		+55 Spell Power
 3256	SpellScaling.Unknown4 1 80 2.5 0.625 0	+{2} Agility and +{1} Armor
 3257		+54 Spell Power
@@ -2202,6 +2237,8 @@
 3589	SpellScaling.Unknown5 1 80 1 0.5 0	+{1} Critical Strike and +{2} PvP Power
 3590	SpellScaling.Unknown5 1 80 1 0.5 0	+{1} Haste and +{2} PvP Power
 3591		Test +4 Intellect and +2 Mana every 5 seconds
+3592		+$54288s1 Spell Power vs Undead
+3593		+$54289s1 Attack Power vs Undead
 3594		Rune of Swordbreaking
 3595		Rune of Spellbreaking
 3596	SpellScaling.Unknown4 1 80 0.3125 0 0	+{1} Spell Power
@@ -2349,6 +2386,8 @@
 3746	SpellScaling.Unknown5 1 80 3.40000009537 0 0	+{1} Expertise
 3747	SpellScaling.Unknown5 1 80 1.70000004768 0 0	+{1} PvP Power
 3748		Titanium Spike (45-67)
+3749		+$56527s1 All Stats
+3750		+$56529s1 All Stats
 3751	SpellScaling.Unknown4 1 70 0.75 0 0	+{1} Dodge
 3752	SpellScaling.Unknown4 1 80 0.3125 0 0	+{1} Spell Power
 3753	SpellScaling.Unknown4 1 80 0.5625 0 0	+{1} Spell Power
@@ -2414,6 +2453,7 @@
 3829	SpellScaling.Unknown4 1 80 2.18799996376 0 0	+{1} Attack Power
 3830	SpellScaling.Unknown4 1 80 3.125 0 0	+{1} Spell Power
 3831	SpellScaling.Unknown4 1 80 1.43799996376 0 0	+{1} Haste
+3832		+$60694s1 All Stats
 3833	SpellScaling.Unknown4 1 80 4.06300020218 0 0	+{1} Attack Power
 3834	SpellScaling.Unknown4 1 80 3.93799996376 0 0	+{1} Spell Power
 3835	SpellScaling.Unknown4 1 80 7.5 0.9375 0	+{1} Attack Power and +{2} Critical Strike
@@ -2638,6 +2678,7 @@
 4057	SpellScaling.Unknown4 1 85 1.35000002384 0 0	+{1} Intellect and Silence Duration Reduced by 10%
 4061	SpellScaling.Unknown4 1 85 1.25 0 0	+{1} Mastery
 4062	SpellScaling.Unknown4 1 85 0.75 0 0	+{1} Stamina and Minor Movement Speed
+4063		+$74190s1 All Stats
 4064	SpellScaling.Unknown4 1 85 1.39999997616 0 0	+{1} PvP Power
 4065	SpellScaling.Unknown4 1 85 1.25 0 0	+{1} Haste
 4066		Mending
@@ -2676,6 +2717,7 @@
 4099		Landslide
 4100	SpellScaling.Unknown4 1 85 1.625 0 0	+{1} Critical Strike
 4101	SpellScaling.Unknown4 1 85 1.625 0 0	+{1} Critical Strike
+4102		+$74249s1 All Stats
 4103	SpellScaling.Unknown4 1 85 1.875 0 0	+{1} Stamina
 4104	SpellScaling.Unknown4 1 85 0.875 0 0	+{1} Mastery and Minor Movement Speed
 4105	SpellScaling.Unknown4 1 85 0.625 0 0	+{1} Agility and Minor Movement Speed
@@ -3188,6 +3230,13 @@
 4747	SpellScaling.Unknown4 1 80 1 0 0	+{1} Agility
 4748	SpellScaling.Unknown4 1 80 1 0 0	+{1} Agility
 4750		Spinal Healing Injector
+4753		+$13624s1 All Stats
+4755		+$13824s1 All Stats
+4757		+$114519s1 All Stats
+4759		+$114520s1 All Stats
+4760		+$114524s1 All Stats
+4761		+$13824s1 All Stats
+4762		+$114519s1 All Stats
 4803	SpellScaling.Unknown4 1 90 1.25 0.625 0	+{1} Strength and +{2} Critical Strike
 4804	SpellScaling.Unknown4 1 90 1.25 0.625 0	+{1} Agility and +{2} Critical Strike
 4805	SpellScaling.Unknown4 1 90 1.875 0.625 0	+{1} Stamina and +{2} Dodge

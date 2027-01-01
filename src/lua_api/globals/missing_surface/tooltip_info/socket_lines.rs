@@ -15,8 +15,6 @@ const LINE_TYPE_GEM_SOCKET: f64 = 3.0;
 
 /// What the texts read from the player.
 struct Wearer {
-    /// INFERRED: the level of the amounts. Answer 550 names only a level from the item context.
-    level: u32,
     /// The worn gems with a meta, red, yellow and blue part.
     gems: [usize; 4],
 }
@@ -33,7 +31,6 @@ impl Wearer {
             colors.iter().filter(|&mask| mask & color != 0).count()
         };
         Self {
-            level: u32::try_from(sim.player.level).unwrap_or(0),
             gems: std::array::from_fn(count),
         }
     }
@@ -62,7 +59,7 @@ pub(super) fn append_socket_lines(
             push_empty_socket_line(state, lines, index, name);
         }
     }
-    push_bonus_line(state, lines, item_id, sockets, wearer.level);
+    push_bonus_line(state, lines, item_id, sockets);
     state.top = saved_top;
 }
 
@@ -92,15 +89,18 @@ fn push_empty_socket_line(state: &mut LuaState, lines: Val, index: i64, name: &s
     table_set(state, line, "socketType", picture);
 }
 
+fn text_of(state: &LuaState, enchantment: u32) -> Option<String> {
+    enchantment_text(&*borrow_state(state).ok()?, enchantment)
+}
+
 /// Active when each socket has a gem with a color of the socket; a condition of a meta gem does not count.
 fn push_bonus_line(
     state: &mut LuaState,
     lines: Val,
     item_id: u32,
     sockets: &[ItemSocketProjectionRow],
-    level: u32,
 ) {
-    let bonus = bonus(item_id).and_then(|bonus| enchantment_text(bonus, level));
+    let bonus = bonus(item_id).and_then(|bonus| text_of(state, bonus));
     let format = super::global_text(state, "ITEM_SOCKET_BONUS");
     let (Some(format), Some(bonus)) = (format, bonus) else {
         return;
@@ -132,7 +132,7 @@ fn gem_line_text(
     wearer: &Wearer,
 ) -> Option<String> {
     let enchantment = gem(socket.gem_item_id?)?.enchantment;
-    let text = enchantment_text(enchantment, wearer.level)?;
+    let text = text_of(state, enchantment)?;
     let conditions = conditions(enchantment);
     let is_active = conditions.iter().all(|found| is_met(found, &wearer.gems));
     let mut shown = active_text(state, &text, is_active)?;

@@ -63,6 +63,14 @@ pub(crate) fn register_c_battle_net_surface(state: &mut LuaState) -> LuaResult<(
     #[cfg(feature = "bnet-chat")]
     outgoing::register(state, table_ref)?;
     register_friend_query_methods(state, table_ref)?;
+    // BattleNetDocumentation.lua of each client with this namespace declares it.
+    #[cfg(community_api)]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "SendGameData",
+        super::addon_messages::send_game_data,
+    )?;
     #[cfg(modern_retail_api)]
     register_profile_battle_net_methods(state, table_ref)?;
     Ok(())
@@ -73,14 +81,6 @@ fn register_profile_battle_net_methods(
     state: &mut LuaState,
     table_ref: BattleNetTable,
 ) -> LuaResult<()> {
-    // Pinned Forever BattleNetDocumentation.lua:303 declares `SendGameData`.
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "SendGameData",
-        super::addon_messages::send_game_data,
-    )?;
     #[cfg(modern_retail_api)]
     if matches!(
         crate::client_profile::ACTIVE,

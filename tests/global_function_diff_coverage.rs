@@ -40,7 +40,6 @@ const KNOWN_SIMULATOR_ONLY_GLOBALS: &[&str] = &[
     "SetScreenSize",
     "SimulatePing",
     "__hide_child",
-    "__original_ipairs",
     "__original_rawget",
     "__real_getmetatable",
     "__real_setmetatable",

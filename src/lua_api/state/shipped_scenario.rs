@@ -132,8 +132,6 @@ impl SimState {
 
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     fn seed_scenario_guild(&mut self) {
-        self.world.guild_id = 1;
-        self.world.guild_player_rank = 2;
         self.world.guild_members = vec![
             guild_member(&self.player.name, 3, true),
             guild_member("Arthax", 1, true),

@@ -48,6 +48,16 @@ pub(super) fn open_guild_bank(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The arena registrar of Wrath (`ArenaRegistrarFrame.lua:10-22`).
+pub(super) fn open_petition_vendor(state: &mut LuaState) -> LuaResult<u32> {
+    let vendor = player_interaction_type("PetitionVendor");
+    borrow_state_mut(state)?.open_interaction(vendor);
+    fire_named_event_state(state, "PETITION_VENDOR_SHOW", &[]);
+    // INFERRED: the list of charters follows, and the window reads the filled ones at this event.
+    fire_named_event_state(state, "PETITION_VENDOR_UPDATE", &[]);
+    Ok(0)
+}
+
 /// `PlayerInteractionFrameManager.lua:188-193` loads and shows the Mists
 /// `Blizzard_ItemUpgradeUI`. The Mists `UIParent.lua` still has a branch for
 /// `ITEM_UPGRADE_MASTER_OPENED`, but does not register that event.

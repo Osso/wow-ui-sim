@@ -13,7 +13,6 @@ pub(crate) use temporary::secure_legacy_unit_globals::{
 };
 
 #[cfg(feature = "client-wrath")]
-pub(crate) use temporary::wrath_arena_roster;
 pub(crate) use temporary::wrath_minimap_ping_coordinates;
 
 #[cfg(not(modern_retail_api))]

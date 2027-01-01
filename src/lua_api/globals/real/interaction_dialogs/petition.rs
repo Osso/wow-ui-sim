@@ -9,6 +9,10 @@
 //! `PETITION_CLOSED` once.
 
 use super::{Arg, fire, push_optional_string};
+use crate::c_api::guild_charter::rename_charter;
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_guid::item_guid_at;
+use crate::lua_api::SimState;
 use crate::lua_api::globals::channel_verbs::publish_system_line;
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
@@ -34,6 +38,30 @@ pub struct Petition {
     pub is_originator: bool,
     pub can_sign: bool,
     pub signatures: Vec<String>,
+}
+
+impl Petition {
+    /// A charter that the player carries. INFERRED: he bought it, so he is its originator.
+    pub(crate) fn own_charter(
+        sim: &mut SimState,
+        place: ItemSlot,
+        petition_type: &str,
+        title: String,
+        needed_signatures: u32,
+    ) -> Self {
+        Self {
+            petition_type: petition_type.to_owned(),
+            guid: item_guid_at(sim, place),
+            title,
+            body_text: String::new(),
+            min_signatures: needed_signatures,
+            max_signatures: needed_signatures,
+            originator: sim.player.name.clone(),
+            is_originator: true,
+            can_sign: false,
+            signatures: Vec::new(),
+        }
+    }
 }
 
 fn read_signatures(state: &LuaState, index: i32) -> LuaResult<Vec<String>> {
@@ -76,9 +104,13 @@ fn read_petition(state: &LuaState) -> LuaResult<Petition> {
 
 fn open_petition(state: &mut LuaState) -> LuaResult<u32> {
     let petition = read_petition(state)?;
-    borrow_state_mut(state)?.interaction_dialogs.petition = Some(petition);
-    fire(state, "PETITION_SHOW", Vec::new())?;
+    show_petition(state, petition)?;
     Ok(0)
+}
+
+pub(crate) fn show_petition(state: &mut LuaState, petition: Petition) -> LuaResult<()> {
+    borrow_state_mut(state)?.interaction_dialogs.petition = Some(petition);
+    fire(state, "PETITION_SHOW", Vec::new())
 }
 
 fn current(state: &LuaState) -> LuaResult<Option<Petition>> {
@@ -225,6 +257,8 @@ fn submit_petition_rename(state: &mut LuaState, guid: String, name: String) -> L
             return Ok(());
         }
         petition.title = name;
+        let petition = petition.clone();
+        rename_charter(&mut sim, &petition);
     }
     fire(state, "PETITION_SHOW", Vec::new())
 }

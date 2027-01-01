@@ -405,9 +405,9 @@ pub(crate) mod unit_health_knowledge;
 pub mod unit_interaction;
 #[cfg(any(modern_retail_api, classic_client_api))]
 pub(crate) mod unit_observations;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 pub(crate) mod unit_power_bars;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 pub(crate) mod unit_power_display_mod;
 #[cfg(feature = "aura-containers")]
 pub mod unit_relationships;
@@ -445,6 +445,8 @@ pub(crate) mod spell_autocast;
 pub(crate) mod spell_base_cooldown;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_achievements;
+#[cfg(feature = "client-wrath")]
+pub mod wrath_arena_teams;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_auction_catalog;
 #[cfg(feature = "client-wrath")]

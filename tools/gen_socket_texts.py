@@ -11,8 +11,9 @@ Each client has four files, sorted by ID. The `.tsv` files have the columns of `
 - `CLIENT-bonuses.tsv`: item, an empty column, enchantment of the socket bonus;
 - `CLIENT-conditions.rs`: the clauses of each enchantment with conditions, as `Condition` of `socket_texts.rs`.
 
-PTR has the texts of Retail; the program checks this. Era and Forever have no gem. An enchantment whose
-amount depends on the player is left out, and `provenance.json` has its ID.
+PTR has the texts of Retail; the program checks this. Era and Forever have no gem. A text keeps its tokens that depend
+on the player: `spell_description_resolver.rs::resolve_enchantment_name` reads them. `provenance.json` has the
+enchantments that are left out: `$i` of Mists, Wrath and Era outside a socket bonus is not known (answer 660).
 """
 
 import argparse
@@ -20,7 +21,7 @@ import json
 import re
 
 from gen_item_effect_texts import OUTPUT as EFFECT_TEXTS
-from gen_item_effect_texts import ROOT, EffectText, NamedDurations, write_rows
+from gen_item_effect_texts import MODERN_CLIENTS, ROOT, EffectText, NamedDurations, write_rows
 from gen_item_use import effect_build
 from spell_enchants import LOW_LEVEL
 
@@ -29,7 +30,12 @@ CLIENTS = ("retail", "mists", "wrath", "era", "wowforever")
 # Their builds have no table `GemProperties`.
 WITHOUT_GEMS = ("era", "wowforever")
 SAME_TEXTS = {"retail": "ptr"}
-AMOUNT = re.compile(r"\$k([123])")
+# VERIFIED on Retail, Forever and Mists (answer 660, d): these letters are for the amounts of the enchantment.
+AMOUNT = re.compile(r"\$[knf]([123])")
+# VERIFIED there: a letter without a digit from 1 to 3 shows nothing and takes one more character.
+NO_AMOUNT = re.compile(r"\$[knf].?")
+RANDOM_AMOUNT = "$i"
+SPELL = re.compile(r"\$(\d+)|@spelldesc(\d+)")
 # VERIFIED (answer 550, 4): the highest level of an enchantment without one of its own.
 LAST_LEVEL = {"retail": 123, "ptr": 123, "mists": 100}
 AT_LEAST, MORE_THAN = "5", "3"
@@ -62,15 +68,19 @@ def scale(levels, row):
     return " ".join([levels.scale_curve(scaling, False), str(lowest), str(highest), *factors])
 
 
-def enchant_text(text, row):
-    """`(scale, text)` of the enchantment, or None if an amount depends on the spells of the player."""
-    name = AMOUNT.sub(r"{\1}", row["Name_lang"])
-    columns = scale(text.level_amounts, row) if name != row["Name_lang"] else ""
+def enchant_text(text, row, has_random_amount=False):
+    """`(scale, text)` of the enchantment, or None if `$i` is not known. `has_random_amount`: `$i` is 0."""
+    name = row["Name_lang"]
+    if RANDOM_AMOUNT in name and not has_random_amount:
+        return None
+    slots = AMOUNT.sub(r"{\1}", name.replace(RANDOM_AMOUNT, "0"))
+    name = NO_AMOUNT.sub("", slots)
+    columns = scale(text.level_amounts, row) if re.search(r"{\d}", name) else ""
     if not columns:
         # VERIFIED (answer 550, 4): the client shows at least 1.
         name = re.sub(r"{(\d)}", lambda m: str(max(1, int(row[f"EffectPointsMin_{int(m[1]) - 1}"]))), name)
     shown = text.resolve(0, name) if "$" in name else name
-    return None if "$" in shown else (columns, shown)
+    return columns, name if "$" in shown else shown
 
 
 def clauses(row):
@@ -119,12 +129,21 @@ def read_client(client, cache):
     bonuses = sorted(bonus_rows(tables))
     rows = tables.by_id("SpellItemEnchantment")
     wanted = {int(enchantment) for _, _, enchantment in gems + bonuses} & rows.keys()
-    texts = {key: enchant_text(text, row) for key, row in sorted(rows.items())}
+    in_gems, in_bonuses = ({int(enchantment) for _, _, enchantment in found} for found in (gems, bonuses))
+    # VERIFIED (answer 660, d): on Mists `$i` is 0 in a socket bonus; in a gem the caller gives a number.
+    zeros = rows.keys() if client in MODERN_CLIENTS else in_bonuses - in_gems
+    texts = {key: enchant_text(text, row, key in zeros) for key, row in sorted(rows.items())}
     left_out = [key for key, found in texts.items() if found is None]
     shown = [(key, *found) for key, found in texts.items() if found and found[1]]
     check_curves(client, shown)
     conditions = condition_rows(tables, {key: rows[key] for key in sorted(wanted)})
     return {"texts": shown, "gems": gems, "bonuses": bonuses, "conditions": conditions}, left_out, tables
+
+
+def absent_spells(tables, texts):
+    """The spells in the stored texts that the client does not have: the client shows no amount for them (answer 660)."""
+    used = {int(amount or description) for _, _, text in texts for amount, description in SPELL.findall(text)}
+    return sorted(used - tables.by_id("Spell").keys())
 
 
 def write_client(client, cache):
@@ -142,6 +161,7 @@ def write_client(client, cache):
         "build": tables.build,
         "source": "https://wago.tools/db2",
         "enchantments left out": left_out,
+        "spells that the client does not have": absent_spells(tables, files["texts"]),
         "sha256": dict(sorted(tables.used.items())),
     }
 

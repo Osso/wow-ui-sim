@@ -39,30 +39,6 @@ fn parse_local_global_path_conditional_method(stmt: &str) -> Option<(&str, &str)
         .then_some((target_path, method_name))
 }
 
-fn parse_conditional_global_field_equals_string_then<'a>(
-    stmt: &'a str,
-) -> Option<(&'a str, &'a str, &'a str, FastHandlerRef<'a>)> {
-    let remainder = stmt.trim().strip_prefix("if")?.trim_start();
-    let remainder = remainder.strip_prefix('(')?.trim_start();
-    let (condition, remainder) = remainder.split_once("then")?;
-    let condition = condition.trim_end().strip_suffix(')')?.trim();
-    let (lhs, rhs) = condition.split_once("==")?;
-    let (target_path, field) = lhs.trim().rsplit_once('.')?;
-    let target_path = target_path.trim();
-    let field = field.trim();
-    let value = super::parse_single_string_literal(rhs.trim())?;
-    if !is_fast_handler_path(target_path) || !is_fast_identifier(field) {
-        return None;
-    }
-    let then_stmt = remainder.trim().strip_suffix("end")?.trim();
-    let then_stmt = then_stmt
-        .strip_suffix(';')
-        .map(str::trim)
-        .unwrap_or(then_stmt);
-    let then_ref = super::parse_inline_fast_handler("OnClick", then_stmt)?;
-    Some((target_path, field, value, then_ref))
-}
-
 fn parse_inline_global_method(stmt: &str) -> Option<(&str, &str)> {
     let (target_path, remainder) = stmt.rsplit_once(':')?;
     let (method_name, args) = remainder.split_once('(')?;
@@ -150,170 +126,6 @@ fn parse_inline_global_method_with_global_arg(stmt: &str) -> Option<(&str, &str,
         && is_fast_handler_path(arg_path)
         && arg_path.split('.').next() != Some("self"))
     .then_some((target_path, method_name, arg_path))
-}
-
-fn parse_inline_global_method_with_four_global_args(
-    stmt: &str,
-) -> Option<(&str, &str, &str, &str, &str, &str)> {
-    let (target_path, method_name, arg_paths) =
-        parse_global_method_with_four_global_arg_paths(stmt)?;
-    let [
-        first_arg_path,
-        second_arg_path,
-        third_arg_path,
-        fourth_arg_path,
-    ] = arg_paths;
-    Some((
-        target_path,
-        method_name,
-        first_arg_path,
-        second_arg_path,
-        third_arg_path,
-        fourth_arg_path,
-    ))
-}
-
-fn parse_inline_global_method_with_string_global_bool_args(
-    stmt: &str,
-) -> Option<(&str, &str, &str, &str, bool)> {
-    let (target_path, remainder) = stmt.rsplit_once(':')?;
-    let (method_name, args) = remainder.split_once('(')?;
-    let args = args.strip_suffix(')')?.trim();
-    let mut parts = args.split(',').map(str::trim);
-    let first = super::parse_single_string_literal(parts.next()?)?;
-    let second_arg_path = parts.next()?;
-    let third = super::parse_single_bool_literal(parts.next()?)?;
-    if parts.next().is_some() {
-        return None;
-    }
-    let target_path = target_path.trim();
-    let method_name = method_name.trim();
-    // Reject `self.*` for target — `self` is the per-frame OnLoad arg, not a
-    // global resolvable at parse time. Reject Lua keyword literals
-    // (`true`/`false`/`nil`) for second_arg_path — `is_fast_handler_path`
-    // accepts them as identifiers but `_G.true` etc. resolve to nil and
-    // silently substitute nil for the intended literal value.
-    (is_fast_handler_path(target_path)
-        && target_path.split('.').next() != Some("self")
-        && is_fast_identifier(method_name)
-        && is_fast_handler_path(second_arg_path)
-        && second_arg_path.split('.').next() != Some("self")
-        && !matches!(second_arg_path, "true" | "false" | "nil"))
-    .then_some((target_path, method_name, first, second_arg_path, third))
-}
-
-fn parse_inline_global_method_with_global_three_global_bool_args(
-    stmt: &str,
-) -> Option<(&str, &str, &str, &str, &str, &str, bool)> {
-    let (target_path, method_name, arg_paths, fifth) =
-        parse_global_method_with_four_global_arg_paths_and_bool(stmt)?;
-    let [
-        first_arg_path,
-        second_arg_path,
-        third_arg_path,
-        fourth_arg_path,
-    ] = arg_paths;
-    Some((
-        target_path,
-        method_name,
-        first_arg_path,
-        second_arg_path,
-        third_arg_path,
-        fourth_arg_path,
-        fifth,
-    ))
-}
-
-fn parse_global_method_with_four_global_arg_paths_and_bool<'a>(
-    stmt: &'a str,
-) -> Option<(&'a str, &'a str, [&'a str; 4], bool)> {
-    let (target_path, method_name, arg_paths, fifth_arg) =
-        parse_global_method_with_four_global_arg_paths_and_tail(stmt)?;
-    let fifth = super::parse_single_bool_literal(fifth_arg?)?;
-    validate_global_method_with_global_arg_paths(target_path, method_name, arg_paths)
-        .map(|(target_path, method_name, arg_paths)| (target_path, method_name, arg_paths, fifth))
-}
-
-fn parse_global_method_with_four_global_arg_paths<'a>(
-    stmt: &'a str,
-) -> Option<(&'a str, &'a str, [&'a str; 4])> {
-    let (target_path, method_name, arg_paths, tail_arg) =
-        parse_global_method_with_four_global_arg_paths_and_tail(stmt)?;
-    if tail_arg.is_some() {
-        return None;
-    }
-    validate_global_method_with_global_arg_paths(target_path, method_name, arg_paths)
-}
-
-fn parse_global_method_with_four_global_arg_paths_and_tail<'a>(
-    stmt: &'a str,
-) -> Option<(&'a str, &'a str, [&'a str; 4], Option<&'a str>)> {
-    let (target_path, remainder) = stmt.rsplit_once(':')?;
-    let (method_name, args) = remainder.split_once('(')?;
-    let args = args.strip_suffix(')')?.trim();
-    let mut parts = args.split(',').map(str::trim);
-    let first_arg_path = parts.next()?;
-    let second_arg_path = parts.next()?;
-    let third_arg_path = parts.next()?;
-    let fourth_arg_path = parts.next()?;
-    let tail_arg = parts.next();
-    if parts.next().is_some() {
-        return None;
-    }
-    let arg_paths = [
-        first_arg_path,
-        second_arg_path,
-        third_arg_path,
-        fourth_arg_path,
-    ];
-    Some((target_path, method_name, arg_paths, tail_arg))
-}
-
-fn validate_global_method_with_global_arg_paths<'a>(
-    target_path: &'a str,
-    method_name: &'a str,
-    arg_paths: [&'a str; 4],
-) -> Option<(&'a str, &'a str, [&'a str; 4])> {
-    let target_path = target_path.trim();
-    let method_name = method_name.trim();
-    let all_args_are_global = arg_paths.iter().all(|arg_path| {
-        is_fast_handler_path(arg_path) && arg_path.split('.').next() != Some("self")
-    });
-    (is_fast_handler_path(target_path) && is_fast_identifier(method_name) && all_args_are_global)
-        .then_some((target_path, method_name, arg_paths))
-}
-
-fn parse_inline_global_method_with_global_nil_nil_nil_nil_bool_args(
-    stmt: &str,
-) -> Option<(&str, &str, &str, bool)> {
-    let (target_path, remainder) = stmt.rsplit_once(':')?;
-    let (method_name, args) = remainder.split_once('(')?;
-    let args = args.strip_suffix(')')?.trim();
-    let mut parts = args.split(',').map(str::trim);
-    let first_arg_path = parts.next()?;
-    if parts.next()? != "nil" {
-        return None;
-    }
-    if parts.next()? != "nil" {
-        return None;
-    }
-    if parts.next()? != "nil" {
-        return None;
-    }
-    if parts.next()? != "nil" {
-        return None;
-    }
-    let sixth = super::parse_single_bool_literal(parts.next()?)?;
-    if parts.next().is_some() {
-        return None;
-    }
-    let target_path = target_path.trim();
-    let method_name = method_name.trim();
-    (is_fast_handler_path(target_path)
-        && is_fast_identifier(method_name)
-        && is_fast_handler_path(first_arg_path)
-        && first_arg_path.split('.').next() != Some("self"))
-    .then_some((target_path, method_name, first_arg_path, sixth))
 }
 
 fn parse_inline_global_method_with_global_self_method_self_method_bool_args(
@@ -529,7 +341,7 @@ fn parse_inline_named_global_method_with_global_arg(stmt: &str) -> Option<(&str,
 
 fn parse_inline_global_method_then_assign(
     stmt: &str,
-) -> Option<(&str, &str, &str, FastLiteralValue<'_>)> {
+) -> Option<(&str, &str, &str, FastLiteralValue)> {
     let (first, second) = stmt.split_once(';')?;
     let (target_path, method_name) = parse_inline_global_method(first.trim())?;
     let FastHandlerRef::AssignLiteral { field, value } =
@@ -543,51 +355,9 @@ fn parse_inline_global_method_then_assign(
 #[cfg(test)]
 mod tests {
     use super::{
-        parse_inline_global_method_with_four_global_args,
         parse_inline_global_method_with_global_string_function_result_and_three_number_args,
-        parse_inline_global_method_with_global_three_global_bool_args,
         parse_inline_global_method_with_string_string_function_result_and_three_number_args,
     };
-
-    #[test]
-    fn parses_global_method_with_four_global_args() {
-        let stmt = "GameTooltip:SetText(Tooltip.Title, Tooltip.Red, Tooltip.Green, Tooltip.Blue)";
-
-        let parsed = parse_inline_global_method_with_four_global_args(stmt);
-
-        assert_eq!(
-            parsed,
-            Some((
-                "GameTooltip",
-                "SetText",
-                "Tooltip.Title",
-                "Tooltip.Red",
-                "Tooltip.Green",
-                "Tooltip.Blue",
-            ))
-        );
-    }
-
-    #[test]
-    fn parses_global_method_with_global_three_global_bool_args() {
-        let stmt =
-            "GameTooltip:AddLine(Tooltip.Text, Tooltip.Red, Tooltip.Green, Tooltip.Blue, true)";
-
-        let parsed = parse_inline_global_method_with_global_three_global_bool_args(stmt);
-
-        assert_eq!(
-            parsed,
-            Some((
-                "GameTooltip",
-                "AddLine",
-                "Tooltip.Text",
-                "Tooltip.Red",
-                "Tooltip.Green",
-                "Tooltip.Blue",
-                true,
-            ))
-        );
-    }
 
     #[test]
     fn parses_global_method_with_string_string_function_result_and_three_number_args() {

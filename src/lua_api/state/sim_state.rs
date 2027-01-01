@@ -34,7 +34,9 @@ pub struct SimState {
     #[cfg(any(modern_retail_api, classic_client_api))]
     pub(crate) unit_observations:
         crate::lua_api::globals::real::unit_observations::UnitObservations,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(classic_client_api)]
+    pub(crate) active_season: Option<i32>,
+    #[cfg(community_api)]
     pub(crate) unit_power_bars: crate::lua_api::globals::real::unit_power_bars::PowerBars,
     pub(crate) legacy_sound_drivers: crate::lua_api::globals::real::sound_drivers::SoundDrivers,
     pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
@@ -1544,7 +1546,7 @@ pub struct SimState {
     pub guild_registrar_open: bool,
     pub pet_stables_open: bool,
     /// Supplied modern observations; None does not invent native initial membership.
-    pub stable_active_pets: Option<Vec<crate::c_api::c_stable_info::active_list::PetInfo>>,
+    pub stable_active_pets: Vec<crate::c_api::c_stable_info::active_list::PetInfo>,
     /// Missing key is unknown; None is an explicit empty slot observation.
     pub stable_pet_slots: HashMap<u32, Option<crate::c_api::c_stable_info::active_list::PetInfo>>,
     /// Pet stable slots bought (`GetNumStableSlots`).

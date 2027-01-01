@@ -124,7 +124,7 @@ fn guild_privilege(host: &SimState, policy: &CalendarContextPolicy, removal: boo
         return false;
     }
     if existing_guid_for_unit(host, "player").is_none()
-        || host.world.guild_id == 0
+        || host.world.guild_name.is_none()
         || policy.guild_club_id.is_none()
     {
         return false;

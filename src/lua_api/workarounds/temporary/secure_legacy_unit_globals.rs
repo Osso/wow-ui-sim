@@ -866,9 +866,9 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitPowerDisplayMod",
-        RETAIL_FOREVER_PROFILES,
-        RETAIL_FOREVER_PROFILES,
-        "src/lua_api/globals/real/unit_power_display_mod.rs (Retail and WowForever)",
+        NON_WRATH_PROFILES,
+        NON_WRATH_PROFILES,
+        "src/lua_api/globals/real/unit_power_display_mod.rs",
     ),
     unit_global(
         "UnitPowerMax",

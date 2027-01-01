@@ -132,39 +132,47 @@ const ORIGINAL_SLOT_OBSERVER: &str = r#"
 #[test]
 fn original_active_list_tracks_supplied_records_and_isolation() {
     let first = load_original_stable();
-    first.exec(r#"
-        local ok, reason = pcall(StableFrame.ActivePetList.Refresh, StableFrame.ActivePetList)
-        assert(not ok and tostring(reason):find('native-unknown: C_StableInfo.GetActivePetList', 1, true), tostring(reason))
+    first
+        .exec(
+            r#"
+        observeActiveSlots({})
         alpha = suppliedPet(3, 'Alpha observation')
         A_Admin.SetActivePetList({alpha})
         observeActiveSlots({alpha})
         beta = suppliedPet(1, 'Beta observation')
         A_Admin.SetActivePet(2, beta)
-        observeActiveSlots({alpha, beta})
+        observeActiveSlots({beta, alpha})
         alpha.name = 'Updated observation'
         alpha.petAbilities = {431, 432, 433}
         A_Admin.SetActivePet(1, alpha)
-        observeActiveSlots({alpha, beta})
+        observeActiveSlots({beta, alpha})
         A_Admin.RemoveActivePet(2)
         observeActiveSlots({alpha})
-    "#).expect("populated/add/update/remove through original Refresh");
+        alpha.icon = 0
+        A_Admin.SetActivePet(1, alpha)
+        assert(C_StableInfo.GetActivePetList()[1].icon == nil)
+        alpha.icon = 132206
+        A_Admin.SetActivePet(1, alpha)
+    "#,
+        )
+        .expect("populated/add/update/remove through original Refresh");
     let second = load_original_stable();
-    second.exec(r#"
-        local ok, reason = pcall(C_StableInfo.GetActivePetList)
-        assert(not ok and tostring(reason):find('native-unknown:', 1, true), 'no cross-environment default')
+    second
+        .exec(
+            r#"
+        assert(#C_StableInfo.GetActivePetList() == 0, 'a new environment has no pets')
         other = suppliedPet(1, 'Independent observation')
         A_Admin.SetActivePetList({other})
         observeActiveSlots({other})
-    "#).unwrap();
+    "#,
+        )
+        .unwrap();
     first
         .exec(
             r#"
         observeActiveSlots({alpha})
         A_Admin.RemoveActivePet(1)
         observeActiveSlots({})
-        A_Admin.SetActivePetList(nil)
-        local ok, reason = pcall(StableFrame.ActivePetList.Refresh, StableFrame.ActivePetList)
-        assert(not ok and tostring(reason):find('native-unknown:', 1, true), tostring(reason))
     "#,
         )
         .unwrap();
@@ -172,12 +180,11 @@ fn original_active_list_tracks_supplied_records_and_isolation() {
 }
 
 #[test]
-fn supplied_active_list_is_a_snapshot_with_explicit_unknown_and_validation() {
+fn supplied_active_list_is_a_validated_snapshot() {
     let env = load_original_stable();
     env.exec(
         r#"
-        local ok, reason = pcall(StableFrame.ActivePetList.Refresh, StableFrame.ActivePetList)
-        assert(not ok and tostring(reason):find('native-unknown: C_StableInfo.GetActivePetList', 1, true), tostring(reason))
+        observeActiveSlots({})
         local pet = suppliedPet(3, 'Snapshot observation')
         A_Admin.SetActivePetList({pet})
         pet.name = 'Caller mutation'
@@ -200,11 +207,6 @@ fn supplied_active_list_is_a_snapshot_with_explicit_unknown_and_validation() {
             assert(not pcall(mutate), 'invalid simulator input must fail explicitly')
             observeActiveSlots({observed})
         end
-        A_Admin.SetActivePetList(nil)
-        assert(not pcall(A_Admin.SetActivePet, 1, observed), 'unknown ordering cannot be appended')
-        assert(not pcall(A_Admin.RemoveActivePet, 1), 'unknown membership cannot be removed')
-        local ok, reason = pcall(C_StableInfo.GetActivePetList)
-        assert(not ok and tostring(reason):find('native-unknown:', 1, true), tostring(reason))
         A_Admin.SetActivePetList({})
         observeActiveSlots({})
         A_Admin.SetActivePet(1, observed)
@@ -218,7 +220,8 @@ fn supplied_active_list_is_a_snapshot_with_explicit_unknown_and_validation() {
 #[test]
 fn stabled_list_and_favorite_button_follow_supplied_slots() {
     let env = load_original_stable();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetActivePetList({suppliedPet(1,'Active')})
         A_Admin.SetStablePetInfo(7,suppliedPet(7,'Birch'))
         A_Admin.SetStablePetInfo(6,suppliedPet(6,'Aster'))
@@ -235,5 +238,7 @@ fn stabled_list_and_favorite_button_follow_supplied_slots() {
         assert(s.IsPetFavorite(1) and s.GetActivePetList()[1].isFavorite)
         A_Admin.SetStablePetInfo(6,nil)
         assert(s.GetNumStablePets() == 1 and s.GetStabledPetList()[1].slotID == 7)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

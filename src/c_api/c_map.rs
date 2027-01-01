@@ -35,12 +35,12 @@
 //! - `C_Map.OpenWorldMap(uiMapID?)` — dispatches the original world map open event.
 //! - `C_Map.RequestPreloadMap(uiMapID)` — queues map art + overlay textures.
 
-use super::helpers::{ensure_namespace, set_table_array};
+use super::helpers::{ensure_namespace, new_vector2, set_table_array};
 use super::number_argument::{NumberKind, number_or_reason};
 use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, create_table_with_capacity,
-    table_get, table_set, table_set_static, val_to_string,
+    table_set, table_set_static, val_to_string,
 };
 use crate::lua_api::state::{MapData, MapRect};
 #[cfg(not(feature = "client-wrath"))]
@@ -900,32 +900,6 @@ fn c_map_get_map_children_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub(super) fn create_world_position_vector(state: &mut LuaState, x: f64, y: f64) -> LuaResult<Val> {
-    let vector = create_table(state);
-    table_set_static(state, vector, "x", Val::Num(x));
-    table_set_static(state, vector, "y", Val::Num(y));
-    let Val::Table(vector_ref) = vector else {
-        unreachable!("create_table must return table");
-    };
-    table_set_rust_fn_static(state, vector_ref, "GetXY", world_position_get_xy)?;
-    Ok(Val::Table(vector_ref))
-}
-
-fn world_position_get_xy(state: &mut LuaState) -> LuaResult<u32> {
-    let position = stack_val(state, 1);
-    let x = match table_get(state, position, "x") {
-        Val::Num(value) => value,
-        _ => 0.0,
-    };
-    let y = match table_get(state, position, "y") {
-        Val::Num(value) => value,
-        _ => 0.0,
-    };
-    state.push(Val::Num(x));
-    state.push(Val::Num(y));
-    Ok(2)
-}
-
 fn c_map_get_player_map_position(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
     let unit_token = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
@@ -937,7 +911,7 @@ fn c_map_get_player_map_position(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let position = create_world_position_vector(state, x, y)?;
+    let position = new_vector2(state, x, y)?;
     state.push(position);
     Ok(1)
 }

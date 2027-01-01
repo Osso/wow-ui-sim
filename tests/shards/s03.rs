@@ -22,6 +22,9 @@ mod action_text;
 #[path = "../addon_bindings.rs"]
 mod addon_bindings;
 
+#[path = "../addon_startup_surface.rs"]
+mod addon_startup_surface;
+
 #[path = "../admin_actionbar_api.rs"]
 mod admin_actionbar_api;
 

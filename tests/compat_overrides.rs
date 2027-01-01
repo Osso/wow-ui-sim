@@ -2,7 +2,7 @@
 //! `src/lua_api/globals/compat_overrides.rs`.
 //!
 //! Covers: `print` → `SimState.console_output`, `A_Print`, `next`-on-frame
-//! short-circuit, `ipairs`-on-frame children iterator. `getmetatable` /
+//! short-circuit, native `ipairs` on a frame. `getmetatable` /
 //! `setmetatable` are intentionally not intercepted; the
 //! `setmetatable_mixin_still_works` test pins that decision.
 
@@ -21,22 +21,16 @@ fn compat_override_registration_is_idempotent() {
         wow_ui_sim::lua_api::globals::compat_overrides::register_all(&mut lua)
             .expect("second compat registration should succeed");
     }
-    let (sum, child_count): (i64, i64) = env
+    let sum: i64 = env
         .eval(
             r#"
             local total = 0
             for _, v in pairs({ a = 1, b = 2, c = 3 }) do total = total + v end
-            local parent = CreateFrame("Frame", nil, UIParent)
-            CreateFrame("Frame", nil, parent)
-            CreateFrame("Frame", nil, parent)
-            local n = 0
-            for _, child in ipairs(parent) do n = n + 1 end
-            return total, n
+            return total
             "#,
         )
         .unwrap();
     assert_eq!(sum, 6);
-    assert_eq!(child_count, 2);
 }
 
 #[test]
@@ -166,42 +160,22 @@ fn next_on_plain_table_still_works() {
 }
 
 #[test]
-fn ipairs_on_frame_yields_children_in_order() {
+fn ipairs_reads_the_array_part_of_a_frame_and_not_its_children() {
     let env = env();
-    let (c1_name, c2_name, c3_name): (String, String, String) = env
-        .eval(
-            r#"
-            local parent = CreateFrame("Frame", "IpairsParent", UIParent)
-            local c1 = CreateFrame("Frame", "Child1", parent)
-            local c2 = CreateFrame("Frame", "Child2", parent)
-            local c3 = CreateFrame("Frame", "Child3", parent)
-            local names = {}
-            for i, child in ipairs(parent) do
-                names[i] = child:GetName()
-            end
-            return names[1] or "", names[2] or "", names[3] or ""
-            "#,
-        )
-        .unwrap();
-    assert_eq!(c1_name, "Child1");
-    assert_eq!(c2_name, "Child2");
-    assert_eq!(c3_name, "Child3");
-}
-
-#[test]
-fn ipairs_on_childless_frame_yields_zero_iterations() {
-    let env = env();
-    let n: i64 = env
-        .eval(
-            r#"
-            local f = CreateFrame("Frame", nil, UIParent)
-            local n = 0
-            for i, child in ipairs(f) do n = n + 1 end
-            return n
-            "#,
-        )
-        .unwrap();
-    assert_eq!(n, 0);
+    env.exec(
+        r#"
+        local parent = CreateFrame("Frame", nil, UIParent)
+        CreateFrame("Frame", nil, parent)
+        local count = 0
+        for _ in ipairs(parent) do count = count + 1 end
+        assert(count == 0, "children are not array entries")
+        parent[1], parent[2] = "first", "second"
+        local found = {}
+        for index, value in ipairs(parent) do found[index] = value end
+        assert(#found == 2 and found[1] == "first" and found[2] == "second")
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

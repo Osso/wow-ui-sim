@@ -1,6 +1,6 @@
 //! Bounded Retail 12.0.5 aura filter query inputs, not native parity proof.
 //! Strict representation, missing-instance and security results are inferred.
-#![cfg(feature = "unit-aura-queries")]
+#![cfg(any(feature = "unit-aura-queries", classic_client_api))]
 
 use rilua::LuaApiMut;
 use rilua::table_security::{wrap_host_secret_number, wrap_host_secret_string};
