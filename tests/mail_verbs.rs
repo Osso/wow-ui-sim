@@ -1149,7 +1149,7 @@ fn only_the_letter_of_a_player_can_be_reported() {
             A_Admin.ClearInbox()
             A_Admin.AddMail("Thrall", "Orders", "Report.", 0, {}, 30, true, stationery)
             InboxFrame.openMailID = 1
-            OpenMail_Update()
+            if OpenMail_Update then OpenMail_Update() else OpenMailFrame:Update() end
             return OpenMailReportSpamButton:IsShown()
         end
         A_Admin.OpenMailbox()

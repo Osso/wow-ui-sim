@@ -56,14 +56,12 @@ fn the_shipped_character_has_a_guild_with_a_tabard() {
 #[test]
 fn the_guild_button_takes_the_background_color() {
     let env = started_panel_env();
-    env.exec(DESIGN).unwrap();
     env.exec(
         r#"
+        A_Admin.SetGuildTabardDesign(0, 0, 0, 0, 20)
         GuildMicroButton:UpdateTabard(true)
         local red, green, blue = GuildMicroButton:GetNormalTexture():GetVertexColor()
-        local color = C_GuildInfo.GetGuildTabardInfo('player').backgroundColor
-        assert(math.abs(red - color.r) < 0.01 and math.abs(green - color.g) < 0.01)
-        assert(math.abs(blue - color.b) < 0.01 and red + green + blue < 2.99)
+        assert(math.abs(red - 88 / 255) < 0.01 and math.abs(green - 128 / 255) < 0.01 and blue < 0.01)
     "#,
     )
     .unwrap();

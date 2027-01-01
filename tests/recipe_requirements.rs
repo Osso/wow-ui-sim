@@ -128,6 +128,6 @@ fn the_trade_skill_window_shows_the_cooldown_and_a_linked_profession() {
 fn the_recipe_page_shows_the_cooldown() {
     let env = started_panel_env();
     start_cooldown(&env);
-    env.exec("assert(Professions.IsRecipeOnCooldown(2662))")
+    env.exec("C_AddOns.LoadAddOn('Blizzard_ProfessionsTemplates'); assert(Professions.IsRecipeOnCooldown(2662))")
         .unwrap();
 }

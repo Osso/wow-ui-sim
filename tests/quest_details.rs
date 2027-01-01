@@ -82,6 +82,8 @@ mod modern {
         assert_eq!(tracker_line(&env, "QuestComplete"), None);
     }
 
+    /// `CanShowTimerBar` of the Forever tracker is false.
+    #[cfg(not(feature = "client-wowforever"))]
     #[test]
     fn tracker_shows_a_bar_for_a_running_quest_timer() {
         let env = watched_quest_env(false);
@@ -103,7 +105,7 @@ mod modern {
 
     #[test]
     fn quest_window_shows_honor_points_group_size_and_theme() {
-        let env = started_panel_env();
+        let env = watched_quest_env(false);
         env.state().borrow_mut().selected_quest_log_id = Some(80000);
         env.exec(
             r#"

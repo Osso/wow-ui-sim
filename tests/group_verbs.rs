@@ -80,9 +80,11 @@ fn the_invitation_dialog_joins_the_group_or_ends_the_offer() {
         local function dialog() return (select(2, StaticPopup_Visible("PARTY_INVITE"))) end
         local function button(index)
             local shown = assert(dialog(), "the invitation opens the dialog")
+            A_Admin.AdvanceTime(0.6) -- The modern dialog unlocks its decline button after half a second.
             local getter = shown["GetButton"..index]
             return getter and getter(shown) or _G[shown:GetName().."Button"..index]
         end
+        A_Admin.SetManualClock(100)
         A_Admin.SetPartySize(0)
         A_Admin.SetPartyInvite("Thrynn")
         button(2):Click()

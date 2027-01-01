@@ -621,8 +621,8 @@ fn binding_files_supply_context_tags_and_custom_type() {
     .unwrap();
 }
 
-/// The settings search reads the tags of the stock binding file.
-#[cfg(modern_retail_api)]
+/// The settings search reads the tags of the stock binding file. The file of Forever has no housing action.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn stock_housing_bindings_have_their_tags_and_context() {
     let env = crate::common::panel_fixtures::started_panel_env();
