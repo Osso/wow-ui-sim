@@ -265,8 +265,9 @@ fn install_secure_runtime_surface(
 ) -> crate::Result<()> {
     super::globals::real::protected_globals::install(lua)?;
     remove_host_libraries(lua)?;
-    // temporary: master's `_G` snapshot where native publication is UNKNOWN.
-    // Master took it after protected-global wrapping, before color overrides.
+    // Before the snapshot, so that the secure `Blizzard_Colors` of Forever has the model.
+    crate::c_api::c_color_overrides::register(lua)?;
+    // temporary: `_G` snapshot where native publication is UNKNOWN, after protected-global wrapping.
     copy_globals_into_secureenv_without_publication_evidence(lua)?;
     super::globals::security::log_secure_nil_reads(lua)?;
     if crate::lua_api::addon_modules::enabled() {
@@ -275,9 +276,6 @@ fn install_secure_runtime_surface(
     // retire-workarounds-96: Forever flag-3 counterparts for the six retired
     // Unit globals; must run after the snapshot above. Other profiles no-op.
     publish_forever_verified_unit_globals(lua)?;
-    // Register the model after secureenv construction. The R88y pass applies Evidence: pr46-49-decomp-answers.md, sections R88y.
-    // verified destinations for the active screen. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
-    crate::c_api::c_color_overrides::register(lua)?;
     #[cfg(feature = "forbidden-aspects")]
     super::script_object_transfer::install(lua)?;
     enable_taint_and_wrap_loadstring(lua)?;
