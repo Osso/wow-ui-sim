@@ -75,7 +75,7 @@ fn equip_and_unequip_keep_enchant_and_gems() {
         let worn = &sim.player.equipped_items[&16];
         assert_eq!(
             (worn.enchant_id(), worn.gem_ids()),
-            (1900, [23094, 22459, 0])
+            (1900, [23094, 22459, 0, 0])
         );
     }
     env.exec(
@@ -370,7 +370,7 @@ fn a_gem_set_into_a_bag_item_stays_when_the_item_is_worn() {
     .unwrap();
     let state = env.state();
     let sim = state.borrow();
-    assert_eq!(sim.player.equipped_items[&11].gem_ids(), [23095, 0, 0]);
+    assert_eq!(sim.player.equipped_items[&11].gem_ids(), [23095, 0, 0, 0]);
 }
 
 /// `GetItemGem` gives the gem item of the enchantment in the link.

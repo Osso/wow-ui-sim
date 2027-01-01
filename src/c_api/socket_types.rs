@@ -71,11 +71,18 @@ pub(crate) fn picture_type(name: &str) -> &str {
     }
 }
 
-/// The sockets of the item row with the gem items of a link.
-pub(crate) fn socket_rows(item: &ItemInfo, gems: [u32; 3]) -> Vec<ItemSocketProjectionRow> {
+/// The sockets of the item row with the gem items of a link. A gem without a socket in the row is in an added
+/// socket, which is prismatic (answer 388). INFERRED: the link does not show an added socket that is empty.
+pub(crate) fn socket_rows(item: &ItemInfo, gems: [u32; 4]) -> Vec<ItemSocketProjectionRow> {
+    const PRISMATIC: u8 = 7;
     item.socket_types
         .into_iter()
+        .chain([0])
         .zip(gems)
+        .map(|(kind, gem)| match kind {
+            0 if gem != 0 => (PRISMATIC, gem),
+            kind => (kind, gem),
+        })
         .filter(|(kind, _)| *kind != 0)
         .map(|(kind, gem)| ItemSocketProjectionRow {
             socket_type: Some(socket_type_name(kind).to_string()),

@@ -107,6 +107,30 @@ fn a_ring_compares_with_each_worn_ring() {
         .unwrap();
 }
 
+/// Without stats of a host, the numbers of the client count.
+#[test]
+fn rings_compare_with_their_client_stats() {
+    let env = common::panel_fixtures::setup_env();
+    env.exec(HELPERS).expect("install the helpers");
+    let intellect = if cfg!(feature = "client-mists") {
+        r#"Named("-", 15, "Intellect"),"#
+    } else {
+        ""
+    };
+    env.exec(&format!(
+        r#"
+        local function Named(sign, amount, name)
+            return (Change(sign, amount):gsub("Stamina", name))
+        end
+        A_Admin.EquipItem(11, FREEZING_BAND)
+        Compare(DEFIAS_RING)
+        ExpectWorn(FIRST, FREEZING_BAND, " ", ITEM_DELTA_DESCRIPTION, Named("+", 3, "Agility"), {intellect}
+            Change("+", 3), Named("-", 10, "Frost Resistance"))
+        "#
+    ))
+    .unwrap();
+}
+
 #[test]
 fn an_item_without_a_change_has_no_change_rows() {
     env()

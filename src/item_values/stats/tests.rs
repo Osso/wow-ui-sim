@@ -115,3 +115,25 @@ fn a_primary_stat_of_another_specialization_is_grey() {
         assert!(first(212449).ends_with(&format!(" {either}")), "{class}");
     }
 }
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_bonus_list_adds_to_the_stats_of_the_row() {
+    let sim = SimState::default();
+    let item = sim.item_info(206448).expect("the item");
+    let mut changed = item.clone();
+    let free = changed
+        .stat_percent_editor
+        .iter()
+        .position(|&percent| percent == 0);
+    let free = free.expect("a free place");
+    changed.stat_modifier_bonus_stat[free] = 61;
+    changed.stat_percent_editor[free] = 1000;
+    let (old, new) = (
+        item_stats(206448, item, 77),
+        item_stats(206448, &changed, 77),
+    );
+    assert_eq!(new[..old.len()], old);
+    assert_eq!(new[old.len()].kind, 61);
+    assert!(new[old.len()].amount > 0);
+}

@@ -1,9 +1,10 @@
-//! `C_Item.GetItemStats` and `GetItemStatDelta`: the stats that a host supplied for a link, or those of the client.
+//! `GetItemStats` and `GetItemStatDelta`: the stats that a host supplied for a link, or those of the client.
 
 use std::collections::HashMap;
 
 use super::helpers::ensure_namespace;
 use super::item_descriptor::parse_bounded_item_link;
+use crate::client_profile::ACTIVE;
 use crate::item_values::stats::totals;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, val_to_string};
@@ -18,9 +19,14 @@ pub struct ItemStatsState {
     pub by_link: HashMap<String, HashMap<String, f64>>,
 }
 
-// Forever 70707 ItemDocumentation.lua:986, :1003.
+/// Members of `C_Item` (Forever 70707 ItemDocumentation.lua:986, :1003). Mists, Era and Anniversary have the global
+/// functions, INFERRED also for Wrath.
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let namespace = ensure_namespace(state, "C_Item")?;
+    let namespace = if ACTIVE.shares_retail_12_api() {
+        ensure_namespace(state, "C_Item")?
+    } else {
+        state.global
+    };
     table_set_rust_fn_static(state, namespace, "GetItemStats", c_item_get_item_stats)?;
     table_set_rust_fn_static(
         state,

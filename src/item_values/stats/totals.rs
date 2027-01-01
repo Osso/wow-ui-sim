@@ -79,7 +79,7 @@ fn resistance(school: u8, amount: i32) -> Total {
 }
 
 fn socket_totals(item: &ItemInfo) -> impl Iterator<Item = Total> {
-    let kinds = socket_rows(item, [0; 3]).into_iter();
+    let kinds = socket_rows(item, [0; 4]).into_iter();
     kinds.filter_map(|row| row.socket_type).map(|socket| Total {
         name: format!("EMPTY_SOCKET_{}", socket.to_uppercase()),
         kind: TotalKind::Socket(socket),

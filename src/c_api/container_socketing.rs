@@ -90,7 +90,7 @@ pub(crate) fn selected_equipped_item(
 
 /// VERIFIED: `Blizzard_ItemSocketingUI.lua:7-26` has no art for the relic types Iron to Holy.
 /// INFERRED: a selection that the original panel cannot display does not open it.
-fn panel_socket_rows(item: &ItemInfo, gems: [u32; 3]) -> Option<Vec<ItemSocketProjectionRow>> {
+fn panel_socket_rows(item: &ItemInfo, gems: [u32; 4]) -> Option<Vec<ItemSocketProjectionRow>> {
     const RELIC_TYPES: std::ops::RangeInclusive<u8> = 8..=18;
     let has_relic = item
         .socket_types

@@ -182,6 +182,11 @@ fn image_rows_one_below_the_other_have_one_left_edge() {
         for row = 2, 5 do
             NEAR(select(4, _G["TplTipTextLeft" .. row]:GetPoint(1)), 0, "row " .. row .. " after ClearLines")
         end
+        for row = 1, 4 do TIP:AddLine("Row " .. row) end
+        TIP:Show()
+        for row, gap in pairs({ [2] = -2, [3] = -2, [4] = 0 }) do
+            NEAR(select(5, _G["TplTipTextLeft" .. row]:GetPoint(1)), gap, "gap above row " .. row)
+        end
         "#);
 }
 

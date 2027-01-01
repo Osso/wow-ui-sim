@@ -397,8 +397,7 @@ pub struct SimState {
     /// UNKNOWN live R88l.1 condition outcomes; absent inputs select no color override.
     pub item_level_color_condition_23: Option<bool>,
     pub item_level_color_condition_24: Option<bool>,
-    /// Explicit exact-link fixtures only; initially empty, no catalog producer.
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    /// What a host supplied for exact links; without it the client tables answer.
     pub item_stats: crate::c_api::ItemStatsState,
     /// Explicit (specialization, item) lists only; initially empty.
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

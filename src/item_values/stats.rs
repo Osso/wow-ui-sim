@@ -27,7 +27,7 @@ pub(crate) fn item_stats(id: u32, item: &ItemInfo, level: u16) -> Vec<ItemStat> 
     let has_row_level = get_item(id).is_some_and(|row| row.item_level == level);
     let reads_amount = reads_the_row() || ACTIVE == ClientProfile::Mists && has_row_level;
     let mut stats: Vec<ItemStat> = Vec::new();
-    for row in client_table().stats(id) {
+    for row in client_table().stats(id).chain(bonus_stats(id, item)) {
         let amount = if reads_amount {
             row.amount
         } else {
@@ -43,6 +43,36 @@ pub(crate) fn item_stats(id: u32, item: &ItemInfo, level: u16) -> Vec<ItemStat> 
     }
     stats.retain(|stat| stat.amount != 0);
     stats
+}
+
+/// What the bonus lists of a link added to the allocations of the row.
+fn bonus_stats(id: u32, item: &ItemInfo) -> Vec<RowStat> {
+    let Some(row) = get_item(id) else {
+        return Vec::new();
+    };
+    let of = |item: &ItemInfo, place: usize| {
+        let allocation = i32::from(item.stat_percent_editor[place]);
+        (item.stat_modifier_bonus_stat[place], allocation)
+    };
+    let added = |place| {
+        let (kind, allocation) = of(item, place);
+        let (old_kind, old) = of(row, place);
+        Some(RowStat {
+            kind: u8::try_from(kind).ok()?,
+            socket_share: 0.0,
+            allocation: if kind == old_kind {
+                allocation - old
+            } else {
+                allocation
+            },
+            amount: 0,
+        })
+    };
+    let places = 0..item.stat_percent_editor.len();
+    places
+        .filter_map(added)
+        .filter(|stat| stat.allocation != 0)
+        .collect()
 }
 
 /// VERIFIED (answer 369, 5). On Mists, a stat with a number in the row is at least 1.

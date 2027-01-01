@@ -76,7 +76,7 @@ fn get_inventory_item_gems(state: &mut LuaState) -> LuaResult<u32> {
     Ok(push_gems(state, gems))
 }
 
-fn push_gems(state: &mut LuaState, gems: [u32; 3]) -> u32 {
+fn push_gems(state: &mut LuaState, gems: [u32; 4]) -> u32 {
     let count = gems.iter().rposition(|&id| id != 0).map_or(0, |i| i + 1);
     for &id in &gems[..count] {
         state.push(if id == 0 {

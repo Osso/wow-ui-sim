@@ -103,7 +103,6 @@ pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResul
     c_item::register_c_item(state)?;
     super::item_quality_color::register(state)?;
     super::item_overlay::register(state)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::item_stats::register(state)?;
     // Forever 70707 ItemDocumentation.lua:1108.
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

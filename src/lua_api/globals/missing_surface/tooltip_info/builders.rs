@@ -901,7 +901,7 @@ pub(super) fn tooltip_for_item_id_with_request(
 pub(crate) struct OwnedPresentation {
     /// Rows that the host supplied; they win over the sockets of the item.
     supplied_sockets: Vec<ItemSocketProjectionRow>,
-    gems: [u32; 3],
+    gems: [u32; 4],
     /// Permanent enchantment, 0 without one.
     enchantment: u32,
     temporary_enchant: Option<WeaponEnchant>,
@@ -1071,7 +1071,7 @@ impl<'a> ItemSource<'a> {
 
     fn sockets(self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
         match self {
-            ItemSource::Catalog => socket_rows(item, [0; 3]),
+            ItemSource::Catalog => socket_rows(item, [0; 4]),
             ItemSource::Owned(owned) => owned.sockets_of(item),
             ItemSource::Link(link) => socket_rows(item, link.gem_ids()),
         }

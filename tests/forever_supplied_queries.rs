@@ -359,7 +359,7 @@ fn item_stats_and_deltas_project_distinct_supplied_links() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        assert(C_Item.GetItemStats('item:25') == nil)
+        assert(C_Item.GetItemStats('item:999999999') == nil)
         A_Admin.SetItemStats('item:25', {ITEM_MOD_STAMINA_SHORT = 7, ITEM_MOD_STRENGTH_SHORT = 13})
         A_Admin.SetItemStats('item:36', {ITEM_MOD_STAMINA_SHORT = 21, ITEM_MOD_AGILITY_SHORT = 6})
         local a, b = C_Item.GetItemStats('item:25'), C_Item.GetItemStats('item:36')
@@ -371,7 +371,7 @@ fn item_stats_and_deltas_project_distinct_supplied_links() {
         local inverse = C_Item.GetItemStatDelta('item:36', 'item:25')
         assert(inverse.ITEM_MOD_STAMINA_SHORT == 14 and inverse.ITEM_MOD_AGILITY_SHORT == 6)
         assert(inverse.ITEM_MOD_STRENGTH_SHORT == -13)
-        assert(C_Item.GetItemStatDelta('item:25', 'item:404') == nil)
+        assert(C_Item.GetItemStatDelta('item:25', 'item:999999999') == nil)
     "#,
     )
     .unwrap();

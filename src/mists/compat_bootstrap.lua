@@ -19,12 +19,6 @@ if LE_ITEM_BIND_ON_USE == nil then LE_ITEM_BIND_ON_USE = 3 end
 if LE_ITEM_BIND_QUEST == nil then LE_ITEM_BIND_QUEST = 4 end
 
 C_Item = C_Item or {}
-if C_Item.GetItemStats == nil then
-  function C_Item.GetItemStats()
-    return {}
-  end
-end
-
 C_MerchantFrame = C_MerchantFrame or {}
 if C_MerchantFrame.SellAllJunkItems == nil then
   function C_MerchantFrame.SellAllJunkItems()

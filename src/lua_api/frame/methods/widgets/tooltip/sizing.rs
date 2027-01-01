@@ -200,6 +200,10 @@ fn remove_row_offset(sim: &mut TooltipSimState, line_id: u64) {
     };
     for anchor in &mut anchors {
         if anchor.point == crate::widget::AnchorPoint::TopLeft {
+            // Answer 391 (VERIFIED on Mists): the row below the last image row loses its gap.
+            if anchor.x_offset < 0.0 {
+                anchor.y_offset = 0.0;
+            }
             anchor.x_offset = 0.0;
         }
     }

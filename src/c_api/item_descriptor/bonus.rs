@@ -67,6 +67,7 @@ pub(super) struct Accumulator {
     required_level: Option<u8>,
     base_required_level: u8,
     stats: [(i16, u16); 10],
+    sockets: [u8; 3],
     family: Family,
     base_level: Selected<i32>,
     pre_conversion: Selected<i32>,
@@ -85,6 +86,7 @@ impl Accumulator {
             base_required_level: 0,
             // A negative ID is a free slot, as in `ItemInfo`.
             stats: [(-1, 0); 10],
+            sockets: [0; 3],
             family: Family {
                 priority: DEFAULT_PRIORITY,
                 curve: 0,
@@ -117,6 +119,7 @@ impl Accumulator {
                 item.stat_percent_editor[slot],
             );
         }
+        accumulator.sockets = item.socket_types;
         accumulator.quality = item.quality;
         accumulator.base_required_level = item.required_level.min(255) as u8;
         accumulator
@@ -239,6 +242,7 @@ pub(super) fn apply(
         item.stat_modifier_bonus_stat[slot] = *stat_id;
         item.stat_percent_editor[slot] = *percent;
     }
+    item.socket_types = accumulator.sockets;
     if let Some(level) = accumulator.required_level {
         item.required_level = u16::from(level);
     }
@@ -295,6 +299,7 @@ fn apply_row(
         1 => apply_level_delta(row, accumulator),
         2 => return Ok(apply_stat(row, accumulator)),
         3 => apply_quality(row, accumulator),
+        6 => apply_sockets(row, accumulator),
         8 => apply_required_level_add(row, accumulator),
         18 => apply_required_level_min(row, accumulator),
         11 | 13 => offer_player_curve(row, accumulator),
@@ -316,6 +321,19 @@ fn apply_level_delta(row: &BonusRow, accumulator: &mut Accumulator) {
     accumulator.level_delta = accumulator
         .level_delta
         .wrapping_add((row.values[0] & 0xffff) as u16 as i16);
+}
+
+/// INFERRED from the values of the rows: a count and the type of the sockets.
+fn apply_sockets(row: &BonusRow, accumulator: &mut Accumulator) {
+    let count = usize::try_from(row.values[0]).unwrap_or(0);
+    let kind = u8::try_from(row.values[1]).unwrap_or(0);
+    let free = accumulator
+        .sockets
+        .iter_mut()
+        .filter(|socket| **socket == 0);
+    for socket in free.take(count) {
+        *socket = kind;
+    }
 }
 
 fn apply_quality(row: &BonusRow, accumulator: &mut Accumulator) {
