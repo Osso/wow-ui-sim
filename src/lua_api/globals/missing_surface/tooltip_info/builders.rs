@@ -193,7 +193,8 @@ fn populate_item_tooltip_lines(
     push_item_equip_slot_line(state, tooltip, item_id, item, &mut next_index);
     let values = item_value_lines(state, item_id, item);
     push_value_lines(state, tooltip, values, &mut next_index);
-    push_stats_and_resistances(state, tooltip, item_id, item, &mut next_index);
+    let is_bound = source.owned().is_some_and(|owned| owned.is_bound);
+    push_stats_and_resistances(state, tooltip, item_id, item, is_bound, &mut next_index);
     append_enchantments(state, tooltip, source);
     append_socket_lines(state, tooltip, item_id, &source.sockets(item));
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
@@ -231,7 +232,10 @@ fn append_effects_and_requirements(
     }
     let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
     let charges_left = owned.map(|owned| owned.charges_left);
-    push_equip_stats(state, tooltip, item_id, item, &mut next_index);
+    // Forever has them before the enchantment.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+        push_equip_stats(state, tooltip, item_id, item, &mut next_index);
+    }
     let added_spells =
         push_item_effect_lines(state, lines, item_id, item, charges_left, &mut next_index);
     let set = append_item_set_lines(state, tooltip, item_id);

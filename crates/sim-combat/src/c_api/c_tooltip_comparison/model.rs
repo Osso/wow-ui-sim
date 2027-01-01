@@ -5,6 +5,7 @@ use crate::c_api::item_spell::item_equip::{find_identity_slot, identity_at};
 use crate::c_api::item_spell::item_link_for_id;
 use crate::client_profile::ACTIVE;
 use crate::item_values::stats::TotalKind;
+use crate::item_values::stats::{TotalKind, rating_per_percent, totals};
 use crate::items::ItemInfo;
 use crate::lua_api::state::SimState;
 pub(super) use sim_base::c_api::c_tooltip_comparison::model::owned_comparison_level;
@@ -95,6 +96,8 @@ pub fn selected_equipment(sim: &SimState, slot: i32) -> Option<SelectedItem> {
 pub struct Change {
     pub kind: TotalKind,
     pub label: String,
+    /// A rating that Forever shows in percent has the number of the rating for 1%.
+    pub per_percent: Option<f64>,
     pub amount: f64,
 }
 

@@ -1046,7 +1046,7 @@ pub fn push_value_lines(
     const LINE_TYPE_NONE: f64 = 0.0;
     let detail = tooltip_detail_color(state);
     let raised = friendly_green(state);
-    let grey = client_color_or_fallback(state, b"DISABLED_FONT_COLOR", (0.5, 0.5, 0.5));
+    let grey = client_color_or_fallback(state, b"TRIVIAL_DIFFICULTY_COLOR", (0.5, 0.5, 0.5));
     for line in lines {
         let ValueLine { left, right, tone } = line;
         let color = Some(match tone {

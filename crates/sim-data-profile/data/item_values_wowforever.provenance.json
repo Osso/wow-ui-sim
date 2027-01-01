@@ -64,7 +64,8 @@
     "budget": 300,
     "ItemSocketCostPerLevel": 1000,
     "CombatRatingsMultByILvl": 1300,
-    "StaminaMultByILvl": 1300
+    "StaminaMultByILvl": 1300,
+    "professions": 0
   },
-  "sha256": "e4661411156b0974509da970f19043f802bdae08cfdfb234a2890f8fcb2543d7"
+  "sha256": "6b17f1cabe335b44396109fc8f9bc57c6cfd037daa9a88fb34e288fbc83cc644"
 }

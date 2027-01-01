@@ -7,7 +7,7 @@ use super::ComparisonItem;
 use super::bag_partner::find_bag_partners;
 use super::worn::worn_items_for;
 use crate::global_strings::get_global_string;
-use crate::item_values::stats::{TotalKind, totals};
+use crate::item_values::stats::{TotalKind, rating_per_percent, totals};
 use crate::items::ItemInfo;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
@@ -64,6 +64,7 @@ fn stats(sim: &SimState, item: &ComparisonItem) -> Option<Vec<Change>> {
         let stats = input.stats.iter().map(|stat| Change {
             kind: TotalKind::Stat(u16::MAX),
             label: stat.label.clone(),
+            per_percent: None,
             amount: stat.amount.into(),
         });
         return Some(stats.collect());
@@ -79,6 +80,7 @@ fn stats(sim: &SimState, item: &ComparisonItem) -> Option<Vec<Change>> {
             Some(Change {
                 kind: total.kind,
                 label: get_global_string(&total.name)?.to_owned(),
+                per_percent: rating_per_percent(&total.name),
                 amount: total.amount,
             })
         });

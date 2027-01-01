@@ -54,10 +54,12 @@ pub enum LevelTable {
     /// Armor, weapons, trinkets, jewelry.
     RatingFactor,
     StaminaFactor,
+    /// Retail and PTR: profession tools and accessories of Epic, then of Superior and Good.
+    ProfessionBudget,
 }
 
 /// The numbers of one entry of each `LevelTable`.
-const LEVEL_COLUMNS: [usize; 17] = [7, 7, 7, 7, 7, 7, 7, 7, 4, 7, 7, 4, 5, 15, 1, 4, 4];
+const LEVEL_COLUMNS: [usize; 18] = [7, 7, 7, 7, 7, 7, 7, 7, 4, 7, 7, 4, 5, 15, 1, 4, 4, 6];
 
 /// The `ItemSparse` values of a weapon.
 #[derive(Debug, PartialEq)]

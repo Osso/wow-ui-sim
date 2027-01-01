@@ -54,7 +54,7 @@ fn stat_totals(sim: &SimState, id: u32, item: &ItemInfo) -> Vec<Total> {
         if let Some(school) = resistance_school(stat.kind) {
             return Some(resistance(school, stat.amount));
         }
-        let kind = shown_kind(sim, stat.kind).0;
+        let kind = shown_kind(sim, stat.kind);
         Some(Total {
             kind: TotalKind::Stat(FIRST_STAT + walk_place(kind).unwrap_or(kind.into())),
             name: global_name(kind)?,

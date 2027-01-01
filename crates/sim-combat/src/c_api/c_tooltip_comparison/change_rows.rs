@@ -42,7 +42,10 @@ fn change_text(state: &mut LuaState, change: &Change) -> LuaResult<String> {
         .ok_or_else(|| runtime_error(format!("a comparison requires {color}")))?;
     match &change.kind {
         TotalKind::DamagePerSecond => Ok(format!("|c{color:08x}{:+.1}|r {label}", change.amount)),
-        TotalKind::Stat(_) => stat_text(state, color, change.amount as i32, label),
+        TotalKind::Stat(_) => match change.per_percent {
+            Some(rating) => percent_text(state, color, change.amount / rating, label),
+            None => stat_text(state, color, change.amount as i32, label),
+        },
         TotalKind::Socket(name) => {
             let label =
                 format!(r"|TInterface\ItemSocketingFrame\UI-EmptySocket-{name}.blp:12|t  {label}");
@@ -56,19 +59,41 @@ fn change_text(state: &mut LuaState, change: &Change) -> LuaResult<String> {
 }
 
 fn stat_text(state: &mut LuaState, color: u32, amount: i32, label: &str) -> LuaResult<String> {
-    let sign = if amount > 0 { b'+' } else { b'-' };
     let size = plain_integer_text(&*borrow_state(state)?, amount.saturating_abs());
-    let args = [
-        create_string(state, &format!("{color:08x}")),
-        Val::Num(f64::from(sign)),
-        create_string(state, &size),
-        create_string(state, label),
-    ];
     let format = if IS_WRATH {
         "|c%s%c%s|r %s".to_owned()
     } else {
-        global_text(state, "TOOLTIP_ITEM_COMPARE_FORMAT")
-            .ok_or_else(|| runtime_error("a comparison requires TOOLTIP_ITEM_COMPARE_FORMAT"))?
+        required_text(state, "TOOLTIP_ITEM_COMPARE_FORMAT")?
     };
-    format_text(state, &format, &args)
+    row_text(state, &format, color, amount > 0, &size, label)
+}
+
+/// VERIFIED (answer 661, 15): some ratings of Forever have this format. INFERRED: those that its tooltip shows in
+/// percent, with the same decimal.
+fn percent_text(state: &mut LuaState, color: u32, percent: f64, label: &str) -> LuaResult<String> {
+    let format = required_text(state, "TOOLTIP_ITEM_COMPARE_FORMAT_PERCENTAGE")?;
+    let size = format!("{:.1}", percent.abs());
+    row_text(state, &format, color, percent > 0.0, &size, label)
+}
+
+fn required_text(state: &mut LuaState, name: &str) -> LuaResult<String> {
+    global_text(state, name).ok_or_else(|| runtime_error(format!("a comparison requires {name}")))
+}
+
+fn row_text(
+    state: &mut LuaState,
+    format: &str,
+    color: u32,
+    is_gain: bool,
+    size: &str,
+    label: &str,
+) -> LuaResult<String> {
+    let sign = if is_gain { b'+' } else { b'-' };
+    let args = [
+        create_string(state, &format!("{color:08x}")),
+        Val::Num(f64::from(sign)),
+        create_string(state, size),
+        create_string(state, label),
+    ];
+    format_text(state, format, &args)
 }

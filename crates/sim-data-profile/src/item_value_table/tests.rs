@@ -9,7 +9,7 @@ const TABLE_CLIENT: bool = !cfg!(any(
 #[test]
 fn the_sections_fill_the_file() {
     let table = client_table();
-    let last = table.level_section(LevelTable::StaminaFactor);
+    let last = table.level_section(LevelTable::ProfessionBudget);
     assert_eq!(last.end(), table.bytes.len());
 }
 

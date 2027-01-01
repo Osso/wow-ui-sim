@@ -23,6 +23,7 @@ entries as u32:
     block        Forever: the block of a shield for the qualities 0 to 4, an entry is a level
     budget       RandPropPoints, an entry is a level: the slot groups 0 to 4 of Epic, Superior and Good
     GAME_TABLES  in their order, an entry is a level
+    professions  Retail and PTR: ProfessionPropPoints, an entry is a level: tool and accessory of Epic, Superior and Good
 
 `crates/sim-data-profile/src/item_value_table.rs` reads it.
 """
@@ -188,6 +189,14 @@ def item_stats(sparse, client):
     }
 
 
+def profession_budget(tables):
+    """VERIFIED for Retail (answer 661, 14), INFERRED for PTR."""
+    if tables.client not in ("retail", "ptr"):
+        return []
+    columns = [f"{quality}F_{group}" for quality in BUDGET_GROUPS for group in range(2)]
+    return level_table(tables, "ProfessionPropPoints", columns)
+
+
 def budget_columns(client):
     """VERIFIED for Retail, PTR and Forever, INFERRED for Mists: only Mists reads the whole numbers."""
     suffix = "" if client == "mists" else "F"
@@ -283,7 +292,7 @@ def game_sections(tables):
 
 def build_table(tables):
     games, sources = game_sections(tables)
-    sections = build_sections(tables) | games
+    sections = build_sections(tables) | games | {"professions": profession_budget(tables)}
     data = b"".join(section(entries) for entries in sections.values())
     return data, {name: len(entries) for name, entries in sections.items()}, sources
 

@@ -32,7 +32,7 @@ pub(super) fn global_name(kind: u8) -> Option<String> {
     })
 }
 
-fn name(kind: u8) -> Option<&'static str> {
+pub(super) fn name(kind: u8) -> Option<&'static str> {
     Some(match kind {
         0 => "MANA",
         1 => "HEALTH",

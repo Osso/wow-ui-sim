@@ -33,7 +33,8 @@
     "budget": 0,
     "ItemSocketCostPerLevel": 0,
     "CombatRatingsMultByILvl": 0,
-    "StaminaMultByILvl": 0
+    "StaminaMultByILvl": 0,
+    "professions": 0
   },
-  "sha256": "b30230d45865d4d5dda894bf342d25bffaece6852111d8cfad9751d341f141bb"
+  "sha256": "43abbf9f39626c207a40aca095d7981f4b4ce8fe6cf51e8fc78cd127246c2716"
 }

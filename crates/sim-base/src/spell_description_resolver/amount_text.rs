@@ -193,16 +193,20 @@ fn short_text(value: i64, unit: i64, unit_name: &str) -> String {
     }
 }
 
-/// The client string with its places filled in order.
+/// The client string with its places filled in order. The numbers of the places (`%1$d`) are 1, 2 and so on.
 pub fn filled(name: &str, values: &[&str]) -> String {
-    let template = ["%lld", "%d", "%c", "%.1f", "%g"]
+    let text = ["%1$", "%2$"]
         .iter()
         .fold(client_string(name).to_owned(), |text, place| {
-            text.replace(place, "%s")
+            text.replace(place, "%")
         });
+    let template = ["%lld", "%d", "%c", "%.1f", "%g"]
+        .iter()
+        .fold(text, |text, place| text.replace(place, "%s"));
     values
         .iter()
         .fold(template, |text, value| text.replacen("%s", value, 1))
+        .replace("%%", "%")
 }
 
 pub fn client_string(name: &str) -> &'static str {

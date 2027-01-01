@@ -4,7 +4,9 @@ use super::levels::at_level;
 use super::{WEAPON, reads_the_row};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, get_item};
+pub(crate) use forever::rating_per_percent;
 use sim_data_profile::item_value_table::{LevelTable, RowStat, client_table};
+mod forever;
 
 mod lines;
 mod names;
@@ -89,12 +91,18 @@ fn calculated(stat: &RowStat, item: &ItemInfo, level: u32) -> i32 {
     let cost = f64::from(stat.socket_share * cost).round_ties_even();
     let value = f64::from(stat.allocation) * f64::from(budget) * 0.0001 - cost;
     let amount = (value * factor(stat.kind, item, level) + 0.5).floor() as i32;
-    amount.max(i32::from(stat.amount > 0))
+    if stat.amount > 0 {
+        amount.max(1)
+    } else {
+        amount
+    }
 }
 
-/// The column of `RandPropPoints` for the quality and the slot.
+/// The column of `RandPropPoints` for the quality and the slot. Retail: profession tools (29) and accessories (30)
+/// have the two columns of `ProfessionPropPoints` (VERIFIED, answer 661, 14; INFERRED on PTR).
 fn budget(item: &ItemInfo, level: u32) -> Option<f32> {
     const GROUPS: usize = 5;
+    const PROFESSION_GROUPS: usize = 2;
     let quality = match item.quality {
         4..=6 => 0,
         3 | 7 => 1,
@@ -102,6 +110,10 @@ fn budget(item: &ItemInfo, level: u32) -> Option<f32> {
         0 | 1 if ACTIVE == ClientProfile::WowForever => 2,
         _ => return None,
     };
+    if let Some(group) = profession_group(item) {
+        let column = quality * PROFESSION_GROUPS + group;
+        return at_level(LevelTable::ProfessionBudget, level, column);
+    }
     let group = slot_group(item)?;
     at_level(LevelTable::StatBudget, level, quality * GROUPS + group)
 }
@@ -109,7 +121,6 @@ fn budget(item: &ItemInfo, level: u32) -> Option<f32> {
 /// VERIFIED with data (2026-12-31): these groups give the row amounts of Era for 4,800 stats of Forever items, and
 /// the row amounts of Mists for its items. Retail and PTR follow SimulationCraft (INFERRED; VERIFIED on Retail for 14
 /// and 23, answer 661, 14).
-/// Profession tools (29 and 30) have the budget of `ProfessionPropPoints`, which the data here does not have.
 fn slot_group(item: &ItemInfo) -> Option<usize> {
     const WAND: Option<u8> = Some(19);
     let is_wand = item.item_class == Some(WEAPON) && item.item_subclass == WAND;
@@ -128,8 +139,16 @@ fn slot_group(item: &ItemInfo) -> Option<usize> {
     })
 }
 
+fn profession_group(item: &ItemInfo) -> Option<usize> {
+    let place = item
+        .inventory_type
+        .checked_sub(29)
+        .filter(|&place| place < 2)?;
+    ACTIVE.uses_retail_model().then_some(place.into())
+}
+
 fn factor(kind: u8, item: &ItemInfo, level: u32) -> f64 {
-    if !ACTIVE.shares_retail_12_api() {
+    if !ACTIVE.shares_retail_12_api() || profession_group(item).is_some() {
         return 1.0;
     }
     let table = match kind {

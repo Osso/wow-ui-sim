@@ -3,6 +3,7 @@
 use super::super::LINE_TYPE_SPELL_NAME;
 use super::builders::{client_color_or_fallback, push_tooltip_line, push_value_lines};
 use crate::c_api::item_tooltip::{ItemTooltipInput, ItemTooltipStat};
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::item_values::stats::{equip_stat_lines, stat_lines};
 use crate::item_values::{ValueLine, resistance_lines};
 use crate::items::ItemInfo;
@@ -12,26 +13,32 @@ use crate::spell_description_resolver::amount_text::stat_amount_text;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
-/// The stats that a host supplied replace those of the client.
+/// The stats that a host supplied replace those of the client. VERIFIED (answer 378): Forever writes the sentences of
+/// the stats behind the resistances.
 pub fn push_stats_and_resistances(
     state: &mut LuaState,
     tooltip: Val,
     item_id: u32,
     item: &ItemInfo,
+    is_bound: bool,
     next_index: &mut i64,
 ) {
     let supplied = supplied_item_input(state, item_id, item);
     if let Some(input) = &supplied {
         publish_item_metadata(state, tooltip, input);
     }
-    match supplied.filter(|input| !input.stats.is_empty()) {
-        Some(input) => {
-            let lines = table_get(state, tooltip, "lines");
-            push_supplied_stats(state, lines, &input.stats, next_index);
-        }
-        None => push_lines_of(stat_lines, state, tooltip, item_id, item, next_index),
+    let supplied = supplied.filter(|input| !input.stats.is_empty());
+    if let Some(input) = &supplied {
+        let lines = table_get(state, tooltip, "lines");
+        push_supplied_stats(state, lines, &input.stats, next_index);
+    } else {
+        let lines_of = |sim: &SimState| stat_lines(sim, item_id, item, is_bound);
+        push_lines_of(lines_of, state, tooltip, next_index);
     }
     push_value_lines(state, tooltip, resistance_lines(item_id), next_index);
+    if ACTIVE == ClientProfile::WowForever && supplied.is_none() {
+        push_equip_stats(state, tooltip, item_id, item, next_index);
+    }
 }
 
 pub fn push_equip_stats(
@@ -41,19 +48,18 @@ pub fn push_equip_stats(
     item: &ItemInfo,
     next_index: &mut i64,
 ) {
-    push_lines_of(equip_stat_lines, state, tooltip, item_id, item, next_index);
+    let lines_of = |sim: &SimState| equip_stat_lines(sim, item_id, item);
+    push_lines_of(lines_of, state, tooltip, next_index);
 }
 
 /// A standalone Lua state has no such lines.
 fn push_lines_of(
-    lines_of: fn(&SimState, u32, &ItemInfo) -> Vec<ValueLine>,
+    lines_of: impl Fn(&SimState) -> Vec<ValueLine>,
     state: &mut LuaState,
     tooltip: Val,
-    item_id: u32,
-    item: &ItemInfo,
     next_index: &mut i64,
 ) {
-    let lines = borrow_state(state).map(|sim| lines_of(&sim, item_id, item));
+    let lines = borrow_state(state).map(|sim| lines_of(&sim));
     push_value_lines(state, tooltip, lines.unwrap_or_default(), next_index);
 }
 

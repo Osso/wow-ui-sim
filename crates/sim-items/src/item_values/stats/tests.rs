@@ -4,8 +4,12 @@ use crate::lua_api::SimState;
 
 /// The lines of the item at its own level; "(green)" and "(grey)" follow a line that is not white.
 fn lines_of(sim: &SimState, id: u32) -> Vec<String> {
+    lines_with_binding(sim, id, false)
+}
+
+fn lines_with_binding(sim: &SimState, id: u32, is_bound: bool) -> Vec<String> {
     let item = sim.item_info(id).expect("an item of the client");
-    stat_lines(sim, id, item)
+    stat_lines(sim, id, item, is_bound)
         .into_iter()
         .chain(equip_stat_lines(sim, id, item))
         .map(|line| match line.tone {
@@ -98,21 +102,136 @@ fn retail_calculates_the_numbers_from_the_level() {
     assert_eq!(amounts(212449, 80), [(72, 17)]);
 }
 
-/// 206448 has strength, and 212449 has agility or strength.
+/// The attributes of 206448 (strength) and 212449 (agility or strength), without their amounts.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
-fn a_primary_stat_of_another_specialization_is_grey() {
+fn the_attributes_of_other_specializations_are_grey_and_last() {
     let mut sim = SimState::default();
-    for (class, strength, either) in [
-        (1, "Strength", "Strength"),
-        (4, "Strength (grey)", "Agility"),
-        (8, "Strength (grey)", "Agility or Strength (grey)"),
-    ] {
+    let mut attributes = |class, id, is_bound| -> Vec<String> {
         sim.player.class_index = class;
         sim.player.active_spec_index = 1;
-        let first = |id| lines_of(&sim, id).remove(0);
-        assert!(first(206448).ends_with(&format!(" {strength}")), "{class}");
-        assert!(first(212449).ends_with(&format!(" {either}")), "{class}");
+        let lines = lines_with_binding(&sim, id, is_bound);
+        let names = lines.iter().enumerate().filter_map(|(place, line)| {
+            let (_, name) = line.split_once(' ')?;
+            let is_attribute = ["Strength", "Agility", "Intellect"]
+                .iter()
+                .any(|attribute| name.starts_with(attribute));
+            assert!(!name.ends_with("(grey)") || place + 2 >= lines.len());
+            is_attribute.then(|| name.to_owned())
+        });
+        names.collect()
+    };
+    let (warrior, rogue, mage) = (1, 4, 8);
+    assert_eq!(attributes(warrior, 206448, false), ["Strength"]);
+    assert_eq!(attributes(rogue, 206448, false), ["Strength (grey)"]);
+    assert_eq!(
+        attributes(warrior, 212449, false),
+        ["Strength", "Agility (grey)"]
+    );
+    assert_eq!(
+        attributes(rogue, 212449, false),
+        ["Agility", "Strength (grey)"]
+    );
+    assert_eq!(
+        attributes(mage, 212449, false),
+        ["Strength (grey)", "Agility (grey)"]
+    );
+    // No specialization of a rogue uses strength.
+    assert_eq!(attributes(rogue, 212449, true), ["Agility"]);
+}
+
+/// 191228 is a profession tool, and 193540 is a profession accessory.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn profession_equipment_has_stats() {
+    let sim = SimState::default();
+    for id in [191228, 193540] {
+        let item = sim.item_info(id).expect("the item");
+        let stats = item_stats(id, item, item.item_level);
+        println!("{id} {} {stats:?}", item.item_level);
+        assert!(stats.iter().any(|stat| stat.amount > 0), "{id}");
+    }
+}
+
+/// The texts of the Forever tooltips of Wowhead (read on 2027-01-01).
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_has_sentences_for_the_other_stats() {
+    let sim = SimState::default();
+    for (id, text) in [
+        (
+            7049,
+            "Equip: Increases healing done by up to 15 and damage done by up to 5 for all magical spells and effects.",
+        ),
+        (
+            3854,
+            "Equip: Improves your chance to get a critical strike by 1.0%.",
+        ),
+        (
+            4130,
+            "Equip: Increases your chance to Dodge an attack by 1.0%.",
+        ),
+        (
+            12639,
+            "Equip: Increases your chance to Parry an attack by 1.0%.",
+        ),
+        (
+            4975,
+            "Equip: Increases your chance to Block attacks with a shield by 1.0%.",
+        ),
+        (12624, "Equip: Improves your chance to hit by 1.0%."),
+        (
+            12624,
+            "Equip: Increases damage and healing done by magical spells and effects by up to 11.",
+        ),
+        (
+            13716,
+            "Equip: Increases your attack speed and casting speed by 10.0%.",
+        ),
+        (
+            2907,
+            "Equip: Reduces chance to be Dodged or Parried by 0.6%.",
+        ),
+        (7946, "Equip: Increased Defense +4."),
+        (4262, "Equip: +6 Attack Power."),
+        (21189, "Equip: +4 Weapon Damage."),
+        (
+            7386,
+            "Equip: Increases damage done by Nature spells and effects by up to 9.",
+        ),
+        (7951, "Equip: Increased Daggers +4."),
+        (7349, "Equip: Increased Herbalism +5."),
+        (10696, "Equip: +15 Attack Power against Demons."),
+        (16444, "Equip: Your spells pierce 3 Magical Resistance."),
+    ] {
+        let lines = lines_of(&sim, id);
+        assert!(
+            lines.contains(&format!("{text} (green)")),
+            "{id}: {lines:#?}"
+        );
+    }
+    assert_eq!(lines_of(&sim, 5459), ["+10 Armor"]);
+    assert_eq!(
+        lines_of(&sim, 12252),
+        ["+100 Armor", "+6 to All Resistances"]
+    );
+    assert_eq!(lines_of(&sim, 2944)[0], "-3 Stamina");
+    let parry = "Equip: Decreases your chance to Parry an attack by 1.0%. (green)";
+    assert_eq!(lines_of(&sim, 7348)[0], parry);
+}
+
+/// A missing client string stops the program, so each type of the items must have one.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn each_stat_type_of_forever_has_its_texts() {
+    for kind in (12..=15).chain(31..=32).chain(36..=39).chain(41..=48) {
+        assert!(forever::is_equip_sentence(kind), "{kind}");
+    }
+    for kind in 0..=140 {
+        for amount in [3, -3] {
+            forever::equip_sentences(&[ItemStat { kind, amount }]);
+            forever::white_line(ItemStat { kind, amount });
+        }
     }
 }
 

@@ -13,6 +13,7 @@
     "ItemDamageTwoHand": "9b0840064ec0d0e339781634192050132f158980f81b713a7c8252eda96bf8a6",
     "ItemDamageTwoHandCaster": "684d002ba286100f9192e22c0ea1217510cfb383a09a0b741a30569d9bd3f4e1",
     "ItemSparse": "89910dad9e9a56a4446a0f8ad9c64f79c10267c26ee4f866bd7265db32e433a8",
+    "ProfessionPropPoints": "faed6c9c41191df41cad02a25489cbb7be4dafda5ec5efdaf2bf4936ac7c1fbc",
     "RandPropPoints": "970a37886081b86dbc4a460481e2e1325f7f2bf6b5f39a557de2a40a5ebfd30a"
   },
   "game_tables": {
@@ -58,7 +59,8 @@
     "budget": 1300,
     "ItemSocketCostPerLevel": 1000,
     "CombatRatingsMultByILvl": 1300,
-    "StaminaMultByILvl": 1300
+    "StaminaMultByILvl": 1300,
+    "professions": 1300
   },
-  "sha256": "6884bf9ab87cca4bb3220af318a8bdfc43f38ca9e219446fb03524c2c7972e67"
+  "sha256": "34e8af05223b0c9ceb8f46e93d9a25aa54b6b149713491c748ffe8ab4d8fe312"
 }
