@@ -1,9 +1,27 @@
-//! The stock battleground score window of Mists, Era and Anniversary (`WorldStateFrame.lua`).
-#![cfg(classic_client_api)]
+//! The stock battleground score window of Wrath, Mists, Era and Anniversary (`WorldStateFrame.lua`).
+#![cfg(not(modern_retail_api))]
 
 use crate::classic_bags_bank::classic_env;
 use crate::common::panel_fixtures::recorded_lua_errors;
 use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// A part of a player row: the later windows keep it in a field, 3.3.5 only has global names.
+#[cfg(not(feature = "client-wrath"))]
+const CELL: &str = r#"
+    function Cell(index, part)
+        local row = _G["WorldStateScoreButton" .. index]
+        if part == "name" then return row.name.text end
+        return row[part]
+    end
+    function NameButton(index) return _G["WorldStateScoreButton" .. index].name end
+"#;
+#[cfg(feature = "client-wrath")]
+const CELL: &str = r#"
+    local NAMES = { name = "NameText", killingBlows = "KillingBlows", deaths = "Deaths",
+        honorableKills = "HonorableKills", damageDone = "Damage" }
+    function Cell(index, part) return _G["WorldStateScoreButton" .. index .. NAMES[part]] end
+    function NameButton(index) return _G["WorldStateScoreButton" .. index .. "Name"] end
+"#;
 
 /// Two players of the Horde and one of the Alliance in Warsong Gulch. `Rows()` lists the names in
 /// the window from top to bottom.
@@ -36,7 +54,7 @@ const MATCH: &str = r#"
         local names = {}
         for i = 1, 5 do
             local row = _G["WorldStateScoreButton" .. i]
-            if row:IsShown() then table.insert(names, row.name.text:GetText()) end
+            if row:IsShown() then table.insert(names, Cell(i, "name"):GetText()) end
         end
         return table.concat(names, " ")
     end
@@ -54,10 +72,13 @@ const MATCH: &str = r#"
 
 fn env_in_battleground() -> WowLuaEnv {
     let env = classic_env();
+    env.exec(CELL).expect("names of the row parts");
     env.exec(MATCH).expect("scores of the match");
     env.exec(
         r#"
         A_Admin.SetBattlefieldActiveQueue(1, "Warsong Gulch", 120000)
+        -- The Wrath window opens only after the minimap button has read the new status.
+        A_Admin.FireEvent("UPDATE_BATTLEFIELD_STATUS", 1)
         ToggleWorldStateScoreFrame()
         assert(WorldStateScoreFrame:IsShown(), "the window opens inside a battleground")
         "#,
@@ -88,10 +109,9 @@ fn the_window_shows_players_columns_and_team_sizes() {
         &env,
         r#"
         AssertRows("Brakka Aster Zul")
-        local row = WorldStateScoreButton1
-        assert(row.killingBlows:GetText() == "2" and row.honorableKills:GetText() == "11")
-        assert(row.deaths:GetText() == "3" and row.damageDone:GetText() == "500")
-        assert(row.name.tooltip == "Orc Warrior")
+        assert(Cell(1, "killingBlows"):GetText() == "2" and Cell(1, "honorableKills"):GetText() == "11")
+        assert(Cell(1, "deaths"):GetText() == "3" and Cell(1, "damageDone"):GetText() == "500")
+        assert(NameButton(1).tooltip == "Orc Warrior")
         assert(WorldStateScoreColumn1Text:GetText() == "Flag Captures")
         assert(WorldStateScoreColumn1.tooltip == "Flags captured")
         assert(WorldStateScoreColumn2:IsShown() and not WorldStateScoreColumn3:IsShown())

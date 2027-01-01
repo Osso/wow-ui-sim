@@ -325,6 +325,7 @@ fn classic_self_found_checkbox_marks_the_created_character() {
 #[test]
 fn classic_creation_answers_type_template_and_race_queries() {
     let env = WowLuaEnv::new_for_screen(ScreenKind::CharacterSelect).expect("Glue environment");
+    env.set_screen_mode(ScreenKind::CharacterSelect);
     env.exec("C_CharacterCreation.SetCharacterCreateType(Enum.CharacterCreateType.Boost)")
         .expect("set the creation type");
     check(

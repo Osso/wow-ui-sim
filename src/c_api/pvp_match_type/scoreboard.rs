@@ -3,7 +3,7 @@
 use crate::c_api::helpers::{
     allocate_lua_value_from_json, read_untainted_signed32_argument, read_untainted_value,
 };
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
@@ -149,6 +149,10 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     for (name, function) in MODE_QUERIES.iter().chain(modern) {
         table_set_rust_fn_static(state, ns, name, *function)?;
     }
+    register_globals(state)
+}
+
+pub(super) fn register_globals(state: &mut LuaState) -> LuaResult<()> {
     register_legacy(state)?;
     classic_queries::register(state)
 }
@@ -165,9 +169,10 @@ fn register_legacy(state: &mut LuaState) -> LuaResult<()> {
     )?;
     // VERIFIED: PVPMatchTable.lua:35–41 and the classic WorldStateFrame.xml:24 for column clicks.
     table_set_rust_fn_static(state, global, "SortBattlefieldScoreData", sort_scores)?;
-    // VERIFIED: Retail PVPMatchResults.lua:115; Forever Camelot/PVPMatchResults.lua:67.
-    table_set_rust_fn_static(state, global, "GetBattlefieldArenaFaction", arena_faction)?;
-    if !cfg!(feature = "client-wrath") {
+    // No stock file of 3.3.5 reads the other two.
+    if ACTIVE != ClientProfile::Wrath {
+        // VERIFIED: Retail PVPMatchResults.lua:115; Forever Camelot/PVPMatchResults.lua:67.
+        table_set_rust_fn_static(state, global, "GetBattlefieldArenaFaction", arena_faction)?;
         table_set_rust_fn_static(state, global, "IsArenaSkirmish", arena_skirmish)?;
     }
     Ok(())
@@ -546,7 +551,7 @@ fn compare_scores(a: &Score, b: &Score, key: &str, columns: &[StatColumn]) -> st
         "hk" => a.honorable_kills.cmp(&b.honorable_kills),
         "deaths" => a.deaths.cmp(&b.deaths),
         // The classic honor column has this key.
-        "cp" if cfg!(classic_client_api) => a.honor_gained.cmp(&b.honor_gained),
+        "cp" if cfg!(not(modern_retail_api)) => a.honor_gained.cmp(&b.honor_gained),
         "cp" => a.contribution_points.cmp(&b.contribution_points),
         "team" => a.faction.cmp(&b.faction),
         "damage" => a.damage_done.cmp(&b.damage_done),
@@ -578,8 +583,8 @@ fn set_score_faction(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.scoreboard.faction = faction
         .and_then(|faction| u32::try_from(faction).ok())
         .filter(|faction| *faction <= 1);
-    // VERIFIED (clean-room answer 458, Mists); INFERRED for Era and Anniversary.
-    if cfg!(classic_client_api) {
+    // VERIFIED (clean-room answer 458, Mists); INFERRED for Era, Anniversary and Wrath.
+    if cfg!(not(modern_retail_api)) {
         dispatch_event_now(state, "UPDATE_BATTLEFIELD_SCORE", &[])?;
     }
     Ok(0)

@@ -74,6 +74,7 @@ fn classic_a_r3_original_quality_bank_and_difficulty_cascades() {
         "TableUtil",
         "EnumUtil",
         "FunctionUtil",
+        "MathUtil",
         "CallbackRegistry",
         "CvarUtil",
     ] {

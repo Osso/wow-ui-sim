@@ -260,13 +260,13 @@ fn can_surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    let builder = builder.set_function("SetOutdoorPvPWait", outdoor_wait_state::supply_wait)?;
+    let builder = builder
+        .set_function("SetOutdoorPvPWait", outdoor_wait_state::supply_wait)?
+        .set_function("SetBattlefieldActiveQueue", supply_active_battlefield_queue)?;
     if !crate::client_profile::ACTIVE.ships_api_documentation() {
         return Ok(builder);
     }
-    builder
-        .set_function("SetArenaSurrenderAllowed", supply_arena_surrender_allowed)?
-        .set_function("SetBattlefieldActiveQueue", supply_active_battlefield_queue)
+    builder.set_function("SetArenaSurrenderAllowed", supply_arena_surrender_allowed)
 }
 
 fn supply_arena_surrender_allowed(state: &mut LuaState) -> LuaResult<u32> {

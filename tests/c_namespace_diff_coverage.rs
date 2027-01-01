@@ -84,12 +84,9 @@ fn diff_c_namespaces_extra_file_excludes_documented_blizzard_namespaces() {
 // require here (APIs are published per generated docs).
 fn seeded_missing_c_namespace_tables_exist_with_representative_methods() {
     let env = env();
-    // Mists, Era and Anniversary have no C_PrototypeDialog and no C_Tutorial.
-    env.exec(&format!(
-        "LATER_NAMESPACES = {}",
-        cfg!(not(classic_client_api))
-    ))
-    .unwrap();
+    // The older clients have no C_PrototypeDialog and no C_Tutorial.
+    env.exec(&format!("LATER_NAMESPACES = {}", cfg!(modern_retail_api)))
+        .unwrap();
     let result: String = env
         .eval(
             r#"
@@ -165,8 +162,11 @@ const EXTRA_NAMESPACE_PROBE: &str = r#"
             local expectations = {
                 { "C_CombatLogSecure", "GetEntryCount", true },
                 { "C_Login", "GetState" },
-                { "C_UnitAurasPrivate", "GetAllPrivateAuras" },
             }
+            -- 3.3.5 has no private auras.
+            if PRIVATE_AURAS_ARE_SECURE then
+                table.insert(expectations, { "C_UnitAurasPrivate", "GetAllPrivateAuras" })
+            end
             if LATER_NAMESPACES then
                 table.insert(expectations, { "C_CinematicList", "GetUICinematicList" })
             end
@@ -179,7 +179,7 @@ const EXTRA_NAMESPACE_PROBE: &str = r#"
             for _, expectation in ipairs(expectations) do
                 local secureOnly = expectation[3] and SECURE_PUBLICATION
                 if expectation[1] == "C_CombatLogSecure" then secureOnly = COMBAT_LOG_IS_SECURE end
-                if expectation[1] == "C_UnitAurasPrivate" then secureOnly = PRIVATE_AURAS_ARE_SECURE end
+                if expectation[1] == "C_UnitAurasPrivate" then secureOnly = true end
                 local root = secureOnly and __secureenv or _G
                 local namespace = root[expectation[1]]
                 if secureOnly and _G[expectation[1]] and type(_G[expectation[1]][expectation[2]]) == "function" then

@@ -5,3 +5,4 @@ Chr*.csv -text
 CharBaseInfo.csv -text
 NameGen.csv -text
 FactionTemplate.csv -text
+BattlePet*.csv -text

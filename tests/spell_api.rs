@@ -326,7 +326,7 @@ fn get_call_pet_spell_info_non_numeric_input_uses_verified_usage() {
     assert_eq!(error, "Usage: GetCallPetSpellInfo(spellID)");
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(modern_retail_api)]
 #[test]
 fn selected_spellbook_item_invalid_numeric_slot_has_verified_zero_value_arity() {
     let env = env();
@@ -337,7 +337,7 @@ fn selected_spellbook_item_invalid_numeric_slot_has_verified_zero_value_arity() 
     assert_eq!(result_count, 0);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(modern_retail_api)]
 #[test]
 fn selected_spellbook_item_past_player_fixture_has_verified_zero_value_arity() {
     let env = env();

@@ -502,7 +502,6 @@ pub mod modified_instance;
 pub mod perks_activities;
 pub(crate) mod pet_orders;
 pub mod profession_spec_inputs;
-#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pvp_match_type;
 pub(crate) mod quest_map_observations;
 pub(crate) mod raid_subgroups;
@@ -1047,7 +1046,6 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(community_api)]
     guild_achievements::register(state)?;
-    #[cfg(not(feature = "client-wrath"))]
     pvp_match_type::register(state)?;
     c_minimap_tracking::register(state)?;
     #[cfg(not(modern_retail_api))]

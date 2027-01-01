@@ -1,6 +1,6 @@
 # Members of the map groups
-# Client build 5.5.4.71089, local CASC via wow-cli casc extract-fdid and tools/db2_csv.py
-# UiMapGroupMember sha256 c3b51dcf7002486313dfd854cc760a1ce4a8c6d51e64678e115b7c747725424d
+# Client build 5.5.4.70268, wago.tools export
+# UiMapGroupMember sha256 a33d5d442bab4749249eebb7f9f3a393653dd4ef5ea2bfa5431a819a74d7a268
 139	38	1	0	Fargodeep Mine
 139	39	2	0	Lower Mines
 140	33	14	0	Blackrock Spire

@@ -409,9 +409,7 @@ fn a_joined_guild_has_the_player_as_member() {
         if club then
             local own = C_Club.GetMemberInfoForSelf(club)
             assert(own and own.isSelf, "the player is a member of the club")
-            -- The members of 3.3.5 have no display fields.
-            local wrath = select(4, GetBuildInfo()) == 30300
-            assert(own.guildRank == (not wrath and "Member" or nil), tostring(own.guildRank))
+            assert(own.guildRank == "Member", tostring(own.guildRank))
         end
         "#,
     )
