@@ -943,20 +943,6 @@ pub fn is_addon_excluded_for_active_profile(addon_name: &str) -> bool {
     excluded_addons_for_active_profile().contains(&addon_name)
 }
 
-/// Whether runtime loading visits this TOC entry in any environment pass.
-pub fn is_addon_toc_file_loaded_for_active_profile(
-    folder_name: &str,
-    toc: &TocFile,
-    index: usize,
-) -> bool {
-    let loads_normally = toc.file_allows_environment(index, toc.is_secure_env());
-    let replays_securely = addon::is_secure_replay_library_addon(folder_name)
-        && !toc.is_secure_env()
-        && toc.file_use_secure_env(index).is_none()
-        && toc.file_allows_environment(index, true);
-    loads_normally || replays_securely
-}
-
 fn excluded_addons_for_active_profile() -> &'static [&'static str] {
     match crate::client_profile::ACTIVE {
         crate::client_profile::ClientProfile::Mists => &["Blizzard_Deprecated_ArenaUI"],

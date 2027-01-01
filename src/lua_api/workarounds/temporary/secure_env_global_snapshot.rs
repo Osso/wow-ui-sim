@@ -8,7 +8,7 @@
 //! module per profile once that profile has native publication evidence and its own
 //! publisher.
 
-use crate::lua_api::methods::{call_function_state, create_table, table_set};
+use crate::lua_api::methods::{create_table, table_set};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -84,21 +84,6 @@ const COPY_GLOBALS_INTO_SECUREENV_LUA: &str = r##"
     rawset(secureenv, "_G", secureenv)
 "##;
 
-const REFRESH_MISSING_GLOBALS_IN_SECUREENV_LUA: &str = r##"
-    local absent = ...
-    local genv = _G
-    local secureenv = rawget(genv, "__secureenv")
-    if type(secureenv) ~= "table" then
-        error("secure global snapshot requires initialized secureenv")
-    end
-    for key, value in pairs(genv) do
-        if key ~= "__secureenv" and key ~= "Enum" and not absent[key]
-                and rawget(secureenv, key) == nil then
-            rawset(secureenv, key, value)
-        end
-    end
-"##;
-
 /// A Lua set of `names`; empty on Wrath, whose native lists are UNKNOWN.
 fn native_name_set(state: &mut LuaState, names: &[&str]) -> LuaResult<Val> {
     let set = create_table(state);
@@ -108,22 +93,6 @@ fn native_name_set(state: &mut LuaState, names: &[&str]) -> LuaResult<Val> {
         }
     }
     Ok(set)
-}
-
-/// Add globals that appeared after startup to the snapshot-model secureenv.
-/// This is INFERRED from the temporary snapshot model; native publication is unknown.
-/// Retail 12.1.5 has no snapshot: its secureenv is the VERIFIED fixed base plus
-/// the R88y publisher (R88g.1, R88y.y1), so copying `_G` there would leak
-/// `debug`, `coroutine` and every ordinary-only global into secure code.
-pub(crate) fn refresh_missing_globals_for_secure_addon(state: &mut LuaState) -> LuaResult<()> {
-    let snapshot_profile = crate::client_profile::ACTIVE.shares_retail_12_api();
-    if !snapshot_profile || crate::client_profile::is_active_retail_12_1_5() {
-        return Ok(());
-    }
-    let chunk = LuaApiMut::load(state, REFRESH_MISSING_GLOBALS_IN_SECUREENV_LUA)?;
-    let absent = native_name_set(state, ABSENT_FROM_SECUREENV)?;
-    call_function_state(state, Val::Function(chunk.gc_ref()), &[absent])?;
-    Ok(())
 }
 
 /// Copy the ordinary globals into secureenv unless the active profile has the

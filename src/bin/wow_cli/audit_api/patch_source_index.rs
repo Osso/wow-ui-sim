@@ -210,21 +210,10 @@ fn collect_toc_lua_paths(
 }
 
 fn toc_source_references(toc: &TocFile) -> Vec<SourceReference> {
-    let folder_name = toc
-        .addon_dir
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or_default();
     toc.file_paths()
         .into_iter()
         .enumerate()
-        .filter(|(index, _)| {
-            wow_ui_sim::loader::is_addon_toc_file_loaded_for_active_profile(
-                folder_name,
-                toc,
-                *index,
-            )
-        })
+        .filter(|(index, _)| toc.file_allows_environment(*index, toc.is_secure_env()))
         .filter_map(|(_, absolute)| {
             toc_source_kind(&absolute).map(|kind| SourceReference {
                 path: absolute,
