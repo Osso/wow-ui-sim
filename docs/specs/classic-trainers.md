@@ -43,6 +43,9 @@ here each has its own row.
   `SpellPower` cost, so each rank is in the list once. Without a cost
   difference, a spell that a trainer can teach (level above 1, with a
   description) wins over a helper (`tools/test_gen_classic_class_trainers.py`).
+- INFERRED: a spell without a cost is also a helper when a spell with a cost, or a talent, has its
+  name and only one of the two has a rank. Era: 19993 `Flash of Light` ("Heals a friendly target
+  for 1."). Wrath: 20185, 20186, 34754, 64844, 47632 and 12494.
 - INFERRED: price (12 copper x level x level). The client tables have no prices.
 - INFERRED: the previous rank is found by name and rank number; the selection
   of rows (no talent rank spells, no spell ID from 100000, no race-restricted

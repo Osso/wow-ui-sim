@@ -137,7 +137,8 @@ fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
     .unwrap();
 }
 
-/// The spell tables hold helper spells with the name and rank of a class spell.
+/// The spell tables hold helper spells with the name of a class spell: with its rank, without a rank (19993 on Era),
+/// or with a rank that the class spell does not have (20185 on Wrath).
 #[test]
 fn trainer_lists_each_spell_rank_once() {
     let env = open_trainer(0);
@@ -152,6 +153,8 @@ fn trainer_lists_each_spell_rank_once() {
             seen[key] = true
         end
         assert(seen["Holy Light:Rank 2"])
+        assert(seen["Flash of Light:Rank 1"] and not seen["Flash of Light:"])
+        assert(not seen["Judgement of Light:Rank 1"])
     "#,
     );
 }

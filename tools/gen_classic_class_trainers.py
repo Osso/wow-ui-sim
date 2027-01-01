@@ -88,6 +88,8 @@ class Catalog:
             key: min(spells, key=lambda spell: self.helper_order(key[0], spell))
             for key, spells in self.cast.items()
         }
+        self.main = {(class_id, self.name(spell), self.is_ranked(spell)) for class_id, spell in self.abilities
+                     if spell in self.costly or spell in self.talents}
         self.ranks = {}
         for (class_id, _, name, subtext), spell in self.cast.items():
             self.ranks.setdefault((class_id, name, rank_of(subtext)), spell)
@@ -107,6 +109,15 @@ class Catalog:
 
     def subtext(self, spell):
         return self.text.spells.get(spell, {}).get("NameSubtext_lang", "")
+
+    def is_ranked(self, spell):
+        return rank_of(self.subtext(spell)) > 0
+
+    def is_helper_by_rank(self, class_id, spell):
+        """A spell without a cost beside a cast spell or a talent with its name, when only one of
+        the two has a rank: 19993 `Flash of Light` beside 19750 `Flash of Light` Rank 1."""
+        return (spell not in self.costly
+                and (class_id, self.name(spell), not self.is_ranked(spell)) in self.main)
 
     def level(self, spell):
         row = self.levels.get(spell, {})
@@ -131,6 +142,7 @@ class Catalog:
         return (
             spell == self.cast[self.identity(class_id, spell)]
             and spell not in self.talents
+            and not self.is_helper_by_rank(class_id, spell)
             and self.trainable(class_id, spell)
         )
 

@@ -227,8 +227,6 @@
 2	20164	22	0		0	Protection
 2	20165	30	0		0	Holy
 2	20166	38	0		0	Holy
-2	20185	30	0		0	Holy
-2	20186	38	0		0	Holy
 2	20217	20	0		0	Protection
 2	20271	4	0		0	Retribution
 2	20772	48	10324		0	Holy
@@ -798,7 +796,6 @@
 5	32999	70	27681		0	Discipline
 5	33076	68	0		0	Holy
 5	34433	66	0		0	Shadow Magic
-5	34754	10	0		0	Holy
 5	34863	56	34861	talent	0	Holy
 5	34864	60	34863		0	Holy
 5	34865	65	34864		0	Holy
@@ -856,7 +853,6 @@
 5	48299	73	25467		0	Shadow Magic
 5	48300	79	48299		0	Shadow Magic
 5	64843	80	0		0	Holy
-5	64844	80	0		0	Holy
 6	3714	61	0		0	Frost
 6	42650	80	0		0	Unholy
 6	43265	60	0		0	Unholy
@@ -867,7 +863,6 @@
 6	47476	59	0		0	Blood
 6	47528	57	0		0	Frost
 6	47568	75	0		0	Frost
-6	47632	55	0		0	Unholy
 6	48263	57	0		0	Frost
 6	48265	70	0		0	Unholy
 6	48707	68	0		0	Unholy
@@ -1303,7 +1298,6 @@
 8	11420	50	0		690	Arcane
 8	12485	10	0		0	Frost
 8	12486	10	12485		0	Frost
-8	12494	10	0		0	Frost
 8	12505	24	11366	talent	0	Fire
 8	12522	30	12505		0	Fire
 8	12523	36	12522		0	Fire

@@ -36,6 +36,10 @@ SPELLS = [
     (201, "Rampage", 3, 60, "Attack.", True),
     (300, "Holy Light", 2, 14, "Helper.", False),
     (301, "Holy Light", 2, 14, "Heal.", True),
+    (400, "Flash of Light", 1, 20, "Heal.", True),
+    (401, "Flash of Light", 0, 20, "Helper.", False),
+    (500, "Judgement", 0, 4, "Judge.", True),
+    (501, "Judgement", 1, 30, "Helper.", False),
 ]
 
 
@@ -45,7 +49,7 @@ def table_rows():
     for spell, name, rank, level, description, costly in SPELLS:
         rows["SkillLineAbility"].append((1, spell, 4, 0, 0, 0))
         rows["SpellName"].append((spell, name))
-        rows["Spell"].append((spell, f"Rank {rank}", description))
+        rows["Spell"].append((spell, f"Rank {rank}" if rank else "", description))
         rows["SpellLevels"].append((spell, 0, level, 0))
         rows["SpellMisc"].append((spell, 0, 1, 0))
         if costly:
@@ -76,8 +80,9 @@ def generated_rows():
 class CastSpellTests(unittest.TestCase):
     def test_trainer_teaches_one_teachable_spell_of_each_name_and_rank(self):
         # 101 beats the level 1 helper 100, 201 the textless 200, and the cost of
-        # 301 beats the lower ID of 300.
-        self.assertEqual(generated_rows(), [(101, 0), (102, 101), (201, 0), (301, 0)])
+        # 301 beats the lower ID of 300. 401 and 501 have no cost, and only one spell of
+        # each of these pairs has a rank. 102 has no cost either, but it is a real rank.
+        self.assertEqual(generated_rows(), [(101, 0), (102, 101), (201, 0), (301, 0), (400, 0), (500, 0)])
 
 
 if __name__ == "__main__":
