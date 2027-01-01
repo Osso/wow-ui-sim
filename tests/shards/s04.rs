@@ -697,6 +697,8 @@ mod movie_subtitles;
 #[path = "../multi_cast_totems.rs"]
 mod multi_cast_totems;
 
+#[path = "../native_housing_names.rs"]
+mod native_housing_names;
 #[path = "../native_name_gate.rs"]
 mod native_name_gate;
 

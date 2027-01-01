@@ -90,39 +90,6 @@ fn startup_does_not_publish_another_name() {
     assert!(extra.is_empty(), "{} functions: {extra:#?}", extra.len());
 }
 
-/// The opposite direction. The same name can be in several namespaces, so a lost registration is
-/// easy to miss in the source.
-#[test]
-fn housing_and_shop_namespaces_have_each_native_function() {
-    let names: Vec<_> = api_profile::API_NAMES
-        .iter()
-        .filter(|name| {
-            ["C_Hous", "C_NeighborhoodInitiative.", "C_CatalogShop."]
-                .iter()
-                .any(|prefix| name.starts_with(prefix))
-        })
-        .copied()
-        .collect();
-    assert!(names.len() > 300, "found {}", names.len());
-    let env = WowLuaEnv::new().expect("create Lua environment");
-    let missing: String = env
-        .eval(&format!(
-            r#"
-            local missing = {{}}
-            for space, member in ([[{}]]):gmatch("([%w_]+)%.([%w_]+)") do
-                local owner = rawget(_G, space)
-                if not owner or type(owner[member]) ~= "function" then
-                    missing[#missing + 1] = space .. "." .. member
-                end
-            end
-            return table.concat(missing, " ")
-            "#,
-            names.join(" ")
-        ))
-        .expect("read the native names");
-    assert_eq!(missing, "");
-}
-
 /// The names that the gate removed when it was made: published by the program before it, and
 /// in no list of the client. The gate does not read these files. If new client data makes a
 /// name native, delete its line here.
