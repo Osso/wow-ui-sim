@@ -1,5 +1,6 @@
 //! The design of the guild tabard and its stock consumers.
 
+#[cfg(not(any(vanilla_client_api, feature = "client-wrath")))]
 use crate::common::panel_fixtures::started_panel_env;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -52,7 +53,8 @@ fn the_shipped_character_has_a_guild_with_a_tabard() {
         .unwrap();
 }
 
-#[cfg(not(feature = "client-wrath"))]
+/// The button of the classic clients ignores the color.
+#[cfg(modern_retail_api)]
 #[test]
 fn the_guild_button_takes_the_background_color() {
     let env = started_panel_env();

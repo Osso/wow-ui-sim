@@ -2,6 +2,7 @@
 //! The targeting cursor of a cast. See `docs/specs/spell-targeting-cursor.md`.
 
 use crate::common::game_menu_fixture::setup_game_menu_env;
+use crate::common::panel_fixtures::started_panel_env;
 use wow_ui_sim::lua_api::{WowLuaEnv, cast_completion::tick_casting};
 
 /// Flash of Light 19750 has a friend in its mask, Hammer of Justice 853 an enemy, Resurrection 2006
@@ -952,7 +953,7 @@ fn bag_items_that_the_waiting_stone_does_not_fit_are_dimmed() {
 /// `SecureTemplates.lua:772` gives the item of the button to the spell that the same click starts.
 #[test]
 fn the_stock_item_action_gives_the_item_to_the_waiting_stone() {
-    let env = setup_game_menu_env();
+    let env = started_panel_env();
     run_in(
         &env,
         &format!(

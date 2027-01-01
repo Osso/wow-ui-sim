@@ -105,8 +105,10 @@ fn the_trade_skill_window_shows_the_cooldown_and_a_linked_profession() {
         local index = select()
         local remaining = GetTradeSkillCooldown(index) -- a 32-bit float: 7200.0005
         assert(math.abs(remaining - 7200) < 0.01, tostring(remaining))
+        local expected = UIParent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        expected:SetText(COOLDOWN_REMAINING .. " " .. SecondsToTime(7200))
         local shown = TradeSkillSkillCooldown:GetText()
-        assert(shown == COOLDOWN_REMAINING .. " " .. SecondsToTime(7200), tostring(shown))
+        assert(shown == expected:GetText(), tostring(shown))
         A_Admin.SetSpellFocusNearby("Anvil", false)
         local name, near = GetTradeSkillTools(index)
         assert(name == "Anvil" and not near)
