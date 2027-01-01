@@ -14,8 +14,15 @@ entries as u32:
     DAMAGE       damages of the row, sorted by ID and place
     ARMOR        armor of the row, sorted by ID
     RESISTANCE   resistances of the row (arcane, fire, nature, frost, shadow), sorted by ID
+    STAT_LIST    the stats of an item, sorted by ID: 16 x the place of the first in the next sections + their number.
+                 Items with the same stats share them
+    STAT_KIND    type of a stat, and its share of the cost of a socket as f32
+    allocations  the part of the budget of a stat, in 1/10000 (not on the row clients)
+    amounts      the finished number of a stat in the row (row clients and Mists)
     LEVEL_TABLES in their order; an entry is a level (a slot for ArmorLocation), and all numbers are f32
     block        Forever: the block of a shield for the qualities 0 to 4, an entry is a level
+    budget       RandPropPoints, an entry is a level: the slot groups 0 to 4 of Epic, Superior and Good
+    GAME_TABLES  in their order, an entry is a level
 
 `crates/sim-data-profile/src/item_value_table.rs` reads it.
 """
@@ -28,6 +35,7 @@ import struct
 from pathlib import Path
 
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
+from spell_amounts import GAME_TABLES, read_game_table
 
 # ID, delay in milliseconds, 100 x variance, school, flags.
 WEAPON = struct.Struct("<I2H2B")
@@ -36,6 +44,9 @@ MODIFIER = struct.Struct("<If")
 DAMAGE = struct.Struct("<I2H2B")
 ARMOR = struct.Struct("<Ih")
 RESISTANCE = struct.Struct("<I5h")
+STAT_LIST = struct.Struct("<2I")
+STAT_KIND = struct.Struct("<Bf")
+STAT_NUMBER = struct.Struct("<i")
 
 CASTER, REDUCED = 1, 2
 WEAPON_CLASS, ARMOR_CLASS, AMMO_CLASS = 2, 4, 6
@@ -58,6 +69,13 @@ BLOCK_CURVE = 35
 BLOCK_QUALITIES = 5
 # The columns `Resistances_N` in the order of the tooltip.
 RESISTANCES = (6, 2, 3, 4, 5)
+STATS = 10
+# VERIFIED (2026-12-31): with this column, 49,520 of 49,713 row amounts of Mists items from level 400 are the
+# calculated ones. There, the column `StatPercentEditor` has the finished costs of the sockets.
+MISTS_ALLOCATION = "Field_1_15_3_55112_014"
+BUDGET_GROUPS = ("Epic", "Superior", "Good")
+SOCKET_COST = "ItemSocketCostPerLevel"
+MULTIPLIERS = ("CombatRatingsMultByILvl", "StaminaMultByILvl")
 DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
 
 
@@ -130,6 +148,61 @@ def row_resistances(sparse):
     return entries
 
 
+def stat_columns(client):
+    """The columns of the allocation and of the finished amount; none if the client does not read it."""
+    if client in ROW_CLIENTS:
+        return None, "StatModifier_bonusAmount"
+    if client == "mists":
+        return MISTS_ALLOCATION, "StatModifier_bonusAmount"
+    return "StatPercentEditor", None
+
+
+def stats_of_row(row, allocation, amount):
+    """Type, share of a socket, allocation and amount of each stat."""
+    stats = []
+    for place in range(STATS):
+        kind = int(row[f"StatModifier_bonusStat_{place}"])
+        numbers = [whole(row[f"{column}_{place}"]) if column else 0 for column in (allocation, amount)]
+        if kind >= 0 and any(numbers):
+            stats.append((kind, float(row[f"StatPercentageOfSocket_{place}"]), *numbers))
+    return tuple(stats)
+
+
+def item_stats(sparse, client):
+    columns = stat_columns(client)
+    places, lists, stats = {}, [], []
+    for item_id, row in sorted(sparse.items()):
+        wanted = stats_of_row(row, *columns)
+        if not wanted:
+            continue
+        if wanted not in places:
+            places[wanted] = len(stats)
+            stats += wanted
+        lists.append(STAT_LIST.pack(item_id, places[wanted] * 16 + len(wanted)))
+    allocation, amount = columns
+    return {
+        "stat_lists": lists,
+        "stat_kinds": [STAT_KIND.pack(*stat[:2]) for stat in stats],
+        "stat_allocations": [STAT_NUMBER.pack(stat[2]) for stat in stats] if allocation else [],
+        "stat_amounts": [STAT_NUMBER.pack(stat[3]) for stat in stats] if amount else [],
+    }
+
+
+def budget_columns(client):
+    """VERIFIED for Retail, PTR and Forever, INFERRED for Mists: only Mists reads the whole numbers."""
+    suffix = "" if client == "mists" else "F"
+    return [f"{quality}{suffix}_{group}" for quality in BUDGET_GROUPS for group in range(5)]
+
+
+def game_table(tables, name):
+    """The rows of a game table, whose levels are 1, 2, 3 and so on."""
+    (header, *rows), source = read_game_table(tables, name)
+    if [int(row[0]) for row in rows] != list(range(1, len(rows) + 1)):
+        raise ValueError(f"{name} has a gap")
+    pack = struct.Struct(f"<{len(header) - 1}f").pack
+    return [pack(*map(float, row[1:])) for row in rows], source
+
+
 def level_table(tables, name, columns):
     """The rows of a table whose IDs are 1, 2, 3 and so on."""
     rows = tables.by_id(name)
@@ -189,24 +262,39 @@ def build_sections(tables):
         # VERIFIED on Mists (answer 369, A8), INFERRED on Era and Wrath. The others do not show them.
         "row_resistances": row_resistances(sparse) if has_rows or client == "mists" else [],
     }
+    sections |= item_stats(sparse, client)
     for name, columns in LEVEL_TABLES:
         sections[name] = level_table(tables, name, columns) if needs_table(client, name) else []
     sections["block"] = block_table(tables) if client == "wowforever" else []
+    sections["budget"] = [] if has_rows else level_table(tables, "RandPropPoints", budget_columns(client))
     return sections
 
 
+def game_sections(tables):
+    """The entries of each game table, and the records of their sources."""
+    sections, sources = {}, {}
+    for name in (SOCKET_COST, *MULTIPLIERS):
+        sections[name] = []
+        # Mists has a file of the first factor but does not read it.
+        if tables.client in GAME_TABLES[name][1]:
+            sections[name], sources[name] = game_table(tables, name)
+    return sections, sources
+
+
 def build_table(tables):
-    sections = build_sections(tables)
+    games, sources = game_sections(tables)
+    sections = build_sections(tables) | games
     data = b"".join(section(entries) for entries in sections.values())
-    return data, {name: len(entries) for name, entries in sections.items()}
+    return data, {name: len(entries) for name, entries in sections.items()}, sources
 
 
-def provenance(tables, data, counts):
+def provenance(tables, data, counts, game_tables):
     return {
         "build": tables.build,
         "source": "https://wago.tools/db2",
         "generator": "tools/gen_item_values.py",
         "csv_sha256": dict(sorted(tables.used.items())),
+        "game_tables": game_tables,
         "entries": counts,
         "sha256": hashlib.sha256(data).hexdigest(),
     }
@@ -224,9 +312,9 @@ def main():
     parser.add_argument("--out", type=Path, default=DATA)
     options = parser.parse_args()
     tables = Tables(options.client, options.cache, VALUE_BUILDS[options.client])
-    data, counts = build_table(tables)
+    data, counts, game_tables = build_table(tables)
     (options.out / f"item_values_{options.client}.bin").write_bytes(data)
-    text = json.dumps(provenance(tables, data, counts), indent=2) + "\n"
+    text = json.dumps(provenance(tables, data, counts, game_tables), indent=2) + "\n"
     (options.out / f"item_values_{options.client}.provenance.json").write_text(text)
 
 

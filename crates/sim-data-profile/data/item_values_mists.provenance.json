@@ -12,7 +12,15 @@
     "ItemDamageOneHandCaster": "c6a1a3dc7415aa9ecac3078b6bbea7210d34ff4a5505dbf4b951c6bfdceb662f",
     "ItemDamageTwoHand": "0a9b2d51f6ececadfa326d114d1b5ebfe50f893aec9cc841918c086af56aed18",
     "ItemDamageTwoHandCaster": "0264d5f01303cd1908c0a48e9d8b04c749289b89758d5403802e152818617a5f",
-    "ItemSparse": "2140e41dc7956e3904c44948fb4cdd5bd79985837bca944e8955763130ca65bf"
+    "ItemSparse": "2140e41dc7956e3904c44948fb4cdd5bd79985837bca944e8955763130ca65bf",
+    "RandPropPoints": "417333b0680b4419a373d6f7bfb6f453a0e2abc20c803401ebcca36421080d48"
+  },
+  "game_tables": {
+    "ItemSocketCostPerLevel": {
+      "FileDataID": 1391643,
+      "url": "https://wago.tools/api/casc/1391643?version=5.5.4.70268",
+      "sha256": "1794cc8e8d630ed7b50162f2820268681577d87710bcdeac444ac79c8d494ce9"
+    }
   },
   "entries": {
     "weapons": 12263,
@@ -20,6 +28,10 @@
     "row_damages": 0,
     "row_armor": 0,
     "row_resistances": 3,
+    "stat_lists": 42660,
+    "stat_kinds": 97966,
+    "stat_allocations": 97966,
+    "stat_amounts": 97966,
     "ItemDamageOneHand": 1000,
     "ItemDamageOneHandCaster": 1000,
     "ItemDamageTwoHand": 1000,
@@ -32,7 +44,11 @@
     "ItemArmorQuality": 1000,
     "ItemArmorShield": 1000,
     "ArmorLocation": 23,
-    "block": 0
+    "block": 0,
+    "budget": 1000,
+    "ItemSocketCostPerLevel": 1000,
+    "CombatRatingsMultByILvl": 0,
+    "StaminaMultByILvl": 0
   },
-  "sha256": "8f85926e89829aacf5b73d040d08c0e02eded1ed44f5f82c5dbfa9d3f9252c20"
+  "sha256": "da5f797c36683c69e53e8f73331eac4a83a4b2ec66a9c9777eadd264fcfa2b6e"
 }

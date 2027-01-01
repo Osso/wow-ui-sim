@@ -33,6 +33,7 @@ GAME_TABLES = {
     "SpellScaling": (1391660, SCALING_CLIENTS),
     "CombatRatingsMultByILvl": (1391670, MODERN_CLIENTS),
     "StaminaMultByILvl": (1980632, MODERN_CLIENTS),
+    "ItemSocketCostPerLevel": (1391643, MODERN_CLIENTS | {"mists"}),
 }
 # The number of `$#12s`, also behind a factor: `$/77;#12s`.
 MARKER_NUMBER = re.compile(r"\$(?:[*/]\d+;)?#(\d+)")
@@ -380,19 +381,7 @@ class SpellAmounts:
 
     def game_table(self, table):
         if table not in self.game_tables:
-            file, clients = GAME_TABLES[table]
-            if self.client not in clients:
-                raise LookupError(f"no {table}")
-            url = GAME_TABLE_URL.format(file=file, build=self.tables.build)
-            path = self.tables.cache / f"{self.client}-{table}.txt"
-            if not path.exists():
-                request = urllib.request.Request(url, headers={"User-Agent": "wow-ui-sim"})
-                path.write_bytes(urllib.request.urlopen(request, timeout=600).read())
-            data = path.read_bytes()
-            digest = hashlib.sha256(data).hexdigest()
-            self.sources[table] = {"FileDataID": file, "url": url, "sha256": digest}
-            rows = list(csv.reader(data.decode("utf-8").splitlines(), delimiter="\t"))
-            self.game_tables[table] = [numbered_unknowns(rows[0]), *rows[1:]]
+            self.game_tables[table], self.sources[table] = read_game_table(self.tables, table)
         return self.game_tables[table]
 
     def write(self, output, texts):
@@ -429,6 +418,22 @@ def row_text(kind, fields):
 
 def cast_times(scaling):
     return [int(scaling[name]) for name in ("CastTimeMin", "CastTimeMax", "CastTimeMaxLevel")]
+
+
+def read_game_table(tables, table):
+    """The header and the rows of a game table, and the record of its source."""
+    file, clients = GAME_TABLES[table]
+    if tables.client not in clients:
+        raise LookupError(f"no {table}")
+    url = GAME_TABLE_URL.format(file=file, build=tables.build)
+    path = tables.cache / f"{tables.client}-{table}.txt"
+    if not path.exists():
+        request = urllib.request.Request(url, headers={"User-Agent": "wow-ui-sim"})
+        path.write_bytes(urllib.request.urlopen(request, timeout=600).read())
+    data = path.read_bytes()
+    source = {"FileDataID": file, "url": url, "sha256": hashlib.sha256(data).hexdigest()}
+    rows = list(csv.reader(data.decode("utf-8").splitlines(), delimiter="\t"))
+    return [numbered_unknowns(rows[0]), *rows[1:]], source
 
 
 def numbered_unknowns(header):

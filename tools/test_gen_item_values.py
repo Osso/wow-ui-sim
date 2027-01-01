@@ -74,6 +74,40 @@ class WeaponTest(unittest.TestCase):
             values.weapon(sparse(9, DmgVariance="0.123"))
 
 
+class StatTest(unittest.TestCase):
+    @staticmethod
+    def row(item_id, *stats, **columns):
+        """Each stat: type, share of a socket, allocation, amount."""
+        row = {"ID": item_id}
+        for place in range(values.STATS):
+            kind, share, allocation, amount = (*stats, *[(-1, 0, 0, 0)] * values.STATS)[place]
+            row[f"StatModifier_bonusStat_{place}"] = str(kind)
+            row[f"StatPercentageOfSocket_{place}"] = str(share)
+            row[f"StatModifier_bonusAmount_{place}"] = str(amount)
+            row[f"StatPercentEditor_{place}"] = str(allocation)
+            row[f"{values.MISTS_ALLOCATION}_{place}"] = str(allocation + 1)
+        return row | columns
+
+    def lists(self, sections):
+        unpacked = [values.STAT_LIST.unpack(entry) for entry in sections["stat_lists"]]
+        return [(item_id, place // 16, place % 16) for item_id, place in unpacked]
+
+    def test_items_with_the_same_stats_share_them(self):
+        one, two = (7, 0, 10, 0), (4, 0.5, 20, 0)
+        rows = {3: self.row(3, one, two), 1: self.row(1, two), 2: self.row(2, one, two), 4: self.row(4)}
+        sections = values.item_stats(rows, "retail")
+        self.assertEqual(self.lists(sections), [(1, 0, 1), (2, 1, 2), (3, 1, 2)])
+        kinds = [values.STAT_KIND.unpack(entry) for entry in sections["stat_kinds"]]
+        self.assertEqual(kinds, [(4, 0.5), (7, 0), (4, 0.5)])
+
+    def test_each_client_has_only_the_numbers_that_it_reads(self):
+        rows = {1: self.row(1, (7, 0, 10, 5))}
+        for client, allocations, amounts in [("era", [], [5]), ("mists", [11], [5]), ("retail", [10], [])]:
+            sections = values.item_stats(rows, client)
+            for name, want in [("stat_allocations", allocations), ("stat_amounts", amounts)]:
+                self.assertEqual([values.STAT_NUMBER.unpack(entry)[0] for entry in sections[name]], want, client)
+
+
 class LevelTest(unittest.TestCase):
     def test_a_gap_is_an_error(self):
         tables = FixtureTables("mists", {"T": [{"ID": 1, "A": "1.5"}, {"ID": 3, "A": "2"}]})

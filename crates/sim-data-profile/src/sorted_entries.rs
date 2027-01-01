@@ -60,6 +60,10 @@ pub(crate) fn i16_at(bytes: &[u8], offset: usize) -> i16 {
     i16::from_le_bytes(array_at(bytes, offset))
 }
 
+pub(crate) fn i32_at(bytes: &[u8], offset: usize) -> i32 {
+    i32::from_le_bytes(array_at(bytes, offset))
+}
+
 pub(crate) fn f32_at(bytes: &[u8], offset: usize) -> f32 {
     f32::from_le_bytes(array_at(bytes, offset))
 }
