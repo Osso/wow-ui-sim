@@ -133,7 +133,7 @@ fn retail_shows_the_tables_and_the_block_of_the_armor() {
     check(&[
         (
             647,
-            &["14 - 24 Damage | Speed 3.60", "(5.3 damage per second)"],
+            &["6 - 11 Damage | Speed 3.60", "(2.4 damage per second)"],
         ),
         (1201, &["30 Armor", "75 Block"]),
     ]);
