@@ -73,7 +73,7 @@ fn the_number_of_the_left_out_spells_does_not_grow() {
         "retail" | "ptr" => 16,
         "mists" => 6,
         "wowforever" => 56,
-        "wrath" => 85,
+        "wrath" => 75,
         _ => 62,
     };
     let left_out = left_out_spells();
