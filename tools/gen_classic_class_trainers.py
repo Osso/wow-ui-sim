@@ -60,6 +60,10 @@ def class_abilities(tables):
     return abilities
 
 
+# Death Gate: the quest The Light of Dawn teaches it (warcraft.wiki.gg, Death_knight_abilities_(Classic)).
+QUEST_REWARDS = {50977}
+
+
 class Catalog:
     def __init__(self, tables):
         self.tables = tables
@@ -132,7 +136,7 @@ class Catalog:
     def teaches(self, class_id, spell):
         return (
             spell == self.cast[self.identity(class_id, spell)]
-            and spell not in self.talents
+            and spell not in self.talents | QUEST_REWARDS
             and not self.is_helper_by_rank(class_id, spell)
             and self.trainable(class_id, spell)
         )

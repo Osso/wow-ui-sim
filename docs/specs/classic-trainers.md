@@ -60,8 +60,8 @@ here each has its own row.
   warcraft.wiki.gg, `Shaman_abilities_(Classic)`) and Tranquil Air Totem on Era
   (wowhead.com/classic/spell=25908). Their levels are those of the client tables.
 - Not taught: unused spells (Felfire, Frozen Rune Weapon), spells of tomes (the Polymorph variants, the
-  Dalaran versions), spells from a talent (Feral Charge, Metamorphosis) and from a quest line (Eye of
-  Acherus), and second copies (the starting ranks 52372 to 52375, Freezing Arrow 60202).
+  Dalaran versions), spells from a talent (Feral Charge, Metamorphosis) and from a quest (Eye of
+  Acherus; Death Gate, which is in the book), and second copies (the starting ranks 52372 to 52375, Freezing Arrow 60202).
   The same rows make the Era and Wrath spellbooks (`tools/gen_classic_spellbook.py`).
   Tests: `trainer_teaches_the_ranks_that_the_tables_give_to_no_class`,
   `trainer_teaches_the_channeled_hurricane`, `trainer_teaches_the_spells_that_only_a_later_client_gives_to_the_class`. After a change of the trainer rows, run

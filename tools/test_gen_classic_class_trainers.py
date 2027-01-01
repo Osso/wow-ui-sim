@@ -55,10 +55,11 @@ SPELLS = [
     (904, "Master's Call", 2, 51, "Helper.", False),
     (905, "Cure Toxins", 0, 16, "Cure.", True),
     (906, "Blink", 0, 20, "Of another class.", True),
+    (50977, "Death Gate", 0, 55, "Of a quest.", True),
 ]
-WITHOUT_CLASS = {602, 700, 701, 800, 801, *range(900, 907)}
+WITHOUT_CLASS = {602, 700, 701, 800, 801, *range(900, 907), 50977}
 # 3 is the hunter; 906 is a spell of the mage there.
-MISTS = "L\t0\tGeneral\t1\nS\t800\t1\nL\t3\tHunter\t1\nS\t900\t75\nS\t901\t20\nS\t903\t74\nL\t8\tMage\t1\nS\t906\t7\n"
+MISTS = "L\t0\tGeneral\t1\nS\t800\t1\nL\t3\tHunter\t1\nS\t900\t75\nS\t901\t20\nS\t903\t74\nS\t50977\t55\nL\t8\tMage\t1\nS\t906\t7\n"
 TALENT = 700
 
 
@@ -111,6 +112,7 @@ class CastSpellTests(unittest.TestCase):
         # talent. 800 and 801 have no class either, but the class does not have their names.
         # Mists gives 900, 901 and 903 to the class. 902 is a higher rank without a cost, as 901; 904
         # is the helper of a spell with a cost. 905 is a named trainer spell. 906 is of another class.
+        # 50977 is the reward of a quest.
         self.assertEqual(
             generated_rows(),
             [(101, 0), (102, 101), (201, 0), (301, 0), (400, 0), (500, 0), (600, 0), (602, 600), (701, 700),
