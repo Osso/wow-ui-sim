@@ -50,10 +50,21 @@ here each has its own row.
   on Wrath: 48467 has the cost and the channel and triggers 48466, as in the lower ranks, but only the
   free 48466 has the class. INFERRED: such a spell is taught by the class of its skill line when its
   rank is above 1 and the class has a spell or a talent with its name (Blood Strike 2 to 6, Aimed
-  Shot 2 to 6). Known gap: spells without a class and without a lower rank, such as Spellsteal,
-  Hex and Lava Burst on Wrath and Innervate on Era, are not in the list.
+  Shot 2 to 6).
+- INFERRED: a spell without a class and without such a name is also of the class of its skill line
+  when the Mists client gives the same spell ID to that class (`data/spellbook/mists.tsv`): Spellsteal,
+  Invisibility, Evocation, Hex, Lava Burst, Water Shield, Revive, Master's Call and Hymn of Hope
+  on Wrath, Innervate and Evocation on Era. Its higher ranks follow.
+- Mists no longer has five trainer spells of the shaman, so `TRAINED` in `tools/class_ability_rows.py`
+  names them: Cure Toxins, Call of the Elements, Call of the Ancestors, Call of the Spirits (names checked with
+  warcraft.wiki.gg, `Shaman_abilities_(Classic)`) and Tranquil Air Totem on Era
+  (wowhead.com/classic/spell=25908). Their levels are those of the client tables.
+- Not taught: unused spells (Felfire, Frozen Rune Weapon), spells of tomes (the Polymorph variants, the
+  Dalaran versions), spells from a talent (Feral Charge, Metamorphosis) and from a quest line (Eye of
+  Acherus), and second copies (the starting ranks 52372 to 52375, Freezing Arrow 60202).
+  The same rows make the Era and Wrath spellbooks (`tools/gen_classic_spellbook.py`).
   Tests: `trainer_teaches_the_ranks_that_the_tables_give_to_no_class`,
-  `trainer_teaches_the_channeled_hurricane`. After a change of the trainer rows, run
+  `trainer_teaches_the_channeled_hurricane`, `trainer_teaches_the_spells_that_only_a_later_client_gives_to_the_class`. After a change of the trainer rows, run
   `tools/gen_item_effect_texts.py` and then the trainer generator again: each reads output of the other.
 - INFERRED: price (12 copper x level x level). The client tables have no prices.
 - INFERRED: the previous rank is found by name and rank number; the selection

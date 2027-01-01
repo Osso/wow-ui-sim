@@ -179,6 +179,48 @@ fn trainer_teaches_the_ranks_that_the_tables_give_to_no_class() {
     );
 }
 
+/// The tables give these spells to no class.
+#[test]
+fn trainer_teaches_the_spells_that_only_a_later_client_gives_to_the_class() {
+    let cases: &[(u32, &[(&str, &str, u32)])] = if cfg!(feature = "client-wrath") {
+        &[
+            (8, &[("Spellsteal", "", 70), ("Invisibility", "", 68)]),
+            (
+                7,
+                &[
+                    ("Hex", "", 80),
+                    ("Water Shield", "Rank 2", 28),
+                    ("Cure Toxins", "", 16),
+                ],
+            ),
+            (11, &[("Revive", "Rank 7", 80)]),
+        ]
+    } else {
+        &[
+            (11, &[("Innervate", "", 40)]),
+            (7, &[("Tranquil Air Totem", "", 50)]),
+        ]
+    };
+    for (class, spells) in cases {
+        let env = open_trainer_of(*class);
+        for (name, rank, level) in *spells {
+            run(
+                &env,
+                &format!(
+                    r#"
+                    local index = assert(serviceIndex("{name}", "{rank}"), "{name}")
+                    assert(GetTrainerServiceLevelReq(index) == {level}, GetTrainerServiceLevelReq(index))
+                    assert(GetTrainerServiceDescription(index) ~= "", "{name} has a text")
+                    "#
+                ),
+            );
+        }
+        env.exec(r#"assert(not serviceIndex("Felfire", ""))"#)
+            .unwrap();
+        assert_no_lua_errors(&env);
+    }
+}
+
 /// Hurricane Rank 5 is the channeled spell 48467, not the damage spell 48466 that it triggers.
 #[cfg(feature = "client-wrath")]
 #[test]

@@ -13,9 +13,9 @@ the client, and the other descriptions in its spell texts.
 
 import json
 import re
-from collections import Counter
 from pathlib import Path
 
+from class_ability_rows import CLASS_CATEGORY, class_ability_rows, rank_of, talent_spells
 from classic_db2 import (
     TREE_CLIENTS, SpellText, Tables,
     cache_argument, is_seasonal, race_mask,
@@ -24,7 +24,6 @@ from classic_db2 import (
 OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
 TEXT_PROVENANCE = OUTPUT.parent / "item_effect_texts/provenance.json"
 CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "src/client_profile.rs"
-CLASS_CATEGORY = "7"
 
 
 def level_cap(client):
@@ -44,15 +43,11 @@ def spells_without_text(client):
     return set(map(int, json.loads(TEXT_PROVENANCE.read_text())[client]["book spells left out"]))
 
 
-def talent_spells(tables):
-    return {int(t[f"SpellRank_{i}"]) for t in tables.rows("Talent") for i in range(9)} - {0}
-
-
 def class_abilities(tables):
     """(class ID, spell ID) to (SkillLineAbility row, skill line name)."""
     lines = tables.by_id("SkillLine")
     abilities = {}
-    for row in tables.rows("SkillLineAbility"):
+    for row in class_ability_rows(tables):
         line = lines.get(int(row["SkillLine"]), {})
         name = line.get("DisplayName_lang")
         spell = int(row["Spell"])
@@ -63,22 +58,6 @@ def class_abilities(tables):
             if mask & (1 << (class_id - 1)):
                 abilities[class_id, spell] = (row, name)
     return abilities
-
-
-def class_of_lines(tables):
-    """Skill line ID to the one class that most of its rows name; a line of several classes is left out."""
-    masks = {}
-    for row in tables.rows("SkillLineAbility"):
-        mask = int(row["ClassMask"])
-        if mask > 0:
-            masks.setdefault(int(row["SkillLine"]), Counter())[mask] += 1
-    usual = {line: counter.most_common(1)[0][0] for line, counter in masks.items()}
-    return {line: mask.bit_length() for line, mask in usual.items() if mask.bit_count() == 1}
-
-
-def rank_of(subtext):
-    match = re.fullmatch(r"Rank (\d+)", subtext)
-    return int(match.group(1)) if match else 0
 
 
 class Catalog:
@@ -93,7 +72,6 @@ class Catalog:
         self.talents = talent_spells(tables)
         self.abilities = class_abilities(tables)
         self.costly = {int(r["SpellID"]) for r in tables.rows("SpellPower")}
-        self.abilities = self.ranks_without_class() | self.abilities
         self.cast = {}
         for key in sorted(self.abilities):
             self.cast.setdefault(self.identity(*key), []).append(key[1])
@@ -122,31 +100,6 @@ class Catalog:
 
     def subtext(self, spell):
         return self.text.spells.get(spell, {}).get("NameSubtext_lang", "")
-
-    def ranks_without_class(self):
-        """Higher ranks that SkillLineAbility gives to no class (ClassMask 0), with the class of
-        their skill line: 48467 `Hurricane` Rank 5, which triggers the free helper 48466. Also the
-        talents without a class: their higher ranks require them."""
-        lines = self.tables.by_id("SkillLine")
-        classes = class_of_lines(self.tables)
-        known = {(class_id, self.name(spell)) for class_id, spell in self.abilities}
-        talents = {self.name(spell) for spell in self.talents if spell in self.names}
-        ranks = {}
-        for row in self.tables.rows("SkillLineAbility"):
-            spell, line = int(row["Spell"]), lines.get(int(row["SkillLine"]), {})
-            class_id, line_name = classes.get(int(row["SkillLine"])), line.get("DisplayName_lang")
-            if (
-                int(row["ClassMask"]) == 0
-                and class_id
-                and line.get("CategoryID") == CLASS_CATEGORY
-                and not line_name.startswith("Pet")
-                and not is_seasonal(spell, line_name)
-                and spell in self.costly
-                and (spell in self.talents or rank_of(self.subtext(spell)) > 1)
-                and ((class_id, self.name(spell)) in known or self.name(spell) in talents)
-            ):
-                ranks[class_id, spell] = (row, line_name)
-        return ranks
 
     def is_ranked(self, spell):
         return rank_of(self.subtext(spell)) > 0

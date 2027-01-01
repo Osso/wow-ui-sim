@@ -863,6 +863,17 @@ class CommittedTextTest(unittest.TestCase):
             book |= trainer_spells(client)
             self.assertEqual(book - texts - shared_spells() - left_out, set(), client)
 
+    def test_the_spells_that_trainer_spells_and_talents_lead_to_keep_their_texts(self):
+        """A text of Judgement of Light names 20185, of Judgement of Wisdom 20186. Frostbite triggers 12494, Clearcasting
+        of the druid is 34754, Divine Hymn triggers 64844. 47632 and 19993 only share a name with a trainer spell."""
+        helpers = {"wrath": ("20185", "20186", "12494", "34754", "64844", "47632"), "era": ("19993",)}
+        for client, spells in helpers.items():
+            texts = {key for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
+            self.assertEqual(set(spells) - texts, set(), client)
+        auras = {key: text for key, _, text in read_rows(OUTPUT / "wrath-auras.tsv")}
+        self.assertEqual(auras["12494"], "Frozen.")
+        self.assertIn("causing the attacker to be healed", auras["20185"])
+
     def test_wrath_and_era_have_only_the_raw_variables_of_the_client(self):
         """66109 of Wrath and 974, 1329 and 469059 of Era name a variable that they do not define. 772 of Wrath has the
         damage of the weapon itself; 22570 has the damage of the player."""

@@ -907,6 +907,7 @@
 7	25357	60	10396		0	Restoration
 7	25359	60	10627		0	Enhancement
 7	25361	60	10442		0	Enhancement
+7	25908	50	0		0	Restoration
 7	29228	60	10448		0	Elemental Combat
 8	10	20	0		0	Frost
 8	116	4	0		0	Frost
@@ -1046,6 +1047,7 @@
 8	11418	40	0		178	Arcane
 8	11419	50	0		77	Arcane
 8	11420	50	0		178	Arcane
+8	12051	20	0		0	Arcane
 8	12485	10	0		0	Frost
 8	12486	10	12485		0	Frost
 8	12505	24	11366	talent	0	Fire
@@ -1425,4 +1427,5 @@
 11	25297	60	9889		0	Restoration
 11	25298	60	9876		0	Balance
 11	25299	60	9841		0	Restoration
+11	29166	40	0		0	Restoration
 11	31018	60	22829		0	Feral Combat

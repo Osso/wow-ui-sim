@@ -421,6 +421,7 @@
 3	14325	58	14324		0	Marksmanship
 3	14326	30	1513		0	Beast Mastery
 3	14327	46	14326		0	Beast Mastery
+3	19263	60	0		0	Survival
 3	19801	60	0		0	Marksmanship
 3	19878	32	0		0	Survival
 3	19879	50	0		0	Survival
@@ -489,8 +490,10 @@
 3	49066	71	27025		0	Survival
 3	49067	77	49066		0	Survival
 3	49071	76	27045		0	Beast Mastery
+3	53271	75	0		0	Beast Mastery
 3	53338	76	14325		0	Marksmanship
 3	53339	80	36916		0	Survival
+3	53351	71	0		0	Marksmanship
 3	56641	50	0		0	Marksmanship
 3	58431	74	27022		0	Marksmanship
 3	58434	80	58431		0	Marksmanship
@@ -498,7 +501,7 @@
 3	60052	75	60051		0	Survival
 3	60053	80	60052		0	Survival
 3	60192	80	0		0	Survival
-3	61005	75	0		0	Marksmanship
+3	61005	75	53351		0	Marksmanship
 3	61006	80	61005		0	Marksmanship
 3	61846	74	0		0	Beast Mastery
 3	61847	80	61846		0	Beast Mastery
@@ -871,6 +874,7 @@
 5	53007	80	53006		0	Discipline
 5	53023	80	48045		0	Shadow Magic
 5	64843	80	0		0	Holy
+5	64901	80	0		0	Holy
 6	3714	61	0		0	Frost
 6	42650	80	0		0	Unholy
 6	43265	60	0		0	Unholy
@@ -918,6 +922,7 @@
 6	49998	56	0		0	Unholy
 6	49999	63	49998		0	Unholy
 6	50842	56	0		0	Blood
+6	50977	55	0		0	Unholy
 6	51325	60	49158	talent	0	Unholy
 6	51326	70	51325		0	Unholy
 6	51327	75	51326		0	Unholy
@@ -948,9 +953,11 @@
 6	55268	80	51419		0	Frost
 6	55270	73	55265		0	Unholy
 6	55271	79	55270		0	Unholy
+6	56222	65	0		0	Blood
 6	56815	67	0		0	Frost
 6	57330	65	0		0	Frost
 6	57623	75	57330		0	Frost
+6	61999	72	0		0	Unholy
 6	62158	40	0		0	Runeforging
 6	70164	40	0		0	Runeforging
 7	131	22	0		0	Enhancement
@@ -959,6 +966,7 @@
 7	332	6	0		0	Restoration
 7	370	12	0		0	Elemental Combat
 7	421	32	0		0	Elemental Combat
+7	526	16	0		0	Restoration
 7	529	8	0		0	Elemental Combat
 7	546	28	0		0	Enhancement
 7	547	12	332		0	Restoration
@@ -980,6 +988,7 @@
 7	2645	16	0		0	Enhancement
 7	2825	70	0		162	Enhancement
 7	2860	48	930		0	Elemental Combat
+7	2894	68	0		0	Elemental Combat
 7	3599	10	0		0	Elemental Combat
 7	3738	64	0		0	Enhancement
 7	5394	20	0		0	Restoration
@@ -1099,7 +1108,7 @@
 7	20610	36	20609		0	Restoration
 7	20776	48	20610		0	Restoration
 7	20777	60	20776		0	Restoration
-7	24398	62	0		0	Restoration
+7	24398	62	52138		0	Restoration
 7	25357	60	10396		0	Restoration
 7	25361	60	10442		0	Enhancement
 7	25391	63	25357		0	Restoration
@@ -1160,6 +1169,20 @@
 7	49279	80	49278		0	Enhancement
 7	49283	75	32594		0	Restoration
 7	49284	80	49283		0	Restoration
+7	51505	75	0		0	Elemental Combat
+7	51514	80	0		0	Elemental Combat
+7	51730	30	0		0	Restoration
+7	51988	40	51730		0	Restoration
+7	51991	50	51988		0	Restoration
+7	51992	60	51991		0	Restoration
+7	51993	70	51992		0	Restoration
+7	51994	80	51993		0	Restoration
+7	52127	20	0		0	Restoration
+7	52129	28	52127		0	Restoration
+7	52131	34	52129		0	Restoration
+7	52134	41	52131		0	Restoration
+7	52136	48	52134		0	Restoration
+7	52138	55	52136		0	Restoration
 7	55458	74	25423		0	Restoration
 7	55459	80	55458		0	Restoration
 7	57622	75	25528		0	Enhancement
@@ -1203,16 +1226,20 @@
 7	58801	71	25505		0	Enhancement
 7	58803	76	58801		0	Enhancement
 7	58804	80	58803		0	Enhancement
-7	59156	70	0		0	Elemental Combat
+7	59156	70	51490	talent	0	Elemental Combat
 7	59158	75	59156		0	Elemental Combat
 7	59159	80	59158		0	Elemental Combat
-7	60043	80	0		0	Elemental Combat
+7	60043	80	51505		0	Elemental Combat
 7	61299	70	61295	talent	0	Restoration
 7	61300	75	61299		0	Restoration
 7	61301	80	61300		0	Restoration
 7	61649	75	25547		0	Elemental Combat
 7	61657	80	61649		0	Elemental Combat
+7	66842	30	0		0	Elemental Combat
+7	66843	40	0		0	Elemental Combat
+7	66844	50	0		0	Elemental Combat
 8	10	20	0		0	Frost
+8	66	68	0		0	Arcane
 8	116	4	0		0	Frost
 8	118	8	0		0	Arcane
 8	120	26	0		0	Frost
@@ -1349,6 +1376,7 @@
 8	11418	40	0		690	Arcane
 8	11419	50	0		1101	Arcane
 8	11420	50	0		690	Arcane
+8	12051	20	0		0	Arcane
 8	12485	10	0		0	Frost
 8	12486	10	12485		0	Frost
 8	12505	24	11366	talent	0	Fire
@@ -1404,6 +1432,7 @@
 8	28272	60	0		0	Arcane
 8	28609	60	10177		0	Frost
 8	28612	60	10145		0	Arcane
+8	30449	70	0		0	Arcane
 8	30451	64	0		0	Arcane
 8	30455	66	0		0	Frost
 8	30482	62	0		0	Fire
@@ -2031,6 +2060,13 @@
 11	50212	71	9846		0	Feral Combat
 11	50213	79	50212		0	Feral Combat
 11	50464	80	0		0	Restoration
+11	50763	80	50764		0	Restoration
+11	50764	69	50765		0	Restoration
+11	50765	60	50766		0	Restoration
+11	50766	48	50767		0	Restoration
+11	50767	36	50768		0	Restoration
+11	50768	24	50769		0	Restoration
+11	50769	12	0		0	Restoration
 11	52610	75	0		0	Feral Combat
 11	53199	70	48505	talent	0	Balance
 11	53200	75	53199		0	Balance

@@ -5,9 +5,11 @@
 Forever reads from its spell cache and the aura texts.
 """
 
+import collections
 import re
 from pathlib import Path
 
+from class_ability_rows import class_ability_rows, talent_spells as class_talents
 from talent_points import CLIENTS as TALENT_CLIENTS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,6 +48,8 @@ UNREAD = re.compile(r"<\w+>|\$(?:[*/]\d+;)?\d*(?:[beErRT](?![A-Za-z])|ec|procrpp
 VARIABLE = re.compile(
     r"\$\{[^}]*\}(?:\.\d)?|\$\?[^\[]*|\$@\w+|\$<\w+>|\$[lg][^;]*;|\$(?:[*/]\d+;)?\d*[A-Za-z]\d*"
 )
+# The spell of a variable, `$20185d`.
+NAMED_SPELL = re.compile(r"\$(?:[*/]\d+;)?(\d+)[A-Za-z]")
 # A spell of a book in Rust, `passive(3127)`, and the lines of the professions, that each client has.
 BOOK_SPELL = re.compile(r"\b(?:spell|passive)\((\d+)\)")
 PROFESSIONS = re.compile(r"static (?:BLACKSMITHING|MINING)_SPELLS.*?\];", re.S)
@@ -189,6 +193,33 @@ def trainer_spells(client):
     if not path.exists():
         return set()
     return {int(row.split("\t")[1]) for row in path.read_text().splitlines() if not row.startswith("#")}
+
+
+def linked_trainer_spells(tables):
+    """The spells that come from a trainer spell or a talent, followed to the end: the trigger of an effect (34754,
+    Clearcasting) and a spell that a text names (`$20185d` in Judgement of Light). Also the other spells of the
+    class with the name of a trainer spell, which have no such link (47632, Death Coil)."""
+    trained = trainer_spells(tables.client)
+    if not trained:
+        return set()
+    texts = tables.by_id("Spell")
+    names = {spell: row["Name_lang"] for spell, row in tables.by_id("SpellName").items()}
+    links = collections.defaultdict(set)
+    for row in tables.rows("SpellEffect"):
+        links[int(row["SpellID"])].add(int(row["EffectTriggerSpell"] or 0))
+    for spell, row in texts.items():
+        for text in (row["Description_lang"], row["AuraDescription_lang"]):
+            links[spell].update(map(int, NAMED_SPELL.findall(text or "")))
+    of_name = collections.defaultdict(set)
+    for row in class_ability_rows(tables):
+        if int(row["ClassMask"]) > 0:
+            of_name[row["ClassMask"], names.get(int(row["Spell"]))].add(int(row["Spell"]))
+    helpers = set().union(*(spells for spells in of_name.values() if spells & trained))
+    found, wanted = set(), trained | class_talents(tables) | helpers
+    while wanted:
+        found |= wanted
+        wanted = set().union(*(links[spell] for spell in wanted)) & texts.keys() - found
+    return found - class_talents(tables)
 
 
 def pet_spells(tables):
