@@ -12,6 +12,9 @@ use syn::{
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=modules.rs");
+    if std::env::var_os("CARGO_FEATURE_GENERATE").is_none() {
+        return;
+    }
     for input in ["tests", "tools/optional-tests-modules.txt"] {
         println!(
             "cargo:rerun-if-changed={}",
