@@ -74,13 +74,12 @@ fn shared_bootstrap_arguments(
     secure_projection: Val,
     delegate_projection: Val,
     store_frame_field: Val,
-) -> [Val; 6] {
+) -> [Val; 5] {
     use crate::client_profile::ACTIVE;
     [
         delegate_projection,
         Val::Bool(cfg!(modern_retail_api)),
         secure_projection,
-        Val::Bool(cfg!(feature = "retail-12-1-5")),
         Val::Bool(ACTIVE.uses_retail_model()),
         store_frame_field,
     ]

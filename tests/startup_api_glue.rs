@@ -90,13 +90,11 @@ fn assert_glue_session(probe: &GlueRuntimeProbe) {
 fn assert_glue_background(probe: &GlueRuntimeProbe) {
     let (_, _, _, _, _, _, _, _, login_background, min_expansion_level_type, server_name_type, ..) =
         probe;
-    // R88ad.9: Retail and PTR have no native background objects here, so the
-    // low-resolution ID wins; other profiles keep the bootstrap default.
-    let retail = wow_ui_sim::client_profile::ACTIVE.uses_retail_model();
-    assert_eq!(*login_background, if retail { 7.0 } else { 42.0 });
+    // R88ad.9: there is no native background object, so the low-resolution file wins.
+    assert_eq!(*login_background, 7.0);
     assert_eq!(min_expansion_level_type, "number");
-    // R88ad.8: Retail and PTR publish zero values while the connection flag is clear.
-    assert_eq!(server_name_type, if retail { "none" } else { "nil" });
+    // R88ad.8: no value while the connection flag is clear.
+    assert_eq!(server_name_type, "none");
 }
 
 fn assert_glue_utilities(probe: &GlueRuntimeProbe) {
@@ -269,4 +267,31 @@ fn recruit_a_friend_surface_returns_disabled_empty_defaults() {
     assert!(!claim_in_progress);
     assert!(!recruit_active);
     assert_eq!(recruit_faction_type, "nil");
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn classic_glue_calls_take_the_arguments_of_the_stock_screens() {
+    let env = env();
+    env.exec(
+        r#"
+        local low = 'Interface\\Glues\\Models\\Low.m2'
+        assert(GetLoginScreenBackground('Interface\\Glues\\Models\\High.m2', low) == low)
+        assert(select('#', SetUsesToken(false)) == 0)
+        assert(select('#', PlayGlueMusic(6785)) == 0)
+        assert(select('#', PlayGlueAmbience(6785, 4.0)) == 0)
+
+        local function fails(text, call, ...)
+            local ok, message = pcall(call, ...)
+            assert(not ok and message:find(text, 1, true), tostring(message))
+            assert(not message:find('bad argument', 1, true), message)
+        end
+        fails('Usage: GetLoginScreenBackground("highresbg", "lowresbg")', GetLoginScreenBackground, low)
+        fails('Usage: SetUsesToken( 0 | 1 )', SetUsesToken)
+        fails('Usage: SetSavedAccountName("accountName")', SetSavedAccountName, {})
+        fails('Usage: PlayGlueMusic("SoundKit ID")', PlayGlueMusic)
+        fails('Usage: PlayGlueAmbience("SoundKit ID", "(optional)fade in time")', PlayGlueAmbience, {})
+        "#,
+    )
+    .unwrap();
 }

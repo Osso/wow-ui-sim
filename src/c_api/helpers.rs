@@ -174,7 +174,6 @@ pub(crate) fn lua_text_bytes(state: &LuaState, value: Val) -> Option<Vec<u8>> {
 }
 
 /// Required Lua string, or a number converted with Lua's `%.14g` rule.
-#[cfg(any(feature = "retail-12-0-0", classic_client_api))]
 pub(crate) fn read_untainted_string_argument(
     state: &LuaState,
     index: i32,
