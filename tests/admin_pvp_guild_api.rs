@@ -405,9 +405,7 @@ fn a_joined_guild_has_the_player_as_member() {
         if club then
             local own = C_Club.GetMemberInfoForSelf(club)
             assert(own and own.isSelf, "the player is a member of the club")
-            -- The members of 3.3.5 have no display fields.
-            local wrath = select(4, GetBuildInfo()) == 30300
-            assert(own.guildRank == (not wrath and "Member" or nil), tostring(own.guildRank))
+            assert(own.guildRank == "Member", tostring(own.guildRank))
         end
         "#,
     )
@@ -459,21 +457,14 @@ fn test_guild_control_set_rank_does_not_error() {
 // GetGuildFactionGroup
 // ============================================================================
 
+/// INFERRED: no race has supplied faction flags at the start, and -1 is the answer without them.
+/// Wrath does not have the function.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn test_get_guild_faction_group_returns_default_faction() {
+fn guild_faction_group_is_minus_one_without_a_supplied_race_row() {
     let env = env();
     let faction: i32 = env.eval("return GetGuildFactionGroup()").unwrap();
-    // 9cae54e47d models the empty-default race-flag lookup on Retail, PTR and Forever
-    // (VERIFIED Retail R88ap; Forever INFERRED R88g9); no supplied row gives -1.
-    let expected = if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        -1
-    } else {
-        1
-    };
-    assert_eq!(faction, expected);
+    assert_eq!(faction, -1);
 }
 
 #[cfg(feature = "client-retail")]

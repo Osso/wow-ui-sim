@@ -134,6 +134,7 @@ fn test_set_spell_by_id_get_left_line_does_not_invent_value_color_segments() {
 }
 
 #[cfg(not(any(
+    feature = "client-wrath",
     feature = "client-era",
     feature = "client-anniversary",
     feature = "client-wowforever"

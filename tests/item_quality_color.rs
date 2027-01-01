@@ -114,6 +114,7 @@ fn merchant_product_info_reports_the_indexed_quality_color() {
 #[test]
 fn mists_ui_parent_builds_colors_from_the_client_rows() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(
         r#"
         local names = {'ITEM_POOR_COLOR', 'ITEM_STANDARD_COLOR', 'ITEM_GOOD_COLOR',
@@ -126,9 +127,20 @@ fn mists_ui_parent_builds_colors_from_the_client_rows() {
     "#,
     )
     .unwrap();
-    let root = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(
-        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
-    ));
+    let root = crate::common::blizzard_ui_dir();
+    crate::common::load_blizzard_addon_lua_files(
+        &env,
+        &root,
+        "Blizzard_SharedXMLBase",
+        &[
+            "TableUtil.lua",
+            "EnumUtil.lua",
+            "FunctionUtil.lua",
+            "MathUtil.lua",
+            "CallbackRegistry.lua",
+            "CvarUtil.lua",
+        ],
+    );
     let source =
         std::fs::read_to_string(root.join("Blizzard_UIParent/Mists/UIParent.lua")).unwrap();
     env.exec(&source)

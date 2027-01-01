@@ -1,7 +1,7 @@
 # Texts of the emotes of the player
-# Client build 5.5.4.71089, local CASC via wow-cli casc extract-fdid and tools/db2_csv.py
+# Client build 5.5.4.70268, wago.tools export
 # EmotesText sha256 c5c1956111725f696342bc8f52e78a015a0ac2f05786a202afa028724412dc8b
-# EmotesTextData sha256 26016f9bf9d0a7240dc4a06478fa7391080e095ba0d391b830f73ba33c213c49
+# EmotesTextData sha256 d0abfaeaee0fe33c6d72fa9a89d967c7536f6ac40c59d05f3573a804f0319584
 ABSENT	You look absent-minded.	You look at %s absently.
 AGREE	You agree.	You agree with %s.
 AMAZE	You are amazed!	You are amazed by %s!

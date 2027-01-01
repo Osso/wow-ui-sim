@@ -6,11 +6,9 @@ use super::super::*;
 #[test]
 fn test_startup_utility_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
-    let modeled_error_height = cfg!(not(feature = "client-wrath"));
-    env.exec(&format!(
-        "local modeledErrorHeight = {modeled_error_height}\n{UTILITY_GLOBALS}"
-    ))
-    .unwrap();
+    env.exec(UTILITY_GLOBALS).unwrap();
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec(LATER_UTILITY_GLOBALS).unwrap();
 }
 
 const UTILITY_GLOBALS: &str = r#"
@@ -19,19 +17,20 @@ const UTILITY_GLOBALS: &str = r#"
     local hour, minute = GetGameTime()
     assert(type(hour) == 'number' and hour >= 0 and hour <= 23 and hour % 1 == 0)
     assert(type(minute) == 'number' and minute >= 0 and minute <= 59 and minute % 1 == 0)
+"#;
+
+/// The stock files of 3.3.5 have none of these names.
+#[cfg(not(feature = "client-wrath"))]
+const LATER_UTILITY_GLOBALS: &str = r#"
     assert(type(GetFileStreamingStatus) == 'function' and GetFileStreamingStatus() == 0)
     assert(type(GetErrorCallstackHeight) == 'function')
     -- FrameScriptDocumentation.lua:189-195 declares a nilable height; it is
     -- unset outside of an error until SetErrorCallstackHeight supplies one.
-    if modeledErrorHeight then
-        assert(GetErrorCallstackHeight() == nil)
-        SetErrorCallstackHeight(4)
-        assert(GetErrorCallstackHeight() == 4)
-        SetErrorCallstackHeight(nil)
-        assert(GetErrorCallstackHeight() == nil)
-    else
-        assert(GetErrorCallstackHeight() == 0)
-    end
+    assert(GetErrorCallstackHeight() == nil)
+    SetErrorCallstackHeight(4)
+    assert(GetErrorCallstackHeight() == 4)
+    SetErrorCallstackHeight(nil)
+    assert(GetErrorCallstackHeight() == nil)
     assert(type(GetNumArenaOpponentSpecs) == 'function' and GetNumArenaOpponentSpecs() == 0)
     assert(type(Kiosk) == 'table' and type(Kiosk.IsEnabled) == 'function' and Kiosk.IsEnabled() == false)
 "#;
@@ -1047,22 +1046,22 @@ fn test_patch_12_1_item_spell_paperdoll_bridges() {
         "#,
     );
 }
+/// The 3.3.5 client does not stream.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn background_loading_is_complete() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("assert(GetBackgroundLoadingStatus() == 0)")
+        .unwrap();
+}
+
 #[test]
 fn test_startup_service_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
-    let (background_ty, background_status, debugstack_ty, debugstack_value, issecure_ty, secure): (
-        String,
-        i64,
-        String,
-        String,
-        String,
-        bool,
-    ) = env
-        .eval(
+    let (debugstack_ty, debugstack_value, issecure_ty, secure): (String, String, String, bool) =
+        env.eval(
             r#"
-            return type(GetBackgroundLoadingStatus),
-                GetBackgroundLoadingStatus(),
-                type(debugstack),
+            return type(debugstack),
                 debugstack(1),
                 type(issecure),
                 issecure()
@@ -1070,8 +1069,6 @@ fn test_startup_service_globals_exist() {
         )
         .unwrap();
 
-    assert_eq!(background_ty, "function");
-    assert_eq!(background_status, 0);
     assert_eq!(debugstack_ty, "function");
     assert!(
         debugstack_value.contains("in main chunk") || debugstack_value.contains("in function"),
@@ -1347,6 +1344,7 @@ fn classic_era_game_errors_have_the_source_numbers() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
     -- Listing 7 belongs to rated battlegrounds, or to battlegrounds with Vanilla content.
     C_LFGList.Search(LISTING_7_CATEGORY)
@@ -1355,11 +1353,19 @@ const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
         C_LFGList.GetPremadeGroupFinderStyle(), type(C_LFGList.GetSearchResultInfo(7))
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_startup_social_and_lfg_globals_exist() {
     type Surface = (String, bool, String, bool, i64, String);
     let env = WowLuaEnv::new().unwrap();
-    let category = if cfg!(client_map_tables) { 118 } else { 9 };
+    let client = crate::client_profile::ACTIVE;
+    let category = if client.has_vanilla_world() || cfg!(feature = "client-wrath") {
+        118
+    } else if cfg!(feature = "client-mists") {
+        125
+    } else {
+        9
+    };
     env.exec(&format!("LISTING_7_CATEGORY = {category}"))
         .unwrap();
     let values: Surface = env.eval(STARTUP_SOCIAL_LFG_QUERY).unwrap();
@@ -1676,6 +1682,7 @@ const STARTUP_TABLE_HELPERS_PROBE: &str = r#"
         type(difftime), difftime(10, 3)
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 const STARTUP_TIME_HELPERS_PROBE: &str = r#"
     return time({ year = "2024", month = "6", day = "3", hour = "0", min = "41", sec = "7" })
 "#;
@@ -1701,10 +1708,10 @@ fn test_addon_startup_table_helpers_exist() {
     assert_eq!(tail, (expected.4, expected.5, expected.6, expected.7));
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_addon_startup_time_helpers_exist() {
     let env = WowLuaEnv::new().unwrap();
-    #[cfg(not(feature = "client-wrath"))]
     load_blizzard_shared_xml_base(&env);
     let parsed_time: i64 = env.eval(STARTUP_TIME_HELPERS_PROBE).unwrap();
     assert!(parsed_time > 0);

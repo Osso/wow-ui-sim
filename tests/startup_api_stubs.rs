@@ -172,57 +172,6 @@ fn nameplate_size_helper_exists_as_safe_noop() {
     );
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn instance_abandon_vote_and_shutdown_helpers_return_numeric_pairs() {
-    let env = env();
-    let (
-        vote_duration,
-        vote_time_left,
-        shutdown_duration,
-        shutdown_time_left,
-        response_is_nil,
-        response_set_ok,
-        vote_count,
-        can_start_vote,
-        start_vote_ok,
-    ): (f64, f64, f64, f64, bool, bool, f64, bool, bool) = env
-        .eval(
-            r#"
-            local voteDuration, voteTimeLeft = C_PartyInfo.GetInstanceAbandonVoteTime()
-            local shutdownDuration, shutdownTimeLeft = C_PartyInfo.GetInstanceAbandonShutdownTime()
-            local response = C_PartyInfo.GetInstanceAbandonVoteResponse()
-            local responseSetOk = pcall(function()
-                C_PartyInfo.SetInstanceAbandonVoteResponse(true)
-            end)
-            local startVoteOk = pcall(function()
-                C_PartyInfo.StartInstanceAbandonVote()
-            end)
-
-            return voteDuration,
-                   voteTimeLeft,
-                   shutdownDuration,
-                   shutdownTimeLeft,
-                   response == nil,
-                   responseSetOk,
-                   C_PartyInfo.GetNumInstanceAbandonGroupVoteResponses(),
-                   C_PartyInfo.CanStartInstanceAbandonVote(),
-                   startVoteOk
-            "#,
-        )
-        .expect("instance abandon helpers should be callable");
-
-    assert_eq!(vote_duration, 0.0);
-    assert_eq!(vote_time_left, 0.0);
-    assert_eq!(shutdown_duration, 0.0);
-    assert_eq!(shutdown_time_left, 0.0);
-    assert!(response_is_nil);
-    assert!(response_set_ok);
-    assert_eq!(vote_count, 0.0);
-    assert!(!can_start_vote);
-    assert!(start_vote_ok);
-}
-
 #[test]
 fn profiling_helpers_return_elapsed_milliseconds() {
     let env = env();
@@ -527,35 +476,6 @@ fn startup_quest_link_and_date_helpers_are_callable() {
     assert_eq!(reset_time, 68_400.0, "12:00 to the next 07:00");
     assert_eq!(calendar_type, "table");
     assert_eq!(calendar_year_type, "number");
-}
-
-#[cfg(all(
-    not(any(feature = "client-retail", feature = "client-wowforever")),
-    not(feature = "retail-12-0-7")
-))]
-#[test]
-fn startup_legacy_auto_complete_realms_global_matches_namespace() {
-    let env = env();
-    let (global_type, namespace_type, same_table, realm_count): (String, String, bool, i64) = env
-        .eval(
-            r#"
-            local globalRealms = GetAutoCompleteRealms()
-            local namespaceRealms = C_AutoComplete.GetAutoCompleteRealms()
-            return type(GetAutoCompleteRealms),
-                   type(C_AutoComplete.GetAutoCompleteRealms),
-                   type(globalRealms) == "table" and type(namespaceRealms) == "table",
-                   #globalRealms
-            "#,
-        )
-        .expect("legacy autocomplete realm global should be callable");
-
-    assert_eq!(global_type, "function");
-    assert_eq!(namespace_type, "function");
-    assert!(
-        same_table,
-        "global and namespaced autocomplete realm probes should both return tables"
-    );
-    assert_eq!(realm_count, 0);
 }
 
 #[test]

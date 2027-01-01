@@ -1,15 +1,14 @@
 //! Client identity and expansion globals.
 //!
-//! Values come from the pinned client profile, generated global strings, and
-//! loaded Blizzard constants. Native value parity is INFERRED R88g9 unless a
+//! Values come from the pinned client profile and generated global strings. Native value parity is INFERRED R88g9 unless a
 //! source comment states otherwise.
 
 use crate::client_profile::{ACTIVE, SIMULATOR_LOCALE};
 #[cfg(not(feature = "client-wrath"))]
-use crate::client_profile::{CLIENT_DISPLAY_EXPANSION_LEVEL, ClientProfile};
+use crate::client_profile::{
+    CLIENT_DISPLAY_EXPANSION_LEVEL, ClientProfile, DEFAULT_MAX_PLAYER_LEVEL,
+};
 use crate::lua_api::methods::create_string;
-#[cfg(not(feature = "client-wrath"))]
-use crate::lua_api::methods::table_get;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -204,16 +203,15 @@ fn can_upgrade_expansion(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(not(feature = "client-wrath"))]
 fn get_max_player_level(state: &mut LuaState) -> LuaResult<u32> {
-    let max_level = global_max_player_level(state);
-    state.push(Val::Num(max_level));
+    state.push(Val::Num(f64::from(DEFAULT_MAX_PLAYER_LEVEL)));
     Ok(1)
 }
 
 #[cfg(not(feature = "client-wrath"))]
 fn get_max_level_for_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     let expansion_level = i32::from_stack(state, 1)?;
-    let max_level = max_level_for_expansion(state, expansion_level);
-    state.push(Val::Num(max_level));
+    let max_level = max_level_for_expansion(expansion_level);
+    state.push(Val::Num(f64::from(max_level)));
     Ok(1)
 }
 
@@ -221,8 +219,8 @@ fn get_max_level_for_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
 fn get_max_level_for_player_expansion(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: the player plays the expansion that the client runs. Forever can
     // override this to 70 for a runtime object of unknown meaning; not modelled.
-    let max_level = max_level_for_expansion(state, ACTIVE.current_expansion_level());
-    state.push(Val::Num(max_level));
+    let max_level = max_level_for_expansion(ACTIVE.current_expansion_level());
+    state.push(Val::Num(f64::from(max_level)));
     Ok(1)
 }
 
@@ -265,60 +263,19 @@ fn is_demon_hunter_available(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The caps are constants of the client, not the Lua globals of the same meaning: Vanilla
+/// `ReputationFrame.lua` sets `MAX_PLAYER_LEVEL` to 0.
 #[cfg(not(feature = "client-wrath"))]
-fn core_max_player_level() -> f64 {
-    crate::lua_api::globals::strings::string_data::GAME_INT_CONSTANTS
-        .iter()
-        .find(|(name, _)| *name == "MAX_PLAYER_LEVEL")
-        .map_or(0.0, |(_, value)| f64::from(*value))
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn global_max_player_level(state: &mut LuaState) -> f64 {
-    let value = table_get(state, Val::Table(state.global), "MAX_PLAYER_LEVEL");
-    numeric_level(value)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn max_level_for_expansion(state: &mut LuaState, expansion_level: i32) -> f64 {
-    let levels = table_get(state, Val::Table(state.global), "MAX_PLAYER_LEVEL_TABLE");
-    let Val::Table(levels) = levels else {
-        return pinned_expansion_level_cap(expansion_level)
-            .unwrap_or_else(|| global_max_player_level(state));
-    };
-    let level = state
-        .gc
-        .tables
-        .get(levels)
-        .and_then(|table| Some(table.get_int(i64::from(expansion_level))))
-        .filter(|value| matches!(value, Val::Num(_)));
-    level.map_or_else(
-        || {
-            pinned_expansion_level_cap(expansion_level)
-                .unwrap_or_else(|| global_max_player_level(state))
-        },
-        numeric_level,
-    )
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn pinned_expansion_level_cap(expansion_level: i32) -> Option<f64> {
+fn max_level_for_expansion(expansion_level: i32) -> i32 {
     let cap = crate::client_profile::EXPANSION_LEVEL_CAPS
         .iter()
         .find(|(level, _)| *level == expansion_level)
-        .map(|(_, cap)| f64::from(*cap));
+        .map(|(_, cap)| *cap);
     // Forever has no level outside its table; other clients use the global cap.
-    if ACTIVE == ClientProfile::WowForever {
-        Some(cap.unwrap_or(0.0))
+    let other = if ACTIVE == ClientProfile::WowForever {
+        0
     } else {
-        cap
-    }
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn numeric_level(value: Val) -> f64 {
-    match value {
-        Val::Num(number) => number,
-        _ => core_max_player_level(),
-    }
+        DEFAULT_MAX_PLAYER_LEVEL
+    };
+    cap.unwrap_or(other)
 }

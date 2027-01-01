@@ -22,7 +22,7 @@ local function expectObjectType(frame, expectedType, message)
 end
 
 expect(AuthChallengeFrame ~= nil, "AuthChallengeFrame must exist")
-expect(AuthChallengeFrame:GetParent() == nil, "AuthChallengeFrame has no parent in the stock XML")
+expect(AuthChallengeFrame:GetParent() == UIParent, "the full-screen AuthChallengeFrame must have UIParent as parent")
 expect(AuthChallengeFrame:GetFrameStrata() == "MEDIUM",
        "AuthChallengeFrame must have the default strata, got " .. AuthChallengeFrame:GetFrameStrata())
 expect(not AuthChallengeFrame:HasFixedFrameStrata(),

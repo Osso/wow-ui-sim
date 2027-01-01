@@ -308,6 +308,38 @@ fn classic_self_found_checkbox_marks_the_created_character() {
 }
 
 #[test]
+fn classic_creation_answers_type_template_and_race_queries() {
+    let env = WowLuaEnv::new_for_screen(ScreenKind::CharacterSelect).expect("Glue environment");
+    env.set_screen_mode(ScreenKind::CharacterSelect);
+    env.exec("C_CharacterCreation.SetCharacterCreateType(Enum.CharacterCreateType.Boost)")
+        .expect("set the creation type");
+    check(
+        &env,
+        "C_CharacterCreation.GetCharacterCreateType() == Enum.CharacterCreateType.Boost",
+    );
+    check(&env, "C_CharacterCreation.GetNumCharacterTemplates() == 0");
+    check(
+        &env,
+        "C_CharacterCreation.IsUsingCharacterTemplate() == false",
+    );
+    check(
+        &env,
+        "C_CharacterCreation.IsForcingCharacterTemplate() == false",
+    );
+    check(
+        &env,
+        "C_CharacterCreation.GetRaceDataByID(2).fileName == 'Orc'",
+    );
+    check(&env, "C_CharacterCreation.GetRaceDataByID(999) == nil");
+    env.state().borrow_mut().character_create_templates =
+        vec![("Raider".to_string(), "Level 60".to_string())];
+    check(
+        &env,
+        "select(2, C_CharacterCreation.GetCharacterTemplateInfo(1)) == 'Level 60'",
+    );
+}
+
+#[test]
 fn classic_character_creation_has_no_function_in_game() {
     let env = WowLuaEnv::new_for_screen(ScreenKind::CharacterCreate).expect("Glue environment");
     env.set_screen_mode(ScreenKind::CharacterCreate);

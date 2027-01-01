@@ -1,6 +1,7 @@
 # Profession spell selection
 
-Retail `IsSelectedSpellBookItem(slot, "player")` supplies the original profession book's checked state for represented profession actions.
+`IsSelectedSpellBookItem(slot, "player")` supplies the original profession book's checked state for represented profession actions on Retail and PTR.
+Forever has the same function for add-ons; its own profession page shows no highlight (VERIFIED: `Camelot/Blizzard_ProfessionsBook.lua:144`).
 
 ## What it must do
 

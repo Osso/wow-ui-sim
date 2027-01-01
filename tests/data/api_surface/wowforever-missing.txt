@@ -17,9 +17,6 @@ C_Debug.DashboardIsEnabled # not-yet: wowless 71427 only
 C_Debug.FrameXMLDebug # not-yet: wowless 71427 only
 C_Debug.ToggleDebugCharInfo # not-yet: wowless 71427 only
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
-C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet: wowless 71427 only
-C_HousingDecor.GetDecorDebugInfoForGUID # not-yet: wowless 71427 only
-C_HousingDecor.GetSelectedDecorDebugInfo # not-yet: wowless 71427 only
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
 C_PetJournal.IsJournalReadOnly # not-yet: wowless 71427 only
@@ -107,7 +104,6 @@ IsBreadcrumbQuest # not-yet: wowless 71427 only
 IsGamePadFreelookEnabled # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
-IsSelectedSpellBookItem # not-yet: wowless 71427 only
 IsSpellClassOrSpec # not-yet: wowless 71427 only
 IsStoryQuest # not-yet: wowless 71427 only
 IsUsingVehicleControls # not-yet: wowless 71427 only

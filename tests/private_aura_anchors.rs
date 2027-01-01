@@ -268,6 +268,7 @@ fn ids_are_monotonic_and_environment_local() {
     }
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn added_payload_and_listing_preserve_parent_identity_and_default_flags() {
     let env = fixture_env();

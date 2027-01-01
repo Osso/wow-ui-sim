@@ -39,7 +39,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-/// INFERRED: no support service, no shop and no cinematic player answers these calls.
+/// INFERRED: no support service and no cinematic player answers these calls.
 #[cfg(modern_retail_api)]
 fn register_modern_services(state: &mut LuaState) -> LuaResult<()> {
     let globals: [(&'static str, rilua::RustFn); 4] = [
@@ -51,21 +51,7 @@ fn register_modern_services(state: &mut LuaState) -> LuaResult<()> {
     for (name, function) in globals {
         crate::lua_bridge::table_set_rust_fn_static(state, state.global, name, function)?;
     }
-    register_methods(
-        state,
-        "C_CatalogShop",
-        &[
-            ("BulkPurchaseProducts", push_false::<Val>),
-            ("GetAvailableTransmogRaceInfos", no_race_infos),
-        ],
-    )
-}
-
-#[cfg(modern_retail_api)]
-fn no_race_infos(state: &mut LuaState) -> LuaResult<u32> {
-    let races = crate::lua_api::methods::create_table(state);
-    state.push(races);
-    Ok(1)
+    Ok(())
 }
 
 /// INFERRED: an ordinary session has no art manifest. The client then gives no value.

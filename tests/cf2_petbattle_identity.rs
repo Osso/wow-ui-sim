@@ -20,17 +20,9 @@ struct DisplayIdentity<'a> {
 }
 
 fn load_original_pet_battle_consumer() -> WowLuaEnv {
-    let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
-    let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
+    let env = WowLuaEnv::new().expect("Lua environment");
     seed_pet_identities(&env);
-    let loaded = crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
-        &env,
-        &ui,
-        &["Blizzard_PetBattleUI"],
-        &[],
-    );
-    assert!(loaded.iter().any(|name| name == "Blizzard_PetBattleUI"));
-    eprintln!("CF-2 original consumer cache: {}", ui.display());
+    crate::common::load_game_startup_inventory(&env);
     create_identity_display_fixture(&env);
     env
 }

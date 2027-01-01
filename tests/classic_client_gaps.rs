@@ -16,6 +16,7 @@ fn player_level_cap_is_the_cap_of_the_client() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(&format!(
         r#"
+        MAX_PLAYER_LEVEL = 0 -- as in Vanilla/ReputationFrame.lua: the cap does not read it
         assert(GetMaxPlayerLevel() == {cap}, GetMaxPlayerLevel())
         assert(GetMaxLevelForPlayerExpansion() == {cap})
         assert(GetMaxLevelForLatestExpansion() == {cap})

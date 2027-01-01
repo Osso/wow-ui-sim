@@ -70,7 +70,16 @@ fn classic_a_r1_original_castbar_fill_and_full_transitions() {
 fn classic_a_r3_original_quality_bank_and_difficulty_cascades() {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_color_globals(&env);
-    load_cached(&env, "Blizzard_SharedXMLBase/EnumUtil.lua");
+    for file in [
+        "TableUtil",
+        "EnumUtil",
+        "FunctionUtil",
+        "MathUtil",
+        "CallbackRegistry",
+        "CvarUtil",
+    ] {
+        load_cached(&env, &format!("Blizzard_SharedXMLBase/{file}.lua"));
+    }
     load_constants(&env);
     load_cached(&env, "Blizzard_UIParent/Vanilla/UIParent.lua");
     load_cached(&env, "Blizzard_UnitPopup/Vanilla/UnitPopup.lua");

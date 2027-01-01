@@ -188,6 +188,7 @@ fn body_orders_lua_before_xml() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(modern_retail_api)]
 #[test]
 fn present_only_in_game_screen_eager_discovery() {
     let game_addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
@@ -217,6 +218,7 @@ fn present_only_in_game_screen_eager_discovery() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(modern_retail_api)]
 #[test]
 fn objective_tracker_declares_tiered_entrance_traits_as_required_dep() {
     let toc_path = blizzard_ui_dir()

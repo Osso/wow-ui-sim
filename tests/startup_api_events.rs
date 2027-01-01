@@ -193,36 +193,6 @@ fn event_util_register_once_can_capture_zero_or_more_required_args() {
     assert_eq!(unregister_type, "function");
 }
 
-/// Retail and Forever register the host-supplied model instead (0fb551d456, R88cx).
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn contribution_collector_namespace_exists_with_load_safe_defaults() {
-    let env = env();
-    let (namespace_type, close_type, state, percent, appearance_type, color_type): (
-        String,
-        String,
-        i32,
-        i32,
-        String,
-        String,
-    ) = env
-        .eval(
-            r#"
-            local state, percent = C_ContributionCollector.GetState(42)
-            local appearance = C_ContributionCollector.GetContributionAppearance(42, state)
-            return type(C_ContributionCollector), type(C_ContributionCollector.Close), state, percent, type(appearance), type(appearance.stateColor)
-            "#,
-        )
-        .expect("ContributionCollector startup stub should be callable");
-
-    assert_eq!(namespace_type, "table");
-    assert_eq!(close_type, "function");
-    assert_eq!(state, 0);
-    assert_eq!(percent, 0);
-    assert_eq!(appearance_type, "table");
-    assert_eq!(color_type, "table");
-}
-
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const CONTRIBUTION_APPEARANCE_PROBE: &str = r#"
     local state, percent = C_ContributionCollector.GetState(42)

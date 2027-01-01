@@ -389,6 +389,7 @@ const NAMESPACES: &[(&str, Answers)] = &[
                 nil,
                 &[
                     "GetDecorDebugInfoForGUID",
+                    "GetDecorIcon",
                     "GetDecorInstanceInfoForGUID",
                     "GetHoveredDecorDebugInfo",
                     "GetHoveredDecorInfo",

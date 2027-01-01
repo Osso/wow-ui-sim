@@ -23,7 +23,7 @@ The original Pet Journal and floating battle-pet ability tooltip parse the same 
 
 - `src/c_api/pet_battle_effects.rs` — catalog queries.
 - `src/c_api/c_pet_journal/abilities.rs` — species and ability lists.
-- `data/db2/mists-5.5.4.71089/battle-pet-provenance.json` — Mists source files; three abilities and their rows are encrypted and left out.
+- `data/db2/mists-5.5.4.70268/battle-pet-provenance.json` — Mists source files, of the build of the UI files; no row is left out.
 - `data/db2/retail-12.1.5.70783/pet-ability-effects.provenance.json` — source hashes and generator.
 
 ## Tests asserting this spec

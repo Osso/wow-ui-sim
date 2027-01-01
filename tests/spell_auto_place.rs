@@ -135,12 +135,17 @@ fn a_page_mask_places_the_spell_on_each_of_its_pages() {
 /// On Era the mount is an item.
 #[test]
 fn some_spells_stay_off_the_bars() {
-    run(r#"
+    let mount = if cfg!(vanilla_client_api) {
+        "nil"
+    } else {
+        "458"
+    };
+    run(&r#"
         clearPageOne()
         A_Admin.SetActionSlot(40, 116)
         record()
         for _, spell in ipairs({ 2018, 71, 143 }) do A_Admin.LearnSpell(spell) end
-        if C_MountJournal then A_Admin.LearnSpell(458) end
+        if MOUNT then A_Admin.LearnSpell(MOUNT) end
         A_Admin.LearnSpell(116) -- already on a bar
         expect(pushed, "")
 
@@ -152,7 +157,8 @@ fn some_spells_stay_off_the_bars() {
         expect(pushed, "")
         A_Admin.LearnSpell(122)
         expect(pushed, "122,1,1")
-    "#);
+    "#
+    .replace("MOUNT", mount));
 }
 
 /// The Retail paladin knows Hammer of Justice from the class catalogue.

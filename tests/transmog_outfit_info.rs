@@ -74,6 +74,8 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+// Era and Anniversary have neither `IsTransmogEnabled` nor a stock transmog window.
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn transmog_outfit_info_methods_track_outfit_and_sheathe_state() {
     let env = env();
