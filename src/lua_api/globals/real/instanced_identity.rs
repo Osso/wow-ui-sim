@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use crate::c_api::restricted_actions::{MAP, restriction_kind_active};
-use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use crate::lua_api::state::SimState;
 
 #[derive(Default)]
 pub struct InstanceIdentityContext {
@@ -34,7 +34,7 @@ fn base_of_target(unit: &str) -> Option<&str> {
 }
 
 fn is_public_guid(sim: &SimState, guid: &str) -> bool {
-    guid == SEEDED_LOCAL_CHARACTER_GUID
+    guid == sim.player.guid
         || is_group_member(sim, guid)
         || sim.instance_identity.player_owned_guids.contains(guid)
         || super::super::unit_misc::guid_for_unit(sim, "npc") == guid

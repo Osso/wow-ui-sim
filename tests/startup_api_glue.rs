@@ -167,10 +167,10 @@ fn glue_character_select_helpers_exist_with_safe_defaults() {
                    __EXPANSION_TRIAL__,
                    type(select(1, C_RecruitAFriend.GetRecruitInfo())),
                    type(select(2, C_RecruitAFriend.GetRecruitInfo())),
-                   __UNDELETE_STATUS__
+                   __UNDELETE__
             "#
             .replace("__EXPANSION_TRIAL__", expansion_trial_probe)
-            .replace("__UNDELETE_STATUS__", undelete_probe),
+            .replace("__UNDELETE__", undelete_probe),
         )
         .expect("glue character-select helpers should be callable");
 

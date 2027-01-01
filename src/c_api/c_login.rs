@@ -119,6 +119,12 @@ impl LoginState {
         self.world_entry_requests.pop_front()
     }
 
+    /// After an offline login or a disconnect this model has the connection, not the start screen.
+    fn holds_connection_state(&self) -> bool {
+        let models_disconnect = ACTIVE.uses_retail_model() || ACTIVE.has_classic_glue();
+        self.submitted || (models_disconnect && self.retail_glue.disconnect_state_is_authoritative)
+    }
+
     pub(crate) fn has_world_entry_request(&self) -> bool {
         !self.world_entry_requests.is_empty()
     }
@@ -126,6 +132,13 @@ impl LoginState {
     /// A new character selection asks for its list again.
     pub(crate) fn forget_character_list_request(&mut self) {
         self.retail_glue = Default::default();
+    }
+
+    /// The next update delivers the character list, as at the end of a login.
+    pub(crate) fn await_character_list(&mut self) {
+        self.pending_step = LIST_STEP;
+        retail_lifecycle::mark_character_list_pending(self);
+        retail_lifecycle::send_character_list_request(self);
     }
 
     pub(crate) fn reset_connection(&mut self) {
@@ -362,19 +375,16 @@ pub(crate) fn is_connected_to_wow(state: &mut LuaState) -> LuaResult<bool> {
 fn get_login_state_values(state: &mut LuaState) -> LuaResult<(i32, bool, i32, bool)> {
     let sim = borrow_state(state)?;
     let login = &sim.glue_login;
-    let disconnected = (ACTIVE.uses_retail_model() || ACTIVE.has_classic_glue())
-        && login.retail_glue.disconnect_state_is_authoritative;
-    if login.submitted || disconnected {
-        Ok((
+    if login.holds_connection_state() {
+        return Ok((
             login.aurora_state,
             login.connected_to_wow,
             1,
             login.realm_list_available,
-        ))
-    } else {
-        let (aurora, connected, connection, _) = sim.screen_kind.login_state();
-        Ok((aurora, connected, connection, login.realm_list_available))
+        ));
     }
+    let (aurora, connected, connection, _) = sim.screen_kind.login_state();
+    Ok((aurora, connected, connection, login.realm_list_available))
 }
 
 fn push_wow_forever_login_state(
@@ -451,9 +461,7 @@ fn advance_login_connecting(login: &mut LoginState) {
 fn advance_login_connected(login: &mut LoginState) {
     login.aurora_state = 1;
     login.connected_to_wow = true;
-    login.pending_step = LIST_STEP;
-    retail_lifecycle::mark_character_list_pending(login);
-    retail_lifecycle::send_character_list_request(login);
+    login.await_character_list();
 }
 
 fn process_character_list(login: &mut LoginState) {

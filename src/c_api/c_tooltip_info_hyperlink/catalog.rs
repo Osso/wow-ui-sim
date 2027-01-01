@@ -95,11 +95,7 @@ fn local_player_achievement_link(
         // completed=Some(false), which publishes the in-progress row;
         // a bare None omits the status row on Retail.
         let completed = Some(earned);
-        (
-            crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID.to_string(),
-            completed,
-            date,
-        )
+        (sim.player.guid.clone(), completed, date)
     };
     Ok(super::parse::AchievementLink {
         id: achievement_id as u32,
@@ -173,7 +169,7 @@ fn achievement_status(
 
 fn linked_character_name(state: &LuaState, guid: Option<&str>) -> LuaResult<Option<String>> {
     let sim = borrow_state(state)?;
-    if guid == Some(crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID) {
+    if guid == Some(sim.player.guid.as_str()) {
         return Ok(Some(sim.player.name.clone()));
     }
     Ok(sim

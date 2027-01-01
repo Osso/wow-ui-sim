@@ -1,3 +1,7 @@
+//! Text emotes of the player. Every client has them; the function names differ.
+
+mod emote_texts;
+
 use crate::lua_api::globals::{
     channel_verbs::local_chat_payload, state_backed_queries::dispatch_event_now,
     unit_misc::guid_for_unit,
@@ -43,9 +47,15 @@ fn perform_emote(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// 3.3.5 has the emote request as a global.
+#[cfg(feature = "client-wrath")]
+pub(super) fn register_emote_request(state: &mut LuaState) -> LuaResult<()> {
+    crate::lua_bridge::table_set_rust_fn_static(state, state.global, "DoEmote", do_emote)
+}
+
 /// `DoEmote(token, target)` of 3.3.5: `ChatFrame.lua:4055` reads no result.
 #[cfg(feature = "client-wrath")]
-pub(super) fn do_emote(state: &mut LuaState) -> LuaResult<u32> {
+fn do_emote(state: &mut LuaState) -> LuaResult<u32> {
     let token = String::from_stack(state, 1)?;
     let target_name = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
     show_text_emote(state, &token, &target_name)?;
@@ -53,7 +63,7 @@ pub(super) fn do_emote(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn show_text_emote(state: &mut LuaState, token: &str, target_name: &str) -> LuaResult<()> {
-    match super::emote_texts::own_text(token, target_name.trim()) {
+    match emote_texts::own_text(token, target_name.trim()) {
         Some(text) => dispatch_text_emote(state, &text),
         None => Ok(()),
     }

@@ -66,7 +66,12 @@ fn stock_xml_attributes_reach_the_who_box_the_chat_box_and_the_error_frame() {
     if !cfg!(feature = "client-wrath") {
         use crate::common::blizzard_addon_harness as harness;
         let ui = harness::blizzard_ui_dir();
-        harness::load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_FriendsFrame"], &[]);
+        let who_list = if cfg!(feature = "client-wowforever") {
+            "Blizzard_GroupFinder_VanillaStyle"
+        } else {
+            "Blizzard_FriendsFrame"
+        };
+        harness::load_blizzard_addon_closure_into_env(&env, &ui, &[who_list], &[]);
     }
     env.exec(
         r#"

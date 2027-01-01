@@ -423,8 +423,10 @@ mod tests {
             wow_ui_sim::startup::settle_headless_startup(&env);
             env
         };
-        let direct = listed_characters(&start(ScreenKind::CharacterSelect));
+        let env = start(ScreenKind::CharacterSelect);
+        let direct = listed_characters(&env);
         assert_eq!(direct.split(',').count(), 2, "{direct}");
+        assert_selected_character_can_enter(&env, 1);
 
         let mut env = start(ScreenKind::Login);
         env.exec(
@@ -435,13 +437,12 @@ mod tests {
         )
         .expect("offline login");
         wow_ui_sim::startup::run_extra_update_ticks(&env, 5);
+        #[cfg(feature = "client-wowforever")]
+        choose_experience_preset(&env);
         let screen: String = env.eval("return GlueParent.currentScreen").unwrap();
         assert_eq!(screen, "charselect");
         assert_eq!(listed_characters(&env), direct);
-        assert_eq!(
-            env.eval::<i32>("return GetCharacterSelection()").unwrap(),
-            1
-        );
+        assert_selected_character_can_enter(&env, 1);
         assert_character_enters_as_listed(&mut env, 1);
 
         env.exec("ForceLogout()").unwrap();
@@ -453,7 +454,29 @@ mod tests {
             "charselect"
         );
         assert_eq!(listed_characters(&env), direct);
+        // The character that was in the world.
+        assert_selected_character_can_enter(&env, 2);
         assert_character_enters_as_listed(&mut env, 0);
+    }
+
+    #[cfg(not(feature = "client-wrath"))]
+    fn assert_selected_character_can_enter(env: &WowLuaEnv, row: i32) {
+        let selection: (i32, bool) = env
+            .eval("return GetCharacterSelection(), CharSelectEnterWorldButton:IsEnabled()")
+            .unwrap();
+        assert_eq!(selection, (row, true));
+    }
+
+    /// The first login of an account shows this screen before the character list.
+    #[cfg(feature = "client-wowforever")]
+    fn choose_experience_preset(env: &WowLuaEnv) {
+        env.exec(
+            r#"assert(GlueParent.currentScreen == "experiencepreset", GlueParent.currentScreen)
+            ClassicExperienceButton:Click()
+            SelectButton:Click()"#,
+        )
+        .expect("choose the classic preset");
+        wow_ui_sim::startup::run_extra_update_ticks(env, 5);
     }
 
     /// The level differs from the one of the player before the entry.

@@ -9,9 +9,6 @@ use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-mod emote_texts;
-mod emotes;
-
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
     register_chat_channel_roster(state, namespace)?;
@@ -37,12 +34,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         super::chat_decoration::register(state)?;
     }
     Ok(())
-}
-
-/// 3.3.5 has the emote request as a global.
-#[cfg(feature = "client-wrath")]
-pub(crate) fn register_emote_request(state: &mut LuaState) -> LuaResult<()> {
-    table_set_rust_fn_static(state, state.global, "DoEmote", emotes::do_emote)
 }
 
 /// `/perfreport`: a report to the server without an answer. The simulator has no server.
@@ -77,7 +68,7 @@ fn register_chat_requests(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    emotes::register(state, namespace)?;
+    super::emotes::register(state, namespace)?;
     register_chat_link_responses(state, namespace)?;
     // ChatInfoDocumentation.lua:11 in both modern profiles; R88h199 verifies separate state.
     table_set_rust_fn_static(

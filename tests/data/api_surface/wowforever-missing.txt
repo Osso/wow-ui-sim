@@ -13,8 +13,6 @@ C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
 C_BlizzCon2026.SetExperience # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
-C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
-C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
 C_Debug.DashboardIsEnabled # not-yet: wowless 71427 only
 C_Debug.FrameXMLDebug # not-yet: wowless 71427 only
 C_Debug.ToggleDebugCharInfo # not-yet: wowless 71427 only
@@ -109,7 +107,7 @@ IsBreadcrumbQuest # not-yet: wowless 71427 only
 IsGamePadFreelookEnabled # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
-IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
+IsSelectedSpellBookItem # not-yet: wowless 71427 only
 IsSpellClassOrSpec # not-yet: wowless 71427 only
 IsStoryQuest # not-yet: wowless 71427 only
 IsUsingVehicleControls # not-yet: wowless 71427 only

@@ -2,7 +2,6 @@
 
 use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::methods::{borrow_state, create_string, create_string_static, create_table};
-use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_api::state_types::DEFAULT_REALM_NAME;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -311,7 +310,7 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
         return opponent.guid.clone();
     }
     match unit {
-        "player" => SEEDED_LOCAL_CHARACTER_GUID.to_string(),
+        "player" => sim.player.guid.clone(),
         "npc" => npc_guid(sim.interaction_npc()),
         "questnpc" => npc_guid(sim.quest_npc()),
         "target" => target_guid(sim),
@@ -388,7 +387,7 @@ pub(crate) fn unit_token_for_guid(
     sim: &crate::lua_api::state::SimState,
     guid: &str,
 ) -> Option<String> {
-    if guid == SEEDED_LOCAL_CHARACTER_GUID {
+    if guid == sim.player.guid {
         return Some("player".to_string());
     }
     target_or_focus_token_from_guid(sim, guid)
@@ -450,7 +449,7 @@ fn unit_is_dnd(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn is_local_player_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> bool {
     let unit = unit.to_ascii_lowercase();
-    existing_guid_for_unit(sim, &unit).as_deref() == Some(SEEDED_LOCAL_CHARACTER_GUID)
+    existing_guid_for_unit(sim, &unit).as_deref() == Some(sim.player.guid.as_str())
 }
 
 fn comparison_unit_token(state: &LuaState, index: i32) -> LuaResult<Option<String>> {

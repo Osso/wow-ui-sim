@@ -1,4 +1,4 @@
-// Wrath: `wrath_unmasked_calendar.rs`. Era and Anniversary load `GameTime_NoCalendar.lua`.
+// Wrath: `wrath_unmasked_calendar.rs`. Era and Anniversary load `GameTime_NoCalendar.xml`.
 #![cfg(not(any(
     feature = "client-wrath",
     feature = "client-era",

@@ -169,6 +169,8 @@ const CREATE_WITH_COMMENT: &str = r#"
 #[test]
 fn creation_fields_clear_and_reload_from_the_active_entry() {
     with_vanilla_style(|env| {
+        // Only a player with an authenticator can type a comment.
+        env.exec("A_Admin.SetLfgAuthentication(true)").unwrap();
         env.exec(SELECT_CATEGORY).unwrap();
         let comment = "LFGListingFrame.ActivityView.Comment.EditBox";
         common::type_into_editbox(env, comment, "Weekly run, chill");
