@@ -17,7 +17,7 @@ STRING_FILES = {
     "ptr": "global_strings_ptr.rs",
     "wowforever": "global_strings_wowforever.rs",
     "mists": "global_strings_mists.rs",
-    "wrath": "global_strings.rs",
+    "wrath": "global_strings_wrath.rs",
     "era": "global_strings_classic.rs",
 }
 UNITS = ((86400, "DAYS"), (3600, "HOURS"), (60, "MIN"), (1, "SEC"))

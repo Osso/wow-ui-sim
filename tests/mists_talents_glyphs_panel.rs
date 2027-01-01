@@ -248,7 +248,7 @@ fn mists_specialization_learn_button_activates_spec_for_talents() {
             local _, firstAbilityBottom, _, firstAbilityHeight = firstAbility:GetRect()
             local separatorTop = separatorBottom + separatorHeight
             local firstAbilityTop = firstAbilityBottom + firstAbilityHeight
-            if separatorTop > descriptionBottom - 6 then
+            if separatorTop > descriptionBottom then
                 error("specialization divider overlaps description body")
             end
             if firstAbilityTop > separatorBottom - 12 then

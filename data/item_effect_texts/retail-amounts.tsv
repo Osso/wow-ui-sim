@@ -6651,7 +6651,7 @@
 42084.1	scaled	coefficient=2.26649999619 curve=SuperiorF_0 level=item
 42184.3	level	low=-10 high=-10
 42207.1	scaled	coefficient=0.08179999888 curve=SpellScaling.Consumable max=25
-42223.1	level	sp=0.596911013 schools=4 always=1
+42223.1	level	sp=0.716292977 schools=4 always=1
 42293.1	scaled	coefficient=1.75 curve=SpellScaling.Gem1 max=21
 42293.2	scaled	coefficient=1.75 curve=SpellScaling.Gem1 max=21
 42311.1	scaled	coefficient=0.14200000465 curve=SpellScaling.Consumable max=25
@@ -10605,7 +10605,7 @@
 212385.1	level	low=-50 high=-50
 212400.1	level	low=10 high=10 t=2
 212431.0	lasts	d=3
-212431.1	level	ap=3.06999993 defense=3 always=1 wider=0.0500000007 t=1
+212431.1	level	ap=3.37700009 defense=3 always=1 wider=0.0500000007 t=1
 212431.2	level	low=5 high=5
 212431.3	level	low=50 high=50
 212436.2	level	low=3000 high=3000
@@ -11671,7 +11671,7 @@
 257620.2	level	ap=3.13599992 defense=3 always=1 wider=0.0500000007 A=10.0
 257621.1	level	low=5 high=5
 257621.2	level	low=3 high=3
-257621.4	level	low=75 high=75
+257621.4	level	low=85 high=85
 257944.2	level	low=3 high=3
 257946.0	lasts	d=12
 257946.1	level	low=2 high=2
@@ -11724,7 +11724,7 @@
 260242.1	level	low=50 high=50
 260242.3	level	low=-60 high=-60
 260243.0	lasts	d=6
-260247.1	level	ap=1.85000002 defense=3 always=1 wider=0.0500000007
+260247.1	level	ap=2.03500009 defense=3 always=1 wider=0.0500000007
 260248.2	level	low=12 high=12
 260249.1	level	low=10 high=10
 260285.1	level	low=15 high=15
@@ -16197,7 +16197,7 @@
 392302.1	level	low=2 high=2
 392302.2	level	low=20 high=20
 392325.1	level	low=3 high=3
-392329.1	level	sp=1.33000004 heal=1 always=1
+392329.1	level	sp=2.12800002 heal=1 always=1
 392352.1	level	low=150 high=150
 392356.1	level	low=4 high=4
 392356.2	level	low=10 high=10
@@ -19298,7 +19298,7 @@
 470490.2	level	low=40 high=40
 470532.0	counts	u=2
 470540.1	level	low=1 high=1
-470549.1	level	low=30 high=30
+470549.1	level	low=40 high=40
 470562.1	level	low=15 high=15
 470562.2	level	low=30 high=30
 470632.1	scaled	coefficient=3.94681477547 curve=DamageSecondaryF level=item t=3
@@ -20906,7 +20906,7 @@
 1259633.1	level	
 1259790.0	lasts	d=8
 1259790.1	level	low=6204 high=6204
-1259790.2	level	sp=0.869284987 schools=32 always=1 t=2 ticks=4
+1259790.2	level	sp=1.04314005 schools=32 always=1 t=2 ticks=4
 1259790.3	level	low=15 high=15
 1259790.4	level	low=15 high=15
 1259811.1	level	low=2 high=2

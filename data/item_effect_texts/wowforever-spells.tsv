@@ -474,7 +474,7 @@ Each strike has a 30% chance of poisoning the enemy for 36 Nature damage over 12
 3140		Hurls a fiery ball that causes $#145s Fire damage and an additional 12 Fire damage over 8 sec.
 3160		Increases Agility by 8 for 1 |4hour:hrs;.
 3164		Increases Strength by 8 for 1 |4hour:hrs;.
-3166		Increases Intellect by 6 for 1 |4hour:hrs;.
+3166		Increases Intellect by 3 for 30 min.
 3169		Imbiber is immune to physical attacks for the next 6 sec.
 3214		Teaches Lightning Storm (Rank 3).
 3218		Teaches Call Spirit (Rank 2).
@@ -702,7 +702,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 Conjured items disappear if logged out for more than 15 minutes.
 6131		Blasts enemies near the caster for ${$#195m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#195M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} Frost damage and freezes them in place for up to 8 sec.  Damage caused may interrupt the effect.
 6141		Ice shards pelt the target area doing ${$#196m*8.0*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} Frost damage over 8 sec.
-6143		Absorbs 162 Frost damage$#?s11189[ and grants a 0% chance to reflect Frost spells and effects][].  Lasts 30 sec.
+6143		Absorbs ${162.0+($SPFR*0.1)*($11189s3/100+1)} Frost damage$#?s11189[ and grants a 0% chance to negate Frost damage][].  Lasts 30 sec.
 6178		Charge an enemy, generate 12 Rage, and Stun it for 1 sec.  Cannot be used in combat.
 6190		Reduces the melee attack power of all enemies within 10 yards by $#197s for 45 sec.
 6192		The warrior shouts, increasing the melee attack power of all party or raid members within 20 yards by $#198s.  Lasts 3 min.
@@ -776,8 +776,6 @@ Conjured items disappear if logged out for more than 15 minutes.
 6548		Wounds the target causing them to bleed for 66 damage over 18 sec.
 6552		Pummel the target for $#108s damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 4 sec.
 6554		Pummel the target for $#214s damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 4 sec.
-6572		Instantly counterattack an enemy for $#215s damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
-6574		Instantly counterattack an enemy for $#216s damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
 6603		
 6609		Fill the Jade Phial at the Starbreeze moonwell.
 6610		Fill the Tourmaline Phial at the Pools of Arlithrien moonwell.
@@ -872,7 +870,6 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 7371		Charges an enemy, immobilizes it for 1 sec, and adds $#226s melee attack power to the boar's next attack.
 7372		Maims the enemy, causing $#62s damage and slowing the enemy's movement by 45% for 15 sec.
 7373		Maims the enemy, causing $#106s damage and slowing the enemy's movement by 50% for 15 sec.
-7379		Instantly counterattack an enemy for $#227s damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
 7384		Instantly overpower the enemy, causing weapon damage plus $#65s.  Only useable after the target dodges.  The Overpower cannot be blocked, dodged or parried.
 7386		Sunders the target's armor, reducing it by 90 per Sunder Armor and causes a high amount of threat.  Can be applied up to 5 times.  Lasts 30 sec.
 7396		Increases your attack speed by 10% for 30 sec.
@@ -1075,8 +1072,8 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 8455		Amplifies magic used against the targeted party member, increasing damage taken from spells by up to 45 and healing spells by up to 90.  Lasts 10 min.
 8457		Absorbs 285 Fire damage$#?s11094[ and grants a 0% chance to reflect Fire spells and effects][].  Lasts 30 sec.
 8458		Absorbs 463 Fire damage$#?s11094[ and grants a 0% chance to reflect Fire spells and effects][].  Lasts 30 sec.
-8461		Absorbs 284 Frost damage$#?s11189[ and grants a 0% chance to reflect Frost spells and effects][].  Lasts 30 sec.
-8462		Absorbs 463 Frost damage$#?s11189[ and grants a 0% chance to reflect Frost spells and effects][].  Lasts 30 sec.
+8461		Absorbs ${284.0+($SPFR*0.1)*($11189s3/100+1)} Frost damage$#?s11189[ and grants a 0% chance to negate Frost damage][].  Lasts 30 sec.
+8462		Absorbs ${463.0+($SPFR*0.1)*($11189s3/100+1)} Frost damage$#?s11189[ and grants a 0% chance to negate Frost damage][].  Lasts 30 sec.
 8492		Targets in a cone in front of the caster take ${$#302m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#302M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]}  Frost damage and are slowed by 40% for 6 sec. The first 4 targets hit by this cone are slowed by an additional 10% for an additional 3 sec.
 
 8494		Absorbs 210 physical damage, draining mana instead.  Drains 2 mana per damage absorbed.  Lasts 1 min.
@@ -1389,7 +1386,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 10170		Amplifies magic used against the targeted party member, increasing damage taken from spells by up to 113 and healing spells by up to 225.  Lasts 10 min.
 10173		Dampens magic used against the targeted party member, decreasing damage taken from spells by up to 90 and healing spells by up to 180.  Lasts 10 min.
 10174		Dampens magic used against the targeted party member, decreasing damage taken from spells by up to 135 and healing spells by up to 270.  Lasts 10 min.
-10177		Absorbs 668 Frost damage$#?s11189[ and grants a 0% chance to reflect Frost spells and effects][].  Lasts 30 sec.
+10177		Absorbs ${668.0+($SPFR*0.1)*($11189s3/100+1)} Frost damage$#?s11189[ and grants a 0% chance to negate Frost damage][].  Lasts 30 sec.
 10179		Launches a bolt of frost at the enemy, causing ${$#394m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#394M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]}  Frost damage and slowing movement speed by 40% for 9 sec.
 10180		Launches a bolt of frost at the enemy, causing ${$#395m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#395M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]}  Frost damage and slowing movement speed by 40% for 9 sec.
 10181		Launches a bolt of frost at the enemy, causing ${$#396m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#396M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]}  Frost damage and slowing movement speed by 40% for 9 sec.
@@ -1653,8 +1650,7 @@ Each strike has a 20% chance of poisoning the enemy, increasing their casting ti
 11418		Creates a portal, teleporting group members that use it to Undercity.
 11419		Creates a portal, teleporting group members that use it to Darnassus.
 11420		Creates a portal, teleporting group members that use it to Thunder Bluff.
-11426		Instantly shields you, absorbing $#495s damage. Lasts 1 min. While the shield holds, your spellcasts will not be interrupted or delayed from taking damage.
-
+11426		Shield yourself, absorbing ${$#495s+($SPFR*0.1)*($11189s3/100+1)} damage and increasing your Frost damage by 3% for 1 min. While shielded, your Frost damage is increased by an additional 3% and you do not lose casting time when you take damage.
 11435		Use at the Jintha'Alor Altar to create the Mallet of Zul'Farrak.
 11438		Join together the Lower, Middle and Upper Map Fragments.
 11474		Increases spell shadow damage by up to 40 for 30 min.
@@ -1687,8 +1683,6 @@ Each strike has a 20% chance of poisoning the enemy, increasing their casting ti
 11585		Instantly overpower the enemy, causing weapon damage plus $#505s.  Only useable after the target dodges.  The Overpower cannot be blocked, dodged or parried.
 11596		Sunders the target's armor, reducing it by 360 per Sunder Armor and causes a high amount of threat.  Can be applied up to 5 times.  Lasts 30 sec.
 11597		Sunders the target's armor, reducing it by 450 per Sunder Armor and causes a high amount of threat.  Can be applied up to 5 times.  Lasts 30 sec.
-11600		Instantly counterattack an enemy for $#506s damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
-11601		Instantly counterattack an enemy for $#507s damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
 11604		Slams the opponent, causing weapon damage plus $#490s.
 11605		Slams the opponent, causing weapon damage plus $#508s.
 11608		A sweeping attack that does your weapon damage plus $#62s to the target and a second nearby enemy.
@@ -1833,7 +1827,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 13159		The hunter and group members within 30 yards take on the aspects of a pack of cheetahs, increasing movement speed by 30%.  If a pack member takes damage, they will be dazed for 4 sec.  Only one Aspect can be active at a time.
 13161		The hunter takes on the aspects of a beast, becoming untrackable and increasing Melee Attack Power by 50. Only one Aspect can be active at a time.
 13163		The hunter takes on the aspects of a monkey, increasing chance to dodge by 8%.  Only one Aspect can be active at a time.
-13165		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 20.  Only one Aspect can be active at a time.
+13165		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 15.  Only one Aspect can be active at a time.
 13180		Engage in mental combat with a humanoid target to try and control their mind.  If all works well, you will control the mind of the target for 20 sec .....
 13183		Deals ${66:74} Fire damage for 10 sec to all targets in a cone in front of the Engineer. Deals 2 times as much damage to Beasts.  That is unless it explodes.....
 13198		+15 Strength.
@@ -2037,14 +2031,14 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 14311		Place a Frost trap that freezes the first enemy that approaches, preventing all action for up to 20 sec. Any damage caused will break the ice. Trap will exist for 1 min. Only one Frost trap can be active at a time.
 14316		Place a Fire trap that explodes when an enemy approaches, causing $#552s Fire damage and 240 additional Fire damage over 20 sec to all within 10 yards. Trap will exist for 1 min. Only one Fire trap can be active at a time.
 14317		Place a Fire trap that explodes when an enemy approaches, causing $#553s Fire damage and 330 additional Fire damage over 20 sec to all within 10 yards. Trap will exist for 1 min. Only one Fire trap can be active at a time.
-14318		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 35.  Only one Aspect can be active at a time.
-14319		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 50.  Only one Aspect can be active at a time.
-14320		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 70.  Only one Aspect can be active at a time.
-14321		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 90.  Only one Aspect can be active at a time.
+14318		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 22.  Only one Aspect can be active at a time.
+14319		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 30.  Only one Aspect can be active at a time.
+14320		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 38.  Only one Aspect can be active at a time.
+14321		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 47.  Only one Aspect can be active at a time.
 14322		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 55.  Only one Aspect can be active at a time.
 14323		Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 59.  In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible.  The target also appears on the mini-map.  Lasts for 2 min.
 14324		Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 98.  In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible.  The target also appears on the mini-map.  Lasts for 2 min.
-14325		Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 71.  In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible.  The target also appears on the mini-map.  Lasts for 2 min.
+14325		Places the Hunter's Mark on the target, increasing the Ranged Attack Power of all attackers against that target by 143.  In addition, the target of this ability can always be seen by the hunter whether it stealths or turns invisible.  The target also appears on the mini-map.  Lasts for 2 min.
 14326		Scares a beast, causing it to run in fear for up to 15 sec.  Damage caused may interrupt the effect.  Only one beast can be feared at a time.
 14327		Scares a beast, causing it to run in fear for up to 20 sec.  Damage caused may interrupt the effect.  Only one beast can be feared at a time.
 14384		+20 Agility.
@@ -2158,7 +2152,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 16073		Fill with moonwell water to prepare the bowl to cleanse food placed in it.
 16138		Increase sharp weapon damage by 8 for 30 minutes.
 16166		Gain mastery over Fire and Lightning, reducing the cast time of Lightning Bolt and Lava Burst by 0.5 sec, and removing the cooldown from Chain Lightning. Lasts 15 sec.
-16191		
+16191		Summons a Mana Tide Totem with 5 health at the feet of the caster for 12 sec that restores 88 mana every 3 seconds to group members within 30 yards.
 16195		Place 7 Magic Knucklebones in the Charm Pouch to create a Knucklebone Pouch.
 16196		Improves your chance to hit by 2%.
 16197		Empty to create a Charm Pouch.
@@ -3466,7 +3460,6 @@ Deals ${18:22} damage every 1 sec to all tonks in front of you within 5 yards. A
 25123		While applied to target weapon it restores 15 mana to the caster every 5 seconds and increases the effect of healing spells by up to 30. Lasts for 30 minutes.
 25247		Allows you to look far into the distance.
 25286		A strong attack that increases melee damage by $#715s and causes a high amount of threat.
-25288		Instantly counterattack an enemy for $#716s damage and a high amount of threat.   Revenge must follow a block, dodge or parry.
 25289		The warrior shouts, increasing the melee attack power of all party or raid members within 20 yards by $#717s.  Lasts 3 min.
 25290		Places a Blessing on the friendly target, restoring 40 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 25291		Places a Blessing on the friendly target, increasing melee attack power by 133 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
@@ -3751,7 +3744,7 @@ Each strike has a 30% chance of poisoning the enemy for 92 Nature damage over 12
 28347		Increases melee and ranged attack power by 600.
 28354		Exorcises the taint of Sargeras from Atiesh. Only usable on consecrated earth.
 28539		Increases the damage done by your Multi-Shot by 4%.
-28609		Absorbs 913 Frost damage$#?s11189[ and grants a 0% chance to reflect Frost spells and effects][].  Lasts 30 sec.
+28609		Absorbs ${913.0+($SPFR*0.1)*($11189s3/100+1)} Frost damage$#?s11189[ and grants a 0% chance to negate Frost damage][].  Lasts 30 sec.
 28610		Absorbs 920 shadow damage.  Lasts 30 sec.
 28612		Conjures $#384s $lcinnamon roll:cinnamon rolls;, providing the mage and $ghis:her; allies with something to eat.
 
@@ -6505,11 +6498,11 @@ Venomous Blood deals 325 Nature damage per dose when it expires.
 1259799		Increases your critical strike chance with all spells and attacks by 10% for 15 sec.
 1259802		Maximum Rage increased by 5%.
 1259803		Maximum Energy increased by 5%.
-1259812		Your non-periodic damaging abilities have their Energy cost reduced by 10% and deal 10% more damage.
-1259813		Your non-periodic damaging abilities have their Rage cost reduced by 10% and deal 10% more damage.
-1259817		Your damaging abilities have their Mana cost reduced by 10% and deal 10% more damage.
-1259821		Your non-periodic damaging abilities have their Mana cost reduced by 10% and deal 10% more damage.
-1259823		Your non-periodic damaging or healing abilities have their Mana cost reduced by 10% and deal 10% more damage or healing.
+1259812		Your non-periodic damaging abilities have their Energy cost reduced by 10% and deal 10% more damage for 8 sec.
+1259813		Your non-periodic damaging abilities have their Rage cost reduced by 10% and deal 10% more damage for 8 sec.
+1259817		Your damaging abilities have their Mana cost reduced by 10% and deal 10% more damage for 8 sec.
+1259821		Your non-periodic damaging abilities have their Mana cost reduced by 10% and deal 10% more damage for 8 sec.
+1259823		Your non-periodic damaging or healing abilities have their Mana cost reduced by 10% and deal 10% more damage or healing for 8 sec.
 1259904		Augment Uthek's Staff with a Draenethyst Crystal.
 1259918		Gain 1% increased movement speed every 5 sec spent moving, up to a maximum of 30% increase. Taking damage or standing still will reduce this effect. In addition, you move 3% faster while mounted.
 1260031		Attempt to dispel the necromantic curse on the Accursed Skull.

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
-from gen_item_effect_texts import effect_build
+from gen_item_use import effect_build
 
 OUTPUT = Path(__file__).resolve().parent.parent / "data/priority_auras.tsv"
 CLIENTS = ("retail", "ptr", "wowforever", "mists", "wrath", "era")
