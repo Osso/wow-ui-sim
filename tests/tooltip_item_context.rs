@@ -451,10 +451,14 @@ fn without_stats_of_a_host_the_rows_have_those_of_the_client() {
         r#"
         for _,data in ipairs({C_TooltipInfo.GetItemByID(211995),
             C_TooltipInfo.GetItemByID(211995,nil,1)}) do
-            assert(#data.lines == 11, #data.lines)
-            for index = 6, 9 do
+            assert(#data.lines == 12, #data.lines)
+            for index = 6, 10 do
                 assert(data.lines[index].leftText:find("^%+[%d,]+ %a"), data.lines[index].leftText)
             end
+            -- The attribute of the other specialization is the last one, in grey.
+            local grey = data.lines[10]
+            assert(grey.leftText:find(ITEM_MOD_INTELLECT_SHORT, 1, true), grey.leftText)
+            assert(grey.leftColor.r == grey.leftColor.g and grey.leftColor.g == grey.leftColor.b)
             assert(data.lines[1].leftText == "Entombed Seraph's Sabatons")
             assert(data.lines[3].leftText == ITEM_BIND_ON_PICKUP)
             assert(data.lines[4].leftText == 'Feet')
