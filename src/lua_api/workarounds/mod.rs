@@ -33,16 +33,6 @@ struct WorkaroundStep {
 }
 
 const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
-    #[cfg(not(modern_retail_api))]
-    WorkaroundStep {
-        label: "patch_fog_of_war_pin_mixin",
-        apply: patch_fog_of_war_pin_mixin,
-    },
-    #[cfg(not(modern_retail_api))]
-    WorkaroundStep {
-        label: "patch_map_exploration_pin_mixin",
-        apply: patch_map_exploration_pin_mixin,
-    },
     #[cfg(feature = "client-mists")]
     WorkaroundStep {
         label: "mists::post_load",
@@ -130,41 +120,6 @@ pub(crate) fn apply_cpp_mixin_stubs_after_lua_file(env: &crate::lua_api::LoaderE
     let _ = temporary::cpp_mixin_stubs::patch_after_lua_file(env);
 }
 
-fn runtime_surface_patch_functions(folder_name: &str) -> Option<&'static [&'static str]> {
-    Some(match folder_name {
-        "Blizzard_CharacterSelectNavBar" => &["__wow_patch_character_select_nav_bar"],
-        "Blizzard_MapCanvas"
-        | "Blizzard_SharedMapDataProviders"
-        | "Blizzard_WorldMap"
-        | "Blizzard_BattlefieldMap" => {
-            if crate::client_profile::ACTIVE.uses_native_map_canvas_pin_refresh() {
-                &[]
-            } else {
-                &[
-                    "__wow_patch_map_canvas_scroll_container_methods",
-                    "__wow_patch_fog_of_war_pin_methods",
-                ]
-            }
-        }
-        _ => return None,
-    })
-}
-
-/// Re-run exposed runtime-surface hooks after addon loads replace their targets.
-pub(crate) fn patch_runtime_surface_for_addon_load(
-    env: &crate::lua_api::LoaderEnv<'_>,
-    folder_name: &str,
-) {
-    let Some(patch_functions) = runtime_surface_patch_functions(folder_name) else {
-        return;
-    };
-    for patch_function in patch_functions {
-        let _ = env.exec(&format!(
-            r#"if type({patch_function}) == "function" then {patch_function}() end"#
-        ));
-    }
-}
-
 #[cfg(feature = "client-mists")]
 fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
     crate::mists::post_load::apply(env);
@@ -188,55 +143,11 @@ fn show_chat_after_startup(env: &crate::lua_api::WowLuaEnv) {
 pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
     #[cfg(feature = "client-mists")]
     crate::mists::post_load::apply_for_runtime_addon_load(env, addon_name);
-    patch_runtime_core_addon_surfaces(env, addon_name);
     patch_runtime_feature_addon_surfaces(env, addon_name);
-}
-
-fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    patch_runtime_map_addon_surfaces(env, addon_name);
 }
 
 fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
     if addon_name == "Blizzard_DamageMeter" {
         patch_damage_meter_initial_scrollbox_extent(env);
-    }
-}
-
-fn patch_runtime_map_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    if addon_name == "Blizzard_MapCanvas" && !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        let _ = temporary::map_canvas_scroll_container_legacy::patch(env);
-    }
-    if matches!(
-        addon_name,
-        "Blizzard_MapCanvas"
-            | "Blizzard_SharedMapDataProviders"
-            | "Blizzard_WorldMap"
-            | "Blizzard_BattlefieldMap"
-    ) {
-        #[cfg(not(modern_retail_api))]
-        patch_fog_of_war_pin_mixin_for_runtime_addon_load(env);
-        #[cfg(not(modern_retail_api))]
-        patch_map_exploration_pin_mixin_for_runtime_addon_load(env);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::lua_api::WowLuaEnv;
-
-    #[test]
-    fn runtime_surface_exposes_post_load_patch_globals() {
-        // patch_runtime_surface_for_addon_load calls these by global name from
-        // other chunks; if the bootstrap keeps them local, it silently no-ops.
-        let env = WowLuaEnv::new().expect("env should initialize");
-        for patch_fn in [
-            "__wow_patch_character_select_nav_bar",
-            "__wow_patch_fog_of_war_pin_methods",
-        ] {
-            let is_function: bool = env
-                .eval(&format!(r#"return type({patch_fn}) == "function""#))
-                .expect("patch global probe should run");
-            assert!(is_function, "{patch_fn} should be a global function");
-        }
     }
 }

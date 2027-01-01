@@ -796,10 +796,6 @@ pub(crate) fn installed_scripts(
     scripts: &crate::xml::ScriptsXml,
 ) -> Vec<(&'static str, &crate::xml::ScriptBodyXml)> {
     let mut entries = scripts.installable_entries();
-    // PTR keeps the Fog of War pin repair in place of this script.
-    if !crate::client_profile::ACTIVE.uses_native_map_canvas_pin_refresh() {
-        entries.retain(|(name, _)| *name != "OnUiMapChanged");
-    }
     // A name the client does not have is dropped without a warning.
     entries.retain(|(name, _)| {
         crate::lua_api::frame::methods::text_attribute_event::client_has_script(name)
