@@ -84,15 +84,8 @@ pub(super) fn sync_guild(state: &LuaState) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let sim = &mut *sim;
     sim.clubs.sync_guild(&sim.world);
-    if supports_member_display_fields() {
-        sync_guild_display_fields(sim);
-    }
+    sync_guild_display_fields(sim);
     Ok(())
-}
-
-fn supports_member_display_fields() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    ACTIVE != ClientProfile::Wrath
 }
 
 // Retail ClubDocumentation.lua:1822–1838 and R88h120's selected original
@@ -208,9 +201,7 @@ pub(super) fn build_member_info(state: &mut LuaState, member: &Member, club_type
     if let Some(rank) = member.guild_rank {
         table_set(state, table, "guildRankOrder", Val::Num(rank as f64));
     }
-    if supports_member_display_fields() {
-        publish_member_display_fields(state, table, member);
-    }
+    publish_member_display_fields(state, table, member);
     table
 }
 
