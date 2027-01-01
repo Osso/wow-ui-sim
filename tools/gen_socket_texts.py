@@ -35,6 +35,7 @@ AMOUNT = re.compile(r"\$[knf]([123])")
 # VERIFIED there: a letter without a digit from 1 to 3 shows nothing and takes one more character.
 NO_AMOUNT = re.compile(r"\$[knf].?")
 RANDOM_AMOUNT = "$i"
+SPELL = re.compile(r"\$(\d+)|@spelldesc(\d+)")
 # VERIFIED (answer 550, 4): the highest level of an enchantment without one of its own.
 LAST_LEVEL = {"retail": 123, "ptr": 123, "mists": 100}
 AT_LEAST, MORE_THAN = "5", "3"
@@ -139,6 +140,12 @@ def read_client(client, cache):
     return {"texts": shown, "gems": gems, "bonuses": bonuses, "conditions": conditions}, left_out, tables
 
 
+def absent_spells(tables, texts):
+    """The spells in the stored texts that the client does not have: the client shows no amount for them (answer 660)."""
+    used = {int(amount or description) for _, _, text in texts for amount, description in SPELL.findall(text)}
+    return sorted(used - tables.by_id("Spell").keys())
+
+
 def write_client(client, cache):
     files, left_out, tables = read_client(client, cache)
     if twin := SAME_TEXTS.get(client):
@@ -154,6 +161,7 @@ def write_client(client, cache):
         "build": tables.build,
         "source": "https://wago.tools/db2",
         "enchantments left out": left_out,
+        "spells that the client does not have": absent_spells(tables, files["texts"]),
         "sha256": dict(sorted(tables.used.items())),
     }
 
