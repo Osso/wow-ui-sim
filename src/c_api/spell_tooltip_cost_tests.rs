@@ -180,8 +180,10 @@ fn a_power_display_shows_its_base_amount_and_its_name() {
     cost.mana_cost = 0;
     assert_eq!(cost_text(&sim, &cost), per_time(&["0", "Mana", "5"]));
     cost.name = CostName::PowerType;
+    // Wrath does not have the string.
     let expected = CostText::global("MANA_COST_PER_TIME_NO_BASE", texts(&["5"]));
-    assert_eq!(cost_text(&sim, &cost), Some(expected));
+    let expected = (!cfg!(feature = "client-wrath")).then_some(expected);
+    assert_eq!(cost_text(&sim, &cost), expected);
 }
 
 /// VERIFIED on Retail, PTR, Forever and Mists (answer 325, C). The first number is that of the client
