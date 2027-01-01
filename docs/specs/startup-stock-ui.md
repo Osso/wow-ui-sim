@@ -7,6 +7,7 @@ The start sends the events of the client. The stock UI makes its own frames from
 - [x] No start-up step calls a stock function again or changes the fields of a stock frame: unit frames, party member frames, buff durations, alerts, cast bar and chat windows get their state from events alone.
 - [x] A direct start at the character selection gets its list from the retrieval events of the client. No step calls a function or sets a global of the stock character screens.
 - [x] A party member shows each aura once. (A second `Setup` of a member frame made a second button pool on Mists, Era and Anniversary.)
+- [x] A stock frame without an anchor (`QuestInfoRequiredMoneyFrame`) keeps its shown state and is not drawn, because it has no valid rect. No step hides it.
 - [x] The fake chat of the simulator starts once, at the first world entry. It does not run on the login and character screens.
 
 ## Implementation inventory
@@ -18,6 +19,7 @@ The start sends the events of the client. The stock UI makes its own frames from
 
 - `tests/uiparent_onupdate_worklists.rs` — `a_party_member_shows_each_aura_once`.
 - `tests/glue_character_select.rs` — `mainline_direct_start_retrieves_the_character_list`.
+- `crates/sim-gui/src/iced_app/strata_emit.rs` — `render_list_skips_unanchored_child_frames`.
 - `tests/chat_init.rs` — fake chat.
 
 ## Known gaps

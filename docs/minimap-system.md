@@ -17,7 +17,7 @@ are about real minimap state, real mask handling, and actual content overlays.
 - **Mask clipping**: minimap quads use `UIMinimapMask` (or `SetMaskTexture()` state) through the GPU mask-texture path
 - **Zoom state**: `SetZoom()` / `GetZoom()` persist and clamp zoom instead of returning constants
 - **Lua surface coverage**: minimap methods exist, with many still as no-op compatibility stubs
-- **Global registration**: `Minimap` is registered as a Lua global in `global_frames.rs`
+- **Global registration**: `Minimap` is registered as a Lua global in `builtin_frames.rs`
 
 ### What's Missing
 
@@ -38,7 +38,7 @@ are about real minimap state, real mask handling, and actual content overlays.
 | `src/iced_app/quad_builders_textures.rs` | `build_minimap_quads()` — placeholder map + mask texture clipping |
 | `src/iced_app/quad_builders.rs` | Dispatch: `WidgetType::Minimap => build_minimap_quads(...)` |
 | `src/lua_api/frame/methods/map_frames.rs` | Minimap methods: real zoom and texture state plus remaining blob stubs |
-| `src/lua_api/globals/global_frames.rs` | `Minimap` global registration |
+| `src/lua_api/builtin_frames.rs` | `Minimap` global registration |
 | `crates/sim-gui/src/render/shader/quad.wgsl` | WGSL shader — current `FLAG_CIRCLE_CLIP` path |
 | `Interface/BlizzardUI/Blizzard_Minimap/Mainline/Minimap.xml` | Blizzard minimap XML definition |
 

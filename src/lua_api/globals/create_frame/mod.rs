@@ -622,7 +622,7 @@ fn publish_retail_ui_parent_name(state: &mut LuaState, frame: Val) -> LuaResult<
 // register_all
 // ---------------------------------------------------------------------------
 
-/// Register all globals from create_frame.rs, global_frames.rs, and dropdown_api.rs
+/// Register all globals from create_frame.rs and dropdown_api.rs
 /// onto the rilua Lua state.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     super::loader_script_bindings::register_all(lua)?;

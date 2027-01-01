@@ -14,7 +14,6 @@ use image::RgbaImage;
 #[cfg(modern_retail_api)]
 use sim_gui::render::headless::render_to_image;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::globals::global_frames;
 
 fn fire_startup_events(env: &WowLuaEnv) {
     common::fire_addon_loaded(env, "WoWUISim");
@@ -160,7 +159,6 @@ fn setup_env() -> common::LockedEnv {
         load_targeting_ui(&env, &ui);
         env.apply_post_load_workarounds();
         fire_startup_events(&env);
-        let _ = global_frames::hide_runtime_hidden_frames(&*env.rilua());
         env
     })
 }
@@ -198,8 +196,7 @@ fn target_frame_shown_after_targeting() {
             "TargetFrame should exist after full addon load"
         );
 
-        // TargetFrame starts hidden (hide_runtime_hidden_frames) or via startup;
-        // ensure it's hidden before testing
+        // TargetFrame must be hidden before the test.
         if frame_is_shown(&env, "TargetFrame") {
             env.exec("TargetFrame:Hide()").unwrap();
         }

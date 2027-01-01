@@ -48,7 +48,6 @@ fn settle_env(env: &WowLuaEnv) {
     env.state().borrow_mut().widgets.rebuild_anchor_index();
     process_pending_timers(env);
     fire_one_on_update_tick(env);
-    let _ = wow_ui_sim::lua_api::globals::global_frames::hide_runtime_hidden_frames(env.lua());
 
     wow_ui_sim::startup::run_extra_update_ticks(env, 3);
 }

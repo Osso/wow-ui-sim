@@ -82,7 +82,6 @@ pub(crate) fn settle_prefork_game_ui(env: &WowLuaEnv) {
     }
     wow_ui_sim::startup::process_pending_timers(env);
     wow_ui_sim::startup::fire_one_on_update_tick(env);
-    let _ = wow_ui_sim::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
     wow_ui_sim::startup::run_extra_update_ticks(env, 3);
     wow_ui_sim::startup::run_extra_update_ticks(env, 2);
 }

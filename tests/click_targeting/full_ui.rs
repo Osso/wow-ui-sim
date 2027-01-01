@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_startup_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::globals::global_frames;
 use wow_ui_sim::screen::ScreenKind;
 
 use super::common;
@@ -35,7 +34,6 @@ pub(crate) fn env_with_full_ui_configured(configure: impl FnOnce(&WowLuaEnv)) ->
     }
     env.apply_post_load_workarounds();
     fire_startup_events(&env);
-    let _ = global_frames::hide_runtime_hidden_frames(&*env.rilua());
     env
 }
 

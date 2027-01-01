@@ -230,7 +230,6 @@ pub fn settle_headless_startup(env: &WowLuaEnv) {
     }
     process_pending_timers(env);
     fire_one_on_update_tick(env);
-    let _ = crate::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
     run_extra_update_ticks(env, 5);
 }
 

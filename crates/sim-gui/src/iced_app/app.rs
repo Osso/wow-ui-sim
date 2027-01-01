@@ -647,7 +647,6 @@ impl App {
             wow_ui_sim::lua_api::workarounds::close_startup_special_windows_before_first_frame(
                 &env,
             );
-            let _ = wow_ui_sim::lua_api::hide_runtime_hidden_frames(env.lua());
             let mut state = env.state().borrow_mut();
             state.widgets.rebuild_anchor_index();
             state.initialize_render_state();

@@ -53,7 +53,6 @@ The reduced stack also omits the Blizzard chat-frame addons that define the real
 
 Without those addons, the simulator falls back to the stub created in:
 
-- [`src/lua_api/globals/global_frames.rs`](../../../src/lua_api/globals/global_frames.rs)
 
 That stub only provides no-op alert-container methods (`AddAutoAnchoredSubSystem`, `SetSubSystemAnchorPriority`, `UpdateAnchors`). So if the voice prompt frames become visible, they are not re-anchored into the chat-alert stack and remain at the default top-level position.
 
@@ -114,7 +113,6 @@ Current conclusion:
 ## Sources
 
 - [tests/render_order.rs](../../../tests/render_order.rs) — reduced world-map addon list and startup harness
-- [global_frames.rs](../../../src/lua_api/globals/global_frames.rs) — `ChatAlertFrame` stub setup
 - [Blizzard_Channels.toc](../../../Interface/BlizzardUI/Blizzard_Channels/Blizzard_Channels.toc) — `Blizzard_SocialToast` dependency
 - [VoiceChatPrompt.xml](../../../Interface/BlizzardUI/Blizzard_Channels/VoiceChatPrompt.xml) — voice prompt frame definitions
 - [SocialToast.xml](../../../Interface/BlizzardUI/Blizzard_SocialToast/SocialToast.xml) — `SocialToastTemplate hidden="true"`
