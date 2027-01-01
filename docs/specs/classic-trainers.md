@@ -46,14 +46,20 @@ here each has its own row.
 - INFERRED: a spell without a cost is also a helper when a spell with a cost, or a talent, has its
   name and only one of the two has a rank. Era: 19993 `Flash of Light` ("Heals a friendly target
   for 1."). Wrath: 20185, 20186, 34754, 64844, 47632 and 12494.
+- VERIFIED: `SkillLineAbility` gives some costly spells to no class (`ClassMask` 0). Hurricane Rank 5
+  on Wrath: 48467 has the cost and the channel and triggers 48466, as in the lower ranks, but only the
+  free 48466 has the class. INFERRED: such a spell is taught by the class of its skill line when its
+  rank is above 1 and the class has a spell or a talent with its name (Blood Strike 2 to 6, Aimed
+  Shot 2 to 6). Known gap: spells without a class and without a lower rank, such as Spellsteal,
+  Hex and Lava Burst on Wrath and Innervate on Era, are not in the list.
+  Test: `trainer_teaches_the_ranks_that_the_tables_give_to_no_class`.
 - INFERRED: price (12 copper x level x level). The client tables have no prices.
 - INFERRED: the previous rank is found by name and rank number; the selection
   of rows (no talent rank spells, no spell ID from 100000, no race-restricted
   spell) and the event order.
-- A spell without a spell text in the simulator (Rend and Deadly Throw on
-  Wrath: `book spells left out` in `data/item_effect_texts/provenance.json`)
-  has the text of the client tables, with `?` for each value that the simulator does
-  not have. Test: `a_description_has_the_value_of_the_spell_or_a_question_mark`.
+- A spell without a spell text in the simulator has the text of the client tables, with `?` for each
+  value that the simulator does not have. No row needs it now: Rend and Deadly Throw on Wrath have
+  their weapon damage. Test: `a_description_has_the_value_of_the_spell_or_a_question_mark`.
 
 ## Not modeled
 

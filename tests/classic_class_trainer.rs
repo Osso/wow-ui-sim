@@ -114,15 +114,9 @@ fn the_description_has_the_amounts_and_the_digit_groups_of_the_spell_text() {
     );
 }
 
-/// The weapon damage of Rend has no value in the simulator; the level of Mind Soothe has one.
-#[test]
-fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
+/// Opens the trainer of a class with every service in the list.
+fn open_trainer_of(class: u32) -> WowLuaEnv {
     let env = open_trainer(0);
-    let (class, name, part) = if cfg!(feature = "client-wrath") {
-        (1, "Rend", "plus an additional ? (based on weapon damage)")
-    } else {
-        (5, "Mind Soothe", "targets level 55 or lower.")
-    };
     env.exec(&format!(
         r#"
         CloseTrainer()
@@ -130,11 +124,64 @@ fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
         A_Admin.OpenTrainer("Class")
         SetTrainerServiceTypeFilter("unavailable", 1)
         SetTrainerServiceTypeFilter("used", 1)
-        local text = GetTrainerServiceDescription(serviceIndex("{name}", "Rank 2"))
-        assert(text:find("{part}", 1, true), text)
         "#
     ))
     .unwrap();
+    env
+}
+
+/// On Wrath the texts need the weapon damage of the character. The level of Mind Soothe is a value
+/// of the spell.
+#[test]
+fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
+    let cases: &[(u32, &str, &str, &str)] = if cfg!(feature = "client-wrath") {
+        &[
+            (
+                1,
+                "Rend",
+                "Rank 2",
+                "plus an additional %d+ %(based on weapon damage%)",
+            ),
+            (4, "Deadly Throw", "Rank 1", "5 points: %d+ %- %d+ damage"),
+        ]
+    } else {
+        &[(5, "Mind Soothe", "Rank 2", "targets level 55 or lower%.")]
+    };
+    for (class, name, rank, pattern) in cases {
+        let env = open_trainer_of(*class);
+        env.exec(&format!(
+            r#"
+            local text = GetTrainerServiceDescription(assert(serviceIndex("{name}", "{rank}")))
+            assert(text:find("{pattern}") and not text:find("?", 1, true), text)
+            "#
+        ))
+        .unwrap();
+    }
+}
+
+/// `SkillLineAbility` has no class for these ranks. Hurricane Rank 5 is the channeled spell, not the
+/// damage spell that it triggers; the first rank of the other two is a talent.
+#[test]
+fn trainer_teaches_the_ranks_that_the_tables_give_to_no_class() {
+    let env = open_trainer_of(3);
+    run(
+        &env,
+        r#"
+        for rank = 2, 6 do assert(serviceIndex("Aimed Shot", "Rank " .. rank), rank) end
+        assert(not serviceIndex("Aimed Shot", "Rank 1"))
+    "#,
+    );
+    if cfg!(feature = "client-wrath") {
+        let env = open_trainer_of(11);
+        run(
+            &env,
+            r#"
+            local text = GetTrainerServiceDescription(assert(serviceIndex("Hurricane", "Rank 5")))
+            assert(text:find("for 10 sec", 1, true) or text:find("Lasts 10 sec", 1, true), text)
+            assert(serviceIndex("Starfall", "Rank 4") and not serviceIndex("Starfall", "Rank 1"))
+        "#,
+        );
+    }
 }
 
 /// The spell tables hold helper spells with the name of a class spell: with its rank, without a rank (19993 on Era),

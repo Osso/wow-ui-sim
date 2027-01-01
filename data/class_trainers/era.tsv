@@ -129,12 +129,13 @@
 2	1026	22	647		0	Holy
 2	1032	40	10291		0	Protection
 2	1038	26	0		0	Protection
+2	1042	30	1026		0	Holy
 2	1044	18	0		0	Protection
 2	1152	8	0		0	Holy
 2	2800	30	633		0	Holy
 2	2812	50	0		0	Holy
 2	2878	24	0		0	Holy
-2	3472	38	0		0	Holy
+2	3472	38	1042		0	Holy
 2	4987	42	0		0	Holy
 2	5502	20	0		0	Holy
 2	5573	18	498		0	Protection
@@ -224,9 +225,20 @@
 2	20729	54	6940		0	Protection
 2	20772	48	10324		0	Holy
 2	20773	60	20772		0	Holy
+2	20912	40	20911	talent	0	Protection
+2	20913	50	20912		0	Protection
+2	20914	60	20913		0	Protection
+2	20915	30	20375	talent	0	Retribution
+2	20918	40	20915		0	Retribution
+2	20919	50	20918		0	Retribution
+2	20920	60	20919		0	Retribution
 2	20922	40	20116		0	Holy
 2	20923	50	20922		0	Holy
 2	20924	60	20923		0	Holy
+2	20927	50	20925	talent	0	Protection
+2	20928	60	20927		0	Protection
+2	20929	48	20473	talent	0	Holy
+2	20930	56	20929		0	Holy
 2	21082	6	0		0	Retribution
 2	23214	60	0		0	Holy
 2	24239	60	24274		0	Holy
@@ -373,6 +385,13 @@
 3	20043	46	0		0	Beast Mastery
 3	20190	56	20043		0	Beast Mastery
 3	20736	12	0		0	Marksmanship
+3	20900	28	19434	talent	0	Marksmanship
+3	20901	36	20900		0	Marksmanship
+3	20902	44	20901		0	Marksmanship
+3	20903	52	20902		0	Marksmanship
+3	20904	60	20903		0	Marksmanship
+3	20905	50	19506	talent	0	Marksmanship
+3	20906	60	20905		0	Marksmanship
 3	20909	42	19306	talent	0	Survival
 3	20910	54	20909		0	Survival
 3	24132	50	19386	talent	0	Survival
@@ -1081,6 +1100,7 @@
 9	755	12	0		0	Demonology
 9	980	8	0		0	Affliction
 9	1010	38	0		0	Affliction
+9	1014	18	980		0	Affliction
 9	1086	30	706		0	Demonology
 9	1088	20	705		0	Destruction
 9	1094	20	707		0	Destruction
@@ -1115,7 +1135,7 @@
 9	6205	22	1108		0	Affliction
 9	6213	32	5782		0	Affliction
 9	6215	56	6213		0	Affliction
-9	6217	28	0		0	Affliction
+9	6217	28	1014		0	Affliction
 9	6219	34	5740		0	Destruction
 9	6222	14	172		0	Affliction
 9	6223	24	6222		0	Affliction
