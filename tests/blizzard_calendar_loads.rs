@@ -750,6 +750,147 @@ fn calendar_set_pending(env: &WowLuaEnv, pending: bool) {
         .action_pending = pending;
 }
 
+/// Open the stock calendar; `CalendarAnswers` lists the events that answer a request.
+fn calendar_request_fixture(env: &WowLuaEnv) {
+    load_addon(&env.loader_env(), &calendar_toc()).unwrap();
+    env.exec(r#"
+        CalendarFrame:Show()
+        CalendarAnswers = {}
+        local observer = CreateFrame('Frame')
+        for _, name in ipairs({'CALENDAR_UPDATE_EVENT_LIST', 'CALENDAR_NEW_EVENT', 'CALENDAR_CLOSE_EVENT',
+            'CALENDAR_ACTION_PENDING', 'CALENDAR_UPDATE_ERROR', 'CALENDAR_UPDATE_ERROR_WITH_COUNT'}) do
+            observer:RegisterEvent(name)
+        end
+        observer:SetScript('OnEvent', function(_, name, ...)
+            table.insert(CalendarAnswers, name:gsub('CALENDAR_', '')..(...~=nil and ' '..tostring((...)) or ''))
+        end)
+        function CalendarDay(day)
+            for index = 1, 42 do
+                local button = _G['CalendarDayButton'..index]
+                if button.day == day and button.monthOffset == 0 then return button end
+            end
+        end
+        function CalendarRowText(day)
+            local row = _G[CalendarDay(day):GetName()..'EventButton1']
+            return row:IsShown() and _G[row:GetName()..'Text1']:GetText() or nil
+        end
+        function CalendarExpectAnswers(...)
+            local got, want = table.concat(CalendarAnswers, ', '), table.concat({...}, ', ')
+            assert(got == want, got)
+            CalendarAnswers = {}
+        end
+        function CalendarTypeTitle(text)
+            CalendarCreateEventTitleEdit:SetText(text)
+            CalendarCreateEventTitleEdit_OnTextChanged(CalendarCreateEventTitleEdit, true)
+        end
+        function CalendarCreateOn(day, title)
+            CalendarDayContextMenu_CreateEvent(CalendarDay(day))
+            CalendarTypeTitle(title)
+            assert(CalendarCreateEventCreateButton:IsEnabled())
+            CalendarAnswers = {}
+            CalendarCreateEventCreateButton:Click()
+            CalendarExpectAnswers('ACTION_PENDING true')
+        end
+    "#).unwrap();
+}
+
+fn calendar_created_event(env: &WowLuaEnv) {
+    calendar_request_fixture(env);
+    env.exec("CalendarCreateOn(19, 'Guild picnic')").unwrap();
+    env.process_timers().unwrap();
+    env.exec("CalendarAnswers = {}").unwrap();
+}
+
+prefork_full_ui_case! {
+fn calendar_created_event_shows_on_its_day_and_closes_the_form(env: &WowLuaEnv) {
+    calendar_request_fixture(env);
+    env.exec(r#"
+        CalendarCreateOn(19, 'Guild picnic')
+        assert(CalendarCreateEventFrame:IsShown() and C_Calendar.GetNumDayEvents(0, 19) == 0)
+    "#).unwrap();
+    env.process_timers().unwrap();
+    env.exec(r#"
+        CalendarExpectAnswers('UPDATE_EVENT_LIST', 'NEW_EVENT false', 'ACTION_PENDING false')
+        assert(not CalendarCreateEventFrame:IsShown() and not C_Calendar.IsActionPending())
+        assert(CalendarRowText(19):find('Guild picnic', 1, true), CalendarRowText(19))
+        local event = C_Calendar.GetDayEvent(0, 19, 1)
+        assert(event.calendarType == 'PLAYER' and event.modStatus == 'CREATOR')
+        assert(event.invitedBy == UnitName('player') and event.startTime.monthDay == 19)
+        CalendarFrame_OffsetMonth(1)
+        assert(C_Calendar.GetNumDayEvents(0, 19) == 0 and C_Calendar.GetNumDayEvents(-1, 19) == 1)
+        CalendarFrame_OffsetMonth(-1)
+        assert(C_Calendar.GetNumDayEvents(0, 19) == 1)
+    "#).unwrap();
+    env.process_timers().unwrap();
+    env.exec("assert(C_Calendar.GetNumDayEvents(0, 19) == 1)").unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn calendar_own_event_opens_for_editing_and_keeps_the_update(env: &WowLuaEnv) {
+    calendar_created_event(env);
+    env.exec(r#"
+        C_Calendar.OpenEvent(0, 19, 1)
+        assert(CalendarCreateEventFrame:IsShown() and CalendarCreateEventFrame.mode == 'edit')
+        assert(CalendarCreateEventTitleEdit:GetText() == 'Guild picnic')
+        assert(not CalendarCreateEventCreateButton:IsEnabled())
+        CalendarTypeTitle('Guild dinner')
+        C_Calendar.EventSetDate(4, 21, 2026)
+        assert(CalendarCreateEventCreateButton:IsEnabled())
+        CalendarAnswers = {}
+        CalendarCreateEventCreateButton:Click()
+        CalendarExpectAnswers('ACTION_PENDING true')
+    "#).unwrap();
+    env.process_timers().unwrap();
+    env.exec(r#"
+        CalendarExpectAnswers('UPDATE_EVENT_LIST', 'ACTION_PENDING false')
+        assert(C_Calendar.GetNumDayEvents(0, 19) == 0 and C_Calendar.GetNumDayEvents(0, 21) == 1)
+        assert(CalendarRowText(21):find('Guild dinner', 1, true), CalendarRowText(21))
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn calendar_pasted_event_is_a_separate_event(env: &WowLuaEnv) {
+    calendar_created_event(env);
+    env.exec(r#"
+        C_Calendar.ContextMenuSelectEvent(0, 19, 1)
+        C_Calendar.ContextMenuEventCopy()
+        A_Admin.AdvanceTime(6)
+        CalendarDayContextMenu_PasteEvent(CalendarDay(23))
+        CalendarExpectAnswers('ACTION_PENDING true')
+    "#).unwrap();
+    env.process_timers().unwrap();
+    env.exec(r#"
+        CalendarExpectAnswers('UPDATE_EVENT_LIST', 'NEW_EVENT true', 'ACTION_PENDING false')
+        assert(CalendarRowText(23):find('Guild picnic', 1, true), CalendarRowText(23))
+        local first, copy = C_Calendar.GetDayEvent(0, 19, 1), C_Calendar.GetDayEvent(0, 23, 1)
+        assert(first.eventID ~= copy.eventID and copy.startTime.monthDay == 23)
+        C_Calendar.OpenEvent(0, 23, 1)
+        assert(CalendarCreateEventFrame.mode == 'edit' and C_Calendar.GetEventInfo().time.monthDay == 23)
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn calendar_deleted_event_leaves_its_day_and_closes_the_form(env: &WowLuaEnv) {
+    calendar_created_event(env);
+    env.exec(r#"
+        C_Calendar.OpenEvent(0, 19, 1)
+        C_Calendar.ContextMenuSelectEvent(0, 19, 1)
+        CalendarAnswers = {}
+        StaticPopupDialogs.CALENDAR_DELETE_EVENT.OnAccept()
+        CalendarExpectAnswers('ACTION_PENDING true')
+    "#).unwrap();
+    env.process_timers().unwrap();
+    env.exec(r#"
+        CalendarExpectAnswers('UPDATE_EVENT_LIST', 'CLOSE_EVENT', 'ACTION_PENDING false')
+        assert(C_Calendar.GetNumDayEvents(0, 19) == 0 and CalendarRowText(19) == nil)
+        assert(not CalendarCreateEventFrame:IsShown())
+    "#).unwrap();
+}
+}
+
 prefork_full_ui_case! {
 fn original_calendar_create_keeps_pending_separate_from_day_rows(env: &WowLuaEnv) {
     calendar_submit_fixture(env);

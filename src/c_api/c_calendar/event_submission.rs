@@ -6,6 +6,7 @@ use super::{
     club::parse_record_club_id,
     create_event::find_guild_club_id,
     editable_access::can_edit,
+    server_answer::CalendarRequest,
     submission_policy::{
         DateTimeParts, Outcome, finish, has_passed, is_throttled, refresh_throttle,
         within_creation_window,
@@ -27,7 +28,7 @@ pub(super) fn register(
 
 /// The record's date and time as civil parts; unset components stay -1. Stored months
 /// and days are zero-based and years are relative to 2000.
-fn event_parts(event: &CalendarEditableAccess) -> DateTimeParts {
+pub(super) fn event_parts(event: &CalendarEditableAccess) -> DateTimeParts {
     let (month, day, year) = event.date.unwrap_or((-1, -1, -1));
     let (hour, minute) = event
         .time
@@ -47,7 +48,7 @@ fn add_event(state: &mut LuaState) -> LuaResult<u32> {
         let host = borrow_state(state)?;
         add_outcome(&host)
     };
-    if matches!(outcome, Outcome::Request) {
+    if matches!(outcome, Outcome::Request(_)) {
         let mut host = borrow_state_mut(state)?;
         refresh_throttle(&mut host);
     }
@@ -71,7 +72,10 @@ fn add_outcome(host: &SimState) -> Outcome {
     if !within_creation_window(host, [parts[0], parts[1], parts[2]]) || !event.is_new {
         return Outcome::Ignore;
     }
-    first_add_failure(host, event, parts).map_or(Outcome::Request, Outcome::Error)
+    first_add_failure(host, event, parts).map_or_else(
+        || Outcome::Request(CalendarRequest::Add(Box::new(event.clone()))),
+        Outcome::Error,
+    )
 }
 
 fn first_add_failure(
@@ -140,14 +144,15 @@ fn update_outcome(host: &mut SimState) -> Outcome {
         return Outcome::Ignore;
     }
     let passed = has_passed(host, event_parts(event));
-    host.calendar_context_policy
+    let event = host
+        .calendar_context_policy
         .editable
         .as_mut()
-        .expect("editable event checked above")
-        .dirty = false;
+        .expect("editable event checked above");
+    event.dirty = false;
     if passed {
         Outcome::Error("CALENDAR_ERROR_EVENT_PASSED")
     } else {
-        Outcome::Request
+        Outcome::Request(CalendarRequest::Update(Box::new(event.clone())))
     }
 }

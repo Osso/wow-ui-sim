@@ -1,12 +1,13 @@
 //! Context-menu copy, paste and removal requests (Retail 70688 WM41-A).
 //!
-//! Server responses are UNKNOWN: an accepted request only marks the action pending.
+//! An accepted request only marks the action pending; `server_answer` completes it.
 use super::{
     civil::{days_in_month, numeric_argument},
     context_policy::can_modify,
     editable_access::local_player_guid,
     editable_time::report_invalid,
     selection::context_row,
+    server_answer::CalendarRequest,
     submission_policy::{
         DateParts, Outcome, clamp_month_index, finish, is_throttled, refresh_throttle,
         within_creation_window,
@@ -58,7 +59,7 @@ fn paste(state: &mut LuaState) -> LuaResult<u32> {
         let host = borrow_state(state)?;
         paste_outcome(&host, offset, day)
     };
-    if matches!(outcome, Outcome::Request) {
+    if matches!(outcome, Outcome::Request(_)) {
         let mut host = borrow_state_mut(state)?;
         refresh_throttle(&mut host);
     }
@@ -78,7 +79,7 @@ fn paste_outcome(host: &SimState, offset: i32, day: u32) -> Outcome {
     if is_throttled(host) {
         Outcome::Error("CALENDAR_ERROR_EVENT_THROTTLED")
     } else if within_creation_window(host, date) {
-        Outcome::Request
+        Outcome::Request(CalendarRequest::Paste(date))
     } else {
         Outcome::Ignore
     }
@@ -108,7 +109,7 @@ fn remove_context(state: &mut LuaState) -> LuaResult<u32> {
                 Outcome::Error("CALENDAR_ERROR_PERMISSIONS")
             }
             Some(_) if host.calendar_context_policy.action_pending => Outcome::Ignore,
-            Some(_) => Outcome::Request,
+            Some(row) => Outcome::Request(CalendarRequest::Remove(row.event_id.clone())),
         }
     };
     finish(state, outcome)
@@ -141,6 +142,6 @@ fn own_invite_outcome(host: &SimState) -> Outcome {
         Some(invite) if invite.mod_status.as_deref() == Some("CREATOR") => {
             Outcome::Error("CALENDAR_ERROR_DELETE_CREATOR_FAILED")
         }
-        Some(_) => Outcome::Request,
+        Some(_) => Outcome::Request(CalendarRequest::Remove(event.event_id.clone())),
     }
 }

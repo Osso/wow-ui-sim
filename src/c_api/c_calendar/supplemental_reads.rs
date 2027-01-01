@@ -17,14 +17,14 @@ use rilua::{LuaResult, Val, runtime_error};
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Details {
-    description: String,
-    creator: Option<String>,
-    repeat_option: i32,
-    max_size: u32,
-    texture_index: Option<u32>,
-    lockout_time: CalendarTimeRecord,
-    is_auto_approve: bool,
-    community_name: Option<String>,
+    pub(super) description: String,
+    pub(super) creator: Option<String>,
+    pub(super) repeat_option: i32,
+    pub(super) max_size: u32,
+    pub(super) texture_index: Option<u32>,
+    pub(super) lockout_time: CalendarTimeRecord,
+    pub(super) is_auto_approve: bool,
+    pub(super) community_name: Option<String>,
 }
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {

@@ -1,8 +1,8 @@
 //! Opened and context-menu selections resolve against current supplied day rows.
 use super::{
-    CalendarEventIndexInfo, CalendarSelection, DisplayedMonth, civil, push_event_index_info,
+    CalendarContextPolicy, CalendarEventIndexInfo, CalendarSelection, DisplayedMonth, civil,
+    push_event_index_info,
 };
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -20,7 +20,7 @@ pub(super) fn register(
     table_set_rust_fn_static(state, namespace, "CloseEvent", close_event)
 }
 
-fn month_number(month: DisplayedMonth) -> i64 {
+pub(super) fn month_number(month: DisplayedMonth) -> i64 {
     i64::from(month.year) * 12 + i64::from(month.month) - 1
 }
 
@@ -74,14 +74,29 @@ fn open_event(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    borrow_state_mut(state)?.calendar_opened_selection = Some(selection);
-    // R88h237 verifies the receiver and payload; local emission timing is INFERRED.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
-        let kind = create_string(state, &calendar_type);
-        dispatch_event_now(state, "CALENDAR_OPEN_EVENT", &[kind])?;
+    {
+        let mut host = borrow_state_mut(state)?;
+        load_saved_event(&mut host.calendar_context_policy, &selection.event_id);
+        host.calendar_opened_selection = Some(selection);
     }
+    // R88h237 verifies the receiver and payload on Retail; local emission timing is INFERRED.
+    let kind = create_string(state, &calendar_type);
+    dispatch_event_now(state, "CALENDAR_OPEN_EVENT", &[kind])?;
     state.push(Val::Bool(true));
     Ok(1)
+}
+
+/// The opened event replaces a draft or another saved event; a supplied edit record stays.
+fn load_saved_event(policy: &mut CalendarContextPolicy, event_id: &str) {
+    if let Some(saved) = policy.saved_events.get(event_id) {
+        policy.editable = Some(saved.clone());
+    } else if policy
+        .editable
+        .as_ref()
+        .is_some_and(|event| event.is_new || policy.saved_events.contains_key(&event.event_id))
+    {
+        policy.editable = None;
+    }
 }
 
 fn select_context(state: &mut LuaState) -> LuaResult<u32> {

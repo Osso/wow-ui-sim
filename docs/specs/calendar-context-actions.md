@@ -2,7 +2,7 @@
 
 Retail `Blizzard_APIDocumentationGenerated/CalendarDocumentation.lua:107,120,131,842` declares `C_Calendar.ContextMenuEventCopy`, `ContextMenuEventPaste(offsetMonths, monthDay)`, `ContextMenuEventRemove` and `RemoveEvent`. The original consumers are the day context menu copy and paste buttons (`Blizzard_Calendar/Mainline/Blizzard_Calendar.lua:2021,2237`), the `CALENDAR_DELETE_EVENT` confirmation (`:8`) and the view-event remove button (`:2939`).
 
-Evidence: WM41-A, Retail 12.1.5 build 70688, reviewed static decoding (PARTIAL). Server responses, delivery and pending completion are UNKNOWN. The simulator models only local state, pending state and events.
+Evidence: WM41-A, Retail 12.1.5 build 70688, reviewed static decoding (PARTIAL). Server responses, delivery and pending completion are UNKNOWN; the best guess is in [Calendar request completion](calendar-request-completion.md).
 
 ## What it must do
 
@@ -41,4 +41,3 @@ Evidence: WM41-A, Retail 12.1.5 build 70688, reviewed static decoding (PARTIAL).
 - [ ] Paste's throttle position relative to target construction is UNKNOWN; it precedes the date policy as in AddEvent.
 - [ ] Malformed dates, timezones, server messages and the copied auxiliary pointer are not modeled.
 - [ ] Outgoing request contents are not recorded.
-- [ ] `C_Calendar.IsActionPending` remains the temporary false default and does not read the modeled pending state.

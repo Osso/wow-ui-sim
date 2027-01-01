@@ -26,6 +26,7 @@ pub(crate) mod event_types;
 pub(crate) mod invite_actions;
 mod invite_directory;
 mod selection;
+pub(crate) mod server_answer;
 mod submission_policy;
 mod supplemental_reads;
 mod view_info;
@@ -102,6 +103,10 @@ pub struct CalendarEventIndexInfo {
 #[derive(Debug, Clone, Default)]
 pub struct CalendarContextPolicy {
     pub action_pending: bool,
+    /// The accepted request that waits for its answer.
+    pub request: Option<server_answer::CalendarRequest>,
+    /// The events that an answer stored, by event ID.
+    pub saved_events: HashMap<String, CalendarEditableAccess>,
     /// Shared create/paste throttle timestamp in simulator ticks; 0 means none.
     pub last_submit_tick: u32,
     pub complaints_enabled: bool,

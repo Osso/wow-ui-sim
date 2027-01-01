@@ -363,6 +363,7 @@ impl WowLuaEnv {
             std::mem::take(&mut self.state.borrow_mut().lfd_lock_requests.reply_pending);
         let timer_fired = self.run_due_timer_callbacks()?;
         let fired = self.dispatch_timer_replies(timer_fired, replies)?;
+        crate::c_api::c_calendar::server_answer::deliver(self.lua.borrow_mut().state_mut())?;
         #[cfg(modern_retail_api)]
         self.deliver_service_replies()?;
         if bank_purchase {

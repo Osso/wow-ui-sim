@@ -50,34 +50,34 @@ fn calendar_type(state: &mut LuaState) -> LuaResult<u32> {
         .editable
         .as_ref()
         .map(|event| event.category_flags);
-    let value = match flags {
-        None => Val::Nil,
-        Some(flags) => {
-            let name = if flags & 0x40 != 0 {
-                "GUILD_ANNOUNCEMENT"
-            } else if flags & 0x800 != 0 {
-                "GUILD_EVENT"
-            } else if flags & 0x400 != 0 {
-                "COMMUNITY_EVENT"
-            } else if flags & 0x4 != 0 {
-                "SYSTEM"
-            } else if flags & 0x8 != 0 {
-                "HOLIDAY"
-            } else if flags & 0x80 != 0 {
-                "RAID_LOCKOUT"
-            } else if flags & 0x200 != 0 {
-                "RAID_RESET"
-            } else if flags & 0x1 != 0 {
-                // WM40: 0x1 identifies player events; its priority is UNKNOWN, so it is last.
-                "PLAYER"
-            } else {
-                ""
-            };
-            create_string(state, name)
-        }
-    };
+    let value = flags.map_or(Val::Nil, |flags| {
+        create_string(state, calendar_type_name(flags))
+    });
     state.push(value);
     Ok(1)
+}
+
+pub(super) fn calendar_type_name(flags: u32) -> &'static str {
+    if flags & 0x40 != 0 {
+        "GUILD_ANNOUNCEMENT"
+    } else if flags & 0x800 != 0 {
+        "GUILD_EVENT"
+    } else if flags & 0x400 != 0 {
+        "COMMUNITY_EVENT"
+    } else if flags & 0x4 != 0 {
+        "SYSTEM"
+    } else if flags & 0x8 != 0 {
+        "HOLIDAY"
+    } else if flags & 0x80 != 0 {
+        "RAID_LOCKOUT"
+    } else if flags & 0x200 != 0 {
+        "RAID_RESET"
+    } else if flags & 0x1 != 0 {
+        // WM40: 0x1 identifies player events; its priority is UNKNOWN, so it is last.
+        "PLAYER"
+    } else {
+        ""
+    }
 }
 
 fn event_club_id(state: &mut LuaState) -> LuaResult<u32> {

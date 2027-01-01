@@ -1,9 +1,10 @@
 //! Request policy shared by Calendar submissions (Retail 70688 WM41).
 //!
-//! Server requests and responses are UNKNOWN: an accepted request only marks the action
-//! pending and notifies `CALENDAR_ACTION_PENDING(true)`.
+//! An accepted request marks the action pending and notifies `CALENDAR_ACTION_PENDING(true)`.
+//! `server_answer` completes it.
 use super::civil::days_in_month;
 use super::editable_time::report_invalid;
+use super::server_answer::CalendarRequest;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::SimState;
@@ -25,17 +26,19 @@ pub(super) type DateTimeParts = [i32; 5];
 pub(super) enum Outcome {
     Ignore,
     Error(&'static str),
-    Request,
+    Request(CalendarRequest),
 }
 
 pub(super) fn finish(state: &mut LuaState, outcome: Outcome) -> LuaResult<u32> {
     match outcome {
         Outcome::Ignore => Ok(0),
         Outcome::Error(key) => report_invalid(state, key),
-        Outcome::Request => {
-            borrow_state_mut(state)?
-                .calendar_context_policy
-                .action_pending = true;
+        Outcome::Request(request) => {
+            {
+                let policy = &mut borrow_state_mut(state)?.calendar_context_policy;
+                policy.action_pending = true;
+                policy.request = Some(request);
+            }
             dispatch_event_now(state, "CALENDAR_ACTION_PENDING", &[Val::Bool(true)])?;
             Ok(0)
         }
