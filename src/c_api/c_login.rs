@@ -7,6 +7,7 @@ use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_table, table_set, table_set_static,
 };
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::table_set_rust_fn_static;
 use crate::screen::ScreenKind;
 use rilua::vm::state::LuaState;
@@ -445,12 +446,11 @@ pub(crate) fn advance(env: &crate::lua_api::WowLuaEnv) -> crate::Result<()> {
 
 fn advance_login_state(env: &crate::lua_api::WowLuaEnv) -> Option<u8> {
     let mut sim = env.state().borrow_mut();
-    let login = &mut sim.glue_login;
-    let step = login.pending_step;
+    let step = sim.glue_login.pending_step;
     match step {
-        1 => advance_login_connecting(login),
-        2 => advance_login_connected(login),
-        LIST_STEP => process_character_list(login),
+        1 => advance_login_connecting(&mut sim.glue_login),
+        2 => advance_login_connected(&mut sim.glue_login),
+        LIST_STEP => process_character_list(&mut sim),
         _ => return None,
     }
     Some(step)
@@ -467,17 +467,19 @@ fn advance_login_connected(login: &mut LoginState) {
     login.await_character_list();
 }
 
-fn process_character_list(login: &mut LoginState) {
+fn process_character_list(sim: &mut SimState) {
+    let characters = character_roster::slots_for_sim(sim);
+    let login = &mut sim.glue_login;
     login.received_connection_info = login.connection_info;
     login.selected_character_index = -1;
     login.resolved_saved_character_index =
-        character_roster::resolve_saved_candidate(&login.characters, login.saved_character_index);
+        character_roster::resolve_saved_candidate(&characters, login.saved_character_index);
     login.pending_step = 0;
 }
 
 fn publish_login_step(env: &crate::lua_api::WowLuaEnv, step: u8) -> crate::Result<()> {
     if step == LIST_STEP {
-        let count = env.state().borrow().glue_login.characters.len();
+        let count = character_roster::slots_for_sim(&env.state().borrow()).len();
         publish_list_event(env, LIST_EVENT, Val::Num(count as f64))?;
         return publish_list_event(env, retail_lifecycle::LIST_RESULT_EVENT, Val::Bool(true));
     }

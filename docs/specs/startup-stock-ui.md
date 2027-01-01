@@ -5,7 +5,7 @@ The start sends the events of the client. The stock UI makes its own frames from
 ## What it must do
 
 - [x] No start-up step calls a stock function again or changes the fields of a stock frame: unit frames, party member frames, buff durations, alerts, cast bar and chat windows get their state from events alone.
-- [x] A direct start at the character selection gets its list from the retrieval events of the client. No step calls a function or sets a global of the stock character screens.
+- [x] A direct start at the character selection gets its list from the retrieval events of the client. No step calls a function or sets a global of the stock character screens. `CHARACTER_LIST_UPDATE` carries the number of characters that `GetNumCharacters` gives.
 - [x] A party member shows each aura once. (A second `Setup` of a member frame made a second button pool on Mists, Era and Anniversary.)
 - [x] A stock frame without an anchor (`QuestInfoRequiredMoneyFrame`) keeps its shown state and is not drawn, because it has no valid rect. No step hides it.
 - [x] An addon that replaces `seterrorhandler` keeps its function after the load.
@@ -33,4 +33,4 @@ The start sends the events of the client. The stock UI makes its own frames from
 
 - Headless runs close the photosensitivity warning of the glue screens for the user. This stands for his click.
 - Mists: the micro button of the guild has no picture. The stock file builds six texture names `UI-MicroButton-GuildCommunities…`; none is in the root catalog of build 5.5.4.71089 or in a listfile (answer 665 b).
-- The login and character screens of Retail, PTR and Forever still hide the chat dock and the edit box of `ChatFrame1` by a start-up step. What hides them in the client is UNKNOWN.
+- Retail, PTR, Forever: the stock chat files show the edit box of `ChatFrame1` on the character screens, in strata `LOW`. INFERRED: the full-screen 3D scene in strata `MEDIUM` covers it in the client. The simulator draws no scene, and its marble background lies below all frames, so the edit box shows.
