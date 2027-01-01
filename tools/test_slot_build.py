@@ -4,6 +4,7 @@ import importlib.util
 import io
 import hashlib
 import json
+import shutil
 import os
 import signal
 import time
@@ -3524,6 +3525,55 @@ class LockClosureTransitionTests(unittest.TestCase):
         if revision is not None:
             previous["identity"]["head"] = revision
         path.write_text(json.dumps(previous))
+
+    def test_patched_package_without_build_script_is_certified_unless_its_files_change(self):
+        package = self.tree / "patched"
+        (package / "src").mkdir(parents=True)
+        (package / "src/lib.rs").write_text("// patched\n")
+        manifest = '[package]\nname="patched"\nversion="0.1.0"\n'
+        (package / "Cargo.toml").write_text(manifest)
+        (self.tree / "Cargo.lock").write_text(
+            'version = 3\n[[package]]\nname = "patched"\nversion = "0.1.0"\n')
+        self.git("add", ".")
+        self.git("commit", "-qm", "patched package")
+        self.package_id = f"path+file://{package}#0.1.0"
+        output = self.slot / "debug/deps/libpatched-123.rlib"
+        record = {"reason": "compiler-artifact", "package_id": self.package_id,
+                  "manifest_path": str(package / "Cargo.toml"),
+                  "target": {"name": "patched", "kind": ["lib"]},
+                  "filenames": [str(output)], "executable": None, "fresh": False}
+
+        def build(changed_file):
+            def compile_package(*_):
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_bytes(b"compiled")
+                output.with_name("patched-123.d").write_text(f"{output}: {package}/src/lib.rs\n")
+                if changed_file:
+                    (package / changed_file).write_text("# changed during the build\n")
+                return 0, [record]
+
+            (self.slot / ".owner").write_text("test-owner")
+            request, receipt = self.slot / "request.json", self.slot / "receipt.json"
+            request.write_text(json.dumps({"slot": str(self.slot), "worktree": str(self.tree),
+                "owner": "test-owner", "unit": "fixture", "receipt": str(receipt), "cargo": ["fake-compiler"]}))
+            # The roots of `cargo metadata --no-deps`: no entry for the package of `[patch]`.
+            with patch.object(self.module, "read_package_roots", return_value={"app": [str(self.tree)]}), \
+                 patch.object(self.module, "run_build_command", side_effect=compile_package):
+                try:
+                    self.module.execute_build(request)
+                except ValueError as error:
+                    return str(error)
+            return None
+
+        self.assertIsNone(build(None))
+        for name in ("Cargo.toml", "build.rs", "Cargo.lock"):
+            with self.subTest(changed=name):
+                shutil.rmtree(self.slot / "debug", ignore_errors=True)
+                for state in (".source-identity.json", ".verified-source-identity.json"):
+                    (self.slot / state).unlink(missing_ok=True)
+                self.assertIn(f"compiler inputs changed during build for {output}", build(name) or "accepted")
+                (package / name).unlink()
+                (package / "Cargo.toml").write_text(manifest)
 
     def test_uncertified_fresh_workspace_libraries_evict_then_rebuild(self):
         names = ("sim-xml", "sim-lua-bridge")
