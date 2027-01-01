@@ -32,6 +32,7 @@
 - [x] **VERIFIED (answer 155):** a computed rectangle needs a parent without flag `0x80` and a UI span above 2^-23 on both axes. `GetMapRectOnMap` does not have the flag check in the simulator, because the eight children of Retail map 2198 have only `UiMapLink` rectangles there natively.
 - [x] **VERIFIED for Retail (answer 155), INFERRED for PTR:** a child of a map with flag bit 21 has the position of that map on the parent of that map. Only Khaz Algar (2274) has the flag.
 - [x] **INFERRED:** without a candidate, or when the override fails, return zero values.
+- [ ] `UnitPosition(unit)` gives world X, world Y, 0 and the instance map ID for the player and for a group member with a supplied map position. X and Y have one decimal, in single precision (VERIFIED: clean room 657). UNVERIFIED: in an instance X, Y and Z are nil and the map ID stays; a unit without a position gives nil, nil, nil, 0. Tests: `tests/admin_movement_api.rs`.
 
 ## Data scope
 

@@ -18,6 +18,7 @@
 - [ ] Retail, PTR, Forever: `SendCharacterInvitation(clubId, name)` stores an invitation as `SendInvitation` does. VERIFIED (clean-room 508-B): not for a missing club or an empty name. INFERRED: only for a supplied candidate with that name, in any letter case. UNKNOWN: the `CLUB_ERROR` of a refusal, so none is sent.
 - [ ] Retail, PTR, Forever: VERIFIED (508-B) `DestroyMessage` sends `CLUB_ERROR(26, 1, clubType)` in the call for an unknown message, with type 1 for an unknown club. A known guild message stays, for no role has the privilege.
 - [ ] Retail, PTR, Forever: VERIFIED (508-B) `CanResolvePlayerLocationFromClubMessageData` examines the supplied message identity; a miss gives false. INFERRED: a known message gives true.
+- [ ] `RequestMoreMessagesBefore(clubId, streamId, messageId)` is true when the conversation has an older message, so the stock chat adds the older lines at once (VERIFIED consumer: `CommunitiesChatFrame.lua:166-187`). INFERRED: nothing is downloaded, so `CLUB_MESSAGE_HISTORY_RECEIVED` is not sent.
 - [ ] Retail, PTR, Forever: `GetInfoFromLastCommunityChatLine` gives no values before a community chat line (VERIFIED: no payload; the API documentation permits no result), `UnfocusMembers` has nothing to end, and `C_ClubFinder.GetRecruitingClubInfoFromFinderGUID` gives nil because no posting is modeled (INFERRED).
 
 ## How it works

@@ -190,9 +190,17 @@ fn target_at(selected: (i32, i32), point: Point) -> Option<Target> {
 }
 
 /// The player's zone is the zone text; `player_map_position` is inside that zone.
-fn player_position(sim: &SimState, selected: (i32, i32)) -> Option<Point> {
+fn player_zone(sim: &SimState) -> Option<&'static Zone> {
     let (_, zone) = all_maps().find(|(_, zone)| zone.name == sim.world.zone_name)?;
-    let row = get_ui_map_assignments(zone.ui_map)?.first()?;
+    Some(zone)
+}
+
+pub(crate) fn player_ui_map(sim: &SimState) -> Option<i32> {
+    i32::try_from(player_zone(sim)?.ui_map).ok()
+}
+
+fn player_position(sim: &SimState, selected: (i32, i32)) -> Option<Point> {
+    let row = get_ui_map_assignments(player_zone(sim)?.ui_map)?.first()?;
     let shown = match shown_map(selected) {
         Some(map) => map.ui_map,
         None if selected == WORLD => WORLD_UI_MAP,

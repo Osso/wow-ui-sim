@@ -6,6 +6,7 @@ mod master_loot;
 mod merchant;
 mod stable;
 mod world_map;
+pub(crate) use world_map::player_ui_map;
 
 use super::{Aliases, Functions};
 use crate::c_api::c_trade_info::pickup_trade_money;

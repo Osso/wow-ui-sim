@@ -20,6 +20,7 @@ mod social_quest;
 mod spellbook;
 mod unit_menu;
 mod world_trade;
+pub(crate) use world_trade::player_ui_map;
 
 use crate::lua_api::methods::table_get;
 use rilua::vm::state::LuaState;

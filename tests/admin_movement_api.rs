@@ -259,9 +259,52 @@ fn test_movement_states_are_independent() {
     assert!(!swimming);
 }
 
+/// The same place as the map functions give, with one decimal.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn unit_position_defaults_to_origin_until_world_coordinates_are_modeled() {
+fn unit_position_is_the_world_position_of_the_player() {
     let env = env();
-    let position: (f64, f64, f64, f64) = env.eval(r#"return UnitPosition("player")"#).unwrap();
-    assert_eq!(position, (0.0, 0.0, 0.0, 0.0));
+    env.exec(
+        r#"
+        local map = C_Map.GetBestMapForUnit('player')
+        local place = C_Map.GetPlayerMapPosition(map, 'player')
+        local continent, world = C_Map.GetWorldPosFromMapPos(map, place)
+        local x, y, z, instance = UnitPosition('player')
+        assert(instance == continent and z == 0, instance)
+        assert(x ~= 0 and math.abs(x - world.x) < 0.06, x .. ' ' .. world.x)
+        assert(y ~= 0 and math.abs(y - world.y) < 0.06, y .. ' ' .. world.y)
+        assert(math.abs(x * 10 - math.floor(x * 10 + 0.5)) < 0.01, 'one decimal')
+        "#,
+    )
+    .unwrap();
+}
+
+/// The shipped zone of the player is on one of the four continents.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn unit_position_is_a_place_on_a_continent() {
+    let env = env();
+    env.exec(
+        r#"
+        local x, y, z, map = UnitPosition('player')
+        assert(x ~= 0 and y ~= 0 and z == 0)
+        assert(map == 0 or map == 1 or map == 530 or map == 571, map)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn unit_position_hides_the_place_in_an_instance_and_of_other_units() {
+    let env = env();
+    env.exec(
+        r#"
+        local x, y, z, map = UnitPosition('boss1')
+        assert(x == nil and y == nil and z == nil and map == 0)
+        A_Admin.SetInInstance(true)
+        x, y, z, map = UnitPosition('player')
+        assert(x == nil and y == nil and z == nil and map == select(8, GetInstanceInfo()))
+        "#,
+    )
+    .unwrap();
 }

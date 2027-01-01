@@ -79,13 +79,32 @@ fn is_outdoors(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// World X, world Y, 0 and the instance map ID (VERIFIED: clean room 657). UNVERIFIED: in an
+/// instance the coordinates are nil, and a unit without a known position gives nil and map 0.
 fn unit_position(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let (position, map) = {
+        let sim = borrow_state(state)?;
+        match crate::c_api::c_map::unit_world_position(&sim, &unit) {
+            Some(_) if sim.world.in_instance => (None, sim.world.instance_id),
+            Some((map, position)) => (Some(position), map),
+            None => (None, 0),
+        }
+    };
+    let values = match position {
+        Some((x, y)) => [x, y, 0.0].map(|value| Val::Num(f64::from(tenths(value)))),
+        None => [Val::Nil; 3],
+    };
+    for value in values {
+        state.push(value);
+    }
+    state.push(Val::Num(f64::from(map)));
     Ok(4)
+}
+
+/// VERIFIED (clean room 657): a coordinate has one decimal, in single precision.
+fn tenths(value: f32) -> f32 {
+    (value * 10.0).round() * 0.1
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

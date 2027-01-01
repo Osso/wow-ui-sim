@@ -547,8 +547,17 @@ fn push_messages(state: &mut LuaState, messages: &[ResolvedMessage]) -> LuaResul
     Ok(1)
 }
 
-fn c_club_request_more_messages_before(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
+/// The simulator holds the whole conversation, so an older message is already there. INFERRED:
+/// at the beginning of the stream there is nothing to download and no event.
+fn c_club_request_more_messages_before(state: &mut LuaState) -> LuaResult<u32> {
+    let has_older = is_guild_stream_arg(state) && {
+        let before = message_id_from_stack(state, 3);
+        let messages = resolved_guild_messages(state)?;
+        let oldest = messages.first().map(|message| message.id);
+        oldest.is_some_and(|oldest| before.is_none_or(|id| oldest.epoch < id.epoch))
+    };
+    state.push(Val::Bool(has_older));
+    Ok(1)
 }
 
 fn c_club_is_beginning_of_stream(state: &mut LuaState) -> LuaResult<u32> {

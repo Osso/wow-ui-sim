@@ -340,6 +340,21 @@ fn guild_stream_returns_generated_message_history() {
 }
 
 #[test]
+fn a_request_for_more_messages_tells_whether_older_ones_exist() {
+    let env = env();
+    env.exec(
+        r#"
+        local range = C_Club.GetMessageRanges('guild-0', 1)[1]
+        assert(C_Club.RequestMoreMessagesBefore('guild-0', 1, range.newestMessageId, 20) == true)
+        assert(C_Club.RequestMoreMessagesBefore('guild-0', 1, range.oldestMessageId, 20) == false)
+        assert(C_Club.RequestMoreMessagesBefore('guild-0', 1) == true)
+        assert(C_Club.RequestMoreMessagesBefore('no such club', 1) == false)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn guild_message_info_round_trips_by_message_id() {
     let env = env();
     let (stream_name, subscribed, content, beginning): (String, bool, String, bool) = env
