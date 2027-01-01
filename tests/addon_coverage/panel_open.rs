@@ -114,6 +114,10 @@ fn panel_open_runtime_paths_stay_within_known_error_baseline() {
             let env = WowLuaEnv::new().expect("Failed to create Lua environment");
             env.set_screen_size(1024.0, 768.0);
             env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
+            if cfg!(feature = "client-wrath") {
+                // The window opens only after the first achievement (UIParent.lua:352).
+                env.state().borrow_mut().world.earned_achievements.insert(6);
+            }
 
             let known_blizzard_addons = load_panel_harness_blizzard_ui(&env);
             let mut case_failures = Vec::new();
