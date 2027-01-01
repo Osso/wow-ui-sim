@@ -28,9 +28,12 @@ VERIFIED on Retail, PTR and WoW Forever unless marked (clean room answer 392, b)
 - [ ] UNKNOWN: items with one special data field have a selection of their own.
 - [ ] UNKNOWN: the numbers and the text of a combined comparison.
 
-## Inferred arithmetic
+## Changes
 
-The inferred arithmetic uses supplied rows only. Delta is proposed minus equipped; paired rows go to the proposed side when addPairedStats is truthy, otherwise to the equipped side, as suggested by the original consumer's two-hands versus bag-pair branches. Missing host stats are not fabricated or silently zeroed; explicitly empty or equal supplied results can publish an empty table. Output rows use deterministic signed host-label text; native localized formatting, colors, ranking and two-entry cache are not modeled.
+- The numbers are those of `docs/specs/item-values.md`, or the rows that a host supplied. Delta is proposed minus equipped. Paired rows go to the proposed side when addPairedStats is truthy, otherwise to the equipped side, as the two-hands and bag-pair branches of the original consumer suggest (INFERRED). An unknown item gives no result; equal items give an empty table.
+- Texts (answer 339, 3 d; VERIFIED on Mists, INFERRED on the other clients): damage per second with one decimal, stats with `TOOLTIP_ITEM_COMPARE_FORMAT`, sockets with their picture. The sign and the number are green or red. Wrath has no such format and uses its own font colors (INFERRED).
+- Order: damage per second, armor, stats by type, resistances, sockets. INFERRED: the places of armor and resistances, and that a lost socket has no row.
+- The two-entry cache of the client is not modeled.
 
 ## Sources and profile applicability
 
