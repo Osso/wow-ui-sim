@@ -157,6 +157,50 @@ fn trainer_lists_each_spell_rank_once() {
 }
 
 #[test]
+fn the_trainer_greets_and_knows_the_points_of_the_character() {
+    let env = open_trainer(0);
+    run(
+        &env,
+        r#"
+        A_Admin.SetTrainerGreeting("Well met.")
+        ClassTrainerFrame_Update()
+        assert(ClassTrainerGreetingText:GetText() == "Well met.")
+        assert(IsTrainerServiceLearnSpell(1) == nil)
+        assert(IsTrainerServiceLearnSpell(serviceIndex("Holy Light", "Rank 2")) == 1)
+        assert(GetNumPrimaryProfessions() == 2)
+        local talents, places = UnitCharacterPoints("player")
+        assert(talents == GetUnspentTalentPoints() and places == 0)
+    "#,
+    );
+    env.state()
+        .borrow_mut()
+        .crafting
+        .unlearned_profession_ids
+        .insert(186);
+    run(
+        &env,
+        r#"
+        assert(GetNumPrimaryProfessions() == 1 and select(2, UnitCharacterPoints("player")) == 1)
+    "#,
+    );
+}
+
+#[cfg(feature = "client-wrath")]
+#[test]
+fn a_step_is_in_the_requirements() {
+    let env = open_trainer(0);
+    run(
+        &env,
+        r#"
+        A_Admin.SetTrainerStep("The Tome of Divinity", false)
+        selectService("Holy Light", "Rank 2")
+        local text = ClassTrainerSkillRequirements:GetText()
+        assert(text:find(TRAINER_REQ_ABILITY_RED:format("The Tome of Divinity"), 1, true), text)
+    "#,
+    );
+}
+
+#[test]
 fn buying_a_spell_takes_money_and_adds_it_to_the_spellbook() {
     let env = open_trainer(10_000);
     run(

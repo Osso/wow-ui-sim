@@ -356,12 +356,6 @@ if rawget(_G, "GetPVPRankInfo") == nil then
   end
 end
 
-if rawget(_G, "UnitCharacterPoints") == nil then
-  function UnitCharacterPoints(unit)
-    return 0, 0
-  end
-end
-
 -- Phase 4.1: globals that surfaced after the previous batches landed.
 
 if rawget(_G, "FCF_GetCurrentChatFrame") == nil then

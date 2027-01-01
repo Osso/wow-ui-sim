@@ -4,13 +4,13 @@ use crate::c_api::tooltip_getter_args::slot_number;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
 #[cfg(ptr_forever_api)]
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 #[cfg(ptr_forever_api)]
-use crate::lua_api::methods::{
-    borrow_state_mut, create_table, table_get, table_set, val_to_string,
-};
+use crate::lua_api::methods::{create_table, table_get, table_set, val_to_string};
+use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_bridge::FromStack;
 #[cfg(ptr_forever_api)]
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
 #[cfg(ptr_forever_api)]
 use rilua::LuaApiMut;
 use rilua::LuaResult;
@@ -30,6 +30,11 @@ pub struct TrainerState {
     pub show_available: bool,
     pub show_unavailable: bool,
     pub show_used: bool,
+    /// Server text.
+    pub greeting: String,
+    /// The step of a quest line that the services need, and whether it is done.
+    #[cfg(feature = "client-wrath")]
+    pub step: Option<(String, bool)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,8 +94,27 @@ impl Default for TrainerState {
             show_available: true,
             show_unavailable: true,
             show_used: false,
+            greeting: "Hello! Ready for some training?".to_owned(),
+            #[cfg(feature = "client-wrath")]
+            step: None,
         }
     }
+}
+
+/// `GetTrainerGreetingText()`.
+pub(crate) fn get_greeting(state: &mut LuaState) -> LuaResult<u32> {
+    let text = borrow_state(state)?.trainer.greeting.clone();
+    let text = create_string(state, &text);
+    state.push(text);
+    Ok(1)
+}
+
+/// `A_Admin.SetTrainerGreeting(text)`.
+pub(crate) fn set_greeting(state: &mut LuaState) -> LuaResult<u32> {
+    let text = String::from_stack(state, 1)?;
+    borrow_state_mut(state)?.trainer.greeting = text;
+    fire_named_event_state(state, "TRAINER_UPDATE", &[]);
+    Ok(0)
 }
 
 #[cfg(ptr_forever_api)]

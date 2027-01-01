@@ -1380,6 +1380,10 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     ))]
     let b = super::real::classic_trainer::register_admin(b)?;
     let b = super::admin_quests::register_quests(b)?
+        .set_function(
+            "SetTrainerGreeting",
+            crate::c_api::trainer_service::set_greeting,
+        )?
         .set_function("SimulateBossKill", simulate_boss_kill)?
         .set_function("AddLootItem", add_loot_item)?
         .set_function("ClearLoot", clear_loot)?
