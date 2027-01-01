@@ -35,11 +35,6 @@ struct WorkaroundStep {
 const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
     #[cfg(not(modern_retail_api))]
     WorkaroundStep {
-        label: "patch_character_frame_title_refresh",
-        apply: patch_character_frame_title_refresh,
-    },
-    #[cfg(not(modern_retail_api))]
-    WorkaroundStep {
         label: "patch_fog_of_war_pin_mixin",
         apply: patch_fog_of_war_pin_mixin,
     },
@@ -177,8 +172,6 @@ fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
 
 pub fn apply_post_event(env: &crate::lua_api::WowLuaEnv) {
     show_chat_after_startup(env);
-    #[cfg(not(modern_retail_api))]
-    refresh_character_frame_surface(env);
 }
 
 fn show_chat_after_startup(env: &crate::lua_api::WowLuaEnv) {
