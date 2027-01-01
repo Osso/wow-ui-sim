@@ -34,6 +34,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_selection_queries(state)
 }
 
+/// Documentation of the three functions: the unsaved changes go away and the target is deselected.
+fn cancel_active_editing(state: &mut LuaState) -> LuaResult<u32> {
+    let selected = borrow_state(state)?.housing.placed_decor.selected.clone();
+    if let Some(guid) = selected {
+        change_target(state, Target::Selected, guid, false)?;
+    }
+    Ok(0)
+}
+
 /// INFERRED: the editor modes read one selection, as they read one hovered decor.
 fn register_selection_queries(state: &mut LuaState) -> LuaResult<()> {
     for namespace in [
@@ -44,6 +53,14 @@ fn register_selection_queries(state: &mut LuaState) -> LuaResult<()> {
         let ns = ensure_namespace(state, namespace)?;
         table_set_rust_fn_static(state, ns, "GetSelectedDecorInfo", selected_info)?;
         table_set_rust_fn_static(state, ns, "IsDecorSelected", is_selected)?;
+    }
+    for namespace in [
+        "C_HousingCustomizeMode",
+        "C_HousingDecor",
+        "C_HousingExpertMode",
+    ] {
+        let ns = ensure_namespace(state, namespace)?;
+        table_set_rust_fn_static(state, ns, "CancelActiveEditing", cancel_active_editing)?;
     }
     Ok(())
 }
@@ -135,11 +152,21 @@ fn hover_entry(state: &mut LuaState) -> LuaResult<u32> {
 fn update_target(state: &mut LuaState, target: Target) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let enabled = bool::from_stack(state, 2)?;
+    change_target(state, target, guid, enabled)?;
+    Ok(0)
+}
+
+fn change_target(
+    state: &mut LuaState,
+    target: Target,
+    guid: String,
+    enabled: bool,
+) -> LuaResult<()> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let model = &mut sim.housing.placed_decor;
         if enabled && model.find(&guid).is_none() {
-            return Ok(0);
+            return Ok(());
         }
         let changed = set_target(target.slot(model), guid, enabled);
         if changed && matches!(target, Target::Selected) {
@@ -150,7 +177,7 @@ fn update_target(state: &mut LuaState, target: Target) -> LuaResult<u32> {
     if changed {
         publish_target(state, target, enabled)?;
     }
-    Ok(0)
+    Ok(())
 }
 
 fn set_target(slot: &mut Option<String>, guid: String, enabled: bool) -> bool {

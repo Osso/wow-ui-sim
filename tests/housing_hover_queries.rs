@@ -58,6 +58,10 @@ const REPLACED_RECORD_HOVER: &str = r#"
     assert(decor.IsDecorSelected() and decor.GetSelectedDecorInfo().decorGUID == guid)
     decor.SetPlacedDecorEntrySelected(guid, false)
     assert(not decor.IsDecorSelected() and decor.GetSelectedDecorInfo() == nil)
+    for _, mode in ipairs({ decor, C_HousingCustomizeMode, C_HousingExpertMode }) do
+        decor.SetPlacedDecorEntrySelected(guid, true)
+        assert(select('#', mode.CancelActiveEditing()) == 0 and not decor.IsDecorSelected())
+    end
 "#;
 
 const LIST_HOVER_INPUT: &str = r#"
