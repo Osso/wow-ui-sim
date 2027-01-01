@@ -407,6 +407,29 @@ class IntegrationShardingTests(unittest.TestCase):
         self.assertGreater(records['alpha::a']['seconds'], .019)
         self.assertGreater(records['alpha::a']['cpu_seconds'], 0)
 
+    def test_a_failure_is_in_the_log_while_other_tests_run(self):
+        names = ['timeout_reexec::bad', 'guarded::bad', 'ordinary::waits']
+        binary = self.root / 'test-binary'
+        write_executable(binary, selection_script(names,
+            "if name != 'ordinary::waits':\n"
+            "    print('reason of ' + name + '\\ntest ' + name + ' ... FAILED', flush=True)\n"
+            "    sys.exit(101)\n"
+            "deadline = time.monotonic() + 10\n"
+            "while (root / 'log').read_text().count('reason of ') < 2:\n"
+            "    assert time.monotonic() < deadline, 'the log has no failure yet'\n"
+            "    time.sleep(.01)"))
+        with open(self.root / 'log', 'w') as log:
+            step, _, _ = self.runner.run_dynamic_suite(
+                [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--', str(binary)],
+                self.root, log, dict(os.environ), {}, self.runner.TestBudget(2, 24),
+                ('guarded::bad',), self.memory_costs)
+        text = (self.root / 'log').read_text()
+        self.assertEqual(sorted(item['exit'] for item in step['batches_detail']), [0, 101, 101])
+        for name in names[:2]:
+            self.assertEqual(text.count(f'tests: {name}\n'), 1)
+            self.assertEqual(text.count(f'reason of {name}\n'), 1)
+        self.assertIn('test ordinary::waits ... ok', text)
+
     def test_guarded_batches_hold_one_name_so_a_lane_never_waits_on_permits_for_many(self):
         guarded = [f'guarded::{index}' for index in range(6)]
         names = guarded + ['ordinary::a', 'ordinary::b']
