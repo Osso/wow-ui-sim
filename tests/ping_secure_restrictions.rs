@@ -164,7 +164,7 @@ fn create_frame_builds_one_unnamed_frame_and_notifies_once() {
             assert(select('#', Ping.CreateFrame()) == 0)
         end
         debug.setobjecttaint(addon, 'CreateFixture')
-        addon()
+        assert(securecall(pcall, addon))
         assert(#Created == 0)
         assert(table.concat(Reports, ';') == 'CreateFixture|CreateFrame()')
 

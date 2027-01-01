@@ -251,7 +251,7 @@ tooltip_selection_getters_fixture! {
                 end
             end
             debug.setobjecttaint(tainted, 'Round7Probe')
-            tainted()
+            assert(securecall(pcall, tainted))
             assert(issecretvalue(R7Secret), 'input remains secret')
             assert(select('#', C_TooltipInfo.GetAzeriteEssence(R7Secret)) == 0, 'secure reader can unwrap')
             if R7AllGetters then
@@ -322,7 +322,7 @@ tooltip_selection_getters_fixture! {
                 assert(C_Item.GetItemNumSockets(19168) == 2, 'plain input still works')
             end
             debug.setobjecttaint(tainted, 'Round7Probe')
-            tainted()
+            assert(securecall(pcall, tainted))
             assert(C_Item.GetItemNumSockets(R7Secret) == 2, 'secure caller must read the wrapped item ID')
             assert(issecretvalue(R7Secret), 'do not declassify caller input')
             assert(select('#', C_Item.GetItemNumSockets(999999999)) == 1, 'integer miss, not no values')

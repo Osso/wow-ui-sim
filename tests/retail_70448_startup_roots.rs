@@ -56,7 +56,7 @@ fn original_arena_spec_display_accepts_secret_atlas_and_preserves_read_policy() 
             assert(not pcall(texture.GetAtlas, texture))
         end
         debug.setobjecttaint(addon, "SecretAtlasProbe")
-        addon()
+        assert(securecall(pcall, addon))
         assert(texture:GetAtlas() == "GM-icon-menu")
         texture:SetAtlas("GM-icon-settings")
         local function public() return texture:GetAtlas() end

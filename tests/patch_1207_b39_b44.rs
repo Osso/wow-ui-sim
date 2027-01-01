@@ -37,7 +37,7 @@ fn fixture_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'B39Audit')
             end
             debug.setobjecttaint(addon, 'B39Audit')
-            addon()
+            assert(securecall(pcall, addon))
         end
         "#,
     )

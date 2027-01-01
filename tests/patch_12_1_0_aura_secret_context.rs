@@ -76,7 +76,7 @@ fn seeded_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'AuraSecretProbe', 'caller keeps its taint')
             end
             debug.setobjecttaint(probe, 'AuraSecretProbe')
-            probe()
+            assert(securecall(pcall, probe))
         end
         "#,
     )

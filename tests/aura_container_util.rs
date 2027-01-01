@@ -249,7 +249,7 @@ fn retail_aura_container_apply_icon_accepts_tainted_secret_file_id() {
                     mixin.ApplyIcon(button, 'player', auraData)
                 end
                 debug.setobjecttaint(addonApplyIcon, 'AuraKit')
-                addonApplyIcon()
+                assert(securecall(pcall, addonApplyIcon))
 
                 assert(texture:GetTextureFileID() == 136243,
                     'the original ApplyIcon consumer must pass its marked file ID to SetTexture')
@@ -316,7 +316,7 @@ fn retail_aura_container_apply_icon_accepts_tainted_secret_nil() {
                     mixin.ApplyIcon(button, 'player', auraData)
                 end
                 debug.setobjecttaint(addonApplyIcon, 'AuraKit')
-                addonApplyIcon()
+                assert(securecall(pcall, addonApplyIcon))
 
                 assert(texture:GetTexture() == nil,
                     'SetTexture must accept a marked nil and clear the icon')

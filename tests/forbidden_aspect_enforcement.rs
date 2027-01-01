@@ -159,10 +159,10 @@ fn scripted_input_and_query_focus_allow_secure_callers_only() {
         button:AddForbiddenAspects(bit.bor(e.ScriptedInput, e.QueryFocus))
         local box = CreateFrame('EditBox', 'AspectSecureBox', UIParent)
         box:AddForbiddenAspects(bit.bor(e.ScriptedInput, e.QueryFocus))
-        assert(not pcall(AddonFn(function() button:Click() end)))
-        assert(not pcall(AddonFn(function() box:SetFocus() end)))
-        assert(not pcall(AddonFn(function() return box:HasFocus() end)))
-        assert(not pcall(AddonFn(function() return button:IsMouseMotionFocus() end)))
+        assert(not securecall(pcall, AddonFn(function() button:Click() end)))
+        assert(not securecall(pcall, AddonFn(function() box:SetFocus() end)))
+        assert(not securecall(pcall, AddonFn(function() return box:HasFocus() end)))
+        assert(not securecall(pcall, AddonFn(function() return button:IsMouseMotionFocus() end)))
         button:Click()
         box:SetFocus()
         assert(box:HasFocus() and not button:IsMouseMotionFocus())
@@ -229,7 +229,7 @@ fn aura_container_intrinsic_event_registrations_block_addons_not_blizzard() {
                         container:SetUnit('player')
                     end
                     debug.setobjecttaint(addonSetup, 'AuraContainerProbe')
-                    local ok, err = pcall(addonSetup)
+                    local ok, err = securecall(pcall, addonSetup)
                     assert(ok, tostring(err))
                     assert(bit.band(container:GetForbiddenAspects(), e.EventRegistrations) ~= 0,
                         'AuraContainer intrinsic carries EventRegistrations')
@@ -240,7 +240,7 @@ fn aura_container_intrinsic_event_registrations_block_addons_not_blizzard() {
                     local function addonClear() return container:UnregisterAllEvents() end
                     for _, fn in ipairs({addonRegister, addonQuery, addonClear}) do
                         debug.setobjecttaint(fn, 'AuraContainerProbe')
-                        assert(not pcall(fn), 'addon event registration access is rejected')
+                        assert(not securecall(pcall, fn), 'addon event registration access is rejected')
                     end
                     assert(not container:IsEventRegistered('PLAYER_LOGIN'))
                     assert(container:IsEventRegistered('AURA_DATA_PROVIDER_SWITCH'),

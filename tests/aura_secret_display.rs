@@ -179,7 +179,7 @@ fn aura_secret_geometry_decodes_native_arguments_and_keeps_mixed_origins() {
             assert(not pcall(f.SetSize, f, 99, wrappedHeight))
         end
         debug.setobjecttaint(addon, 'SecretGeometryProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(f:GetWidth() == 42 and f:GetHeight() == 24)
         assert(select(4, f:GetPoint()) == 3)
         assert(not pcall(f.SetPoint, f, secretwrap('BAD_POINT'), UIParent))
@@ -189,15 +189,15 @@ fn aura_secret_geometry_decodes_native_arguments_and_keeps_mixed_origins() {
         f:SetWidth(42)
         local function mixed() assert(not pcall(f.GetHeight, f)) end
         debug.setobjecttaint(mixed, 'SecretGeometryProbe')
-        mixed()
+        assert(securecall(pcall, mixed))
         f:SetHeight(24)
         local function public() assert(f:GetWidth() == 42 and f:GetHeight() == 24) end
         debug.setobjecttaint(public, 'SecretGeometryProbe')
-        public()
+        assert(securecall(pcall, public))
         f:SetPoint(secretwrap('TOPLEFT', nil, nil, 7, 8))
         assert(select(4, f:GetPointByName('TOPLEFT')) == 7)
         f:SetPoint('TOPLEFT', nil, nil, 7, 8)
-        public()
+        assert(securecall(pcall, public))
         f:SetPoint(secretwrap('CENTER', 11, 12))
         assert(select(4, f:GetPointByName('CENTER')) == 11)
     "#).unwrap();
@@ -225,25 +225,25 @@ fn aura_secret_texture_replaces_and_clears_without_plain_readout() {
                 'a tainted secret texture path must keep the native string error')
         end
         debug.setobjecttaint(addon, 'SecretTextureProbe')
-        addon()
+        assert(securecall(pcall, addon))
         assert(texture:GetTexture() == 136243)
         texture:SetTexture({})
-        addon()
+        assert(securecall(pcall, addon))
         assert(texture:GetTexture() == 136243, 'ignored input must retain old source and secrecy')
         texture:SetTexture(secretwrap(nil))
         assert(texture:GetTexture() == nil and texture:GetTextureFileID() == nil)
-        addon()
+        assert(securecall(pcall, addon))
         texture:SetTexture(secretwrap('Interface\\Icons\\Spell_Holy_FlashHeal'))
         assert(texture:GetTexture() ~= nil)
         texture:SetTexture(135907)
         local function public() assert(texture:GetTexture() == 135907) end
         debug.setobjecttaint(public, 'SecretTextureProbe')
-        public()
+        assert(securecall(pcall, public))
         texture:SetTexture(wrapped)
         texture:SetColorTexture(1, 0, 0, 1)
         local function cleared() assert(texture:GetTexture() == nil) end
         debug.setobjecttaint(cleared, 'SecretTextureProbe')
-        cleared()
+        assert(securecall(pcall, cleared))
     "#).unwrap();
 }
 

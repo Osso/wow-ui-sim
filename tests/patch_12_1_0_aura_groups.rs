@@ -44,7 +44,7 @@ fn patch_12_1_0_aura_groups_filter_limit_and_refresh_actual_frames() {
             assert(debug.getstacktaint() == 'AuditGroupAddon')
         end
         debug.setobjecttaint(addon, 'AuditGroupAddon')
-        addon()
+        assert(securecall(pcall, addon))
         function AuditVisibleGroupFrames(key)
             local visible = 0
             for index=1, AuditGroups:GetAuraGroupFrameCount(key) do

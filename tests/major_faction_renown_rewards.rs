@@ -10,7 +10,9 @@ use wow_ui_sim::lua_api::{MajorFactionData, RenownLevelInfo, WowLuaEnv};
 fn register_faction_levels(env: &WowLuaEnv, faction_id: i64) {
     let state = env.state();
     let mut state = state.borrow_mut();
-    state.major_factions.insert(faction_id, faction_fixture(faction_id));
+    state
+        .major_factions
+        .insert(faction_id, faction_fixture(faction_id));
     state.major_faction_renown_levels.insert(
         faction_id,
         [7, 8]
@@ -41,7 +43,10 @@ fn faction_fixture(faction_id: i64) -> MajorFactionData {
         celebration_sound_kit: 0,
         renown_fanfare_sound_kit_id: 0,
         texture_kit: "majorfactions_dreamwardens".into(),
-        faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor { base_tag: "WHITE_FONT_COLOR".into(), argb: 0xffffffff }),
+        faction_font_color: Some(wow_ui_sim::c_api::c_major_factions::FactionFontColor {
+            base_tag: "WHITE_FONT_COLOR".into(),
+            argb: 0xffffffff,
+        }),
         ..Default::default()
     }
 }
@@ -140,7 +145,7 @@ fn major_faction_renown_rewards_secret_selectors_require_secure_callers() {
                 return C_MajorFactions.GetRenownRewardsForLevel(args[1], args[2])
             end
             debug.setobjecttaint(addon, "RenownRewardsProbe")
-            assert(not pcall(addon), "tainted caller must reject each secret selector")
+            assert(not securecall(pcall, addon), "tainted caller must reject each secret selector")
         end
         "#,
     )

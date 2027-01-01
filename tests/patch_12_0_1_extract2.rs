@@ -88,7 +88,8 @@ fn patch_12_0_1_secret_precision_retains_jar_jar_payload() {
             return result
         end
         debug.setobjecttaint(addon, 'PrecisionProbe')
-        assert(secretunwrap(addon()) == 'Jar Jar Binks')
+        local ok, result = securecall(pcall, addon)
+        assert(ok and secretunwrap(result) == 'Jar Jar Binks')
     "#,
     )
     .unwrap();

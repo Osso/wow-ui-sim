@@ -78,12 +78,13 @@ fn client_stats_have_the_native_order_and_a_lost_socket_has_a_row() {
             return rows[1]
         end
         local icon = "|TInterface\\ItemSocketingFrame\\UI-EmptySocket-Prismatic.blp:12|t  " .. EMPTY_SOCKET_PRISMATIC
+        -- INCREASE_STAT_COLOR and DECREASE_STAT_COLOR of GlobalColor; the stock globals are not loaded here.
         local function row(color, sign)
-            return TOOLTIP_ITEM_COMPARE_FORMAT:format(color:GenerateHexColor(), sign:byte(), "1", icon)
+            return TOOLTIP_ITEM_COMPARE_FORMAT:format(color, sign:byte(), "1", icon)
         end
         local lost, gained = one(plain, socketed), one(socketed, plain)
-        assert(lost == row(DECREASE_STAT_COLOR, "-"), lost)
-        assert(gained == row(INCREASE_STAT_COLOR, "+"), gained)
+        assert(lost == row("ffff2020", "-"), lost)
+        assert(gained == row("ff00ff00", "+"), gained)
 
         local higher = {hyperlink = plain.hyperlink, overrideItemLevel = 200}
         local text = table.concat(C_TooltipComparison.GetItemComparisonDelta(higher, plain), "\n")
