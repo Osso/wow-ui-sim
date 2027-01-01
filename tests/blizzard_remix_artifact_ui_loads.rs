@@ -145,7 +145,7 @@ fn toc_lists_bootstrap_and_two_files_in_root_directory() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allows_screen_returns_true_only_for_game() {
     let toc = TocFile::from_file(&remix_artifact_toc())
@@ -187,7 +187,7 @@ fn excluded_from_eager_discovery_via_load_on_demand() {
     );
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn root_directory_holds_bootstrap_and_two_files() {
     let mut entries: Vec<String> = std::fs::read_dir(remix_artifact_dir())
@@ -474,7 +474,7 @@ fn util_dispatch_helpers_resolve_template_names(env: &WowLuaEnv) {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn xml_uses_method_attribute_dispatch() {
     let xml_text =

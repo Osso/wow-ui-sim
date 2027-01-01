@@ -13,7 +13,6 @@ const DECLARED_ELSEWHERE: &[&str] = &[
     "blizzard_addon_closure_harness",
     "blizzard_addon_smoke_targets",
     "frame_positions",
-    "mists_addonlist_interactions",
     "prefork_full_ui",
     "test_keybindings_panels_detail",
 ];

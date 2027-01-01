@@ -1,6 +1,6 @@
 //! `C_CatalogShop` virtual-currency product surface.
 
-use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::helpers::{ensure_namespace, push_false, register_methods};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -15,6 +15,17 @@ pub(crate) fn register_c_catalog_shop_surface(state: &mut LuaState) -> LuaResult
         "GetVCProductInfos",
         c_catalog_shop_get_vc_product_infos,
     )?;
+    if ACTIVE != ClientProfile::Wrath {
+        // INFERRED: no shop answers these calls.
+        register_methods(
+            state,
+            "C_CatalogShop",
+            &[
+                ("BulkPurchaseProducts", push_false::<rilua::Val>),
+                ("GetAvailableTransmogRaceInfos", no_race_infos),
+            ],
+        )?;
+    }
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => {
             table_set_rust_fn_static(state, table_ref, "IsShop2Enabled", is_shop2_enabled)
@@ -22,6 +33,12 @@ pub(crate) fn register_c_catalog_shop_surface(state: &mut LuaState) -> LuaResult
         ClientProfile::Wrath => Ok(()),
         _ => table_set_rust_fn_static(state, table_ref, "IsShop2Enabled", shop2_is_closed),
     }
+}
+
+fn no_race_infos(state: &mut LuaState) -> LuaResult<u32> {
+    let races = create_table(state);
+    state.push(races);
+    Ok(1)
 }
 
 /// INFERRED: only Retail and PTR have a supplied `shop2Enabled` value; the shop of the other

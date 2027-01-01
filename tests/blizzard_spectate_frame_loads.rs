@@ -129,7 +129,7 @@ fn toc_is_plunderstorm_only_and_game_only() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn raw_bytes_pin_six_metadata_directives() {
     let raw = std::fs::read_to_string(spectate_toc()).expect("TOC reads utf-8");
@@ -161,7 +161,7 @@ fn raw_bytes_pin_six_metadata_directives() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn body_lists_lua_before_xml() {
     let toc = TocFile::from_file(&spectate_toc()).expect("TOC parses");

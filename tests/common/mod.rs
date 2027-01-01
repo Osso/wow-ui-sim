@@ -656,6 +656,11 @@ pub fn env_with_shared_xml() -> WowLuaEnv {
     env
 }
 
+/// The hero talents start at level 71; a new character of the simulator is below it.
+pub fn learn_hero_talents(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetPlayerLevel(80)").unwrap();
+}
+
 /// Give `GameTooltip` its data setters (`SetSpellByID`, ...). They are native methods on Wrath,
 /// Mists and Era; Retail, PTR and Forever take them from the original `TooltipDataHandlerMixin`.
 pub fn add_tooltip_data_setters(env: &WowLuaEnv) {

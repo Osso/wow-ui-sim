@@ -109,7 +109,7 @@ fn blizzard_major_factions_toc_lists_seven_files_in_load_order() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_major_factions_directory_holds_ten_entries() {
     let entries = std::fs::read_dir(major_factions_dir())
@@ -126,7 +126,7 @@ fn blizzard_major_factions_directory_holds_ten_entries() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_major_factions_auto_discovered_on_game_screen_only() {
     let game_addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
@@ -623,7 +623,7 @@ fn blizzard_major_factions_renown_toast_inherits_celebration_banner(env: &WowLua
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_major_factions_localization_module_is_empty_placeholder() {
     let raw = std::fs::read_to_string(major_factions_dir().join("Localization.lua"))

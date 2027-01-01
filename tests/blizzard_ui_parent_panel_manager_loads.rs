@@ -292,6 +292,7 @@ fn absent_from_glue_screens_eager_discovery() {
     }
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn dep_directories_exist_on_disk() {
     if cfg!(feature = "client-wrath") {

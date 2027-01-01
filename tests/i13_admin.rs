@@ -131,44 +131,50 @@ fn replacing_seeded_party_member_clears_auras() {
 
 /// Retail publishes `IsPlayerSpell` only from its owner,
 /// Blizzard_DeprecatedSpellBook/Deprecated_SpellBook.lua:10-13.
+#[cfg(not(feature = "client-wrath"))]
 fn spell_membership_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::Wrath {
-        let ui = crate::common::panel_fixtures::blizzard_ui_dir();
-        crate::common::load_required_blizzard_addon(&env, &ui, "Blizzard_DeprecatedSpellBook");
-    }
+    let ui = crate::common::panel_fixtures::blizzard_ui_dir();
+    crate::common::load_required_blizzard_addon(&env, &ui, "Blizzard_DeprecatedSpellBook");
     env
 }
 
+/// 3.3.5 has `IsSpellKnown` only.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn admin_spell_membership_is_consistent() {
-    let env = spell_membership_env();
-    env.eval::<()>(
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
         r#"
         local id = 9876543
-        assert(not IsSpellKnown(id) and not IsPlayerSpell(id))
-        assert(not C_SpellBook.IsSpellKnown(id))
+        assert(not IsSpellKnown(id))
         A_Admin.LearnSpell(id)
-        assert(IsSpellKnown(id) and IsPlayerSpell(id), 'legacy spell queries')
-        assert(C_SpellBook.IsSpellKnown(id), 'spellbook known')
+        assert(IsSpellKnown(id))
         A_Admin.UnlearnSpell(id)
-        assert(not IsSpellKnown(id) and not IsPlayerSpell(id))
-        assert(not C_SpellBook.IsSpellKnown(id))
+        assert(not IsSpellKnown(id))
     "#,
     )
     .unwrap();
-    env.eval::<()>(if cfg!(feature = "client-wrath") {
-        "assert(C_SpellBook.IsSpellKnownOrInSpellBook == nil)"
-    } else {
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn admin_spell_membership_is_consistent() {
+    let env = spell_membership_env();
+    env.exec(
         r#"
         local id = 9876543
-        assert(not C_SpellBook.IsSpellKnownOrInSpellBook(id))
+        assert(not IsSpellKnown(id) and not IsPlayerSpell(id))
+        assert(not C_SpellBook.IsSpellKnown(id) and not C_SpellBook.IsSpellKnownOrInSpellBook(id))
         A_Admin.LearnSpell(id)
+        assert(IsSpellKnown(id) and IsPlayerSpell(id), 'legacy spell queries')
+        assert(C_SpellBook.IsSpellKnown(id), 'spellbook known')
         assert(C_SpellBook.IsSpellKnownOrInSpellBook(id), 'spellbook membership')
         A_Admin.UnlearnSpell(id)
-        assert(not C_SpellBook.IsSpellKnownOrInSpellBook(id))
-        "#
-    })
+        assert(not IsSpellKnown(id) and not IsPlayerSpell(id))
+        assert(not C_SpellBook.IsSpellKnown(id) and not C_SpellBook.IsSpellKnownOrInSpellBook(id))
+    "#,
+    )
     .unwrap();
 }
 

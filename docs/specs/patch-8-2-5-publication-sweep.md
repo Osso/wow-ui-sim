@@ -6,7 +6,7 @@ Audit pinned Warcraft Wiki page 83383, revision 6471405, against current retailâ
 
 - [x] Enumerate all numeric Patch X/API changes titles older than 8.3.0 with revision IDs and exhausted pagination evidence; retain pinned source, opt-in reproduction recipes, numerical headers and every inventory/extract/caption occurrence.
 - [x] Apply every later master register, including merged 8.3.0, and enforce the exact reviewed gap identities rather than zero-gap assertions.
-- [x] Prevent raw/repeated lookup fabrication of unused retail namespace removals; preserve current cached consumers, Blizzard deprecation aliases and Mists lookup.
+- [x] Prevent raw/repeated lookup fabrication of unused retail namespace removals; preserve current cached consumers and Blizzard deprecation aliases.
 - [x] Preserve earlier inputs except the explicitly proven ReportPosting ledger closure; reproduce all registers and all formerly reproducible saved extracts with recorded or labeled inferred flags.
 - [x] Prove all publication sweeps, exact one-ID negative control, scoped bare/cached/classic regressions, parser fixtures, formatting, default/Mists checks and exit-0 startup `[]`; dynamically validate the receipts.
 

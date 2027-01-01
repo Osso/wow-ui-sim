@@ -9,7 +9,7 @@ Bounded follow-up to source row `prose-2026-03-25-074` in [retained page text](.
 - [x] Restore the caller's original taint after denial; permit later out-of-combat recovery in the same environment.
 - [x] Preserve current March 31 chat-lockdown behavior for countdown, ready checks, ping restrictions and loot methods; leadership denial does not replace that separate policy.
 
-**INFERRED:** the current namespace successors inherit the historical global leadership restriction. Simulator denial raises a nonempty runtime error; native error wording/convention is unspecified. Combat denial precedes existing argument authentication. No caller taint is cleared to execute the operation.
+**INFERRED:** the current namespace successors inherit the historical global leadership restriction. `PromoteToLeader` and `SetEveryoneIsAssistant` follow the [protected-call rule](protected-globals.md): the denial sends `ADDON_ACTION_BLOCKED` and raises no error (VERIFIED for `PromoteToLeader`, answer 631). For `PromoteToAssistant` and `DemoteAssistant` the simulator raises a nonempty runtime error; the native form is unspecified. Combat denial precedes existing argument authentication. No caller taint is cleared to execute the operation.
 
 ## How it works
 

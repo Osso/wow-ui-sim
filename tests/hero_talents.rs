@@ -30,7 +30,9 @@ fn env_with_protection_ui() -> WowLuaEnv {
         state.player.active_spec_index = 2;
         state.refresh_class_kit();
     }
-    load_full_ui(env)
+    let env = load_full_ui(env);
+    crate::common::learn_hero_talents(&env);
+    env
 }
 
 fn load_full_ui(env: WowLuaEnv) -> WowLuaEnv {
@@ -146,6 +148,7 @@ fn test_subtree_info_has_selection_node_ids() {
 #[test]
 fn test_activate_hero_spec_lightsmith() {
     let env = env();
+    crate::common::learn_hero_talents(&env);
     // Activate Lightsmith by selecting entry 123361 on node 99838 (Protection's selection node)
     // Then verify: nodeInfo has the selection, and GetActiveHeroTalentSpec returns subtree 49
     let result: String = env

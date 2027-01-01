@@ -249,6 +249,7 @@ const CASES: &[Case] = &[
             (json!({"resources": records, "tooltipLoc": 0}), texts)
         },
     ),
+    #[cfg(not(vanilla_client_api))]
     case(
         "ScenarioHeaderCurrenciesAndBackground",
         "w.HeaderText:GetText() .. '/' .. pool_texts(w.currencyPool)",
@@ -258,6 +259,7 @@ const CASES: &[Case] = &[
             (fields, format!("Stage {n}/{texts}"))
         },
     ),
+    #[cfg(not(vanilla_client_api))]
     case(
         "ScenarioHeaderTimer",
         "text_of(w.HeaderText, w.Timer.Text)",
@@ -269,6 +271,7 @@ const CASES: &[Case] = &[
             (fields, format!("Timer {n}/0{n}:05"))
         },
     ),
+    #[cfg(not(vanilla_client_api))]
     case(
         "ScenarioHeaderDelves",
         "text_of(w.HeaderText, w.TierFrame.Text)",
@@ -467,7 +470,15 @@ fn stock_top_center_panel_shows_two_supplied_records_of_every_working_widget_typ
         let types: i64 = env
             .eval("local n = 0 for _ in pairs(Enum.UIWidgetVisualizationType) do n = n + 1 end return n")
             .unwrap();
-        let without_case = if cfg!(classic_client_api) { 2 } else { 1 };
+        // Era and Anniversary have no native `C_Scenario`: the stock code of the three scenario
+        // headers raises an error.
+        let without_case = if cfg!(vanilla_client_api) {
+            5
+        } else if cfg!(classic_client_api) {
+            2
+        } else {
+            1
+        };
         assert_eq!(
             CASES.len() as i64 + without_case,
             types,

@@ -558,6 +558,7 @@ fn assert_loadout_applied(env: &WowLuaEnv, active: i32, spec_id: u32, loadout: i
 #[cfg(feature = "gui")]
 pub(crate) fn assert_seeded_helper_switch_lifecycle() {
     let env = load_helper_ui_for_spec(2);
+    crate::common::learn_hero_talents(&env);
     listen_for_helper_lifecycle(&env);
     env.exec(
         r#"
@@ -604,6 +605,7 @@ pub(crate) fn assert_seeded_helper_switch_lifecycle() {
 #[test]
 fn cached_helper_completion_updates_talent_state_before_specialization_notification() {
     let env = load_helper_ui();
+    crate::common::learn_hero_talents(&env);
     listen_for_helper_lifecycle(&env);
     assert_spec_switch_completes(
         &env,

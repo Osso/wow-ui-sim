@@ -16,8 +16,12 @@ const CONCURRENCY_STATE_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_CONCURRENCY_STATE";
 const EXACT_SELECTED_MARKER_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_EXACT_SELECTED_MARKER";
 const EXACT_FORBIDDEN_MARKER_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_EXACT_FORBIDDEN_MARKER";
 const PERMIT_RELEASE_DIR_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_PERMIT_RELEASE_DIR";
-const PROCESS_DEATH_WAIT: Duration = Duration::from_secs(2);
-const FIXTURE_MARKER_WAIT: Duration = Duration::from_secs(4);
+const TIMEOUT_SECS_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_SECS";
+/// Ends a fixture that hangs. A loaded machine can start a child late, so no check depends on it.
+const HANG_LIMIT_SECS: u64 = 60;
+/// The waits in a fixture end before its limit, so that they give the reason and free the permit.
+const HANG_LIMIT: Duration = Duration::from_secs(HANG_LIMIT_SECS / 2);
+/// Only a surplus child needs this time to show itself. A correct limit passes with any value.
 const CONCURRENCY_HOLD: Duration = Duration::from_millis(600);
 
 /// The fixtures get this number, so that the check does not depend on the machine.
@@ -39,7 +43,7 @@ fn panic_failure_is_aggregated_and_later_sibling_runs() {
         "timeout_reexec::fixtures::panic_case::",
         "panic",
         &sibling_marker,
-        None,
+        &[],
     );
     let stdout = stdout(&output);
     let stderr = stderr(&output);
@@ -64,12 +68,7 @@ fn timeout_kills_descendant_and_later_sibling_runs() {
     let temp = TempDir::new().expect("create timeout fixture tempdir");
     let sibling_marker = temp.path().join("timeout-sibling-complete");
     let descendant_pid_path = temp.path().join("descendant.pid");
-    let output = run_fixture(
-        "timeout_reexec::fixtures::timeout_case::",
-        "timeout",
-        &sibling_marker,
-        Some(&descendant_pid_path),
-    );
+    let (secs, output) = run_timeout_fixture(&sibling_marker, &descendant_pid_path);
     let stdout = stdout(&output);
     let stderr = stderr(&output);
     let descendant_pid = read_pid(&descendant_pid_path);
@@ -91,7 +90,7 @@ fn timeout_kills_descendant_and_later_sibling_runs() {
     assert!(stdout.contains("timeout_reexec::fixtures::timeout_case::b_records_completion ... ok"));
     assert!(stdout.contains("test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured;"));
     assert!(
-        stderr.contains("timed out after 1s"),
+        stderr.contains(&format!("timed out after {secs}s")),
         "timeout reason was not forwarded\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
     assert!(
@@ -296,18 +295,35 @@ fn run_fixture(
     filter: &str,
     mode: &str,
     sibling_marker: &Path,
-    descendant_pid_path: Option<&Path>,
+    variables: &[(&str, &std::ffi::OsStr)],
 ) -> Output {
     let mut command =
         Command::new(std::env::current_exe().expect("resolve integration test binary"));
     command
         .args([filter, "--test-threads=1", "--nocapture"])
         .env(FIXTURE_MODE_ENV, mode)
-        .env(SIBLING_MARKER_ENV, sibling_marker);
-    if let Some(path) = descendant_pid_path {
-        command.env(DESCENDANT_PID_ENV, path);
-    }
+        .env(SIBLING_MARKER_ENV, sibling_marker)
+        .envs(variables.iter().copied());
     command.output().expect("run timeout re-exec fixture")
+}
+
+/// Runs the fixture with the first time limit in which its child starts, and gives that limit too.
+fn run_timeout_fixture(sibling_marker: &Path, descendant_pid_path: &Path) -> (u64, Output) {
+    for secs in [1, 2, 4, 8, 16] {
+        let output = run_fixture(
+            "timeout_reexec::fixtures::timeout_case::",
+            "timeout",
+            sibling_marker,
+            &[
+                (DESCENDANT_PID_ENV, descendant_pid_path.as_os_str()),
+                (TIMEOUT_SECS_ENV, secs.to_string().as_ref()),
+            ],
+        );
+        if descendant_pid_path.exists() {
+            return (secs, output);
+        }
+    }
+    panic!("the timeout child did not start its descendant within 16s");
 }
 
 fn run_concurrency_fixture(state_path: &Path) -> Output {
@@ -321,7 +337,7 @@ fn run_concurrency_fixture(state_path: &Path) -> Output {
         ])
         .env(FIXTURE_MODE_ENV, "concurrency")
         .env(CONCURRENCY_STATE_ENV, state_path);
-    spawn_capacity_reserved_fixture(command)
+    spawn_capacity_reserved_fixture(command, expected_timeout_child_limit())
 }
 
 fn run_exact_selection_fixture(selected_marker: &Path, forbidden_marker: &Path) -> Output {
@@ -353,17 +369,14 @@ fn run_permit_release_fixture(release_dir: &Path) -> Output {
         ])
         .env(FIXTURE_MODE_ENV, "permit-release")
         .env(PERMIT_RELEASE_DIR_ENV, release_dir);
-    spawn_capacity_reserved_fixture(command)
+    spawn_capacity_reserved_fixture(command, 2)
 }
 
-fn spawn_capacity_reserved_fixture(mut command: Command) -> Output {
+fn spawn_capacity_reserved_fixture(mut command: Command, child_slots: u32) -> Output {
     crate::common::with_timeout_fixture_capacity(|| {
         command
             .env(crate::common::TIMEOUT_FIXTURE_CAPACITY_ENV, "reserved")
-            .env(
-                "WOW_SIM_TIMEOUT_CHILD_SLOTS",
-                expected_timeout_child_limit().to_string(),
-            )
+            .env("WOW_SIM_TIMEOUT_CHILD_SLOTS", child_slots.to_string())
             .output()
             .expect("run timeout re-exec fixture")
     })
@@ -402,7 +415,7 @@ fn read_pid(path: &Path) -> libc::pid_t {
 }
 
 fn wait_for_process_exit(pid: libc::pid_t) -> bool {
-    let deadline = Instant::now() + PROCESS_DEATH_WAIT;
+    let deadline = Instant::now() + HANG_LIMIT;
     while Instant::now() < deadline {
         if !process_exists(pid) {
             return true;
@@ -510,7 +523,7 @@ mod fixtures {
             if fixture_mode() != Some("panic") {
                 return;
             }
-            crate::common::with_timeout(5, || {
+            crate::common::with_timeout(HANG_LIMIT_SECS, || {
                 println!("timeout reexec panic stdout marker");
                 eprintln!("timeout reexec panic stderr marker");
                 panic!("deliberate timeout reexec panic");
@@ -534,7 +547,8 @@ mod fixtures {
             if fixture_mode() != Some("timeout") {
                 return;
             }
-            crate::common::with_timeout(1, || {
+            let secs = std::env::var(TIMEOUT_SECS_ENV).expect("timeout fixture limit");
+            crate::common::with_timeout(secs.parse().expect("limit in seconds"), || {
                 println!("timeout reexec timeout stdout marker");
                 eprintln!("timeout reexec timeout stderr marker");
                 let descendant = Command::new("sleep")
@@ -545,8 +559,10 @@ mod fixtures {
                     std::env::var_os(DESCENDANT_PID_ENV)
                         .expect("timeout descendant pid path environment"),
                 );
-                std::fs::write(&pid_path, descendant.id().to_string())
+                let unfinished = pid_path.with_extension("new");
+                std::fs::write(&unfinished, descendant.id().to_string())
                     .expect("write timeout descendant pid");
+                std::fs::rename(&unfinished, &pid_path).expect("publish timeout descendant pid");
                 drop(descendant);
                 thread::sleep(Duration::from_secs(30));
             });
@@ -569,9 +585,9 @@ mod fixtures {
             if fixture_mode() != Some("nested") {
                 return;
             }
-            crate::common::with_timeout(5, || {
+            crate::common::with_timeout(HANG_LIMIT_SECS, || {
                 record_nested_closure("first");
-                crate::common::with_timeout(5, || record_nested_closure("second"));
+                crate::common::with_timeout(HANG_LIMIT_SECS, || record_nested_closure("second"));
             });
         }
     }
@@ -582,42 +598,42 @@ mod fixtures {
         #[test]
         fn a_records_concurrency() {
             if fixture_mode() == Some("concurrency") {
-                crate::common::with_timeout(1, record_concurrency_window);
+                crate::common::with_timeout(HANG_LIMIT_SECS, record_concurrency_window);
             }
         }
 
         #[test]
         fn b_records_concurrency() {
             if fixture_mode() == Some("concurrency") {
-                crate::common::with_timeout(1, record_concurrency_window);
+                crate::common::with_timeout(HANG_LIMIT_SECS, record_concurrency_window);
             }
         }
 
         #[test]
         fn c_records_concurrency() {
             if fixture_mode() == Some("concurrency") {
-                crate::common::with_timeout(1, record_concurrency_window);
+                crate::common::with_timeout(HANG_LIMIT_SECS, record_concurrency_window);
             }
         }
 
         #[test]
         fn d_records_concurrency() {
             if fixture_mode() == Some("concurrency") {
-                crate::common::with_timeout(1, record_concurrency_window);
+                crate::common::with_timeout(HANG_LIMIT_SECS, record_concurrency_window);
             }
         }
 
         #[test]
         fn e_records_concurrency() {
             if fixture_mode() == Some("concurrency") {
-                crate::common::with_timeout(1, record_concurrency_window);
+                crate::common::with_timeout(HANG_LIMIT_SECS, record_concurrency_window);
             }
         }
 
         #[test]
         fn f_records_concurrency() {
             if fixture_mode() == Some("concurrency") {
-                crate::common::with_timeout(1, record_concurrency_window);
+                crate::common::with_timeout(HANG_LIMIT_SECS, record_concurrency_window);
             }
         }
     }
@@ -628,7 +644,7 @@ mod fixtures {
         #[test]
         fn selected_target() {
             if fixture_mode() == Some("exact-selection") {
-                crate::common::with_timeout(1, record_exact_selection);
+                crate::common::with_timeout(HANG_LIMIT_SECS, record_exact_selection);
             }
         }
 
@@ -647,17 +663,15 @@ mod fixtures {
         #[test]
         fn a_times_out_holding_permit() {
             if fixture_mode() == Some("permit-release") {
-                crate::common::with_timeout(1, || {
-                    write_release_marker("timeout-started");
-                    thread::sleep(Duration::from_secs(30));
-                });
+                let _ended = ReleaseMarkerOnDrop("timeout-ended");
+                crate::common::with_timeout(1, || thread::sleep(Duration::from_secs(30)));
             }
         }
 
         #[test]
         fn b_holds_other_permit() {
             if fixture_mode() == Some("permit-release") {
-                crate::common::with_timeout(5, || {
+                crate::common::with_timeout(HANG_LIMIT_SECS, || {
                     write_release_marker("holder-started");
                     wait_for_release_marker("waiting-complete");
                 });
@@ -667,10 +681,22 @@ mod fixtures {
         #[test]
         fn c_waits_for_released_permit() {
             if fixture_mode() == Some("permit-release") {
-                wait_for_release_marker("timeout-started");
+                // The holder keeps one of the two permits, so only that of the ended child is free.
                 wait_for_release_marker("holder-started");
-                crate::common::with_timeout(1, || write_release_marker("waiting-complete"));
+                wait_for_release_marker("timeout-ended");
+                crate::common::with_timeout(HANG_LIMIT_SECS, || {
+                    write_release_marker("waiting-complete");
+                });
             }
+        }
+    }
+
+    /// Writes the marker also when the test of the scope fails.
+    struct ReleaseMarkerOnDrop(&'static str);
+
+    impl Drop for ReleaseMarkerOnDrop {
+        fn drop(&mut self) {
+            write_release_marker(self.0);
         }
     }
 
@@ -691,8 +717,23 @@ mod fixtures {
             std::env::var_os(CONCURRENCY_STATE_ENV).expect("timeout concurrency state environment"),
         );
         update_concurrency_state(&state_path, 1);
+        wait_for_full_concurrency(&state_path);
         thread::sleep(CONCURRENCY_HOLD);
         update_concurrency_state(&state_path, -1);
+    }
+
+    /// Keeps the permit until all permits were in use at the same time.
+    fn wait_for_full_concurrency(state_path: &Path) {
+        let deadline = Instant::now() + HANG_LIMIT;
+        while Instant::now() < deadline {
+            let (_, peak) =
+                read_locked_concurrency_state(&mut open_locked_concurrency_state(state_path));
+            if peak >= expected_timeout_child_limit() {
+                return;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("fewer timeout children than permits ran at the same time");
     }
 
     fn record_exact_selection() {
@@ -711,7 +752,7 @@ mod fixtures {
 
     fn wait_for_release_marker(name: &str) {
         let marker = release_marker(name);
-        let deadline = Instant::now() + FIXTURE_MARKER_WAIT;
+        let deadline = Instant::now() + HANG_LIMIT;
         while Instant::now() < deadline {
             if marker.exists() {
                 return;

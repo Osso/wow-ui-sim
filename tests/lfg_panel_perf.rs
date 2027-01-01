@@ -45,6 +45,8 @@ fn load_game_ui_addons(env: &WowLuaEnv) {
     }
 }
 
+/// Era and Anniversary have no default key for the group finder: "L" opens the quest log.
+#[cfg(not(vanilla_client_api))]
 #[test]
 fn lfg_panel_open_gui_latency_stays_under_budget() {
     perf_test_timeout! {

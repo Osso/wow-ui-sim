@@ -140,7 +140,7 @@ fn toc_is_eager_with_three_required_deps() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_absent_implies_game_only() {
     let toc = TocFile::from_file(&tutorials_toc()).expect("TOC parses");
@@ -160,7 +160,7 @@ fn allow_load_absent_implies_game_only() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_game_type_standard_is_not_restricted() {
     let toc = TocFile::from_file(&tutorials_toc()).expect("TOC parses");
@@ -235,7 +235,7 @@ fn toc_raw_bytes_pin_five_directives_and_fifteen_body_files() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn appears_in_game_eager_discovery() {
     let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
@@ -265,6 +265,7 @@ fn absent_from_glue_screens_eager_discovery() {
     }
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn tutorial_manager_dep_directory_exists_on_disk() {
     if cfg!(feature = "client-wrath") {

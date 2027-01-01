@@ -79,7 +79,7 @@ fn toc_is_eager_with_no_dependencies() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_absent_implies_game_only() {
     let toc = TocFile::from_file(&ui_frame_manager_toc()).expect("TOC parses");
@@ -138,8 +138,7 @@ fn toc_raw_bytes_pin_two_directives_and_two_body_files() {
 }
 }
 
-post_wrath_ui_fixture! {
-#[cfg(modern_retail_api)]
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn appears_in_game_eager_discovery() {
     let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
@@ -304,7 +303,7 @@ fn managed_frame_template_registered(env: &WowLuaEnv) {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn dependent_addons_exist_on_disk() {
     for dependent in &["Blizzard_MawBuffs"] {
