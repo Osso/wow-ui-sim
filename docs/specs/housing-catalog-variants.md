@@ -121,7 +121,7 @@ Parent repaired build at `157d15cef796ccd11b3e6c04f80b57d0700728cb`: `/tmp/patch
 
 ### Guarded-selector fixture root cause
 
-Retail `src/ptr/compat_bootstrap.lua` defines `settablesecurity` as a no-op. `src/lua_api/env_init/mod.rs` installs real rilua table-security globals only under `client-wowforever`. The failing fixture created its selector securely and stamped the reader closure `HousingCatalogFixture`, but calling the retail placeholder never set the table's restriction. Its expectation that the source was guarded was false; catalog access rejection was not disproven.
+At that time Retail had a placeholder `settablesecurity` without effect. `src/lua_api/env_init/mod.rs` now installs the real table-security globals on Retail, PTR and Forever. The failing fixture created its selector securely and stamped the reader closure `HousingCatalogFixture`, but calling the retail placeholder never set the table's restriction. Its expectation that the source was guarded was false; catalog access rejection was not disproven.
 
 Pinned rilua `6044544b960cd68b4b0c58bb3373412757c2caee` sets option 0's table flag only through real `set_table_security`; `check_table_access` rejects flagged tables whenever any live call frame is tainted, without a table-owner exception. Catalog `read_selector` already invokes that check before its raw integer-field reads. Neither production code nor the guard is changed.
 

@@ -6,8 +6,6 @@ C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
-C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: temporary Lua workaround; wowless 71427 only
-C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: temporary Lua workaround; wowless 71427 only
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
@@ -17,7 +15,6 @@ C_PingSecure.GetTargetWorldPingAndSend # documented by Blizzard, not in the clie
 C_PingSecure.SendPing # documented by Blizzard, not in the client (answer 434)
 C_PvP.GetArenaOpponentSpec # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
-C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet

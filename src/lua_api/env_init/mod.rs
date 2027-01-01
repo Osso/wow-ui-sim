@@ -254,7 +254,7 @@ fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::lua_api::addon_modules::enabled() {
         crate::lua_api::addon_modules::initialize(lua.state_mut())?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     rilua::table_security::register_table_security(lua)?;
     Ok(())
 }
