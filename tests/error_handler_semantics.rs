@@ -742,7 +742,7 @@ fn debugstack_reads_a_coroutine_and_does_not_need_the_debug_table() {
             "#,
         )
         .unwrap();
-    // `eval` puts one line before the code.
+    // `eval` puts the code in the function `__wow_eval`, one line lower.
     let frames: Vec<&str> = suspended.lines().collect();
     assert_eq!(frames.len(), 3, "{suspended}");
     assert_eq!(frames[0], "[C]: in function 'yield'");
@@ -750,6 +750,6 @@ fn debugstack_reads_a_coroutine_and_does_not_need_the_debug_table() {
         frames[1].ends_with(":4: in function 'inner'"),
         "{suspended}"
     );
-    assert!(own.contains(":7: in main chunk"), "{own}");
+    assert!(own.contains(":7: in function '__wow_eval'"), "{own}");
     assert_eq!(missing, "");
 }
