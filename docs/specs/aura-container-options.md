@@ -36,7 +36,7 @@ The module's local field lists describe only these documented structures. Primit
 
 - [ ] Shared-capability grouped GREEN is pending; no Cargo was run for this publication slice. Existing Forever native-provider RED stops at missing `CustomAuraButtonUpdateMode`.
 - [ ] Duration-binding, formatter lifecycle and XML argument projection remain separate dependencies. The duration-options test now requires non-nil modeled factory handles instead of allowing nil identity comparisons to pass.
-- [ ] Forever has `ProcessCustomAuraButtonCasterNameOptions` and application-bar `minApplications` too, as its documentation and `Blizzard_CustomAuraButton.lua:365` have them.
+- [x] Forever has `ProcessCustomAuraButtonCasterNameOptions` and application-bar `minApplications` too, as its documentation and `Blizzard_CustomAuraButton.lua:365` have them.
 
 - Targeted enum/options proof passed 1/1 in `/tmp/pi-aura-stealable-enum-green.*`; related duration/curve identity has separate coverage.
 - Actual addon/SavedVariables startup returned `[]`, exit 0 in `/tmp/pi-accepted-final-startup.*`; it still records three loader warnings, so this is not a zero-warning claim.

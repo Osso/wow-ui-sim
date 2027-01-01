@@ -290,6 +290,7 @@ fn initialize_view_loadout_drives_trait_node_spec_visibility() {
 #[test]
 fn get_node_info_uses_config_spec_visibility_over_stale_view_spec() {
     let env = env();
+    crate::common::learn_hero_talents(&env);
     let prot_visible: bool = env
         .eval(
             r#"
@@ -388,6 +389,7 @@ const CLASS_TREES: &str = "{850, 790, 774, 852, 795, 750, 786, 658, 720, 1000, 7
 #[test]
 fn the_active_config_has_the_tree_of_each_class_and_specialization() {
     let env = env();
+    crate::common::learn_hero_talents(&env);
     env.exec(&format!(
         r#"
         local specs, configs = 0, {{}}
@@ -635,6 +637,7 @@ fn a_load_first_rolls_back_the_staged_ranks() {
 #[test]
 fn a_change_of_the_hero_tree_reports_the_members_of_both_trees() {
     let env = env();
+    crate::common::learn_hero_talents(&env);
     env.exec(LOADOUT_HELPERS).unwrap();
     env.exec(
         r#"
@@ -877,6 +880,7 @@ fn the_first_talent_group_keeps_its_config() {
 #[test]
 fn an_unknown_config_shows_no_talents_of_the_present_specialization() {
     let env = env();
+    crate::common::learn_hero_talents(&env);
     env.exec(
         r#"
         local protectionNode = 99838

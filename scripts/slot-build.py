@@ -1129,6 +1129,11 @@ def target_dep_inputs(record, snapshot, allow_missing=False):
     return inputs
 
 
+def package_files(package):
+    """The files at the root of a package that Cargo can read, also those that do not exist."""
+    return {str(Path(package) / name) for name in ("build.rs", "Cargo.toml", "Cargo.lock")}
+
+
 def package_build_inputs(current, record):
     manifest = record.get("manifest_path")
     roots = current["package_roots"].get(record.get("package_id"), [])
@@ -1137,7 +1142,7 @@ def package_build_inputs(current, record):
         package = Path(manifest).parent
     elif roots:
         package = Path(roots[0])
-    inputs = {str(package / name) for name in ("build.rs", "Cargo.toml", "Cargo.lock")}
+    inputs = package_files(package)
     inputs.add(str(Path(current["worktree"]) / "Cargo.lock"))
     return inputs
 
@@ -1256,8 +1261,9 @@ def snapshot_source_hashes(current, snapshot):
     paths = {name for info in snapshot["files"].values() for name in info.get("inputs", [])}
     roots = {root for roots in current["package_roots"].values() for root in roots}
     roots.add(str(worktree))
-    paths.update(str(Path(root) / name) for root in roots
-                 for name in ("build.rs", "Cargo.toml", "Cargo.lock"))
+    # `cargo metadata --no-deps` leaves out the local packages of `[patch]`.
+    roots.update(str(worktree / Path(name).parent) for name in names if Path(name).name == "Cargo.toml")
+    paths.update(path for root in roots for path in package_files(root))
     names.update(repo_relative_inputs(current, paths))
     # A newly emitted dep-info file can name a source directory for the first
     # time. Capture source parents before the child runs, not after it.

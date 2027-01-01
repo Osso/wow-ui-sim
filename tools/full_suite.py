@@ -589,6 +589,14 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                 state["guarded"] -= 1
             lock.notify_all()
 
+    def record_failure(name, names, step, output):
+        """A failure is in the log at once: the other steps can still run for an hour."""
+        if step["exit"]:
+            with lock:
+                log.write(f"===== FAILED {name}: {' '.join(step['command'])} (exit {step['exit']})\n"
+                          f"tests: {' '.join(names)}\n{output}\n")
+                log.flush()
+
     def run_batch(kind, batch, admission, cpu):
         with lock:
             sequence[0] += 1
@@ -616,6 +624,7 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                 f"integration:{index}",
                 launch + [sys.executable, str(WORKER), str(manifest)],
                 checkout, io.StringIO(), batch_env)
+            record_failure(f"integration:{index}", batch, step, output)
             batch_records = json.loads(result_path.read_text()).get("records", []) if result_path.exists() else []
             with lock:
                 records.update({record["name"]: record for record in batch_records if record.get("name")})
@@ -669,6 +678,7 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                                     checkout, io.StringIO(),
                                     dict(env, RUST_TEST_THREADS="1",
                                          WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots)))
+            record_failure("integration:conformance", selected, step, output)
             step["tests"] = len(selected)
             step["kind"] = "reserved"
             steps.append({"step": step, "output": output})
@@ -692,6 +702,8 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
         workspace.rmdir()
     ordered = sorted(steps, key=lambda item: item["step"]["kind"] != "reserved")
     for item in ordered:
+        if item["step"]["exit"]:
+            continue  # record_failure wrote it.
         log.write(f"===== integration batch ({item['step'].get('kind')}): "
                   f"(exit {item['step']['exit']})\n{item['output']}\n")
     log.flush()

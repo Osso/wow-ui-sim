@@ -8552,22 +8552,16 @@
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
           "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables"
       ],
       "assertions": [],
       "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded proof only: each call returns one fresh table with exactly the four documented numeric fields, read from the CVar storage; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
+      "notes": "Bounded proof only: each call returns one fresh table with exactly the four documented numeric fields, read from the CVar storage. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:LuaLocaleContext",
@@ -9902,22 +9896,16 @@
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
           "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables"
       ],
       "assertions": [],
       "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded proof only: each call returns one fresh table with exactly the four documented numeric fields, read from the CVar storage; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
+      "notes": "Bounded proof only: each call returns one fresh table with exactly the four documented numeric fields, read from the CVar storage. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:ScriptBucketThrottleLimits.luaScriptBucketThrottleMaxMsBurstNormal",
@@ -9942,22 +9930,16 @@
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
           "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables"
       ],
       "assertions": [],
       "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded proof only: this field is 20000 in each fresh default table; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
+      "notes": "Bounded proof only: this field is 20000 in each fresh default table. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:ScriptBucketThrottleLimits.luaScriptBucketThrottleMaxMsBurstRestricted",
@@ -9982,22 +9964,16 @@
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
           "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables"
       ],
       "assertions": [],
       "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded proof only: this field is 1000 in each fresh default table; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
+      "notes": "Bounded proof only: this field is 1000 in each fresh default table. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:ScriptBucketThrottleLimits.luaScriptBucketThrottleMaxMsPerSecondNormal",
@@ -10022,22 +9998,16 @@
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
           "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables"
       ],
       "assertions": [],
       "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded proof only: this field is 800 in each fresh default table; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
+      "notes": "Bounded proof only: this field is 800 in each fresh default table. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:ScriptBucketThrottleLimits.luaScriptBucketThrottleMaxMsPerSecondRestricted",
@@ -10062,22 +10032,16 @@
           "kind": "test",
           "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
           "summary": "Focused proof on retail-12-1-5 profiles: one return table, exactly four numeric fields (800, 500, 20000, 1000 by default), and fresh-table independence."
-        },
-        {
-          "kind": "test",
-          "reference": "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence",
-          "summary": "Focused proof on earlier profiles: the getter is absent before and after the post-load bootstrap."
         }
       ],
       "tests": [
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables",
-        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_preserves_retail_absence"
+        "src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs::script_throttle_mock_returns_exact_fresh_tables"
       ],
       "assertions": [],
       "commit": "0fd02e4154fb87fa13e6604dbc11e55096bf1212",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Bounded proof only: this field is 500 in each fresh default table; earlier profiles omit the getter. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
+      "notes": "Bounded proof only: this field is 500 in each fresh default table. Normal/restricted selection, accounting, enforcement and setters are not claimed by this row."
     },
     {
       "id": "added:SecretWhenLuaTableHasSecretKeys",

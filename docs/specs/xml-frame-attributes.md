@@ -43,7 +43,8 @@ Behaviour, the last explicit value wins (`true` or `false`):
   ([focus rules](editbox-focus-callbacks.md)).
 - [ ] `valueStep`, `obeyStepOnDrag` of a Slider: as `SetValueStep`, `SetObeyStepOnDrag`; the XML
   value moves to the step without a call of `OnValueChanged` (INFERRED).
-- [ ] `checked` of a CheckButton, `hyperlinkFormat` of a SimpleHTML, `useCircularEdge` of a Cooldown.
+- [x] `checked` of a CheckButton, `hyperlinkFormat` of a SimpleHTML.
+- [ ] `useCircularEdge` of a Cooldown.
 
 Not inherited:
 

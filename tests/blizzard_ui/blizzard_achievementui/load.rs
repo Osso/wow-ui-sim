@@ -401,11 +401,14 @@ fn achievement_ui_load_on_demand_triggers_via_lua_load_addon_api() {
              as not-loaded and re-dispatch LoadAddOn, potentially infinitely."
         );
 
-        // The classic clients have functions in place of this mixin.
-        let mixin_present = cfg!(not(modern_retail_api))
-            || env
-                .eval::<bool>(r#"return type(AchievementTemplateMixin) == "table""#)
-                .expect("file-scope mixin probe after LoadAddOn must run cleanly");
+        // The classic files have functions in place of the mixin.
+        let mixin_present = env
+            .eval::<bool>(if cfg!(classic_client_api) {
+                r#"return type(AchievementFrame_ToggleAchievementFrame) == "function""#
+            } else {
+                r#"return type(AchievementTemplateMixin) == "table""#
+            })
+            .expect("file-scope mixin probe after LoadAddOn must run cleanly");
 
         assert!(
             mixin_present,

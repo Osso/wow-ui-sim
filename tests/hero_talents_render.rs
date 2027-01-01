@@ -121,6 +121,7 @@ post_wrath_ui_fixture! {
 #[test]
 fn hero_spec_icon_and_mask_quads_match_layout_rect() {
     let env = setup_full_ui();
+    crate::common::learn_hero_talents(&env);
     open_class_talent_frame(&env);
 
     let (icon_rect, icon_path, mask_path) = {
@@ -288,6 +289,7 @@ fn assert_atlas_crop_coords(
 #[test]
 fn hero_spec_icon_crop_request_matches_atlas_entry() {
     let env = setup_full_ui();
+    crate::common::learn_hero_talents(&env);
     open_class_talent_frame(&env);
     let icon_id = hero_icon_id(&env.state().borrow().widgets);
     let buckets = {
@@ -317,6 +319,7 @@ fn hero_spec_icon_crop_request_matches_atlas_entry() {
 #[test]
 fn hero_spec_icon_replaces_xml_placeholder_file_identity() {
     let env = setup_full_ui();
+    crate::common::learn_hero_talents(&env);
     open_class_talent_frame(&env);
     env.exec(
         r#"

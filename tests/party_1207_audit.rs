@@ -270,6 +270,14 @@ fn p1207_tainted_callers_reject_secrets_in_every_argument_and_extra_before_valid
             {C_PartyInfo.IsGUIDInGroup, {UnitGUID('party1'), 1}},
             {C_PartyInfo.SetEveryoneIsAssistant, {true}},
         }
+        -- Add-on code without an input is refused before the arguments, without an error.
+        local function checkDenied(api, ok, ...)
+            if api == C_PartyInfo.UninviteUnit then
+                assert(ok and select('#', ...) == 0)
+            else
+                assert(not ok and tostring((...)):find('untainted', 1, true))
+            end
+        end
         -- All secrets are created securely, before tainting any probe.
         for _, case in ipairs(cases) do
             local api, plain = case[1], case[2]
@@ -284,8 +292,7 @@ fn p1207_tainted_callers_reject_secrets_in_every_argument_and_extra_before_valid
                 local secret = args[position]
                 local function probe()
                     assert(debug.getstacktaint() == 'PartyAudit')
-                    local ok, err = pcall(api, unpack(args))
-                    assert(not ok and tostring(err):find('untainted', 1, true))
+                    checkDenied(api, pcall(api, unpack(args)))
                     assert(issecretvalue(secret))
                     assert(not pcall(secretunwrap, secret))
                     assert(debug.getstacktaint() == 'PartyAudit')
@@ -298,8 +305,7 @@ fn p1207_tainted_callers_reject_secrets_in_every_argument_and_extra_before_valid
         local secretExtra = secretwrap('extra')
         local function priority()
             for _, case in ipairs(cases) do
-                local ok, err = pcall(case[1], {}, nil, nil, secretExtra)
-                assert(not ok and tostring(err):find('untainted', 1, true))
+                checkDenied(case[1], pcall(case[1], {}, nil, nil, secretExtra))
             end
         end
         debug.setobjecttaint(priority, 'PartyAudit')
@@ -480,8 +486,8 @@ fn p1207_conditional_tm_and_cached_secure_action_observe_live_marker_state() {
         C_Macro.RunMacroText(MacroSecret, secretwrap('LeftButton'), ExtraSecret)
         assert(GetRaidTargetIndex('player') == 4 and issecretvalue(MacroSecret))
         local function denied()
-            local ok, err = pcall(C_Macro.RunMacroText, {}, nil, ExtraSecret)
-            assert(not ok and tostring(err):find('untainted', 1, true))
+            -- The refusal comes before the arguments: no error and no result.
+            assert(select('#', pcall(C_Macro.RunMacroText, {}, nil, ExtraSecret)) == 1)
             assert(debug.getstacktaint() == 'MarkerAudit')
         end
         debug.setobjecttaint(denied, 'MarkerAudit')
@@ -491,8 +497,8 @@ fn p1207_conditional_tm_and_cached_secure_action_observe_live_marker_state() {
             local args = {unpack(macroArgs)}
             args[position] = secretwrap(args[position])
             local function positionalDenied()
-                local ok, err = pcall(C_Macro.RunMacroText, unpack(args))
-                assert(not ok and tostring(err):find('untainted', 1, true))
+                local ok = pcall(C_Macro.RunMacroText, unpack(args))
+                assert(ok)
                 assert(issecretvalue(args[position]))
                 assert(debug.getstacktaint() == 'MarkerAudit')
             end

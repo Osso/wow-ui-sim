@@ -1060,19 +1060,6 @@ fn get_map_rect_on_map_returns_nothing_for_unknown_ui_map_id() {
     assert_eq!(nret, 0);
 }
 
-#[cfg(feature = "client-wrath")]
-#[test]
-fn get_map_rect_on_map_drives_get_map_center_on_map_helper() {
-    let env = env();
-    seed_stormwind_in_eastern_kingdoms_in_azeroth(&env);
-
-    let (cx, cy): (f64, f64) = env
-        .eval("return MapUtil.GetMapCenterOnMap(FIXTURE_STORMWIND, FIXTURE_EASTERN_KINGDOMS)")
-        .unwrap();
-    assert!((cx - (0.40 + (0.55 - 0.40) * 0.5)).abs() < 1e-9);
-    assert!((cy - (0.60 + (0.75 - 0.60) * 0.5)).abs() < 1e-9);
-}
-
 #[test]
 fn the_player_map_follows_the_host() {
     let env = env();

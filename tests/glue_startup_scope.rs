@@ -35,7 +35,7 @@ fn login_chat_fixture_skip_does_not_change_legacy_startup() {
 }
 
 #[test]
-fn login_character_refresh_skip_does_not_change_legacy_startup() {
+fn login_screen_does_not_request_the_character_list() {
     let env = WowLuaEnv::new().unwrap();
     env.set_screen_mode(ScreenKind::Login);
     env.exec(
@@ -52,7 +52,7 @@ fn login_character_refresh_skip_does_not_change_legacy_startup() {
     wow_ui_sim::startup::settle_headless_startup(&env);
     assert_eq!(
         env.eval::<i64>("return CharacterRefreshCount").unwrap(),
-        if modeled_login_profile() { 0 } else { 1 },
-        "Login compatibility refresh scope on {ACTIVE:?}"
+        0,
+        "no character list before the login on {ACTIVE:?}"
     );
 }
