@@ -17,23 +17,7 @@ pub(crate) fn owned_item_id_by_name(sim: &SimState, name: &str) -> Option<u32> {
         .or_else(|| collected_toy_id(sim, name))
 }
 
-/// The first item that `accepts` with `part` in its name. VERIFIED for `SpellTargetItem` (clean room 541, 8): a
-/// part of the name is enough. INFERRED: it ignores ASCII case, and the order of the items.
-pub(super) fn owned_item_with_name_part(
-    sim: &SimState,
-    part: &str,
-    accepts: impl Fn(u32) -> bool,
-) -> Option<u32> {
-    let part = part.to_ascii_lowercase();
-    owned_item_ids(sim).into_iter().find(|&id| {
-        let named = sim
-            .item_info(id)
-            .is_some_and(|item| item.name.to_ascii_lowercase().contains(&part));
-        named && accepts(id)
-    })
-}
-
-fn owned_item_ids(sim: &SimState) -> Vec<u32> {
+pub(super) fn owned_item_ids(sim: &SimState) -> Vec<u32> {
     let mut stored: Vec<_> = sim
         .bag_items
         .iter()

@@ -7,16 +7,15 @@
 
 use super::item_effects::selected_use_spell;
 use super::item_equip::{find_carried_item, find_root_item, is_locked_at};
-use super::item_name_lookup::owned_item_with_name_part;
 use super::item_use_confirm::{refuse_item_use, use_item_at};
 use crate::c_api::item_location::ItemSlot;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::combat_verbs::read_unit_argument;
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
-use crate::lua_api::methods::{borrow_state, val_to_string};
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
 pub(crate) fn use_item_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let value = crate::lua_bridge::stack_val(state, 1);
@@ -71,31 +70,9 @@ fn ends_carried_use(state: &mut LuaState, item_id: u32) -> LuaResult<bool> {
     Ok(true)
 }
 
-/// The item that `SpellTargetItem` means: an item ID, a link or a part of the name of an item that the player
-/// wears or carries (VERIFIED, clean room 541, 8; INFERRED: a worn item counts too). The outer value is `None` for
-/// an argument of the wrong kind.
-#[cfg(modern_retail_api)]
-pub(crate) fn spell_target_item_id(state: &LuaState, value: Val) -> LuaResult<Option<Option<u32>>> {
-    let sim = borrow_state(state)?;
-    let has = |id: u32| find_usable_copy(&sim, id).is_some();
-    let text = match value {
-        Val::Num(number) => return Ok(Some(Some(number as i64 as u32).filter(|&id| has(id)))),
-        Val::Str(_) => val_to_string(state, value).unwrap_or_default(),
-        _ => return Ok(None),
-    };
-    let id = if text.contains("item:") {
-        super::parse_prefixed_id(&text, "item")
-    } else if let Ok(number) = text.trim().parse::<f64>() {
-        Some(number as i64 as u32)
-    } else {
-        owned_item_with_name_part(&sim, &text, has)
-    };
-    Ok(Some(id.filter(|&id| has(id))))
-}
-
 /// Player, nonzero ID and metadata gates, then player-root slots before
 /// carried bags; the first match wins (WM68).
-fn find_usable_copy(sim: &SimState, item_id: u32) -> Option<ItemSlot> {
+pub(super) fn find_usable_copy(sim: &SimState, item_id: u32) -> Option<ItemSlot> {
     // The client's own record: the specialization table holds Retail items only.
     let has_metadata = sim.item_kind(item_id).is_some();
     if !sim.player.present || item_id == 0 || !has_metadata {

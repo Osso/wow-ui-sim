@@ -46,7 +46,9 @@ fn is_stereo_available(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn refresh_rates(state: &mut LuaState) -> LuaResult<u32> {
-    REFRESH_RATES.map(|rate| state.push(Val::Num(rate)));
+    for rate in REFRESH_RATES {
+        state.push(Val::Num(rate));
+    }
     Ok(REFRESH_RATES.len() as u32)
 }
 

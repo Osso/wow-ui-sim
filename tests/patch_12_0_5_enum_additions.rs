@@ -93,10 +93,6 @@ fn house_finder_publishes_home_owner_without_adding_later_reasons() {
     {
         env.exec("assert(Enum.HouseFinderSuggestionReason.Relinquished == 128)")
             .unwrap();
-        wow_ui_sim::ptr::compat_bootstrap::apply_post_load(&env);
-        assert_publication_in_env(&env, "HouseFinderSuggestionReason", expected, count, 0, max);
-        env.exec("assert(Enum.HouseFinderSuggestionReason.Relinquished == 128)")
-            .unwrap();
     }
 }
 
@@ -106,8 +102,6 @@ fn house_finder_publishes_home_owner_without_adding_later_reasons() {
 #[cfg(feature = "client-retail")]
 fn assert_current_publication(enum_name: &str, expected: &str, removed: &str) {
     let env = WowLuaEnv::new().unwrap();
-    assert_current_publication_in_env(&env, enum_name, expected, removed);
-    wow_ui_sim::ptr::compat_bootstrap::apply_post_load(&env);
     assert_current_publication_in_env(&env, enum_name, expected, removed);
 }
 

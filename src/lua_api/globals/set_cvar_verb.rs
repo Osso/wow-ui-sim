@@ -186,10 +186,12 @@ fn prepare_cvar_write(state: &mut LuaState, name: &str, value: &str) -> LuaResul
 
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn set_admin_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<u32> {
+    #[cfg(modern_retail_api)]
     let old_bag_mode = borrow_state(state)?.cvars.get_bool("combinedBags");
     borrow_state_mut(state)?.cvars.set_temporary(name, value);
     run_cvar_callbacks(state, name)?;
     dispatch_cvar_change(state, name, value)?;
+    #[cfg(modern_retail_api)]
     dispatch_combined_bags_change(state, name, old_bag_mode)?;
     Ok(0)
 }

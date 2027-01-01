@@ -56,6 +56,8 @@ pub(crate) mod limited_currency;
 pub(crate) mod shown_effects;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod spell_item_condition;
+#[cfg(modern_retail_api)]
+mod spell_target_item;
 
 use super::c_spell;
 use super::c_spell_book;
@@ -97,11 +99,11 @@ pub(crate) use item_effects::{get_item_spell, selected_use_spell, taught_spell};
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_equip::equip_item_by_name;
 pub(crate) use item_name_lookup::owned_item_id_by_name;
-#[cfg(modern_retail_api)]
-pub(crate) use item_use_by_name::spell_target_item_id;
 pub(crate) use item_use_by_name::use_item_by_id;
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_use_by_name::use_item_by_name;
+#[cfg(modern_retail_api)]
+pub(crate) use spell_target_item::spell_target_item_id;
 
 pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_item::register_c_item(state)?;
