@@ -30,8 +30,6 @@ const PTR_NUMERIC_FIELDS: &[&str] = &[
     "experienceNeeded",
 ];
 const ABILITY_FIELDS: [&str; 2] = ["petAbilities", "specAbilities"];
-const UNKNOWN_LIST: &str =
-    "native-unknown: C_StableInfo.GetActivePetList has no supplied list or documented default";
 
 /// Only declared, fully supplied fields. No Lua tables or caller-owned arrays are retained.
 #[derive(Clone, Debug)]
@@ -150,10 +148,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn get_active_pet_list(state: &mut LuaState) -> LuaResult<u32> {
-    let pets = borrow_state(state)?
-        .stable_active_pets
-        .clone()
-        .ok_or_else(|| runtime_error(UNKNOWN_LIST))?;
+    let pets = borrow_state(state)?.stable_active_pets.clone();
     let list = create_table(state);
     for (index, pet) in pets.iter().enumerate() {
         let record = project_record(state, pet);
@@ -165,18 +160,11 @@ fn get_active_pet_list(state: &mut LuaState) -> LuaResult<u32> {
 
 fn supply_list(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
-    let observation = if matches!(value, Val::Nil) {
-        None
-    } else {
-        let records = read_array(state, value)?;
-        Some(
-            records
-                .into_iter()
-                .map(|row| decode_record(state, row))
-                .collect::<LuaResult<_>>()?,
-        )
-    };
-    borrow_state_mut(state)?.stable_active_pets = observation;
+    let pets = read_array(state, value)?
+        .into_iter()
+        .map(|row| decode_record(state, row))
+        .collect::<LuaResult<_>>()?;
+    borrow_state_mut(state)?.stable_active_pets = pets;
     Ok(0)
 }
 
@@ -185,10 +173,7 @@ fn supply_record(state: &mut LuaState) -> LuaResult<u32> {
     let row = stack_val(state, 2);
     let record = decode_record(state, row)?;
     let mut sim = borrow_state_mut(state)?;
-    let pets = sim
-        .stable_active_pets
-        .as_mut()
-        .ok_or_else(|| runtime_error(UNKNOWN_LIST))?;
+    let pets = &mut sim.stable_active_pets;
     if index > pets.len() {
         return Err(runtime_error(
             "SetActivePet: ordinal must replace or append without a gap",
@@ -205,10 +190,7 @@ fn supply_record(state: &mut LuaState) -> LuaResult<u32> {
 fn remove_record(state: &mut LuaState) -> LuaResult<u32> {
     let index = read_ordinal(state)?;
     let mut sim = borrow_state_mut(state)?;
-    let pets = sim
-        .stable_active_pets
-        .as_mut()
-        .ok_or_else(|| runtime_error(UNKNOWN_LIST))?;
+    let pets = &mut sim.stable_active_pets;
     if index >= pets.len() {
         return Err(runtime_error(
             "RemoveActivePet: supplied ordinal does not exist",
@@ -339,10 +321,7 @@ pub(super) fn project_record(state: &mut LuaState, pet: &PetInfo) -> Val {
 }
 
 fn get_num_active_pets(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?
-        .stable_active_pets
-        .as_ref()
-        .map_or(0, Vec::len);
+    let count = borrow_state(state)?.stable_active_pets.len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }

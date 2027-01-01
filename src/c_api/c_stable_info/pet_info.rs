@@ -101,11 +101,7 @@ fn is_favorite(state: &mut LuaState) -> LuaResult<u32> {
     let favorite = {
         let sim = borrow_state(state)?;
         let pet = sim.stable_pet_slots.get(&slot).and_then(Option::as_ref);
-        let active = sim
-            .stable_active_pets
-            .iter()
-            .flatten()
-            .find(|pet| pet.slot() == slot);
+        let active = sim.stable_active_pets.iter().find(|pet| pet.slot() == slot);
         pet.or(active).is_some_and(|pet| pet.favorite())
     };
     state.push(Val::Bool(favorite));
@@ -125,7 +121,6 @@ fn set_favorite(state: &mut LuaState) -> LuaResult<u32> {
         let active = sim
             .stable_active_pets
             .iter_mut()
-            .flatten()
             .find(|pet| pet.slot() == slot)
             .is_some_and(|pet| pet.set_favorite(favorite));
         stabled || active
@@ -142,13 +137,8 @@ fn set_favorite(state: &mut LuaState) -> LuaResult<u32> {
 
 fn query_slot(state: &mut LuaState) -> LuaResult<u32> {
     let slot = read_slot(state)?;
-    let observation = borrow_state(state)?.stable_pet_slots.get(&slot).cloned();
-    let observation = observation.ok_or_else(|| {
-        runtime_error(format!(
-            "native-unknown: C_StableInfo.GetStablePetInfo has no supplied observation for slot {slot} or documented default"
-        ))
-    })?;
-    let result = match observation {
+    let pet = borrow_state(state)?.stable_pet_slots.get(&slot).cloned();
+    let result = match pet.flatten() {
         Some(pet) => project_record(state, &pet),
         None => Val::Nil,
     };
@@ -246,9 +236,7 @@ fn update_active_slots(
     pet: &super::active_list::PetInfo,
     other: Option<&super::active_list::PetInfo>,
 ) {
-    let Some(active) = &mut sim.stable_active_pets else {
-        return;
-    };
+    let active = &mut sim.stable_active_pets;
     active.retain(|p| p.slot() != source && p.slot() != destination);
     active.extend(
         [Some(pet), other]

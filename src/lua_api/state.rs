@@ -1209,7 +1209,7 @@ macro_rules! build_empty_sim_state {
             legacy_loot_mode: false,
             guild_registrar_open: false,
             pet_stables_open: false,
-            stable_active_pets: None,
+            stable_active_pets: Vec::new(),
             stable_pet_slots: HashMap::new(),
             #[cfg(any(feature = "client-wrath", classic_client_api))]
             stable_slots: 0,

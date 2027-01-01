@@ -17,11 +17,7 @@ fn food_types(state: &mut LuaState) -> LuaResult<u32> {
     let family = {
         let sim = borrow_state(state)?;
         let stable = sim.stable_pet_slots.get(&slot).and_then(Option::as_ref);
-        let active = sim
-            .stable_active_pets
-            .iter()
-            .flatten()
-            .find(|pet| pet.slot() == slot);
+        let active = sim.stable_active_pets.iter().find(|pet| pet.slot() == slot);
         stable
             .or(active)
             .map_or_else(String::new, |pet| pet.family().to_owned())

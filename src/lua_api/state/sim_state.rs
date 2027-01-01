@@ -1538,7 +1538,7 @@ pub struct SimState {
     pub guild_registrar_open: bool,
     pub pet_stables_open: bool,
     /// Supplied modern observations; None does not invent native initial membership.
-    pub stable_active_pets: Option<Vec<crate::c_api::c_stable_info::active_list::PetInfo>>,
+    pub stable_active_pets: Vec<crate::c_api::c_stable_info::active_list::PetInfo>,
     /// Missing key is unknown; None is an explicit empty slot observation.
     pub stable_pet_slots: HashMap<u32, Option<crate::c_api::c_stable_info::active_list::PetInfo>>,
     /// Pet stable slots bought (`GetNumStableSlots`).

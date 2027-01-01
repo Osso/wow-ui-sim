@@ -19,16 +19,10 @@ fn stable_slot_members_follow_profile_declarations() {
     if modern {
         env.exec(
             r#"
-            local ok, reason = pcall(C_StableInfo.GetStablePetInfo, 9)
-            assert(not ok and tostring(reason):find('native-unknown:',1,true),tostring(reason))
-            A_Admin.SetActivePetList({})
-            ok, reason = pcall(C_StableInfo.GetStablePetInfo, 9)
-            assert(not ok and tostring(reason):find('slot 9',1,true),tostring(reason))
+            assert(C_StableInfo.GetStablePetInfo(9) == nil)
             A_Admin.SetStablePetInfo(9,nil)
             assert(select('#',C_StableInfo.GetStablePetInfo(9)) == 1)
             assert(C_StableInfo.GetStablePetInfo(9) == nil)
-            A_Admin.ClearStablePetInfo(9)
-            assert(not pcall(C_StableInfo.GetStablePetInfo, 9))
             "#,
         )
         .unwrap();

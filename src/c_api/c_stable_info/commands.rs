@@ -50,7 +50,7 @@ fn set_specialization(state: &mut LuaState) -> LuaResult<u32> {
 
 fn update_pet(sim: &mut SimState, number: u32, mut update: impl FnMut(&mut PetInfo)) -> bool {
     let stable = sim.stable_pet_slots.values_mut().filter_map(Option::as_mut);
-    let active = sim.stable_active_pets.iter_mut().flatten();
+    let active = sim.stable_active_pets.iter_mut();
     let mut changed = false;
     for pet in stable.chain(active).filter(|pet| pet.number() == number) {
         update(pet);
@@ -75,12 +75,9 @@ fn remove_pet(sim: &mut SimState, number: u32) -> bool {
             removed = true;
         }
     }
-    if let Some(active) = sim.stable_active_pets.as_mut() {
-        let count = active.len();
-        active.retain(|pet| pet.number() != number);
-        removed |= active.len() != count;
-    }
-    removed
+    let count = sim.stable_active_pets.len();
+    sim.stable_active_pets.retain(|pet| pet.number() != number);
+    removed || sim.stable_active_pets.len() != count
 }
 
 fn notify_change(state: &mut LuaState, changed: bool) -> LuaResult<u32> {
