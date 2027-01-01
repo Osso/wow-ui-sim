@@ -391,6 +391,7 @@ era	25315	3903258626	1	Spirit of Redemption
 era	25316	3903258626	1	Spirit of Redemption
 era	27681	1755774978	1	Shadowform
 era	27683	1755774978	1	Shadowform
+era	29166	1755774978	1	Tree Form
 era	31018	1	0	Cat Form
 mists	17	1758400578	1	Shadowform
 mists	139	3905884226	1	Shadowform, Spirit of Redemption
@@ -702,6 +703,7 @@ wowforever	5211	144	0	Bear Form, Dire Bear Form
 wowforever	5215	1	0	Cat Form
 wowforever	5221	1	0	Cat Form
 wowforever	5225	1	0	Cat Form
+wowforever	5229	144	0	Bear Form, Dire Bear Form
 wowforever	5232	1755774978	1	Tree Form, Moonkin Form
 wowforever	5234	1755774978	1	Tree Form, Moonkin Form
 wowforever	5308	327680	0	Battle Stance, Berserker Stance
@@ -1418,6 +1420,7 @@ wrath	48462	1762070594	1	Moonkin Form
 wrath	48463	1762070594	1	Moonkin Form
 wrath	48464	1762070594	1	Moonkin Form
 wrath	48465	1762070594	1	Moonkin Form
+wrath	48467	1762070594	1	Moonkin Form
 wrath	48479	144	0	Bear Form, Dire Bear Form
 wrath	48480	144	0	Bear Form, Dire Bear Form
 wrath	48559	144	0	Bear Form, Dire Bear Form
@@ -1431,6 +1434,7 @@ wrath	48570	1	0	Cat Form
 wrath	48571	1	0	Cat Form
 wrath	48572	1	0	Cat Form
 wrath	48573	1	0	Cat Form
+wrath	48574	1	0	Cat Form
 wrath	48575	1	0	Cat Form
 wrath	48576	1	0	Cat Form
 wrath	48577	1	0	Cat Form
@@ -1445,7 +1449,10 @@ wrath	49799	1	0	Cat Form
 wrath	49800	1	0	Cat Form
 wrath	49802	1	0	Cat Form
 wrath	49803	1	0	Cat Form
+wrath	50212	1	0	Cat Form
+wrath	50213	1	0	Cat Form
 wrath	51724	536870912	0	Stealth
+wrath	53023	1762070594	1	Shadowform
 wrath	53307	1762070594	1	Moonkin Form
 wrath	53312	1762070739	1	Cat Form, Bear Form, Dire Bear Form, Moonkin Form
 wrath	57823	131072	0	Defensive Stance
