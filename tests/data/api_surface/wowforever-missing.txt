@@ -206,7 +206,6 @@ IsInAuthenticatedRank # not-yet: wowless 71427 only
 IsInScenarioGroup # not-yet: wowless 71427 only
 IsPetAttackActive # not-yet: wowless 71427 only
 IsPlayerNeutral # not-yet: wowless 71427 only
-IsSelectedSpellBookItem # not-yet: wowless 71427 only
 IsSpellClassOrSpec # not-yet: wowless 71427 only
 IsStoryQuest # not-yet: wowless 71427 only
 IsUsingVehicleControls # not-yet: wowless 71427 only
