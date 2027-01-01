@@ -176,6 +176,9 @@ fn class_talents_stay_at_zoom_1(env: &WowLuaEnv) {
 }
 }
 
+/// The hero trees stay hidden below level 71.
+const LEVEL_WITH_HERO_TALENTS: &str = "A_Admin.SetPlayerLevel(80)";
+
 /// Open the talents, then define `checkNewSpec`: the window shows the specialization `specID`.
 const OPEN_TALENTS: &str = r#"
     PlayerSpellsUtil.OpenToClassTalentsTab()
@@ -212,7 +215,7 @@ const OPEN_TALENTS: &str = r#"
 prefork_full_ui_case! {
 fn an_open_talent_window_follows_a_host_specialization_change(env: &WowLuaEnv) {
     // (class, index of the first specialization, index and ID of the second)
-    replay(env, "");
+    replay(env, LEVEL_WITH_HERO_TALENTS);
     for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
         env.exec(&format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"))
             .unwrap();
@@ -293,7 +296,7 @@ fn an_open_talent_window_follows_a_class_change(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn an_open_talent_window_follows_the_specialization_cast(env: &WowLuaEnv) {
-    replay(env, "");
+    replay(env, LEVEL_WITH_HERO_TALENTS);
     for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
         env.exec(&format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"))
             .unwrap();
