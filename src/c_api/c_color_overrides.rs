@@ -734,6 +734,7 @@ mod tests {
             .unwrap()
             .exec(
                 r#"
+            ColorMixin = {}
             local secure = rawget(__secureenv, "C_ColorOverrides")
             secure.SetColorOverride(0, { r = 1, g = 0, b = 0, a = 1 })
             assert(C_ColorOverrides.GetColorOverrideInfo(0).overrideType == 0)

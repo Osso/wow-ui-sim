@@ -146,9 +146,11 @@ fn seconds_formatter_native_secret_handoff_guards_text_and_callbacks() {
         local function untrusted()
             assert(not pcall(formatter.FormatNumber, formatter, secret_five))
             assert(not pcall(label.GetText, label))
+            return true
         end
         debug.setobjecttaint(untrusted, 'SecondsProbe')
-        untrusted()
+        -- A direct call would leave its taint here; securecall gives nil after an error.
+        assert(securecall(untrusted))
         local observed
         local function curve(_, seconds)
             observed = seconds
@@ -213,8 +215,9 @@ fn seconds_formatter_native_addon_configuration_retains_native_secret_consumptio
             return NewActionSecondsFormatter()
         end
         debug.setobjecttaint(configure, 'SecondsConfigurationProbe')
-        local formatter = configure()
-        assert(issecure())
+        -- A direct call would leave its taint here.
+        local formatter = securecall(configure)
+        assert(formatter and issecure())
         local text = formatter:FormatNumber(secretwrap(5))
         assert(issecretvalue(text) and secretunwrap(text) == '5s')
         assert(formatter:GetMillisecondsThreshold() == 3)
