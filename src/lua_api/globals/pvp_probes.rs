@@ -27,7 +27,6 @@ mod rank_ladder;
 
 use crate::c_api::c_pvp::catalog::BattlegroundInfo;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::globals::strings::client_string;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set};
 use crate::lua_api::state::SimState;
