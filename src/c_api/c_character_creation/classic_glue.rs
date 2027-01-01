@@ -9,8 +9,10 @@ mod state;
 mod submit;
 
 use super::{
-    get_character_create_facing, set_character_create_facing, set_in_character_create,
-    set_selected_preview_gear_type,
+    clear_character_template, get_character_create_facing, is_forcing_character_template,
+    is_using_character_template, query_creation_type, set_character_create_facing,
+    set_creation_type, set_in_character_create, set_selected_preview_gear_type, template_count,
+    template_info,
 };
 use crate::c_api::c_character_creation_naming::{NAME_VALID, is_character_name_valid};
 use crate::c_api::ensure_namespace;
@@ -32,6 +34,13 @@ const SCREEN_MEMBERS: &[(&str, rilua::RustFn)] = &[
     ("SetSelectedPreviewGearType", set_selected_preview_gear_type),
     ("GetCreateBackgroundModel", get_create_background_model),
     (NAME_VALID, is_character_name_valid),
+    ("GetCharacterCreateType", query_creation_type),
+    ("SetCharacterCreateType", set_creation_type),
+    ("GetNumCharacterTemplates", template_count),
+    ("GetCharacterTemplateInfo", template_info),
+    ("IsUsingCharacterTemplate", is_using_character_template),
+    ("IsForcingCharacterTemplate", is_forcing_character_template),
+    ("ClearCharacterTemplate", clear_character_template),
 ];
 
 /// Permanent gap: the simulator renders no 3D customization scene or model.
@@ -45,7 +54,6 @@ const UNRENDERED_MEMBERS: &[&str] = &[
     "SetCharCustomizeBackground",
     "SetPaidService",
     "SetCharacterTemplate",
-    "ClearCharacterTemplate",
 ];
 
 pub(super) fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {

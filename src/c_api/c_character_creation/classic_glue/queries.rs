@@ -13,6 +13,7 @@ use rilua::{LuaResult, Val};
 
 pub(super) const MEMBERS: &[(&str, rilua::RustFn)] = &[
     ("GetAvailableRaces", get_available_races),
+    ("GetRaceDataByID", get_race_data_by_id),
     ("GetAvailableClasses", get_available_classes),
     ("GetSelectedRace", get_selected_race),
     ("SetSelectedRace", set_selected_race),
@@ -51,21 +52,37 @@ fn append_entry(state: &mut LuaState, list: GcRef<Table>, index: usize) -> GcRef
     entry
 }
 
+fn race_entry(state: &mut LuaState, entry: GcRef<Table>, race: &RaceRow, female: bool) {
+    let name = if female { race.name_female } else { race.name };
+    set_string(state, entry, "name", name);
+    set_string(state, entry, "fileName", race.file);
+    set_string(state, entry, "factionInternalName", faction_of(race).1);
+    let id = Val::Num(f64::from(race.id));
+    table_set_static(state, Val::Table(entry), "raceID", id);
+    table_set_static(state, Val::Table(entry), "enabled", Val::Bool(true));
+    let neutral = Val::Bool(race.faction().is_none());
+    table_set_static(state, Val::Table(entry), "isNeutralRace", neutral);
+}
+
 fn get_available_races(state: &mut LuaState) -> LuaResult<u32> {
     let female = borrow_state(state)?.classic_creation.female;
     let list = push_list(state);
     for (index, race) in RACES.iter().enumerate() {
         let entry = append_entry(state, list, index);
-        let name = if female { race.name_female } else { race.name };
-        set_string(state, entry, "name", name);
-        set_string(state, entry, "fileName", race.file);
-        set_string(state, entry, "factionInternalName", faction_of(race).1);
-        let id = Val::Num(f64::from(race.id));
-        table_set_static(state, Val::Table(entry), "raceID", id);
-        table_set_static(state, Val::Table(entry), "enabled", Val::Bool(true));
-        let neutral = Val::Bool(race.faction().is_none());
-        table_set_static(state, Val::Table(entry), "isNeutralRace", neutral);
+        race_entry(state, entry, race, female);
     }
+    Ok(1)
+}
+
+/// The same fields as in the race list; no Classic race is an allied race.
+fn get_race_data_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(race) = argument_race(state)? else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let female = borrow_state(state)?.classic_creation.female;
+    let entry = push_list(state);
+    race_entry(state, entry, race, female);
     Ok(1)
 }
 

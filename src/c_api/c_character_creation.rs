@@ -202,14 +202,12 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn query_creation_type(state: &mut LuaState) -> LuaResult<u32> {
     let kind = borrow_state(state)?.character_create_type;
     state.push(Val::Num(kind as f64));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_creation_type(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let kind = Option::<i64>::from_stack(state, 1)?.unwrap_or_default();
@@ -423,14 +421,12 @@ fn register_template_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResul
     table_set_rust_fn_static(state, ns, "GetCharacterTemplateInfo", template_info)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn template_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.character_create_templates.len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn template_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let index = u32::from_stack(state, 1)?;
