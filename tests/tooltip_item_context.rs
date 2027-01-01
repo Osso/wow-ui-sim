@@ -117,7 +117,7 @@ const ASSERTIONS: &str = r#"
         assert(data.lines[4].type == 21 and data.lines[4].leftText == 'Feet')
         -- Plate of quality 4 for the feet, calculated from the 12.1.5.70783 armor tables.
         local armor = {
-            [571]='1,887', [601]='2,472', [602]='2,494', [603]='2,517', [604]='2,540', [605]='2,563',
+            [80]='37', [601]='2,472', [602]='2,494', [603]='2,517', [604]='2,540', [605]='2,563',
             [606]='2,586', [607]='2,610', [608]='2,634', [609]='2,658', [610]='2,682',
         }
         assert(data.lines[5].type == 0 and data.lines[5].leftText == armor[level]..' Armor')
@@ -129,7 +129,7 @@ const ASSERTIONS: &str = r#"
         assert(name[3] == 0.9294118285179138)
         -- R80 Q2 does not prove the admitted formula for ordinary item rows.
         local supplied = {
-            [571]={37,91,17,23}, [601]={41,99,19,29}, [602]={43,101,21,31},
+            [80]={37,91,17,23}, [601]={41,99,19,29}, [602]={43,101,21,31},
             [603]={47,103,25,37}, [604]={53,107,27,41}, [605]={59,109,33,43},
             [606]={61,113,35,47}, [607]={67,127,39,53}, [608]={71,131,45,59},
             [609]={73,137,51,67}, [610]={79,139,57,71},
@@ -205,7 +205,7 @@ fn catalog() -> ItemInfo {
             item.inventory_type,
             item.bonding
         ),
-        (571, 4, 8, 1)
+        (80, 4, 8, 1)
     );
     assert_eq!(&item.stat_percent_editor[..4], &[5259, 7889, 4799, 2201]);
     assert_eq!(&item.stat_modifier_bonus_stat[..4], &[74, 7, 49, 40]);
@@ -228,7 +228,7 @@ fn empty_env() -> WowLuaEnv {
 fn seed_item_tooltip_inputs(env: &WowLuaEnv) {
     // R80: exact final amounts are independent fixture inputs, not derived budgets.
     for (level, amounts) in [
-        (571, [37, 91, 17, 23]),
+        (80, [37, 91, 17, 23]),
         (601, [41, 99, 19, 29]),
         (602, [43, 101, 21, 31]),
         (603, [47, 103, 25, 37]),
@@ -439,7 +439,7 @@ fn secret_probe(script: &str) {
 fn default_no_map_is_meaningful_base_catalog_not_a_missing_provider() {
     probe(
         &empty_env(),
-        "ITEqual(ITBase,ITCheck(571,211995)); ITEqual(ITBase,ITCheck(571,211995,nil,nil,nil)); ITBaseSelection(211995,nil,1); ITBaseSelection(211995,nil,nil,70)",
+        "ITEqual(ITBase,ITCheck(80,211995)); ITEqual(ITBase,ITCheck(80,211995,nil,nil,nil)); ITBaseSelection(211995,nil,1); ITBaseSelection(211995,nil,nil,70)",
     );
 }
 
@@ -599,7 +599,7 @@ fn public_context_domains_reject_wrong_types_nonfinite_and_signed32_overflow() {
 fn item_id_retains_existing_u32_positive_and_zero_miss_behavior() {
     probe(
         &seeded_env(),
-        "ITCheck(571,211995); ITMissingCatalog(0); ITMissingCatalog(0,nil,1,70)",
+        "ITCheck(80,211995); ITMissingCatalog(0); ITMissingCatalog(0,nil,1,70)",
     );
 }
 
@@ -610,7 +610,7 @@ fn ordinary_quality_is_ignored_without_new_type_or_output_policy() {
         r#"
         ITContexts(function()
             for _,q in ipairs({0,4,99,-1,1.5,false,'PRIVATE-ItemContext',{},ITFrame}) do
-                ITEqual(ITBase,ITCheck(571,211995,q))
+                ITEqual(ITBase,ITCheck(80,211995,q))
                 ITEqual(ITCheck(604,211995,nil,1,80),ITCheck(604,211995,q,1,80))
             end
         end)
@@ -622,7 +622,7 @@ fn ordinary_quality_is_ignored_without_new_type_or_output_policy() {
 fn repeated_variants_misses_and_base_reads_never_mutate_inputs() {
     probe(
         &seeded_env(),
-        "for i=1,4 do ITCheck(601,211995,nil,1); ITCheck(604,211995,nil,1,80); ITBaseSelection(211995,nil,3,80); ITCheck(571,211995) end",
+        "for i=1,4 do ITCheck(601,211995,nil,1); ITCheck(604,211995,nil,1,80); ITBaseSelection(211995,nil,3,80); ITCheck(80,211995) end",
     );
 }
 
@@ -664,7 +664,7 @@ fn live_host_replace_and_clear_affect_new_reads_not_old_dtos() {
     env.state().borrow_mut().item_tooltip_levels.clear();
     probe(
         &env,
-        "ITBaseSelection(211995,nil,1); ITCheck(571,211995); assert(ITOld.lines[2].leftText == 'Item Level 601')",
+        "ITBaseSelection(211995,nil,1); ITCheck(80,211995); assert(ITOld.lines[2].leftText == 'Item Level 601')",
     );
 }
 
@@ -673,7 +673,7 @@ fn independent_environments_do_not_share_variant_inputs() {
     let a = seeded_env();
     let b = empty_env();
     probe(&a, "ITCheck(604,211995,nil,1,80)");
-    probe(&b, "ITBaseSelection(211995,nil,1,80); ITCheck(571,211995)");
+    probe(&b, "ITBaseSelection(211995,nil,1,80); ITCheck(80,211995)");
     b.state()
         .borrow_mut()
         .item_tooltip_levels
@@ -700,7 +700,7 @@ fn secure_authentic_secret_numbers_select_meaningful_item_context_and_treasure()
 #[test]
 fn secure_authentic_secret_nil_optionals_follow_nil_default_and_exact_keys() {
     secret_probe(
-        "assert(issecure()); ITEqual(ITBase,ITCheck(571,211995,ITNil,ITNil,ITNil)); ITCheck(601,211995,ITNil,ITOne,ITNil); ITBaseSelection(211995,nil,ITNil,IT70)",
+        "assert(issecure()); ITEqual(ITBase,ITCheck(80,211995,ITNil,ITNil,ITNil)); ITCheck(601,211995,ITNil,ITOne,ITNil); ITBaseSelection(211995,nil,ITNil,IT70)",
     );
 }
 

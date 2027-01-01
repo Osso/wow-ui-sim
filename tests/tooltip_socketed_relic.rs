@@ -192,10 +192,10 @@ fn tooltip_socketed_relic_original_hover_selects_viewed_slot() {
         assert(hasLine(lifeData, 'Life Artifact Relic'), 'Life relic type line missing')
         -- 70391 bonus list 708 is a Type 1 row only, so the published number stays 0 (WM104).
         assert(not hasIncreaseNumber(lifeData), 'Type 1 rows must not publish an item-level number')
-        -- The socket descriptor carries bonus list 708: level 44 catalog + 2.
-        assert(hasLine(lifeData, 'Item Level 46'), 'socket bonus list must reach the item level')
+        -- The socket descriptor carries bonus list 708: the level 44 of the row + 2, then the era curve.
+        assert(hasLine(lifeData, 'Item Level 17'), 'socket bonus list must reach the item level')
         local catalog = C_TooltipInfo.GetItemByID(132300)
-        assert(catalog.lines[2].leftText == 'Item Level 44', 'catalog level is the unbonused baseline')
+        assert(catalog.lines[2].leftText == 'Item Level 80', 'without bonus lists the relic follows the player')
         assert(lifeData.lines[1].leftText == catalog.lines[1].leftText, 'must retain the selected relic title')
         assert(GameTooltip:GetLeftLine(1):GetText() == lifeData.lines[1].leftText)
 

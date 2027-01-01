@@ -7,8 +7,9 @@ mod tooltip_full_env_helpers;
 #[test]
 fn tooltip_item_descriptor_original_hyperlink_preserves_bonus_lists() {
     let env = tooltip_full_env_helpers::load_full_env_without_post_load();
-    // Pinned ItemBonus lists 591/592 add 4/5 levels. Repeated lists apply twice.
-    for (bonuses, level) in [("1:591", 33), ("1:592", 34), ("2:591:591", 37)] {
+    // Pinned ItemBonus lists 591/592 add 4/5 levels to the 29 of the row. Repeated lists apply again.
+    // Then the curve of the era gives 14 for 33, 15 for 37 and 16 for 44.
+    for (bonuses, level) in [("1:591", 14), ("2:591:591", 15), ("3:592:592:592", 16)] {
         env.exec(&format!(
             r#"
             GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
