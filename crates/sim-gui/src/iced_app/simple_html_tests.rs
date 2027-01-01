@@ -325,7 +325,7 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
         (
             true,
             "h1:inert".into(),
-            "|Hh1:inert|h[First second third fourth fifth sixth]|h".into(),
+            "|cff06ff07|Hh1:inert|h[First second third fourth fifth sixth]|h|r".into(),
             "LeftButton".into()
         )
     );
