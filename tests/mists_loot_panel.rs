@@ -89,7 +89,7 @@ fn mists_loot_group_and_bonus_roll_actions_record_state() {
             end
             FireEvent("LOOT_CLOSED")
 
-            A_Admin.StartLootRoll(77, 30, "Group Loot Sword", "Interface\\Icons\\INV_Sword_04", 4, 200, "|cffa335ee|Hitem:19019::::::::|h[Group Loot Sword]|h|r")
+            A_Admin.StartLootRoll(77, 30000, "Group Loot Sword", "Interface\\Icons\\INV_Sword_04", 4, 200, "|cffa335ee|Hitem:19019::::::::|h[Group Loot Sword]|h|r")
             mustFrame("GroupLootContainer")
             mustFrame("GroupLootFrame1")
             if GroupLootFrame1:IsShown() ~= true then
@@ -102,6 +102,11 @@ fn mists_loot_group_and_bonus_roll_actions_record_state() {
                 error("group loot icon missing")
             end
             GroupLootFrame1.NeedButton:GetScript("OnClick")(GroupLootFrame1.NeedButton)
+            local rollQuestion = StaticPopup_FindVisible("CONFIRM_LOOT_ROLL", 77)
+            if rollQuestion == nil or A_Admin.GetLastLootRollChoice() ~= nil then
+                error("the roll did not ask before it bound the item")
+            end
+            rollQuestion:GetButton1():Click()
             if A_Admin.GetLastLootRollChoice() ~= 1 then
                 error("need roll choice was not recorded")
             end

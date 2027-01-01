@@ -55,6 +55,10 @@ fn a_roll_sends_its_history_events_in_the_native_order() {
     );
     assert_eq!(
         loot_events(&env, "RollOnLoot(77, 1)"),
+        ["CONFIRM_LOOT_ROLL|77|1"]
+    );
+    assert_eq!(
+        loot_events(&env, "ConfirmLootRoll(77, 1)"),
         ["CANCEL_LOOT_ROLL|77", "LOOT_HISTORY_ROLL_CHANGED|1|1"]
     );
     let end = "A_Admin.EndLootRoll(77, {winner = 2, players = {[2] = {rollType = 1, roll = 87}}})";
@@ -91,7 +95,7 @@ fn an_open_roll_hides_rolls_and_a_complete_roll_sorts_its_players() {
             expect("77 " .. Link .. " 3 false nil false false", C_LootHistory.GetItem(1))
             expect("76 " .. Link .. " 3 false nil false false", C_LootHistory.GetItem(2))
             expect(me .. " " .. class .. " nil nil false true", player(1, 1))
-            RollOnLoot(77, 2)
+            ConfirmLootRoll(77, 2)
             expect(me .. " " .. class .. " 2 nil false true", player(1, 1))
             expect("Branna PALADIN nil nil false false", player(1, 3))
             A_Admin.EndLootRoll(77, {
