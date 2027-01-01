@@ -1,5 +1,7 @@
 mod c_container;
 mod c_currency;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(in crate::c_api) use c_currency::is_in_hidden_category;
 pub(crate) mod classic_item_catalog;
 pub(crate) use c_currency::build_currency_link;
 #[cfg(any(feature = "client-wrath", modern_retail_api))]

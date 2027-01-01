@@ -20,6 +20,16 @@ struct Category {
     children: &'static [i32],
 }
 
+/// `CurrencyCategory` rows with the flag 4 (hidden) or 8 (virtual) of Retail, PTR and Forever.
+const HIDDEN_CATEGORIES: [i32; 12] = [82, 89, 142, 144, 248, 251, 252, 253, 254, 255, 256, 278];
+
+pub(in crate::c_api) fn is_in_hidden_category(currency: i32) -> bool {
+    CATEGORIES
+        .iter()
+        .filter(|row| HIDDEN_CATEGORIES.contains(&row.id))
+        .any(|row| row.currencies.contains(&currency))
+}
+
 pub(super) fn get(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let include_account = Option::<bool>::from_stack(state, 2)?.unwrap_or(true);

@@ -2,6 +2,8 @@
 //!
 //! The currency IDs come from the host or from the costs of the offers.
 
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+mod currency_order;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod junk;
 
@@ -183,7 +185,7 @@ fn get_merchant_currencies(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The list of the host, or the currencies that the offers of the merchant cost.
-/// INFERRED: in the order of the offers, each currency once.
+/// A currency of a hidden category is left out (VERIFIED on Retail and Forever, clean room 657, 10).
 #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 fn shown_currencies(sim: &crate::lua_api::state::SimState) -> Vec<i32> {
     if !sim.merchant_currencies.is_empty() {
@@ -191,14 +193,13 @@ fn shown_currencies(sim: &crate::lua_api::state::SimState) -> Vec<i32> {
     }
     let slots = 0..sim.merchant_items.len() as u32;
     let costs = slots.filter_map(|slot| sim.merchant_offer_costs.get(&slot));
-    let mut currencies = Vec::new();
-    for currency in costs.flat_map(|cost| cost.currency_costs) {
-        let currency = currency as i32;
-        if currency != 0 && !currencies.contains(&currency) {
-            currencies.push(currency);
-        }
-    }
-    currencies
+    let currencies = costs
+        .flat_map(|cost| cost.currency_costs)
+        .map(|currency| currency as i32)
+        .filter(|&currency| {
+            currency != 0 && !crate::c_api::item_spell::is_in_hidden_category(currency)
+        });
+    currency_order::in_native_order(currencies)
 }
 
 #[cfg(feature = "client-wowforever")]

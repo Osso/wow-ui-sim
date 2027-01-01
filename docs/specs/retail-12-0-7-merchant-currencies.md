@@ -5,7 +5,7 @@ Source row [037](../../data/patch-api/sources/12.0.7-api-changes.txt) adds `C_Me
 ## What it must do
 
 - [x] Read ordered host currency IDs live, return exactly one public array, detach each snapshot, preserve environment isolation.
-- [x] INFERRED: without a list of the host, the result is the currencies that the offers of the merchant cost, in the order of the offers and each currency once; offers without a currency cost give one empty table (cached MerchantFrame uses `#currencies` unconditionally). A list of the host has its own order.
+- [ ] Without a list of the host, the result is the currencies that the offers of the merchant cost, each once, in the order of the native hash set and without those of hidden and virtual categories (VERIFIED on Retail and Forever, clean room 657, 10); offers without a currency cost give one empty table (cached MerchantFrame uses `#currencies` unconditionally). A list of the host has its own order.
 - [x] INFERRED: without a SecretArguments declaration, reject all secret arguments/extras for both untainted and tainted callers; ignore public extras.
 - [x] Retired global is nil by ordinary lookup before loading the real cached wrapper; wrapper returns exactly the configured IDs, or zero results for empty input.
 
