@@ -169,6 +169,8 @@ fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
         )?;
         table_set_rust_fn_static(state, transmog, "GetItemIDForSource", item_id_for_source)?;
     }
+    // The native lists of Mists, Era and Anniversary do not have the name.
+    #[cfg(any(feature = "retail-12-0-0", modern_retail_api))]
     table_set_rust_fn_static(
         state,
         transmog,

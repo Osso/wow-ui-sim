@@ -1,5 +1,12 @@
 pub use crate::lua_api::state_types::data::transmog_collection_types::IllusionInfo;
 
+#[cfg(feature = "retail-12-0-5")]
+impl IllusionInfo {
+    pub(crate) fn is_in_category(&self, category: u32) -> bool {
+        self.category.is_none_or(|own| own == category)
+    }
+}
+
 #[cfg(any(feature = "retail-12-0-5", collections_api))]
 pub(crate) fn write_illusion_fields(
     state: &mut rilua::vm::state::LuaState,

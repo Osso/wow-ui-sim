@@ -771,7 +771,7 @@ fn build_slot_source(
     row
 }
 
-#[cfg(any(feature = "retail-12-0-0", collections_api))]
+#[cfg(any(feature = "retail-12-0-0", modern_retail_api))]
 pub(super) fn get_all_set_appearances(state: &mut LuaState) -> LuaResult<u32> {
     let id: i32 = crate::lua_bridge::FromStack::from_stack(state, 1)?;
     let items = borrow_state(state)?

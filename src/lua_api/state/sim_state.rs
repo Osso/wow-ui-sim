@@ -700,7 +700,7 @@ pub struct SimState {
     /// Explicit special-event brawl record, independent of the active brawl.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub special_event_brawl: Option<SpecialEventBrawlInfo>,
-    /// Explicit ordered illusion inputs only; no fabricated native catalog.
+    /// The illusions in the order of the client table; the shipped character has the client rows.
     #[cfg(any(
         feature = "retail-12-0-0",
         feature = "client-mists",

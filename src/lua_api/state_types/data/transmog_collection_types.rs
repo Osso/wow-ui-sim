@@ -7,11 +7,11 @@ pub(crate) struct ItemTransmogInfo {
     pub illusion_id: i32,
 }
 
-/// Explicit host-supplied illusion row; no native catalog or category mapping.
+/// A row of the illusion catalog or of a host.
 #[derive(Debug, Clone, PartialEq)]
 pub struct IllusionInfo {
-    /// TransmogCollectionType selector input; not a returned record field.
-    pub category: u32,
+    /// The `TransmogCollectionType` that selects the row, `None` for each one; not a returned field.
+    pub category: Option<u32>,
     /// Documented nonnullable TransmogIllusionInfo.visualID (number).
     pub visual_id: u32,
     /// Documented nonnullable TransmogIllusionInfo.sourceID (number).

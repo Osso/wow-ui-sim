@@ -98,7 +98,6 @@ fn register_transmog_collection_flags(
         table_ref,
         &[
             ("IsSearchInProgress", return_false),
-            ("IsAppearanceHiddenVisual", is_appearance_hidden_visual),
             #[cfg(not(feature = "retail-12-0-0"))]
             (
                 "GetShowMissingSourceInItemTooltips",
@@ -414,12 +413,6 @@ fn player_knows_source(state: &mut LuaState) -> LuaResult<u32> {
     let supplied: Option<bool> = None;
     let known = supplied.unwrap_or_else(|| source_is_collected(state, source_id));
     state.push(Val::Bool(known));
-    Ok(1)
-}
-
-fn is_appearance_hidden_visual(state: &mut LuaState) -> LuaResult<u32> {
-    let _visual_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
     Ok(1)
 }
 

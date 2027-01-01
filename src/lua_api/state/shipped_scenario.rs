@@ -40,6 +40,11 @@ impl SimState {
         }
         #[cfg(feature = "client-retail")]
         self.seed_retail_scenario();
+        #[cfg(feature = "retail-12-0-5")]
+        {
+            self.transmog_illusions =
+                crate::c_api::c_transmog_collection::illusion_catalog::records();
+        }
         // The stock Dungeon Finder fills LFGLockList only from LFG_LOCK_INFO_RECEIVED,
         // the reply to a request that needs a connection.
         self.lfd_lock_requests.connection_present = true;

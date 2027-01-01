@@ -24,7 +24,7 @@ fn rows() -> Vec<IllusionInfo> {
     // Concrete TEST DATA, not a native catalog or native category partition.
     vec![
         IllusionInfo {
-            category: 14,
+            category: Some(14),
             visual_id: 501,
             source_id: 601,
             icon: 132261,
@@ -33,7 +33,7 @@ fn rows() -> Vec<IllusionInfo> {
             is_hide_visual: false,
         },
         IllusionInfo {
-            category: 13,
+            category: Some(13),
             visual_id: 502,
             source_id: 602,
             icon: 132262,
@@ -42,7 +42,7 @@ fn rows() -> Vec<IllusionInfo> {
             is_hide_visual: true,
         },
         IllusionInfo {
-            category: 14,
+            category: Some(14),
             visual_id: 503,
             source_id: 603,
             icon: 132261,

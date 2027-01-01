@@ -16,10 +16,10 @@ Cached retail `AddOns/Blizzard_APIDocumentationGenerated/TransmogItemsDocumentat
 
 ### Explicit inferred policies (not native-verified)
 
-- [x] Inputs are an environment-local ordered `Vec<IllusionInfo>`, empty by default. No synthesized records, appearance-source derivation or production catalog.
+- [x] Inputs are an environment-local ordered `Vec<IllusionInfo>`, empty by default. The shipped character has the [client rows](transmog-illusion-source-display.md). A row without a category belongs to each category.
 - [x] Nil/omitted category selects all supplied rows in source order; an ordinary finite integral u32 category selects exactly matching rows; unknown/unmatched categories return an empty array.
 - [x] Reject public BOOL/STRING/Frame/table, negative, fractional, nonfinite and out-of-u32 selectors instead of coercing/truncating them.
-- [x] Preserve every supplied flag without inferred hidden/collected/usability filtering. Numeric fixture values501–503/601–603/132261–132262 are test data only.
+- [x] Preserve every supplied flag; the only filter is that of the client rows that are hidden until collected. Numeric fixture values501–503/601–603/132261–132262 are test data only.
 - [x] Secret NIL follows nil/all when secure and VM denial when tainted. The existing VM wrapper constructor supports nil; native nil-secret policy remains inferred.
 - [x] Queries are read-only; result/row mutations do not affect host inputs or other results. Live host replacement/clear affects subsequent queries without modifying prior results; separate environments remain isolated.
 

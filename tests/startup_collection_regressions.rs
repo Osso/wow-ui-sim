@@ -214,6 +214,15 @@ fn startup_wardrobe_weapon_slots_open_with_looks(env: &WowLuaEnv) {
 }
 }
 
+// Forever has no illusion table.
+#[cfg(feature = "retail-12-0-5")]
+prefork_full_ui_case! {
+fn startup_wardrobe_lists_the_weapon_illusions_of_the_client(env: &WowLuaEnv) {
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(include_str!("fixtures/wardrobe_illusions.lua")).unwrap();
+}
+}
+
 prefork_full_ui_case! {
 fn startup_wardrobe_new_badge_tracks_supplied_source(env: &WowLuaEnv) {
     let visual_id: i32 = env.eval(r#"

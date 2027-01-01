@@ -560,6 +560,11 @@ fn test_transmog_collection_is_appearance_hidden_visual() {
         .eval("return C_TransmogCollection.IsAppearanceHiddenVisual(1)")
         .unwrap();
     assert!(!hidden);
+    // Hidden Helm.
+    let hidden: bool = env
+        .eval("return C_TransmogCollection.IsAppearanceHiddenVisual(77344)")
+        .unwrap();
+    assert!(hidden);
 }
 
 #[test]
@@ -587,6 +592,7 @@ fn test_transmog_collection_get_show_missing_source_in_item_tooltips() {
 // ============================================================================
 
 #[test]
+#[cfg(modern_retail_api)]
 fn test_transmog_get_all_set_appearances_by_id_empty() {
     let env = env();
     let count: i32 = env
