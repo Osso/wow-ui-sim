@@ -37,7 +37,7 @@ const CATALOG_JSON: &str =
     include_str!("../../../data/db2/ptr-12.1.7.70493/pet-ability-catalog.json");
 #[cfg(feature = "client-mists")]
 const CATALOG_JSON: &str =
-    include_str!("../../../data/db2/mists-5.5.4.71089/pet-ability-catalog.json");
+    include_str!("../../../data/db2/mists-5.5.4.70268/pet-ability-catalog.json");
 #[cfg(any(
     feature = "client-wowforever",
     feature = "client-era",
