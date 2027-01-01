@@ -7,108 +7,6 @@
 use rilua::LuaApiMut;
 
 const DEBUG_ENVIRONMENT_DEFAULTS_LUA: &str = r#"
-local debugstack_forwarding_frames = ...
-
-if debugstack == nil then
-  local function debugstack_source(info)
-    if info and info.what == "C" then
-      return "[C]"
-    end
-    local source = info and info.source or nil
-    if type(source) ~= "string" or source == "" then
-      source = info and info.short_src or "?"
-    end
-    if source:sub(1, 1) == "@" then
-      return "[" .. source:sub(2) .. "]"
-    end
-    return "[" .. source .. "]"
-  end
-
-  local function debugstack_stack_source(info)
-    if info and info.what == "C" then
-      return "[C]"
-    end
-    local source = info and info.source or ""
-    if source:sub(1, 1) == "@" then
-      return source:sub(2)
-    end
-    if source:sub(1, 1) == "=" then
-      local rest = source:sub(2)
-      if #rest >= 60 then rest = rest:sub(1, 59) end
-      return rest
-    end
-    local first = source:match("^[^\r\n]*") or source
-    if #first > 43 then
-      return '[string "' .. first:sub(1, 43) .. '..."]'
-    end
-    return '[string "' .. first .. '"]'
-  end
-
-  local function debugstack_valid_info(info)
-    if type(info) ~= "table" or type(info.what) ~= "string" or info.what == "" then
-      return nil
-    end
-    if info.what == "C" then
-      return info
-    end
-    local source = info.source
-    if type(source) ~= "string" or source == "" then
-      return nil
-    end
-    return info
-  end
-
-  local function debugstack_line(info)
-    local source = debugstack_source(info) .. ":"
-    local currentline = tonumber(info and info.currentline) or -1
-    if currentline > 0 then
-      source = source .. currentline .. ":"
-    end
-
-    if info and type(info.name) == "string" and info.name ~= "" then
-      return source .. " in function '" .. info.name .. "'"
-    end
-    if info and info.what == "main" then
-      return source .. " in main chunk"
-    end
-    if info and type(info.linedefined) == "number" and info.linedefined > 0 then
-      return source .. " in function <" .. debugstack_stack_source(info) .. ":" .. info.linedefined .. ">"
-    end
-    return source .. " ?"
-  end
-
-  function debugstack(level, count1, count2)
-    if not debug or not debug.getinfo then
-      return ""
-    end
-    local current = (tonumber(level) or 1) + debugstack_forwarding_frames
-    local ntop = tonumber(count1) or 12
-    local nbase = tonumber(count2) or 10
-    local startlevel = current
-    local firstpart = true
-    local parts = {}
-    while true do
-      local info = debugstack_valid_info(debug.getinfo(current + 1, "Sln"))
-      if not info then break end
-      current = current + 1
-      if (ntop + startlevel) < current and firstpart then
-        if not debugstack_valid_info(debug.getinfo(current + nbase + 1, "Sln")) then
-          current = current - 1
-        else
-          parts[#parts + 1] = "..."
-          while debugstack_valid_info(debug.getinfo(current + nbase + 1, "Sln")) do
-            current = current + 1
-          end
-        end
-        firstpart = false
-      else
-        parts[#parts + 1] = debugstack_line(info) .. "\n"
-      end
-    end
-    return table.concat(parts)
-  end
-end
-
 if debug ~= nil and debug.getfenv ~= nil then
   local __wow_debug_getfenv = debug.getfenv
   local function __wow_is_frame_backed_table(obj)
@@ -136,14 +34,12 @@ end
 
 #[cfg(feature = "client-wrath")]
 const DEBUGLOCALS_LUA: &str = r#"
-local debugstack_forwarding_frames = ...
-
 if debuglocals == nil then
   function debuglocals(level)
     if not debug or not debug.getinfo or not debug.getlocal then
       return ""
     end
-    local start = (tonumber(level) or 1) + 1 + debugstack_forwarding_frames
+    local start = (tonumber(level) or 1) + 1
     local info = debug.getinfo(start, "fS")
     if not info then return "" end
     local parts = {}
@@ -162,18 +58,13 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // Declared Lua debugstack and debuglocals run behind one C call frame.
-    let forwarding_frames = crate::lua_api::env_init::wraps_declared_lua("debugstack");
     for source in [
         DEBUG_ENVIRONMENT_DEFAULTS_LUA,
         #[cfg(feature = "client-wrath")]
         DEBUGLOCALS_LUA,
     ] {
         let defaults = lua.load_bytes(source.as_bytes(), "=(string)")?;
-        lua.call_function(
-            &defaults,
-            &[rilua::Val::Num(f64::from(u8::from(forwarding_frames)))],
-        )?;
+        lua.call_function(&defaults, &[])?;
     }
     Ok(())
 }

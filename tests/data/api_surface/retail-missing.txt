@@ -3,13 +3,8 @@
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 C_BarberShopInternal.SetQAMode # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
-C_PvP.GetArenaOpponentSpec # not-yet
 C_StoreSecure.GetCurrencyRegion # not-yet
-C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-GetDefaultAbbreviationBreakpoints # not-yet
-GetForbiddenObjectTable # not-yet: native secure environment only
-GetPetFoodTypes # not-yet
 ToggleAnimKitDisplay # not-yet
 ToggleCollision # not-yet
 ToggleCollisionDisplay # not-yet
@@ -18,5 +13,3 @@ ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
 ToggleTris # not-yet
-debugstack # not-yet: temporary Lua workaround
-loadstring_untainted # not-yet

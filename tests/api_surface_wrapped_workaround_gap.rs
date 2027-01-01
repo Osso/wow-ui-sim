@@ -4,22 +4,30 @@
     feature = "client-wowforever"
 ))]
 //! Regression for `docs/specs/api-surface-audit.md`: the declared-API wrapper
-//! must not hide a temporary Lua workaround stub from the audit.
-
-use std::collections::BTreeSet;
+//! must not hide from the audit that a function is simulator Lua.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const WRAPPED_WORKAROUND: &str = "debugstack";
-
 #[test]
-fn wrapped_temporary_lua_workaround_remains_a_gap() {
+fn the_wrapper_of_a_lua_function_names_its_source() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    let documented = BTreeSet::from([WRAPPED_WORKAROUND.to_owned()]);
-    let gaps = crate::common::api_surface_probe::runtime_gaps(&env, &documented, |_| false);
-    assert_eq!(
-        gaps.get(WRAPPED_WORKAROUND),
-        Some(&true),
-        "{WRAPPED_WORKAROUND} must remain a temporary Lua workaround gap behind the wrapper"
-    );
+    let (wrapped, without_source): (i32, i32) = env
+        .eval(
+            r#"
+            local wrapped, withoutSource = 0, 0
+            for _, value in pairs(_G) do
+                local info = type(value) == "function" and debug.getinfo(value, "Sn")
+                local source = info and info.what == "C" and info.name
+                    and info.name:match("^declared_lua_api:(.*)$")
+                if source then
+                    wrapped = wrapped + 1
+                    if source == "" then withoutSource = withoutSource + 1 end
+                end
+            end
+            return wrapped, withoutSource
+            "#,
+        )
+        .expect("read the declared functions");
+    assert!(wrapped > 0, "no declared Lua function has a wrapper");
+    assert_eq!(without_source, 0);
 }

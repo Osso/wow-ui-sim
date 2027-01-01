@@ -57,3 +57,18 @@ fn failed_selection_returns_zero_values() {
     let paladin = pet_env(PALADIN, Some(1));
     assert_eq!(talent_tree(&paladin), (0, None), "owner is not class 3");
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn the_summoned_pet_has_the_food_names_of_its_family() {
+    let foods = |family| -> String {
+        pet_env(HUNTER, family)
+            .eval(
+                "return strjoin(',', tostring(select('#', GetPetFoodTypes())), GetPetFoodTypes())",
+            )
+            .expect("GetPetFoodTypes is callable")
+    };
+    assert_eq!(foods(None), "0");
+    assert_eq!(foods(Some(1)), "1,Meat");
+    assert_eq!(foods(Some(4)), "6,Meat,Fish,Cheese,Bread,Fungus,Fruit");
+}
