@@ -287,10 +287,12 @@ fn specialization_class_id_preserves_non_retail_player_selection() {
 // ── Arena opponent spec ───────────────────────────────────────────────────────
 
 #[test]
-fn get_arena_opponent_spec_zero() {
+fn get_arena_opponent_spec_without_opponent() {
     let env = env();
-    let spec_id: i32 = env.eval("return GetArenaOpponentSpec(1)").unwrap();
-    assert_eq!(spec_id, 0);
+    let results: i32 = env
+        .eval("return select('#', GetArenaOpponentSpec(1))")
+        .unwrap();
+    assert_eq!(results, 0);
 }
 
 // ── Skill lines (legacy) ──────────────────────────────────────────────────────

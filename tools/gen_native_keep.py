@@ -271,7 +271,7 @@ def registered_reasons(wanted):
     found = {}
     with CENSUS.open() as file:
         for row in csv.DictReader(file):
-            name = f"{row['namespace']}.{row['member']}"
+            name = f"{row['namespace']}.{row['member']}".removeprefix("_G.")
             is_public = int(row["flag"]) & 1 and row["context"] != "Glue"
             if row["evidence"] != "VERIFIED" or not is_public or not wanted(name):
                 continue
