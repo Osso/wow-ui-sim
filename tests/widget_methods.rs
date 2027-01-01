@@ -798,7 +798,7 @@ fn off_screen_fog_and_animation_values_read_back() {
         off:Flush()
         local function from_addon() return off:TakeSnapshot(), off:UsesNPOT() end
         debug.setobjecttaint(from_addon, "SnapshotAddon")
-        local id, npot = from_addon()
+        local id, npot = securecall(from_addon)
         assert(id == nil and npot == nil, "add-ons are refused")
 
         local fog = CreateFrame("FogOfWarFrame", nil, UIParent)
