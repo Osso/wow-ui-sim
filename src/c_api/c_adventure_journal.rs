@@ -230,7 +230,7 @@ fn get_reward(state: &mut LuaState) -> LuaResult<u32> {
     let row = row_at_argument(state, "Usage: C_AdventureJournal.GetReward( index )")?;
     let reward = match row {
         Some(row) if row.currency_id != 0 || !row.reward_text.is_empty() => {
-            reward_table(state, row)
+            reward_table(state, row)?
         }
         _ => Val::Nil,
     };
@@ -238,22 +238,24 @@ fn get_reward(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn reward_table(state: &mut LuaState, row: &Row) -> Val {
+fn reward_table(state: &mut LuaState, row: &Row) -> LuaResult<Val> {
     let table = create_table(state);
     if !row.reward_text.is_empty() {
         let text = create_string(state, row.reward_text);
         table_set_static(state, table, "rewardDesc", text);
     }
-    if let Some(currency) = crate::currencies::get_currency_type(row.currency_id as i32) {
+    let currency = row.currency_id as i32;
+    let icon = (borrow_state(state)?.currency_info.get(&currency)).map(|info| info.icon_file_id);
+    if let Some(icon) = icon {
         for (key, value) in [
             ("currencyType", row.currency_id),
             ("currencyQuantity", row.currency_quantity),
-            ("currencyIcon", currency.icon_file_id),
+            ("currencyIcon", icon),
         ] {
             table_set_static(state, table, key, Val::Num(f64::from(value)));
         }
     }
-    table
+    Ok(table)
 }
 
 /// The button of a card. INFERRED: each `ButtonActionType` from the IDs that its rows have and the stock listeners of
