@@ -14,6 +14,8 @@
 
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::set_table_array;
+use crate::lua_api::globals::battlefield_lfg_probes::dungeon_locks::dungeon_locks;
+use crate::lua_api::globals::real::admin_fields::optional_string;
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -433,7 +435,7 @@ fn stock_lfg_entries(sim: &crate::lua_api::SimState, category: i32) -> Vec<i32> 
 
 /// INFERRED from Retail Blizzard_GroupFinder (R88da): return supplied lock rows.
 fn get_lfd_lock_states(state: &mut LuaState) -> LuaResult<u32> {
-    let locks = borrow_state(state)?.lfg_lock_states.clone();
+    let locks: Vec<_> = dungeon_locks(&*borrow_state(state)?).cloned().collect();
     let result = create_table(state);
     for (index, lock) in locks.iter().enumerate() {
         let row = create_table(state);
@@ -468,15 +470,11 @@ fn hide_name_from_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Supplies queue entries and lock rows on each profile whose declarations or consumers select them.
+/// Supplies queue entries and lock rows on every client.
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    let builder = if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        builder.set_function("SetLfgQueueData", set_lfg_queue_data)?
-    } else {
-        builder
-    };
+    let builder = builder.set_function("SetLfgQueueData", set_lfg_queue_data)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = builder
         .set_function("ShowLfgExpandSearchPrompt", show_expand_search_prompt)?
@@ -823,11 +821,24 @@ fn read_lfg_lock_states(
             };
             Ok(crate::lua_api::state_types::collections::LfgLockState {
                 lfg_id: read_lfg_integer(table_get(state, row.clone(), "lfgID"), "lfgID")?,
-                reason: read_lfg_integer(table_get(state, row, "reason"), "reason")?,
+                reason: read_lfg_integer(table_get(state, row.clone(), "reason"), "reason")?,
                 hide_entry,
+                sub_reasons: [
+                    read_optional_integer(state, row, "subReason1")?.unwrap_or(0),
+                    read_optional_integer(state, row, "subReason2")?.unwrap_or(0),
+                ],
+                text: optional_string(state, row, "A_Admin.SetLfgQueueData", "reasonText")?,
+                role_id: read_optional_integer(state, row, "roleID")?,
             })
         })
         .collect()
+}
+
+fn read_optional_integer(state: &mut LuaState, row: Val, field: &str) -> LuaResult<Option<i32>> {
+    match table_get(state, row, field) {
+        Val::Nil => Ok(None),
+        value => read_lfg_integer(value, field).map(Some),
+    }
 }
 
 fn read_array(state: &LuaState, value: Val) -> LuaResult<Vec<Val>> {

@@ -292,6 +292,12 @@ pub struct LfgLockState {
     pub lfg_id: i32,
     pub reason: i32,
     pub hide_entry: bool,
+    /// What the reason text names, for example an item or a quest.
+    pub sub_reasons: [i32; 2],
+    /// A text of the server that replaces the text of the reason.
+    pub text: Option<String>,
+    /// The lock closes only this role.
+    pub role_id: Option<i32>,
 }
 
 impl LfdDungeonInfo {

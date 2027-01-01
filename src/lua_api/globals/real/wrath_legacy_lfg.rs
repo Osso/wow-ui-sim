@@ -120,7 +120,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(
         lua,
         "GetLFDChoiceLockedState",
-        crate::lua_api::globals::battlefield_lfg_probes::get_lfg_lock_list,
+        crate::lua_api::globals::battlefield_lfg_probes::dungeon_locks::get_lfd_choice_locked_state,
     )?;
     LuaApiMut::register_function(lua, "GetLFRChoiceOrder", get_lfr_choice_order)?;
     LuaApiMut::register_function(

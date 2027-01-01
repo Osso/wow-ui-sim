@@ -17,9 +17,7 @@
 //! - `GetRandomDungeonBestChoice()`    → first random dungeon id, or nil.
 //! - `GetNumRFDungeons()`              → count of raid-finder entries.
 //! - `GetRFDungeonInfo(index)`         → id plus dungeon info for a RF entry.
-//! - `GetLFDLockPlayerCount()`         → 0. The sim has no LFD locks.
-//! - `GetLFDLockInfo(dungeonID, idx)`  → all-nil. No lock data without queue.
-//! - `GetLFDRoleLockInfo(id, roleID)`  → empty table. No role restrictions.
+//! - The lock queries are in `dungeon_locks`.
 //! - `GetLFDChoiceCollapseState(t?)` and `GetLFDChoiceEnabledState(t?)` feed
 //!   `LFGDungeonList_Setup`.
 //! - `ClearAllLFGDungeons(category)`   → clears selected and active LFG mode.
@@ -34,7 +32,6 @@
 //!   Blizzard's Lua `GetLFGMode`.
 //! - `GetLFGQueuedList(category, t?)`   → selected queue ids by category.
 //! - `GetLFGQueueStats(category, id?)`  → queue-status display tuple.
-//! - `GetLFGLockList()`                → empty table. No server locks.
 //! - `GetBestRFChoice()`               → first seeded raid-finder dungeon, or nil.
 //! - `GetRandomScenarioBestChoice()`   → nil. No scenario state. Same path.
 //! - `GetLFGDungeonRewards(id)`        → 7 zeros + nil spellID. Called from
@@ -44,6 +41,7 @@
 //! - `IsLFGDungeonJoinable(dungeonID)` → `(isAvailableForAll, isAvailableForPlayer,
 //!   hideIfNotJoinable, totalGroupSizeRequired)` from `lfd_dungeons`.
 
+pub(crate) mod dungeon_locks;
 mod queue;
 #[cfg(group_finder_api)]
 mod reward_links;
@@ -655,13 +653,6 @@ fn get_random_dungeon_best_choice(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetLFDLockPlayerCount()` → number of party members for which lock info
-/// would be reported. The sim has no LFD locks, so 0.
-fn get_lfd_lock_player_count(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
 /// INFERRED: project supplied header state onto header and child IDs.
 fn get_lfd_choice_collapse_state(state: &mut LuaState) -> LuaResult<u32> {
     let entries = {
@@ -791,17 +782,6 @@ fn get_lfd_choice_enabled_state(state: &mut LuaState) -> LuaResult<u32> {
         }
         state.gc.barrier_back(table_ref);
     }
-    state.push(result);
-    Ok(1)
-}
-
-/// `GetLFGLockList()` → table mapping dungeonID → `{lfgID, reason}` for
-/// locked dungeons. The sim has no server-side lock data, so this returns
-/// an empty table. `LFGList_DefaultFilterFunction` returns `false` when
-/// this list is nil — that's why an empty list (rather than nil) is
-/// required for the dungeon list to populate.
-pub(crate) fn get_lfg_lock_list(state: &mut LuaState) -> LuaResult<u32> {
-    let result = create_table(state);
     state.push(result);
     Ok(1)
 }
@@ -1024,25 +1004,6 @@ fn dungeon_appears_in_random_lfd(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetLFDLockInfo(dungeonID, partyIndex)` — retail returns 6 values
-/// describing a player's lock on a dungeon. The sim has no locks, so
-/// every call reports all-nil.
-fn get_lfd_lock_info(state: &mut LuaState) -> LuaResult<u32> {
-    for _ in 0..6 {
-        state.push(Val::Nil);
-    }
-    Ok(6)
-}
-
-/// `GetLFDRoleLockInfo(dungeonID, roleID)` → array of `{reason_id,
-/// sub_reason, reason_string}` rows. No role restrictions in the sim,
-/// so an empty table is the inert shape Blizzard UI expects.
-fn get_lfd_role_lock_info(state: &mut LuaState) -> LuaResult<u32> {
-    let result = create_table(state);
-    state.push(result);
-    Ok(1)
-}
-
 /// `IsLFGDungeonJoinable(dungeonID)` →
 /// `(isAvailableForAll, isAvailableForPlayer, hideIfNotJoinable, totalGroupSizeRequired)`.
 ///
@@ -1249,9 +1210,7 @@ fn register_lfg_reward_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_lfd_state_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "GetLFDLockPlayerCount", get_lfd_lock_player_count)?;
-    LuaApiMut::register_function(lua, "GetLFDLockInfo", get_lfd_lock_info)?;
-    LuaApiMut::register_function(lua, "GetLFDRoleLockInfo", get_lfd_role_lock_info)?;
+    dungeon_locks::register(lua)?;
     LuaApiMut::register_function(
         lua,
         "GetLFDChoiceCollapseState",
@@ -1265,7 +1224,6 @@ fn register_lfd_state_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_lfg_queue_state_globals(lua)?;
     LuaApiMut::register_function(lua, "GetLFGRoles", queue::get_lfg_roles)?;
     LuaApiMut::register_function(lua, "SetLFGRoles", queue::set_lfg_roles)?;
-    LuaApiMut::register_function(lua, "GetLFGLockList", get_lfg_lock_list)?;
     LuaApiMut::register_function(lua, "GetBestRFChoice", get_best_rf_choice)?;
     LuaApiMut::register_function(
         lua,
