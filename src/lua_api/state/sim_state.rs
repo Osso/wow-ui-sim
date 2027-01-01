@@ -1960,7 +1960,6 @@ pub struct SimState {
     #[cfg(feature = "retail-12-0-7")]
     pub party_operations_restricted: bool,
     /// Explicit non-home category GUID membership; empty default, no invented GUIDs.
-    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub party_category_guids: HashMap<i32, HashSet<String>>,
     /// Supplied per-category flags on resolved units, separate from group membership.
     #[cfg(feature = "retail-12-1-5")]
