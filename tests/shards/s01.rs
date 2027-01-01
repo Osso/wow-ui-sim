@@ -1051,6 +1051,9 @@ mod wrath_currency_tokenui;
 #[path = "../wrath_event_cursor_flush.rs"]
 mod wrath_event_cursor_flush;
 
+#[path = "../wrath_host_lists.rs"]
+mod wrath_host_lists;
+
 #[cfg(feature = "optional-tests")]
 #[path = "../wrath_legacy_lod_retail_preservation.rs"]
 mod wrath_legacy_lod_retail_preservation;

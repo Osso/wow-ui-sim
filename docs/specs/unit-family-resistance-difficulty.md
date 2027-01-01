@@ -14,6 +14,7 @@ Unit queries that stock frames show, from the supplied state of the host.
 
 - Resistances from auras, and resistances of a pet or of another unit: 0.
 - Resistance stats of Forever items: the item tables of this project have no such rows.
-- `UnitInOtherParty` stays false: the simulator has one party.
+- `UnitInOtherParty` is false until `A_Admin.SetUnitInOtherParty(unit, true)`, which also sends `UNIT_OTHER_PARTY_CHANGED` (INFERRED meaning: the member is in another, public group). The stock party frame then shows `NotPresentIcon`.
+- `GetUnitHealthModifier` and `GetUnitPowerModifier` give `A_Admin.SetUnitModifiers(unit, health, power)`; without it 0 on the modern clients and 1 on the other ones.
 
 Tests: `tests/unit_family_resistance_difficulty.rs`, `tests/c_system_api.rs`.

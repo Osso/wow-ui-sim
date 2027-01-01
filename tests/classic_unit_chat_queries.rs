@@ -52,3 +52,19 @@ fn names_that_the_classic_clients_lack_stay_absent() {
         assert(GetUnitHealthModifier('pet') == 1 and GetUnitPowerModifier('pet') == 1)
     "#);
 }
+
+/// `PartyMemberFrame.lua`, `UpdateNotPresentIcon`.
+#[test]
+fn a_party_member_in_another_group_has_the_group_icon() {
+    run(r#"
+        A_Admin.SetPartySize(4)
+        PartyFrame:UpdatePartyFrames()
+        local member = PartyFrame.MemberFrame1
+        A_Admin.SetUnitInOtherParty("party1", true)
+        assert(member.NotPresentIcon:IsShown())
+        assert(member.NotPresentIcon.tooltip == PARTY_IN_PUBLIC_GROUP_MESSAGE)
+        assert(math.abs(member:GetAlpha() - 0.6) < 0.01)
+        A_Admin.SetUnitInOtherParty("party1", false)
+        assert(not member.NotPresentIcon:IsShown() and member:GetAlpha() == 1)
+    "#);
+}

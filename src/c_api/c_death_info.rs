@@ -82,7 +82,6 @@ fn register_self_resurrection(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(not(feature = "client-wrath"))]
     let builder = graveyards::register_admin(builder)?;
-    #[cfg(not(feature = "client-wrath"))]
     let builder = builder.set_function("SetDeathReleasePosition", set_death_release_position)?;
     builder
         .set_function("AddSelfResurrectOption", add_option)?
@@ -115,7 +114,6 @@ fn set_corpse_map_position(state: &mut LuaState) -> LuaResult<u32> {
 fn clear_corpse(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.corpse_map_positions.clear();
-    #[cfg(not(feature = "client-wrath"))]
     sim.death_release_positions.clear();
     sim.corpse_available = false;
     Ok(0)
@@ -276,7 +274,6 @@ fn query_death_release_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn set_death_release_position(state: &mut LuaState) -> LuaResult<u32> {
     let map = i32::from_stack(state, 1)?;
     let x = f64::from_stack(state, 2)?;

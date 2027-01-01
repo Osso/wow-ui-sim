@@ -1,4 +1,4 @@
-//! Supplied specialization observations, not a native catalog or initial-state policy.
+//! The pet specializations of the client tables, and supplied ones in their place.
 //! Retail StableInfoDocumentation.lua:24–31,216–224; PTR 70493:28–35,243–251.
 //! Forever 70707:27–35,242–250 (same declarations, supplied catalog only).
 
@@ -32,10 +32,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn get_list(state: &mut LuaState) -> LuaResult<u32> {
-    let observation = borrow_state(state)?
-        .stable_pet_spec_infos
-        .clone()
-        .unwrap_or_else(default_catalog);
+    let observation = available_specs(&*borrow_state(state)?);
     let list = create_table(state);
     for (index, record) in observation.iter().enumerate() {
         let row = create_table(state);
@@ -56,11 +53,9 @@ fn get_list(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(modern_retail_api)]
 pub(super) fn find_spec(sim: &crate::lua_api::state::SimState, index: u32) -> Option<PetSpecInfo> {
-    sim.stable_pet_spec_infos
-        .as_deref()?
-        .iter()
+    available_specs(sim)
+        .into_iter()
         .find(|row| row.spec_index == index)
-        .cloned()
 }
 
 #[cfg(feature = "retail-12-1-5")]
@@ -76,12 +71,27 @@ pub(super) fn spec_abilities(id: f64) -> Vec<f64> {
     spells.iter().copied().map(f64::from).collect()
 }
 
+fn available_specs(sim: &crate::lua_api::state::SimState) -> Vec<PetSpecInfo> {
+    sim.stable_pet_spec_infos
+        .clone()
+        .unwrap_or_else(default_catalog)
+}
+
+/// The rows of `ChrSpecialization` with class 0 and without the flag 32, in their `OrderIndex`
+/// (12.1.5.70783 and 12.1.7.70493). INFERRED: `specIndex` is the order plus one.
+/// The stock UI of Forever has no caller.
 fn default_catalog() -> Vec<PetSpecInfo> {
     if ACTIVE == ClientProfile::WowForever {
-        Vec::new()
-    } else {
-        crate::lua_api::workarounds::default_pet_spec_catalog()
+        return Vec::new();
     }
+    (1..)
+        .zip([(74.0, "Ferocity"), (81.0, "Tenacity"), (79.0, "Cunning")])
+        .map(|(spec_index, (spec_id, name))| PetSpecInfo {
+            spec_id,
+            spec_index,
+            specialization_name: name.to_owned(),
+        })
+        .collect()
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

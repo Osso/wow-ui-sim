@@ -1,7 +1,9 @@
 //! Wrath-only modeled legacy adapters; source-grounded positions, explicit inputs.
 mod action_bar;
 pub(super) mod companions;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::BattlemasterOffer;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -65,6 +67,48 @@ fn request_battleground_info(state: &mut LuaState) -> LuaResult<u32> {
         offer.battleground_row = row;
         offer.instance_ids.clear();
         offer.selected_line = 0;
+    }
+    Ok(0)
+}
+
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("OpenBattlemaster", open_battlemaster)
+}
+
+/// `A_Admin.OpenBattlemaster(name, canJoinAsGroup, instanceID, ...)`: the player talks to the
+/// battlemaster of this battleground.
+fn open_battlemaster(state: &mut LuaState) -> LuaResult<u32> {
+    let (name, can_join_as_group) = <(String, bool)>::from_stack(state, 1)?;
+    let arguments = (state.top - state.base) as i32;
+    let instance_ids = (3..=arguments)
+        .map(|index| i32::from_stack(state, index))
+        .collect::<LuaResult<_>>()?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let mut rows = sim.pvp_catalog.battlegrounds.iter();
+        let row = rows
+            .position(|row| row.name == name)
+            .ok_or_else(|| runtime_error(format!("unknown battleground: {name}")))?;
+        sim.battlemaster_offer = BattlemasterOffer {
+            battleground_row: Some(row),
+            instance_ids,
+            can_join_as_group,
+            selected_line: 0,
+            is_open: true,
+        };
+    }
+    dispatch_event_now(state, "BATTLEFIELDS_SHOW", &[])?;
+    Ok(0)
+}
+
+/// The stock windows call this from `OnHide`, also when no battlemaster is open
+/// (`PVPBattlegroundFrame.lua:251`).
+fn close_battlefield(state: &mut LuaState) -> LuaResult<u32> {
+    let was_open = std::mem::take(&mut borrow_state_mut(state)?.battlemaster_offer.is_open);
+    if was_open {
+        dispatch_event_now(state, "BATTLEFIELDS_CLOSED", &[])?;
     }
     Ok(0)
 }
@@ -162,6 +206,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         request_battleground_info,
     )?;
     LuaApiMut::register_function(lua, "GetBattlefieldInfo", get_battlefield_info)?;
+    LuaApiMut::register_function(lua, "CloseBattlefield", close_battlefield)?;
     LuaApiMut::register_function(
         lua,
         "GetRandomBGHonorCurrencyBonuses",

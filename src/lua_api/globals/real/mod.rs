@@ -414,6 +414,7 @@ pub mod unit_relationships;
 pub(crate) mod unit_roles;
 pub(crate) mod unit_roles_assignment;
 pub(crate) mod unit_secret_predicates;
+pub(crate) mod unit_server_values;
 pub mod unit_speed;
 #[cfg(any(
     feature = "client-wowforever",
@@ -475,7 +476,11 @@ pub mod wrath_legacy_state;
 pub mod wrath_map_arrows;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_quest_dialog;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_raid_browser;
 pub mod wrath_relic_slot;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_server_lists;
 pub mod wrath_spell_slots;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_spellbook;

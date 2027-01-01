@@ -29,6 +29,8 @@ pub(crate) fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     real::wrath_barber_shop::register(lua)?;
     real::wrath_item_socketing::register(lua)?;
     real::wrath_arena_teams::register_all(lua)?;
+    real::wrath_raid_browser::register(lua)?;
+    real::wrath_server_lists::register(lua)?;
     real::wrath_auction_catalog::register(lua)?;
     permanent::wrath_absent_services::register(lua)?;
     Ok(())

@@ -999,6 +999,19 @@ fn write_wrath_legacy_aura_origin(
     table_set(state, table, "isStealable", stealable);
 }
 
+/// `SpellMisc.Attributes[7]` bit 28, sorted by spell ID (`tools/gen_cast_times.py`).
+#[cfg(feature = "client-wrath")]
+static CONSOLIDATED_BUFFS: &[u32] = include!("../../../data/consolidated_buffs/wrath.rs");
+
+/// The flag `shouldConsolidate` of `UnitAura` (`BuffFrame.lua:220`): 1 or nil.
+#[cfg(feature = "client-wrath")]
+fn consolidation_flag(spell_id: Val) -> Val {
+    match spell_id {
+        Val::Num(id) if CONSOLIDATED_BUFFS.binary_search(&(id as u32)).is_ok() => Val::Num(1.0),
+        _ => Val::Nil,
+    }
+}
+
 fn push_legacy_aura_tuple(state: &mut LuaState, aura: Val) -> u32 {
     let Val::Table(_) = aura else {
         state.push(Val::Nil);
@@ -1029,7 +1042,7 @@ fn push_legacy_aura_tuple(state: &mut LuaState, aura: Val) -> u32 {
     state.push(source_unit);
     state.push(is_stealable);
     #[cfg(feature = "client-wrath")]
-    crate::lua_api::workarounds::wrath_startup_defaults::push_unmodeled_aura_consolidation(state);
+    state.push(consolidation_flag(spell_id));
     #[cfg(not(feature = "client-wrath"))]
     state.push(Val::Nil);
     state.push(spell_id);

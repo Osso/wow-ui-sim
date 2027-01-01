@@ -1,11 +1,6 @@
 //! Temporary Lua workarounds with explicit retirement paths.
 
 pub(crate) mod build_identity_defaults;
-pub(crate) mod pet_spec_catalog_default;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod unit_modifier_defaults;
-
-pub(crate) mod wrath_minimap_ping_coordinates;
 
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_startup_defaults;

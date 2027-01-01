@@ -181,11 +181,6 @@ fn register_unit_membership_relationships(state: &mut LuaState) {
         "UnitTargetsVehicleInRaidUI",
         relationships::unit_targets_vehicle_in_raid_ui,
     );
-    set_global(
-        state,
-        "UnitInOtherParty",
-        relationships::unit_in_other_party,
-    );
 }
 
 fn register_unit_subgroup_if_supported(state: &mut LuaState) {
@@ -855,7 +850,7 @@ pub(crate) fn is_attackable_unit(state: &mut LuaState, unit: &str) -> LuaResult<
     })
 }
 
-fn class_info(class_index: i32) -> (&'static str, &'static str, i32) {
+pub(crate) fn class_info(class_index: i32) -> (&'static str, &'static str, i32) {
     const CLASS_FILES: &[&str] = &[
         "WARRIOR",
         "PALADIN",

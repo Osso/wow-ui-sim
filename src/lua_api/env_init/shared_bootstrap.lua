@@ -1234,26 +1234,6 @@ if not retireGlueStateDefaults then
       return false
     end
   end
-
-  if PlayGlueMusic == nil then
-    function PlayGlueMusic()
-    end
-  end
-
-  if StopGlueMusic == nil then
-    function StopGlueMusic()
-    end
-  end
-
-  if PlayGlueAmbience == nil then
-    function PlayGlueAmbience()
-    end
-  end
-
-  if StopGlueAmbience == nil then
-    function StopGlueAmbience()
-    end
-  end
 end
 
 if not retireGlueOwnerDefaults and StoreFrame_WaitingForCharacterListUpdate == nil then

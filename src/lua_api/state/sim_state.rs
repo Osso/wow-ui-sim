@@ -31,6 +31,8 @@ pub struct SimState {
     pub(crate) gamepad_configuration_ids: Vec<crate::c_api::gamepad_configuration::ConfigId>,
     #[cfg(modern_retail_api)]
     pub(crate) gamepad_runtime: crate::c_api::gamepad_runtime::GamepadRuntime,
+    pub(crate) unit_server_values:
+        crate::lua_api::globals::real::unit_server_values::UnitServerValues,
     #[cfg(any(modern_retail_api, classic_client_api))]
     pub(crate) unit_observations:
         crate::lua_api::globals::real::unit_observations::UnitObservations,
@@ -220,6 +222,8 @@ pub struct SimState {
     pub(crate) party_invite_confirmations:
         crate::c_api::c_party_info::pending_invites::PendingInviteConfirmations,
     pub addon_saved_enable_state: Option<AddonEnableSnapshot>,
+    pub(crate) other_character_addons:
+        crate::c_api::c_addons::c_addons_characters::OtherCharacterAddons,
     pub addon_saved_version_check_enabled: Option<bool>,
     pub system_chat_log: Vec<String>,
     pub adventure_map: AdventureMapState,
@@ -1925,7 +1929,6 @@ pub struct SimState {
     pub corpse_available: bool,
     /// Supplied corpse coordinates by UI map; never inferred from player position.
     pub corpse_map_positions: HashMap<i32, (f64, f64)>,
-    #[cfg(not(feature = "client-wrath"))]
     pub death_release_positions: HashMap<i32, (f64, f64)>,
     pub active_trade: Option<TradeState>,
     pub(crate) current_arena_season: u32,

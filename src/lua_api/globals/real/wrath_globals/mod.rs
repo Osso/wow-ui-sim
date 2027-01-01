@@ -22,7 +22,7 @@ mod standard_names;
 mod unit_menu;
 mod video_options;
 mod world_trade;
-pub(crate) use world_trade::player_ui_map;
+pub(crate) use world_trade::{player_ui_map, shown_ui_map};
 
 use crate::lua_api::methods::table_get;
 use rilua::vm::state::LuaState;

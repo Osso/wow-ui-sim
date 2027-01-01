@@ -65,13 +65,11 @@ fn offhand_has_weapon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Weapon, two-hand weapon, main-hand weapon and off-hand weapon. Shields (14) and holdables (23)
+/// are not weapons; identity comes from equipped slot 17.
 fn catalogued_item_is_weapon(sim: &crate::lua_api::SimState, item_id: u32) -> bool {
-    let Some(item) = sim.item_info(item_id) else {
-        return crate::lua_api::workarounds::wrath_startup_defaults::unknown_offhand_is_weapon();
-    };
-    // Weapon, two-hand weapon, main-hand weapon and off-hand weapon. Shields
-    // (14) and holdables (23) are not weapons; identity comes from equipped slot 17.
-    matches!(item.inventory_type, 13 | 17 | 21 | 22)
+    sim.item_info(item_id)
+        .is_some_and(|item| matches!(item.inventory_type, 13 | 17 | 21 | 22))
 }
 
 fn trainer_filter_index(state: &LuaState) -> LuaResult<usize> {

@@ -12,12 +12,16 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 use std::path::{Path, PathBuf};
 
+#[path = "c_addons_characters.rs"]
+pub(crate) mod c_addons_characters;
 #[path = "c_addons_missing.rs"]
 mod c_addons_missing;
 #[path = "c_addons_registration.rs"]
 mod c_addons_registration;
 #[path = "c_addons_runtime.rs"]
 mod c_addons_runtime;
+
+use c_addons_characters::{Characters, enable_state, set_enabled};
 
 const ADDON_VERSION_CHECK_KEY: &str = "__addon_version_check_enabled";
 pub(super) const GAME_RUNTIME_FOUNDATIONS: &[&str] = &[
@@ -441,44 +445,48 @@ fn c_addons_is_addon_load_on_demand(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// `GetAddOnEnableState(addon, character)`.
 fn c_addons_get_addon_enable_state(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled = with_addon(state, stack_val(state, 1), |a| a.enabled).unwrap_or(false);
-    state.push(Val::Num(if enabled { 2.0 } else { 0.0 }));
+    let addon = addon_index_from_value(state, stack_val(state, 1));
+    let enabled = {
+        let sim = borrow_state(state)?;
+        let characters = Characters::from_argument(state, &sim, 2);
+        addon.map_or(0, |addon| enable_state(&sim, addon, &characters))
+    };
+    state.push(Val::Num(enabled.into()));
     Ok(1)
 }
 
 fn c_addons_enable_addon(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(index) = addon_index_from_value(state, stack_val(state, 1))
-        && let Some(addon) = borrow_state_mut(state)?.addons.get_mut(index)
-    {
-        addon.enabled = true;
-    }
-    Ok(0)
+    set_addon_enabled(state, true)
 }
 
 fn c_addons_disable_addon(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(index) = addon_index_from_value(state, stack_val(state, 1))
-        && let Some(addon) = borrow_state_mut(state)?.addons.get_mut(index)
-        && addon.folder_name != "__BuiltIn"
-    {
-        addon.enabled = false;
-    }
+    set_addon_enabled(state, false)
+}
+
+/// `EnableAddOn(addon, character)` and `DisableAddOn(addon, character)`.
+fn set_addon_enabled(state: &mut LuaState, enabled: bool) -> LuaResult<u32> {
+    let addon = addon_index_from_value(state, stack_val(state, 1));
+    let characters = Characters::from_argument(state, &*borrow_state(state)?, 2);
+    set_enabled(&mut *borrow_state_mut(state)?, addon, &characters, enabled);
     Ok(0)
 }
 
 fn c_addons_enable_all_addons(state: &mut LuaState) -> LuaResult<u32> {
-    for addon in &mut borrow_state_mut(state)?.addons {
-        addon.enabled = true;
-    }
-    Ok(0)
+    set_all_addons_enabled(state, true)
 }
 
 fn c_addons_disable_all_addons(state: &mut LuaState) -> LuaResult<u32> {
-    for addon in &mut borrow_state_mut(state)?.addons {
-        if addon.folder_name != "__BuiltIn" {
-            addon.enabled = false;
-        }
-    }
+    set_all_addons_enabled(state, false)
+}
+
+/// `EnableAllAddOns(character)` and `DisableAllAddOns(character)`.
+fn set_all_addons_enabled(state: &mut LuaState, enabled: bool) -> LuaResult<u32> {
+    let characters = Characters::from_argument(state, &*borrow_state(state)?, 1);
+    let mut sim = borrow_state_mut(state)?;
+    let addons = 0..sim.addons.len();
+    set_enabled(&mut sim, addons, &characters, enabled);
     Ok(0)
 }
 
@@ -487,6 +495,7 @@ fn c_addons_save_addons(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.addon_saved_enable_state = Some(AddonEnableSnapshot::from_addons(&sim.addons));
     sim.addon_saved_version_check_enabled = Some(version_check_enabled);
+    sim.other_character_addons.save();
     if let Err(error) = save_local_addon_enable_overrides(&sim.session_wtf_path, &sim.addons) {
         eprintln!("[C_AddOns] failed to save local AddOns.txt: {error}");
     }
@@ -496,6 +505,7 @@ fn c_addons_save_addons(state: &mut LuaState) -> LuaResult<u32> {
 fn c_addons_reset_addons(state: &mut LuaState) -> LuaResult<u32> {
     let saved_version_check_enabled = {
         let mut sim = borrow_state_mut(state)?;
+        sim.other_character_addons.reset();
         if let Some(snapshot) = sim.addon_saved_enable_state.clone() {
             for addon in &mut sim.addons {
                 if let Some(saved_enabled) = snapshot.saved_enabled(&addon.folder_name) {
@@ -515,6 +525,7 @@ fn c_addons_reset_addons(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED: an add-on without a saved choice has the default state, enabled.
 fn c_addons_reset_disabled(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
+    sim.other_character_addons.reset();
     if let Some(snapshot) = sim.addon_saved_enable_state.clone() {
         for addon in &mut sim.addons {
             addon.enabled = snapshot.saved_enabled(&addon.folder_name).unwrap_or(true);

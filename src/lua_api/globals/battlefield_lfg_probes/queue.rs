@@ -103,9 +103,16 @@ pub(super) fn leave_single_lfg(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn join_lfg(state: &mut LuaState) -> LuaResult<u32> {
     let category = stack_i32(state, 1).unwrap_or(DEFAULT_CATEGORY);
     if category > 0 {
+        borrow_state_mut(state)?
+            .lfg_active_categories
+            .insert(category);
+        #[cfg(feature = "client-wrath")]
+        if is_listed_for_raids(&*borrow_state(state)?) {
+            dispatch_event_now(state, "LFG_UPDATE", &[])?;
+            return Ok(0);
+        }
         let delay = {
             let mut sim = borrow_state_mut(state)?;
-            sim.lfg_active_categories.insert(category);
             sim.lfg_active_proposal = None;
             sim.lfg_queue_pop_due_at =
                 Some(sim.clock_now() + Duration::from_secs_f64(sim.lfg_queue_pop_delay_seconds));
@@ -147,6 +154,19 @@ pub(super) fn leave_lfg(state: &mut LuaState) -> LuaResult<u32> {
     dispatch_event_now(state, "LFG_UPDATE", &[])?;
     dispatch_event_now(state, "LFG_QUEUE_STATUS_UPDATE", &[])?;
     Ok(0)
+}
+
+/// 3.3.5 `JoinLFG` with raids puts the player in the list of the Raid Browser; only dungeons have
+/// a queue with a proposal.
+#[cfg(feature = "client-wrath")]
+pub(crate) fn is_listed_for_raids(sim: &crate::lua_api::state::SimState) -> bool {
+    let selected = sim.lfg_queued_dungeons.get(&DEFAULT_CATEGORY);
+    sim.lfg_active_categories.contains(&DEFAULT_CATEGORY)
+        && selected.is_some_and(|ids| {
+            sim.lfd_dungeons
+                .iter()
+                .any(|row| row.is_listed_raid() && ids.contains(&row.dungeon_id))
+        })
 }
 
 fn schedule_lfg_queue_pop(state: &mut LuaState, delay: f64) -> LuaResult<()> {
@@ -275,8 +295,13 @@ pub(super) fn get_lfg_info_server(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(group_finder_api)]
     let queued = queued && selected_wing_is_queued(state, category)?;
     let (roles, suspended) = read_lfg_queue_roster(state, category)?;
+    #[cfg(feature = "client-wrath")]
+    let listed = is_listed_for_raids(&*borrow_state(state)?);
+    #[cfg(not(feature = "client-wrath"))]
+    let listed = false;
+    let queued = queued && !listed;
     state.push(Val::Bool(false)); // inParty
-    state.push(Val::Bool(suspended)); // joined without currently queueing
+    state.push(Val::Bool(suspended || listed)); // joined without currently queueing
     state.push(Val::Bool(queued && !suspended)); // queued
     state.push(Val::Bool(false)); // noPartialClear
     state.push(Val::Nil); // achievements

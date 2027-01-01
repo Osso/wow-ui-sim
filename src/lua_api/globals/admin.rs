@@ -147,6 +147,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = super::real::game_message_info::register_admin(builder)?;
     #[cfg(classic_client_api)]
     let builder = super::real::unit_observations::register_admin(builder)?;
+    let builder = super::real::unit_server_values::register_admin(builder)?;
     #[cfg(feature = "client-mists")]
     let builder = super::real::mists_eclipse::register_admin(builder)?;
     #[cfg(feature = "client-mists")]
@@ -1407,6 +1408,12 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = b.set_function("OpenLoot", super::admin_encounter::open_loot)?;
     #[cfg(feature = "client-wrath")]
     let b = super::real::wrath_trade::register_admin(b)?;
+    #[cfg(feature = "client-wrath")]
+    let b = super::real::wrath_raid_browser::register_admin(b)?;
+    #[cfg(feature = "client-wrath")]
+    let b = super::real::wrath_server_lists::register_admin(b)?;
+    #[cfg(feature = "client-wrath")]
+    let b = super::real::wrath_legacy::register_admin(b)?;
     #[cfg(any(feature = "client-wrath", classic_client_api))]
     let b = super::real::classic_pet_stable::register_admin(b)?;
     register_crafting(b)

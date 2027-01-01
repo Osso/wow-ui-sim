@@ -19,6 +19,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_data_profile::ui_map_assignments::{UiMapAssignment, get_ui_map_assignments};
+use std::collections::HashMap;
 use zones::{CONTINENTS, Continent, Zone};
 
 const COSMIC: (i32, i32) = (-1, 0);
@@ -348,17 +349,32 @@ pub(super) fn update_map_highlight(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The corpse the simulator has placed on the shown map, else (0, 0).
 pub(super) fn get_corpse_map_position(state: &mut LuaState) -> LuaResult<u32> {
-    let selected = selected_map(state)?;
-    let ui_map = shown_map(selected).and_then(|map| i32::try_from(map.ui_map).ok());
-    let position = match ui_map {
-        Some(ui_map) => borrow_state(state)?
-            .corpse_map_positions
-            .get(&ui_map)
-            .copied(),
-        None => None,
+    push_shown_position(state, |sim| Some(&sim.corpse_map_positions))
+}
+
+/// The point where the released spirit of a dead player appears, else (0, 0).
+pub(super) fn get_death_release_position(state: &mut LuaState) -> LuaResult<u32> {
+    push_shown_position(state, |sim| {
+        (sim.player.health <= 0).then_some(&sim.death_release_positions)
+    })
+}
+
+fn push_shown_position(
+    state: &mut LuaState,
+    positions: fn(&SimState) -> Option<&HashMap<i32, Point>>,
+) -> LuaResult<u32> {
+    let (x, y) = {
+        let sim = borrow_state(state)?;
+        shown_ui_map(&sim)
+            .and_then(|map| positions(&sim)?.get(&map).copied())
+            .unwrap_or_default()
     };
-    let (x, y) = position.unwrap_or_default();
     Ok(push_numbers(state, &[x, y]))
+}
+
+/// `uiMapID` of the continent or zone map that is shown.
+pub(crate) fn shown_ui_map(sim: &SimState) -> Option<i32> {
+    i32::try_from(shown_map(sim.wrath_legacy.selected_map)?.ui_map).ok()
 }
 
 /// (0, 0) hides the unit. Only the player has a modeled Wrath position.

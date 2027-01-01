@@ -920,6 +920,9 @@ pub struct BattlemasterOffer {
     pub can_join_as_group: bool,
     /// Selected line of the window, from zero. Line 0 is "First Available".
     pub selected_line: usize,
+    /// The player talks to the battlemaster; `CloseBattlefield` ends this.
+    #[cfg(feature = "client-wrath")]
+    pub(crate) is_open: bool,
 }
 
 impl BattlemasterOffer {

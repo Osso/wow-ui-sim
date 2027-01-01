@@ -157,9 +157,10 @@ pub struct WrathLegacyState {
     /// The player arrows that the client created, by the name of the arrow.
     #[cfg(feature = "client-wrath")]
     pub map_arrows: HashMap<&'static str, PlayerArrows>,
-    /// The raid that the raid browser searches.
     #[cfg(feature = "client-wrath")]
-    pub searched_raid: Option<i32>,
+    pub raid_browser: super::wrath_raid_browser::RaidBrowser,
+    #[cfg(feature = "client-wrath")]
+    pub server_lists: super::wrath_server_lists::WrathServerLists,
     #[cfg(feature = "client-wrath")]
     pub calendar: CalendarContext,
     #[cfg(feature = "client-wrath")]

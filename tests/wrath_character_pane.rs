@@ -267,6 +267,8 @@ fn the_pet_tab_shows_the_stamina_tooltip() {
             PetPaperDollFrame_SetStats()
             assert(PetStatFrame3.tooltip2 == "Increases Health by 0", PetStatFrame3.tooltip2)
             assert(GetUnitPowerModifier("pet") == 1)
+            A_Admin.SetUnitModifiers("pet", 0.5, 0.75)
+            assert(GetUnitHealthModifier("pet") == 0.5 and GetUnitPowerModifier("pet") == 0.75)
             "#,
         )
         .expect("pet attribute tooltips");

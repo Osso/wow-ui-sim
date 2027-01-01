@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 #[cfg(feature = "retail-12-1-5")]
 mod account;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wrath"))]
 mod audio;
 #[cfg(feature = "retail-12-1-5")]
 mod background;
@@ -30,7 +30,11 @@ pub(crate) fn register_groups(state: &mut rilua::vm::state::LuaState) -> rilua::
 pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     account::register(state)?;
     server::register(state)?;
-    background::register(state)?;
+    background::register(state)
+}
+
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn register_audio(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     audio::register(state)
 }
 

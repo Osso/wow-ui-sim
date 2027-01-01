@@ -59,17 +59,33 @@ fn unit_in_raid_true_at_raid_size() {
             st.party_members.push(template.clone());
         }
     }
-    let indices: (i32, i32) = env.eval(r#"return UnitInRaid("player"), UnitInRaid("party1")"#).unwrap();
+    let indices: (i32, i32) = env
+        .eval(r#"return UnitInRaid("player"), UnitInRaid("party1")"#)
+        .unwrap();
     assert_eq!(indices, (1, 2));
 }
 
 // ── UnitInOtherParty ──────────────────────────────────────────────────────────
 
 #[test]
-fn unit_in_other_party_always_false() {
-    let env = env();
-    let b: bool = env.eval(r#"return UnitInOtherParty("party1")"#).unwrap();
-    assert!(!b);
+fn a_member_in_another_group_sends_its_event() {
+    env()
+        .exec(
+            r#"
+        local events = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UNIT_OTHER_PARTY_CHANGED")
+        frame:SetScript("OnEvent", function(_, _, unit) table.insert(events, unit) end)
+        assert(not UnitInOtherParty("party1"))
+        A_Admin.SetUnitInOtherParty("party1", true)
+        A_Admin.SetUnitInOtherParty("party1", true)
+        assert(UnitInOtherParty("party1") and not UnitInOtherParty("party2"))
+        A_Admin.SetUnitInOtherParty("party1", false)
+        assert(not UnitInOtherParty("party1"))
+        assert(table.concat(events, " ") == "party1 party1")
+        "#,
+        )
+        .unwrap();
 }
 
 // ── UnitInRange ───────────────────────────────────────────────────────────────
@@ -92,7 +108,9 @@ fn unit_in_range_false_for_empty_target() {
 #[test]
 fn check_interact_distance_true_for_player() {
     let env = env();
-    let b: bool = env.eval(r#"return CheckInteractDistance("player", 1)"#).unwrap();
+    let b: bool = env
+        .eval(r#"return CheckInteractDistance("player", 1)"#)
+        .unwrap();
     assert!(b);
 }
 
@@ -100,14 +118,18 @@ fn check_interact_distance_true_for_player() {
 fn check_interact_distance_false_for_empty_target() {
     let env = env();
     env.state().borrow_mut().current_target = None;
-    let b: bool = env.eval(r#"return CheckInteractDistance("target", 1)"#).unwrap();
+    let b: bool = env
+        .eval(r#"return CheckInteractDistance("target", 1)"#)
+        .unwrap();
     assert!(!b);
 }
 
 #[test]
 fn check_interact_distance_false_for_invalid_index() {
     let env = env();
-    let b: bool = env.eval(r#"return CheckInteractDistance("player", 5)"#).unwrap();
+    let b: bool = env
+        .eval(r#"return CheckInteractDistance("player", 5)"#)
+        .unwrap();
     assert!(!b);
 }
 

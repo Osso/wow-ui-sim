@@ -77,3 +77,37 @@ fn disabled_addon_stays_unloaded_after_rejected_load() {
         .unwrap();
     assert_eq!(result, "false|false");
 }
+
+/// The gray check of `AddonList.lua:345` is the state 1: some characters have the add-on.
+#[test]
+fn each_character_has_its_own_addon_states() {
+    let env = env();
+    let other = env.state().borrow().bnet_friends[0].game_accounts[1]
+        .character_name
+        .clone();
+    env.exec(&format!(
+        r#"
+        local own, other = UnitGUID("player"), "{other}"
+        local function states()
+            local state = function(who) return C_AddOns.GetAddOnEnableState("FakeTestAddon", who) end
+            return state(nil) .. state(own) .. state(other)
+        end
+        A_Admin.RegisterTestAddon("FakeTestAddon")
+        C_AddOns.EnableAddOn("FakeTestAddon")
+        assert(states() == "222", states())
+        C_AddOns.SaveAddOns()
+        C_AddOns.DisableAddOn("FakeTestAddon", other)
+        assert(states() == "120", states())
+        assert(select(2, C_AddOns.LoadAddOn("FakeTestAddon")) ~= "DISABLED")
+        C_AddOns.DisableAddOn("FakeTestAddon", own)
+        assert(states() == "000", states())
+        C_AddOns.EnableAddOn("FakeTestAddon", other)
+        assert(states() == "102", states())
+        C_AddOns.DisableAllAddOns()
+        assert(states() == "000", states())
+        C_AddOns.ResetAddOns()
+        assert(states() == "222", states())
+        "#
+    ))
+    .expect("add-on states");
+}

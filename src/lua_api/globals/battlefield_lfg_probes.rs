@@ -43,6 +43,8 @@
 
 pub(crate) mod dungeon_locks;
 mod queue;
+#[cfg(feature = "client-wrath")]
+pub(crate) use queue::is_listed_for_raids;
 #[cfg(group_finder_api)]
 mod reward_links;
 

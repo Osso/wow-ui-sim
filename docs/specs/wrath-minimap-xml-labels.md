@@ -5,7 +5,7 @@ Wrath 12340 behavior supplied by laptop batch 3 (2026-10-18); original Minimap L
 ## What it must do
 
 - [ ] M3: SetZoom truncates numeric input to signed integer, converts to unsigned, then upper-clamps to 5; six levels. Changed and unchanged calls emit no MINIMAP_UPDATE_ZOOM. Original button handlers update endpoint enablement.
-- [ ] M2: Every player-present PingLocation publishes MINIMAP_PING with unit player, including solo/repeated and nonzero calls. Center and incomplete pairs use the player's normalized origin (0,0), reaching the original centered-ping consumer. Nonzero raw-coordinate preservation is an explicitly temporary missing-transform workaround; tests assert event/unit, not x/y. No-player lifecycle is not established by these fixtures.
+- [x] M2: Every player-present PingLocation publishes MINIMAP_PING with unit player, including solo/repeated and nonzero calls. Center and incomplete pairs use (0,0). Other coordinates are the offset from the center divided by the laid-out size of the minimap (INFERRED from `Minimap.lua`, which multiplies by the size to place the ring). No-player lifecycle is not established by these fixtures.
 - [ ] X2: Missing/malformed included XML fails before that document's children; parent siblings and TOC tail continue. The simulator's XML loader returns the first included XML error after continuing those siblings, so the addon load retains its failure warning rather than reporting XML success. File-open/parse reporting follows the superseding [Wrath diagnostics contract](xml-load-diagnostics.md), not the earlier Lua-handler assumption. Lua include and external Script failures do not abort later XML siblings.
 - [ ] X1: Virtual frame template names are case-insensitive. Existing untainted declaration wins; tainted+tainted keeps first; untainted incoming replaces tainted. Non-replacement warns. Warmed inheritance/lifecycle lookups select the same winner under every spelling.
 - [ ] G1 ready subset: Empty one-based action slot and slot zero return exactly one nil, not false. Occupied slots temporarily return one nil as non-attack because spell effect-type data is absent; this is not a real attack classifier and does not change C_ActionBar or other profiles.
@@ -32,7 +32,7 @@ Wrath 12340 behavior supplied by laptop batch 3 (2026-10-18); original Minimap L
 
 ## Known gaps (current cycle)
 
-- [ ] M2 nonzero minimap view->world transform (dimensions/radius/rotation), normalization, grouped networking, no-player lifecycle and native receive/fade remain unmodeled/unverified. Temporary raw positions are not normalized-coordinate evidence; retirement condition: model the minimap view->world transform.
+- [ ] M2 rotation of the minimap, grouped networking, no-player lifecycle and native receive/fade remain unmodeled/unverified.
 - [ ] M3 indoor/outdoor zoom, CVar synchronization and init/switch publication are held: the minimap-mode source, an authenticated indoor/outdoor mutation input and initialization timing are not specified. Do not couple this to IsIndoors/IsOutdoors or invent a first-tick init event; those existing probes remain unchanged.
 - [ ] X2 diagnostic proof follows [Wrath file-load diagnostics](xml-load-diagnostics.md); inline compile-error continuation remains unproved.
 

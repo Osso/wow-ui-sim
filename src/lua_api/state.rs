@@ -271,6 +271,7 @@ macro_rules! build_empty_sim_state {
             load_with_followers: None,
             toc_cache: Default::default(),
             addon_saved_enable_state: None,
+            other_character_addons: Default::default(),
             addon_saved_version_check_enabled: None,
             #[cfg(collections_api)]
             collection_observation: Default::default(),
@@ -280,6 +281,7 @@ macro_rules! build_empty_sim_state {
             gamepad_configuration_ids: Vec::new(),
             #[cfg(modern_retail_api)]
             gamepad_runtime: Default::default(),
+            unit_server_values: Default::default(),
             #[cfg(any(modern_retail_api, classic_client_api))]
             unit_observations: Default::default(),
             #[cfg(classic_client_api)]
@@ -1518,7 +1520,6 @@ macro_rules! build_empty_sim_state {
             pending_resurrect: None,
             corpse_available: false,
             corpse_map_positions: HashMap::new(),
-            #[cfg(not(feature = "client-wrath"))]
             death_release_positions: HashMap::new(),
             active_trade: None,
             current_arena_season: crate::lua_api::globals::real::arena_season::INITIAL_SEASON,

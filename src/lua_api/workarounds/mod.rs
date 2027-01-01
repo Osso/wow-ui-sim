@@ -12,14 +12,8 @@ pub(crate) use temporary::secure_legacy_unit_globals::{
     copy_legacy_unit_globals_to_secureenv, publish_forever_verified_unit_globals,
 };
 
-pub(crate) use temporary::wrath_minimap_ping_coordinates;
-
-#[cfg(not(modern_retail_api))]
-pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_modifier_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) use temporary::wrath_startup_defaults;
-
-pub(crate) use temporary::pet_spec_catalog_default::default_catalog as default_pet_spec_catalog;
 
 pub fn apply(_env: &crate::lua_api::WowLuaEnv) {
     #[cfg(feature = "client-mists")]

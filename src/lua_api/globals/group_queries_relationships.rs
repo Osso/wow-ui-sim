@@ -303,13 +303,6 @@ pub(crate) fn set_group_membership(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `UnitInOtherParty(unit)` — sim does not model cross-party; always false.
-pub(super) fn unit_in_other_party(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
 /// `UnitInRange(unit)` — true for `player`, `pet`, current `target` /
 /// `focus`, and visible party tokens. Everything else defaults to false.
 pub(super) fn unit_in_range(state: &mut LuaState) -> LuaResult<u32> {

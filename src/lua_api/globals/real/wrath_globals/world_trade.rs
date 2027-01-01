@@ -6,7 +6,7 @@ mod master_loot;
 mod merchant;
 mod stable;
 mod world_map;
-pub(crate) use world_map::player_ui_map;
+pub(crate) use world_map::{player_ui_map, shown_ui_map};
 
 use super::{Aliases, Functions};
 use crate::c_api::c_pvp::outdoor_wait_state;
@@ -56,6 +56,10 @@ pub(super) const FUNCTIONS: Functions = &[
         crate::c_api::c_pvp::battlefield_vehicles::map_icon_scale,
     ),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
+    (
+        "GetDeathReleasePosition",
+        world_map::get_death_release_position,
+    ),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),
     (
         "GetCurrentMapDungeonLevel",

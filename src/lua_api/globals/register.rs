@@ -98,6 +98,7 @@ fn register_bootstrap_client_globals(
     super::strings::register_all_ui_strings_for_screen(lua, screen_kind)?;
     super::real::build_info::register(lua)?;
     super::real::client_info::register_all(lua)?;
+    super::real::unit_server_values::register_all(lua)?;
     #[cfg(any(modern_retail_api, classic_client_api))]
     crate::lua_api::workarounds::permanent::absent_client_services::register(lua)?;
     super::real::arena_season::register(lua)?;
@@ -446,6 +447,8 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "retail-12-1-5")]
     super::real::glue_state::register(lua.state_mut())?;
     #[cfg(not(feature = "client-wrath"))]
+    super::real::glue_state::register_audio(lua.state_mut())?;
+    #[cfg(not(feature = "client-wrath"))]
     super::real::glue_state::register_undelete(lua.state_mut())?;
     #[cfg(modern_retail_api)]
     super::real::glue_state::register_groups(lua.state_mut())?;
@@ -609,8 +612,6 @@ fn register_progression_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> 
     crate::c_api::legacy_talent_tiers::register(lua)?;
     #[cfg(classic_client_api)]
     crate::lua_api::workarounds::permanent::product_choice::register(lua)?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    crate::lua_api::workarounds::register_unit_modifier_defaults(lua)?;
     super::real::xp_honor_rest::register_all(lua)?;
     #[cfg(not(feature = "retail-12-0-0"))]
     super::real::spell_tabs::register_all(lua)?;

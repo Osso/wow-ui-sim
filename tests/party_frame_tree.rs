@@ -270,6 +270,25 @@ fn party_frame_member_name_uses_master_font_size(env: &WowLuaEnv) {
 }
 }
 
+prefork_full_ui_case! {
+fn a_party_member_in_another_group_has_the_group_icon(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(4)
+        PartyFrame:UpdatePartyFrames()
+        local member = PartyFrame.MemberFrame1
+        A_Admin.SetUnitInOtherParty("party1", true)
+        assert(member.NotPresentIcon:IsShown())
+        assert(member.NotPresentIcon.tooltip == PARTY_IN_PUBLIC_GROUP_MESSAGE)
+        assert(math.abs(member:GetAlpha() - 0.6) < 0.01)
+        A_Admin.SetUnitInOtherParty("party1", false)
+        assert(not member.NotPresentIcon:IsShown() and member:GetAlpha() == 1)
+        "#,
+    )
+    .expect("icon of a member in another group");
+}
+}
+
 // Structural sanity: the four decorative templates master emits
 // (Selection + Background + Selection.MouseOverHighlight.Center) are
 // present on the branch too.

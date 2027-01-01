@@ -454,7 +454,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitInOtherParty",
         ALL_PROFILES,
         ALL_PROFILES,
-        "src/lua_api/globals/group_queries.rs:169",
+        "src/lua_api/globals/real/unit_server_values.rs",
     ),
     unit_global(
         "UnitInParty",

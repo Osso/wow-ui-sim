@@ -175,7 +175,7 @@ fn original_pet_spec_refresh_tracks_records_and_isolation() {
 }
 
 #[test]
-fn original_pet_spec_unset_and_clear_use_empty_default() {
+fn original_pet_spec_unset_and_clear_use_the_client_catalog() {
     let env = load_original_specialization();
     let method = if ACTIVE == ClientProfile::Ptr {
         "OnLoad"
@@ -190,11 +190,14 @@ fn original_pet_spec_unset_and_clear_use_empty_default() {
             StableFrame.selectedPet = {specID=917}
             dropdown:Hide()
             originalPetSpecEntry(dropdown)
-            assert(#C_StableInfo.GetAvailablePetSpecInfos() == 0)
+            local rows = C_StableInfo.GetAvailablePetSpecInfos()
+            local text = ''
+            for _, row in ipairs(rows) do
+                text = text .. row.specIndex .. row.specializationName .. row.specID .. ' '
+            end
+            assert(text == '1Ferocity74 2Tenacity81 3Cunning79 ', text)
             if originalPetSpecEntry == dropdown.Refresh then
-                assert(#dropdown.options == 0)
-            else
-                assert(not dropdown:IsShown())
+                assert(#dropdown.options == 3 and dropdown.options[1].name == 'Cunning')
             end
         end
         assertDefault()
@@ -204,7 +207,7 @@ fn original_pet_spec_unset_and_clear_use_empty_default() {
         observeRefresh({suppliedSpec(811,2,'Resupplied observation')},811)
     "#,
     )
-    .expect("empty default through original entry and recovery");
+    .expect("client catalog through original entry and recovery");
 }
 
 #[test]

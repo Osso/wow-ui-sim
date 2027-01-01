@@ -136,16 +136,20 @@ fn m2_local_center_ping_reaches_original_consumer_twice_without_group() {
 }
 
 #[test]
-fn m2_nonzero_view_input_still_publishes_local_unit_event() {
+fn m2_nonzero_view_input_is_a_share_of_the_minimap() {
     let env = original_minimap();
-    env.exec("assert(UnitExists('player')); Minimap:PingLocation(17,-23)")
+    env.exec("Minimap:SetWidth(200); Minimap:SetHeight(200); Minimap:PingLocation(17,-23)")
         .unwrap();
     env.fire_on_update(0.0).unwrap();
     env.exec(
         r#"
         assert(#Batch3Pings==1,'every player-present ping publishes locally')
         assert(Batch3Pings[1][1]=='player')
-        -- Nonzero x/y are intentionally unasserted: transform/normalization missing.
+        local x, y = Minimap:GetPingPosition()
+        assert(math.abs(x-0.085)<1e-6 and math.abs(y+0.115)<1e-6,x..' '..y)
+        assert(Batch3Pings[1][2]==x and Batch3Pings[1][3]==y)
+        local _, _, _, left, top = MinimapPing:GetPoint()
+        assert(math.abs(left-17)<0.01 and math.abs(top+23)<0.01,'the ring is at the click')
     "#,
     )
     .unwrap();

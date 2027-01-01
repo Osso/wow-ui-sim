@@ -1,4 +1,4 @@
-//! Host-supplied unit status and modifier observations.
+//! Host-supplied unit status observations.
 //! These values are not derived from native scaling or race-unlock policy.
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -17,10 +17,6 @@ pub(crate) struct UnitObservations {
 struct UnitReading {
     trivial: bool,
     power_bar_timers: u32,
-    #[cfg(modern_retail_api)]
-    health_modifier: f64,
-    #[cfg(modern_retail_api)]
-    power_modifier: f64,
     #[cfg(modern_retail_api)]
     allied_race: bool,
     #[cfg(modern_retail_api)]
@@ -74,22 +70,13 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "UnitIsTrivial", is_trivial)?;
     // Retail UnitDocumentation.lua:2466; Forever:2555.
     LuaApiMut::register_function(lua, "UnitNumPowerBarTimers", power_bar_timers)?;
+    // Retail UnitDocumentation.lua:619; Forever:629. The Classic clients have no allied races.
     #[cfg(modern_retail_api)]
-    register_modern_queries(lua)?;
+    LuaApiMut::register_function(lua, "UnitAlliedRaceInfo", allied_race_info)?;
     for &(name, handler) in PRESENTATION_AND_PHASE_QUERIES {
         LuaApiMut::register_function(lua, name, handler)?;
     }
     Ok(())
-}
-
-/// The Classic clients have no allied races and register their own unit modifiers.
-#[cfg(modern_retail_api)]
-fn register_modern_queries(lua: &mut rilua::Lua) -> LuaResult<()> {
-    // Retail and Forever UnitDocumentation.lua:183,320.
-    LuaApiMut::register_function(lua, "GetUnitHealthModifier", health_modifier)?;
-    LuaApiMut::register_function(lua, "GetUnitPowerModifier", power_modifier)?;
-    // Retail UnitDocumentation.lua:619; Forever:629.
-    LuaApiMut::register_function(lua, "UnitAlliedRaceInfo", allied_race_info)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -123,20 +110,6 @@ fn is_trivial(state: &mut LuaState) -> LuaResult<u32> {
 fn power_bar_timers(state: &mut LuaState) -> LuaResult<u32> {
     let row = read_unit(state)?;
     state.push(Val::Num(f64::from(row.power_bar_timers)));
-    Ok(1)
-}
-
-#[cfg(modern_retail_api)]
-fn health_modifier(state: &mut LuaState) -> LuaResult<u32> {
-    let row = read_unit(state)?;
-    state.push(Val::Num(row.health_modifier));
-    Ok(1)
-}
-
-#[cfg(modern_retail_api)]
-fn power_modifier(state: &mut LuaState) -> LuaResult<u32> {
-    let row = read_unit(state)?;
-    state.push(Val::Num(row.power_modifier));
     Ok(1)
 }
 
@@ -247,18 +220,15 @@ fn push_quest_range(state: &mut LuaState, supplied: Option<u32>) -> LuaResult<u3
 #[test]
 fn unit_observations_distinguish_unit_tokens_and_clear() {
     crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
-        A_Admin.SetUnitObservations('{"units":{"player":{"trivial":false,"powerBarTimers":1,"healthModifier":1.25,"powerModifier":0.75,"alliedRace":true,"heritageArmorUnlocked":false},"target":{"trivial":true,"powerBarTimers":3,"healthModifier":0.5,"powerModifier":1.5,"alliedRace":true,"heritageArmorUnlocked":true}}}')
+        A_Admin.SetUnitObservations('{"units":{"player":{"trivial":false,"powerBarTimers":1,"alliedRace":true,"heritageArmorUnlocked":false},"target":{"trivial":true,"powerBarTimers":3,"alliedRace":true,"heritageArmorUnlocked":true}}}')
         assert(not UnitIsTrivial('player') and UnitIsTrivial('target'))
         assert(UnitNumPowerBarTimers('player') == 1 and UnitNumPowerBarTimers('target') == 3)
-        assert(GetUnitHealthModifier('player') == 1.25 and GetUnitHealthModifier('target') == 0.5)
-        assert(GetUnitPowerModifier('player') == 0.75 and GetUnitPowerModifier('target') == 1.5)
         local allied,heritage = UnitAlliedRaceInfo('player')
         assert(allied and not heritage)
         allied,heritage = UnitAlliedRaceInfo('target')
         assert(allied and heritage)
         A_Admin.SetUnitObservations('{}')
         assert(not UnitIsTrivial('target') and UnitNumPowerBarTimers('target') == 0)
-        assert(GetUnitHealthModifier('player') == 0 and GetUnitPowerModifier('player') == 0)
         allied,heritage = UnitAlliedRaceInfo('target')
         assert(not allied and not heritage)
     "#).unwrap();
