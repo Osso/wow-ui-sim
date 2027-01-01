@@ -3,7 +3,9 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::item_effect_texts::row;
+use crate::lua_api::SimState;
 use crate::spell_amounts::curve_value;
+use crate::spell_description_resolver::resolve_enchantment_name;
 
 macro_rules! tables {
     ($client:literal) => {
@@ -47,12 +49,19 @@ pub(crate) fn bonus(item_id: u32) -> Option<u32> {
     row(BONUSES, item_id)?.1.parse().ok()
 }
 
-/// The text for a player of `level`. None: an amount depends on the spells of the player, or there is no text.
-pub(crate) fn enchantment_text(enchantment: u32, level: u32) -> Option<String> {
+/// The text for the player. None: there is no text, or an amount of it is not known.
+pub(crate) fn enchantment_text(sim: &SimState, enchantment: u32) -> Option<String> {
     let (scale, text) = row(TEXTS, enchantment)?;
     if scale.is_empty() {
-        return Some(text.to_string());
+        return resolve_enchantment_name(sim, text);
     }
+    // INFERRED: answer 550 names only a level from the item context.
+    let level = u32::try_from(sim.player.level).unwrap_or(1);
+    let text = with_scaled_amounts(scale, text, level)?;
+    resolve_enchantment_name(sim, &text)
+}
+
+fn with_scaled_amounts(scale: &str, text: &str, level: u32) -> Option<String> {
     let mut columns = scale.split(' ');
     let curve = columns.next()?;
     let lowest: u32 = columns.next()?.parse().ok()?;
@@ -94,4 +103,23 @@ pub(crate) fn conditions(enchantment: u32) -> &'static [Condition] {
     CONDITIONS
         .binary_search_by_key(&enchantment, |(id, _)| *id)
         .map_or(&[], |place| CONDITIONS[place].1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_stored_name_has_all_its_values() {
+        let sim = SimState::default();
+        let missing: Vec<&str> = TEXTS
+            .lines()
+            .filter_map(|line| line.split('\t').next())
+            .filter(|id| {
+                let id = id.parse();
+                id.is_ok_and(|id| enchantment_text(&sim, id).is_none())
+            })
+            .collect();
+        assert!(missing.is_empty(), "{missing:?}");
+    }
 }

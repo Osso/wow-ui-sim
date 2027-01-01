@@ -229,6 +229,39 @@ pub fn resolve_trait_description(
     collect(reader, |reader| resolve_text(reader, spell_id, own_text))
 }
 
+/// The name of an enchantment with the values of its spells. VERIFIED (answer 660) on Retail, Forever and Mists: a name
+/// has no spell of its own. The number in front of a token is the current spell, and `$spell` is the spell 0, which Mists
+/// does not know. A token without one of them, or with an unknown spell, stays as it is. INFERRED: PTR does as Retail,
+/// the older clients as Mists. None: the simulator has no value for a token.
+pub(crate) fn resolve_enchantment_name(sim: &SimState, name: &str) -> Option<String> {
+    let failures = Failures::default();
+    let reader = Reader {
+        failures: Some(&failures),
+        ..Reader::new(sim)
+    };
+    let mut parts = name.split('$');
+    let mut shown = parts.next().unwrap_or_default().to_owned();
+    for token in parts {
+        shown += &match enchantment_spell(token) {
+            Some((spell_id, rest)) => resolve_text(&reader, spell_id, &format!("${rest}")),
+            None => format!("${token}"),
+        };
+    }
+    (!failures.simulator.get()).then_some(shown)
+}
+
+/// The current spell of a token, and the part behind it.
+fn enchantment_spell(token: &str) -> Option<(u32, &str)> {
+    if ACTIVE.shares_retail_12_api()
+        && let Some(rest) = token.strip_prefix("spell")
+    {
+        return Some((0, rest));
+    }
+    let (spell_id, digits) = parse_number_prefix(token);
+    let spell_id = spell_id.filter(|id| !crate::spell_amounts::is_missing_spell(*id))?;
+    Some((spell_id, &token[digits..]))
+}
+
 /// The description in the data of this client, without the shared Retail extract. `item` is the
 /// item that shows it. VERIFIED (answer 378, b): the item adds the tooltips of `$@spelltooltip` on Retail, PTR and
 /// Forever, but not on Mists. INFERRED: Wrath, Era and Anniversary do as Mists.

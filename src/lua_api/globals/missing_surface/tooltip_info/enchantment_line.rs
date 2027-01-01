@@ -28,8 +28,8 @@ pub(super) fn append_enchantment_lines(
     if enchantment == 0 {
         return Ok(());
     }
-    let level = player_level(state)?;
-    let Some(text) = enchantment_text(enchantment, level) else {
+    let text = enchantment_text(&*borrow_state(state)?, enchantment);
+    let Some(text) = text else {
         return Ok(());
     };
     let text = match prefix_format(state) {
@@ -103,8 +103,8 @@ pub(super) fn append_temporary_enchant_line(
     tooltip: Val,
     enchant: &WeaponEnchant,
 ) -> LuaResult<()> {
-    let level = player_level(state)?;
-    let Some(mut text) = enchantment_text(enchant.enchant_id, level) else {
+    let text = enchantment_text(&*borrow_state(state)?, enchant.enchant_id);
+    let Some(mut text) = text else {
         return Ok(());
     };
     if enchant.time_left > 0.0 {

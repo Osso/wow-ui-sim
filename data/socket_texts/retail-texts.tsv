@@ -20,6 +20,8 @@
 40		Sharpened I
 41	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Health
 43		Iron Spike
+44		Absorption ($7423s1)
+63		Absorption ($7447s1)
 64		+3 Versatility
 66	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Stamina
 67		+1 Damage
@@ -141,6 +143,10 @@
 185		+5 Bow Skill
 186		+6 Bow Skill
 187		+7 Bow Skill
+191		+$7593s1 Beast Slaying
+192		+$7594s1 Beast Slaying
+193		+$7595s1 Beast Slaying
+194		+$7596s1 Beast Slaying
 195		+14 Critical Strike
 196		+28 Critical Strike
 197		+42 Critical Strike
@@ -160,9 +166,11 @@
 246	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Mana
 247	SpellScaling.Item 1 35 0.07299999893 0 0	+{1} Agility
 248	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Strength
+249		+$7784s1 Beastslaying
 250	SpellScaling.Gem2 1 35 0.07299999893 0 0	+{1}  Weapon Damage
 251		+1 Intellect
 252		+6 Versatility
+253		Absorption ($7848s1)
 254	SpellScaling.Item 1 35 0.75 0 0	+{1} Health
 255	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Versatility
 257		+10 Armor
@@ -222,6 +230,7 @@
 424		+2 Spell Power
 425		Black Temple Dummy
 426		+5 Spell Power
+427		+$9396s1 Spell Power
 428		+7 Spell Power
 429		+8 Spell Power
 430		+9 Spell Power
@@ -261,15 +270,19 @@
 844		+2 Mining
 845		+2 Herbalism
 846		+5 Fishing
+847		+$13624s1 All Stats
 848	SpellScaling.Item 1 35 0.09000000358 0 0	+{1} Armor
 849	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Agility
 850	SpellScaling.Item 1 35 1.04999995232 0 0	+{1} Health
 851	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Versatility
 852	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Stamina
+853		+$13650s1 Beastslaying
+854		+$13651s1 Elemental Slayer
 856	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Strength
 857	SpellScaling.Item 1 35 0.89999997616 0 0	+{1} Mana
 863	SpellScaling.Item 1 35 0.16500000656 0 0	+{1} Parry
 865		+5 Skinning
+866		+$13625s1 All Stats
 883		+15 Agility
 884	SpellScaling.Item 1 35 0.15000000596 0 0	+{1} Armor
 904	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Agility
@@ -286,6 +299,7 @@
 924	SpellScaling.Item 1 35 0.0719999969 0 0	+{1} Dodge
 925	SpellScaling.Item 1 35 0.14499999583 0 0	+{1} Dodge
 927	SpellScaling.Item 1 35 0.28999999166 0 0	+{1} Strength
+928		+$13824s1 All Stats
 929	SpellScaling.Item 1 35 0.28999999166 0 0	+{1} Stamina
 930		+2% Mount Speed
 931	SpellScaling.Item 1 35 0.18000000715 0 0	+{1} Haste
@@ -590,6 +604,7 @@
 1380		+46 Fire Resistance
 1381		+1 Nature Resistance
 1382		+2 Nature Resistance
+1383		+$14624s1 Nature Resistance
 1384		+4 Nature Resistance
 1385		+5 Nature Resistance
 1386		+6 Nature Resistance
@@ -763,6 +778,8 @@
 1887	SpellScaling.Item 1 35 0.28999999166 0 0	+{1} Agility
 1889	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Armor
 1890	SpellScaling.Item 1 35 0.30000001192 0.30000001192 0	+{1} Versatility and +{2} Stamina
+1891		+$13625s1 All Stats
+1892		+$19990s1 Health
 1893	SpellScaling.Item 1 35 3.02999997139 0 0	+{1} Mana
 1894		Icy Chill
 1896	SpellScaling.Gem2 1 35 1 0 0	+{1} Weapon Damage
@@ -900,15 +917,239 @@
 2076		+44 Ranged Attack Power
 2077		+45 Ranged Attack Power
 2078		+12 Dodge
+2079		+$13590s1 Arcane Spell Damage
+2080		+$13591s1 Arcane Spell Damage
 2081		+4 Arcane Spell Damage
+2082		+$13593s1 Arcane Spell Damage
+2083		+$13594s1 Arcane Spell Damage
+2084		+$13595s1 Arcane Spell Damage
+2085		+$13596s1 Arcane Spell Damage
+2086		+$13597s1 Arcane Spell Damage
+2087		+$13598s1 Arcane Spell Damage
+2088		+$13599s1 Arcane Spell Damage
+2089		+$13601s1 Arcane Spell Damage
+2090		+$13602s1 Arcane Spell Damage
+2091		+$13603s1 Arcane Spell Damage
+2092		+$13604s1 Arcane Spell Damage
+2093		+$13605s1 Arcane Spell Damage
+2094		+$17821s1 Arcane Spell Damage
 2095		+24 Arcane Spell Damage
+2096		+$17823s1 Arcane Spell Damage
+2097		+$17824s1 Arcane Spell Damage
+2098		+$17825s1 Arcane Spell Damage
+2099		+$17826s1 Arcane Spell Damage
+2100		+$17827s1 Arcane Spell Damage
+2101		+$17828s1 Arcane Spell Damage
+2102		+$17829s1 Arcane Spell Damage
+2103		+$17830s1 Arcane Spell Damage
+2104		+$17832s1 Arcane Spell Damage
+2105		+$17837s1 Arcane Spell Damage
+2106		+$17838s1 Arcane Spell Damage
+2107		+$17839s1 Arcane Spell Damage
+2108		+$17840s1 Arcane Spell Damage
+2109		+$17841s1 Arcane Spell Damage
+2110		+$17842s1 Arcane Spell Damage
+2111		+$17844s1 Arcane Spell Damage
+2112		+$17845s1 Arcane Spell Damage
+2113		+$17846s1 Arcane Spell Damage
+2114		+$17847s1 Arcane Spell Damage
+2115		+$17848s1 Arcane Spell Damage
+2116		+$17849s1 Arcane Spell Damage
+2117		+$7704s1 Shadow Spell Damage
+2118		+$7705s1 Shadow Spell Damage
+2119		+$7706s1 Shadow Spell Damage
+2120		+$7707s1 Shadow Spell Damage
+2121		+$7708s1 Shadow Spell Damage
+2122		+$7710s1 Shadow Spell Damage
+2123		+$7709s1 Shadow Spell Damage
+2124		+$9412s1 Shadow Spell Damage
+2125		+$9413s1 Shadow Spell Damage
+2126		+$9414s1 Shadow Spell Damage
+2127		+$9324s1 Shadow Spell Damage
+2128		+$9325s1 Shadow Spell Damage
+2129		+$9326s1 Shadow Spell Damage
+2130		+$9327s1 Shadow Spell Damage
+2131		+$9328s1 Shadow Spell Damage
+2132		+$14793s1 Shadow Spell Damage
+2133		+$14794s1 Shadow Spell Damage
+2134		+$18008s1 Shadow Spell Damage
+2135		+$18009s1 Shadow Spell Damage
+2136		+$18010s1 Shadow Spell Damage
+2137		+$18011s1 Shadow Spell Damage
+2138		+$18012s1 Shadow Spell Damage
+2139		+$18013s1 Shadow Spell Damage
+2140		+$18014s1 Shadow Spell Damage
+2141		+$18015s1 Shadow Spell Damage
+2142		+$18016s1 Shadow Spell Damage
+2143		+$18017s1 Shadow Spell Damage
+2144		+$18018s1 Shadow Spell Damage
+2145		+$18019s1 Shadow Spell Damage
+2146		+$18020s1 Shadow Spell Damage
+2147		+$18021s1 Shadow Spell Damage
+2148		+$18022s1 Shadow Spell Damage
+2149		+$18023s1 Shadow Spell Damage
+2150		+$18024s1 Shadow Spell Damage
+2151		+$18025s1 Shadow Spell Damage
+2152		+$18026s1 Shadow Spell Damage
+2153		+$18027s1 Shadow Spell Damage
+2154		+$18028s1 Shadow Spell Damage
+2155		+$7683s1 Fire Spell Damage
+2156		+$7684s1 Fire Spell Damage
+2157		+$7685s1 Fire Spell Damage
+2158		+$7686s1 Fire Spell Damage
+2159		+$7687s1 Fire Spell Damage
+2160		+$7688s1 Fire Spell Damage
+2161		+$7689s1 Fire Spell Damage
+2162		+$9399s1 Fire Spell Damage
+2163		+$9400s1 Fire Spell Damage
+2164		+$9401s1 Fire Spell Damage
+2165		+$9294s1 Fire Spell Damage
+2166		+$9295s1 Fire Spell Damage
+2167		+$9296s1 Fire Spell Damage
+2168		+$9297s1 Fire Spell Damage
+2169		+$9298s1 Fire Spell Damage
+2170		+$17747s1 Fire Spell Damage
+2171		+$17866s1 Fire Spell Damage
+2172		+$17867s1 Fire Spell Damage
+2173		+$17868s1 Fire Spell Damage
+2174		+$13830s1 Fire Spell Damage
+2175		+$17869s1 Fire Spell Damage
+2176		+$17870s1 Fire Spell Damage
+2177		+$17871s1 Fire Spell Damage
+2178		+$17872s1 Fire Spell Damage
+2179		+$17873s1 Fire Spell Damage
+2180		+$17874s1 Fire Spell Damage
+2181		+$17684s1 Fire Spell Damage
+2182		+$17875s1 Fire Spell Damage
+2183		+$17876s1 Fire Spell Damage
+2184		+$17878s1 Fire Spell Damage
+2185		+$17879s1 Fire Spell Damage
+2186		+$17880s1 Fire Spell Damage
+2187		+$17881s1 Fire Spell Damage
+2188		+$17882s1 Fire Spell Damage
+2189		+$17884s1 Fire Spell Damage
+2190		+$17885s1 Fire Spell Damage
+2191		+$17886s1 Fire Spell Damage
+2192		+$17887s1 Fire Spell Damage
+2193		+$21499s1 Holy Spell Damage
+2194		+$21500s1 Holy Spell Damage
+2195		+$21501s1 Holy Spell Damage
+2196		+$21502s1 Holy Spell Damage
+2197		+$21503s1 Holy Spell Damage
+2198		+$21504s1 Holy Spell Damage
+2199		+$21505s1 Holy Spell Damage
+2200		+$21506s1 Holy Spell Damage
+2201		+$21507s1 Holy Spell Damage
+2202		+$21508s1 Holy Spell Damage
+2203		+$21509s1 Holy Spell Damage
+2204		+$21510s1 Holy Spell Damage
+2205		+$21511s1 Holy Spell Damage
+2206		+$21512s1 Holy Spell Damage
+2207		+$21513s1 Holy Spell Damage
+2208		+$21514s1 Holy Spell Damage
+2209		+$21515s1 Holy Spell Damage
+2210		+$21516s1 Holy Spell Damage
+2211		+$21517s1 Holy Spell Damage
+2212		+$21518s1 Holy Spell Damage
+2213		+$21519s1 Holy Spell Damage
+2214		+$21520s1 Holy Spell Damage
+2215		+$21521s1 Holy Spell Damage
+2216		+$21522s1 Holy Spell Damage
+2217		+$21523s1 Holy Spell Damage
+2218		+$21524s1 Holy Spell Damage
+2219		+$21525s1 Holy Spell Damage
+2220		+$21526s1 Holy Spell Damage
+2221		+$21527s1 Holy Spell Damage
+2222		+$21528s1 Holy Spell Damage
+2223		+$21529s1 Holy Spell Damage
+2224		+$21530s1 Holy Spell Damage
+2225		+$21531s1 Holy Spell Damage
+2226		+$21532s1 Holy Spell Damage
+2227		+$21533s1 Holy Spell Damage
+2228		+$21534s1 Holy Spell Damage
+2229		+$21535s1 Holy Spell Damage
+2230		+$21536s1 Holy Spell Damage
+2231		+$7697s1 Frost Spell Damage
+2232		+$7698s1 Frost Spell Damage
+2233		+$7699s1 Frost Spell Damage
+2234		+$7700s1 Frost Spell Damage
+2235		+$7701s1 Frost Spell Damage
+2236		+$7702s1 Frost Spell Damage
+2237		+$7703s1 Frost Spell Damage
+2238		+$9402s1 Frost Spell Damage
+2239		+$9403s1 Frost Spell Damage
+2240		+$9404s1 Frost Spell Damage
+2241		+$9304s1 Frost Spell Damage
+2242		+$9305s1 Frost Spell Damage
+2243		+$9306s1 Frost Spell Damage
+2244		+$9307s1 Frost Spell Damage
+2245		+$9308s1 Frost Spell Damage
+2246		+$17889s1 Frost Spell Damage
+2247		+$17890s1 Frost Spell Damage
+2248		+$17891s1 Frost Spell Damage
+2249		+$17892s1 Frost Spell Damage
+2250		+$13831s1 Frost Spell Damage
+2251		+$17893s1 Frost Spell Damage
+2252		+$17894s1 Frost Spell Damage
+2253		+$17895s1 Frost Spell Damage
+2254		+$17896s1 Frost Spell Damage
+2255		+$17897s1 Frost Spell Damage
+2256		+$17898s1 Frost Spell Damage
+2257		+$17899s1 Frost Spell Damage
+2258		+$17900s1 Frost Spell Damage
+2259		+$17901s1 Frost Spell Damage
+2260		+$17902s1 Frost Spell Damage
+2261		+$17903s1 Frost Spell Damage
+2262		+$17905s1 Frost Spell Damage
+2263		+$17906s1 Frost Spell Damage
+2264		+$17907s1 Frost Spell Damage
+2265		+$17908s1 Frost Spell Damage
+2266		+$17909s1 Frost Spell Damage
 2267		+53 Frost Spell Damage
+2268		+$17911s1 Frost Spell Damage
+2269		+$7690s1 Nature Spell Damage
+2270		+$7691s1 Nature Spell Damage
+2271		+$7692s1 Nature Spell Damage
+2272		+$7693s1 Nature Spell Damage
+2273		+$7694s1 Nature Spell Damage
+2274		+$7695s1 Nature Spell Damage
+2275		+$7696s1 Nature Spell Damage
+2276		+$9409s1 Nature Spell Damage
 2277		+13 Nature Spell Damage
+2278		+$9411s1 Nature Spell Damage
+2279		+$9357s1 Nature Spell Damage
+2280		+$9358s1 Nature Spell Damage
+2281		+$9359s1 Nature Spell Damage
+2282		+$9360s1 Nature Spell Damage
+2283		+$9361s1 Nature Spell Damage
+2284		+$17987s1 Nature Spell Damage
+2285		+$17988s1 Nature Spell Damage
+2286		+$17989s1 Nature Spell Damage
+2287		+$17990s1 Nature Spell Damage
+2288		+$17819s1 Nature Spell Damage
+2289		+$17991s1 Nature Spell Damage
 2290		+31 Nature Spell Damage
+2291		+$17993s1 Nature Spell Damage
+2292		+$16638s1 Nature Spell Damage
+2293		+$17994s1 Nature Spell Damage
+2294		+$17995s1 Nature Spell Damage
+2295		+$17996s1 Nature Spell Damage
+2296		+$17997s1 Nature Spell Damage
+2297		+$17998s1 Nature Spell Damage
+2298		+$17999s1 Nature Spell Damage
+2299		+$18000s1 Nature Spell Damage
+2300		+$18001s1 Nature Spell Damage
+2301		+$18002s1 Nature Spell Damage
+2302		+$18003s1 Nature Spell Damage
+2303		+$18004s1 Nature Spell Damage
+2304		+$18005s1 Nature Spell Damage
+2305		+$18006s1 Nature Spell Damage
+2306		+$18007s1 Nature Spell Damage
 2307		+1 Spell Power
 2308		+2 Spell Power
 2309		+4 Spell Power
 2310		+5 Spell Power
+2311		+$9396s1 Spell Power
 2312		+7 Spell Power
 2313		+8 Spell Power
 2314		+9 Spell Power
@@ -942,6 +1183,9 @@
 2342		+42 Spell Power
 2343		+43 Spell Power
 2344		+44 Spell Power
+2363		+$21359s1 mana every 5 sec.
+2364		+$21621s1 mana every 5 sec.
+2365		+$21622s1 mana every 5 sec.
 2366		+2 mana every 5 sec.
 2367		+2 mana every 5 sec.
 2368		+2 mana every 5 sec.
@@ -977,13 +1221,19 @@
 2398		+14 mana every 5 sec.
 2399		+15 mana every 5 sec.
 2400		+15 mana every 5 sec.
+2401		+$21587s1 health every 5 sec.
+2402		+$21588s1 health every 5 sec.
+2403		+$21589s1 health every 5 sec.
 2404		+1 health every 5 sec.
 2405		+1 health every 5 sec.
+2406		+$21346s1 health every 5 sec.
 2407		+2 health every 5 sec.
 2408		+2 health every 5 sec.
 2409		+2 health every 5 sec.
 2410		+3 health every 5 sec.
 2411		+3 health every 5 sec.
+2412		+$21596s1 health every 5 sec.
+2413		+$21597s1 health every 5 sec.
 2414		+4 health every 5 sec.
 2415		+4 health every 5 sec.
 2416		+4 health every 5 sec.
@@ -1004,15 +1254,18 @@
 2431		+8 health every 5 sec.
 2432		+8 health every 5 sec.
 2433		+8 health every 5 sec.
+2434		+$21614s1 health every 5 sec.
 2435		+9 health every 5 sec.
 2436		+9 health every 5 sec.
 2437		+9 health every 5 sec.
 2438		+10 health every 5 sec.
+2443		+$21930s1 Frost Spell Damage
 2483	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Fire Resistance
 2484	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Frost Resistance
 2485	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Arcane Resistance
 2486	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Nature Resistance
 2487	SpellScaling.Item 1 25 0.15999999642 0 0	+{1} Shadow Resistance
+2488		+$18676s1 All Resistances
 2503	SpellScaling.Item 1 25 0.15000000596 0 0	+{1} Dodge
 2504	SpellScaling.Item 1 35 0.92000001669 0 0	+{1} Spell Power
 2505	SpellScaling.Item 1 35 0.92000001669 0 0	+{1} Spell Power
@@ -1047,6 +1300,9 @@
 2611		zzOLDBlank
 2612		+18 Spell Power
 2613		+2% Threat
+2614		+$25064s1 Shadow Spell Power
+2615		+$25066s1 Frost Spell Power
+2616		+$25065s1 Fire Spell Power
 2617	SpellScaling.Item 1 35 0.20999999344 0 0	+{1} Spell Power
 2618		+15 Agility
 2621		2% Reduced Threat
@@ -1074,6 +1330,7 @@
 2658	SpellScaling.Item 1 35 0.10000000149 0.10000000149 0	+{1} Haste and +{2} Critical Strike
 2659	SpellScaling.Item 1 35 2.79999995232 0 0	+{1} Health
 2660		+150 Mana
+2661		+$144845s1 All Stats
 2662	SpellScaling.Gem2 1 35 0.95999997854 0 0	+{1} Armor
 2665	SpellScaling.Item 1 27 0.81999999285 0 0	+{1} Versatility
 2666	SpellScaling.Item 1 35 0.69999998808 0 0	+{1} Intellect
@@ -1081,6 +1338,8 @@
 2668	SpellScaling.Item 1 35 0.46000000834 0 0	+{1} Strength
 2669	SpellScaling.Item 1 35 0.92000001669 0 0	+{1} Spell Power
 2670	SpellScaling.Item 1 35 0.81999999285 0 0	+{1} Agility
+2671		+$27979s1 Arcane and Fire Spell Power
+2672		+$27980s1 Shadow and Frost Spell Power
 2673		Mongoose
 2674		Spellsurge
 2675		Battlemaster
@@ -1204,6 +1463,9 @@
 2795		Comfortable Insoles
 2796		+15 Dodge
 2797		+9 Dodge
+2798		+0 Intellect (++
+2799		+0 Stamina (++
+2800		+0 Armor (++
 2801	SpellScaling.Gem2 1 27 1 0 0	+{1} Armor
 2827	SpellScaling.Gem2 1 27 1 0 0	+{1} Critical Strike and 1% Spell Reflect
 2828		Chance to Increase Spell Cast Speed
@@ -1316,6 +1578,8 @@
 2944	SpellScaling.Gem2 1 30 1 0 0	+{1} Agility
 2945	SpellScaling.Gem3 25 27 1 0 0	+{1} Agility
 2946	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Agility and +{2} Critical Strike
+2947		+$18674s1 Resist All
+2948		+$18675s1 Resist All
 2949		+10 Agility
 2950		+10 Critical Strike
 2951		+4 Critical Strike
@@ -1364,6 +1628,7 @@
 2995	SpellScaling.Item 1 27 0.10000000149 0.15000000596 0	+{2} Critical Strike and +{1} Spell Power
 2996	SpellScaling.Item 1 27 0.11999999732 0 0	+{1} Critical Strike
 2997	SpellScaling.Item 1 27 0.10000000149 0.15000000596 0	+{2} Critical Strike and +{1} Attack Power
+2998		+$35442s1 All Resistances
 2999	SpellScaling.Item 1 27 0.37999999523 0.40000000596 0	+{2} Parry and +{1} Dodge
 3000		+18 Stamina, +12 Dodge, and +12 Armor
 3001	SpellScaling.Item 1 27 0.37999999523 0.41999998689 0	+{1} Intellect and +{2} Versatility
@@ -1430,7 +1695,9 @@
 3090	SpellScaling.Gem3 1 27 0.5 0.5 0	+{1} Parry and +{2} Armor
 3091	SpellScaling.Gem3 1 27 0.5 0.5 0	+{2} Critical Strike and +{1} Versatility
 3092	SpellScaling.Gem2 1 27 0.375 0 0	+{1} Critical Strike
+3093		+$37362s1 Attack Power vs Undead and Demons
 3094	SpellScaling.Gem2 1 27 0.5 0 0	+{1} Haste
+3095		+$37890s1 Resist All
 3096	SpellScaling.Item 1 27 0.40000000596 0.37999999523 0	+{1} Strength and +{2} Intellect
 3097	SpellScaling.Gem2 1 27 0.25 0 0	+{1} Versatility
 3098	SpellScaling.Gem2 1 27 0.25 0 0	+{1} Spell Power
@@ -1542,15 +1809,19 @@
 3239		Icebreaker Weapon
 3240		+23 Spell Power
 3241		Lifeward
+3242		+$18676s1 Resist All
 3243	SpellScaling.Item 1 35 0.37999999523 0 0	+{1} Primary Stat
 3244	SpellScaling.Item 1 35 0.09000000358 0.09000000358 0	+{1} Versatility and +{2} Stamina
 3245	SpellScaling.Item 1 35 0.20000000298 0 0	+{1} Armor
 3246	SpellScaling.Item 1 35 0.23000000417 0 0	+{1} Spell Power
+3247		+$44594s1 Attack Power versus Undead
 3248		+18 Haste
 3249	SpellScaling.Item 1 35 0.30000001192 0 0	+{1} Critical Strike
 3250		Icewalker
 3251		Giantslaying
+3252		+$44624s1 All Stats
 3253	SpellScaling.Item 1 35 0 0.10000000149 0	+2% Threat and +{2} Parry
+3254		+$44627s1 All Stats
 3255		+55 Spell Power
 3256	SpellScaling.Gem2 1 35 1.95000004768 0.80000001192 0	+{2} Agility and +{1} Armor
 3257		+54 Spell Power
@@ -1871,6 +2142,8 @@
 3589	SpellScaling.Gem3 1 30 0.5 0.5 0	+{1} Critical Strike and +{2} Versatility
 3590	SpellScaling.Gem3 1 30 0.5 0.5 0	+{1} Haste and +{2} Versatility
 3591		Test +4 Intellect and +2 Versatility
+3592		+$54288s1 Spell Power vs Undead
+3593		+$54289s1 Attack Power vs Undead
 3595		Rune of Spellbreaking
 3596	SpellScaling.Gem2 1 30 0.3125 0 0	+{1} Spell Power
 3597		Master Firestone
@@ -2012,6 +2285,8 @@
 3746	SpellScaling.Gem3 1 30 1 0 0	+{1} Haste
 3747	SpellScaling.Gem3 1 30 1 0 0	+{1} Versatility
 3748		Titanium Spike
+3749		+$56527s1 All Stats
+3750		+$56529s1 All Stats
 3751	SpellScaling.Gem2 1 27 0.75 0 0	+{1} Dodge
 3752	SpellScaling.Gem2 1 30 0.3125 0 0	+{1} Spell Power
 3753	SpellScaling.Gem2 1 30 0.5625 0 0	+{1} Spell Power
@@ -2068,6 +2343,7 @@
 3829	SpellScaling.Item 1 35 0.34999999404 0 0	+{1} Attack Power
 3830	SpellScaling.Item 1 35 0.47999998927 0 0	+{1} Spell Power
 3831	SpellScaling.Item 1 35 0.23999999464 0 0	+{1} Haste
+3832		+$60694s1 All Stats
 3833	SpellScaling.Item 1 35 0.62000000477 0 0	+{1} Attack Power
 3834	SpellScaling.Item 1 35 0.62000000477 0 0	+{1} Spell Power
 3835	SpellScaling.Item 1 30 0.20000000298 0.15999999642 0	+{1} Attack Power and +{2} Critical Strike
@@ -2109,6 +2385,7 @@
 3875	SpellScaling.Item 1 30 0.15999999642 0.05999999866 0	+{1} Attack Power and +{2} Critical Strike
 3876	SpellScaling.Item 1 30 0.15999999642 0.05999999866 0	+{1} Dodge and +{2} Parry
 3877	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Attack Power
+3879		+$68251s1 All Stats
 3880	SpellScaling.Gem2 1 30 0.375 0 0	+{1} Critical Strike
 3881	SpellScaling.Gem2 1 30 1 0 0	+{1} Versatility
 3882	SpellScaling.Gem2 1 30 0.5 0 0	+{1} Critical Strike
@@ -2286,6 +2563,7 @@
 4057	SpellScaling.Gem2 1 32 1 0 0	+{1} Intellect and Silence Duration Reduced by 10%
 4061	SpellScaling.Item 1 35 0.31000000238 0 0	+{1} Mastery
 4062	SpellScaling.Item 1 35 0.18899999559 0 0	+{1} Stamina and Minor Movement Speed
+4063		+$74190s1 All Stats
 4064	SpellScaling.Item 1 35 0.31000000238 0 0	+{1} Primary Stat
 4065	SpellScaling.Item 1 35 0.21999999881 0 0	+{1} Haste
 4066		Mending
@@ -2320,6 +2598,7 @@
 4099		Landslide
 4100	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Critical Strike
 4101	SpellScaling.Item 1 35 0.25999999046 0 0	+{1} Critical Strike
+4102		+$74249s1 All Stats
 4103	SpellScaling.Item 1 35 0.27000001073 0 0	+{1} Stamina
 4104	SpellScaling.Item 1 35 0.15999999642 0 0	+{1} Mastery and Minor Movement Speed
 4105	SpellScaling.Item 1 35 0.15500000119 0 0	+{1} Agility and Minor Movement Speed
@@ -2815,6 +3094,13 @@
 4747	SpellScaling.Item 1 35 0.18999999762 0 0	+{1} Agility
 4748	SpellScaling.Item 1 35 0.18799999356 0 0	+{1} Agility
 4750		Spinal Healing Injector
+4753		+$13624s1 All Stats
+4755		+$13824s1 All Stats
+4757		+$114519s1 All Stats
+4759		+$114520s1 All Stats
+4760		+$114524s1 All Stats
+4761		+$13824s1 All Stats
+4762		+$114519s1 All Stats
 4803	SpellScaling.Item 1 35 0.23000000417 0.07999999821 0	+{1} Strength and +{2} Critical Strike
 4804	SpellScaling.Item 1 35 0.23000000417 0.07999999821 0	+{1} Agility and +{2} Critical Strike
 4805	SpellScaling.Item 1 35 0.23000000417 0.07999999821 0	+{1} Stamina and +{2} Dodge
@@ -3125,6 +3411,7 @@
 5267	SpellScaling.Gem2 1 27 0.75 0 0	+{1} Haste
 5269		Slaghammer
 5270		Living Clay Weapon
+5274		+$25065s1 Fire Spell Power
 5275		Oglethorpe's Missile Splitter
 5276		Megawatt Filament
 5281	SpellScaling.Item 1 35 0.0700000003 0 0	+{1} Critical Strike
@@ -3172,6 +3459,7 @@
 5330		Mark of the Thunderlord
 5331		Mark of the Shattered Hand
 5332		Frostbrand Visual Only
+5333		Chance on melee or ranged attacks in Talador to increase multi-strike by $160222s1.
 5334		Mark of the Frostwolf
 5335		Mark of Shadowmoon
 5336		Mark of Blackrock
@@ -3732,6 +4020,9 @@
 6089		Feathery Spellthread
 6092	SpellScaling.Gem2 25 50 3 0 0	+{1} Speed
 6096		Dreadflame
+6097		Equip: Your abilities have a chance to grant you $293142s1 Haste for $293142d.
+6098		Use: Channel a cyclotronic blast, dealing $293491s1 damage every $293491t1 sec for $293491D.
+6099		Use: Deal $293512s1 damage to a foe and increase the Device's damage to targets with the same name.
 6100	SpellScaling.Item 25 50 1.29999995232 0 0	+{1} Critical Strike
 6101	SpellScaling.Item 25 50 1.29999995232 0 0	+{1} Haste
 6102	SpellScaling.Item 25 50 1.29999995232 0 0	+{1} Mastery
@@ -3758,9 +4049,26 @@
 6124		Equip: In case of emergency, prevents falling damage.
 6125		Equip: Track nearby Mechanical creatures, showing their location on the minimap.
 6126		Equip: Reduces the potency of forced movement effects.
+6127		+$306402s1 Critical Strike, +$306402s2 Mastery
+6128		+$306403s1 Critical Strike, +$306403s2 Versatility
+6129		+$303590s1 Critical Strike, +$303590s2 Haste
+6130		+$306406s1 Mastery, +$306406s2 Haste
+6131		+$303595s1 Mastery, +$303595s2 Critical Strike
+6132		+$306407s1 Mastery, +$306407s2 Versatility
+6133		+$306405s1 Haste, +$306405s2 Versatility
+6134		+$306404s1 Haste, +$306404s2 Mastery
+6135		+$303592s1 Haste, +$303592s2 Critical Strike
+6136		+$306410s1 Versatility, +$306410s2 Mastery
+6137		+$303596s1 Versatility, +$303596s2 Critical Strike
+6138		+$306409s1 Versatility, +$306409s2 Haste
 6139		Use: Mind control target Mechanical creature.
+6140		Equip: Heal for $299047s1 every $299047t1 sec, increased by up to 200% based on missing health.
+6141		Equip: Taking Physical damage grants $299053s1 dodge for $299054d1. This effect stacks.
+6142		Equip: Every $299062s2 spells, gain $299064s1 Haste for 12 sec, then lose $299065s2 Haste for 6 sec.
+6143		Equip: Healing allies below 50% health has a chance to restore $299453s3 mana to you over $305129d.
 6144		Use: Create a stampede of Mechagnome automatons to trample your foes.
 6145		Equip: Your spells have a chance to redistribute your stats based on your equipped Logic Board.
+6146		Equip: Critical heals generate Capacitance, increasing your next heal by 
 6147	SpellScaling.Gem2 25 50 2 0 0	+{1} Speed
 6148		Force Multiplier
 6149		Oceanic Restoration
@@ -3835,6 +4143,7 @@
 6236	SpellScaling.Gem1 1 60 1 0 0	+{1} Critical Strike
 6237	SpellScaling.Gem1 1 60 1 0 0	+{1} Mastery
 6238	SpellScaling.Gem1 1 60 1 0 0	+{1} Haste
+6239		Speed increased by $325335s2 for each Shadowlands gem you have socketed.
 6240		Restores 133 health every 10 sec for each Shadowlands gem you have socketed.
 6241		Rune of Sanguination
 6242		Rune of Spellwarding
@@ -3856,6 +4165,9 @@
 6265		Eternal Insight
 6266		Sinful Flame
 6267		Sinful Flame
+6269		Taking Magic damage heals you for $350525S1
+6270		Healing a target below 30% health increases your Int by $350530S1 for $350530D.
+6271		Your critical hits cause an additional $350511s1 Shadow damage over $350511d, stacking up to 3 times
 6272		Your helpful abilities send a Swarm of Locusts to protect your ally.
 6273		Your Swarm of Locusts now chains to up to 3 additional allies.
 6274		Swarm of Locusts casts automatically on a nearby ally every 60 seconds.
@@ -3873,13 +4185,87 @@
 6286		When your Blood Beast expires, heal for all their remaining health.
 6287		9.1 - Sylvanas Enchant - High
 6288		9.1 - Sylvanas Enchant - Low
+6289		$355752@spelldesc355721
+6290		$355752@spelldesc355725
+6291		$355752@spelldesc355731
+6292		$355752@spelldesc355734
+6293		$355752@spelldesc355739
+6294		$355752@spelldesc355740
+6295		$355752@spelldesc355741
+6296		$355752@spelldesc355742
+6297		$355752@spelldesc355743
+6298		$355752@spelldesc355745
+6299		$355752@spelldesc355746
 6300		|cff71d5ff|Hspell:30455|h[Ice Lance]|h|r
+6301		$355752@spelldesc355748
+6302		$355752@spelldesc355755
+6303		$355752@spelldesc355771
+6304		$355752@spelldesc355757
+6305		$355752@spelldesc355765
+6306		$355752@spelldesc355766
+6307		$355752@spelldesc355764
+6308		$355752@spelldesc357040
+6309		$355752@spelldesc357038
+6310		$355752@spelldesc357037
+6311		$355752@spelldesc357036
+6312		$355752@spelldesc357035
+6313		$355752@spelldesc357034
+6314		$355752@spelldesc357033
+6315		$355752@spelldesc357032
+6316		$355752@spelldesc357031
+6317		$355752@spelldesc357049
+6318		$355752@spelldesc357050
+6319		$spell@spelldesc357051
+6320		$355752@spelldesc357052
+6321		$355752@spelldesc357053
+6322		$spell@spelldesc357054
+6323		$355752@spelldesc357055
+6324		$355752@spelldesc357056
+6325		$spell@spelldesc357057
+6326		$spell@spelldesc357067
+6327		$355752@spelldesc357066
+6328		$spell@spelldesc357065
+6329		$355752@spelldesc357064
+6330		$355752@spelldesc357063
+6331		$355752@spelldesc357062
+6332		$355752@spelldesc357061
+6333		$spell@spelldesc357060
+6334		$spell@spelldesc357058
+6335		$spell@spelldesc357069
+6336		$spell@spelldesc357071
+6337		$spell@spelldesc357072
+6338		$spell@spelldesc357073
+6339		$spell@spelldesc357074
+6340		$spell@spelldesc357075
+6341		$spell@spelldesc357076
+6342		$spell@spelldesc357068
+6343		$spell@spelldesc357077
 6344		Unchained Fury
 6346		JDP - Test - Weapon Enchant
 6347		JDP Test Enchant - Various
 6349		9.2 Generic - Progenitor v2 - Weapon Enchant - High
 6350		9.2 Generic - Progenitor v2 - Weapon Enchant - Low
 6351		Cosmic Flow
+6352		$spell@spelldesc367265
+6353		$spell@spelldesc367255
+6354		$spell@spelldesc367261
+6355		$spell@spelldesc367262
+6356		$spell@spelldesc367267
+6357		$spell@spelldesc367260
+6358		$spell@spelldesc367266
+6359		$spell@spelldesc367173
+6360		$spell@spelldesc367259
+6361		$spell@spelldesc367257
+6362		$spell@spelldesc367254
+6363		$spell@spelldesc367256
+6364		$spell@spelldesc367264
+6365		$spell@spelldesc367263
+6366		$spell@spelldesc367258
+6367		$spell@spelldesc367272
+6368		$spell@spelldesc367271
+6369		$spell@spelldesc367270
+6370		$spell@spelldesc367269
+6371		$spell@spelldesc367268
 6378		Eternal Flux
 6379	SpellScaling.Item 1 70 0.20955899358 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier1:20:20|a
 6380	SpellScaling.Item 1 70 0.25367599726 0 0	Sharpened: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier2:20:20|a
@@ -3992,7 +4378,14 @@
 6495	SpellScaling.Item 1 70 0.26470598578 0.33308801055 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-Tier2:20:20|a
 6496	SpellScaling.Item 1 70 0.31102898717 0.39044100046 0	+{2} Agility/Strength & +{1} Armor |A:Professions-ChatIcon-Quality-Tier3:20:20|a
 6498		Earthliving
+6499		$spell@spelldesc382957
 6500	SpellScaling.Gem1 1 62 1 0 0	+{1} Haste
+6502		$spell@spelldesc384044
+6504		$spell@spelldesc384081
+6505		$spell@spelldesc384098
+6506		$spell@spelldesc384141
+6507		$spell@spelldesc384266
+6508		$spell@spelldesc385520
 6509	SpellScaling.Gem1 1 62 2 0 0	+{1} Haste
 6510	SpellScaling.Gem1 1 62 3 0 0	+{1} Haste
 6511		Padded
@@ -4019,6 +4412,7 @@
 6532		Endless Stack of Needles |A:Professions-ChatIcon-Quality-Tier1:20:20|a
 6533		Endless Stack of Needles |A:Professions-ChatIcon-Quality-Tier2:20:20|a
 6534		Endless Stack of Needles |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6535		$spell@spelldesc386674 |n$spell@spelldesc386681
 6536	SpellScaling.Item 1 70 0.16323499382 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-Tier1:20:20|a
 6537	SpellScaling.Item 1 70 0.19852900505 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-Tier2:20:20|a
 6538	SpellScaling.Item 1 70 0.23382399976 0 0	+{1} Intellect |A:Professions-ChatIcon-Quality-Tier3:20:20|a
@@ -4174,6 +4568,9 @@
 6688		Illusory Adornment: Order
 6689		Illusory Adornment: Order
 6690		Illusory Adornment: Order
+6691		$spell@spelldesc393795
+6692		$spell@spelldesc384266
+6693		$spell@spelldesc384266
 6694		Chirping Rune
 6695		Chirping Rune
 6696	SpellScaling.Item 1 70 0.20955899358 0 0	Weighted: +{1} Attack Power |A:Professions-ChatIcon-Quality-Tier1:20:20|a
@@ -4219,6 +4616,7 @@
 6828	SpellScaling.Item 1 70 0.22499999404 0.08100000024 0	+{1} Primary Stat & +{2} Versatility |A:Professions-ChatIcon-Quality-Tier1:20:20|a
 6829	SpellScaling.Item 1 70 0.28299999237 0.0869999975 0	+{1} Primary Stat & +{2} Versatility |A:Professions-ChatIcon-Quality-Tier2:20:20|a
 6830	SpellScaling.Item 1 70 0.34200000763 0.09099999815 0	+{1} Primary Stat & +{2} Versatility |A:Professions-ChatIcon-Quality-Tier3:20:20|a
+6831		$spell@spelldesc407949
 6836		Shadow Flame
 6837		Hissing Rune
 6838		Hissing Rune
@@ -4349,6 +4747,7 @@
 7219	SpellScaling.Item 1 70 0.40000000596 0 0	+{1} Primary Stat and +2% Movement Speed per unique Algari gem color
 7220	SpellScaling.Item 1 70 0.40000000596 0 0	+{1} Primary Stat and +5% Damage Reduction when affected by Crowd Control
 7221	SpellScaling.Item 1 70 0.40000000596 0 0	+{1} Primary Stat and opponent's failed interrupt attempts grant Precognition
+7222	SpellScaling.Item 1 70 0.40000000596 0 0	+{1} Primary Stat and getting snared increases damage of your next attack by $411132s1 per stack
 7225		Mark of Arrogance
 7226		Quick Strike
 7227		Slay
@@ -4926,6 +5325,7 @@
 8679		12.0.7  FX Testing - Enchant Visual - Midsummer Fire
 8684	SpellScaling.Item 1 80 0.68388301134 0 0	+{1} Primary Stat and opponent's failed interrupt attempts grant Precognition
 8685	SpellScaling.Item 1 80 0.68388301134 0 0	+{1} Primary Stat and +5% Damage Reduction when affected by Crowd Control
+8686	SpellScaling.Item 1 80 0.68388301134 0 0	+{1} Primary Stat and getting snared increases damage of your next attack by $411132s1 per stack
 8688		Rite of the Hash'ey |A:Professions-ChatIcon-Quality-12-Tier1:20:20|a
 8689		Rite of the Hash'ey |A:Professions-ChatIcon-Quality-12-Tier2:20:20|a
 8697		Venomcoil

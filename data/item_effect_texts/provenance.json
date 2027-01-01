@@ -105,7 +105,7 @@
       "93273": "empty"
     },
     "build": "5.5.4.70268",
-    "effects of raw texts": 2802,
+    "effects of raw texts": 2841,
     "game tables": {
       "SpellScaling": {
         "FileDataID": 1391660,
@@ -126,6 +126,7 @@
       "SpellDescriptionVariables": "3b8274ef201585c7e86b21d5b3ee8c9bad14221de4e92be3b8ee4f80fbde9ccf",
       "SpellDuration": "aa2df11a905cda157a09cb983627766155a25a4b025a8da6daaa167f3c9a1a7f",
       "SpellEffect": "989479ac28d50f0b62da725de12e217f2e6f9709e66b30452b79370e8f0fd656",
+      "SpellItemEnchantment": "0cc2e4b28aaed5781319f33a8cc23255bb7deb9e53031525682254247dc94018",
       "SpellLevels": "d04fe94c33af007c80c324074c083167441750b2fad338dfc7d26b9d2a97e17e",
       "SpellMisc": "5eb1c7cfdf08974d8d1085c79ba21c86a71cca7f5718e99538bcb436b5465308",
       "SpellProcsPerMinute": "e904b686f6e434d3d5c91f34139275952e28c93d9ae265499bad0a10c1bd8823",
@@ -159,7 +160,7 @@
       "93273": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 16777,
+    "effects of raw texts": 17095,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -217,7 +218,7 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 29250,
+    "spells": 29324,
     "spells left out": {
       "$T": 1,
       "$l plural": 1,
@@ -227,7 +228,7 @@
       "${expression}": 85,
       "amount without a scaling class": 3,
       "empty": 1990,
-      "no spell row": 827,
+      "no spell row": 836,
       "other": 1,
       "reference to another text": 87,
       "value of the player": 1
@@ -248,7 +249,7 @@
       "93273": "empty"
     },
     "build": "12.1.5.70575",
-    "effects of raw texts": 16755,
+    "effects of raw texts": 17073,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -306,7 +307,7 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 29030,
+    "spells": 29104,
     "spells left out": {
       "$T": 1,
       "$l plural": 1,
@@ -316,7 +317,7 @@
       "${expression}": 85,
       "amount without a scaling class": 3,
       "empty": 1989,
-      "no spell row": 820,
+      "no spell row": 829,
       "other": 1,
       "reference to another text": 87,
       "value of the player": 1
@@ -520,6 +521,7 @@
       "SpellDescriptionVariables": "53fcc72c65e5445b5de663df28400d5ff42c6c9afeb81a076057b000dd44770f",
       "SpellDuration": "0538caf2e3fa45f2a3953680aec1bb7f853965427bbbedb0c5404988fa861cc2",
       "SpellEffect": "e201efad5484f889f7f7f3122ed5895f9d07a52d60f6bbfbc9a3b10fbc7207c6",
+      "SpellItemEnchantment": "0a81488ffea775ef1a3a92111020052be37b20c143e1b081a7f6274233a3b12f",
       "SpellLevels": "7d80d59fe3535d82b3062e3f678d99413f06a44f5d1d39a9c65c1c7814599160",
       "SpellMisc": "5b930008789a6a82464047bdb6edae90c37559a42f5da7aa0e080aeaf1e7c7a8",
       "SpellRadius": "ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345",

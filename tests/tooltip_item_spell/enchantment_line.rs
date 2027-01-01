@@ -59,3 +59,23 @@ fn a_worn_item_shows_the_enchantment_of_its_link() {
         ROW,
     );
 }
+
+/// Answer 660: the spell in front of a token has the amount. A spell that the client does not have leaves the token as it
+/// is: Retail and PTR have no spell 7593.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn an_enchantment_shows_the_amount_of_its_spell() {
+    let env = tooltip_env(1, 90);
+    let (enchantment, text) = if cfg!(feature = "client-mists") {
+        (847, "+1 All Stats")
+    } else {
+        (191, "+$7593s1 Beast Slaying")
+    };
+    let link = format!("C_TooltipInfo.GetHyperlink('item:19019:{enchantment}')");
+    let rows = rows_of(&env, &link);
+    place(&rows, &format!("Enchanted: {text}"));
+}

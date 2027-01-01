@@ -19974,7 +19974,16 @@ If a target dies while affected by the Tormentor's Rack Fragment, it leaves a Sh
 Reactive Defense Matrix triggers automatically when your health drops below 20% health. This effect cannot occur more than once per 30 sec.
 355333		Empower your weapons for 20 sec, causing your attacks to have a very high chance to deal $#3555s Arcane damage.
 355582		Give your battle pet the power of the Val'kyr, allowing them to fly alongside you.
+355721		|CFF808080While in the Maw, your damage is increased by ${$#4967s/100}.2% when you have 50% or more health than your target.|R
+355731		|CFF808080While in the Maw, incoming healing you receive is increased by ${$#4968s/10}.1%. Your maximum health is increased by $#4969s.|R
+355739		|CFF808080While in the Maw, your Leech is increased by $#4970s.|R
+355741		|CFF808080While in the Maw, your damage is increased by ${$#4967s/100}.2% for 20 sec after attacking an enemy you have not yet damaged.|R
+355743		|CFF808080While in the Maw, gain ${$#4971s*(1+$@versadmg)} Absorb every 5 sec, up to a cap of $#4972s.|R
+355748		|CFF808080While in the Maw, your critical hits cause a nearby ally to absorb the next ${$#4973s*(1+$@versadmg)} damage dealt to them within 6 sec.|R
+355755		|CFF808080While in the Maw, damaging a target increases your damage done to that target by ${$#4974s/100}.2% for 4 sec, stacking up to 3 times.|R
+355757		|CFF808080While in the Maw, your Speed is increased by $#4970s|R.
 355760		Unleash the Minigrue, who will destroy some nearby toys.
+355766		|CFF808080While in the Maw, your helpful spells and abilities have a chance to grant your target an Unholy Aura, draining $#4975s health from nearby enemies every 2 sec for 10 sec.|R
 355776		Open to gain 250 Soul Ash.
 355886		Sinful Brand deals 10% increased damage and $#?c1[Eye Beam][Fel Devastation] damage increases the duration of Sinful Brand by 0.75 sec.
 355890		The Hunt engulfs you with Immolation Aura upon reaching your target and you gain 4% Agility for 12 sec for each enemy hit.
@@ -20051,7 +20060,49 @@ Use this tabard to simulate endgame Shards of Domination tuning.
 356940		Submit your findings to Archivist Roh-Suir to generate 300 Cataloged Research.
 357012		Summon the Spirit of Ka-Sha to whisk you away for 20 sec, unless it is tired, then it will just slowly carry you around for 2 min. Only usable in the Shadowlands. 
 357020		Create an Offering Condensing Kit that you can use to wrap an offering for someone. 
+357031		|CFF808080While in the Maw, your damage is increased by ${$#4976s/100}.1% when you have 50% or more health than your target.|R
+357032		|CFF808080While in the Maw, incoming healing you receive is increased by ${$#4977s/10}.1%. Your maximum health is increased by $#4978s.|R
+357033		|CFF808080While in the Maw, your Leech is increased by $#4979s.|R
+357034		|CFF808080While in the Maw, your damage is increased by ${$#4976s/100}.2% for 20 sec after attacking an enemy you have not yet damaged.|R
+357035		|CFF808080While in the Maw, gain ${$#4980s*(1+$@versadmg)} Absorb every 5 sec, up to a cap of $#4981s.|R
+357036		|CFF808080While in the Maw, your critical hits cause a nearby ally to absorb the next ${$#4982s*(1+$@versadmg)} damage dealt to them within 6 sec.|R
+
+357037		|CFF808080While in the Maw, damaging a target increases your damage done to that target by ${$#4983s/100}.2% for 4 sec, stacking up to 3 times.|R
+357038		|CFF808080While in the Maw, your Speed is increased by $#4979s|R.
+357040		|CFF808080While in the Maw, your helpful spells and abilities have a chance to grant your target an Unholy Aura, draining $#4984s health from nearby enemies every 2 sec for 10 sec.|R
 357044		Effective heals done to you have a chance to return $#3560s mana to the caster. 
+357049		|CFF808080While in the Maw, your damage is increased by ${$#4985s/100}.1% when you have 50% or more health than your target.|R
+357050		|CFF808080While in the Maw, incoming healing you receive is increased by ${$#4986s/10}.1%. Your maximum health is increased by $#4987s.|R
+357051		|CFF808080While in the Maw, your Leech is increased by $#4988s.|R
+357052		|CFF808080While in the Maw, your damage is increased by ${$#4985s/100}.2% for 20 sec after attacking an enemy you have not yet damaged.|R
+357053		|CFF808080While in the Maw, gain ${$#4989s*(1+$@versadmg)} Absorb every 5 sec, up to a cap of $#4990s.|R
+357054		|CFF808080While in the Maw, your critical hits cause a nearby ally to absorb the next ${$#4991s*(1+$@versadmg)} damage dealt to them within 6 sec.|R
+
+357055		|CFF808080While in the Maw, damaging a target increases your damage done to that target by ${$#4979s/100}.2% for 4 sec, stacking up to 3 times.|R
+357056		|CFF808080While in the Maw, your Speed is increased by $#4988s|R.
+357057		|CFF808080While in the Maw, your helpful spells and abilities have a chance to grant your target an Unholy Aura, draining $#4992s health from nearby enemies every 2 sec for 10 sec.|R
+357058		|CFF808080While in the Maw, your damage is increased by ${$#4993s/100}.1% when you have 50% or more health than your target.|R
+357060		|CFF808080While in the Maw, incoming healing you receive is increased by ${$#4994s/10}.1%. Your maximum health is increased by $#4995s.|R
+357061		|CFF808080While in the Maw, your Leech is increased by $#4996s.|R
+357062		|CFF808080While in the Maw, your damage is increased by ${$#4993s/100}.2% for 20 sec after attacking an enemy you have not yet damaged.|R
+357063		|CFF808080While in the Maw, gain ${$#4997s*(1+$@versadmg)} Absorb every 5 sec, up to a cap of $#4998s.|R
+
+357064		|CFF808080While in the Maw, your critical hits cause a nearby ally to absorb the next ${$#4999s*(1+$@versadmg)} damage dealt to them within 6 sec.|R
+
+357065		|CFF808080While in the Maw, damaging a target increases your damage done to that target by ${$#5000s/100}.2% for 4 sec, stacking up to 3 times.|R
+357066		|CFF808080While in the Maw, your Speed is increased by $#4996s|R.
+357067		|CFF808080While in the Maw, your helpful spells and abilities have a chance to grant your target an Unholy Aura, draining $#5001s health from nearby enemies every 2 sec for 10 sec.|R
+357068		|CFF808080While in the Maw, your Speed is increased by $#5002s|R.
+357069		|CFF808080While in the Maw, your damage is increased by ${$#5003s/100}.1% when you have 50% or more health than your target.|R
+357071		|CFF808080While in the Maw, incoming healing you receive is increased by ${$#5004s/10}.1%. Your maximum health is increased by $#5005s.|R
+357072		|CFF808080While in the Maw, your Leech is increased by $#5002s.|R
+357073		|CFF808080While in the Maw, your damage is increased by ${$#5003s/100}.2% for 20 sec after attacking an enemy you have not yet damaged.|R
+357074		|CFF808080While in the Maw, gain ${$#5006s*(1+$@versadmg)} Absorb every 5 sec, up to a cap of $#5007s.|R
+
+357075		|CFF808080While in the Maw, your critical hits cause a nearby ally to absorb the next ${$#5008s*(1+$@versadmg)} damage dealt to them within 6 sec.|R
+
+357076		|CFF808080While in the Maw, damaging a target increases your damage done to that target by ${$#5009s/100}.2% for 4 sec, stacking up to 3 times.|R
+357077		|CFF808080While in the Maw, your helpful spells and abilities have a chance to grant your target an Unholy Aura, draining $#5010s health from nearby enemies every 2 sec for 10 sec.|R
 357079		Test the tea on a nearby target.
 
 Warning: Results may vary.
@@ -20495,6 +20546,7 @@ This effect will last for $#?S365394[60][$#?S365335[45][$#?S365332[30][15]]] min
 367165		Turn ten Rousing Air into Awakened Air.
 367166		Turn ten Rousing Frost into Awakened Frost.
 367167		Turn ten Rousing Decay into Awakened Decay.
+367173		Your equipment suffers no durability loss.
 367202		Summon a circle of Jiro to serenade you.
 367226		Divert spiritual energy, healing an ally for $#3600s. Jumps to injured allies within 30 yds when empowered.
 
@@ -20508,6 +20560,27 @@ This effect will last for $#?S365394[60][$#?S365335[45][$#?S365332[30][15]]] min
 367246		Weep before the Eternals, dedicating yourself to their service.
 
 Gain $#3603s of your highest secondary stat, and grant 10% of this bonus to any party members who also serve your covenant.
+367254		Increase $pri by 5%.
+367255		Increase Avoidance by 10%.
+367256		Increase Speed by 10% and Mounted Speed by 20%.
+367257		Increase Mastery by 5%.
+367258		Increase Versatility by 5%.
+367259		Increase Leech by 5%.
+367260		Increase Haste by 5%.
+367261		Increase critical damage and healing by 20%.
+367262		Increase Critical Strike chance by 5%.
+367263		Increase Stamina by 10%.
+367264		10% chance to absorb enemy Spell damage.
+367265		10% chance to deflect enemy Physical attacks.
+367266		Restores 2% of max health to raid or party members within 30 yards every 2 sec.
+367267		Increase gold from looting by 2% and completing quests by 10%.
+367268		5% chance to reflect incoming damage back to the attacker.
+367269		Your abilities have a 10% chance to incur no cooldown.
+367270		This effect will absorb a lethal attack, recovering 25% of your maximum health instead.
+
+This effect can only occur once every 10 min.
+367271		Inflict up to 6% max health damage to up to 5 enemies within 40 yards every 5 sec.  Elite enemies suffer reduced damage.
+367272		Protects the bearer from stun, root, and snare effects from enemy creatures. This effect can only occur once every 30 sec.
 367293		Grants 75 reputation with the Enlightened, up to Exalted reputation.
 367307		Whenever a nearby Automa dies, your cooldowns recover 5% more quickly for 30 sec.
 367325		Your damaging and healing spells have a chance to shine through one of the facets, increasing a random secondary stat by $#3604s for 10 seconds.
@@ -21581,7 +21654,10 @@ Useable in the Obsdian Citadel and adjacent lava fields.
 383941		Gain the Titans' crumbling power, increasing $pri by ${$#3771s*20.0}, reduced each time you use an ability. Lasts 20 sec.
 384009		Throw into a cooking fire in the Dragonscale Basecamp to make Charred Zandali Chilis.
 384027		$#?c1[After casting Divine Toll, you instantly cast Holy Shock every 5 sec for 15 sec.][$#?c2[After casting Divine Toll, you instantly cast Avenger's Shield every 5 sec for 15 sec.][$#?c3[After casting Divine Toll, your next 3 Judgments cast again at 100% effectiveness.][]]]
+384044		Lock on to a distant enemy target, up to 60 yds away. After 1.5 sec, if your path remains unobstructed, you will charge toward them at the speed of sound. Both you and your target will be stunned for 1.5 sec upon collision. 
 384068		Press the button to call in an air strike at the designated location, dealing $#3772s Fire damage to all enemies in the strike zone. Only usable outdoors.
+384081		Grants the user invisibility for 14-18 sec.
+384098		Place a hidden Alarm-O-Turret on a nearby targeted location. If an enemy player enters its detection radius, it will alert you of their presence and attempt to defend the area for 30 sec or until destroyed.
 384112		Your spells have a chance to deal $#3773s damage or $#3774s healing to a target with the lowest health within 10 yds, based on the spell you cast.
 384113		Your attacks have a chance to slash the target for $#3775s Nature damage.
 384129		Makes you immune to some annoyances. Persists through death.  Lasts 12 |4hour:hrs;.
@@ -21596,6 +21672,7 @@ You can only use one Vantus Rune per week.
 384248		Attune yourself to the energies of the targeted Vault of the Incarnates raid boss, increasing your Versatility by $#3780s when fighting that boss. This effect lasts for an entire week.
 
 You can only use one Vantus Rune per week.
+384266		Guarantees the next slotted Tinker use to succeed. The cooldown of this effect is reduced at higher qualities.
 384270		Carrying Emerald Tears.
 384306		Attune yourself to the energies of the targeted Vault of the Incarnates raid boss, increasing your Versatility by $#3781s when fighting that boss. This effect lasts for an entire week.
 
@@ -21736,6 +21813,7 @@ Cannot be used by players higher than level $ctrmax2424.
 
 385483		Study to increase your Dragon Isles Skinning Knowledge by 2.
 385500		Marks your map with the location of a treasure in the Ohn'ahran Plains.
+385520		Reveal a flamethrower to deal ${$#3845s*(6.0/0.5+1)} Fire damage in a cone in front of you for 6 sec.
 385575		Imbue your weapon with the energy of a Bakar, increasing Haste by $ec1 for 2 hours.
 
 Fauna Runes cannot be applied to Ranged weapons.
@@ -21853,6 +21931,10 @@ Engineers that specialize into triangulation can learn to warp to specific locat
 386624		Use: Deal $#3831s Frost damage and apply Awakening Rime to your target for 4-12s. If the target dies while Awakening Rime is active, it explodes for $#3832s Frost damage split between enemies in a 10 yard radius. Duration is determined by the top-most card of the deck.
 
 386638		Cast a Chilling Wind Illusion at another player! Cannot be used in Arenas, Battlegrounds, or while in combat.
+386674		Grants a magnetic charge that changes periodically.
+386681		Aim a magnet toward an enemy player. If your polarities are opposite, you both will be rooted for 6 sec. If they are identical, you both will be repelled away from each other.
+
+Your target must also have a magnetic charge.
 386689		Healthstones you conjure for yourself are now Demonic Healthstones and can be used multiple times in combat. Demonic Healthstones cannot be traded.
 
 $@spellicon452930 $@spellname452930
@@ -22567,6 +22649,9 @@ Lasts 30 min and through death. Consuming an identical phial will add another 30
 393729		Eviscerate and Black Powder increase the damage and critical strike chance of your next $#?s200758[Gloomblade][Backstab], Shadowstrike, or Shuriken Storm by 2% per combo point spent.
 393730		$#?s200758[Gloomblade][Backstab], Shadowstrike, and Shuriken Storm critical strikes increase the damage of Eviscerate and Rupture by 12% and the damage of Black Powder by 8% for 3 sec.
 393734		Toss a fishing net into the water, catching any fish swimming beneath it.
+393795		Carelessly cross a few frayed wires within the vicinity of a fallen ally in a desperate attempt to jolt them back to life with 60% health and 20% mana. Castable in combat. What could possibly go wrong?
+
+Cannot be used by players higher than level $ctrmax2424.
 393796		Meticulously crafted tinkers of a high quality have a much greater chance of succeeding.
 393839		Dismounts an enemy airborne player. Can only be used while within War Mode in the Dragon Isles.
 393866		Take on the appearance of a random Obsidian Drakonid.
@@ -23395,6 +23480,7 @@ Hover activates Bronze Attunement, and amplifies it to increase movement speed b
 407895		Your melee critical strikes have a chance to draw a drogbar fist out of the ground beneath your target, dealing $#4002s Physical damage.
 407903		Taking damage has a chance to cause your next melee attack to deal an additional $#4003s Physical damage.
 407914		Your melee attacks have a chance to imbue you with drogbar might, increasing your $pri for 10 sec. You may also shout about this uncontrollably.
+407949		Hop onto a plank of wood with a haphazard shadowflame rocket attachment. Absolutely nothing could go wrong, but if it did, deal $#4351s Shadowflame damage split between you and enemies caught in the theoretical blast.
 408067		Bump fists with your best brul!
 408234		Focus on the stone for 1.5 sec to teleport to the bearer of the matching Weyrnstone, if they are within 100 yds.
 408392		Taking damage has a chance to store stacks of Shadowed Immolation.
