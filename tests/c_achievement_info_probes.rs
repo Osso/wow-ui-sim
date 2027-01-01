@@ -678,7 +678,7 @@ fn a_request_for_members_is_answered_when_the_list_has_names() {
             MemberLists[#MemberLists + 1] = id .. ':' .. GetGuildAchievementNumMembers(id)
         end)
         assert(select('#', GetGuildAchievementMembers(4860)) == 0)
-        assert(#MemberLists == 0, 'a list without names has no event')
+        assert(#MemberLists == 0, 'the achievement of a player has no member list')
         A_Admin.SetGuildAchievementMembers(4860, 'Thrall', 'Jaina')
         GetGuildAchievementMembers(4860)
         assert(table.concat(MemberLists) == '4860:2', table.concat(MemberLists))
@@ -699,7 +699,15 @@ fn the_guild_earned_a_completed_guild_achievement() {
     };
     let count: i32 = env
         .eval(&format!(
-            "GetGuildAchievementMembers({0}) return GetGuildAchievementNumMembers({0})",
+            r#"
+            local lists = 0
+            local watcher = CreateFrame('Frame')
+            watcher:RegisterEvent('RECEIVED_ACHIEVEMENT_MEMBER_LIST')
+            watcher:SetScript('OnEvent', function() lists = lists + 1 end)
+            GetGuildAchievementMembers({0})
+            GetGuildAchievementMembers({0})
+            assert(lists == 1, lists)
+            return GetGuildAchievementNumMembers({0})"#,
             members.0
         ))
         .unwrap();

@@ -1,5 +1,7 @@
 //! Retail guild profession requests. The simulator does not contact a guild server.
 
+#[cfg(modern_retail_api)]
+use crate::event::Event;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -67,6 +69,13 @@ fn request_recipe_members(state: &mut LuaState) -> LuaResult<u32> {
         #[cfg(modern_retail_api)]
         {
             sim.world.active_guild_recipe = resolved.map(|recipe| (skill_line, recipe));
+            // The stock list compares the reply with the recipe that this call returns, so the event comes later.
+            if resolved.is_some() {
+                sim.events.push(Event {
+                    name: "GUILD_RECIPE_KNOWN_BY_MEMBERS".to_string(),
+                    args: Vec::new(),
+                });
+            }
         }
         resolved
     };

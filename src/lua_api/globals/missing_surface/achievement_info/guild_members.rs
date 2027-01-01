@@ -37,37 +37,41 @@ fn get_guild_achievement_num_members(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Stock: `AchievementFrameAchievements_CheckGuildMembersTooltip` asks for a list without members and
-/// builds its tooltip again on the event. INFERRED: a list that stays empty has no event.
+/// builds its tooltip again on the event. An empty reply has the event too, and a list that came is not asked
+/// for again (VERIFIED on Retail and Forever, clean room 657, 5).
 fn get_guild_achievement_members(state: &mut LuaState) -> LuaResult<u32> {
     let achievement_id = i32::from_stack(state, 1)?;
     if receive_members(&mut *borrow_state_mut(state)?, achievement_id) {
-        let id = Val::Num(f64::from(achievement_id));
-        dispatch_event_now(state, "RECEIVED_ACHIEVEMENT_MEMBER_LIST", &[id])?;
+        dispatch_list(state, achievement_id)?;
     }
     Ok(0)
 }
 
+fn dispatch_list(state: &mut LuaState, achievement_id: i32) -> LuaResult<()> {
+    let id = Val::Num(f64::from(achievement_id));
+    dispatch_event_now(state, "RECEIVED_ACHIEVEMENT_MEMBER_LIST", &[id])
+}
+
 /// INFERRED default: the whole guild earned a completed guild achievement.
+/// The client sends nothing for an achievement of the player.
 fn receive_members(sim: &mut SimState, achievement_id: i32) -> bool {
     let is_guild = (sim.achievements.get(&achievement_id)).is_some_and(|info| info.is_guild);
-    let is_earned = is_guild && sim.world.earned_achievements.contains(&achievement_id);
-    let members = (sim.guild_achievement_members.entry(achievement_id)).or_default();
-    if members.is_empty() && is_earned {
-        members.extend(
-            sim.world
-                .guild_members
-                .iter()
-                .map(|member| member.name.clone()),
-        );
+    if !is_guild || sim.guild_achievement_members.contains_key(&achievement_id) {
+        return false;
     }
-    !members.is_empty()
+    let is_earned = sim.world.earned_achievements.contains(&achievement_id);
+    let roster = sim.world.guild_members.iter().filter(|_| is_earned);
+    let members = roster.map(|member| member.name.clone()).collect();
+    sim.guild_achievement_members
+        .insert(achievement_id, members);
+    true
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetGuildAchievementMembers", set_guild_achievement_members)
 }
 
-/// `A_Admin.SetGuildAchievementMembers(achievementID, name...)`.
+/// `A_Admin.SetGuildAchievementMembers(achievementID, name...)`: the list of the server comes.
 fn set_guild_achievement_members(state: &mut LuaState) -> LuaResult<u32> {
     let achievement_id = i32::from_stack(state, 1)?;
     let count = i32::try_from(state.top - state.base).unwrap_or(i32::MAX);
@@ -76,6 +80,7 @@ fn set_guild_achievement_members(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .guild_achievement_members
         .insert(achievement_id, names);
+    dispatch_list(state, achievement_id)?;
     Ok(0)
 }
 
@@ -93,12 +98,8 @@ fn get_guild_achievement_member_info(state: &mut LuaState) -> LuaResult<u32> {
             })
             .cloned()
     };
-    match name {
-        Some(text) => {
-            let val = create_string(state, &text);
-            state.push(val);
-        }
-        None => state.push(Val::Nil),
-    }
+    let Some(name) = name else { return Ok(0) };
+    let name = create_string(state, &name);
+    state.push(name);
     Ok(1)
 }

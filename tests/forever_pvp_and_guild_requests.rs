@@ -64,10 +64,17 @@ fn the_guild_recipe_reply_names_its_members() {
         sim.world
             .guild_recipe_members
             .insert((164, 2660), vec![smith]);
-        sim.world.active_guild_recipe = Some((164, 2660));
+        let answers = &mut sim.world.guild_recipe_query_results;
+        answers.insert((164, 2660, None), 2660);
     }
     env.exec(
         r#"
+        REPLIES = 0
+        local list = CreateFrame("Frame")
+        list:RegisterEvent("GUILD_RECIPE_KNOWN_BY_MEMBERS")
+        list:SetScript("OnEvent", function() REPLIES = REPLIES + 1 end)
+        assert(C_GuildInfo.QueryGuildMembersForRecipe(164, 2660) == 2660)
+        assert(REPLIES == 0, "the reply comes after the call")
         local skill, recipe, count = GetGuildRecipeInfoPostQuery()
         assert(skill == 164 and recipe == 2660 and count == 1)
         local name, fullName, class, online = GetGuildRecipeMember(1)
@@ -76,6 +83,8 @@ fn the_guild_recipe_reply_names_its_members() {
         "#,
     )
     .unwrap();
+    env.process_timers().unwrap();
+    env.exec("assert(REPLIES == 1, REPLIES)").unwrap();
 }
 
 #[test]

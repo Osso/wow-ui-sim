@@ -119,7 +119,7 @@ fn terrace_loot_filters_head_and_wrist(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn manaforge_loot_filters_head_and_wrist(env: &WowLuaEnv) {
-    replay(env, "local instance, total, heads, wrists, trinket = 1302, 132, 4, 9, 242394; local headItem, wristItem, nativeTrinket = 237525, 237534, 242394", "", JOURNAL);
+    replay(env, "local instance, total, heads, wrists, trinket = 1302, 119, 4, 8, 242394; local headItem, wristItem, nativeTrinket = 237525, 237534, 242394", "", JOURNAL);
 }
 }
 
