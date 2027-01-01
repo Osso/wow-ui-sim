@@ -1,6 +1,6 @@
 //! Public C_QuestLog queries and legacy wrappers over the same snapshots.
 
-use super::{ENABLED, objectives_for_quest};
+use super::objectives_for_quest;
 use crate::c_api::c_quest_log::quest_at_log_index;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
@@ -9,9 +9,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // PTR consumes this existing snapshot query too; do not enable unrelated
-    // objective mutation/legacy policies merely to publish its read surface.
-    if !ENABLED && !cfg!(feature = "client-ptr") {
+    // Every client but 3.3.5a has this read; `ENABLED` gates unrelated
+    // objective mutation and legacy policies.
+    if !cfg!(community_api) {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_QuestLog")?;

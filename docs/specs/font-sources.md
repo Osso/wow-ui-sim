@@ -5,6 +5,7 @@
 ## What it must do
 
 - [ ] Resolve addon font paths without case sensitivity and use the loaded face's family, weight, style and stretch for drawing and measurement.
+- [ ] The AddOns folders of the addon fonts are those that the program loads addons from: `--addons-path`, `WOW_SIM_ADDONS_PATH`, or the default ones.
 - [ ] Reject parent traversal during addon path parsing and reject resolved files outside the canonical AddOns root, including directory and file symlinks. Links within the root remain usable.
 - [ ] When neither CASC nor its [font cache](casc-loading.md#font-resolution) supplies font aliases, use `WOW_SIM_FALLBACK_FONT` if set to a readable font; when unset, use the first system font that has the letters A to Z and a to z. A symbol font that comes first is not used. An invalid pin warns and uses system fonts, as specified by PR #60.
 - [ ] `lua-errors` does not load the CASC fonts, so its text widths are not those of the client. Measure widths with `screenshot`.
@@ -23,6 +24,7 @@
 ## Tests asserting this spec
 
 - `src/render/font.rs`: path, symlink, face, pinned fallback and Latin letters unit tests.
+- `crates/sim-gui/src/bin/wow_sim/exclusive_path_tests.rs`: a font from `--addons-path`.
 - `tests/set_font_addon_file.rs`: optional contributor-observed missing-file error and retained font.
 
 ## Known gaps (current cycle)

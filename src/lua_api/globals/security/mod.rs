@@ -99,8 +99,8 @@ fn register_secure_value_access(lua: &mut rilua::Lua) -> LuaResult<()> {
         value_access::mark_slot_taint,
     )?;
     value_access::register_value_access_fallbacks(lua)?;
-    // Forever FrameScriptDocumentation.lua declares the same four helpers.
-    if crate::client_profile::ACTIVE.uses_secret_values() {
+    // The native lists of Mists, Era and Anniversary have the same four helpers.
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         retail_secret_helpers::register(lua)?;
     }
     secret_values::register_scrub_fallbacks(lua)

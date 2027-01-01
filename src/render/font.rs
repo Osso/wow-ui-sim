@@ -1015,9 +1015,16 @@ fn addon_font_file_missing_in(roots: &[PathBuf], wow_path: &str) -> bool {
     })
 }
 
+static ADDON_FONT_ROOTS: std::sync::OnceLock<Vec<PathBuf>> = std::sync::OnceLock::new();
+
+/// Load addon fonts from the addon folders that the program selected. Call it before the
+/// first addon loads; the first selection stays.
+pub fn select_addon_font_roots(roots: Vec<PathBuf>) {
+    ADDON_FONT_ROOTS.get_or_init(|| roots);
+}
+
 fn addon_font_roots() -> &'static [PathBuf] {
-    static ROOTS: std::sync::OnceLock<Vec<PathBuf>> = std::sync::OnceLock::new();
-    ROOTS.get_or_init(crate::paths::default_addons_paths)
+    ADDON_FONT_ROOTS.get_or_init(crate::paths::default_addons_paths)
 }
 
 /// Resolve each component of `relative` below `root` ignoring case, as on the

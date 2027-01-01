@@ -1,5 +1,6 @@
 use super::super::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
-use super::{UserWaypoint, create_world_position_vector};
+use super::UserWaypoint;
+use crate::c_api::helpers::new_vector2;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, table_get, val_to_string,
 };
@@ -193,7 +194,7 @@ fn get_user_waypoint_position_for_map(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
 
-    let position = create_world_position_vector(state, waypoint.x, waypoint.y)?;
+    let position = new_vector2(state, waypoint.x, waypoint.y)?;
     state.push(position);
     Ok(1)
 }

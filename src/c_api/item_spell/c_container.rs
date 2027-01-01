@@ -215,11 +215,11 @@ fn register_cleanup_and_search_methods(
         // ContainerDocumentation.lua:339 (Mists and Era).
         let filtered = c_container_is_container_filtered;
         table_set_rust_fn_static(state, table_ref, "IsContainerFiltered", filtered)?;
+        crate::c_api::container_preferences::register(state)?;
     }
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    crate::c_api::container_preferences::register(state)?;
     register_container_methods(
         state,
         table_ref,

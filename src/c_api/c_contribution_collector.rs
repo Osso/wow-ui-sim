@@ -475,7 +475,7 @@ fn collectors_for_map(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn collector_map_info(state: &mut LuaState, record: &Collector) -> LuaResult<Val> {
-    let position = super::c_map::create_world_position_vector(state, record.x, record.y)?;
+    let position = crate::c_api::helpers::new_vector2(state, record.x, record.y)?;
     let info = create_table_with_capacity(state, 5);
     table_set_static(
         state,

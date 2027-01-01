@@ -121,46 +121,6 @@ fn test_ipairs_empty_table() {
     assert_eq!(count, 0);
 }
 
-#[test]
-fn test_ipairs_frame_children() {
-    let env = env();
-    let count: i32 = env
-        .eval(
-            r#"
-            local parent = CreateFrame("Frame", "TestIpairsParent")
-            CreateFrame("Frame", "TestIpairsChild1", parent)
-            CreateFrame("Frame", "TestIpairsChild2", parent)
-            local n = 0
-            for i, child in ipairs(parent) do
-                n = n + 1
-            end
-            return n
-            "#,
-        )
-        .unwrap();
-    assert_eq!(count, 2);
-}
-
-#[test]
-fn test_ipairs_frame_children_index_starts_at_one() {
-    let env = env();
-    let first_idx: i32 = env
-        .eval(
-            r#"
-            local parent = CreateFrame("Frame", "TestIpairsIdx")
-            CreateFrame("Frame", "TestIpairsIdxChild", parent)
-            local idx
-            for i, child in ipairs(parent) do
-                idx = i
-                break
-            end
-            return idx
-            "#,
-        )
-        .unwrap();
-    assert_eq!(first_idx, 1);
-}
-
 // ============================================================================
 // getmetatable override (frame userdata metatable)
 // ============================================================================

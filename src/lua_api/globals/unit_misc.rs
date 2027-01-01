@@ -1,9 +1,11 @@
 //! Misc unit globals that do not fit the core group-query bucket.
 
 use crate::lua_api::globals::unit_api::canonical_unit;
-use crate::lua_api::methods::{borrow_state, create_string, create_string_static, create_table};
+use crate::lua_api::methods::{
+    borrow_state, create_string, create_string_static, create_table, val_to_string,
+};
 use crate::lua_api::state_types::DEFAULT_REALM_NAME;
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -25,7 +27,11 @@ pub(crate) fn identity_output(state: &mut LuaState, text: &str, secret: bool) ->
 
 /// Unit identity lookups accept case-insensitive unit tokens (inferred native behavior).
 pub(crate) fn read_unit_name_token(state: &LuaState) -> LuaResult<String> {
-    let token = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    // A number is accepted as text, as `lua_tolstring` converts it; no unit has such a name.
+    let token = match stack_val(state, 1) {
+        number @ Val::Num(_) => val_to_string(state, number).unwrap_or_default(),
+        _ => Option::<String>::from_stack(state, 1)?.unwrap_or_default(),
+    };
     let token = normalize_unit_token(&token);
     let sim = borrow_state(state)?;
     Ok(super::unit_api::resolve_mouseover(&sim, &token).to_owned())

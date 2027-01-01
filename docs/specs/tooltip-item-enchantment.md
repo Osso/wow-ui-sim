@@ -26,7 +26,7 @@
 
 - Bag items have no temporary enchantment: the simulator keeps it for the weapon slots only.
 - Retail, PTR and Forever give the rows that they build for a socket enchantment the type 30. Which gems have such rows is UNKNOWN, so the gem line keeps the type 3.
-- An enchantment whose amount depends on the player has no row (`data/socket_texts/provenance.json` has the IDs).
+- An enchantment with an unknown `$i` has no row (see the [gem lines](tooltip-item-sockets.md#known-gaps)).
 
 ## Implementation
 

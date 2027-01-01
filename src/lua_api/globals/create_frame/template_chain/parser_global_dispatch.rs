@@ -10,7 +10,7 @@ pub(crate) fn parse_global_family<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a
 }
 
 fn parse_conditional_global<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
-    local_path_conditional_method(stmt).or_else(|| conditional_global_field_equals_string(stmt))
+    local_path_conditional_method(stmt)
 }
 
 fn local_path_conditional_method<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
@@ -21,24 +21,12 @@ fn local_path_conditional_method<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>
     })
 }
 
-fn conditional_global_field_equals_string<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
-    let (target_path, field, value, then_ref) =
-        super::parse_conditional_global_field_equals_string_then(stmt)?;
-    Some(FastHandlerRef::ConditionalGlobalFieldEqualsStringThen {
-        target_path,
-        field,
-        value,
-        then_ref: Box::new(then_ref),
-    })
-}
-
 fn parse_literal_global_method<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
     global_method_then_assign(stmt)
         .or_else(|| global_method_self_string_arg(stmt))
         .or_else(|| global_method_self_string_number_number_args(stmt))
         .or_else(|| global_method_string_arg(stmt))
         .or_else(|| global_method_global_arg(stmt))
-        .or_else(|| global_method_string_global_bool_args(stmt))
 }
 
 fn global_method_then_assign<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
@@ -93,57 +81,10 @@ fn global_method_global_arg<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
     })
 }
 
-fn global_method_string_global_bool_args<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
-    let (target_path, method_name, first, second_arg_path, third) =
-        super::parse_inline_global_method_with_string_global_bool_args(stmt)?;
-    Some(FastHandlerRef::GlobalMethodWithStringGlobalBoolArgs {
-        target_path,
-        method_name,
-        first,
-        second_arg_path,
-        third,
-    })
-}
-
 fn parse_complex_global_method<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
-    global_method_global_three_global_bool_args(stmt)
-        .or_else(|| global_method_global_nil_nil_nil_nil_bool_args(stmt))
-        .or_else(|| global_method_global_self_method_self_method_bool_args(stmt))
-        .or_else(|| global_method_four_global_args(stmt))
+    global_method_global_self_method_self_method_bool_args(stmt)
         .or_else(|| global_method_string_string_function_result_three_numbers(stmt))
         .or_else(|| global_method_global_string_function_result_three_numbers(stmt))
-}
-
-fn global_method_global_three_global_bool_args<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
-    let (
-        target_path,
-        method_name,
-        first_arg_path,
-        second_arg_path,
-        third_arg_path,
-        fourth_arg_path,
-        fifth,
-    ) = super::parse_inline_global_method_with_global_three_global_bool_args(stmt)?;
-    Some(FastHandlerRef::GlobalMethodWithGlobalThreeGlobalBoolArgs {
-        target_path,
-        method_name,
-        first_arg_path,
-        second_arg_path,
-        third_arg_path,
-        fourth_arg_path,
-        fifth,
-    })
-}
-
-fn global_method_global_nil_nil_nil_nil_bool_args<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
-    let (target_path, method_name, first_arg_path, sixth) =
-        super::parse_inline_global_method_with_global_nil_nil_nil_nil_bool_args(stmt)?;
-    Some(FastHandlerRef::GlobalMethodWithGlobalNilNilNilNilBoolArgs {
-        target_path,
-        method_name,
-        first_arg_path,
-        sixth,
-    })
 }
 
 fn global_method_global_self_method_self_method_bool_args<'a>(
@@ -161,25 +102,6 @@ fn global_method_global_self_method_self_method_bool_args<'a>(
             fourth,
         },
     )
-}
-
-fn global_method_four_global_args<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
-    let (
-        target_path,
-        method_name,
-        first_arg_path,
-        second_arg_path,
-        third_arg_path,
-        fourth_arg_path,
-    ) = super::parse_inline_global_method_with_four_global_args(stmt)?;
-    Some(FastHandlerRef::GlobalMethodWithFourGlobalArgs {
-        target_path,
-        method_name,
-        first_arg_path,
-        second_arg_path,
-        third_arg_path,
-        fourth_arg_path,
-    })
 }
 
 fn global_method_string_string_function_result_three_numbers<'a>(

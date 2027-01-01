@@ -259,3 +259,30 @@ fn a_meta_gem_shows_its_condition() {
         .insert(1, helm);
     check("ffffffff");
 }
+
+/// Answer 660: the number behind `@spelldesc` selects the text, with `$spell` and with a number of a spell in front.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_gem_shows_the_description_that_its_enchantment_names() {
+    run(r#"
+        for gem, spell in pairs({ [187295] = 357051, [187057] = 355721 }) do
+            local lines = sockets(C_TooltipInfo.GetHyperlink("item:21846::" .. gem .. ":::::::::::::"))
+            local description = C_Spell.GetSpellDescription(spell)
+            assert(description:find("While in the Maw"), description)
+            assert(lines[1].leftText:find(description, 1, true), lines[1].leftText)
+        end
+        "#);
+}
+
+/// Answer 660, d: `$i` is 0 in a socket bonus; `$n` and `$f` without a digit show nothing and take one character.
+#[cfg(any(feature = "client-mists", feature = "client-wrath"))]
+#[test]
+fn a_socket_bonus_without_a_random_amount_shows_zero() {
+    run(r#"
+        local wanted = ITEM_SOCKET_BONUS:format("+0 Stamina (++")
+        for _, line in ipairs(C_TooltipInfo.GetItemByID(34025).lines) do
+            if line.leftText == wanted then return end
+        end
+        error("no row " .. wanted)
+        "#);
+}

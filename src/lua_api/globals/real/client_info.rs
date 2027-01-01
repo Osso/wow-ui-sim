@@ -98,7 +98,6 @@ fn register_modern_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     )?;
     LuaApiMut::register_function(lua, "IsDemonHunterAvailable", is_demon_hunter_available)?;
     super::unit_observations::register_all(lua)?;
-    super::unit_power_bars::register_all(lua)?;
     Ok(())
 }
 

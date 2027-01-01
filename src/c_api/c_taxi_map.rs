@@ -499,7 +499,7 @@ fn nodes_for_map(state: &LuaState, map_id: i32) -> LuaResult<Vec<TaxiMapNode>> {
 }
 
 fn taxi_node_info(state: &mut LuaState, node: &TaxiMapNode) -> LuaResult<Val> {
-    let position = super::c_map::create_world_position_vector(state, node.x, node.y)?;
+    let position = crate::c_api::helpers::new_vector2(state, node.x, node.y)?;
     let info = create_table_with_capacity(state, 10);
     set_node_identity_fields(state, info, node, position);
     table_set_static(state, info, "state", Val::Num(f64::from(node.state)));
@@ -577,7 +577,7 @@ impl WorldMapArt {
 }
 
 fn map_taxi_node_info(state: &mut LuaState, node: &TaxiMapNode) -> LuaResult<Val> {
-    let position = super::c_map::create_world_position_vector(
+    let position = crate::c_api::helpers::new_vector2(
         state,
         node.x + node.world_map.x_offset,
         node.y - node.world_map.y_offset,

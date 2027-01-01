@@ -376,7 +376,7 @@ fn build_global_method_then_assign_handler(
     target_path: &str,
     method_name: &str,
     field: &str,
-    value: FastLiteralValue<'_>,
+    value: FastLiteralValue,
 ) -> LuaResult<Val> {
     let method = super::build_global_method_with_mode(
         state,

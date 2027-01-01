@@ -174,7 +174,7 @@ pub(crate) fn lua_text_bytes(state: &LuaState, value: Val) -> Option<Vec<u8>> {
 }
 
 /// Required Lua string, or a number converted with Lua's `%.14g` rule.
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", classic_client_api))]
 pub(crate) fn read_untainted_string_argument(
     state: &LuaState,
     index: i32,
@@ -274,6 +274,28 @@ pub(crate) fn copy_mixin(state: &mut LuaState, target: Val, mixin_name: &str) {
         }
     }
     state.gc.barrier_back(target_ref);
+}
+
+/// A `vector2` result with the methods of `Vector2DMixin`, as the API documentation declares
+/// it. The own `GetXY` serves runs without the Lua file of the mixin; the mixin replaces it.
+pub(crate) fn new_vector2(state: &mut LuaState, x: f64, y: f64) -> LuaResult<Val> {
+    let vector = crate::lua_api::methods::create_table(state);
+    crate::lua_api::methods::table_set_static(state, vector, "x", Val::Num(x));
+    crate::lua_api::methods::table_set_static(state, vector, "y", Val::Num(y));
+    if let Val::Table(vector_ref) = vector {
+        crate::lua_bridge::table_set_rust_fn_static(state, vector_ref, "GetXY", vector2_get_xy)?;
+    }
+    copy_mixin(state, vector, "Vector2DMixin");
+    Ok(vector)
+}
+
+fn vector2_get_xy(state: &mut LuaState) -> LuaResult<u32> {
+    let vector = crate::lua_bridge::stack_val(state, 1);
+    for key in ["x", "y"] {
+        let value = crate::lua_api::methods::table_get_static(state, vector, key);
+        state.push(value);
+    }
+    Ok(2)
 }
 
 pub(crate) fn global_val(state: &mut LuaState, name: &str) -> Val {
