@@ -247,18 +247,18 @@ where
         return assertions(&env, &loaded);
     }
     let key = fixture_key(shape, ui_dir, roots, overrides);
-    if let Err(failure) = run_grouped(&key, build, assertions) {
+    if let Err(failure) = run_grouped(&key, Box::new(build), Box::new(assertions)) {
         panic!("{failure}");
     }
     R::default()
 }
 
 /// Build or reuse the fixture for `key` on its own thread and fork this test from it.
-fn run_grouped<R, B, F>(key: &str, build: B, assertions: F) -> Result<(), String>
-where
-    B: FnOnce() -> (WowLuaEnv, Vec<String>),
-    F: FnOnce(&WowLuaEnv, &[String]) -> R,
-{
+fn run_grouped<R>(
+    key: &str,
+    build: Box<dyn FnOnce() -> (WowLuaEnv, Vec<String>) + '_>,
+    assertions: Box<dyn FnOnce(&WowLuaEnv, &[String]) -> R + '_>,
+) -> Result<(), String> {
     let current = std::thread::current();
     let test = TestRun {
         name: current.name().unwrap_or("<unknown>"),

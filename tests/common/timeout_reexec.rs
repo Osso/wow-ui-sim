@@ -28,19 +28,14 @@ static HANDSHAKE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 static CHILD_HANDSHAKE: Once = Once::new();
 
 pub(super) fn run<F: FnOnce() + Send + 'static>(secs: u64, mode: Mode, closure: F) {
-    run_with_gate(secs, mode, None, closure);
+    run_with_gate(secs, mode, None, Box::new(closure));
 }
 
 pub(super) fn run_at<F: FnOnce() + Send + 'static>(secs: u64, path: &Path, mode: Mode, closure: F) {
-    run_with_gate(secs, mode, Some(path), closure);
+    run_with_gate(secs, mode, Some(path), Box::new(closure));
 }
 
-fn run_with_gate<F: FnOnce() + Send + 'static>(
-    secs: u64,
-    mode: Mode,
-    path: Option<&Path>,
-    closure: F,
-) {
+fn run_with_gate(secs: u64, mode: Mode, path: Option<&Path>, closure: Box<dyn FnOnce() + Send>) {
     let test_name = current_test_name();
     if let Some(guarded_test) = env::var_os(CHILD_TEST_ENV) {
         run_guarded_child(&test_name, guarded_test, closure);

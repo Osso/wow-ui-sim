@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 description = "World of Warcraft UI simulator core runtime and API"
 license = "GPL-3.0-only"
-build = "../../build.rs"
+build = "../../build/core.rs"
 
 [lib]
 name = "wow_ui_sim_core"
@@ -63,7 +63,7 @@ asset-resolver = { git = "https://github.com/Osso/asset-resolver", rev = "612a1c
 cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
 cascette-crypto = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
 cascette-formats = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
-casc-extract = { git = "https://github.com/Osso/casc-extract", rev = "23ed6202c861ae96d43cbe2699118715458f96d9", optional = true }
+casc-extract = { git = "https://github.com/Osso/casc-extract", rev = "bb0dac9b12410598764d146fde4b5d13a7392ac3", optional = true }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 httpdate = "1"
 tar = "0.4.45"
@@ -76,7 +76,6 @@ sha2 = "0.10"
 cc = { version = "=1.2.52", optional = true }
 pkg-config = { version = "=0.3.32", optional = true }
 vcpkg = { version = "=0.2.15", optional = true }
-winresource = "0.1"
 
 [dev-dependencies]
 tempfile = "3"
