@@ -23,7 +23,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'SpellCountProbe')
         end
         debug.setobjecttaint(addon, 'SpellCountProbe')
-        assert(securecall(pcall, addon))
+        addon()
         assert(issecure())
     end
     function SCReject(api, position, denial, ...)
@@ -1020,7 +1020,7 @@ fn tainted_restricted_outputs_deny_math_len_and_opaque_payload_leaks() {
                 assert(not string.find(err,'PRIVATE-Count',1,true))
                 assert(debug.getstacktaint()=='SpellCountProbe')
             end
-            assert(issecretvalue(SCDisplay..'x'))
+            assert(issecretvalue(SCDisplay..'x'), 'joined text is secret')
             assert(not string.find(tostring(SCDisplay),'PRIVATE-Count',1,true))
             assert(tostring(SCCast)~='7')
         end)

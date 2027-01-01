@@ -21,7 +21,7 @@ const ASSERTIONS: &str = r#"
             assert(debug.getstacktaint() == 'ActionCountProbe')
         end
         debug.setobjecttaint(addon, 'ActionCountProbe')
-        assert(securecall(pcall, addon))
+        addon()
         assert(issecure())
     end
     function ACReject(api, position, denial, ...)
@@ -687,7 +687,7 @@ fn restricted_tainted_public_callers_observe_metadata_not_payloads() {
 }
 
 #[test]
-fn tainted_math_length_and_scalar_observation_deny_without_private_leaks() {
+fn tainted_math_and_scalar_observation_deny_without_private_leaks() {
     let env = fixture(false);
     restrict_after_positive(&env);
     env.exec(
@@ -713,7 +713,7 @@ fn tainted_math_length_and_scalar_observation_deny_without_private_leaks() {
                 assert(issecretvalue(ACDisplay))
                 assert(debug.getstacktaint()=='ActionCountProbe')
             end
-            assert(issecretvalue(ACDisplay..'x'))
+            assert(issecretvalue(ACDisplay..'x'), 'joined text is secret')
             -- Opaque userdata observations are not native scalar-type parity.
             assert(not string.find(tostring(ACDisplay),'PRIVATE-Count',1,true))
             assert(tostring(ACUse)~='7')
