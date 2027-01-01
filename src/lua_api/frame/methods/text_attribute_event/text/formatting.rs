@@ -656,10 +656,6 @@ pub(crate) fn set_text_to_fit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(crate) fn scale_text_to_fit(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
 pub(crate) fn apply_default_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let default_text = val_to_string(state, stack_val(state, 2)).unwrap_or_default();

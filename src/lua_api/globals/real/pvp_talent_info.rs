@@ -35,14 +35,13 @@ pub fn publish_pvp_talent_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
 
-    push_pvp_talent_info_by_id_result(state, &record);
-    Ok(PVP_TALENT_INFO_BY_ID_RETURN_COUNT)
+    Ok(push_pvp_talent_info_by_id_result(state, &record))
 }
 
-fn push_pvp_talent_info_by_id_result(
+pub(crate) fn push_pvp_talent_info_by_id_result(
     state: &mut LuaState,
     record: &crate::c_api::c_spec::PvpTalentInfoRecord,
-) {
+) -> u32 {
     let name = Val::Str(state.gc.intern_string(record.name.as_bytes()));
     for value in [
         Val::Num(f64::from(record.talent_id)),
@@ -61,6 +60,7 @@ fn push_pvp_talent_info_by_id_result(
     ] {
         state.push(value);
     }
+    PVP_TALENT_INFO_BY_ID_RETURN_COUNT
 }
 
 fn pvp_talent_link(state: &mut LuaState) -> LuaResult<u32> {

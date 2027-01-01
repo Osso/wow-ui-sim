@@ -46,38 +46,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "__wow_ensure_spellbook_surface",
         "temporary legacy spell workaround",
     ),
-    (
-        "function RegisterEventCallback",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "function UnregisterEventCallback",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "function RegisterUnitEventCallback",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "function UnregisterUnitEventCallback",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "function DevTools_AddMessageHandler",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "__wow_ensure_dispatcher_surface",
-        "temporary Dispatcher surface workaround",
-    ),
-    (
-        "DISPATCHER_VERSION = 2.0",
-        "temporary Dispatcher surface workaround",
-    ),
-    (
-        "Dispatcher = dispatcher",
-        "temporary Dispatcher surface workaround",
-    ),
     ("ChatTypeInfo =", "temporary chat-window workaround"),
     (
         "function GetChatTypeIndex",
@@ -107,10 +75,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "function SetChatWindowSavedPosition",
         "temporary chat-window workaround",
     ),
-    (
-        "function GetCameraFOVDefaults",
-        "temporary camera/tutorial workaround",
-    ),
+    ("function GetCameraFOVDefaults", "Rust camera owner"),
     ("function GetTutorialsEnabled", "Rust tutorial flag owner"),
     ("MoveViewOutStart", "temporary camera/tutorial workaround"),
     ("MoveViewDownStop", "temporary camera/tutorial workaround"),
@@ -368,10 +333,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "function GetPossessInfo",
         "temporary possess info workaround",
     ),
-    (
-        "function StoreSecureReference",
-        "temporary secure reference workaround",
-    ),
+    ("function StoreSecureReference", "Rust secure references"),
     ("function IsInJailersTower", "Rust Torghast state surface"),
     (
         "function IsInventoryItemProfessionBag",

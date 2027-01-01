@@ -688,7 +688,11 @@ fn original_selection_zero_is_nondestructive() {
 #[test]
 fn original_selection_renders_supplied_suggested_group_size() {
     let env = seed_env();
-    env.state().borrow_mut().quest_log_entries.entries[0].suggested_group_size = Some(5);
+    let quest = env.state().borrow().quest_log_entries.entries[0].quest_id;
+    exec(
+        &env,
+        &format!("A_Admin.SetQuestDetails({quest}, {{ suggestedGroupSize = 5 }})"),
+    );
     exec(&env, "QuestLog_SetSelection(1)");
     exec(
         &env,

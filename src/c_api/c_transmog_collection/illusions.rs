@@ -1,10 +1,11 @@
-//! Ordered illusion queries over explicit host inputs, not a native catalog.
+//! Ordered illusion queries.
 
 use crate::lua_api::methods::{borrow_state, table_set_num};
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
+use super::illusion_catalog::is_hidden_until_collected;
 use super::write_illusion_fields;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -34,7 +35,8 @@ fn get_illusions(state: &mut LuaState) -> LuaResult<u32> {
     let records: Vec<_> = borrow_state(state)?
         .transmog_illusions
         .iter()
-        .filter(|record| category.is_none_or(|category| record.category == category))
+        .filter(|record| category.is_none_or(|category| record.is_in_category(category)))
+        .filter(|record| record.is_collected || !is_hidden_until_collected(record.source_id))
         .cloned()
         .collect();
     let array = TableBuilder::new(state).build();

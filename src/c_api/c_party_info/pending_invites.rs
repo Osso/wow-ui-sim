@@ -105,6 +105,13 @@ fn register_confirmation_globals(state: &mut LuaState) -> LuaResult<()> {
         "GetNextPendingInviteConfirmation",
         next_pending,
     )?;
+    #[cfg(modern_retail_api)]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetPendingInviteConfirmations",
+        all_pending,
+    )?;
     table_set_rust_fn_static(
         state,
         state.global,
@@ -150,6 +157,23 @@ fn validate_invites(invites: &[PendingInviteConfirmation]) -> LuaResult<()> {
         }
     }
     Ok(())
+}
+
+/// The IDs of all open confirmations (clean-room answer 651l).
+#[cfg(modern_retail_api)]
+fn all_pending(state: &mut LuaState) -> LuaResult<u32> {
+    let ids: Vec<_> = {
+        let sim = borrow_state(state)?;
+        let invites = &sim.party_invite_confirmations.invites;
+        invites.iter().map(|invite| invite.id.clone()).collect()
+    };
+    let list = crate::lua_api::methods::create_table(state);
+    state.push(list);
+    for (index, id) in ids.iter().enumerate() {
+        let id = create_string(state, id);
+        crate::c_api::helpers::set_table_array(state, list, index as i64 + 1, id);
+    }
+    Ok(1)
 }
 
 fn next_pending(state: &mut LuaState) -> LuaResult<u32> {

@@ -85,57 +85,23 @@ fn clearing_upgrade_boost_type_returns_nil_again() {
 }
 
 #[test]
-#[cfg(not(modern_retail_api))]
-fn has_required_service_for_character_upgrade_returns_false() {
+#[cfg(not(feature = "client-wrath"))]
+fn supplied_service_display_rows_are_returned_in_order() {
     let env = env();
-    let (has_upgrade, has_class_trial): (bool, bool) = env
-        .eval(
-            r#"
-            return
-                C_CharacterServices.HasRequiredServiceForCharacterUpgrade(),
-                C_CharacterServices.HasRequiredBoostForClassTrial()
-            "#,
-        )
-        .unwrap();
-    assert!(
-        !has_upgrade,
-        "should return false — no active service by default"
-    );
-    assert!(
-        !has_class_trial,
-        "should return false — no active trial boost by default"
-    );
-}
-
-#[test]
-fn get_character_service_display_info_returns_empty_table() {
-    let env = env();
-    let (display_count, vas_count): (i32, i32) = env
-        .eval(
-            r#"
-            return
-                #C_CharacterServices.GetCharacterServiceDisplayInfo(),
-                #C_CharacterServices.GetVASDistributions()
-            "#,
-        )
-        .unwrap();
-    assert_eq!(display_count, 0);
-    assert_eq!(vas_count, 0);
-}
-
-#[test]
-fn assign_functions_are_callable_without_error() {
-    let env = env();
-    let ok: bool = env
-        .eval(
-            r#"
-            C_CharacterServices.AssignUpgradeDistribution()
-            C_CharacterServices.AssignPCTDistribution()
-            return true
-            "#,
-        )
-        .unwrap();
-    assert!(ok);
+    env.exec(
+        r#"
+        local services = C_CharacterServices
+        assert(#services.GetCharacterServiceDisplayInfo() == 0)
+        assert(#services.GetVASDistributions() == 0)
+        assert(select('#', services.AssignUpgradeDistribution(UnitGUID('player'), 0, 0, 1, 5, 0)) == 0)
+        A_Admin.SetCharacterServiceDisplayCatalog(
+            '[{"serviceID":3,"priority":2,"isVAS":true},{"serviceID":3,"priority":1,"isVAS":false}]')
+        local rows = services.GetCharacterServiceDisplayInfo()
+        assert(#rows == 2 and rows[1].serviceID == 3 and rows[1].isVAS and rows[1].priority == 2)
+        assert(rows[2].serviceID == 3 and not rows[2].isVAS and rows[2].priority == 1)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -219,7 +185,7 @@ fn has_queued_upgrade_drives_the_original_character_select_update() {
 }
 
 #[test]
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn supplied_service_queries_preserve_protected_call_refusal() {
     let env = env();
     for supplied in [true, false] {
@@ -267,6 +233,12 @@ fn an_assignment_without_a_service_is_an_argument_error_without_a_token() {
         answers("AssignFCMDistribution", 6, 1, player, nil, nil, nil, true)
         answers("AssignFCMDistribution", 6, 1, player, 2, player, player, false)
         refuses("AssignFCMDistribution", 1, player, true)
+
+        if C_CharacterServices.AssignHCTDistribution then
+            answers("AssignPCTDistribution", 7, 1, player, 2, player, player, 3, true)
+        else
+            answers("AssignPCTDistribution", 6, 1, player, 2, player, player, true)
+        end
 
         local hasSurname = C_CharacterServices.AssignHCTDistribution ~= nil
         for _, name in ipairs({ "AssignNameChangeDistribution", "AssignRaceOrFactionChangeDistribution" }) do

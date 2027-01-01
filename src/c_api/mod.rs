@@ -69,7 +69,7 @@ mod garrison_catalogue;
 #[cfg(feature = "garrison-host-inputs")]
 mod garrison_values;
 pub(crate) mod guild_charter;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod kiosk;
 #[cfg(not(feature = "client-wrath"))]
 pub mod performance_bar;
@@ -101,8 +101,6 @@ pub(crate) mod class_catalog;
 pub(crate) mod classic_bag_slots;
 #[cfg(classic_client_api)]
 pub(crate) mod classic_loot_history;
-#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-pub(crate) mod classic_startup_data;
 pub(crate) mod collections_availability;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod covenant_display;
@@ -121,6 +119,8 @@ pub mod item_overlay;
 pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
+#[cfg(modern_retail_api)]
+mod legacy_talent_globals;
 #[cfg(modern_retail_api)]
 mod modern_retail_functions;
 pub mod mount_filters;
@@ -142,7 +142,7 @@ pub mod quest_reward_spells;
 pub mod quest_special_item;
 pub mod recipe_rank_tooltip;
 pub(crate) mod reincarnation;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod scripted_animations;
 #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
 pub(crate) mod specialization_system;
@@ -208,13 +208,13 @@ pub(crate) mod c_action_bar_spell_slots;
 pub mod c_addon_profiler;
 pub mod c_addons;
 pub(crate) mod c_addons_local_table;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_adventure_journal;
 pub mod c_allied_races;
 pub mod c_ardenweald_gardening;
 pub mod c_area_poi_info;
 pub mod c_arrow_callout_manager;
 pub mod c_artifact_ui;
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_assisted_combat_action;
 #[cfg(feature = "aura-containers")]
 pub mod c_aura_container_util;
@@ -474,6 +474,7 @@ pub mod container_purchase;
 pub(crate) mod container_purchase_args;
 pub mod container_quest;
 pub(crate) mod container_socketing;
+pub(crate) mod creature_family;
 pub mod engraving_inputs;
 pub mod external_event_url;
 #[cfg(feature = "client-wowforever")]
@@ -582,6 +583,7 @@ pub(crate) mod c_trade_skill_profession_info;
 pub mod c_trade_skill_quality;
 mod c_trade_skill_source;
 pub(crate) mod c_trait_system;
+pub(crate) mod crafting_order_lines;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_faction_catalog;
 #[cfg(classic_client_api)]
@@ -1089,6 +1091,7 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
         c_system_visibility_manager::register(state)?;
         c_unavailable_services::register(state)?;
         modern_retail_functions::register(state)?;
+        legacy_talent_globals::register(state)?;
     }
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_garrison_trade_skill::register(state)?;

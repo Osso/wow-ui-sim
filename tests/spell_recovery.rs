@@ -675,6 +675,7 @@ fn place_macros(env: &WowLuaEnv, first_slot: u32, bodies: &[&str]) {
             name: "Placed".into(),
             icon: "134400".into(),
             body: body.into(),
+            ..Default::default()
         })
         .collect();
     for id in 1..=bodies.len() as u32 {

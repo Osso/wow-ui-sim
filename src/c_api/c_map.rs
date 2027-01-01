@@ -961,6 +961,44 @@ fn unit_position_on_map(
         .map(|input| input.position)
 }
 
+/// The world map and the world position of the player or of a group member with a position.
+pub(crate) fn unit_world_position(
+    sim: &crate::lua_api::SimState,
+    unit: &str,
+) -> Option<(i32, (f32, f32))> {
+    let unit = canonical_unit(sim, unit);
+    if unit == "player" {
+        return player_world_position(sim);
+    }
+    let member = active_group_member_index(sim, unit)?;
+    let input = sim.party_members.get(member)?.map_position?;
+    let (x, y) = input.position;
+    world_position::on_world_map(input.ui_map_id, (x as f32, y as f32))
+}
+
+#[cfg(client_map_tables)]
+fn player_world_position(sim: &crate::lua_api::SimState) -> Option<(i32, (f32, f32))> {
+    let PlayerWorldPosition {
+        continent, world, ..
+    } = sim.player_world_position;
+    Some((continent, (world.0 as f32, world.1 as f32)))
+}
+
+/// The position is a place on the map of the player.
+#[cfg(not(client_map_tables))]
+fn player_world_position(sim: &crate::lua_api::SimState) -> Option<(i32, (f32, f32))> {
+    let (x, y) = sim.player_map_position;
+    world_position::on_world_map(player_ui_map(sim)?, (x as f32, y as f32))
+}
+
+#[cfg(feature = "client-wrath")]
+use crate::lua_api::globals::real::wrath_globals::player_ui_map;
+
+#[cfg(not(any(client_map_tables, feature = "client-wrath")))]
+fn player_ui_map(sim: &crate::lua_api::SimState) -> Option<i32> {
+    Some(best_player_map(sim) as i32)
+}
+
 #[cfg(client_map_tables)]
 fn player_position_on_map(sim: &crate::lua_api::SimState, ui_map_id: i32) -> Option<(f64, f64)> {
     player_position::player_position_on_map(sim, ui_map_id)
@@ -982,12 +1020,15 @@ fn c_map_get_best_map_for_unit(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn best_map_for_player(state: &LuaState) -> LuaResult<f64> {
-    let sim = borrow_state(state)?;
+    Ok(best_player_map(&*borrow_state(state)?))
+}
+
+fn best_player_map(sim: &crate::lua_api::SimState) -> f64 {
     #[cfg(client_map_tables)]
     let default = sim.player_world_position.ui_map;
     #[cfg(not(client_map_tables))]
     let default = DEFAULT_PLAYER_MAP_ID;
-    Ok(sim.quest_log_selected_map_id.unwrap_or(f64::from(default)))
+    sim.quest_log_selected_map_id.unwrap_or(f64::from(default))
 }
 
 fn c_map_get_current_map_id(state: &mut LuaState) -> LuaResult<u32> {

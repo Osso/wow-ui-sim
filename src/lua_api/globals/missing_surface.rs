@@ -1,7 +1,7 @@
 //! Restored rilua API surface for item, spell, tooltip, and small legacy globals.
 
 mod account_store;
-mod achievement_info;
+pub(crate) mod achievement_info;
 mod anima_diversion;
 mod auction_house;
 mod character_select;
@@ -73,7 +73,7 @@ pub(crate) fn register_secure_environment_base_globals(lua: &mut rilua::Lua) -> 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_legacy_global_shims(lua)?;
     let state = lua.state_mut();
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_api::scripted_animations::register(state)?;
     register_item_trait_surfaces(state)?;
     c_api::combat_log_history::register(state)?;
@@ -605,16 +605,10 @@ fn strsub(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// VERIFIED (clean-room answer 651l): no argument gives an empty text, one argument comes back as it
+/// is, and more are joined as the `..` operator does. INFERRED on the Classic clients.
 pub(crate) fn strconcat(state: &mut LuaState) -> LuaResult<u32> {
-    let nargs = state.top.saturating_sub(state.base);
-    let mut result = String::new();
-    for index in 0..nargs {
-        if let Some(text) = val_to_string(state, state.stack_get(state.base + index)) {
-            result.push_str(&text);
-        }
-    }
-    let value = create_string(state, &result);
-    state.push(value);
+    state.api_concat(state.top - state.base)?;
     Ok(1)
 }
 

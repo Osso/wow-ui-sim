@@ -959,8 +959,8 @@ Mists, Era and Anniversary load `Blizzard_GlueXML/Classic`. A supported start sh
 | Name | Caller | Simulator value | Evidence |
 | --- | --- | --- | --- |
 | `GetMaximumExpansionLevel` | `CharacterSelect.lua:1881` | the client's own expansion (Mists 4, Era and Anniversary 0) | **INFERRED** |
-| `IsNavBarEnabled` | `CharacterSelect.lua:446` | `true` (`Blizzard_GlueXML_Vanilla.toc` depends on the nav bar add-on) | **INFERRED** |
-| `IsWowTokenLimitedModeEnabled` | `CharacterSelect.lua:281` | `false` (no subscription model) | **INFERRED** |
+| `IsNavBarEnabled` | `CharacterSelect.lua:446` | the flag of the character list message, `true` before it; input `A_Admin.SetCharacterListFlags(navBar, tokenLimitedMode)` | **VERIFIED** on Mists (answer 656, Q13), **UNKNOWN** on Era |
+| `IsWowTokenLimitedModeEnabled` | `CharacterSelect.lua:281` | the second flag of the same message, `false` before it | the same |
 | `ShowCursor`, `HideCursor` | `MovieFrame.lua:51,37` | cursor visibility state; Glue only | **INFERRED** |
 | `C_CharacterCreation.SetSelectedPreviewGearType` | `CharacterCreate_Shared.lua` | validates 0 or 1; no 3D effect; Glue only | **INFERRED** |
 

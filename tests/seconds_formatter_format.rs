@@ -172,11 +172,10 @@ fn seconds_formatter_format_rejects_invalid_state_without_mutating_it() {
 
 #[cfg(feature = "native-duration-formatting")]
 #[test]
-fn seconds_formatter_format_uses_documented_abbreviation_enum_after_bootstrap() {
+fn seconds_formatter_format_uses_documented_abbreviation_enum() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
+    env.exec(
+        r#"
             local enum = Enum.SecondsFormatterAbbreviation
             local expected = {None = 0, Truncate = 1, OneLetter = 2}
             local count = 0
@@ -202,11 +201,8 @@ fn seconds_formatter_format_uses_documented_abbreviation_enum_after_bootstrap() 
             assert(not pcall(formatter.Format, formatter, 90, 3))
             assert(formatter:Format(90, 0) == outputs[1])
         "#,
-        )
-        .unwrap();
-        #[cfg(feature = "retail-12-1-0")]
-        wow_ui_sim::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    )
+    .unwrap();
 }
 
 #[cfg(all(feature = "profile-retail", feature = "retail-12-0-5"))]

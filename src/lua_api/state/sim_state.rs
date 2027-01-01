@@ -53,7 +53,7 @@ pub struct SimState {
     /// INFERRED host input for the talking-head consumers of Retail and Forever; native fields remain UNKNOWN.
     #[cfg(modern_retail_api)]
     pub talking_head: crate::c_api::c_talking_head::TalkingHeadState,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) scripted_animation_effects:
         Option<Vec<crate::c_api::scripted_animations::ScriptedAnimationEffect>>,
     /// INFERRED: active specialization system of Forever, Era and Anniversary; TalentTab by default.
@@ -78,7 +78,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) scripts_disallowed_for_beta: bool,
     /// INFERRED (R88fd; native evidence pending): host-supplied kiosk session.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) kiosk_session: crate::c_api::kiosk::KioskSession,
     pub ranged_slot: crate::c_api::ranged_slot::RangedSlotState,
     pub(crate) reincarnation: crate::c_api::reincarnation::ReincarnationState,
@@ -136,6 +136,9 @@ pub struct SimState {
     /// Stored `Get/SetCurrentGraphicsSetting` value (0 = normal, 1 = raid).
     #[cfg(modern_retail_api)]
     pub(crate) current_graphics_setting: i32,
+    /// Level that `C_Debug.FrameXMLDebug` stores.
+    #[cfg(not(feature = "client-wrath"))]
+    pub(crate) frame_xml_debug_level: i32,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
     #[cfg(not(feature = "client-wrath"))]
@@ -219,6 +222,7 @@ pub struct SimState {
     pub system_chat_log: Vec<String>,
     pub adventure_map: AdventureMapState,
     pub encounter_journal: EncounterJournalState,
+    pub adventure_journal: crate::c_api::c_adventure_journal::AdventureJournal,
     /// VERIFIED (Forever 1.60.1.70707) / INFERRED (Retail 12.1.5.70688) R88fb: host-supplied raid-lock rows.
     pub(crate) completed_encounters: Vec<crate::c_api::c_raid_locks::RaidLockRow>,
     /// Supplied A_Admin.SetRaidDifficultyRedirects rows (R88fb lockout sharing).
@@ -697,7 +701,7 @@ pub struct SimState {
     /// Explicit special-event brawl record, independent of the active brawl.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub special_event_brawl: Option<SpecialEventBrawlInfo>,
-    /// Explicit ordered illusion inputs only; no fabricated native catalog.
+    /// The illusions in the order of the client table; the shipped character has the client rows.
     #[cfg(any(
         feature = "retail-12-0-0",
         feature = "client-mists",
@@ -782,9 +786,6 @@ pub struct SimState {
     pub heirloom_class_filter: i32,
     pub heirloom_filters: crate::c_api::c_heirloom::filters::Filters,
     pub heirloom_spec_filter: i32,
-    /// Host-supplied pending upgrade target. None reports no pending upgrade;
-    /// the native targeting flow is UNKNOWN.
-    pub heirloom_upgrade_targeting: crate::c_api::c_heirloom::HeirloomUpgradeTargeting,
     /// Explicit filter values only; native defaults and set filtering are unmodeled.
     pub transmog_set_filters: HashMap<i32, bool>,
     pub transmog_sets: crate::c_api::c_transmog_sets::TransmogSets,
@@ -982,6 +983,8 @@ pub struct SimState {
     #[cfg(feature = "client-wrath")]
     pub wrath_unit_tap_states: HashMap<String, crate::lua_api::state::WrathUnitTapState>,
     pub current_target: Option<TargetInfo>,
+    /// The target comes from a soft target, not from a choice of the player.
+    pub target_is_loose: bool,
     /// Supplied target GUIDs for target, focus, and party unit tokens.
     pub unit_target_guids: HashMap<String, String>,
     pub unit_threats:
@@ -1015,12 +1018,12 @@ pub struct SimState {
     #[cfg(modern_retail_api)]
     pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub nearest_target_world: Option<sim_input::NearestTargetWorld>,
     #[cfg(feature = "retail-12-1-5")]
     pub(crate) nearest_target_list: Option<sim_input::NearestTargetList>,
     /// `TargetDirection*` chose a target, and `TargetDirectionFinished` did not follow.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub(crate) holds_target_direction: bool,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,
@@ -1409,6 +1412,9 @@ pub struct SimState {
     pub lfg_language_filter: std::collections::HashMap<String, bool>,
     pub lfd_lock_requests: crate::lua_api::globals::real::lfd_lock_requests::LfdLockRequestState,
     pub(crate) lfd_deserter_expiration: Option<f64>,
+    pub(crate) lfd_random_cooldown_expiration: Option<f64>,
+    /// Group members with the deserter aura of the dungeon finder.
+    pub lfg_deserter_units: std::collections::HashSet<String>,
     pub lfg_roles: LfgRoleSelection,
     /// Account region read by `GetCurrentRegion` and `GetCurrentRegionName`.
     pub current_region: crate::lua_api::globals::real::region::RegionInfo,
@@ -1496,6 +1502,8 @@ pub struct SimState {
     pub(crate) pending_target_spell: Box<crate::c_api::target_spell::PendingTargetSpell>,
     pub(crate) world_map_spell:
         Option<crate::lua_api::globals::real::quest_spell_target::WorldMapSpell>,
+    pub(crate) secure_references:
+        crate::lua_api::globals::real::secure_references::SecureReferences,
     /// Host inputs for Forever 70532; other profiles do not publish these probes.
     pub forever_startup: Box<crate::c_api::forever_startup::StartupInputs>,
     #[cfg(ptr_forever_api)]
@@ -2066,7 +2074,7 @@ pub struct SimState {
     /// Host-supplied resolved item IDs in the current-item list.
     pub current_item_ids: ::std::collections::HashSet<u32>,
     pub can_replace_guild_master: bool,
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) raid_profiles: crate::lua_api::globals::real::raid_profiles::RaidProfiles,
     pub(crate) guild_roster_last_request: Option<f64>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

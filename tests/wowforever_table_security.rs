@@ -1,4 +1,4 @@
-#![cfg(feature = "client-wowforever")]
+#![cfg(modern_retail_api)]
 
 use rilua::LuaApi;
 #[cfg(feature = "optional-tests")]

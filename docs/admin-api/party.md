@@ -33,6 +33,13 @@ A_Admin.SetPartySize(4)     -- full 4-member party
 print(GetNumGroupMembers()) -- 5 (four party members and the player)
 ```
 
+### A_Admin.SetPartyInvite(name)
+
+A player invites you to a group. The stock dialog opens. `AcceptGroup()` joins the group of this player, who is its leader; `DeclineGroup()` ends the invitation.
+
+- **name** `string` or nil -- The inviter; nil takes the invitation back
+- **Fires:** `PARTY_INVITE_REQUEST`, or `PARTY_INVITE_CANCEL` if an open invitation is taken back
+
 ### A_Admin.SetPartyMember(index, name, classIndex, level)
 
 Configures a specific party member's identity.

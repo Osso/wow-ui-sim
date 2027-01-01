@@ -356,10 +356,19 @@ pub fn clear_focus(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `IsTargetLoose()` — false until the sim models soft/loose targeting.
+/// `IsTargetLoose()`: a soft target became the target. Soft target selection is not modeled, so
+/// `A_Admin.SetTargetLoose` gives this state to the present target.
 pub fn is_target_loose(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(rilua::Val::Bool(false));
+    let loose = borrow_state(state)?.target_is_loose;
+    state.push(rilua::Val::Bool(loose));
     Ok(1)
+}
+
+pub(crate) fn set_target_loose(state: &mut LuaState) -> LuaResult<u32> {
+    let loose = bool::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.target_is_loose = loose && sim.current_target.is_some();
+    Ok(0)
 }
 
 /// `CanBeRaidTarget(unit)` — true when the token resolves to a live unit.
@@ -480,6 +489,7 @@ pub fn target_last_target(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn replace_target(sim: &mut SimState, target: Option<TargetInfo>) -> bool {
     let previous = std::mem::replace(&mut sim.current_target, target);
+    sim.target_is_loose = false;
     if let Some(hostile) = previous.as_ref().filter(|unit| unit.is_enemy) {
         let current_guid = sim.current_target.as_ref().map(|unit| &unit.guid);
         if Some(&hostile.guid) != current_guid {
@@ -552,7 +562,7 @@ fn select_spatial_target(
 
 /// `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend` (answer 647, A). The first
 /// choice stays until `TargetDirectionFinished`. INFERRED: no change without a unit there.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn select_direction(state: &mut LuaState, category: NearestCategory) -> LuaResult<u32> {
     let direction = f64::from_stack(state, 1)? as f32;
     let cone = Option::<f64>::from_stack(state, 2)?.map(|angle| angle as f32);
@@ -578,7 +588,7 @@ fn select_direction(state: &mut LuaState, category: NearestCategory) -> LuaResul
     select_candidate(state, candidate)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn register_direction(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -940,7 +950,7 @@ fn register_target_history(
     table_set_rust_fn_static(state, globals, "TargetToggle", target_toggle)?;
     #[cfg(modern_retail_api)]
     table_set_rust_fn_static(state, globals, "TargetTotem", target_totem)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     register_direction(state, globals)?;
     table_set_rust_fn_static(state, globals, "TargetNearestEnemy", target_nearest_enemy)?;
     table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;

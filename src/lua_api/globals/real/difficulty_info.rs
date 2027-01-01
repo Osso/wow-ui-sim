@@ -127,7 +127,6 @@ fn difficulties() -> &'static [Difficulty] {
     ROWS.get_or_init(|| DIFFICULTY_CSV.lines().skip(1).map(parse_row).collect())
 }
 
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) fn saved_difficulty_name(id: i32) -> &'static str {
     difficulty_row(id).map_or("", |row| row.name.as_str())
 }

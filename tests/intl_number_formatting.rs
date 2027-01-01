@@ -89,10 +89,7 @@ retail_12_1_0_ptr_bootstrap_fixture! {
     #[test]
     fn intl_numbers_preserves_retail_namespace_absence() {
         let env = WowLuaEnv::new().unwrap();
-        for _ in 0..2 {
-            env.exec("assert(C_Intl == nil); assert(CurrencyParseResult == nil)")
-                .unwrap();
-            wow_ui_sim::ptr::compat_bootstrap::apply_post_load(&env);
-        }
+        env.exec("assert(C_Intl == nil); assert(CurrencyParseResult == nil)")
+            .unwrap();
     }
 }

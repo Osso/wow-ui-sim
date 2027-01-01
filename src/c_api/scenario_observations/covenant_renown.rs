@@ -1,7 +1,9 @@
 //! INFERRED local Covenant progress and reward catalog from the Retail/Forever
 //! CovenantSanctumDocumentation.lua:65–171. Server eligibility is supplied.
 use super::renown_levels::LEVELS;
-use super::{borrow_state, borrow_state_mut, project, register_methods, set_table_array};
+use super::{
+    Observations, borrow_state, borrow_state_mut, project, register_methods, set_table_array,
+};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{create_string, create_table, table_get, table_set, val_to_string};
@@ -79,6 +81,13 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 impl CovenantRenown {
     fn active_progress(&self) -> Option<&Progress> {
         self.progress.get(&self.active_id)
+    }
+}
+
+impl Observations {
+    /// The covenant of the player, 0 without one.
+    pub(crate) fn active_covenant(&self) -> u32 {
+        self.covenant_renown.active_id
     }
 }
 

@@ -49,7 +49,7 @@ impl SimState {
         self.navigation_frame_active = false;
         #[cfg(feature = "client-wrath")]
         {
-            self.wrath_legacy.mini_map_arrows = None;
+            self.wrath_legacy.map_arrows.clear();
         }
         #[cfg(feature = "retail-12-0-7")]
         self.url_texture_inputs.pending.clear();
@@ -57,6 +57,7 @@ impl SimState {
 
     fn discard_ui_registries(&mut self) {
         self.widgets = crate::widget::WidgetRegistry::new();
+        self.secure_references.clear();
         self.font_dependents.clear();
         self.tooltips.clear();
         self.quest_blobs.clear();

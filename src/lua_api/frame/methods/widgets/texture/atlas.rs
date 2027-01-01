@@ -425,7 +425,8 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    let success = check_texture_assignment(state, id, path.as_deref(), file_data_id, secret)?;
+    let resolves = check_texture_assignment(state, id, path.as_deref(), file_data_id, secret)?;
+    let success = resolves || texture_val.is_nil();
     let wrap_modes = [3, 4].map(|index| wrap_mode_arg(state, index).unwrap_or_default());
     let assignment = TextureAssignment {
         path,
@@ -700,6 +701,15 @@ fn resolve_file_data_id_path(file_data_id: u32) -> String {
         .unwrap_or_else(|| file_data_id.to_string())
 }
 
+/// The file ID of the image. An atlas keeps only the path of its file.
+fn texture_file_id(frame: &crate::widget::Frame) -> Option<i64> {
+    frame.texture_file_data_id.or_else(|| {
+        frame.atlas.as_ref()?;
+        let path = frame.texture.as_deref()?;
+        crate::limited_listfile::lookup_texture_path(path).map(i64::from)
+    })
+}
+
 pub(super) fn get_texture(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     crate::lua_api::frame::methods::secret_origin::require_texture_readable(state, id)?;
@@ -707,7 +717,7 @@ pub(super) fn get_texture(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         let frame = sim.widgets.get(id);
         (
-            frame.and_then(|frame| frame.texture_file_data_id),
+            frame.and_then(texture_file_id),
             frame.and_then(|frame| frame.texture.clone()),
         )
     };
@@ -790,7 +800,7 @@ pub(super) fn get_texture_file_id(state: &mut LuaState) -> LuaResult<u32> {
     let file_id = borrow_state(state)?
         .widgets
         .get(id)
-        .and_then(|frame| frame.texture_file_data_id);
+        .and_then(texture_file_id);
     match file_id {
         Some(file_id) => state.push(Val::Num(file_id as f64)),
         None => state.push(Val::Nil),

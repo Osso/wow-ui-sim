@@ -267,7 +267,8 @@ fn test_transmog_collection_get_num_transmog_sources() {
     let count: i32 = env
         .eval("return C_TransmogCollection.GetNumTransmogSources()")
         .unwrap();
-    assert_eq!(count, 7, "default source filter list has 7 source types");
+    let expected = if cfg!(feature = "client-mists") { 6 } else { 7 };
+    assert_eq!(count, expected);
 }
 
 #[test]
@@ -552,6 +553,7 @@ fn player_knows_exactly_the_collected_sources() {
         .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_transmog_collection_is_appearance_hidden_visual() {
     let env = env();
@@ -559,6 +561,11 @@ fn test_transmog_collection_is_appearance_hidden_visual() {
         .eval("return C_TransmogCollection.IsAppearanceHiddenVisual(1)")
         .unwrap();
     assert!(!hidden);
+    // Hidden Helm.
+    let hidden: bool = env
+        .eval("return C_TransmogCollection.IsAppearanceHiddenVisual(77344)")
+        .unwrap();
+    assert!(hidden);
 }
 
 #[test]
@@ -586,6 +593,7 @@ fn test_transmog_collection_get_show_missing_source_in_item_tooltips() {
 // ============================================================================
 
 #[test]
+#[cfg(modern_retail_api)]
 fn test_transmog_get_all_set_appearances_by_id_empty() {
     let env = env();
     let count: i32 = env
@@ -666,7 +674,7 @@ fn test_transmog_player_has_transmog_by_item_info_and_is_at_npc() {
 // C_TransmogSets
 // ============================================================================
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
 fn test_transmog_sets_get_base_set_id() {
     let env = env();
@@ -675,7 +683,7 @@ fn test_transmog_sets_get_base_set_id() {
 }
 
 post_wrath_ui_fixture! {
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
 fn test_transmog_sets_get_variant_sets_empty() {
     let env = env();
@@ -697,7 +705,7 @@ fn test_transmog_sets_get_set_info() {
     assert!(missing, "unknown catalog entry must not fabricate set zero");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
 fn test_transmog_sets_get_set_primary_appearances_empty() {
     let env = env();
@@ -707,7 +715,7 @@ fn test_transmog_sets_get_set_primary_appearances_empty() {
     assert_eq!(count, 0);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
 fn test_transmog_sets_get_all_sets_empty() {
     let env = env();
@@ -715,7 +723,7 @@ fn test_transmog_sets_get_all_sets_empty() {
     assert_eq!(count, 0);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
 fn test_transmog_sets_get_base_sets_empty() {
     let env = env();
@@ -732,7 +740,7 @@ fn test_transmog_sets_get_base_sets_empty() {
     assert_eq!(result, "ok");
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
 fn test_transmog_sets_get_usable_sets_empty() {
     let env = env();
@@ -750,7 +758,7 @@ fn test_transmog_sets_has_available_sets_false_when_set_inventory_is_empty() {
     assert!(!has_available_sets);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
 fn test_transmog_sets_is_base_set_collected() {
     let env = env();
@@ -760,7 +768,7 @@ fn test_transmog_sets_is_base_set_collected() {
     assert!(!collected);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
 fn test_transmog_sets_get_sources_for_slot_empty() {
     let env = env();

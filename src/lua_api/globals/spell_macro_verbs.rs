@@ -39,6 +39,8 @@ use std::time::Instant;
 pub struct MacroRun {
     /// `StopMacro` clears it, also while the line that called it still runs.
     active: bool,
+    /// One-based index of the macro; `None` for the text of `RunMacroText`.
+    macro_id: Option<u32>,
     /// The mouse button that the caller of the macro gave.
     pub(crate) button: Option<String>,
     /// End of the time limit of the outermost macro.
@@ -190,7 +192,7 @@ fn run_macro(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let button = stack_string(state, 2);
-    execute_macro_text(state, &entry.body, button)?;
+    execute_macro_text(state, &entry.body, Some(zero_based as u32 + 1), button)?;
     Ok(0)
 }
 
@@ -199,8 +201,25 @@ fn run_macro(state: &mut LuaState) -> LuaResult<u32> {
 fn stop_macro(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.macro_run.active = false;
+    sim.macro_run.macro_id = None;
     sim.macro_run.button = None;
     Ok(0)
+}
+
+/// `GetRunningMacro()`: the index of the macro that runs, or nil (clean-room answer 651j; INFERRED on
+/// the Classic clients).
+fn running_macro(state: &mut LuaState) -> LuaResult<u32> {
+    let id = borrow_state(state)?.macro_run.macro_id;
+    state.push(id.map_or(Val::Nil, |id| Val::Num(id.into())));
+    Ok(1)
+}
+
+/// `GetRunningMacroButton()`: the mouse button of the macro that runs, or nil.
+fn running_macro_button(state: &mut LuaState) -> LuaResult<u32> {
+    let button = borrow_state(state)?.macro_run.button.clone();
+    let value = button.map_or(Val::Nil, |button| create_string(state, &button));
+    state.push(value);
+    Ok(1)
 }
 
 /// `C_Macro.RunMacroText(text [, button])` — execute the supported secure macro
@@ -242,7 +261,7 @@ fn run_macro_text(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(not(feature = "retail-12-0-7"))]
     let button = stack_string(state, 2);
 
-    execute_macro_text(state, &text, button)?;
+    execute_macro_text(state, &text, None, button)?;
     Ok(0)
 }
 
@@ -253,6 +272,7 @@ fn run_macro_text(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn execute_macro_text(
     state: &mut LuaState,
     text: &str,
+    macro_id: Option<u32>,
     button: Option<String>,
 ) -> LuaResult<()> {
     if borrow_state(state)?.macro_run.active {
@@ -261,6 +281,7 @@ pub(crate) fn execute_macro_text(
     let deadline = macro_deadline(state)?;
     let run = MacroRun {
         active: true,
+        macro_id,
         button,
         deadline: Some(deadline),
     };
@@ -432,6 +453,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PickupPetAction", pickup_pet_action)?;
     LuaApiMut::register_function(lua, "PickupMacro", pickup_macro)?;
     LuaApiMut::register_function(lua, "RunMacro", run_macro)?;
+    LuaApiMut::register_function(lua, "GetRunningMacro", running_macro)?;
+    LuaApiMut::register_function(lua, "GetRunningMacroButton", running_macro_button)?;
     // Wrath FrameXML/SecureTemplates.lua:378 calls the global form.
     #[cfg(feature = "client-wrath")]
     LuaApiMut::register_function(lua, "RunMacroText", run_macro_text)?;

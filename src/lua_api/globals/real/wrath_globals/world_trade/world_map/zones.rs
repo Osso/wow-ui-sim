@@ -1,7 +1,8 @@
 //! Wrath continents and zones in `GetMapZones` order (INFERRED: alphabetical).
 //!
 //! `file` is the `Interface\WorldMap` folder. `area_id` is the `GetCurrentMapAreaID` value
-//! (INFERRED: the 3.3.5 `WorldMapArea` ID plus one). `ui_map` keys the rectangles.
+//! (INFERRED: the 3.3.5 `WorldMapArea` ID plus one). `ui_map` keys the rectangles;
+//! Retail has none for the Alterac Mountains.
 
 pub(super) struct Zone {
     pub name: &'static str,
@@ -77,6 +78,7 @@ const KALIMDOR: &[Zone] = &[
 ];
 
 const EASTERN_KINGDOMS: &[Zone] = &[
+    zone("Alterac Mountains", "Alterac", 16, 1416),
     zone("Arathi Highlands", "Arathi", 17, 14),
     zone("Badlands", "Badlands", 18, 15),
     zone("Blasted Lands", "BlastedLands", 20, 17),

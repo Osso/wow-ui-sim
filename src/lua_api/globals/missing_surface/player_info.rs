@@ -23,9 +23,6 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-/// Relative content difficulty: 2 = equal level.
-const RELATIVE_CONTENT_DIFFICULTY_EQUAL: f64 = 2.0;
-
 pub(super) fn register_player_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInfo")?;
     table_set_rust_fn_static(state, ns, "GetAlternateFormInfo", get_alternate_form_info)?;
@@ -57,33 +54,8 @@ pub(super) fn register_player_info_surface(state: &mut LuaState) -> LuaResult<()
     table_set_rust_fn_static(
         state,
         ns,
-        "GetContentDifficultyCreatureForPlayer",
-        get_content_difficulty_creature,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        ns,
         "GetPlayerMythicPlusRatingSummary",
         get_player_mythic_plus_rating_summary,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        ns,
-        "IsTradingPostAvailable",
-        is_trading_post_available,
-    )?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    table_set_rust_fn_static(
-        state,
-        ns,
-        "IsTravelersLogAvailable",
-        is_travelers_log_available,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        ns,
-        "IsTutorialsTabAvailable",
-        is_tutorials_tab_available,
     )?;
     table_set_rust_fn_static(
         state,
@@ -148,13 +120,6 @@ fn get_gliding_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(movement.flying || movement.mounted));
     state.push(Val::Num(forward_speed));
     Ok(3)
-}
-
-fn get_content_difficulty_creature(state: &mut LuaState) -> LuaResult<u32> {
-    // Ignores unitToken — returns equal difficulty for the simulated player.
-    let _ = state;
-    state.push(Val::Num(RELATIVE_CONTENT_DIFFICULTY_EQUAL));
-    Ok(1)
 }
 
 fn can_player_use_mount_equipment(state: &mut LuaState) -> LuaResult<u32> {
@@ -237,25 +202,6 @@ fn is_player_eligible_for_npe(state: &mut LuaState) -> LuaResult<u32> {
 fn is_player_npe_restricted(state: &mut LuaState) -> LuaResult<u32> {
     let restricted = borrow_state(state)?.player.is_npe_restricted;
     state.push(Val::Bool(restricted));
-    Ok(1)
-}
-
-fn is_trading_post_available(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn is_tutorials_tab_available(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn is_travelers_log_available(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    state.push(Val::Bool(false));
     Ok(1)
 }
 

@@ -61,9 +61,6 @@ fn intl_normalization_rejects_invalid_input() {
 #[test]
 fn intl_normalization_retail_absence() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec("assert(C_Intl == nil); assert(GetLocale() == 'enUS')")
-            .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    env.exec("assert(C_Intl == nil); assert(GetLocale() == 'enUS')")
+        .unwrap();
 }

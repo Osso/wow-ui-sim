@@ -1,4 +1,5 @@
 //! Alternate-power bar catalog and assignments supplied by the simulated server.
+use super::power_bar_timers::timer_at;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
@@ -12,7 +13,6 @@ use std::collections::BTreeMap;
 pub(crate) struct PowerBars {
     bars: BTreeMap<u32, PowerBar>,
     units: BTreeMap<String, u32>,
-    timer_bars: BTreeMap<String, BTreeMap<u32, u32>>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -77,7 +77,6 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let valid = catalog
         .units
         .values()
-        .chain(catalog.timer_bars.values().flat_map(|rows| rows.values()))
         .all(|id| catalog.bars.contains_key(id));
     if !valid {
         return Err(runtime_error(
@@ -96,26 +95,14 @@ impl PowerBars {
     }
 }
 
-pub(crate) fn assigned_id(
-    state: &LuaState,
-    unit: &str,
-    timer: Option<u32>,
-) -> LuaResult<Option<u32>> {
+pub(crate) fn assigned_id(state: &LuaState, unit: &str) -> LuaResult<Option<u32>> {
     let sim = borrow_state(state)?;
-    let catalog = &sim.unit_power_bars;
-    let id = match timer {
-        Some(index) => catalog
-            .timer_bars
-            .get(unit)
-            .and_then(|rows| rows.get(&index)),
-        None => catalog.units.get(unit),
-    };
-    Ok(id.copied())
+    Ok(sim.unit_power_bars.units.get(unit).copied())
 }
 
-fn unit_id(state: &LuaState, timer: Option<u32>) -> LuaResult<Option<u32>> {
+fn unit_id(state: &LuaState) -> LuaResult<Option<u32>> {
     let unit = String::from_stack(state, 1)?;
-    assigned_id(state, &unit.to_ascii_lowercase(), timer)
+    assigned_id(state, &unit.to_ascii_lowercase())
 }
 
 fn read_bar(state: &LuaState, id: Option<u32>) -> LuaResult<Option<PowerBar>> {
@@ -124,7 +111,7 @@ fn read_bar(state: &LuaState, id: Option<u32>) -> LuaResult<Option<PowerBar>> {
 }
 
 fn info_for_unit(state: &mut LuaState) -> LuaResult<u32> {
-    let id = unit_id(state, None)?;
+    let id = unit_id(state)?;
     push_info(state, id)
 }
 
@@ -176,7 +163,7 @@ fn boolean_fields(bar: &PowerBar) -> [(&'static str, bool); 12] {
 }
 
 fn strings_for_unit(state: &mut LuaState) -> LuaResult<u32> {
-    let id = unit_id(state, None)?;
+    let id = unit_id(state)?;
     push_strings(state, id)
 }
 
@@ -197,7 +184,13 @@ fn push_strings(state: &mut LuaState, id: Option<u32>) -> LuaResult<u32> {
 
 fn texture_for_unit(state: &mut LuaState) -> LuaResult<u32> {
     let timer = Option::<u32>::from_stack(state, 3)?;
-    let id = unit_id(state, timer)?;
+    let id = match timer {
+        Some(index) => {
+            let unit = String::from_stack(state, 1)?.to_ascii_lowercase();
+            timer_at(state, &unit, index).map(|(_, bar)| bar)
+        }
+        None => unit_id(state)?,
+    };
     push_texture(state, id)
 }
 

@@ -40,6 +40,16 @@ impl SimState {
         }
         #[cfg(feature = "client-retail")]
         self.seed_retail_scenario();
+        #[cfg(feature = "retail-12-1-5")]
+        {
+            self.mythic_plus.ui_season_number = Some(2); // DisplaySeason 37.
+            self.seed_scenario_mythic_map_catalog();
+        }
+        #[cfg(feature = "retail-12-0-5")]
+        {
+            self.transmog_illusions =
+                crate::c_api::c_transmog_collection::illusion_catalog::records();
+        }
         // The stock Dungeon Finder fills LFGLockList only from LFG_LOCK_INFO_RECEIVED,
         // the reply to a request that needs a connection.
         self.lfd_lock_requests.connection_present = true;
@@ -67,6 +77,7 @@ impl SimState {
             self.seed_vanilla_skills();
         }
         self.seed_scenario_mail();
+        crate::lua_api::globals::real::guild_tabard::seed_shipped_design(self);
         crate::c_api::owned_stock::accept_stock(self);
     }
 
@@ -315,6 +326,7 @@ impl SimState {
         self.insert_scenario_items(&[
             (1, 1, 159, 10),
             (1, 2, 2840, 12),
+            (1, 3, 5956, 1),
             (2, 1, 2835, 20),
             (3, 1, 23445, 16),
             (4, 1, 36916, 8),
@@ -440,8 +452,6 @@ impl SimState {
     fn seed_scenario_mythic_plus(&mut self) {
         let season = self.mythic_plus.display_season_id;
         self.mythic_plus.current_season = season;
-        self.mythic_plus.ui_season_number = Some(2); // DisplaySeason 37.
-        self.seed_scenario_mythic_map_catalog();
         for affix in &mut self.mythic_plus.current_affixes {
             affix.season_id = season;
         }
@@ -473,7 +483,7 @@ impl SimState {
         }
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
     fn seed_scenario_mythic_map_catalog(&mut self) {
         use crate::c_api::challenge_run::MapInfo;
         for &(id, name, map_id, seconds, texture, background) in SCENARIO_MYTHIC_MAPS {
@@ -509,8 +519,9 @@ const SCENARIO_VAULT_ROWS: [(u32, i32, i32, i32, i32, i32, u32); 6] = [
     (212, 3, 3, 6, 3, 0, 0),
 ];
 
-// INFERRED metadata join from exact DB2 rows: mythic-season-seed-provenance.json.
-#[cfg(feature = "client-retail")]
+// INFERRED metadata join from exact DB2 rows: mythic-season-seed-provenance.json. PTR
+// 12.1.7.70668 has the same names, maps and time limits.
+#[cfg(feature = "retail-12-1-5")]
 const SCENARIO_MYTHIC_MAPS: &[(i32, &str, i32, i32, i32, i32)] = &[
     (249, "Kings' Rest", 1762, 1980, 2178730, 2179221),
     (250, "Temple of Sethraliss", 1877, 1920, 2178734, 2179224),

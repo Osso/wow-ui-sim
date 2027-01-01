@@ -16,7 +16,8 @@ use super::register_if_missing;
 pub(super) fn register_scrub_fallbacks(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_if_missing(lua, "scrub", scrub)?;
     register_if_missing(lua, "scrubsecretvalues", scrub_secret_values)?;
-    register_if_missing(lua, "secretunwrap", secretunwrap_passthrough)?;
+    register_if_missing(lua, "secretwrap", pass_through)?;
+    register_if_missing(lua, "secretunwrap", pass_through)?;
     Ok(())
 }
 
@@ -80,8 +81,8 @@ fn scrub_arguments(
     Ok(nargs as u32)
 }
 
-/// `secretunwrap(value)` — return the same value without changing its metadata.
-fn secretunwrap_passthrough(state: &mut LuaState) -> LuaResult<u32> {
+/// `secretwrap` and `secretunwrap` of a client without secret values: the same value.
+fn pass_through(state: &mut LuaState) -> LuaResult<u32> {
     if state.top <= state.base {
         state.push(Val::Nil);
     }

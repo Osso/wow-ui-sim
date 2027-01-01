@@ -422,11 +422,18 @@ fn register_classic_constant_overrides(lua: &mut rilua::Lua) -> crate::Result<()
         "Constants.EditModeLayoutConsts.EditModeDefaultLayout = Enum.EditModePresetLayouts.Classic",
     )?;
     lua.exec(CLASSIC_QUEST_WATCH_CONSTANTS_LUA)?;
+    // ItemQualitiesDocumentation.lua:6-21: 0..8, nine values.
+    lua.exec(
+        "LE_ITEM_QUALITY_POOR = Enum.ItemQuality.Poor
+         NUM_LE_ITEM_QUALITYS = Enum.ItemQualityMeta.NumValues",
+    )?;
     if crate::client_profile::ACTIVE == ClientProfile::Mists {
         lua.exec("Constants.QuestWatchConsts_Classic.MAX_QUEST_WATCHES = 25")?;
         lua.exec(MISTS_QUEST_AND_FOLLOWER_CONSTANTS_LUA)?;
     } else {
         lua.exec(PRE_WRATH_PET_CONSTANTS_LUA)?;
+        // QuestConstantsDocumentation.lua:154-158.
+        lua.exec("Constants.QuestWatchConsts_ClassicPreWrath = { MAX_QUEST_WATCHES = 5 }")?;
     }
     register_classic_bank_constants(lua)
 }

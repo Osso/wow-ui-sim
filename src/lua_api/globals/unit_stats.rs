@@ -42,6 +42,7 @@ use sim_input::TargetInfo;
 
 #[cfg(ptr_forever_api)]
 mod defense_skill;
+mod resistance;
 #[cfg(any(modern_retail_api, classic_client_api))]
 mod resistance_percent;
 #[cfg(not(modern_retail_api))]
@@ -573,16 +574,6 @@ fn unit_stat(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
-/// `UnitResistance(unit, resistanceIndex)` — retail: `(base, resistance,
-/// positive, negative)`. The sim doesn't model resistances; always 0.
-fn unit_resistance(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    for _ in 0..4 {
-        state.push(Val::Num(0.0));
-    }
-    Ok(4)
-}
-
 // ── PaperDoll stat helpers ───────────────────────────────────────────────────
 
 /// `GetAttackPowerForStat(statIndex, value)` — helper used by Blizzard's
@@ -757,7 +748,7 @@ const UNIT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("UnitXP", unit_xp),
     ("UnitXPMax", unit_xp_max),
     ("UnitStat", unit_stat),
-    ("UnitResistance", unit_resistance),
+    ("UnitResistance", resistance::unit_resistance),
     #[cfg(any(modern_retail_api, classic_client_api))]
     ("ResistancePercent", resistance_percent::resistance_percent),
 ];

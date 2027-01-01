@@ -403,6 +403,12 @@ pub(crate) fn race_id_of_file_name(wanted: &str) -> Option<i64> {
     found.map(|row| row.id)
 }
 
+/// The race ID and its `FactionTemplate` flags; no flags without a template row.
+pub(crate) fn race_faction_flags(file_name: &str) -> Option<(i32, Option<u32>)> {
+    let row = race_input_row(race_id_of_file_name(file_name)?)?;
+    Some((row.id as i32, row.faction_mask.map(|mask| mask as u32)))
+}
+
 /// The other form of a race. INFERRED: the pairs.
 #[cfg(modern_retail_api)]
 fn alternate_form(race_id: i64) -> Option<i64> {

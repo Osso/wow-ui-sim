@@ -13,14 +13,8 @@
 //! - `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:360` and
 //!   `Blizzard_UIPanels_Game/Vanilla/MerchantFrame.lua:262` call
 //!   `IsItemHeirloom(itemID)`.
-//!
-//! The native pending-upgrade targeting flow is UNKNOWN. `HeirloomUpgradeTargeting`
-//! defaults to no pending target, so `IsPendingHeirloomUpgrade()` reports
-//! false, and `UpgradeHeirloom` only applies when a host supplies the pending
-//! item ID. No other upgrade policy (cost, currency, cap) is inferred.
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -28,13 +22,6 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use sim_inventory::BagItem;
-
-/// Host-supplied pending heirloom-upgrade target; absence means no pending
-/// upgrade, matching the consumer's default branch. Native behavior is UNKNOWN.
-#[derive(Debug, Default)]
-pub struct HeirloomUpgradeTargeting {
-    pub pending_item_id: Option<u32>,
-}
 
 pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
@@ -50,11 +37,10 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
         set_class_and_spec_filters,
     )?;
     table_set_rust_fn_static(state, table, "IsItemHeirloom", is_item_heirloom)?;
-    table_set_rust_fn_static(state, table, "IsPendingHeirloomUpgrade", is_pending_upgrade)?;
     if filters::applies() {
         list::register(state, table)?;
     }
-    table_set_rust_fn_static(state, table, "UpgradeHeirloom", upgrade_heirloom)
+    upgrades::register(state, table)
 }
 
 fn get_class_and_spec_filters(state: &mut LuaState) -> LuaResult<u32> {
@@ -89,42 +75,6 @@ fn is_item_heirloom(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn is_pending_upgrade(state: &mut LuaState) -> LuaResult<u32> {
-    let pending = borrow_state(state)?
-        .heirloom_upgrade_targeting
-        .pending_item_id
-        .is_some();
-    state.push(Val::Bool(pending));
-    Ok(1)
-}
-
-fn upgrade_heirloom(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
-    let upgraded = {
-        let mut sim = borrow_state_mut(state)?;
-        if sim.heirloom_upgrade_targeting.pending_item_id != Some(item_id) {
-            false
-        } else if let Some(heirloom) = sim
-            .world
-            .heirlooms
-            .iter_mut()
-            .find(|heirloom| heirloom.item_id == item_id)
-        {
-            // INFERRED: one pending targeting request advances one upgrade
-            // level. Cost, currency and upgrade caps are not modeled.
-            heirloom.upgrade_level = heirloom.upgrade_level.saturating_add(1);
-            sim.heirloom_upgrade_targeting.pending_item_id = None;
-            true
-        } else {
-            false
-        }
-    };
-    if upgraded {
-        fire_named_event_state(state, "HEIRLOOMS_UPDATED", &[Val::Num(item_id as f64)]);
-    }
-    Ok(0)
-}
-
 // Retail Collections Mainline/Blizzard_HeirloomCollection.lua:71–84.
 pub(crate) fn create_heirloom(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
@@ -157,3 +107,4 @@ fn receive_heirloom_copy(sim: &mut SimState, item_id: u32) -> Option<i32> {
 
 pub(crate) mod filters;
 mod list;
+pub(crate) mod upgrades;

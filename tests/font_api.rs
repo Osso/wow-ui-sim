@@ -426,10 +426,38 @@ fn create_font_string_inherits_named_font_object_properties() {
 // ============================================================================
 
 #[test]
-fn test_get_fonts_returns_table() {
+fn get_fonts_names_each_font_object() {
     let env = env();
-    let is_table: bool = env.eval("return type(GetFonts()) == 'table'").unwrap();
-    assert!(is_table);
+    env.exec(
+        r#"
+        CreateFont('ListedFont')
+        local names = {}
+        for _, name in ipairs(GetFonts()) do names[name] = (names[name] or 0) + 1 end
+        assert(names.ListedFont == 1 and names.GameFontNormal == 1)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn font_info_has_the_documented_fields() {
+    let env = env();
+    env.exec(
+        r#"
+        local font = CreateFont('FieldsFont')
+        font:SetFont('Fonts\\Test.ttf', 20, 'OUTLINE')
+        font:SetTextColor(0.25, 0.5, 0.75, 1)
+        local info = GetFontInfo('FieldsFont')
+        assert(info.height == 20 and info.outline == 'OUTLINE' and info.fontObject == font)
+        assert(info.color.g == 0.5 and info.canBeUserScaled == false and info.shadow == nil)
+        font:SetShadowOffset(1, -1)
+        font:SetShadowColor(0, 0, 0, 1)
+        local shadow = GetFontInfo(font).shadow
+        assert(shadow.x == 1 and shadow.y == -1 and shadow.color.a == 1)
+        assert(GetFontInfo('NoSuchFont') == nil)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

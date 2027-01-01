@@ -66,6 +66,23 @@ const SCOREBOARD: &str = r#"
     assert(not PVPMatchUtil.ModeUsesPvpRatingTiers())
     A_Admin.SetBattlefieldScoreboard([[{"stage":5,"arenaSkirmish":false,"teams":[{},{}]}]])
     assert(not IsArenaSkirmish())
+    assert(not C_PvP.IsRatedMap(), "a brawl is not rated")
+    A_Admin.SetPvPMatch({brawl=false,soloShuffle=false,factional=false})
+    A_Admin.SetInstanceInfo('Nagrand Arena','arena',0,10)
+    A_Admin.SetBattlefieldArena(true, true)
+    A_Admin.SetBattlefieldScoreboard([[{"stage":5,"affectsRating":true,"teams":[{"ratingMMR":1834},{}]}]])
+    assert(C_PvP.IsRatedArena() and not C_PvP.IsRatedSoloShuffle() and C_PvP.IsMatchConsideredArena())
+    assert(not C_PvP.IsRatedBattleground() and PVPMatchUtil.ModeUsesPvpRatingTiers())
+    local line = board:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    PVPMatchUtil.UpdateMatchmakingText(line)
+    assert(line:GetText():find("1,834", 1, true), tostring(line:GetText()))
+    A_Admin.SetPvPMatch({brawl=false,soloShuffle=true,factional=false})
+    assert(C_PvP.IsRatedSoloShuffle())
+    A_Admin.SetBattlefieldArena(false, false)
+    A_Admin.SetInstanceInfo('Warsong Gulch','pvp',1,10)
+    A_Admin.SetInInstance(true)
+    A_Admin.SetBattlefieldScoreboard([[{"stage":3,"affectsRating":true,"soloRbg":true,"teams":[{},{}]}]])
+    assert(C_PvP.IsSoloRBG() and C_PvP.IsRatedSoloRBG() and not C_PvP.IsRatedMap())
 "#;
 
 #[cfg(feature = "client-retail")]

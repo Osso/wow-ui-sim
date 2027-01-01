@@ -570,7 +570,6 @@
   "admin_pvp_guild_api::test_get_available_locale_info_returns_locale_id": 0.156626,
   "admin_pvp_guild_api::test_get_dungeon_difficulty_id_returns_normal": 0.326201,
   "admin_pvp_guild_api::test_get_group_member_counts_excludes_solo_player": 0.341472,
-  "admin_pvp_guild_api::test_get_guild_faction_group_returns_default_faction": 0.138015,
   "admin_pvp_guild_api::test_get_lfg_info_server_returns_not_queued": 0.165142,
   "admin_pvp_guild_api::test_get_repair_all_cost_returns_zero_and_false": 0.161014,
   "admin_pvp_guild_api::test_get_send_mail_price_returns_30": 0.353299,

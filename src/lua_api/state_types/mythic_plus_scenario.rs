@@ -114,8 +114,8 @@ pub struct MythicPlusState {
 }
 
 fn default_display_season() -> i32 {
-    // The tracked season maps of Retail and PTR are the same.
-    if crate::client_profile::ACTIVE.uses_tracked_season_maps() || cfg!(feature = "client-ptr") {
+    // The tracked season maps of Retail 12.1.5.70783 and PTR 12.1.7.70668 are the same.
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         sim_data::mythic_plus_season_maps::NEWEST_DISPLAY_SEASON_ID as i32
     } else {
         0
@@ -146,7 +146,7 @@ impl Default for MythicPlusState {
             #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             season_best_per_map: HashMap::new(),
             last_map_info_request_at: None,
-            season_active: crate::client_profile::ACTIVE.uses_tracked_season_maps(),
+            season_active: crate::client_profile::ACTIVE.shares_retail_12_api(),
             is_active: false,
             is_weekly_reward_available: false,
         }

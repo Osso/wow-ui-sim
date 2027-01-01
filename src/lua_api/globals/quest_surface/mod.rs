@@ -17,6 +17,8 @@ mod legacy_globals;
 pub(crate) use legacy_globals::legacy_quest_green_range;
 #[cfg(classic_client_api)]
 mod classic_quest_watch;
+#[cfg(modern_retail_api)]
+mod old_quest_queries;
 mod register;
 #[cfg(any(
     feature = "retail-12-1-5",

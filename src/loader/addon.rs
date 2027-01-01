@@ -398,7 +398,6 @@ fn apply_addon_post_load(
         load_profile_game_bindings(env, toc, ctx, result);
     }
     finish_bindings_and_saved_variables(env, toc, folder_name, ctx, saved_vars_mgr, result);
-    apply_blizzard_post_load_patches(env, folder_name, result);
 }
 
 fn finish_bindings_and_saved_variables(
@@ -686,55 +685,6 @@ pub(crate) fn append_pending_nested_addon_diagnostics(
         .remove(&addon_index);
     if let Some(pending) = pending {
         result.extend_diagnostics(pending);
-    }
-}
-
-/// Run hand-written workarounds that must fire after specific Blizzard addons
-/// finish loading (e.g. monkey-patching mixins that don't quite line up with
-/// our stub state).
-/// Each patch is keyed by addon folder name and only fires for that addon.
-fn apply_blizzard_post_load_patches(
-    env: &LoaderEnv<'_>,
-    folder_name: &str,
-    result: &mut LoadResult,
-) {
-    #[cfg(feature = "client-mists")]
-    crate::mists::post_load::apply_for_runtime_addon_load(env, folder_name);
-    crate::lua_api::workarounds::patch_runtime_surface_for_addon_load(env, folder_name);
-
-    match folder_name {
-        "Blizzard_SharedXML" => patch_shared_xml_anim_mixins(env, result),
-        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-        "Blizzard_Dispatcher" => {
-            crate::lua_api::workarounds::patch_dispatcher_surface_for_addon_load(env)
-        }
-        #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-        "Blizzard_AchievementUI" => {
-            crate::lua_api::workarounds::patch_achievement_search_preview_for_addon_load(env)
-        }
-        _ => {}
-    }
-}
-
-fn push_patch_warning(
-    result: &mut LoadResult,
-    folder_name: &str,
-    what: &str,
-    e: &dyn std::fmt::Display,
-) {
-    result
-        .warnings
-        .push(format!("Failed to {what} for {folder_name}: {e}"));
-}
-
-fn patch_shared_xml_anim_mixins(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    if let Err(e) = crate::lua_api::workarounds::patch_shared_xml_anim_mixins(env) {
-        push_patch_warning(
-            result,
-            "Blizzard_SharedXML",
-            "patch Blizzard_SharedXML animation mixins",
-            &e,
-        );
     }
 }
 
@@ -1347,7 +1297,6 @@ fn load_addon_lua_file(
             .warnings
             .push(format!("{}: {}", file.display(), error)),
     }
-    crate::lua_api::workarounds::apply_cpp_mixin_stubs_after_lua_file(env);
 }
 
 /// INFERRED (R88h192; R88h207 pending): expose only the Blizzard owner's

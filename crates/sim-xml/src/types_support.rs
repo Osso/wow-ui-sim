@@ -465,6 +465,13 @@ pub struct BindingXml {
     /// Key that the file binds to the command, `Blizzard_PTRFeedback/Bindings.xml`.
     #[serde(rename = "@default")]
     pub default: Option<String>,
+    #[serde(rename = "@bindingContext")]
+    pub binding_context: Option<String>,
+    /// Tags for the search of the settings, separated by spaces and commas.
+    #[serde(rename = "@searchTags")]
+    pub search_tags: Option<String>,
+    #[serde(rename = "@customBindingID")]
+    pub custom_binding_id: Option<String>,
     #[serde(rename = "$text")]
     pub body: Option<String>,
     #[serde(skip)]

@@ -50,6 +50,8 @@ pub struct ConnectionInfo {
 /// No credentials are retained. Existing direct-screen boot remains separate.
 #[derive(Debug)]
 pub struct LoginState {
+    pub character_list_flags:
+        crate::lua_api::globals::real::character_list_flags::CharacterListFlags,
     pub characters: Vec<character_roster::CharacterSlot>,
     /// Host dispatch queue, not a native cadence/debounce contract (R74).
     world_entry_requests: std::collections::VecDeque<character_roster::CharacterRecord>,
@@ -92,6 +94,7 @@ impl Default for LoginState {
             resolved_saved_character_index: None,
             selected_character_index: -1,
             realm_list_available: false,
+            character_list_flags: Default::default(),
             realms_cheat_button_visible: false,
             logon_queue: None,
             connection_info: Default::default(),

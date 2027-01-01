@@ -1,6 +1,6 @@
 # Classic marker active-state query
 
-Era/Anniversary `IsRaidMarkerActive(index)` projects supplied marker indexes. Source: `src/lua_api/globals/real/publication_12_0_0.rs`. Separate root from the [R12 capability/menu contract](classic-startup-a.md).
+Every client except Wrath has `PlaceRaidMarker(index)`, `ClearRaidMarker([index])` and `IsRaidMarkerActive(index)` over one set of marker indexes. Source: `src/lua_api/globals/real/publication_12_0_0.rs`. Separate root from the [R12 capability/menu contract](classic-startup-a.md).
 
 ## What it must do
 
@@ -15,7 +15,7 @@ Era/Anniversary `IsRaidMarkerActive(index)` projects supplied marker indexes. So
 ## Implementation inventory
 
 - `src/lua_api/globals/real/publication_12_0_0.rs`: host set and query.
-- `src/lua_api/globals/register.rs`: narrow Era/Anniversary registration.
+- `src/lua_api/globals/register.rs`: registration on every client except Wrath.
 
 ## Tests asserting this spec
 

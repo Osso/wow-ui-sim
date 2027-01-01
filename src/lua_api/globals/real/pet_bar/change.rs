@@ -150,10 +150,22 @@ fn read_pet(state: &mut LuaState, record: Val) -> LuaResult<PetState> {
         xp_max: number(state, record, "xpMax"),
         can_abandon: flag(state, record, "canAbandon"),
         can_rename: flag(state, record, "canRename"),
+        creature_family_id: read_family(state, record)?,
         reaction: START_REACTION,
         order: Some(PetOrder::Follow),
         ..PetState::default()
     })
+}
+
+fn read_family(state: &mut LuaState, record: Val) -> LuaResult<Option<u32>> {
+    let id = match table_get(state, record, "creatureFamilyID") {
+        Val::Nil => return Ok(None),
+        Val::Num(id) => id as u32,
+        _ => 0,
+    };
+    let family = crate::c_api::creature_family::by_id(id);
+    let family = family.ok_or_else(|| runtime_error("SetPet: unknown creatureFamilyID"))?;
+    Ok(Some(family.id))
 }
 
 fn read_vitals(state: &mut LuaState, record: Val) -> LuaResult<PetVitals> {

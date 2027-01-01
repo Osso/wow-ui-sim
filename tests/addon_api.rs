@@ -467,25 +467,6 @@ fn test_retail_omits_legacy_addon_globals_but_keeps_c_addons() {
 }
 
 // ============================================================================
-// Legacy GetAddOnEnableState (always returns 2)
-// ============================================================================
-
-#[test]
-#[cfg(not(modern_retail_api))]
-#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-fn test_legacy_get_addon_enable_state_always_returns_2() {
-    let env = env_with_addons();
-    // Even for disabled addons, legacy GetAddOnEnableState always returns 2
-    let state: i32 = env
-        .eval("return GetAddOnEnableState(2, 'LODAddon')")
-        .unwrap();
-    assert_eq!(
-        state, 2,
-        "Legacy GetAddOnEnableState should always return 2"
-    );
-}
-
-// ============================================================================
 // Legacy IsAddOnLoadOnDemand
 // ============================================================================
 

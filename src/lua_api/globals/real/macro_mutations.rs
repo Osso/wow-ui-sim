@@ -80,6 +80,8 @@ fn update_macro_record(
     }
     if let Some(body) = body {
         entry.body = body;
+        // INFERRED: the client reads the new text, and an addon has to assign again.
+        entry.assigned = None;
     }
     Ok(())
 }
@@ -88,6 +90,11 @@ fn update_macro_record(
 /// or edited macro sends `UPDATE_MACROS` first, then its action slots, inside the call.
 fn publish_macro_change(state: &mut LuaState, id: u32) -> LuaResult<()> {
     dispatch_update_macros(state)?;
+    publish_macro_slots(state, id)
+}
+
+/// The change event of each action slot with the macro.
+pub(super) fn publish_macro_slots(state: &mut LuaState, id: u32) -> LuaResult<()> {
     let mut slots: Vec<_> = borrow_state(state)?
         .action_macros
         .iter()
@@ -170,7 +177,12 @@ pub(crate) fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
             .ok_or_else(|| rilua::runtime_error("macro storage is full"))?;
         let length = sim.macros.len().max(slot + 1);
         sim.macros.resize_with(length, MacroInfo::default);
-        sim.macros[slot] = MacroInfo { name, icon, body };
+        sim.macros[slot] = MacroInfo {
+            name,
+            icon,
+            body,
+            ..MacroInfo::default()
+        };
         slot + 1
     };
     publish_macro_change(state, id as u32)?;

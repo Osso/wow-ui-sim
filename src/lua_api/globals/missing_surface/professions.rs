@@ -1,9 +1,13 @@
+#[cfg(trade_skill_ui_api)]
+pub(crate) mod concentration;
 #[cfg(feature = "client-mists")]
 #[path = "professions_legacy_craft.rs"]
 mod professions_legacy_craft;
 mod professions_registration;
 mod professions_tables;
 mod professions_tracking;
+#[path = "professions_recipe_needs.rs"]
+mod recipe_needs;
 
 use super::{ensure_namespace, set_table_array};
 use crate::c_api::crafting_execution::{craft_recipe, recipe_is_craftable};
@@ -17,23 +21,25 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
 };
 use crate::lua_api::script_helpers::{fire_named_event_state, protected_lua_pcall_state};
-use crate::lua_api::state_types::crafting::CraftingState;
+use crate::lua_api::state_types::crafting::{CraftingState, RecipeSource};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_description_resolver::resolve_spell_description;
 #[cfg(feature = "client-mists")]
 use professions_legacy_craft::register_legacy_craft_globals;
 use professions_registration::{register_crafting_order_namespace, register_trade_skill_namespace};
 pub(crate) use professions_tables::profession_table as profession_info_table;
+pub(crate) use professions_tables::window_profession;
 use professions_tables::{
     category_table, child_profession_tables, id_table, item_icon, item_link_value,
     profession_for_inventory_slot, profession_slots, profession_table, reagent_index_from_stack,
     reagent_info_table, recipe_info_table, recipe_schematic_table, selected_profession,
-    set_number_field, skill_line_id_table, skill_rank, window_profession,
+    set_number_field, skill_line_id_table, skill_rank,
 };
 use professions_tracking::{
     c_trade_skill_ui_get_recipes_tracked, c_trade_skill_ui_is_recipe_learned,
     c_trade_skill_ui_is_recipe_tracked, c_trade_skill_ui_set_recipe_tracked,
 };
+pub(crate) use recipe_needs::register_admin;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -171,7 +177,7 @@ pub(crate) fn open_trade_skill_for_skill_line(
     state: &mut LuaState,
     skill_line_id: i32,
 ) -> LuaResult<bool> {
-    borrow_state_mut(state)?.crafting.shows_guild_recipes = false;
+    borrow_state_mut(state)?.crafting.recipe_source = RecipeSource::Player;
     open_window(state, skill_line_id)
 }
 
@@ -188,10 +194,32 @@ pub(crate) fn view_guild_recipes(state: &mut LuaState) -> LuaResult<u32> {
         if !crafting.guild_recipe_lines.contains(&skill_line_id) {
             return Ok(0);
         }
-        crafting.shows_guild_recipes = true;
+        crafting.recipe_source = RecipeSource::Guild;
     }
     open_window(state, skill_line_id)?;
     Ok(0)
+}
+
+/// `A_Admin.OpenTradeSkillFrom(skillLineID, source, ownerName)`.
+fn open_trade_skill_from(state: &mut LuaState) -> LuaResult<u32> {
+    let skill_line_id = i32::from_stack(state, 1)?;
+    let owner = Option::<String>::from_stack(state, 3)?;
+    let source = match String::from_stack(state, 2)?.as_str() {
+        "player" => RecipeSource::Player,
+        "guild" => RecipeSource::Guild,
+        "guildMember" => RecipeSource::GuildMember,
+        "linked" => RecipeSource::Linked(owner),
+        "runeforging" => RecipeSource::Runeforging,
+        other => {
+            return Err(rilua::runtime_error(format!(
+                "unknown recipe source: {other}"
+            )));
+        }
+    };
+    borrow_state_mut(state)?.crafting.recipe_source = source;
+    let opened = open_window(state, skill_line_id)?;
+    state.push(Val::Bool(opened));
+    Ok(1)
 }
 
 fn open_window(state: &mut LuaState, skill_line_id: i32) -> LuaResult<bool> {
@@ -802,25 +830,34 @@ fn c_trade_skill_ui_is_npc_crafting(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn c_trade_skill_ui_is_runeforging(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
+fn push_source_is(state: &mut LuaState, source: &RecipeSource) -> LuaResult<u32> {
+    let is_open = borrow_state(state)?.crafting.recipe_source == *source;
+    state.push(Val::Bool(is_open));
     Ok(1)
+}
+
+fn c_trade_skill_ui_is_runeforging(state: &mut LuaState) -> LuaResult<u32> {
+    push_source_is(state, &RecipeSource::Runeforging)
 }
 
 fn c_trade_skill_ui_is_trade_skill_guild(state: &mut LuaState) -> LuaResult<u32> {
-    let shows_guild = borrow_state(state)?.crafting.shows_guild_recipes;
-    state.push(Val::Bool(shows_guild));
-    Ok(1)
+    push_source_is(state, &RecipeSource::Guild)
 }
 
 fn c_trade_skill_ui_is_trade_skill_guild_member(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
+    push_source_is(state, &RecipeSource::GuildMember)
 }
 
-fn c_trade_skill_ui_is_trade_skill_linked(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    state.push(Val::Nil);
+/// Whether the window shows the recipes of a profession link, and the name of their owner.
+pub(crate) fn is_trade_skill_linked(state: &mut LuaState) -> LuaResult<u32> {
+    let source = borrow_state(state)?.crafting.recipe_source.clone();
+    let (is_linked, owner) = match source {
+        RecipeSource::Linked(owner) => (true, owner),
+        _ => (false, None),
+    };
+    let owner = owner.map_or(Val::Nil, |name| create_string(state, &name));
+    state.push(Val::Bool(is_linked));
+    state.push(owner);
     Ok(2)
 }
 
@@ -840,7 +877,7 @@ fn c_trade_skill_ui_close_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
     let was_open = {
         let crafting = &mut borrow_state_mut(state)?.crafting;
         crafting.data_source_change = None;
-        crafting.shows_guild_recipes = false;
+        crafting.recipe_source = RecipeSource::Player;
         crafting.active_base_profession_id.take().is_some()
     };
     if was_open {

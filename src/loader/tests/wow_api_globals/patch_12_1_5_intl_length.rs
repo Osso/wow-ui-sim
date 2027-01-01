@@ -61,9 +61,6 @@ fn intl_length_rejects_invalid_text_and_receivers() {
 #[test]
 fn intl_length_preserves_retail_absence() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec("assert(C_Intl == nil); assert(LuaLocaleContext == nil)")
-            .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    env.exec("assert(C_Intl == nil); assert(LuaLocaleContext == nil)")
+        .unwrap();
 }

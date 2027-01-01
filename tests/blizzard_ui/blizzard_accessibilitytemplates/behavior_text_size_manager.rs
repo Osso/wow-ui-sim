@@ -9,10 +9,7 @@
 //! - `self.defaultScaleWeight = 0.5`
 //! - `self:SetCVarNames("userFontScale", "userFontScaleGlue")` configures both screen CVars
 //! - `self:SetMinimumScale(0.8)` ⇒ `GetMinimumScale() == math.max(0.8, 0.5) == 0.8`
-//! - `self:BuildFonts()` ⇒ `self.fonts` is a (possibly empty) table; the
-//!   simulator's `GetFonts()` returns an empty list so the loop body in
-//!   `BuildFonts` never executes, but the table assignment itself must still
-//!   happen before any consumer of `GetFonts()` runs
+//! - `self:BuildFonts()` ⇒ `self.fonts` holds each font with `canBeUserScaled`
 //! - `CVarCallbackRegistry:RegisterCallback("userFontScale", CVarChangedCB)`
 //!   ⇒ `CVarCallbackRegistry:HasRegistrantsForEvent("userFontScale")` is true
 //!
@@ -86,15 +83,14 @@ fn init_seeds_text_size_manager_state() {
              math.max(scale, 0.5), so the visible value is 0.8."
         );
 
-        let fonts_type: String = env
-            .eval("return type(TextSizeManager.fonts)")
-            .expect("failed to probe TextSizeManager.fonts type");
-        assert_eq!(
-            fonts_type, "table",
-            "BuildFonts must assign `self.fonts = {{}}` even when GetFonts() \
-             returns an empty list — downstream SetTextScale iterates this \
-             table with `pairs`, which would error on a nil. Got `{fonts_type}`."
-        );
+        env.exec(
+            r#"
+            local entry = TextSizeManager.fonts.UserScaledFontBody
+            assert(entry and entry.object == UserScaledFontBody and entry.baseHeight > 0)
+            assert(TextSizeManager.fonts.GameFontNormal == nil)
+            "#,
+        )
+        .expect("BuildFonts lists the fonts that the player can scale");
     });
 }
 
@@ -111,5 +107,25 @@ fn init_registers_user_font_scale_cvar_callback() {
              this, slider changes never propagate to UpdateFonts/SetTextScale \
              and registered UserScaledElement consumers stop rescaling."
         );
+    });
+}
+
+/// The text size setting changes the text that uses such a font.
+#[test]
+fn the_text_size_setting_scales_text() {
+    with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
+        env.exec(
+            r#"
+            local text = UIParent:CreateFontString(nil, 'ARTWORK', 'UserScaledFontBody')
+            local fixed = UIParent:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+            local base, same = select(2, text:GetFont()), select(2, fixed:GetFont())
+            SetCVar('userFontScale', 1.5)
+            TextSizeManager:UpdateFonts()
+            local now = select(2, text:GetFont())
+            assert(math.abs(now - base * 1.5) < 0.01, base .. ' ' .. now)
+            assert(select(2, fixed:GetFont()) == same)
+            "#,
+        )
+        .unwrap();
     });
 }

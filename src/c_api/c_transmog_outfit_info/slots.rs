@@ -119,7 +119,7 @@ const MEMBERS: [(&str, Handler); 15] = [
         "GetItemModifiedAppearanceEffectiveCategory",
         effective_category,
     ),
-    ("GetIllusionDefaultIMAIDForCollectionType", default_illusion),
+    ("GetIllusionDefaultIMAIDForCollectionType", illusion_weapon),
     ("GetUnassignedAtlasForSlot", unassigned_atlas),
     ("GetUnassignedDisplayAtlasForSlot", unassigned_display_atlas),
 ];
@@ -605,13 +605,15 @@ fn effective_category(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn default_illusion(state: &mut LuaState) -> LuaResult<u32> {
+/// The weapon that shows an illusion when the slot has no appearance
+/// (`Blizzard_TransmogTemplates.lua:1121`). INFERRED: the first source of the category.
+fn illusion_weapon(state: &mut LuaState) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
-    // INFERRED: the first hide-visual illusion is the category's default.
     let id = borrow_state(state)?
-        .transmog_illusions
+        .world
+        .transmog_appearances
         .iter()
-        .find(|row| row.category as i32 == category && row.is_hide_visual)
+        .find(|row| row.category_id == category)
         .map(|row| row.source_id);
     let Some(id) = id else { return Ok(0) };
     state.push(Val::Num(id as f64));

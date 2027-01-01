@@ -7,6 +7,7 @@ use super::classic_crafting;
 use super::classic_profession_values::{
     self as values, Global, int_arg, push_number, push_optional, push_text,
 };
+use crate::c_api::c_trade_skill_cooldown::push_recipe_cooldown;
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{self, List};
 use crate::c_api::classic_professions::{self, EntryMask, Window};
@@ -244,8 +245,8 @@ fn only_show_makeable(state: &mut LuaState) -> LuaResult<u32> {
 
 /// No modeled enchantment has a cooldown.
 fn get_cooldown(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    Ok(1)
+    let recipe = recipe_argument(state)?.map(|recipe| recipe.spell);
+    push_recipe_cooldown(state, recipe)
 }
 
 fn get_num_made(state: &mut LuaState) -> LuaResult<u32> {

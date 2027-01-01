@@ -1,5 +1,7 @@
 //! Authored Wrath attributes of the seeded quests.
 
+use crate::c_api::c_quest_log::details::QuestDetails;
+
 use super::{QuestLogEntry, QuestRewardItem, QuestRewardValues, WrathQuestRow};
 use std::collections::HashMap;
 
@@ -26,7 +28,6 @@ fn set_group_quest(entry: &mut QuestLogEntry) {
     entry.wrath = zoned("Dun Morogh", 27);
     entry.wrath.tag = Some("Group".into());
     entry.wrath.is_shareable = true;
-    entry.suggested_group_size = Some(3);
     entry.reward_choices = vec![
         reward(2589, "Linen Cloth", "INV_Fabric_Linen_01", 5),
         reward(858, "Lesser Healing Potion", "INV_Potion_50", 2),
@@ -39,6 +40,14 @@ pub(super) fn reward_values() -> HashMap<i32, QuestRewardValues> {
         ..Default::default()
     };
     HashMap::from([(80001, money)])
+}
+
+pub(super) fn details() -> HashMap<i32, QuestDetails> {
+    let group = QuestDetails {
+        suggested_group_size: 3,
+        ..Default::default()
+    };
+    HashMap::from([(80000, group)])
 }
 
 /// Authored Wrath scenario for the four seeded quests. The area IDs are INFERRED.

@@ -12,8 +12,10 @@
 
 use crate::lua_api::client_events;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+#[cfg(modern_retail_api)]
+use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 /// Signal at the call, and only when translation started or stopped.
 fn notify_translation(state: &mut LuaState, before: bool, after: bool) -> LuaResult<()> {
@@ -81,7 +83,7 @@ fn change_mouselook(
 
 fn is_mouselooking(state: &mut LuaState) -> LuaResult<u32> {
     let looking = borrow_state(state)?.player.movement.mouselooking();
-    state.push(rilua::Val::Bool(looking));
+    state.push(Val::Bool(looking));
     Ok(1)
 }
 
@@ -165,6 +167,31 @@ fn toggle_sit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// No stock file calls these (clean-room answer 651i). Each argument is read by its truth.
+#[cfg(modern_retail_api)]
+fn register_input_modes(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // INFERRED: without the permission no movement command moves the player.
+    LuaApiMut::register_function(lua, "SetMoveEnabled", |state| {
+        let enabled = stack_val(state, 1).is_truthy();
+        change_translation(state, |movement| movement.move_disabled = !enabled)
+    })?;
+    // The turn commands do nothing here, so their permission has no effect either.
+    LuaApiMut::register_function(lua, "SetTurnEnabled", rotate_no_op)?;
+    // No gamepad is connected; the client gives false without a cursor mode.
+    let no_cursor = crate::c_api::helpers::push_false::<()>;
+    LuaApiMut::register_function(lua, "CanGamePadControlCursor", no_cursor)?;
+    LuaApiMut::register_function(lua, "SetGamePadFreeLook", |state| {
+        let enabled = stack_val(state, 1).is_truthy();
+        borrow_state_mut(state)?.player.movement.gamepad_free_look = enabled;
+        Ok(0)
+    })?;
+    LuaApiMut::register_function(lua, "IsGamePadFreelookEnabled", |state| {
+        let enabled = borrow_state(state)?.player.movement.gamepad_free_look;
+        state.push(Val::Bool(enabled));
+        Ok(1)
+    })
+}
+
 fn rotate_no_op(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
@@ -210,5 +237,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_mouselook(lua)?;
     #[cfg(ptr_forever_api)]
     LuaApiMut::register_function(lua, "ToggleSit", toggle_sit)?;
+    #[cfg(modern_retail_api)]
+    register_input_modes(lua)?;
     Ok(())
 }

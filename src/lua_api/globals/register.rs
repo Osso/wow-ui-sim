@@ -121,7 +121,7 @@ fn register_bootstrap_client_globals(
 
 fn register_bootstrap_runtime_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::security::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     super::real::camera_fov_defaults::register_all(lua)?;
     super::real::source_location::register_all(lua)?;
     super::keybindings::register_all(lua)?;
@@ -336,7 +336,6 @@ fn register_input_and_location(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::modifier_keys::register_all(lua)?;
     #[cfg(not(feature = "client-wrath"))]
     super::real::input_interface::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::player_facing::register_all(lua)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::real::recent_allies_location::register_all(lua)?;
@@ -500,10 +499,19 @@ fn register_action_and_item_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_social_and_world_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::group_verbs::register_all(lua)?;
     super::guild_verbs::register_all(lua)?;
-    #[cfg(modern_retail_api)]
+    LuaApiMut::register_function(
+        lua,
+        "SetupFullscreenScale",
+        crate::lua_api::frame::methods::core_state::scale::setup_fullscreen_scale,
+    )?;
+    #[cfg(not(feature = "client-wrath"))]
     {
         super::real::guild_old_queries::register(lua)?;
         super::real::group_finder_old_queries::register(lua)?;
+        super::real::loot_and_trade_old_queries::register(lua)?;
+        super::real::chat_old_commands::register(lua)?;
+        super::real::player_old_queries::register(lua)?;
+        super::missing_surface::achievement_info::latest_lists::register(lua)?;
         super::real::raid_profiles::register(lua)?;
     }
     super::quest_verbs::register_all(lua)?;
@@ -625,17 +633,11 @@ fn register_world_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_plain_host_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let modern_plain_globals = ACTIVE.shares_retail_12_api();
-    let classic_markers = matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary);
     super::real::window_mode::register(lua)?;
     #[cfg(feature = "client-wowforever")]
     super::real::unit_spell_target_name::register_all(lua)?;
-    if modern_plain_globals || classic_markers {
+    if ACTIVE != ClientProfile::Wrath {
         super::real::publication_12_0_0::register_raid_marker_capability(lua)?;
-    }
-    if classic_markers {
-        super::real::publication_12_0_0::register_classic_marker_state(lua)?;
-    }
-    if ACTIVE.shares_retail_12_api() {
         super::real::publication_12_0_0::register_world_marker_state(lua)?;
     }
     if modern_plain_globals {
@@ -666,7 +668,7 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_bank_stable_and_auction_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    super::bank_storage_verbs::register_guild_tabard_files(lua)?;
+    super::real::guild_tabard::register(lua)?;
     #[cfg(any(community_api, feature = "client-wrath"))]
     super::bank_storage_verbs::register_guild_bank_globals(lua)?;
     #[cfg(classic_client_api)]

@@ -4,6 +4,7 @@
 
 ## What it must do
 
+- [ ] After `SetAtlas`, `GetTexture` and `GetTextureFileID` read the file ID of the atlas file (Wowless suite), or its path when the bundled list does not have the file. Wrath reads the path.
 - [x] A successfully resolved and applied atlas returns exactly one boolean `true`.
 - [x] Like SetTexture, SetAtlas authenticates genuine secret-wrapper inputs before type validation, permits an untainted caller to decode them, and preserves secret-origin read restrictions until a public replacement. Retail 70448 original UnitFrameUtil arena-spec display exercises this path.
 - [x] An omitted argument raises a usage error. An accepted input that does not apply an atlas returns no value. Numeric misses preserve the previous atlas. An unknown nonblank name changes nothing (VERIFIED Mists and Retail, INFERRED other clients): atlas name, texture and UV data stay. A blank string clears the atlas.

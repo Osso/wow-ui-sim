@@ -627,10 +627,6 @@ pub fn return_false(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-pub fn return_nil(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
 pub fn should_show_quest_rewards(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
     state.push(Val::Bool(quest_has_rewards(state, quest_id)?));
@@ -853,21 +849,6 @@ pub(super) fn push_required_row(state: &mut LuaState, index: usize) -> LuaResult
     }
     state.push(item_id_value(item_id));
     Ok(count + 1)
-}
-
-pub fn get_suggested_group_size(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
-pub fn get_next_waypoint_text(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
-pub fn get_time_allowed(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    Ok(2)
 }
 
 pub fn set_selected_quest(state: &mut LuaState) -> LuaResult<u32> {

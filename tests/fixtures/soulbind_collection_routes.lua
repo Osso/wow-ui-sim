@@ -10,6 +10,12 @@ local function collectionRow(viewer, case)
 end
 SupplySelectionSnapshot(true,3,3,true)
 local viewer = OpenSelectionViewer()
+local potency = C_Soulbinds.GetConduitCollection(Enum.SoulbindConduitType.Potency)
+assert(#potency == 2 and potency[1].conduitID == 61 and potency[2].conduitItemID == 117)
+assert(#C_Soulbinds.GetConduitCollection(Enum.SoulbindConduitType.Finesse) == 0)
+assert(C_Soulbinds.GetConduitCollectionData(62).conduitRank == 2)
+assert(C_Soulbinds.IsConduitInstalled(501) and not C_Soulbinds.IsConduitInstalled(999))
+assert(viewer.ConduitList.ScrollBox:GetDataProvider():GetSize() == 1)
 for _, case in ipairs(cases) do
     local row = collectionRow(viewer,case)
     local node=viewer.Tree.nodeFrames[case.node]

@@ -5,7 +5,7 @@ mod retail_inputs;
 
 use crate::c_api::c_secrets::push_stat_number;
 use crate::client_profile::{ACTIVE, ClientProfile};
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state_types::CharacterStats;
@@ -251,7 +251,7 @@ fn get_spell_penetration(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -261,7 +261,7 @@ fn get_override_ap_by_spell_power(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?
         .player
@@ -271,7 +271,7 @@ fn get_override_spell_power_by_ap(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> {
     let sim = borrow_state(state)?;
     Ok(sim
@@ -282,7 +282,7 @@ fn equipped_item_inv_type(state: &LuaState, slot: i32) -> LuaResult<Option<u8>> 
         .map(|item| item.inventory_type))
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn is_dual_wielding(state: &mut LuaState) -> LuaResult<u32> {
     let main = equipped_item_inv_type(state, 16)?;
     let off = equipped_item_inv_type(state, 17)?;
@@ -291,16 +291,16 @@ fn is_dual_wielding(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Forever reads the ranged slot (18). Retail has no ranged slot: bows, guns,
+/// Forever, Era and Anniversary have the ranged slot (18). Retail and Mists have none: bows, guns,
 /// crossbows and wands are main-hand weapons (slot 16). INFERRED (R-ag10-15).
-#[cfg(modern_retail_api)]
-const RANGED_WEAPON_SLOT: i32 = if cfg!(feature = "client-wowforever") {
+#[cfg(not(feature = "client-wrath"))]
+const RANGED_WEAPON_SLOT: i32 = if cfg!(any(feature = "client-wowforever", vanilla_client_api)) {
     18
 } else {
     16
 };
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
     let inv_type = equipped_item_inv_type(state, RANGED_WEAPON_SLOT)?;
     let ranged = matches!(inv_type, Some(15 | 25 | 26));
@@ -308,7 +308,7 @@ fn is_ranged_weapon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn unit_has_relic_slot(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let sim = borrow_state(state)?;
@@ -409,11 +409,6 @@ fn get_versatility_bonus(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn get_zero_percent(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
 fn get_speed(state: &mut LuaState) -> LuaResult<u32> {
     push_rating_percent(state, Some(Rating::Speed))
 }
@@ -435,27 +430,14 @@ fn get_mana_regen(state: &mut LuaState) -> LuaResult<u32> {
         + super::forever_stat_contributions::mana_regen_from_spirit(
             sim.player.stats.spirit.max(0.0),
         );
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(modern_retail_api))]
+    let total = base + super::spirit_regen::mana_per_second(&sim);
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     let total = base;
     drop(sim);
     push_stat_number(state, total)?;
     push_stat_number(state, base * 0.5)?;
     Ok(2)
-}
-
-fn get_unit_mana_regen_rate_from_spirit(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1).unwrap_or_default();
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
-/// INFERRED 3.3.5 formula: the first 50 Spirit and the Spirit above 50 each have
-/// a coefficient per class and level (OCTRegenHP, RegenHPPerSpt). Wrath models
-/// no Spirit (`UnitStat(unit, 5)` is 0), so the rate is 0 for every coefficient.
-#[cfg(feature = "client-wrath")]
-fn get_unit_health_regen_rate_from_spirit(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
 }
 
 /// INFERRED: resilience reduces critical damage by 33% at most.
@@ -497,17 +479,17 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     #[cfg(feature = "client-wrath")]
     (
         "GetUnitHealthRegenRateFromSpirit",
-        get_unit_health_regen_rate_from_spirit,
+        super::spirit_regen::get_unit_health_rate,
     ),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("GetOverrideAPBySpellPower", get_override_ap_by_spell_power),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("GetOverrideSpellPowerByAP", get_override_spell_power_by_ap),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("IsDualWielding", is_dual_wielding),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("IsRangedWeapon", is_ranged_weapon),
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     ("UnitHasRelicSlot", unit_has_relic_slot),
     ("GetHitModifier", get_hit_modifier),
     #[cfg(feature = "client-ptr")]
@@ -526,18 +508,14 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ),
     ("GetPvpPowerDamage", get_pvp_power_damage),
     ("GetPvpPowerHealing", get_pvp_power_healing),
-    ("GetMeleeMissChance", get_zero_percent),
-    ("GetRangedMissChance", get_zero_percent),
-    ("GetSpellMissChance", get_zero_percent),
-    ("GetEnemyDodgeChance", get_zero_percent),
-    ("GetEnemyParryChance", get_zero_percent),
     ("GetSpeed", get_speed),
     ("GetLifesteal", get_lifesteal),
     ("GetAvoidance", get_avoidance),
     ("GetManaRegen", get_mana_regen),
+    #[cfg(not(modern_retail_api))]
     (
         "GetUnitManaRegenRateFromSpirit",
-        get_unit_mana_regen_rate_from_spirit,
+        super::spirit_regen::get_unit_mana_rate,
     ),
 ];
 

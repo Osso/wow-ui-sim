@@ -101,7 +101,7 @@ Covered by `get_dungeon_info_projects_supplied_catalog`.
 ### 8. `C_LFGInfo.GetAllEntriesForCategory` / `GetLFDLockStates` / `HideNameFromUI` fallbacks — VERIFIED
 Deleted the `{}`/false defaults and ungated the existing Rust readers,
 `LfgQueueEntry`, and `LfgLockState`. `C_LFGInfo` registers the queue-state
-methods on non-Wrath profiles; supplied rows come through
+methods on non-Wrath profiles; supplied rows ([locks](lfd-dungeon-locks.md)) come through
 `A_Admin.SetLfgQueueData`. The existing seeded LFD/RF stock fallback applies
 only to Retail and PTR; with no supplied rows Mists, Era, Forever and
 Anniversary return `{}` as base did. Covered by

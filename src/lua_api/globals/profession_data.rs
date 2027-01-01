@@ -74,6 +74,10 @@ pub struct RecipeEntry {
     pub output_item_id: u32,
     pub output_quantity: i32,
     pub reagents: Vec<ReagentSlot>,
+    /// Spell focus such as an anvil; empty when none is needed.
+    pub focus: &'static str,
+    /// The products from the lowest quality to the highest; empty without quality tiers.
+    pub quality_items: Vec<u32>,
 }
 
 pub static PROFESSIONS: &[ProfessionInfo] = &[
@@ -284,6 +288,31 @@ pub fn get_primary_category_ids(
         .collect();
     categories.sort_by_key(|category| (category.ui_order, category.name));
     categories
+        .iter()
+        .map(|category| category.category_id)
+        .collect()
+}
+
+/// The children of a category that hold recipes of the profession, in display order.
+pub fn sub_category_ids(base: &'static ProfessionInfo, parent_id: i32) -> Vec<i32> {
+    let profession = ProfessionLine::of_base(base);
+    let recipes = RECIPES
+        .iter()
+        .filter(|recipe| recipe.is_in_line(profession));
+    let used: HashSet<i32> = recipes
+        .flat_map(|recipe| {
+            let first = get_category(recipe.category_id);
+            std::iter::successors(first, |category| get_category(category.parent_category_id))
+        })
+        .map(|category| category.category_id)
+        .collect();
+    let mut children: Vec<&RecipeCategory> = RECIPE_CATEGORIES
+        .iter()
+        .filter(|row| parent_id > 0 && row.parent_category_id == parent_id)
+        .filter(|row| used.contains(&row.category_id))
+        .collect();
+    children.sort_by_key(|category| (category.ui_order, category.name));
+    children
         .iter()
         .map(|category| category.category_id)
         .collect()

@@ -16,13 +16,21 @@ pub(crate) struct LetterPlace {
     pub(crate) inside: bool,
 }
 
-/// The rectangles of the raw bytes `span`, one for each row.
+/// The rectangles of the raw bytes `span`, one for each row. An empty span gives the place before
+/// its letter, or the end of the text, without a width. `None` for a span past the text.
 pub(crate) fn letter_areas(
     fonts: &mut WowFontSystem,
     request: &EditBoxLayoutRequest<'_>,
     span: Range<usize>,
 ) -> Option<Vec<SelectionRect>> {
-    let visible = crate::render::strip_wow_markup(request.text);
+    let text = request.text;
+    if span.end > text.len() {
+        return None;
+    }
+    if span.is_empty() {
+        return empty_area(fonts, request, span.start).map(|area| vec![area]);
+    }
+    let visible = crate::render::strip_wow_markup(text);
     let buffer = shape_content(fonts, request, &visible)?;
     let scalar = |byte| {
         request
@@ -37,6 +45,26 @@ pub(crate) fn letter_areas(
         &buffer,
         scalar(span.start)..scalar(span.end),
     )
+}
+
+/// Before the next visible letter, or after the last one. A color escape has no area.
+fn empty_area(
+    fonts: &mut WowFontSystem,
+    request: &EditBoxLayoutRequest<'_>,
+    byte: usize,
+) -> Option<SelectionRect> {
+    let end = request.text.len();
+    if byte < end
+        && let Some(next) = letter_areas(fonts, request, byte..end)?.into_iter().next()
+    {
+        return Some(SelectionRect { width: 0.0, ..next });
+    }
+    let last = letter_areas(fonts, request, 0..end)?.pop()?;
+    Some(SelectionRect {
+        x: last.x + last.width,
+        width: 0.0,
+        ..last
+    })
 }
 
 /// The letter at the content-relative point `(x, y)`. A point outside of the text gives the

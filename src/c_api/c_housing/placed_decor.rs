@@ -1,7 +1,7 @@
 //! INFERRED placed-decor list transitions; native server timing is unknown.
 use super::decor_instance::{PlacedDecorState, push_info};
 use super::editor::MODE_EXPERT;
-use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace};
+use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace, push_nil};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::HousingState;
@@ -20,6 +20,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     for (name, function) in [
         ("GetAllPlacedDecor", placed_list as rilua::RustFn),
         ("GetDecorInstanceInfoForGUID", instance_info),
+        // No debug data (clean-room answer 651l: nil on Retail and Forever).
+        ("GetDecorDebugInfoForGUID", push_nil::<String>),
+        ("GetSelectedDecorDebugInfo", push_nil::<()>),
         ("GetNumDecorPlaced", placed_count),
         ("GetSelectedDecorInfo", selected_info),
         ("IsDecorSelected", is_selected),

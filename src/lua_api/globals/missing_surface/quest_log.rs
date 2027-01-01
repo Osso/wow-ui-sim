@@ -4,7 +4,6 @@
 //!
 //! - `GetBountySetInfoForMapID(mapID)` — supplied map display or nil.
 //! - `GetNextWaypoint(questID)` — returns (x, y) or nothing.
-//! - `GetQuestDetailsTheme(questID)` — returns theme string or nil.
 //! - `GetQuestTagInfo(questID)` — returns QuestTagInfo table or nil.
 //! - `GetWorldQuestInfo(questID)` — returns WorldQuestInfo table or nil.
 //! - `GetAllCompletedQuestIDs()` — returns array of completed quest IDs.
@@ -64,7 +63,6 @@ const C_QUEST_LOG_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetNextWaypoint", get_next_waypoint),
     ("GetNextWaypointForMap", get_next_waypoint_for_map),
     ("GetNumQuestObjectives", get_num_quest_objectives),
-    ("GetQuestDetailsTheme", get_quest_details_theme),
     ("GetQuestTagInfo", get_quest_tag_info),
     ("GetQuestsOnMap", get_quests_on_map),
     ("GetWorldQuestInfo", get_world_quest_info),
@@ -80,7 +78,10 @@ const C_QUEST_LOG_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("IsOnQuest", is_on_quest),
     ("IsQuestFlaggedCompleted", is_quest_flagged_completed),
     ("IsQuestReplayable", is_quest_replayable),
-    ("IsThreatQuest", is_threat_quest),
+    (
+        "IsThreatQuest",
+        crate::c_api::c_quest_log::details::is_threat,
+    ),
     ("IsWorldQuest", is_world_quest),
     ("SetMapForQuestPOIs", set_map_for_quest_pois),
 ];
@@ -134,24 +135,6 @@ fn get_num_quest_objectives(state: &mut LuaState) -> LuaResult<u32> {
         quest_objectives::objective_count(&borrow_state(state)?.quest_log_entries, quest_id);
     state.push(Val::Num(count as f64));
     Ok(1)
-}
-
-fn get_quest_details_theme(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_id = i32::from_stack(state, 1)?;
-    let theme = borrow_state(state)?
-        .quest_log_entries
-        .entries
-        .iter()
-        .find(|e| e.quest_id == quest_id)
-        .and_then(|e| e.details_theme.clone());
-    match theme {
-        Some(t) => {
-            let s = create_string(state, &t);
-            state.push(s);
-            Ok(1)
-        }
-        None => Ok(0),
-    }
 }
 
 fn get_quest_tag_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -385,12 +368,6 @@ fn is_completed_quest_id(quest_log: &QuestLogState, quest_id: i32) -> bool {
 
 fn is_quest_replayable(state: &mut LuaState) -> LuaResult<u32> {
     quest_bool_field(state, |e| e.is_replayable)
-}
-
-fn is_threat_quest(state: &mut LuaState) -> LuaResult<u32> {
-    let _quest_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
 }
 
 fn is_world_quest(state: &mut LuaState) -> LuaResult<u32> {

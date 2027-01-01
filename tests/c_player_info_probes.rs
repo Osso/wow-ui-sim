@@ -57,18 +57,6 @@ fn get_gliding_info_reflects_movement_state() {
     assert!(forward_speed > 0.0);
 }
 
-// ── GetContentDifficultyCreatureForPlayer ─────────────────────────────────────
-
-#[test]
-fn get_content_difficulty_creature_returns_equal() {
-    let env = env();
-    // Enum.RelativeContentDifficulty.Equal = 2
-    let difficulty: i32 = env
-        .eval(r#"return C_PlayerInfo.GetContentDifficultyCreatureForPlayer("player")"#)
-        .unwrap();
-    assert_eq!(difficulty, 2, "default difficulty is equal (2)");
-}
-
 // ── GetPlayerMythicPlusRatingSummary ─────────────────────────────────────────
 
 #[test]

@@ -1,4 +1,4 @@
-//! Exact negative return shape and explicit temporary missing-effect-data policy.
+//! The attack action of Wrath and the shape of its results.
 #![cfg(feature = "client-wrath")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -22,21 +22,24 @@ fn g1_empty_one_based_action_returns_one_nil_not_boolean_false() {
 }
 
 #[test]
-fn g1_temporary_occupied_spell_without_effect_types_is_non_attack() {
+fn g1_only_the_melee_attack_is_an_attack_action() {
     let env = WowLuaEnv::new().unwrap();
     {
         let mut sim = env.state().borrow_mut();
-        sim.action_macros.remove(&7);
-        sim.action_outfits.remove(&7);
-        // Synthetic supplied spell, not an authenticated native attack/non-attack ID.
-        sim.action_bars.insert(7, 1_000_001);
+        for (slot, spell) in [(7, 6603), (8, 75), (9, 2050)] {
+            sim.action_macros.remove(&slot);
+            sim.action_outfits.remove(&slot);
+            sim.action_bars.insert(slot, spell);
+        }
     }
-    env.exec(r#"
-        assert(IsAttackAction(7)==nil, 'temporary: absent effect types treats occupied slots as non-attack')
-        assert(select('#', IsAttackAction(7))==1)
-        -- Simulator namespace preservation, not a 12340 namespace parity claim.
-        assert(C_ActionBar.IsAttackAction(7)==false)
-    "#).unwrap();
+    env.exec(
+        r#"
+        assert(IsAttackAction(7) == 1 and C_ActionBar.IsAttackAction(7) == true)
+        assert(IsAttackAction(8) == nil, "Auto Shot repeats")
+        assert(IsAttackAction(9) == nil and C_ActionBar.IsAttackAction(9) == false)
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]

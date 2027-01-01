@@ -59,9 +59,22 @@ fn read_strings(state: &LuaState, id: i64) -> LuaResult<Option<IllusionStrings>>
     if !exists {
         return Ok(None);
     }
-    Ok(sim
-        .collection_observation
-        .illusion_strings
-        .get(&id)
-        .cloned())
+    let supplied = sim.collection_observation.illusion_strings.get(&id);
+    Ok(supplied.cloned().or_else(|| client_strings(id)))
+}
+
+#[cfg(feature = "retail-12-0-5")]
+fn client_strings(id: i64) -> Option<IllusionStrings> {
+    let texts = crate::c_api::c_transmog_collection::illusion_catalog::texts(id.try_into().ok()?)?;
+    Some(IllusionStrings {
+        name: texts.name,
+        hyperlink: texts.hyperlink,
+        source_text: texts.source_text,
+    })
+}
+
+/// The tables of the other clients have no illusions.
+#[cfg(not(feature = "retail-12-0-5"))]
+fn client_strings(_id: i64) -> Option<IllusionStrings> {
+    None
 }

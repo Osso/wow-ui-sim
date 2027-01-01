@@ -22,9 +22,9 @@ pub(crate) fn macro_action_info(
     slot: u32,
     macro_index: u32,
 ) -> LuaResult<MacroActionInfo> {
-    let body = macro_at_action_slot(&*borrow_state(state)?, slot).map(|entry| entry.body.clone());
-    let target = match body {
-        Some(body) => resolve_macro(state, &body)?.target(),
+    let entry = macro_at_action_slot(&*borrow_state(state)?, slot).cloned();
+    let target = match entry {
+        Some(entry) => resolve_macro(state, &entry)?.target(),
         None => None,
     };
     let sim = borrow_state(state)?;

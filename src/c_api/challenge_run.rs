@@ -3,6 +3,8 @@
 mod inputs;
 #[cfg(feature = "client-mists")]
 pub(crate) mod medals;
+#[cfg(feature = "client-mists")]
+mod records;
 mod scenario;
 pub(crate) mod timers;
 
@@ -78,6 +80,8 @@ pub(crate) struct ChallengeState {
     /// Medal limits by challenge ID.
     #[cfg(feature = "client-mists")]
     pub medal_limits: BTreeMap<i32, medals::MedalLimits>,
+    #[cfg(feature = "client-mists")]
+    pub records: records::ChallengeRecords,
     pub timers: BTreeMap<i32, timers::ElapsedTimer>,
     pub criteria: BTreeMap<i32, Vec<scenario::Criterion>>,
     /// Supplied scenario criteria visibility; `false` (default) keeps criteria shown.
@@ -154,6 +158,8 @@ pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetWorldElapsedTime", timers::set)?
         .set_function("AdvanceWorldElapsedTime", timers::advance)?
         .set_function("SetChallengeModeResettable", set_resettable)?;
+    #[cfg(feature = "client-mists")]
+    let b = records::register_admin(b)?;
     if !supports_keystone() {
         return Ok(b);
     }

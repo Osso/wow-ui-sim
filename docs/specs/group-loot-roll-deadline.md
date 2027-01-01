@@ -5,6 +5,7 @@
 ## What it must do
 
 - [x] Store the roll before dispatching `START_LOOT_ROLL(rollID, durationMs, nil)` so the handler can query the roll by ID immediately. **VERIFIED (Retail 70688 serializer, R88h270 §3):** the absent handle occupies the third position. **INFERRED for Forever:** the simulator uses the same event shape.
+- [ ] `RollOnLoot` for an item that binds when picked up, except a pass, fires `CONFIRM_LOOT_ROLL(rollID, rollType)`, or `CONFIRM_DISENCHANT_ROLL` for a disenchant, and the stock question sends the choice with `ConfirmLootRoll`. INFERRED from the stock handlers and dialogs. `bindOnPickup` of `A_Admin.StartLootRoll` decides; its default is the binding of the linked item, and true without one. Tests: `tests/classic_loot_history.rs`, `tests/mists_loot_panel.rs`.
 - [ ] Use each roll's own start time and `START_LOOT_ROLL` duration in milliseconds.
 - [ ] Show elapsed simulation time in the original timer, including overlapping rolls with different start times and durations.
 - [ ] Clamp the remaining time to zero. The original timer paint does not retire a roll (**VERIFIED**, R88h236).

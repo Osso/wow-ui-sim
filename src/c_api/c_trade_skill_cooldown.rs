@@ -1,6 +1,7 @@
 //! Recipe cooldown projection from the cooldown and the charges of the spell.
 
 use super::charge_state::read_charge_state;
+use crate::lua_api::SimState;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -90,43 +91,63 @@ fn is_day_cooldown(recipe_id: i32) -> bool {
     })
 }
 
+struct RecipeCooldown {
+    /// Seconds.
+    remaining: Option<f64>,
+    charges: u32,
+    maximum: u32,
+}
+
+fn recipe_cooldown(sim: &SimState, spell_id: u32) -> RecipeCooldown {
+    let now = milliseconds(sim.clock_elapsed().as_secs_f64());
+    let mut end = sim
+        .spell_cooldowns
+        .get(&spell_id)
+        .and_then(|cooldown| ordinary_end(cooldown.start, cooldown.duration, now));
+    let (charges, maximum) = match read_charge_state(sim, Some(spell_id)) {
+        Some(charge) => {
+            let maximum = charge.max_charges.min(255);
+            if charge.current_charges < maximum {
+                end = Some(charge_end(
+                    charge.recharge_start,
+                    charge.recharge_duration,
+                    now,
+                ));
+            }
+            (charge.current_charges, maximum)
+        }
+        None => (0, 0),
+    };
+    let final_now = milliseconds(sim.clock_elapsed().as_secs_f64());
+    RecipeCooldown {
+        remaining: end.and_then(|end| wrapped_milliseconds_to_seconds(end.wrapping_sub(final_now))),
+        charges,
+        maximum,
+    }
+}
+
 fn get_recipe_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let id = recipe_id(state)?;
     if profession_data::get_recipe(id).is_none() {
         return Ok(0);
     }
-    let (remaining, charges, maximum) = {
-        let sim = borrow_state(state)?;
-        let now = milliseconds(sim.clock_elapsed().as_secs_f64());
-        let spell_id = id as u32;
-        let mut end = sim
-            .spell_cooldowns
-            .get(&spell_id)
-            .and_then(|cooldown| ordinary_end(cooldown.start, cooldown.duration, now));
-        let (charges, maximum) = match read_charge_state(&sim, Some(spell_id)) {
-            Some(charge) => {
-                let maximum = charge.max_charges.min(255);
-                if charge.current_charges < maximum {
-                    end = Some(charge_end(
-                        charge.recharge_start,
-                        charge.recharge_duration,
-                        now,
-                    ));
-                }
-                (charge.current_charges, maximum)
-            }
-            None => (0, 0),
-        };
-        let final_now = milliseconds(sim.clock_elapsed().as_secs_f64());
-        let remaining =
-            end.and_then(|end| wrapped_milliseconds_to_seconds(end.wrapping_sub(final_now)));
-        (remaining, charges, maximum)
+    let cooldown = recipe_cooldown(&*borrow_state(state)?, id as u32);
+    state.push(cooldown.remaining.map_or(Val::Nil, Val::Num));
+    state.push(Val::Bool(is_day_cooldown(id)));
+    state.push(Val::Num(f64::from(cooldown.charges)));
+    state.push(Val::Num(f64::from(cooldown.maximum)));
+    Ok(4)
+}
+
+/// The seconds until the recipe of a Classic window is ready, or nil.
+#[cfg(any(feature = "client-wrath", classic_client_api))]
+pub(crate) fn push_recipe_cooldown(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
+    let remaining = match spell_id {
+        Some(id) => recipe_cooldown(&*borrow_state(state)?, id).remaining,
+        None => None,
     };
     state.push(remaining.map_or(Val::Nil, Val::Num));
-    state.push(Val::Bool(is_day_cooldown(id)));
-    state.push(Val::Num(f64::from(charges)));
-    state.push(Val::Num(f64::from(maximum)));
-    Ok(4)
+    Ok(1)
 }
 
 #[cfg(test)]

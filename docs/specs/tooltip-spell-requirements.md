@@ -10,7 +10,7 @@
 - [ ] Reagents (`SPELL_REAGENTS`) on Mists, Wrath, Era and Anniversary: one highlighted row with line wrap directly before the description. The names are separated by ", ", a number above 1 follows in brackets, and an entry that the player lacks is red. Retail, PTR and Forever have no such row.
 - [ ] A button tooltip while CVar `UberTooltips` is 0 has none of these rows.
 
-`tools/gen_spell_requirements.py` writes the tools, the worn items and the reagents of each client.
+`tools/gen_spell_requirements.py` writes the tools, the worn items and the reagents of each client, and the items that a spell takes as its target ([cursor](spell-targeting-cursor.md)).
 
 ## Best-guess basis
 

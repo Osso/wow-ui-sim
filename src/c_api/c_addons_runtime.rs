@@ -238,7 +238,6 @@ fn load_runtime_addon_files_and_mark(
         .state()
         .borrow_mut()
         .mark_addon_initialized(addon_name);
-    crate::lua_api::workarounds::apply_for_runtime_addon_load(loader_env, addon_name);
     Ok(result)
 }
 

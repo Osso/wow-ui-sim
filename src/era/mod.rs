@@ -1,8 +1,11 @@
-//! Era / Anniversary client-profile compatibility layer.
-//!
-//! Compiled when either `client-era` or `client-anniversary` is active. Both
-//! profiles serve vanilla content; the only difference between them is the
-//! source-repo build SHA, so they share `compat_bootstrap.lua` here rather
-//! than maintain two near-identical files in `src/anniversary/`.
+//! Registrations of Era and Anniversary only. Both clients serve the vanilla content.
 
-pub mod compat_bootstrap;
+use crate::lua_api::globals::real;
+
+pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
+    real::legacy_skills::register_all(lua)?;
+    real::legacy_talents::register_shared(lua)?;
+    real::unit_health_knowledge::register(lua)?;
+    real::legacy_quest_log::register_all(lua)?;
+    Ok(())
+}

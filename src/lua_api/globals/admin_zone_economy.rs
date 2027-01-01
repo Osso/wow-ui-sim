@@ -7,7 +7,7 @@
 
 use super::state_backed_queries::dispatch_event_now;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_api::state::{GuildMember, SimState};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -374,11 +374,30 @@ pub(super) fn set_guild_emblem(state: &mut LuaState) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
     let logo = &mut st.world.guild_logo;
     logo.tabard_metadata = None;
+    logo.design = None;
     logo.emblem_filename = filename;
     logo.background = (bkg_r, bkg_g, bkg_b);
     logo.border = (border_r, border_g, border_b);
     logo.emblem = (emblem_r, emblem_g, emblem_b);
     Ok(0)
+}
+
+fn publish_group_faction(state: &mut LuaState) -> LuaResult<()> {
+    let members = {
+        let sim = borrow_state(state)?;
+        if sim.party_group_active {
+            sim.party_members.len().min(4)
+        } else {
+            0
+        }
+    };
+    let units =
+        std::iter::once("player".to_owned()).chain((1..=members).map(|n| format!("party{n}")));
+    for unit in units {
+        let unit = create_string(state, &unit);
+        dispatch_event_now(state, "UNIT_FACTION", &[unit])?;
+    }
+    Ok(())
 }
 
 /// `A_Admin.SetZonePVP(pvpType, isSubZonePvP, factionName)` — drives the
@@ -392,11 +411,17 @@ pub(super) fn set_zone_pvp(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or_else(|| "contested".into());
     let is_sub_zone = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
     let faction = Option::<String>::from_stack(state, 3)?.filter(|s| !s.is_empty());
-    {
+    let is_new_free_for_all = {
         let mut st = borrow_state_mut(state)?;
+        let was_free_for_all = st.world.is_free_for_all();
         st.world.pvp_type = pvp_type;
         st.world.is_sub_zone_pvp = is_sub_zone;
         st.world.pvp_faction_name = faction;
+        was_free_for_all != st.world.is_free_for_all()
+    };
+    if is_new_free_for_all {
+        // INFERRED: `PlayerFrame` and `PartyMemberFrame` read the free-for-all flag on this event.
+        publish_group_faction(state)?;
     }
     if ACTIVE == ClientProfile::WowForever {
         // INFERRED (audit 52): territory control can refresh without a map change.

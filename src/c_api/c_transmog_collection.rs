@@ -2,6 +2,8 @@
 // C_TransmogCollection.AreAllCollectionTypeFiltersChecked: TransmogItemsDocumentation.lua:27.
 // C_TransmogCollection.AreAllSourceTypeFiltersChecked: TransmogItemsDocumentation.lua:36.
 
+#[cfg(feature = "retail-12-0-5")]
+pub(crate) mod illusion_catalog;
 mod illusion_info;
 #[cfg(feature = "retail-12-0-5")]
 mod illusions;
@@ -68,6 +70,12 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
         "IsSpellItemEnchantmentHiddenVisual",
         hidden_enchantment,
     )?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "IsAppearanceHiddenVisual",
+        is_appearance_hidden_visual,
+    )?;
     appearance_sources::register(state, table)?;
     #[cfg(collections_api)]
     register_category_counts(state, table)?;
@@ -83,13 +91,29 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     register_custom_set_queries(state, table)
 }
 
+/// The sources of the items "Hidden Helm", "Hidden Cloak" and so on, one for each armor slot. They are
+/// equal in the `ItemModifiedAppearance` rows of Retail 12.1.5, PTR 12.1.7 and Forever 1.60.1.
+const HIDDEN_APPEARANCES: [i32; 11] = [
+    77343, 77344, 77345, 83202, 83203, 84223, 94331, 104602, 104603, 104604, 198608,
+];
+
+/// INFERRED: the stock callers give a source ID as `appearanceID`.
+fn is_appearance_hidden_visual(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    state.push(Val::Bool(HIDDEN_APPEARANCES.contains(&id)));
+    Ok(1)
+}
+
 // Forever 70707 TransmogItemsDocumentation.lua:794; Retail :784.
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn hidden_enchantment(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let hidden = borrow_state(state)?
-        .hidden_spell_item_enchantments
-        .contains(&id);
+    let hidden = {
+        let sim = borrow_state(state)?;
+        let mut illusions = sim.transmog_illusions.iter();
+        sim.hidden_spell_item_enchantments.contains(&id)
+            || illusions.any(|row| row.source_id == id && row.is_hide_visual)
+    };
     state.push(Val::Bool(hidden));
     Ok(1)
 }

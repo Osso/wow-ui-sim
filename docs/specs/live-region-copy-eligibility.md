@@ -7,7 +7,7 @@ INFERRED: Retail and Forever character services expose independent, host-supplie
 - [ ] Each of the three `C_CharacterServices.IsLiveRegion*CopyEnabled` queries must return its supplied boolean independently of other copy eligibility.
 - [ ] The original character-select copy tool must show when any one of the four supplied permissions is true, and hide again when all are false.
 - [ ] `A_Admin.SetLiveRegionCharacterListEnabled(enabled)` supplies the independent boolean read by `C_CharacterServices.IsLiveRegionCharacterListEnabled`.
-- [ ] Other profiles retain their existing compatibility behavior.
+- [ ] Mists, Era and Anniversary have the character list, character copy and account copy queries, with the same inputs; their stock `CopyCharacterButton` shows when one is true. They have no key-binding query (no stock caller). Wrath has none.
 
 ## Evidence
 
@@ -18,7 +18,6 @@ INFERRED: Retail and Forever character services expose independent, host-supplie
 ## Implementation inventory
 
 - `src/c_api/c_character_services.rs` — host-supplied entitlement fields and Rust query producers.
-- `src/lua_api/workarounds/temporary/character_services_defaults.rs` — legacy-profile defaults.
 
 ## Tests asserting this spec
 

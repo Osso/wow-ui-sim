@@ -257,11 +257,6 @@ pub fn get_quest_item_info(state: &mut LuaState) -> LuaResult<u32> {
     push_reward_row(state, row)
 }
 
-pub fn get_quest_item_info_loot_type(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
 pub fn get_num_quest_leaderboards(state: &mut LuaState) -> LuaResult<u32> {
     quest_objectives::get_legacy_objective_count(state)
 }
@@ -306,15 +301,6 @@ pub fn is_current_quest_failed(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(is_failed));
     Ok(1)
-}
-
-pub fn is_quest_sequenced(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-pub fn get_quest_log_completion_text(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 pub fn get_quest_log_criteria_spell(state: &mut LuaState) -> LuaResult<u32> {

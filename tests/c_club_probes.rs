@@ -269,12 +269,12 @@ fn a_supplied_club_id_moves_the_guild_club() {
 }
 
 #[test]
-fn get_club_capacity_returns_number() {
+fn get_club_capacity_is_that_of_a_guild() {
     let env = env();
     let capacity: i32 = env
         .eval("return C_Club.GetClubCapacity('guild-0')")
         .unwrap();
-    assert!(capacity > 0, "guild capacity should be positive");
+    assert_eq!(capacity, 1000);
 }
 
 #[test]
@@ -337,6 +337,21 @@ fn guild_stream_returns_generated_message_history() {
     assert!(first_content.contains("Welcome"));
     assert_eq!(last_author, "Uther");
     assert!(last_content.contains("Transmog"));
+}
+
+#[test]
+fn a_request_for_more_messages_tells_whether_older_ones_exist() {
+    let env = env();
+    env.exec(
+        r#"
+        local range = C_Club.GetMessageRanges('guild-0', 1)[1]
+        assert(C_Club.RequestMoreMessagesBefore('guild-0', 1, range.newestMessageId, 20) == true)
+        assert(C_Club.RequestMoreMessagesBefore('guild-0', 1, range.oldestMessageId, 20) == false)
+        assert(C_Club.RequestMoreMessagesBefore('guild-0', 1) == true)
+        assert(C_Club.RequestMoreMessagesBefore('no such club', 1) == false)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

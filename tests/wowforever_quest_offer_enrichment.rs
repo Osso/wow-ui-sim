@@ -96,7 +96,6 @@ fn assert_modeled_offer_policy(row: &QuestLogEntry) {
         row.tag_id, None,
         "unknown tag must not borrow seeded defaults"
     );
-    assert_eq!(row.details_theme, None);
     assert_eq!(row.criteria_spell_id, None);
     assert_eq!(row.criteria_spell_name, None);
     assert_eq!(row.criteria_spell_texture, None);

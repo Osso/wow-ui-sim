@@ -372,7 +372,7 @@ fn guarded_search_table_preserves_real_vm_access_policy() {
     install_host_security_fixtures(&env);
     env.exec(r#"
         local guarded = {withStoredEntriesOnly = true, editorModeContext = -37}
-        settablesecurity(guarded, 0) -- Host-installed VM policy, not the retail no-op global.
+        settablesecurity(guarded, 0)
         assertIDs(C_HousingCatalog.SearchCatalogCategories(guarded), {401})
         assertIDs(C_HousingCatalog.SearchCatalogSubcategories(guarded), {501})
         local function addon()

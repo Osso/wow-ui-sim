@@ -305,6 +305,10 @@ pub struct MovementState {
     pub mouselook_held: bool,
     /// `TurnOrActionStart` holds mouse look.
     pub turn_or_action_held: bool,
+    /// `SetMoveEnabled` took the movement input away.
+    pub move_disabled: bool,
+    /// `SetGamePadFreeLook`: the camera mode of the gamepad.
+    pub gamepad_free_look: bool,
     /// Held descent input, independent of whether it produces movement.
     pub descending: bool,
     pub walking: bool,
@@ -332,7 +336,8 @@ impl MovementState {
     }
 
     pub fn refresh_translation(&mut self) {
-        let ground_input = self.manual_moving || self.auto_running || self.steering;
+        let ground_command = self.manual_moving || self.auto_running || self.steering;
+        let ground_input = ground_command && !self.move_disabled;
         // INFERRED: only flight or swimming turns a descent request into translation.
         let descent_moves = self.descending && (self.flying || self.swimming);
         self.moving = ground_input || descent_moves;
@@ -408,7 +413,7 @@ pub struct PlayerState {
     pub displayed_race_id: Option<u32>,
     pub mirror_image: bool,
     pub returning_character: bool,
-    /// INFERRED (simulator mapping): host-supplied FactionTemplate flags keyed by one-based race ID; empty by default.
+    /// `FactionTemplate` flags by race ID that replace the client data; empty by default.
     pub guild_faction_group_flags: HashMap<i32, u32>,
     pub level: i32,
     /// Supplied effective-level field; zero selects the ordinary `level`, matching
@@ -840,6 +845,8 @@ const SCENARIO_GUILD_CLUB_ID: &str = "guild-0";
 pub struct WorldState {
     /// The last `GuildNewsSort` asked for another order than 0, the normal one.
     pub guild_news_sorted: bool,
+    /// Who invited the player to a group; the invitation is open.
+    pub party_invite: Option<String>,
     pub guild_recipe_members: HashMap<(i32, i32), Vec<GuildRecipeMember>>,
     pub active_guild_recipe: Option<(i32, i32)>,
     pub friend_of_friend_rows: HashMap<i32, Vec<FriendOfFriend>>,
@@ -850,7 +857,6 @@ pub struct WorldState {
     pub guild_recipe_requests: Vec<crate::c_api::c_guild_info::GuildRecipeQuery>,
     pub guild_recipe_query_results: HashMap<crate::c_api::c_guild_info::GuildRecipeQuery, i32>,
     pub saved_instances: Vec<SavedInstanceRow>,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub saved_world_bosses: Vec<SavedWorldBoss>,
     pub guild_news: Vec<GuildNewsRow>,
     /// VERIFIED R88h216: No provider or flavor means no ordinary Retail rows.
@@ -1058,6 +1064,11 @@ pub enum TransmogSearch {
 }
 
 impl WorldState {
+    /// The client token of a free-for-all PvP area is "arena".
+    pub fn is_free_for_all(&self) -> bool {
+        self.pvp_type == "arena"
+    }
+
     /// The club of the guild: the supplied ID, else the ID of the scenario; none without a guild.
     pub fn guild_club_id(&self) -> Option<&str> {
         self.guild_name.as_ref()?;
@@ -1192,6 +1203,22 @@ pub struct MacroInfo {
     pub name: String,
     pub icon: String,
     pub body: String,
+    /// What `SetMacroSpell` or `SetMacroItem` gave the macro.
+    #[serde(default)]
+    pub assigned: Option<MacroAssignment>,
+}
+
+/// The spell or item that an addon gave a macro, and the unit that it names.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct MacroAssignment {
+    pub action: MacroAssignedAction,
+    pub unit: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub enum MacroAssignedAction {
+    Spell(u32),
+    Item(u32),
 }
 
 /// The four icon sources of the macro window. `spells` and `items` start as the
@@ -1254,6 +1281,7 @@ pub struct GuildLogo {
     pub emblem: (f64, f64, f64),
     pub emblem_filename: String,
     pub tabard_metadata: Option<crate::c_api::c_guild_info::GuildTabardMetadata>,
+    pub design: Option<crate::lua_api::globals::real::guild_tabard::TabardDesign>,
 }
 
 /// Supplied group loot texture; a file ID and a scenario path are distinct.

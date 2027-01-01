@@ -170,11 +170,35 @@ pub fn seeded_currency_info_map()
     #[cfg(feature = "client-wowforever")]
     overlay_forever_metadata(&mut currencies);
 
+    #[cfg(modern_retail_api)]
+    fill_concentration(&mut currencies);
+
     for entry in currency_list().iter().filter(|c| !c.is_header) {
         overlay_currency_list_entry(&mut currencies, entry);
     }
 
     currencies
+}
+
+/// `CurrencyTypes`: each concentration currency gains 1 point in this time.
+#[cfg(modern_retail_api)]
+const CONCENTRATION_CYCLE_MS: i32 = 345_600;
+
+/// A profession that did not craft for four days has its full concentration.
+#[cfg(modern_retail_api)]
+fn fill_concentration(
+    currencies: &mut std::collections::HashMap<i32, crate::lua_api::state::CurrencyInfo>,
+) {
+    use crate::lua_api::globals::missing_surface::professions::concentration::{
+        CURRENCIES, HAS_ROWS,
+    };
+    for (_, currency_id) in CURRENCIES.iter().filter(|_| HAS_ROWS) {
+        if let Some(info) = currencies.get_mut(currency_id) {
+            info.quantity = info.max_quantity;
+            info.recharging_amount_per_cycle = 1;
+            info.recharging_cycle_duration_ms = CONCENTRATION_CYCLE_MS;
+        }
+    }
 }
 
 #[cfg(feature = "client-wowforever")]

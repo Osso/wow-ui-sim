@@ -128,6 +128,26 @@ fn trade_skill_profession_inventory_slots_are_available() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(all(modern_retail_api, not(feature = "client-wowforever")))]
+#[test]
+fn the_stock_display_shows_the_concentration_of_the_expansion() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    env.exec(
+        r#"
+        assert(C_AddOns.LoadAddOn("Blizzard_Professions"))
+        A_Admin.SetCurrencyQuantityObservation('{"currencyId":3162,"quantity":640,"maxQuantity":1000,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":0,"useTotalEarnedForMaxQty":false}')
+        local display = ProfessionsFrame.CraftingPage.ConcentrationDisplay
+        display:ShowProfessionConcentration({ professionID = 2907 })
+        assert(display:IsShown() and display.currencyType == 3162)
+        assert(C_CurrencyInfo.GetCurrencyInfo(3161).quantity == 1000)
+        assert(display.Amount:GetText():find("640", 1, true), display.Amount:GetText())
+        display:ShowProfessionConcentration({ professionID = 2477 })
+        assert(not display:IsShown())
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(trade_skill_ui_api)]
 #[test]
 fn trade_skill_concentration_currency_is_disabled_when_unsupported() {
@@ -342,6 +362,59 @@ fn professions_game_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn stock_profession_window_has_an_orders_tab_for_blacksmithing_but_not_for_mining() {
+    professions_game_env()
+        .exec(
+            r#"
+        local function tabShown(skill)
+            OpenProfessionUIToSkillLine(skill)
+            assert(ProfessionsFrame:IsVisible())
+            local shown = ProfessionsFrame:GetTabButton(ProfessionsFrame.craftingOrdersTabID):IsShown()
+            C_TradeSkillUI.CloseTradeSkill()
+            return shown
+        end
+        assert(C_CraftingOrders.ShouldShowCraftingOrderTab() == false)
+        assert(tabShown(164) and not tabShown(186))
+        local has = C_CraftingOrders.SkillLineHasOrders
+        assert(has(2907) and not has(164) and not has(2916) and not has(0))
+        assert(not pcall(has))
+        "#,
+        )
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn stock_source_filter_lists_and_hides_the_recipes_of_a_source() {
+    professions_game_env()
+        .exec(
+            r#"
+        OpenProfessionUIToSkillLine(164)
+        local trade = C_TradeSkillUI
+        local sources = {}
+        for index = 1, C_PetJournal.GetNumPetSources() do
+            if trade.IsAnyRecipeFromSource(index) then table.insert(sources, index) end
+        end
+        -- Quest, Vendor and Profession.
+        assert(table.concat(sources, ",") == "2,3,4", table.concat(sources, ","))
+        assert(trade.GetRecipeSourceText(438914):find("Hotharn", 1, true))
+        local function listed(recipe)
+            return tContains(trade.GetFilteredRecipeIDs(), recipe)
+        end
+        assert(listed(438914) and listed(450216))
+        trade.SetRecipeSourceTypeFilter(3, true)
+        assert(not listed(438914) and listed(450216))
+        assert(not Professions.AreAllSourcesUnfiltered())
+        Professions.SetAllSourcesFiltered(false)
+        assert(listed(438914) and Professions.AreAllSourcesUnfiltered())
+        assert(not pcall(trade.IsAnyRecipeFromSource))
+        "#,
+        )
+        .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]

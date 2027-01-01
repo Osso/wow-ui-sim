@@ -145,6 +145,65 @@ fn the_challenges_tab_opens_at_the_maximum_level() {
     );
 }
 
+/// The stock window writes the times, the members in the tooltips and the rewards of each medal.
+#[test]
+fn the_challenges_window_shows_the_records_and_the_rewards_of_a_map() {
+    let env = mists_env();
+    // The medal limits of the maps; without them the window updates no reward row.
+    env.state().borrow_mut().populate_shipped_scenario();
+    run(
+        &env,
+        r#"
+        A_Admin.SetChallengeModeMapInfo(2, {name = 'Temple', id = 2, timeLimit = 1800, texture = 123, backgroundTexture = 456, mapID = 960})
+        A_Admin.SetPlayerLevel(90)
+        PVEFrame_ToggleFrame('GroupFinderFrame')
+        PVEFrameTab3:Click()
+        for i = 1, ChallengesFrame.numMaps do
+            local button = _G['ChallengesFrameDungeonButton' .. i]
+            if button.mapID == 960 then button:Click() end
+        end
+        assert(ChallengesFrame.selectedMapID == 960)
+        local details = ChallengesFrame.details
+        assert(details.GuildTime:GetText() == CHALLENGES_NO_TIME)
+        assert(details.RealmTime:GetText() == CHALLENGES_NO_TIME)
+        assert(not ChallengesFrame.RewardRow5.Reward1:IsShown())
+
+        A_Admin.SetChallengeBestTime('guild', 2, {durationMs = 754200, members = {
+            {name = 'Anna', classID = 2, specializationID = 70},
+            {name = 'Bert', classID = 8, specializationID = 0},
+        }})
+        A_Admin.SetChallengeBestTime('realm', 2, {durationMs = 600000, members = {
+            {name = 'Cora', classID = 1, specializationID = 71},
+        }})
+        A_Admin.SetChallengeMapRewards(2, 5, {
+            {id = 395, quantity = 120, isCurrency = true},
+            {id = 6948, quantity = 1, isCurrency = false},
+        })
+        assert(details.GuildTime:GetText() == GetTimeStringFromSeconds(755), details.GuildTime:GetText())
+        assert(details.RealmTime:GetText() == GetTimeStringFromSeconds(600), details.RealmTime:GetText())
+
+        ChallengesFrameGuild_OnEnter(details)
+        assert(GameTooltipTextLeft1:GetText() == CHALLENGE_MODE_GUILD_BEST)
+        assert(GameTooltipTextLeft2:GetText():find('^Anna %- .*Retribution.*Paladin'), GameTooltipTextLeft2:GetText())
+        assert(GameTooltipTextLeft3:GetText():find('^Bert %- .*Mage'), GameTooltipTextLeft3:GetText())
+        ChallengesFrameRealm_OnEnter(details)
+        assert(GameTooltipTextLeft1:GetText() == CHALLENGE_MODE_REALM_BEST)
+        assert(GameTooltipTextLeft2:GetText():find('^Cora %- .*Arms.*Warrior'), GameTooltipTextLeft2:GetText())
+
+        ChallengesFrame_Update(ChallengesFrame, 960)
+        local row = ChallengesFrame.RewardRow5
+        assert(row.Reward1:IsShown() and row.Reward2:IsShown())
+        assert(row.Reward1.Count:GetText() == '120' and row.Reward1.isCurrency == true)
+        assert((row.Reward2.Count:GetText() or '') == '' and row.Reward2.itemID == 6948)
+        assert(row.Reward1.Icon:GetTexture() and row.Reward2.Icon:GetTexture())
+        assert(not ChallengesFrame.RewardRow4.Reward1:IsShown())
+        assert(select(2, C_ChallengeMode.GetChallengeMapRewardInfo(960, 5, 1)) == 'Hearthstone')
+        assert(C_ChallengeMode.GetNumChallengeMapRewards(2, 5) == 0, 'a challenge ID is not a map ID')
+        assert(C_ChallengeMode.GetChallengeGuildBestTimeInfo(2) == nil)
+        "#,
+    );
+}
+
 #[test]
 fn the_banner_of_a_new_level_lists_the_new_spells() {
     const PALADIN: i32 = 2;

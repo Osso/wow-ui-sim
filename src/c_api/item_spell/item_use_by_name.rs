@@ -72,7 +72,7 @@ fn ends_carried_use(state: &mut LuaState, item_id: u32) -> LuaResult<bool> {
 
 /// Player, nonzero ID and metadata gates, then player-root slots before
 /// carried bags; the first match wins (WM68).
-fn find_usable_copy(sim: &SimState, item_id: u32) -> Option<ItemSlot> {
+pub(super) fn find_usable_copy(sim: &SimState, item_id: u32) -> Option<ItemSlot> {
     // The client's own record: the specialization table holds Retail items only.
     let has_metadata = sim.item_kind(item_id).is_some();
     if !sim.player.present || item_id == 0 || !has_metadata {

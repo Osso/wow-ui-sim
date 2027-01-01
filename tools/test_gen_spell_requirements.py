@@ -3,7 +3,7 @@
 import unittest
 from types import SimpleNamespace
 
-from gen_spell_requirements import reagent_rows, tool_rows, tools_of_categories, worn_rows
+from gen_spell_requirements import item_target_rows, reagent_rows, tool_rows, tools_of_categories, worn_rows
 
 NAMES = {10: "Hammer", 11: "Dust", 12: "Thread"}
 
@@ -52,6 +52,19 @@ class SpellRequirements(unittest.TestCase):
             ],
         )
         self.assertEqual(list(worn_rows(found)), [(1, "2:5", "Melee Weapon"), (2, "2:3", "Axes, Bows")])
+
+    def test_a_spell_for_an_item_has_the_masks_of_that_item(self):
+        items = [(3, 4, 0, 32), (4, 2, -1, 0), (6, 4, 64, 0)]
+        found = tables(
+            SpellTargetRestrictions=[{"SpellID": spell, "Targets": 0x10} for spell in (3, 4, 5)],
+            SpellEffect=[{"SpellID": spell, "Effect": effect} for spell, effect in ((3, 53), (4, 99), (5, 54), (6, 53))],
+            SpellEquippedItems=[
+                {"SpellID": spell, "EquippedItemClass": kind, "EquippedItemSubclass": mask, "EquippedItemInvTypes": slots}
+                for spell, kind, mask, slots in items
+            ],
+        )
+        rows = [(3, "4:0:32", "enchant"), (4, "2:4294967295:0", ""), (5, "-1:0:0", "enchant")]
+        self.assertEqual(sorted(item_target_rows(found)), rows)
 
 
 if __name__ == "__main__":

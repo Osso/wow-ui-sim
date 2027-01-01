@@ -27,7 +27,6 @@ The `C_TransmogSets` relation queries of every client except Wrath and `C_Transm
 - `src/c_api/c_transmog_sets.rs` — profile-gated query publication.
 - `src/c_api/c_transmog_sets/catalog.rs` — catalog relation projections and admin input.
 - `src/lua_api/globals/admin.rs` — registers the catalog input on `A_Admin`.
-- `src/lua_api/workarounds/temporary/transmog_sets_defaults.rs` — defaults for Wrath.
 
 ## Tests asserting this spec
 

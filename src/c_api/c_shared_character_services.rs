@@ -22,7 +22,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
-    let functions: [(&'static str, RustFn); 9] = [
+    let functions: [(&'static str, RustFn); 10] = [
+        ("GetUpgradeDistributions", get_upgrade_distributions),
         ("GetLastSeenCharacterUpgradePopup", last_seen_upgrade),
         ("GetLastSeenExpansionTrialPopup", last_seen_trial),
         ("SetCharacterUpgradePopupSeen", set_seen_upgrade),
@@ -39,14 +40,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_SharedCharacterServices")?;
     for (name, function) in functions {
         table_set_rust_fn_static(state, namespace, name, function)?;
-    }
-    if ACTIVE.uses_retail_model() {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetUpgradeDistributions",
-            get_upgrade_distributions,
-        )?;
     }
     Ok(())
 }

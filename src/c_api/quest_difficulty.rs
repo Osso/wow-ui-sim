@@ -1,7 +1,8 @@
-//! Quest difficulty from supplied quest and player levels (WM89 bands).
+//! Quest and creature difficulty from supplied levels (WM89 bands).
 
 use crate::c_api::helpers::{ensure_namespace, global_val};
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::{group_queries::existing_unit_level, unit_misc::read_existing_unit};
 use crate::lua_api::methods::{borrow_state, table_get};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static, val_to_i32};
 use rilua::{LuaResult, Val, vm::state::LuaState};
@@ -119,6 +120,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             "GetContentDifficultyQuestForPlayer",
             quest_difficulty,
         )?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetContentDifficultyCreatureForPlayer",
+            creature_difficulty,
+        )?;
     }
     #[cfg(modern_retail_api)]
     if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
@@ -170,6 +177,24 @@ fn quest_difficulty(state: &mut LuaState) -> LuaResult<u32> {
     let comparison_level = quest_comparison_level(quest_level, player_level);
     let difference = comparison_level.wrapping_sub(player_level);
     push_difficulty(state, difficulty_name(difference, player_level))
+}
+
+/// INFERRED: the bands of the quests, from the level of the unit. A level that the client does not know
+/// (-1, a boss) is Impossible; an absent unit prepares Fair, as an absent quest does.
+fn creature_difficulty(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(unit) = read_existing_unit(state)? else {
+        return push_difficulty(state, "Fair");
+    };
+    let (unit_level, player_level) = {
+        let sim = borrow_state(state)?;
+        (existing_unit_level(&sim, &unit), sim.player.level)
+    };
+    let name = if unit_level < 0 {
+        "Impossible"
+    } else {
+        difficulty_name(unit_level - player_level, player_level)
+    };
+    push_difficulty(state, name)
 }
 
 #[cfg(test)]

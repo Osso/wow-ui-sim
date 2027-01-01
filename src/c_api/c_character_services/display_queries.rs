@@ -14,12 +14,13 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
             query_boost_display as rilua::RustFn,
         ),
         ("GetCharacterServiceDisplayDataByVASType", query_vas_display),
+        ("GetCharacterServiceDisplayInfo", query_catalog),
         ("GetVASDistributions", query_vas_distributions),
         ("HasRequiredBoostForClassTrial", query_trial_has_boost),
     ] {
         table_set_rust_fn_static(state, namespace, name, query)?;
     }
-    // The capture of Forever does not have this global.
+    // The lists of Forever and the Classic clients do not have this global.
     if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
@@ -113,6 +114,27 @@ fn set_popup_kit(state: &mut LuaState, table: Val, kit: &str) {
     let kit = create_string(state, kit);
     table_set(state, popup, "textureKit", kit);
     table_set(state, table, "popupInfo", popup);
+}
+
+fn query_catalog(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(state, false)? {
+        return Ok(0);
+    }
+    let rows = borrow_state(state)?
+        .character_services
+        .display_inputs
+        .catalog
+        .clone();
+    let result = create_table(state);
+    for (index, row) in (1..).zip(&rows) {
+        let entry = create_table(state);
+        table_set(state, entry, "serviceID", Val::Num(row.service_id.into()));
+        table_set(state, entry, "isVAS", Val::Bool(row.is_vas));
+        table_set(state, entry, "priority", Val::Num(row.priority.into()));
+        set_table_array(state, result, index, entry);
+    }
+    state.push(result);
+    Ok(1)
 }
 
 // Preserve the prior empty offline presentation used by ExpansionTrialDialog.OnLoad.

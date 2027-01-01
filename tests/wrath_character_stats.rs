@@ -40,11 +40,25 @@ fn character_pane_fills_all_twelve_stat_rows_for_each_default_column() {
 }
 
 #[test]
-fn the_player_has_spirit_but_no_modeled_health_regeneration_from_it() {
+fn the_spirit_row_names_the_health_and_mana_from_the_game_tables() {
     let env = common::panel_fixtures::setup_env();
+    {
+        let mut sim = env.state().borrow_mut();
+        let player = &mut sim.player;
+        (player.class_index, player.level) = (PALADIN, 80);
+        (player.stats.spirit, player.stats.intellect) = (150.0, 400.0);
+    }
     env.exec(
-        "assert(UnitStat('player', 5) > 0); \
-         assert(GetUnitHealthRegenRateFromSpirit('player') == 0)",
+        r#"
+        assert(UnitStat('player', 5) == 150)
+        -- 50 * 0.263158 + 100 * 0.125 and 150 * sqrt(400) * 0.003345
+        assert(math.abs(GetUnitHealthRegenRateFromSpirit('player') - 25.6579) < 0.001)
+        assert(math.abs(GetUnitManaRegenRateFromSpirit('player') - 10.035) < 0.001)
+        assert(GetUnitHealthRegenRateFromSpirit('pet') == 0)
+        PaperDollFrame_SetStat(PlayerStatFrameLeft5, 5)
+        local mana = format(MANA_REGEN_FROM_SPIRIT, 50)
+        assert(PlayerStatFrameLeft5.tooltip2:find(mana, 1, true), PlayerStatFrameLeft5.tooltip2)
+        "#,
     )
-    .expect("Spirit of the class and level");
+    .expect("the stock Spirit row");
 }

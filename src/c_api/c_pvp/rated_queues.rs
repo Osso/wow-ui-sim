@@ -97,7 +97,7 @@ fn join_arena(state: &mut LuaState) -> LuaResult<u32> {
     join_queue(state, name_key, RatedQueue::Arena { team_size })
 }
 
-fn group_size(sim: &SimState) -> i32 {
+pub(crate) fn group_size(sim: &SimState) -> i32 {
     match sim.party_group_active {
         true => sim.party_members.len() as i32 + 1,
         false => 1,

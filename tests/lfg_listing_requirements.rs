@@ -58,10 +58,10 @@ fn original_mainline_creation_fields_and_score_validation_follow_listing() {
     "#,
     )
     .unwrap();
-    crate::common::type_into_editbox(&env, "LFGListCreationDescription", "First group");
+    crate::common::type_into_editbox(&env, "LFGListCreationDescription.EditBox", "First group");
     env.exec(
         r#"
-        local field = LFGListCreationDescription
+        local field = LFGListCreationDescription.EditBox
         local lfg = C_LFGList
         assert(lfg.CreateListing({activityIDs={ExampleActivity.dungeon}}))
         assert(lfg.GetActiveEntryInfo().comment == 'First group')
@@ -73,9 +73,9 @@ fn original_mainline_creation_fields_and_score_validation_follow_listing() {
     "#,
     )
     .unwrap();
-    crate::common::type_into_editbox(&env, "LFGListCreationDescription", "Second group");
+    crate::common::type_into_editbox(&env, "LFGListCreationDescription.EditBox", "Second group");
     env.exec(r#"
-        local field = LFGListCreationDescription
+        local field = LFGListCreationDescription.EditBox
         local lfg = C_LFGList
         assert(lfg.UpdateListing({activityIDs={ExampleActivity.secondDungeon}}))
         lfg.ClearCreationTextFields()

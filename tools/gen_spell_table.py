@@ -6,7 +6,7 @@ Usage: gen_spell_table.py --cache DIR [--out DIR] [CLIENT ...]
 Without CLIENT all tables are written. The build of each client is in `classic_db2.py`.
 A table has each spell of `SpellName` with its name, its subtext (`Spell`), the icon, the school
 mask and five attributes of its `SpellMisc` row, the first target of its `SpellEffect` row 0, the
-size of its effect list, the units of its target mask (`unit_flags`) and its class: harmful, helpful
+size of its effect list, the units and items of its target mask (`unit_flags`) and its class: harmful, helpful
 or neither, for a query of the spell and for `IsHarmfulAction` (`classify`, `classify_action`).
 The rows are those of difficulty 0. A value is 0 or empty without its row. Layout, little endian,
 no compression:
@@ -17,7 +17,7 @@ no compression:
     u32 icon file IDs, ascending
     u16 icon of each spell, an index into the icon file IDs
     u16 detail record of each spell, an index
-    detail records: u32 offset of the subtext, u8 school mask, u8 target, u16 flags (`FLAGS`,
+    detail records: u32 offset of the subtext, u8 school mask, u8 target, u32 flags (`FLAGS`,
         `TARGET_BITS` and the constants after it), u8 number of effects
     names and subtexts in UTF-8, each with a zero byte at its end; equal texts are stored one time
 
@@ -35,7 +35,7 @@ from typing import NamedTuple
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables, effect_counts
 
 HEADER = struct.Struct("<3I")
-DETAIL = struct.Struct("<IBBHB")
+DETAIL = struct.Struct("<IBBIB")
 AUTO_REPEAT = 32768
 # (column of `SpellMisc`, its bit, the flag): passive, trade spell, ranged auto attack (VERIFIED,
 # clean room answer 324, D), can have a dead target (VERIFIED, clean room answer 329, B; its name is
@@ -48,7 +48,10 @@ FLAGS = (
     ("Attributes_2", 0x20, AUTO_REPEAT),
 )
 CORPSE_ALLY, CORPSE_ENEMY, DEAD_UNIT, FRIENDLY_UNIT, ENEMY_UNIT, ANY_UNIT = 8, 16, 32, 128, 256, 512
-# (mask of `SpellTargetRestrictions.Targets`, the flag). A friendly unit: raid, party or ally.
+ITEM, ITEM_ID = 65536, 131072
+# (mask of `SpellTargetRestrictions.Targets`, the flag). A friendly unit: raid, party or ally. INFERRED
+# from the spells that have them: 0x10 an item (enchant, prospect), 0x4000 an item or an object (open a
+# lock), 0x200000 the ID of an item (heirloom upgrade).
 TARGET_BITS = (
     (0x8000, CORPSE_ALLY),
     (0x200, CORPSE_ENEMY),
@@ -56,6 +59,8 @@ TARGET_BITS = (
     (0x10C, FRIENDLY_UNIT),
     (0x80, ENEMY_UNIT),
     (0x2, ANY_UNIT),
+    (0x4010, ITEM),
+    (0x200000, ITEM_ID),
 )
 # The class of a spell: harmful, helpful or no flag. Two flags for a query of the spell, two for
 # `IsHarmfulAction`.
@@ -136,7 +141,7 @@ def mask_of_target(client, target):
 
 
 def unit_flags(client, mask, targets):
-    """The units that the spell can have: the mask and the targets of all effects."""
+    """The units and items that the spell can have: the mask and the targets of all effects."""
     for target in targets:
         mask |= mask_of_target(client, target)
     # VERIFIED: 121 adds the corpse of an ally on Retail, PTR and Forever, not on Mists (answer 329,

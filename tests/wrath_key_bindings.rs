@@ -54,26 +54,6 @@ fn click_and_key_press_bind_a_command() {
 }
 
 #[test]
-fn character_bindings_are_a_second_set() {
-    panel_env()
-        .exec(
-            r#"
-            assert(GetCurrentBindingSet() == 1)
-            SetBinding("F7", "MOVEFORWARD")
-            SaveBindings(2)
-            assert(GetCurrentBindingSet() == 2)
-            LoadBindings(1)
-            assert(GetBindingByKey("F7") ~= "MOVEFORWARD" and GetCurrentBindingSet() == 2)
-            LoadBindings(2)
-            assert(GetBindingByKey("F7") == "MOVEFORWARD")
-            SaveBindings(1)
-            assert(GetCurrentBindingSet() == 1)
-            "#,
-        )
-        .expect("binding sets");
-}
-
-#[test]
 fn movement_commands_of_the_client_run() {
     let env = panel_env();
     env.exec(

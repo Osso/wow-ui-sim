@@ -4,7 +4,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "retail-12-1-0")]
 fn environment() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         timeline = C_EncounterTimeline
         function add(duration, extra)
             local request = {spellID=19750, iconFileID=135907, duration=duration}
@@ -12,7 +13,9 @@ fn environment() -> WowLuaEnv {
             return timeline.AddScriptEvent(request)
         end
         assert(#timeline.GetEventList() == 0, "Retail 12.1 demo must be absent")
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env
 }
 
@@ -70,40 +73,55 @@ fn a_script_event_has_the_client_name_of_its_spell() {
 #[test]
 fn encounter_script_clock_pause_resume_and_retained_timer() {
     let env = environment();
-    env.exec(r#"
+    env.exec(
+        r#"
         id = add(5)
         timer = timeline.GetEventTimer(id)
         another = timeline.GetEventTimer(id)
         assert(timer ~= another and timer:GetTotalDuration() == 5)
         assert(timer:GetElapsedDuration() == 0 and timer:GetRemainingDuration() == 5)
         before = timeline.GetCurrentTime()
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(1.25).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(timeline.GetCurrentTime() == before + 1.25)
         assert(timeline.GetEventTimeElapsed(id) == 1.25 and timer:GetRemainingDuration() == 3.75)
         timeline.PauseScriptEvent(id)
         assert(timeline.HasPausedEvents() and not timeline.HasActiveEvents())
         another:SetTimeFromStart(0, 100)
         assert(timer:GetTotalDuration() == 5 and timeline.GetEventInfo(id).duration == 5)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(10.0).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(timer:GetElapsedDuration() == 1.25 and timer:GetRemainingDuration() == 3.75)
         timeline.ResumeScriptEvent(id)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(0.75).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(timer:GetElapsedDuration() == 2 and timeline.GetEventTimeRemaining(id) == 3)
         timeline.CancelScriptEvent(id)
         assert(timeline.GetEventState(id) == Enum.EncounterTimelineEventState.Canceled)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(1.0).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(timeline.GetEventInfo(id) == nil and timeline.GetEventTimer(id) == nil)
         collectgarbage('collect')
         assert(timer:GetElapsedDuration() == 2 and timer:GetRemainingDuration() == 3)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "retail-12-1-0")]
@@ -145,7 +163,8 @@ fn encounter_script_terminal_callbacks_observe_consistent_tick_state() {
 #[test]
 fn encounter_script_cancel_all_reentrancy_and_initial_pause() {
     let env = environment();
-    env.exec(r#"
+    env.exec(
+        r#"
         a = add(10, {paused=true}); b = add(10)
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("ENCOUNTER_TIMELINE_EVENT_STATE_CHANGED")
@@ -161,11 +180,15 @@ fn encounter_script_cancel_all_reentrancy_and_initial_pause() {
         assert(timeline.GetEventState(b) == Enum.EncounterTimelineEventState.Finished)
         assert(timeline.GetEventState(survivor) == Enum.EncounterTimelineEventState.Active)
         assert(timeline.GetEventTimeElapsed(a) == 0 and timeline.GetEventTimeElapsed(b) == 10)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(0.5).unwrap();
     env.exec("assert(#timeline.GetEventList() == 1 and timeline.GetEventList()[1] == survivor); assert(timeline.GetEventTimeElapsed(survivor) == 0.5)").unwrap();
     let other = environment();
-    other.exec("assert(not timeline.HasAnyEvents() and #timeline.GetEventList() == 0)").unwrap();
+    other
+        .exec("assert(not timeline.HasAnyEvents() and #timeline.GetEventList() == 0)")
+        .unwrap();
 }
 
 #[cfg(feature = "retail-12-1-0")]
@@ -180,7 +203,6 @@ fn encounter_script_retail_has_no_demo_and_survives_post_load() {
     "#,
     )
     .unwrap();
-    wow_ui_sim::ptr::compat_bootstrap::apply_post_load(&env);
     env.exec(
         r#"
         local list = C_EncounterTimeline.GetEventList()
@@ -195,57 +217,79 @@ fn encounter_script_retail_has_no_demo_and_survives_post_load() {
 #[test]
 fn encounter_script_zero_duration_and_bootstrap_do_not_reseed_demo() {
     let env = environment();
-    env.exec(r#"
+    env.exec(
+        r#"
         id = add(0, {paused=true, maxQueueDuration=4})
         assert(timeline.GetEventState(id) == Enum.EncounterTimelineEventState.Paused)
         assert(timeline.GetEventTimeElapsed(id) == 0)
         assert(timeline.GetEventTrack(id) == Enum.EncounterTimelineTrack.Indeterminate)
         assert(#timeline.GetSortedEventList() == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(1.0).unwrap();
-    env.exec("assert(timeline.HasPausedEvents()); timeline.ResumeScriptEvent(id)") .unwrap();
+    env.exec("assert(timeline.HasPausedEvents()); timeline.ResumeScriptEvent(id)")
+        .unwrap();
     env.fire_on_update(0.0).unwrap();
     env.exec("assert(timeline.GetEventState(id) == Enum.EncounterTimelineEventState.Active); assert(timeline.GetEventTrack(id) == Enum.EncounterTimelineTrack.Queued)").unwrap();
     env.fire_on_update(4.0).unwrap();
-    env.exec("assert(timeline.GetEventState(id) == Enum.EncounterTimelineEventState.Finished)").unwrap();
+    env.exec("assert(timeline.GetEventState(id) == Enum.EncounterTimelineEventState.Finished)")
+        .unwrap();
     env.fire_on_update(0.0).unwrap();
-    wow_ui_sim::ptr::compat_bootstrap::apply_post_load(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(timeline.GetEventInfo(id) == nil and #timeline.GetEventList() == 0)
         assert(timeline.GetViewType()==Enum.EncounterTimelineViewType.Timeline)
         local nextID = add(3)
         assert(nextID > id)
         assert(timeline.GetEventInfo(nextID).duration == 3)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "retail-12-1-0")]
 #[test]
 fn encounter_script_timer_supports_blizzard_event_frame_consumer() {
     let env = environment();
-    let root = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap()
+    let root = wow_ui_sim::paths::default_blizzard_ui_addons_path()
+        .unwrap()
         .join("Blizzard_EncounterTimeline");
-    for file in ["EncounterTimelineSettings.lua", "EncounterTimelineEventFrame.lua"] {
-        env.exec(&std::fs::read_to_string(root.join(file)).unwrap()).unwrap();
+    for file in [
+        "EncounterTimelineSettings.lua",
+        "EncounterTimelineEventFrame.lua",
+    ] {
+        env.exec(&std::fs::read_to_string(root.join(file)).unwrap())
+            .unwrap();
     }
-    env.exec(r#"
+    env.exec(
+        r#"
         id = add(4)
         consumer = CreateFromMixins(EncounterTimelineEventFrameMixin)
         consumer:Init(timeline.GetEventInfo(id), timeline.GetEventTimer(id),
                       timeline.GetEventState(id), nil, nil, false, nil)
         assert(consumer:GetEventTimeRemaining() == 4)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(1.5).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(consumer:GetEventTimeElapsed() == 1.5 and consumer:GetEventTimeRemaining() == 2.5)
         timeline.PauseScriptEvent(id)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(5.0).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(consumer:GetEventTimeRemaining() == 2.5)
         timeline.FinishScriptEvent(id)
         assert(consumer:GetEventTimeRemaining() == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.fire_on_update(0.1).unwrap();
-    env.exec("assert(timeline.GetEventInfo(id) == nil and consumer:GetEventTimeElapsed() == 4)").unwrap();
+    env.exec("assert(timeline.GetEventInfo(id) == nil and consumer:GetEventTimeElapsed() == 4)")
+        .unwrap();
 }

@@ -10,7 +10,7 @@
 //! `AnimaDiversionDataProvider.lua:330` renders into the pin tooltip.
 
 use super::ensure_namespace;
-use crate::lua_api::methods::{borrow_state, create_string, create_table, table_get};
+use crate::lua_api::methods::{borrow_state, create_string, table_get};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -23,12 +23,6 @@ pub(super) fn register_garrison_talent_surface(state: &mut LuaState) -> LuaResul
         "GetTalentUnlockWorldQuest",
         get_talent_unlock_world_quest,
     )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetAllEncounterThreats",
-        get_all_encounter_threats,
-    )?;
     let globals = state.global;
     table_set_rust_fn_static(
         state,
@@ -37,12 +31,6 @@ pub(super) fn register_garrison_talent_surface(state: &mut LuaState) -> LuaResul
         get_garrison_talent_cost_string,
     )?;
     Ok(())
-}
-
-fn get_all_encounter_threats(state: &mut LuaState) -> LuaResult<u32> {
-    let empty = create_table(state);
-    state.push(empty);
-    Ok(1)
 }
 
 fn get_talent_unlock_world_quest(state: &mut LuaState) -> LuaResult<u32> {

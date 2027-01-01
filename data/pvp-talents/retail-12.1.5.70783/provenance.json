@@ -46,9 +46,11 @@
     "SpellID",
     "OverridesSpellID",
     "LevelRequired",
-    "TalentSlotMask"
+    "TalentSlotMask",
+    "SpecID"
   ],
   "row_count": 407,
-  "projected_csv_sha256": "6734c7d3ab2311582a991272f6575c0bb687c1c3caceda0b4f65184d07e55de1",
-  "granted_by_item_and_eligibility_inputs": "not derived from DB2; host-only inputs remain neutral"
+  "projected_csv_sha256": "52ab2661c73e2b13a32c790d69cf85371dde22a8acb1bb9d7864b3991190f73b",
+  "granted_by_item_and_eligibility_inputs": "not derived from DB2; host-only inputs remain neutral",
+  "spec_id_source": "wago.tools PvpTalent of 12.1.5.70688; all other fields of its rows agree with this build"
 }

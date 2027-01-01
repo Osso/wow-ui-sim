@@ -53,7 +53,8 @@ pub(crate) fn table_wipe(state: &mut LuaState) -> LuaResult<u32> {
     wipe_table(state, table)
 }
 
-fn wipe_table(
+/// Clears the table and pushes it.
+pub(crate) fn wipe_table(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<u32> {

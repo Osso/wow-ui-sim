@@ -572,71 +572,88 @@ pub fn create_font(state: &mut LuaState) -> LuaResult<u32> {
     font.into_stack(state)
 }
 
+/// The names of the Font objects, in the order of the alphabet.
 pub fn get_fonts(state: &mut LuaState) -> LuaResult<u32> {
-    create_table(state).into_stack(state)
+    let mut names = Vec::new();
+    if let Val::Table(registry) = registry_table_or_create(state, NAMED_FONTS_REGISTRY_KEY) {
+        let mut key = Val::Nil;
+        let table = state.gc.tables.get(registry);
+        while let Some((next, _)) = table
+            .map(|table| table.next(key, &state.gc.string_arena))
+            .transpose()?
+            .flatten()
+        {
+            names.extend(val_to_string(state, next));
+            key = next;
+        }
+    }
+    names.sort_unstable();
+    let array = create_table(state);
+    for (index, name) in (1..).zip(&names) {
+        let name = create_string(state, name);
+        crate::c_api::helpers::set_table_array(state, array, index, name);
+    }
+    array.into_stack(state)
 }
 
+/// `FontScriptInfo` of `FontDocumentation.lua`; nothing for a font that does not exist.
 pub fn get_font_info(state: &mut LuaState) -> LuaResult<u32> {
     let info = match resolve_font_object(state, stack_val(state, 1)) {
-        Some(font) => populated_font_info(state, font),
-        None => empty_font_info(state),
+        Some(font) => font_script_info(state, font),
+        None => Val::Nil,
     };
-
     info.into_stack(state)
 }
 
-fn empty_font_info(state: &mut LuaState) -> Val {
+fn font_script_info(state: &mut LuaState, font: Val) -> Val {
     let info = create_table(state);
-    let empty = create_string(state, "");
-    table_set(state, info, "name", empty);
-    table_set(state, info, "height", Val::Num(0.0));
-    let empty = create_string(state, "");
-    table_set(state, info, "outline", empty);
-    let empty = create_string(state, "");
-    table_set(state, info, "flags", empty);
-    let color = font_color_info(state, Val::Nil);
-    table_set(state, info, "color", color);
-    info
-}
-
-fn populated_font_info(state: &mut LuaState, font: Val) -> Val {
-    let info = create_table(state);
-    let name = match table_get_static(state, font, "__name") {
-        Val::Str(_) => table_get_static(state, font, "__name"),
-        _ => create_string(state, ""),
-    };
-    table_set(state, info, "name", name);
+    let color = font_color(state, font, TEXT_COLOR_KEYS);
+    table_set_static(state, info, "color", color);
     let height = font_f64_static(state, font, "__fontHeight");
-    table_set(state, info, "height", Val::Num(height));
-    let flags = font_str_static(state, font, "__fontFlags");
-    let flags_val = create_string(state, &flags);
-    table_set(state, info, "outline", flags_val);
-    let flags_val = create_string(state, &flags);
-    table_set(state, info, "flags", flags_val);
-    let font_path = match table_get_static(state, font, "__fontPath") {
-        Val::Str(_) => table_get_static(state, font, "__fontPath"),
-        _ => Val::Nil,
-    };
-    table_set(state, info, "font", font_path);
-    table_set(state, info, "fontHeight", Val::Num(height));
-    let font_flags = create_string(state, &flags);
-    table_set(state, info, "fontFlags", font_flags);
-    let color = font_color_info(state, font);
-    table_set(state, info, "color", color);
+    table_set_static(state, info, "height", Val::Num(height));
+    let outline = font_str_static(state, font, "__fontFlags");
+    let outline = create_string(state, &outline);
+    table_set_static(state, info, "outline", outline);
+    let shadow = font_shadow_info(state, font);
+    table_set_static(state, info, "shadow", shadow);
+    table_set_static(state, info, "fontObject", font);
+    let can_be_scaled = table_get_static(state, font, "__canBeUserScaled") == Val::Bool(true);
+    table_set_static(state, info, "canBeUserScaled", Val::Bool(can_be_scaled));
     info
 }
 
-fn font_color_info(state: &mut LuaState, font: Val) -> Val {
-    let color = create_table(state);
-    let r = font_f64_static(state, font, "__textColorR");
-    let g = font_f64_static(state, font, "__textColorG");
-    let b = font_f64_static(state, font, "__textColorB");
-    let a = font_f64_static(state, font, "__textColorA");
-    table_set_static(state, color, "r", Val::Num(r));
-    table_set_static(state, color, "g", Val::Num(g));
-    table_set_static(state, color, "b", Val::Num(b));
-    table_set_static(state, color, "a", Val::Num(a));
-    color
+/// INFERRED: a font without an offset or with a clear shadow has no shadow.
+fn font_shadow_info(state: &mut LuaState, font: Val) -> Val {
+    let x = font_f64_static(state, font, "__shadowOffsetX");
+    let y = font_f64_static(state, font, "__shadowOffsetY");
+    let alpha = font_f64_static(state, font, "__shadowColorA");
+    if (x, y) == (0.0, 0.0) || alpha == 0.0 {
+        return Val::Nil;
+    }
+    let shadow = create_table(state);
+    let color = font_color(state, font, SHADOW_COLOR_KEYS);
+    table_set_static(state, shadow, "color", color);
+    table_set_static(state, shadow, "x", Val::Num(x));
+    table_set_static(state, shadow, "y", Val::Num(y));
+    shadow
+}
+
+const TEXT_COLOR_KEYS: [&str; 4] = [
+    "__textColorR",
+    "__textColorG",
+    "__textColorB",
+    "__textColorA",
+];
+const SHADOW_COLOR_KEYS: [&str; 4] = [
+    "__shadowColorR",
+    "__shadowColorG",
+    "__shadowColorB",
+    "__shadowColorA",
+];
+
+fn font_color(state: &mut LuaState, font: Val, keys: [&'static str; 4]) -> Val {
+    let channels = keys.map(|key| font_f64_static(state, font, key));
+    crate::c_api::c_ui_color::new_color(state, channels)
 }
 
 fn resolve_font_object(state: &mut LuaState, value: Val) -> Option<Val> {

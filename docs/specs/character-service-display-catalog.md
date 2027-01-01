@@ -1,4 +1,4 @@
-# Retail character-service display catalog
+# Character-service display catalog
 
 Character Select uses the display catalog to decide which acquired service tokens appear. Display metadata and eligibility remain independent.
 
@@ -20,8 +20,7 @@ Character Select uses the display catalog to decide which acquired service token
 
 ## Implementation inventory
 
-- `src/c_api/scenario_observations/character_service_display.rs` — supplied rows and API projection.
-- `src/c_api/c_character_services/display_model.rs`, `display_inputs.rs`, `display_queries.rs` — offline service presentation observations and query projection.
+- `src/c_api/c_character_services/display_model.rs`, `display_inputs.rs`, `display_queries.rs` — supplied rows and query projection, on every client except Wrath.
 
 ## Tests asserting this spec
 
@@ -31,4 +30,4 @@ Character Select uses the display catalog to decide which acquired service token
 
 ## Out of scope
 
-- Account purchases, assignment, entitlement, and WoW Forever display behavior.
+- Account purchases, assignment and entitlement.

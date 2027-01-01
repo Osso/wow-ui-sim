@@ -3,7 +3,6 @@
 //! Migrates entries off the namespace stub tables:
 //!
 //! - `C_TrophyHall.GetTrophyInfo()` — nil (no trophy data in simulator)
-//! - `C_AssistedCombat.*` — empty rotation/action spell state by default
 //! - `C_Map.IsMapValidForNavigation(uiMapID)` — false (no nav mesh)
 //! - `C_PvP.IsMatchConsideredArena()` — false (not in arena by default)
 //! - `C_LossOfControl.*` — supplied per-unit active effect queries
@@ -21,7 +20,12 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
     register_flat_namespace(state, "C_TrophyHall", C_TROPHY_HALL_METHODS)?;
-    register_flat_namespace(state, "C_AssistedCombat", C_ASSISTED_COMBAT_METHODS)?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_flat_namespace(
+        state,
+        "C_AssistedCombat",
+        crate::c_api::c_assisted_combat_action::METHODS,
+    )?;
     register_flat_namespace(state, "C_Map", C_MAP_METHODS)?;
     register_flat_namespace(state, "C_PvP", C_PVP_METHODS)?;
     if crate::client_profile::ACTIVE.is_classic() {
@@ -82,16 +86,6 @@ fn register_flat_namespace(
 const C_TROPHY_HALL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] =
     &[("GetTrophyInfo", c_trophy_hall_get_trophy_info)];
 
-const C_ASSISTED_COMBAT_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
-    (
-        "GetActionSpell",
-        crate::c_api::c_assisted_combat_action::query_action_spell,
-    ),
-    ("GetNextCastSpell", c_assisted_combat_get_next_cast_spell),
-    ("GetRotationSpells", c_assisted_combat_get_rotation_spells),
-    ("IsAvailable", c_assisted_combat_is_available),
-];
-
 const C_MAP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] =
     &[("IsMapValidForNavigation", c_map_is_map_valid_for_navigation)];
 
@@ -111,13 +105,6 @@ const C_PVP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         super::super::pvp_probes::get_random_epic_bg_info,
     ),
     ("IsActiveBattlefield", c_pvp_is_active_battlefield),
-    ("IsMatchConsideredArena", c_pvp_is_match_considered_arena),
-    ("IsRatedArena", c_pvp_is_rated_arena),
-    ("IsRatedBattleground", c_pvp_is_rated_battleground),
-    ("IsRatedMap", c_pvp_is_rated_map),
-    ("IsRatedSoloRBG", c_pvp_is_rated_solo_rbg),
-    ("IsRatedSoloShuffle", c_pvp_is_rated_solo_shuffle),
-    ("IsSoloRBG", c_pvp_is_solo_rbg),
     (
         "GetPvpTalentsUnlockedLevel",
         c_pvp_get_pvp_talents_unlocked_level,
@@ -126,8 +113,6 @@ const C_PVP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "GetWarModeRewardBonusDefault",
         c_pvp_get_war_mode_reward_bonus_default,
     ),
-    #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-    ("GetWarModeRewardBonus", c_pvp_get_war_mode_reward_bonus),
 ];
 
 /// Retail, PTR and Forever do not have these members, and no file that they load calls one.
@@ -200,12 +185,6 @@ const C_CONSOLE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
 const C_SOULBINDS_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetActiveSoulbindID", c_soulbinds_get_active_soulbind_id),
     ("GetSoulbindData", c_soulbinds_get_soulbind_data),
-    ("GetConduitCollection", c_soulbinds_get_conduit_collection),
-    (
-        "GetConduitCollectionData",
-        c_soulbinds_get_conduit_collection_data,
-    ),
-    ("IsConduitInstalled", c_soulbinds_is_conduit_installed),
 ];
 
 fn c_trophy_hall_get_trophy_info(_state: &mut LuaState) -> LuaResult<u32> {
@@ -213,34 +192,7 @@ fn c_trophy_hall_get_trophy_info(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn c_assisted_combat_get_next_cast_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = borrow_state(state)?.assisted_combat.next_cast_spell_id;
-    match spell_id {
-        Some(spell_id) => state.push(Val::Num(spell_id as f64)),
-        None => state.push(Val::Nil),
-    }
-    Ok(1)
-}
-
-fn c_assisted_combat_get_rotation_spells(state: &mut LuaState) -> LuaResult<u32> {
-    let spells = create_table(state);
-    state.push(spells);
-    Ok(1)
-}
-
-fn c_assisted_combat_is_available(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    let reason = create_string(state, "Not available");
-    state.push(reason);
-    Ok(2)
-}
-
 fn c_map_is_map_valid_for_navigation(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn c_pvp_is_match_considered_arena(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)
 }
@@ -276,36 +228,6 @@ fn c_pvp_get_custom_victory_stat_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn c_pvp_is_rated_arena(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn c_pvp_is_rated_battleground(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn c_pvp_is_rated_map(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn c_pvp_is_rated_solo_rbg(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn c_pvp_is_rated_solo_shuffle(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn c_pvp_is_solo_rbg(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
 fn c_pvp_get_pvp_talents_unlocked_level(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(
         crate::c_api::c_pvp::war_mode::TALENT_UNLOCK_LEVEL.into(),
@@ -314,12 +236,6 @@ fn c_pvp_get_pvp_talents_unlocked_level(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 fn c_pvp_get_war_mode_reward_bonus_default(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(10.0));
-    Ok(1)
-}
-
-#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-fn c_pvp_get_war_mode_reward_bonus(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(10.0));
     Ok(1)
 }
@@ -427,19 +343,4 @@ fn soulbind_info(soulbind_id: i32) -> (i32, &'static str, i32, &'static str) {
         12 => (12, "Bonesmith Heirmir", 4, "Heirmir"),
         _ => (0, "", 0, ""),
     }
-}
-
-fn c_soulbinds_get_conduit_collection(state: &mut LuaState) -> LuaResult<u32> {
-    let conduits = create_table(state);
-    state.push(conduits);
-    Ok(1)
-}
-
-fn c_soulbinds_get_conduit_collection_data(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
-fn c_soulbinds_is_conduit_installed(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
 }

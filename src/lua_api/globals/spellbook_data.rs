@@ -257,6 +257,26 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
     book
 }
 
+/// The lines of the class without those of its specializations.
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) fn class_lines(
+    sim: &crate::lua_api::state::SimState,
+    class: &str,
+) -> impl Iterator<Item = &'static SkillLineData> {
+    let lines = player_catalogue(sim).iter();
+    lines.filter(move |line| line.name == class)
+}
+
+/// The tabs of the class are between General and the professions.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn class_lines(
+    sim: &crate::lua_api::state::SimState,
+    _class: &str,
+) -> impl Iterator<Item = &'static SkillLineData> {
+    let book = player_catalogue(sim);
+    book[1..book.len() - class_book::PROFESSION_LINES.len()].iter()
+}
+
 #[cfg(feature = "retail-12-1-5")]
 fn retail_book(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     let player = &sim.player;

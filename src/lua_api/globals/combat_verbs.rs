@@ -14,8 +14,7 @@
 //! - `SpellStopCasting()`     — clears the active cast marker and reports
 //!   whether anything was interrupted
 //! - `SpellCancelQueuedSpell()` — drops the cast that waits for its cooldown or the running cast
-//! - `SpellCanTargetItem()`   — false until item-targeting cursor exists
-//! - `SpellCanTargetItemID()` — false until item-targeting cursor exists
+//! - `SpellCanTargetItem()`, `SpellCanTargetItemID()` — whether the waiting cast takes an item
 //! - `UseAction(slot [, unit])` — cast/execute the spell in an action bar slot
 //! - `ActionButtonDown(id)` / `ActionButtonUp(id)` — main bar key dispatch
 //! - `MultiActionButtonDown(barName, id)` / `MultiActionButtonUp(...)` —
@@ -397,6 +396,16 @@ fn named_recipient(
         target.name = name;
     }
     Ok(Some(target))
+}
+
+/// Cast a spell on an item that the caller holds, such as the pending item of a forge.
+#[cfg(modern_retail_api)]
+pub(crate) fn execute_spell_on_held_item(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let request = CastRequest {
+        without_recipient: WithoutRecipient::HasItem,
+        ..CastRequest::of_spell(spell_id)
+    };
+    execute_spell(state, &request)
 }
 
 /// The cast core, below the entries that cancel an active spell. INFERRED: a cast by name, by ID and
@@ -1069,15 +1078,15 @@ fn dispatch_placed_macro(
     slot: u32,
     mouse_button: Option<String>,
 ) -> LuaResult<bool> {
-    let body = {
+    let (body, macro_id) = {
         let sim = borrow_state(state)?;
-        crate::c_api::action_macros::macro_at_action_slot(&sim, slot)
-            .map(|entry| entry.body.clone())
+        let entry = crate::c_api::action_macros::macro_at_action_slot(&sim, slot);
+        let Some(entry) = entry else {
+            return Ok(false);
+        };
+        (entry.body.clone(), sim.action_macros.get(&slot).copied())
     };
-    let Some(body) = body else {
-        return Ok(false);
-    };
-    super::spell_macro_verbs::execute_macro_text(state, &body, mouse_button)?;
+    super::spell_macro_verbs::execute_macro_text(state, &body, macro_id, mouse_button)?;
     Ok(true)
 }
 
@@ -1303,18 +1312,6 @@ fn spell_stop_casting(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `SpellCanTargetItem()` — item-targeting cursor is not modeled yet.
-fn spell_can_target_item(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-/// `SpellCanTargetItemID()` — item-targeting cursor is not modeled yet.
-fn spell_can_target_item_id(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
 fn use_action(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = stack_u32(state, 1) else {
         crate::logging::eprintln_elapsed("[spellcast] UseAction ignored reason=missing_slot");
@@ -1434,9 +1431,18 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "MultiActionButtonUp", multi_action_button_up)?;
     LuaApiMut::register_function(lua, "ExtraActionButtonKey", extra_action_button_key)?;
     LuaApiMut::register_function(lua, "TryUseActionButton", try_use_action_button)?;
-    LuaApiMut::register_function(lua, "SpellCanTargetItem", spell_can_target_item)?;
+    LuaApiMut::register_function(
+        lua,
+        "SpellCanTargetItem",
+        targeting_cursor::spell_can_target_item,
+    )?;
     register_spell_target_queries(lua)?;
-    LuaApiMut::register_function(lua, "SpellCanTargetItemID", spell_can_target_item_id)?;
+    LuaApiMut::register_function(
+        lua,
+        "SpellCanTargetItemID",
+        targeting_cursor::spell_can_target_item_id,
+    )?;
+    LuaApiMut::register_function(lua, "SpellTargetItem", targeting_cursor::spell_target_item)?;
     LuaApiMut::register_function(lua, "SpellStopCasting", spell_stop_casting)?;
     #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "SpellCancelQueuedSpell", spell_cancel_queued_spell)?;

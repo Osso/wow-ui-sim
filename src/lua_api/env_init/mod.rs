@@ -98,8 +98,6 @@ fn initialize_bootstrap_registry_and_secure_base(
         super::globals::real::table_extensions::register_wipe(lua.state_mut())?;
         super::globals::real::string_extensions::register_trim(lua.state_mut())?;
     }
-    #[cfg(ptr_forever_api)]
-    super::globals::real::string_extensions::register_concat(lua.state_mut())?;
     bootstrap::init_shared_bootstrap(lua)?;
     if cfg!(modern_retail_api) {
         // R88ag/R88af.3 formatter; other profiles keep master's patch (timer_layout). Evidence: pr46-49-decomp-answers.md, sections R88ag, R88af.3.
@@ -166,6 +164,8 @@ fn register_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(feature = "client-wrath"))]
+    crate::c_api::kiosk::register(lua.state_mut())?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_runtime_client_services(lua)?;
     super::globals::real::performance_observations::register(lua.state_mut())?;
@@ -196,7 +196,6 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_sound::vocal_errors::register(lua.state_mut())?;
     super::globals::real::game_message_info::register(lua)?;
-    crate::c_api::kiosk::register(lua.state_mut())?;
     crate::c_api::event_toasts::register(lua.state_mut())?;
     super::globals::real::dangerous_scripts::register(lua)?;
     super::globals::real::battle_net_account::register(lua)?;
@@ -213,6 +212,10 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::tabard_vendor::register(lua)?;
     super::globals::real::region::register(lua)?;
     super::globals::real::web_ticket::register(lua)?;
+    super::globals::real::character_list_flags::register(lua)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        super::globals::real::secure_references::register(lua)?;
+    }
     super::globals::real::debug_environment::register_run_script(lua)?;
     super::globals::real::release_timer::register(lua)?;
     super::globals::real::lfg_role_check::register(lua)?;
@@ -237,24 +240,21 @@ fn register_profile_bootstrap_with_progress_globals(lua: &mut rilua::Lua) -> cra
 
 fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
-    {
-        crate::wrath::compat_bootstrap::init(lua)?;
-        crate::wrath::compat_bootstrap::init_wrath_only_proxies(lua)?;
-    }
+    crate::wrath::init(lua)?;
     #[cfg(feature = "client-mists")]
     {
-        crate::mists::compat_bootstrap::init(lua)?;
+        crate::mists::init(lua)?;
         crate::c_api::mists_reputation_list::register(lua.state_mut())?;
         crate::c_api::item_spell::register_mists_legacy_globals(lua.state_mut())?;
     }
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-    crate::era::compat_bootstrap::init(lua)?;
+    crate::era::init(lua)?;
     #[cfg(feature = "retail-12-1-0")]
-    crate::ptr::compat_bootstrap::init(lua)?;
+    crate::ptr::init(lua)?;
     if crate::lua_api::addon_modules::enabled() {
         crate::lua_api::addon_modules::initialize(lua.state_mut())?;
     }
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(modern_retail_api)]
     rilua::table_security::register_table_security(lua)?;
     Ok(())
 }

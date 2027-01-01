@@ -1,4 +1,4 @@
-use crate::c_api::trainer_service::{TrainerService, TrainerServiceType};
+use crate::c_api::trainer_service::{TrainerService, TrainerServiceType, get_greeting};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -22,7 +22,7 @@ const TRAINER_GLOBALS: &[TrainerGlobal] = &[
         "GetTrainerServiceDescription",
         get_trainer_service_description,
     ),
-    ("GetTrainerGreetingText", get_trainer_greeting_text),
+    ("GetTrainerGreetingText", get_greeting),
     ("GetTrainerServiceIcon", get_trainer_service_icon),
     ("GetTrainerServiceItemLink", get_trainer_service_item_link),
     ("GetTrainerServiceInfo", get_trainer_service_info),
@@ -122,13 +122,6 @@ fn get_trainer_service_cost(state: &mut LuaState) -> LuaResult<u32> {
 fn get_trainer_service_icon(state: &mut LuaState) -> LuaResult<u32> {
     let icon = service_from_stack(state)?.map(|service| service.icon);
     push_optional_number(state, icon.map(f64::from));
-    Ok(1)
-}
-
-/// The greeting is server text; the model has none.
-fn get_trainer_greeting_text(state: &mut LuaState) -> LuaResult<u32> {
-    let text = create_string(state, "");
-    state.push(text);
     Ok(1)
 }
 

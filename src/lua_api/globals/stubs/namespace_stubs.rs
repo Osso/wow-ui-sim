@@ -146,8 +146,6 @@ static NAMESPACE_FALSE_STUBS: &[NsStub] = &[
     // C_BattleNet: no function list exists for Wrath, so its name stays.
     #[cfg(feature = "client-wrath")]
     ("C_BattleNet", "IsAccountMuted", stub_false),
-    // C_CharacterServices HasRequiredServiceForCharacterUpgrade lives in
-    // workarounds::temporary::character_services_defaults, not a stub.
     // C_ClassTalents CanChangeTalents / GetHasStarterBuild /
     // IsStarterBuildActive are TalentState-backed in
     // missing_surface/traits.rs, not stubs.

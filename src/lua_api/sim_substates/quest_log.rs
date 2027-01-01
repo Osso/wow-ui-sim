@@ -26,8 +26,6 @@ pub struct QuestLogEntry {
     pub quest_id: i32,
     pub title: String,
     pub level: i32,
-    /// Supplied legacy quest-log group recommendation; absence means no group.
-    pub suggested_group_size: Option<u32>,
     pub is_complete: bool,
     pub is_failed: bool,
     pub is_meta: bool,
@@ -45,8 +43,6 @@ pub struct QuestLogEntry {
     pub waypoint: Option<(f64, f64)>,
     /// `tagID` value for `GetQuestTagInfo`.
     pub tag_id: Option<i32>,
-    /// Theme key returned by `GetQuestDetailsTheme`.
-    pub details_theme: Option<String>,
     /// Optional spell objective shown in `QuestInfo_ShowSpecialObjectives`.
     pub criteria_spell_id: Option<i32>,
     pub criteria_spell_name: Option<String>,
@@ -118,6 +114,16 @@ pub struct QuestRewardValues {
     pub title: Option<String>,
     /// Completion text of the reward panel.
     pub text: String,
+    pub honor: u32,
+    pub skill: Option<QuestRewardSkill>,
+}
+
+/// Points of a profession: `name`, `icon` file and number of points.
+#[derive(Debug, Clone)]
+pub struct QuestRewardSkill {
+    pub name: String,
+    pub icon: u32,
+    pub points: u32,
 }
 
 /// Supplied bounty presentation for one bounty-set member.
@@ -147,6 +153,8 @@ pub struct QuestLogState {
     pub(crate) quest_favor: crate::c_api::c_quest_info_system::QuestFavorState,
     /// Supplied reward money, XP, title and completion text by quest ID.
     pub(crate) reward_values: HashMap<i32, QuestRewardValues>,
+    /// Supplied presentation by quest ID.
+    pub details: HashMap<i32, crate::c_api::c_quest_log::details::QuestDetails>,
     pub(crate) campaign_headers: crate::c_api::c_quest_log::campaign_headers::CampaignHeaders,
     /// Supplied quest-to-campaign associations, including completed quests.
     pub campaign_ids: HashMap<i32, i32>,
@@ -182,7 +190,6 @@ pub struct QuestLogState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) calling_rows: Vec<crate::c_api::c_quest_log::callings::Calling>,
     /// Explicitly supplied countdowns displayed by the quest timer.
-    #[cfg(not(feature = "client-retail"))]
     pub timers: Vec<crate::c_api::c_quest_log::quest_timer::QuestTimer>,
     /// Wrath quest-log zone headers that the player collapsed.
     #[cfg(feature = "client-wrath")]
@@ -357,6 +364,8 @@ impl QuestLogState {
             entries,
             #[cfg(feature = "client-wrath")]
             reward_values: wrath_seed::reward_values(),
+            #[cfg(feature = "client-wrath")]
+            details: wrath_seed::details(),
             // Simulator policy: the character watches the quests it starts with.
             #[cfg(classic_client_api)]
             manual_watch_ids: vec![80_000, 80_001],
@@ -420,7 +429,6 @@ fn ordinary_offer_entry(quest_id: i32, offer: &GossipQuestRow) -> QuestLogEntry 
         quest_id,
         title: offer.title.clone(),
         level: offer.quest_level,
-        suggested_group_size: None,
         is_complete: offer.is_complete == Some(true),
         is_failed: false,
         is_meta: offer.is_meta,
@@ -435,7 +443,6 @@ fn ordinary_offer_entry(quest_id: i32, offer: &GossipQuestRow) -> QuestLogEntry 
             .map(|blob| blob.map_id as i32),
         waypoint: None,
         tag_id: None,
-        details_theme: None,
         criteria_spell_id: None,
         criteria_spell_name: None,
         criteria_spell_texture: None,
@@ -461,7 +468,6 @@ fn seed_quest_defaults() -> QuestLogEntry {
         quest_id: 0,
         title: String::new(),
         level: crate::client_profile::capped_character_level(80),
-        suggested_group_size: None,
         is_complete: false,
         is_failed: false,
         is_meta: false,
@@ -474,7 +480,6 @@ fn seed_quest_defaults() -> QuestLogEntry {
         map_id: Some(crate::c_api::c_map::DEFAULT_PLAYER_MAP_ID),
         waypoint: None,
         tag_id: Some(0),
-        details_theme: None,
         criteria_spell_id: None,
         criteria_spell_name: None,
         criteria_spell_texture: None,

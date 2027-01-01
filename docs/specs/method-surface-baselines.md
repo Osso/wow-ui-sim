@@ -35,14 +35,14 @@ No model loads and nothing is drawn (a permanent gap). A value that Lua sets mus
 
 ### Other types
 
-- [ ] INFERRED: `QuestPOIFrame:DrawAll()` draws the areas of each quest in the log; `GetNumTooltips()` is the count of the last `UpdateMouseOverTooltip`. The simulator draws each supplied polygon as it is, so `EnableMerging`, `EnableSmoothing`, `SetMergeThreshold` and `SetNumSplinePoints` change nothing. `GetScenarioTooltipText()` is nil.
-- [ ] `OffScreenFrame:GetMaxSnapshots()` is 1 on a new frame (wowless data) and then the set value. The simulator takes no snapshot: `TakeSnapshot()` is nil, no ID is valid, and `ApplySnapshot` returns false.
+- [ ] INFERRED: `QuestPOIFrame:DrawAll()` draws the areas of each quest in the log; `GetNumTooltips()` is the count of the last `UpdateMouseOverTooltip`. The simulator draws each supplied polygon as it is, so `EnableMerging`, `EnableSmoothing`, `SetMergeThreshold` and `SetNumSplinePoints` change nothing. Known gap: the client merges two areas of one quest by default, when more than a quarter of the corners of the smaller one is inside the other (VERIFIED, answer 651m); no stock file changes this. `GetScenarioTooltipText()` is nil.
+- [ ] `OffScreenFrame:GetMaxSnapshots()` is 1 on a new frame (wowless data) and then the set value. The simulator takes no snapshot: `TakeSnapshot()` is 0, no ID is valid, and `ApplySnapshot` returns false. `UsesNPOT()` is true. Both give nil to an add-on and report the refused call (VERIFIED, answer 651m).
 - [ ] `FogOfWarFrame` returns the set background and mask texture, a file ID as a number and a path as a string. INFERRED: an atlas replaces the texture, and a texture the atlas.
-- [ ] A `Browser` loads no page, so its history, cookie, ticket and link methods do nothing. `StartMovieByName` returns false and 4, as `StartMovie` without a video file.
-- [ ] INFERRED: `SetSmoothProgress` sets the value of `GetSmoothProgress` until the next step of the animation.
+- [ ] A `Browser` loads no page, so its history, cookie, ticket and link methods do nothing.
+- [ ] `SetSmoothProgress` sets the value of `GetSmoothProgress` until the next step of the animation, without a limit of 0 to 1. A value that is no finite number raises the usage text (VERIFIED, answer 651m).
 
-- [ ] `FontString:FindCharacterIndexAtCoordinate(x, y)` returns the one-based byte of the letter under the point in the text with its escapes, and whether the point is on that row. A point outside gives the nearest row, and there the first letter or the place after the last one. Without text it returns nothing. INFERRED from the text selection of the stock `ScrollingMessageFrame`.
-- [ ] `FontString:CalculateScreenAreaFromCharacterSpan(left, right)` returns one `{left, bottom, width, height}` for each row, from the bottom left corner of the FontString, without the letter `right`; nil for an empty span. An inline icon has no width in both methods.
+- [ ] `FontString:FindCharacterIndexAtCoordinate(x, y)` returns the one-based byte of the letter under the point in the text with its escapes, and whether the point is on that row. A point outside gives the nearest row, and there the first letter or the place after the last one. Without text it returns nothing. `x` and `y` are in units of the FontString from the bottom left of the screen (VERIFIED, answer 651m).
+- [ ] `FontString:CalculateScreenAreaFromCharacterSpan(left, right)` returns one `{left, bottom, width, height}` for each row, from the bottom left corner of the FontString, without the letter `right`; a span of equal places has no width. A reversed span or one past the text gives nil (VERIFIED, answer 651m). An inline icon has no width in both methods.
 - [ ] No blip is drawn on the `Minimap`, so `SetUsingSoftCursor` and `UpdateMouseoverAtPoint` (PTR, Forever) hover nothing.
 
 ### ModelFFX and MapScene

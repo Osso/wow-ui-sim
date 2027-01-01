@@ -13,11 +13,28 @@ pub struct DataSourceChange {
     pub announced: bool,
 }
 
+/// Whose recipes the window shows.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum RecipeSource {
+    #[default]
+    Player,
+    Guild,
+    GuildMember,
+    /// A profession link in the chat; the name of its owner.
+    Linked(Option<String>),
+    /// The weapon runes of a death knight.
+    Runeforging,
+}
+
 impl CraftingState {
     /// The profession of which the window has the categories.
     pub fn listed_profession_id(&self) -> Option<i32> {
         self.data_source_change
             .map_or(self.active_base_profession_id, |change| change.from)
+    }
+
+    pub fn is_near_focus(&self, name: &str) -> bool {
+        !self.distant_spell_focuses.contains(name)
     }
 }
 
@@ -64,8 +81,11 @@ pub struct CraftingState {
     pub garrison_trade_skill_npc_open: bool,
     /// Skill lines of which the guild has recipes. The host supplies them.
     pub guild_recipe_lines: BTreeSet<i32>,
-    /// The open window shows the recipes of the guild, not those of the player.
-    pub shows_guild_recipes: bool,
+    /// Whose recipes the open window shows.
+    pub recipe_source: RecipeSource,
+    /// Spell focus objects, such as an anvil, that the player is not near. The world has no
+    /// objects, so each other one is near.
+    pub distant_spell_focuses: BTreeSet<String>,
     /// Ranks that differ from the start of the simulator, by skill line. Read them with
     /// `profession_data::skill_lines::line_rank`.
     pub skill_ranks: HashMap<i32, LineRank>,

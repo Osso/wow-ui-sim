@@ -57,3 +57,28 @@ fn dismount_and_the_player_states_follow_the_host() {
         assert(GetAllowLowLevelRaid() == true)
     "#);
 }
+
+#[test]
+fn old_queries_of_retail_answer_from_the_same_state() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        CreateNewRaidProfile("Healers")
+        SetRaidProfileOption("Healers", "displayPets", true)
+        assert(GetRaidProfileOption("Healers", "displayPets") == true)
+
+        GuildControlSetRank(2)
+        assert(GuildControlGetRank() == 2)
+
+        PlaceRaidMarker(3)
+        assert(IsRaidMarkerActive(3))
+        ClearRaidMarker()
+        assert(not IsRaidMarkerActive(3))
+
+        assert(UnitInPhase("player") and not UnitInPhase("party4"))
+        assert(AreHighResTexturesAvailable())
+        assert(NUM_LE_ITEM_QUALITYS == 9 and LE_UNIT_STAT_SPIRIT == 5)
+        "#,
+    )
+    .unwrap();
+}

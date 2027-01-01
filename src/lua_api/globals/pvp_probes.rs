@@ -22,9 +22,10 @@
 //! - Classic honor stat globals — read from `PvpHonorState`.
 
 #[cfg(not(modern_retail_api))]
-use crate::c_api::c_pvp::catalog::BattlegroundInfo;
+#[cfg(not(modern_retail_api))]
+mod rank_ladder;
+
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::globals::strings::client_string;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set};
 use crate::lua_api::state::SimState;
@@ -191,41 +192,6 @@ fn get_pvp_lifetime_stats(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-/// `GetPVPRankInfo(rank, faction)`: the client texts `PVP_RANK_<rank>_<faction>`, where rank 5 is the
-/// first of the ladder. INFERRED from the texts and the 14 rank badges. UNKNOWN for rank 0.
-fn get_pvp_rank_info(state: &mut LuaState) -> LuaResult<u32> {
-    let rank = stack_i32(state, 1).unwrap_or(0);
-    let faction = match stack_i32(state, 2) {
-        Some(faction) => faction,
-        None => i32::from(!borrow_state(state)?.player.is_horde()),
-    };
-    let rank_name = match rank {
-        1..=19 if matches!(faction, 0 | 1) => {
-            client_string(state, &format!("PVP_RANK_{rank}_{faction}"))?
-        }
-        _ => create_string(state, "None"),
-    };
-    state.push(rank_name);
-    state.push(Val::Num((rank - 4).max(0).into()));
-    Ok(2)
-}
-
-fn unit_pvp_rank(state: &mut LuaState) -> LuaResult<u32> {
-    let rank = if stack_arg_is_player(state, 1) {
-        borrow_state(state)?.player.honor_level
-    } else {
-        0
-    };
-    state.push(Val::Num(rank as f64));
-    Ok(1)
-}
-
-fn get_pvp_rank_progress(state: &mut LuaState) -> LuaResult<u32> {
-    let progress = borrow_state(state)?.pvp_honor.rank_progress;
-    state.push(Val::Num(progress));
-    Ok(1)
-}
-
 fn push_pvp_pair(
     state: &mut LuaState,
     read: impl FnOnce(&PvpHonorState) -> (i32, i32),
@@ -234,10 +200,6 @@ fn push_pvp_pair(
     state.push(Val::Num(first as f64));
     state.push(Val::Num(second as f64));
     Ok(2)
-}
-
-fn stack_arg_is_player(state: &LuaState, index: i32) -> bool {
-    val_to_string(state, stack_val(state, index)).as_deref() == Some("player")
 }
 
 /// Mists: the vendor panel passes the index of the battleground list.
@@ -351,7 +313,7 @@ fn get_battleground_info(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(modern_retail_api))]
 fn push_battleground_info(
     state: &mut LuaState,
-    record: &BattlegroundInfo,
+    record: &crate::c_api::c_pvp::catalog::BattlegroundInfo,
     is_world_area: bool,
 ) -> LuaResult<u32> {
     let number = |value: Option<u32>| value.map_or(Val::Nil, |v| Val::Num(f64::from(v)));
@@ -478,6 +440,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         register_honor_stat_globals(lua)?;
     }
+    #[cfg(not(modern_retail_api))]
+    rank_ladder::register_all(lua)?;
     Ok(())
 }
 
@@ -511,9 +475,6 @@ fn register_honor_stat_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetPVPLastWeekStats", get_pvp_last_week_stats)?;
     LuaApiMut::register_function(lua, "GetPVPSessionStats", get_pvp_session_stats)?;
     LuaApiMut::register_function(lua, "GetPVPLifetimeStats", get_pvp_lifetime_stats)?;
-    LuaApiMut::register_function(lua, "GetPVPRankInfo", get_pvp_rank_info)?;
-    LuaApiMut::register_function(lua, "UnitPVPRank", unit_pvp_rank)?;
-    LuaApiMut::register_function(lua, "GetPVPRankProgress", get_pvp_rank_progress)?;
     Ok(())
 }
 

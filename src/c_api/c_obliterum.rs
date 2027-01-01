@@ -8,7 +8,7 @@ use crate::c_api::item_spell::item_equip::{
 };
 use crate::c_api::item_spell::item_link_for_id;
 use crate::lua_api::SimState;
-use crate::lua_api::globals::combat_verbs::execute_spell_on_optional_unit;
+use crate::lua_api::globals::combat_verbs::execute_spell_on_held_item;
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -216,7 +216,7 @@ fn obliterate_item(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     borrow_state_mut(state)?.obliterum.casting = pending.identity;
-    execute_spell_on_optional_unit(state, OBLITERATE_SPELL, None)?;
+    execute_spell_on_held_item(state, OBLITERATE_SPELL)?;
     Ok(0)
 }
 

@@ -360,7 +360,6 @@ fn register_text_scaling(state: &mut LuaState, table: GcRef<Table>) -> LuaResult
     table_set_rust_fn_static(state, table, "GetTextScale", text::get_text_scale)?;
     table_set_rust_fn_static(state, table, "SetTextScale", text::set_text_scale)?;
     table_set_rust_fn_static(state, table, "SetTextToFit", text::set_text_to_fit)?;
-    table_set_rust_fn_static(state, table, "ScaleTextToFit", text::scale_text_to_fit)?;
     Ok(())
 }
 

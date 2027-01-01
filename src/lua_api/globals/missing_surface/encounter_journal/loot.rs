@@ -2,6 +2,7 @@ use crate::c_api::c_encounter_journal_loot::{loot_filter_type, matches_loot_slot
 use crate::c_api::c_transmog_sets::ROW_INVENTORY_TYPE_OFFSET;
 use crate::encounter_journal_data as data;
 use crate::items;
+use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, val_to_string,
@@ -49,11 +50,18 @@ pub(super) fn get_loot_info(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn get_loot_info_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)? as usize;
-    let loot = selected_loot(state)?;
-    let Some(row) = index.checked_sub(1).and_then(|offset| loot.get(offset)) else {
+    let encounter_index = Option::<u32>::from_stack(state, 2)?.unwrap_or(1) as usize;
+    let found = index
+        .checked_sub(1)
+        .and_then(|offset| selected_loot(state).ok()?.into_iter().nth(offset))
+        .and_then(|row| {
+            let offset = encounter_index.checked_sub(1)?;
+            Some((row.item_id, *row.encounters.get(offset)?))
+        });
+    let Some((item_id, encounter_id)) = found else {
         return Ok(0);
     };
-    let table = build_loot_table(state, row.item_id, row.encounter_id);
+    let table = build_loot_table(state, item_id, encounter_id);
     state.push(table);
     Ok(1)
 }
@@ -137,8 +145,16 @@ pub(super) fn ej_get_inv_type_sort_order(state: &mut LuaState) -> LuaResult<u32>
     Ok(1)
 }
 
+/// The encounters of the selection that drop the item. The errors are VERIFIED on Retail and Forever (clean
+/// room 657, 11).
 pub(super) fn ej_get_num_encounters_for_loot_by_index(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(1.0));
+    let index = usage_integer(state, "Usage: EJ_GetNumEncountersForLootByIndex(index)")?;
+    let loot = selected_loot(state)?;
+    let row = usize::try_from(index)
+        .ok()
+        .and_then(|index| loot.get(index.checked_sub(1)?))
+        .ok_or_else(|| rilua::runtime_error("Invalid Index"))?;
+    state.push(Val::Num(row.encounters.len() as f64));
     Ok(1)
 }
 
@@ -245,12 +261,55 @@ fn inv_type_slot(inv_type: u8) -> &'static str {
         .unwrap_or("")
 }
 
-fn selected_loot(state: &LuaState) -> LuaResult<Vec<&'static data::Loot>> {
+/// An entry of the loot list: one item, and the encounters that drop it.
+struct LootRow {
+    item_id: u32,
+    encounters: Vec<u32>,
+}
+
+fn selected_loot(state: &LuaState) -> LuaResult<Vec<LootRow>> {
     let sim = borrow_state(state)?;
     let journal = &sim.encounter_journal;
     let mut loot = available_loot(journal);
     loot.retain(|row| matches_loot_slot(&sim, row.item_id, journal.slot_filter));
-    Ok(loot)
+    Ok(one_row_per_item(&loot))
+}
+
+/// INFERRED: an item has the place of its first encounter.
+fn one_row_per_item(loot: &[&data::Loot]) -> Vec<LootRow> {
+    let mut rows: Vec<LootRow> = Vec::new();
+    let mut places = std::collections::HashMap::new();
+    for entry in loot {
+        let place = *places.entry(entry.item_id).or_insert(rows.len());
+        if place == rows.len() {
+            rows.push(LootRow {
+                item_id: entry.item_id,
+                encounters: Vec::new(),
+            });
+        }
+        let encounters = &mut rows[place].encounters;
+        if !encounters.contains(&entry.encounter_id) {
+            encounters.push(entry.encounter_id);
+        }
+    }
+    rows
+}
+
+fn drops_at(loot: &data::Loot, difficulty: u32) -> bool {
+    difficulty == 0
+        || loot.difficulty_mask == 0
+        || loot.difficulty_mask & (1 << difficulty.saturating_sub(1)) != 0
+}
+
+/// The items of an instance at a difficulty, each one once.
+pub(crate) fn instance_loot(instance_id: u32, difficulty: u32) -> Vec<u32> {
+    let loot: Vec<&data::Loot> = data::encounters_for_instance(instance_id)
+        .into_iter()
+        .flat_map(|encounter| data::loot_for_encounter(encounter.id))
+        .filter(|loot| drops_at(loot, difficulty))
+        .collect();
+    let rows = one_row_per_item(&loot);
+    rows.into_iter().map(|row| row.item_id).collect()
 }
 
 fn available_loot(journal: &EncounterJournalState) -> Vec<&'static data::Loot> {
@@ -261,11 +320,7 @@ fn available_loot(journal: &EncounterJournalState) -> Vec<&'static data::Loot> {
         return data::loot_for_encounter(encounter_id)
             .iter()
             .copied()
-            .filter(|l| {
-                difficulty == 0
-                    || l.difficulty_mask == 0
-                    || (l.difficulty_mask & (1 << difficulty.saturating_sub(1)) != 0)
-            })
+            .filter(|loot| drops_at(loot, difficulty))
             .collect();
     }
     if instance_id != 0 {

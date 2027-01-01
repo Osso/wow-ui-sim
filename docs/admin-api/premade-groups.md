@@ -17,6 +17,8 @@
 
 `A_Admin.SetMythicPlusLeaver(flagged)` sets the local player's leaver flag on Retail and Forever. **INFERRED:** A changed value dispatches the documented `INSTANCE_LEAVER_STATUS_CHANGED(flagged)` event. This input does not set the Dungeon Finder deserter expiration.
 
-## Retail dungeon cooldown
+## Dungeon cooldowns
+
+`A_Admin.SetLFGRandomCooldownExpiration(deadline)` does for the random dungeon cooldown of the player what the next function does for the deserter one. `A_Admin.SetUnitLFGCooldown(unit, kind, active)` sets the cooldown of a group member; `kind` is `"deserter"` or `"random"`. See [the spec](../specs/dungeon-finder-cooldowns.md).
 
 `A_Admin.SetLFGDeserterExpiration(deadline)` supplies an absolute `GetTime()` deadline in seconds, or `nil` to clear. The model dispatches `LFG_COOLDOWNS_UPDATED`. **INFERRED (R88h127):** `GetLFGDeserterExpiration()` returns the supplied future deadline and a falsy value when inactive; exact native absent-value arity and notification timing are UNKNOWN.

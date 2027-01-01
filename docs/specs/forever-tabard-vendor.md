@@ -10,7 +10,7 @@ VERIFIED: `Blizzard_UIPanels_Game/Mainline/TabardFrame.lua:21–58` opens the pa
 
 - [ ] VERIFIED (R88h163): `GetTabardCreationCost` returns one number, 100,000 copper, on Retail and Forever. INFERRED: the same on Mists, Era, Anniversary and Wrath. The guild designer displays that quote and the personal designer hides the cost panel. The host fixture supplies guild/personal mode, save permission and emblem pairs, not the fixed quote.
 
-- [ ] `TabardModel:Save()` does nothing without the save permission. INFERRED: with it the client sends `TABARD_SAVE_PENDING`; no guild server answers here, so nothing is saved. Wrath has the same method, because the Accept button calls it.
+- [ ] `TabardModel:Save()` does nothing without the save permission. With it a guild tabard sends `TABARD_SAVE_PENDING`; a player without a guild gets the error `ERR_GUILDEMBLEM_NOGUILD` instead, and a personal tabard sends neither (VERIFIED, answer 651m). No guild server answers here, so nothing is saved. Wrath has the same method, because the Accept button calls it.
 - [ ] INFERRED: `GetUpperEmblemFile` and `GetLowerEmblemFile` return the file IDs of the selected emblem, or 0. The background and border files are 0, because the native palettes are unknown.
 
 ### Close

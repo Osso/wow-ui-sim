@@ -28,6 +28,8 @@ use crate::c_api::c_map::best_map_for_player;
 use crate::c_api::number_argument::truncated_integer;
 use crate::encounter_journal_data as data;
 use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
+#[cfg(modern_retail_api)]
+use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
@@ -36,8 +38,8 @@ use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-mod adventure;
 mod loot;
+pub(crate) use loot::instance_loot;
 mod search;
 
 const ENCOUNTER_JOURNAL_ICON_FLAG_COUNT: u32 = 14;
@@ -66,6 +68,8 @@ const EJ_GLOBAL_FUNCTIONS: &[(&str, RustFn)] = &[
     ("EJ_GetTierInfo", ej_get_tier_info),
     ("EJ_GetCurrentTier", ej_get_current_tier),
     ("EJ_SelectTier", ej_select_tier),
+    #[cfg(modern_retail_api)]
+    ("EJ_GetInstanceForMap", ej_get_instance_for_map),
     ("EJ_GetInstanceInfo", ej_get_instance_info),
     ("EJ_GetInstanceByIndex", ej_get_instance_by_index),
     ("EJ_GetEncounterInfo", ej_get_encounter_info),
@@ -123,7 +127,7 @@ pub(super) fn register_encounter_journal_surface(state: &mut LuaState) -> LuaRes
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_journal_difficulty::register(state)?;
     crate::c_api::c_raid_locks::register(state)?;
-    adventure::register_adventure_journal_surface(state)?;
+    crate::c_api::c_adventure_journal::register(state)?;
     Ok(())
 }
 
@@ -294,10 +298,11 @@ fn reset_slot_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The Encounter Journal entry of a map; the vanilla worlds have no journal.
+///
 /// Best guess (native UNKNOWN): several journal instances can share one game
 /// map (Dire Maul wings, Stratholme gates); the lowest journal instance ID
 /// wins. Rows with `map_id` 0 carry no game map and never match.
-/// The Encounter Journal entry of a map; the vanilla worlds have no journal.
 pub(crate) fn journal_instance_for_map(map_id: u32) -> Option<u32> {
     if crate::client_profile::ACTIVE.has_vanilla_world() {
         return None;
@@ -307,6 +312,17 @@ pub(crate) fn journal_instance_for_map(map_id: u32) -> Option<u32> {
         .filter(|row| map_id != 0 && row.map_id == map_id)
         .map(|row| row.id)
         .min()
+}
+
+/// VERIFIED (clean-room answer 651l): 0 for a map without a journal instance.
+#[cfg(modern_retail_api)]
+fn ej_get_instance_for_map(state: &mut LuaState) -> LuaResult<u32> {
+    let map_id = usage_integer(state, "Usage: EJ_GetInstanceForMap(mapID)")?;
+    let instance_id = u32::try_from(map_id)
+        .ok()
+        .and_then(journal_instance_for_map);
+    state.push(Val::Num(instance_id.unwrap_or(0).into()));
+    Ok(1)
 }
 
 fn get_instance_for_game_map(state: &mut LuaState) -> LuaResult<u32> {
@@ -612,8 +628,22 @@ fn ej_get_section_path(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The level tuning of the selected instance at the selected difficulty, 0 without one. The stock file gives it
+/// to the tooltips of the links in the boss text. Era, Anniversary and Wrath load no journal.
 fn ej_get_content_tuning_id(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    #[cfg(any(
+        feature = "retail-12-1-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
+    let tuning = crate::c_api::map_difficulty::selected_content_tuning(state)?;
+    #[cfg(not(any(
+        feature = "retail-12-1-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    )))]
+    let tuning = 0;
+    state.push(Val::Num(f64::from(tuning)));
     Ok(1)
 }
 

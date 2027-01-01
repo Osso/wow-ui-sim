@@ -209,6 +209,67 @@ fn test_select_instance_clears_stale_encounter_for_instance_loot() {
     );
 }
 
+/// In the Deadmines, Glubtok and another encounter both drop 65163. The stock loot row reads the second name with
+/// the encounter index 2.
+#[test]
+fn an_item_of_two_encounters_is_one_loot_entry() {
+    let env = env();
+    env.exec(
+        r#"
+        EJ_SelectInstance(63)
+        local seen, found = {}, nil
+        for index = 1, EJ_GetNumLoot() do
+            local item = C_EncounterJournal.GetLootInfoByIndex(index).itemID
+            assert(not seen[item], item)
+            seen[item] = true
+            if item == 65163 then found = index end
+        end
+        assert(EJ_GetNumEncountersForLootByIndex(found) == 2)
+        local first = C_EncounterJournal.GetLootInfoByIndex(found)
+        local second = C_EncounterJournal.GetLootInfoByIndex(found, 2)
+        assert(first.encounterID == 89 and second.encounterID == 2624, second.encounterID)
+        assert(C_EncounterJournal.GetLootInfoByIndex(found, 3) == nil)
+
+        EJ_SelectEncounter(89)
+        EJ_SetDifficulty(2)
+        for index = 1, EJ_GetNumLoot() do
+            assert(EJ_GetNumEncountersForLootByIndex(index) == 1)
+        end
+        local ok, message = pcall(EJ_GetNumEncountersForLootByIndex, 9999)
+        assert(not ok and message:find('Invalid Index', 1, true), message)
+        ok, message = pcall(EJ_GetNumEncountersForLootByIndex)
+        assert(not ok and message:find('Usage: ', 1, true), message)
+        "#,
+    )
+    .unwrap();
+}
+
+/// Rows 10 and 829 of Retail, row 10 of Forever; the Mists table has no tuning.
+#[cfg(not(any(feature = "client-wrath", vanilla_client_api)))]
+#[test]
+fn the_content_tuning_is_that_of_the_instance_at_the_difficulty() {
+    let env = env();
+    let (normal, heroic) = if cfg!(feature = "client-wowforever") {
+        (5240, 0)
+    } else if cfg!(feature = "client-mists") {
+        (0, 0)
+    } else {
+        (202, 1199)
+    };
+    env.exec(&format!(
+        r#"
+        EJ_SelectInstance(63)
+        EJ_SetDifficulty(1)
+        assert(EJ_GetContentTuningID() == {normal}, EJ_GetContentTuningID())
+        EJ_SetDifficulty(2)
+        assert(EJ_GetContentTuningID() == {heroic}, EJ_GetContentTuningID())
+        EJ_SetDifficulty(99)
+        assert(EJ_GetContentTuningID() == 0)
+        "#,
+    ))
+    .unwrap();
+}
+
 // Only the item tables of Retail and PTR have the items of these instances (250246, 243046).
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
@@ -458,40 +519,6 @@ fn a_section_with_an_unknown_spell_has_no_ability_icon() {
         .unwrap();
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn adventure_journal_suggestions_seed_visible_cards() {
-    let env = env();
-    env.exec(
-        r#"
-        assert(C_AdventureJournal.CanBeShown() == true)
-        C_AdventureJournal.UpdateSuggestions()
-
-        local suggestions = {}
-        C_AdventureJournal.GetSuggestions(suggestions)
-
-        assert(C_AdventureJournal.GetNumAvailableSuggestions() >= 3)
-        assert(#suggestions == 3)
-        for index, suggestion in ipairs(suggestions) do
-            assert(type(suggestion.title) == "string" and suggestion.title ~= "", index)
-            assert(type(suggestion.description) == "string" and suggestion.description ~= "", index)
-            assert(type(suggestion.buttonText) == "string" and suggestion.buttonText ~= "", index)
-            assert(type(suggestion.iconPath) == "string" and suggestion.iconPath ~= "", index)
-        end
-
-        assert(suggestions[1].iconPath == "Interface\\Icons\\Achievement_Dungeon_UlduarRaid_Titan_01")
-        assert(suggestions[2].iconPath == "Interface\\Icons\\INV_Nerubian_Ring_01_Color5")
-        assert(suggestions[3].iconPath == "Interface\\Icons\\INV_Misc_ScrollUnrolled03")
-
-        C_AdventureJournal.SetPrimaryOffset(1)
-        assert(C_AdventureJournal.GetPrimaryOffset() == 1)
-        C_AdventureJournal.SetPrimaryOffset(999)
-        assert(C_AdventureJournal.GetPrimaryOffset() == C_AdventureJournal.GetNumAvailableSuggestions() - 1)
-        "#,
-    )
-    .unwrap();
-}
-
 #[test]
 fn encounter_journal_search_surface_is_available_and_empty() {
     let env = env();
@@ -553,7 +580,7 @@ fn get_instance_for_game_map_resolves_journal_instances_from_game_maps() {
         .unwrap();
     // Manaforge Omega; Dire Maul's three wings share map 429 and the lowest
     // journal instance (Capital Gardens) wins; map 0 and unknown maps give nil.
-    // The vanilla worlds have no journal.
+    // The clients with the old world have no journal.
     let expected = if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
         "nil nil nil nil"
     } else {

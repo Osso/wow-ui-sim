@@ -13,7 +13,7 @@ methods are registered.
 - `C_QuestLog.IsQuestFlaggedCompletedOnAccount(questID)` returns whether
   `questID` is in the completed-quest set.
 - `C_CraftingOrders.HasFavoriteCustomerOptions()` returns `false`.
-- `C_TradeSkillUI.IsAnyRecipeFromSource(sourceType)` returns `false`.
+- `C_TradeSkillUI.IsAnyRecipeFromSource(sourceType)`: see [recipe sources](recipe-source-text.md).
 
 ## Best-guess basis
 
@@ -24,13 +24,10 @@ best-guess, native UNKNOWN.
 - The simulator models one character per account, so account completion equals
   character completion.
 - No favourite customer-order searches are stored.
-- The recipe catalogue records no acquisition source, so no recipe matches a
-  source filter and the Professions source submenu stays empty.
 
 ## Known gaps
 
 - Account-wide quest completion across alts.
-- Recipe acquisition sources and source-type filters.
 - Favourite customer-order searches.
 
 Test: `tests/mainline_season_profession_queries.rs`.

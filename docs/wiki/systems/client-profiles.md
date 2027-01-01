@@ -163,17 +163,17 @@ The table below is **simulator policy**, not native-confirmed vocabulary. See [[
 
 ## Per-profile compatibility shims
 
-Each non-retail profile loads its own Lua bootstrap after `runtime_surface_bootstrap.lua` and before secure-environment cloning. Wired in `src/lua_api/env_init/mod.rs`:
+Each non-retail profile registers its own Rust functions after the runtime surface and before secure-environment cloning. Wired in `src/lua_api/env_init/mod.rs`:
 
 | Profile module        | Files                                                                | What it stubs |
 |-----------------------|----------------------------------------------------------------------|---------------|
-| `src/wrath/`          | `compat_bootstrap.{lua,rs}`, `compat_frame_proxies.lua`, `frame_methods.rs`, `post_load.{lua,rs}` | ~30 wrath-specific stubs + Lua-5.0 string/math aliases + `PlayerArrowEffectFrame` proxy (wrath-only). Also registers `IgnoreDepth`, `SetBackdropColor`, `SetBackdropBorderColor`, `SetPlayerTextureWidth/Height`, `SetMaxBytes`, `GetTextHeight` directly on the frame metatable for code paths that call them as methods. |
-| `src/mists/`          | `compat_bootstrap.{lua,rs}`                                          | ~46 mists-only globals (post-Cataclysm leftovers MoP kept that retail removed: `GetActionBarPage`, `GetComboPoints`, `GetQuestLog*` family, `GetRuneType`, etc.) |
-| `src/era/`            | `compat_bootstrap.{lua,rs}` (shared by era + anniversary)            | ~30 vanilla-only globals: `IsInGlobalEnvironment`, `GetActionBarPage/Toggles`, `GetComboPoints`, `GetPVPYesterdayStats`, `MoneyFrame_OnLoad`, `MoneyInputFrame_*`, `SecureMixin`, `UIParent_OnLoad`, `IsKeyRingEnabled`, `HasKey`, `HasPetUI`, `SetSelectedSkill`, etc. |
+| `src/wrath/`          | `mod.rs`, `frame_methods.rs`, `backdrop` | Rust registrations of Wrath only: talents, LFG, map arrows, calendar, barber, sockets, auctions, absent services. The globals over shared models are in `globals/real/wrath_globals/`. Also registers `IgnoreDepth`, `SetBackdropColor`, `SetBackdropBorderColor`, `SetPlayerTextureWidth/Height`, `SetMaxBytes`, `GetTextHeight` on the frame metatable. |
+| `src/mists/`          | `mod.rs`, `post_load.rs` | Rust registrations of Mists only: talents, glyphs, pet specialization, Eclipse, PvP queues. |
+| `src/era/`            | `mod.rs` (shared by era + anniversary) | Rust registrations of the vanilla skills, talents and quest log. |
 
 Promotion rule: a stub starts in the per-addon shim (`tools/classic-addon-compat/<addon>/<shim>/<shim>.lua` with `## LoadFirst: 1`); if the same gap surfaces across multiple addons under one profile, it gets promoted to the matching profile-level bootstrap so per-addon shims stay narrow.
 
-The wrath module is shared with mists/era/anniversary at the cfg level (`src/lib.rs`: `#[cfg(any(client-wrath, client-mists, client-era, client-anniversary))] pub mod wrath;`) because all four profiles need its `frame_methods::register_all` (no-op stubs for backdrop / depth / player-texture methods that vendor frames call directly). Only wrath actually loads `compat_bootstrap.lua` itself; mists has its own; era + anniversary share `src/era/compat_bootstrap.lua`. The wrath-only `compat_frame_proxies.lua` (real `Blizzard_SharedXML` would shadow it on mists) is gated tighter at `#[cfg(feature = "client-wrath")]`.
+The wrath module is shared with mists/era/anniversary at the cfg level (`src/lib.rs`: `#[cfg(any(client-wrath, client-mists, client-era, client-anniversary))] pub mod wrath;`) because all four profiles need its `frame_methods::register_all` (no-op stubs for backdrop / depth / player-texture methods that vendor frames call directly).
 
 Forever loads no era/anniversary compatibility bootstrap. Its temporary `GetBuildInfo()` identity follows the [current profile contract](../../specs/client-profiles.md#what-it-must-do); date and trailing values remain defaults. Its event validator shares the finite known-event tables without enabling retail epoch deltas; unmodeled Forever-specific events remain a documented gap.
 
@@ -226,7 +226,7 @@ Mists remains outside the native ICU dependency. The [local acceptance matrix](.
 ## See Also
 
 - [[addon-loading]] — TOC discovery, addon load order, SavedVariables (now profile-aware)
-- [[taint-system]] — `runtime_surface_bootstrap.lua` runs before each profile's compat bootstrap
+- [[taint-system]] — `runtime_surface_bootstrap.lua` runs before each profile's registrations
 - [[lua-api]] — frame methods registered globally vs profile-conditional
 - [Client profile spec](../../specs/client-profiles.md) — supported bundle contract and current gaps
 - [Forever 1.60.1 running report](../../wowforever-1.60.1.md) — committed changes, proof, and current limitations

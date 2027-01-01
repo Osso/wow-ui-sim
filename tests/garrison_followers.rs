@@ -95,3 +95,25 @@ fn putting_a_follower_aside_is_free_and_taking_it_back_costs_gold() {
     )
     .unwrap();
 }
+
+/// The stock counters of the follower tab: one button for each of the nine threats of the first garrison, sorted by name
+/// from the right to the left, and the fourteen of the ships.
+#[test]
+fn the_threat_counters_show_the_threats_of_the_follower_type() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    env.exec(
+        r##"
+        C_AddOns.LoadAddOn('Blizzard_GarrisonTemplates')
+        local threats = GarrisonThreatCountersFrame.ThreatsList
+        assert(#threats == 9, #threats)
+        assert(threats[1].name == 'Wild Aggression' and threats[9].name == 'Danger Zones')
+        assert(threats[1].id == 1 and threats[1].Icon:GetTexture() == 136080)
+        local ships = C_Garrison.GetAllEncounterThreats(Enum.GarrisonFollowerType.FollowerType_6_0_Boat)
+        assert(#ships == 14 and ships[1].factor > 0)
+        assert(#C_Garrison.GetAllEncounterThreats(99) == 0)
+        local ok, message = pcall(C_Garrison.GetAllEncounterThreats)
+        assert(not ok and message:find('Usage: C_Garrison.GetAllEncounterThreats(followerType)', 1, true))
+    "##,
+    )
+    .unwrap();
+}

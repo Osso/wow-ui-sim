@@ -5,7 +5,7 @@ The item-context queries expose eligibility and presentation records associated 
 ## What it must do
 
 - [x] INFERRED: `CanScrapItem`, `CanViewItemPowers`, `IsItemCorrupted`, `IsItemCorruptionRelated`, and `IsItemCorruptionResistant` read independent supplied eligibility observations for the occupied location. Two copies of one template can disagree.
-- [x] INFERRED: `DoesItemMatchBonusTreeReplacement`, `DoesItemMatchTargetEnchantingSpell`, and `DoesItemMatchTrackJump` publish the matching response only for the supplied pending spell and item identity.
+- [x] INFERRED: `DoesItemMatchBonusTreeReplacement`, `DoesItemMatchTargetEnchantingSpell`, and `DoesItemMatchTrackJump` publish the matching response only for the supplied pending spell and item identity. An item that fits the [waiting enchantment](spell-targeting-cursor.md) also matches it.
 - [x] INFERRED: `GetItemConversionOutputIcon` returns the supplied output icon, or nil when no output is supplied.
 - [x] INFERRED: `IsItemSpecificToPlayerClass` checks whether the resident ItemSparse allowable-class mask restricts the item to exactly the current player's class.
 - [x] INFERRED: `GetScrappingMachineName` returns the supplied interaction name, including a change between scrapping machines.

@@ -12,6 +12,9 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] Closing the panel does not leak frames or leave dangling pool entries
 - [x] With the actual addon/SavedVariables configuration at the user-accepted 1906-unit canvas, native GUI Escape closes specialization without opening GameMenu.
 
+- [x] `CanPlayerUseTalentUI` and `CanPlayerUseTalentSpecUI` follow the level of the player and give a reason. Retail and PTR open both at level 10 with the text of `FEATURE_BECOMES_AVAILABLE_AT_LEVEL` below it (**VERIFIED** tuning rows on Retail 12.1.5.70688, clean room answer 656, Q11; **INFERRED** text and PTR). Mists opens the talents at 15 and the specialization at 10, with `LEVEL_TOO_LOW` below it (**INFERRED** from the table values). Without a player both are false. The level is **UNKNOWN** on the other clients, which always open. Test: `tests/admin_pvp_guild_api.rs`.
+- [ ] The second condition of an Evoker (quest 65701 or aura 424143) is not modeled.
+
 ### Taint / security model
 
 - [ ] `AcquirePipFrame` returns a frame whose taint state is acceptable to the caller's `SecureMap`

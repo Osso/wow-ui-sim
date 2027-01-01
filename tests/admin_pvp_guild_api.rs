@@ -104,12 +104,16 @@ fn test_unit_honor_returns_zero() {
 }
 
 #[test]
-fn test_unit_power_bar_timer_info_returns_nil() {
+fn power_bar_timer_info_gives_no_value_without_a_timer() {
     let env = env();
-    let is_nil: bool = env
-        .eval(r#"return UnitPowerBarTimerInfo("player", 1) == nil"#)
-        .unwrap();
-    assert!(is_nil);
+    env.exec(
+        r#"
+        assert(select('#', UnitPowerBarTimerInfo("player", 1)) == 0)
+        assert(select('#', UnitPowerBarTimerInfo("party4")) == 0)
+        assert(not pcall(UnitPowerBarTimerInfo))
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -457,14 +461,43 @@ fn test_guild_control_set_rank_does_not_error() {
 // GetGuildFactionGroup
 // ============================================================================
 
-/// INFERRED: no race has supplied faction flags at the start, and -1 is the answer without them.
-/// Wrath does not have the function.
+/// `ChrRaces.FactionID` -> `FactionTemplate.FactionGroup` of each client: Alliance 3, Horde 5,
+/// Pandaren 1. Forever has no template row for the Blood Elf and the Pandaren, Era no such races.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
-fn guild_faction_group_is_minus_one_without_a_supplied_race_row() {
+fn guild_faction_group_follows_the_race_rows_of_the_client() {
     let env = env();
-    let faction: i32 = env.eval("return GetGuildFactionGroup()").unwrap();
-    assert_eq!(faction, -1);
+    let has_later_races = !cfg!(any(feature = "client-wowforever", vanilla_client_api));
+    let later = |group: i32| if has_later_races { group } else { -1 };
+    // Race index, group. Index 8 is the Blood Elf (race ID 10), 12 the Pandaren (24).
+    let cases = [
+        (0, 1),
+        (1, 0),
+        (7, 0),
+        (8, later(0)),
+        (12, later(0)),
+        (99, -1),
+    ];
+    for (race_index, expected) in cases {
+        env.exec(&format!("A_Admin.SetPlayerRace({race_index})"))
+            .unwrap();
+        let group: i32 = env.eval("return GetGuildFactionGroup()").unwrap();
+        assert_eq!(group, expected, "race index {race_index}");
+    }
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+#[test]
+fn guild_faction_group_of_a_pandaren_follows_the_joined_faction() {
+    let env = env();
+    for (choice, expected) in [(1, 0), (2, 1)] {
+        env.exec(&format!(
+            "A_Admin.SetPlayerRace(12) NeutralPlayerSelectFaction({choice})"
+        ))
+        .unwrap();
+        let group: i32 = env.eval("return GetGuildFactionGroup()").unwrap();
+        assert_eq!(group, expected, "choice {choice}");
+    }
 }
 
 #[cfg(feature = "client-retail")]
@@ -588,10 +621,18 @@ fn test_request_guild_challenge_info_does_not_error() {
 // ============================================================================
 
 #[test]
-fn test_store_secure_reference_does_not_error() {
+#[cfg(not(feature = "client-wrath"))]
+fn store_secure_reference_publishes_no_global_and_rejects_a_bad_name() {
     let env = env();
-    env.eval::<()>(r#"StoreSecureReference("myref", CreateFrame("Frame"))"#)
-        .unwrap();
+    env.exec(
+        r#"
+        assert(select('#', StoreSecureReference('SomeReference', CreateFrame('Frame'))) == 0)
+        assert(rawget(_G, 'SomeReference') == nil)
+        local ok, message = pcall(StoreSecureReference, {}, CreateFrame('Frame'))
+        assert(not ok and message:find('Usage: StoreSecureReference("name", obj)', 1, true))
+        "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================
@@ -683,4 +724,30 @@ fn test_unit_has_incoming_resurrection_returns_false() {
         .eval(r#"return UnitHasIncomingResurrection("player")"#)
         .unwrap();
     assert!(!has_resurrection);
+}
+
+/// The micro button and the talent window of a low player read the answer and its reason.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_talent_windows_open_from_a_player_level() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    const READ: &str = "
+        local talents, reason = C_SpecializationInfo.CanPlayerUseTalentUI()
+        return talents, reason, (C_SpecializationInfo.CanPlayerUseTalentSpecUI())";
+    let env = env();
+    let read = |level| -> (bool, String, bool) {
+        env.state().borrow_mut().player.level = level;
+        env.eval(READ).unwrap()
+    };
+    let open = (true, String::new(), true);
+    let late = "This feature becomes available at level 10.".to_string();
+    let (below, between) = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => ((false, late, false), open.clone()),
+        ClientProfile::Mists => {
+            let reason = || "LEVEL_TOO_LOW".to_string();
+            ((false, reason(), false), (false, reason(), true))
+        }
+        _ => (open.clone(), open.clone()),
+    };
+    assert_eq!((read(9), read(10), read(15)), (below, between, open));
 }

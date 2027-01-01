@@ -76,15 +76,12 @@ fn assert_fragment_identity(env: &WowLuaEnv) {
     assert_eq!(identity, (true, true));
 }
 
-fn assert_publication_survives_post_load(side: &str, count: usize) {
+fn assert_fragment_enums(side: &str, count: usize) {
     let (expected, fields) = register_fields(side);
     assert_eq!(fields, count);
     let env = WowLuaEnv::new().unwrap();
     env.exec("__laneHFragmentID = Enum.FragmentID; __laneHFragmentIDMeta = Enum.FragmentIDMeta")
         .unwrap();
-    assert_fragment_publication(&env, &expected, count);
-    assert_fragment_metadata(&env, count as i32);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
     assert_fragment_publication(&env, &expected, count);
     assert_fragment_metadata(&env, count as i32);
     assert_fragment_identity(&env);
@@ -93,12 +90,12 @@ fn assert_publication_survives_post_load(side: &str, count: usize) {
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn patch_12_1_5_fragment_id_enums_ptr() {
-    assert_publication_survives_post_load("after", 78);
+    assert_fragment_enums("after", 78);
 }
 
 // Cached retail WowCSConstantsDocumentation.lua:6–91 equals the register's `before`.
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn patch_12_1_5_fragment_id_enums_preserves_retail() {
-    assert_publication_survives_post_load("before", 77);
+    assert_fragment_enums("before", 77);
 }

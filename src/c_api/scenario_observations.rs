@@ -14,8 +14,6 @@ mod anima_display;
 #[cfg(modern_retail_api)]
 pub(crate) mod bulletin;
 mod catalog_readings;
-#[cfg(feature = "retail-12-1-5")]
-mod character_service_display;
 mod client_catalog;
 mod console_catalog;
 mod content_availability;
@@ -58,7 +56,7 @@ pub(crate) struct Observations {
     pub(super) dungeon_score_color_bands: std::collections::BTreeMap<u32, [u8; 3]>,
     pub(super) event_toasts: super::event_toasts::ToastSnapshot,
     pub(super) artifacts: super::c_artifact_ui::supplement::ArtifactObservations,
-    activity_catalog: activity_catalog::ActivityCatalog,
+    pub(crate) activity_catalog: activity_catalog::ActivityCatalog,
     party_pose: party_pose::PartyPoseState,
     splash_screen: splash_screen::SplashState,
     #[cfg(modern_retail_api)]
@@ -67,8 +65,6 @@ pub(crate) struct Observations {
     anima_display: anima_display::AnimaDisplay,
     upgrades: upgrades::Upgrades,
     service_catalog: service_catalog::ServiceCatalog,
-    #[cfg(feature = "retail-12-1-5")]
-    character_service_display: Vec<character_service_display::ServiceDisplayRow>,
     client_catalog: client_catalog::ClientCatalog,
     console_catalog: console_catalog::ConsoleCatalog,
     interaction_catalog: interaction_catalog::InteractionCatalog,
@@ -163,8 +159,6 @@ fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
         super::c_garrison_talents::register(state)?;
     }
     anima_display::register(state)?;
-    #[cfg(feature = "retail-12-1-5")]
-    character_service_display::register(state)?;
     Ok(())
 }
 
@@ -190,8 +184,6 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = mount_equipment::register_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
-    #[cfg(feature = "retail-12-1-5")]
-    let builder = character_service_display::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = inspect_guild::register_admin(builder)?;
     let builder = modeled_reads::register_admin(builder)?;

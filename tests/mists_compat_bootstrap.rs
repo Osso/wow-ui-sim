@@ -119,17 +119,32 @@ fn mists_bootstrap_exposes_classic_addon_compatibility_globals() {
 }
 
 #[test]
-fn mists_bootstrap_exposes_raid_marker_system_probe() {
+fn a_placed_raid_marker_is_active_until_it_is_cleared() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
 
-    let enabled: bool = env
-        .eval("return IsRaidMarkerSystemEnabled()")
-        .expect("Mists raid marker system probe should be callable");
+    env.exec(
+        r#"
+        assert(IsRaidMarkerSystemEnabled() and not IsRaidMarkerActive(3))
+        PlaceRaidMarker(3)
+        assert(IsRaidMarkerActive(3) and not IsRaidMarkerActive(4))
+        ClearRaidMarker(3)
+        assert(not IsRaidMarkerActive(3))
+        "#,
+    )
+    .unwrap();
+}
 
-    assert!(
-        !enabled,
-        "headless simulator should leave raid marker placement disabled by default"
-    );
+#[test]
+fn mists_bank_constants_give_the_classic_bank() {
+    let env = WowLuaEnv::new().expect("Lua environment should initialize");
+
+    let slots: (i32, i32, i32, i32) = env
+        .eval(
+            "local bank = Constants.InventoryConstants
+             return bank.NumGenericBankSlots, bank.NumBankBagSlots, NUM_LE_ITEM_QUALITYS, LE_UNIT_STAT_SPIRIT",
+        )
+        .unwrap();
+    assert_eq!(slots, (28, 7, 9, 5));
 }
 
 #[test]
@@ -549,59 +564,25 @@ fn the_skill_list_has_the_professions_of_the_shipped_character() {
 }
 
 #[test]
-fn mists_bootstrap_supplies_pvp_currency_and_debugbar_shapes() {
+fn mists_supplies_rank_and_currency_shapes() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
 
-    let result: (String, i32, i32, i32, i32, i32) = env
+    let result: (String, i32, i32, i32, i32) = env
         .eval(
             r#"
             local rankName, rankNumber = GetPVPRankInfo(0)
             local honor = C_CurrencyInfo.GetCurrencyInfo(Constants.CurrencyConsts.CLASSIC_HONOR_CURRENCY_ID)
             local lifetimeKills, lifetimeDishonorable, highestRank = GetPVPLifetimeStats()
-            return rankName, rankNumber, honor.quantity, DebugBarManager:GetScaledInternalBarsHeight(),
+            return rankName, rankNumber, honor.quantity,
                 UnitPVPRank("player"), highestRank
             "#,
         )
-        .expect("Mists PVP, currency, and debug bar startup APIs should be callable");
+        .expect("Mists PVP and currency startup APIs should be callable");
 
     assert_eq!(
         result,
-        ("None".to_string(), 0, 0, 0, 0, 0),
+        ("None".to_string(), 0, 0, 0, 0),
         "Mists startup helpers should return concrete numeric fields"
-    );
-}
-
-#[test]
-fn mists_bootstrap_supplies_legacy_bank_and_aura_shapes() {
-    let env = WowLuaEnv::new().expect("Lua environment should initialize");
-
-    let result: (i32, i32, i32, i32, i32, i32, String) = env
-        .eval(
-            r#"
-            -- The default buffs are picked at random; supply the one that is read.
-            A_Admin.ClearBuffs()
-            A_Admin.AddBuff(1459, "Fixture buff", 135932, 3600, 1)
-            local _name, _icon, _count, _debuffType, duration, expirationTime,
-                caster, _stealable, _personal, _spellID, _unused1, _unused2, _unused3,
-                _unused4, timeMod = UnitBuff("player", 1)
-            return NUM_BANKGENERIC_SLOTS,
-                NUM_BANKBAGSLOTS,
-                Constants.InventoryConstants.NumGenericBankSlots,
-                Constants.InventoryConstants.NumBankBagSlots,
-                duration,
-                timeMod,
-                caster ~= nil and tostring(caster) or '<nil>'
-            "#,
-        )
-        .expect("Mists bank constants and legacy aura tuple should be callable");
-
-    assert_eq!(
-        result,
-        (28, 7, 28, 7, 3600, 1, "player".to_string()),
-        "Mists startup should see bank constants and the legacy UnitBuff tuple shape; \
-         the seventh value is the caster token that the pinned consumer reads as \
-         `caster` (Blizzard_UnitFrame/Classic/TargetFrame.lua:461) and resolves through \
-         `UnitIsUnit` (TargetFrame.lua:445, :629)"
     );
 }
 
@@ -622,29 +603,6 @@ fn mists_bootstrap_supplies_settings_label_globals() {
         result,
         ("Show Aggro Percentages".to_string(), "Healing".to_string()),
         "Mists settings variables should not register nil display names"
-    );
-}
-
-#[test]
-fn mists_bootstrap_supplies_hidden_non_priest_priest_bar_mixins() {
-    let env = WowLuaEnv::new().expect("Lua environment should initialize");
-
-    let result: (String, String, bool) = env
-        .eval(
-            r#"
-            local frame = CreateFrame("Frame", "MistsPriestBarMixinProbe", UIParent)
-            PriestBarMixin.OnLoad(frame)
-            return type(PriestBarMixin.OnLoad),
-                type(PriestBarOrbMixin),
-                frame:IsShown()
-            "#,
-        )
-        .expect("Mists priest bar mixin probe should run");
-
-    assert_eq!(
-        result,
-        ("function".to_string(), "table".to_string(), false),
-        "Mists should define priest bar mixins and hide the frame for non-priest startup"
     );
 }
 

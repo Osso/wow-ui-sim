@@ -21,7 +21,7 @@
 //! - `GetNumSavedInstances()` / `GetSavedInstanceInfo(index)` /
 //!   `GetSavedInstanceChatLink(index)` / `GetSavedInstanceEncounterInfo(row, boss)`
 //!   project host-supplied `WorldState.saved_instances` rows (empty by default).
-//! - Retail and Forever project a separate list of saved world bosses.
+//! - The saved world bosses are a separate list.
 //! - `IsInLFGDungeon()` → true only when the seeded world state is inside an
 //!   instance with an LFG dungeon id.
 
@@ -269,12 +269,6 @@ fn get_num_saved_instances(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn get_num_saved_world_bosses(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
 fn saved_row(state: &LuaState, one_based: i32) -> Option<crate::lua_api::state::SavedInstanceRow> {
     let index = usize::try_from(one_based.saturating_sub(1)).ok()?;
     borrow_state(state)
@@ -285,35 +279,13 @@ fn saved_row(state: &LuaState, one_based: i32) -> Option<crate::lua_api::state::
         .cloned()
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod saved;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+mod saved_admin;
 use saved::{
     get_num_saved_world_bosses, get_saved_instance_info, get_saved_world_boss_info,
     set_saved_instance_extend,
 };
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn get_saved_instance_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(0);
-    let Some(row) = saved_row(state, index) else {
-        push_nil_values(state, 14);
-        return Ok(14);
-    };
-    let name = create_string(state, &row.name);
-    let empty = create_string_static(state, "");
-    let link = create_string(state, &row.link);
-    state.push(name);
-    state.push(empty);
-    state.push(Val::Num(f64::from(row.reset_offset)));
-    state.push(Val::Num(f64::from(row.difficulty)));
-    state.push(Val::Bool(row.locked));
-    state.push(Val::Bool(row.extended));
-    state.push(Val::Num(f64::from(row.instance_id2)));
-    state.push(link);
-    push_nil_values(state, 6);
-    Ok(14)
-}
+pub(crate) use saved_admin::register_admin;
 
 fn get_saved_instance_chat_link(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
@@ -342,17 +314,6 @@ fn get_saved_instance_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(encounter.texture)));
     state.push(Val::Bool(encounter.defeated));
     Ok(3)
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn get_saved_world_boss_info(state: &mut LuaState) -> LuaResult<u32> {
-    push_nil_values(state, 3);
-    Ok(3)
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn set_saved_instance_extend(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 fn push_nil_values(state: &mut LuaState, count: usize) {

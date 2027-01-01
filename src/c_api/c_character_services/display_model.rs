@@ -7,6 +7,7 @@ pub struct ServiceDisplayInputs {
     pub boost_display: BTreeMap<i32, DisplayData>,
     pub vas_display: BTreeMap<i32, DisplayData>,
     pub vas_distributions: Vec<VasDistribution>,
+    pub catalog: Vec<ServiceDisplayRow>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -17,6 +18,16 @@ pub struct DisplayData {
     pub icon_texture_kit: Option<String>,
     pub icon: Option<u32>,
     pub popup_texture_kit: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ServiceDisplayRow {
+    #[serde(rename = "serviceID")]
+    pub service_id: u32,
+    #[serde(rename = "isVAS")]
+    pub is_vas: bool,
+    pub priority: i32,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]

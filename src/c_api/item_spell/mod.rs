@@ -1,5 +1,7 @@
 mod c_container;
 mod c_currency;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(in crate::c_api) use c_currency::is_in_hidden_category;
 pub(crate) mod classic_item_catalog;
 pub(crate) use c_currency::build_currency_link;
 #[cfg(any(feature = "client-wrath", modern_retail_api))]
@@ -54,6 +56,7 @@ pub(crate) mod limited_currency;
 pub(crate) mod shown_effects;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod spell_item_condition;
+mod spell_target_item;
 
 use super::c_spell;
 use super::c_spell_book;
@@ -98,6 +101,7 @@ pub(crate) use item_name_lookup::owned_item_id_by_name;
 pub(crate) use item_use_by_name::use_item_by_id;
 #[cfg(feature = "client-wrath")]
 pub(crate) use item_use_by_name::use_item_by_name;
+pub(crate) use spell_target_item::spell_target_item_id;
 
 pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResult<()> {
     c_item::register_c_item(state)?;

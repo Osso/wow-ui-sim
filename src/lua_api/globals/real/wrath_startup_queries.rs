@@ -11,7 +11,7 @@ const OFFHAND_SLOT: i32 = 17;
 const SIMULATED_RAID_MIN_COMPANIONS: usize = 6;
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    register_legacy_friend_count(lua)?;
+    LuaApiMut::register_function(lua, "GetNumFriends", get_num_friends)?;
     super::wrath_friends::register_all(lua)?;
     super::wrath_autocomplete::register_all(lua)?;
     super::tracked_achievements::register_all(lua)?;
@@ -44,16 +44,16 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn register_legacy_friend_count(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // The namespace owns social_friends reads; Wrath consumes a two-value tuple.
-    lua.exec(
-        r#"
-        function GetNumFriends()
-            return C_FriendList.GetNumFriends(), C_FriendList.GetNumOnlineFriends()
-        end
-        "#,
-    )?;
-    Ok(())
+/// All friends and the friends who are online.
+fn get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
+    let (total, online) = {
+        let friends = &borrow_state(state)?.social_friends;
+        let online = friends.iter().filter(|friend| friend.is_online).count();
+        (friends.len(), online)
+    };
+    state.push(Val::Num(total as f64));
+    state.push(Val::Num(online as f64));
+    Ok(2)
 }
 
 fn offhand_has_weapon(state: &mut LuaState) -> LuaResult<u32> {

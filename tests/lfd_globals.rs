@@ -788,7 +788,7 @@ fn get_lfg_dungeon_info_unknown_returns_nil() {
 }
 
 #[test]
-fn get_lfg_dungeon_reward_cap_info_returns_inert_cap_shape() {
+fn a_dungeon_without_a_capped_reward_has_no_cap() {
     let env = env();
     let result: String = env
         .eval(
@@ -805,35 +805,70 @@ fn get_lfg_dungeon_reward_cap_info_returns_inert_cap_shape() {
     assert_eq!(result, "ok", "GetLFGDungeonRewardCapInfo: {result}");
 }
 
-#[test]
-fn lfg_rewards_frame_estimate_remaining_completions_handles_no_cap() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            function LFGRewardsFrame_EstimateRemainingCompletions(dungeonID)
-                local currencyID, currencyQuantity, specificQuantity, specificLimit,
-                    overallQuantity, overallLimit, periodPurseQuantity, periodPurseLimit,
-                    purseQuantity, purseLimit, isWeekly = GetLFGDungeonRewardCapInfo(dungeonID)
-                if not currencyID then
-                    return 0, false
-                end
-                local remainingAllotment = math.min(specificLimit - specificQuantity, overallLimit - overallQuantity)
-                if periodPurseLimit ~= 0 then
-                    remainingAllotment = math.min(remainingAllotment, periodPurseLimit - periodPurseQuantity)
-                end
-                if currencyQuantity == 0 then
-                    return 0, isWeekly
-                end
-                return math.ceil(remainingAllotment / currencyQuantity), isWeekly
-            end
+/// Valor Points of Mists, stored 100 to a shown point; a currency without a scale elsewhere.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+const CAPPED_CURRENCY: (u32, i32) = if cfg!(feature = "client-mists") {
+    (396, 100)
+} else {
+    (1166, 1)
+};
 
-            local count, weekly = LFGRewardsFrame_EstimateRemainingCompletions(SPECIFIC_ID)
-            if count ~= 0 then return "count=" .. tostring(count) end
-            if weekly ~= false then return "weekly=" .. tostring(weekly) end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "LFG reward cap no-cap path: {result}");
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+fn add_capped_reward(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::{CurrencyInfo, LfgTooltipReward, LfgTooltipRewardGroup};
+    let (reward_id, scale) = CAPPED_CURRENCY;
+    let mut sim = env.state().borrow_mut();
+    let currency = CurrencyInfo {
+        currency_id: reward_id as i32,
+        max_weekly_quantity: 1000 * scale,
+        quantity_earned_this_week: 200 * scale,
+        ..Default::default()
+    };
+    sim.currency_info.insert(reward_id as i32, currency);
+    let dungeon_type_id = sim
+        .lfd_dungeons
+        .iter()
+        .find(|row| row.dungeon_id == SPECIFIC_ID)
+        .expect("the dungeon of the tests")
+        .type_id;
+    sim.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
+        dungeon_id: SPECIFIC_ID,
+        dungeon_type_id,
+        rewards: vec![LfgTooltipReward {
+            reward_id,
+            quantity: 80,
+            is_currency: true,
+        }],
+        ..Default::default()
+    }];
+    sim.lfg_tooltip_rewards_ready = true;
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-mists"
+))]
+#[test]
+fn the_stock_frame_counts_the_runs_to_the_weekly_cap() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    add_capped_reward(&env);
+    env.exec(&format!(
+        r#"
+        local count, weekly = LFGRewardsFrame_EstimateRemainingCompletions({SPECIFIC_ID})
+        assert(count == 10 and weekly == true, tostring(count))
+        local currency, quantity = GetLFGDungeonRewardCapInfo({SPECIFIC_ID})
+        assert(currency == {} and quantity == 80)
+        "#,
+        CAPPED_CURRENCY.0
+    ))
+    .unwrap();
 }

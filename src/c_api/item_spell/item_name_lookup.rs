@@ -17,7 +17,7 @@ pub(crate) fn owned_item_id_by_name(sim: &SimState, name: &str) -> Option<u32> {
         .or_else(|| collected_toy_id(sim, name))
 }
 
-fn owned_item_ids(sim: &SimState) -> Vec<u32> {
+pub(super) fn owned_item_ids(sim: &SimState) -> Vec<u32> {
     let mut stored: Vec<_> = sim
         .bag_items
         .iter()

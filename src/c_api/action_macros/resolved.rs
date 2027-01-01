@@ -16,7 +16,7 @@ use crate::lua_api::globals::security::resolve_cmd_option_with_explicit_unit;
 use crate::lua_api::methods::{
     borrow_state, call_function_state_multi, create_string, val_to_string,
 };
-use crate::lua_api::state_types::CollectionAction;
+use crate::lua_api::state_types::{CollectionAction, MacroAssignedAction, MacroInfo};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -157,16 +157,35 @@ pub(crate) fn resolve_slot_macro(
 ) -> LuaResult<Option<(String, ResolvedAction)>> {
     let entry = {
         let sim = borrow_state(state)?;
-        macro_at_action_slot(&sim, slot).map(|entry| (entry.name.clone(), entry.body.clone()))
+        macro_at_action_slot(&sim, slot).cloned()
     };
-    let Some((name, body)) = entry else {
+    let Some(entry) = entry else {
         return Ok(None);
     };
-    Ok(Some((name, resolve_macro(state, &body)?)))
+    let resolved = resolve_macro(state, &entry)?;
+    Ok(Some((entry.name, resolved)))
+}
+
+/// What the text of the macro names, else what `SetMacroSpell` or `SetMacroItem` gave it. INFERRED:
+/// the text wins, because the client reads it again at each change of its conditions.
+pub(crate) fn resolve_macro(state: &mut LuaState, entry: &MacroInfo) -> LuaResult<ResolvedAction> {
+    let resolved = resolve_text(state, &entry.body)?;
+    let assigned = entry.assigned.as_ref();
+    Ok(match assigned.filter(|_| resolved.target.is_none()) {
+        Some(assigned) => ResolvedAction {
+            target: Some(match assigned.action {
+                MacroAssignedAction::Spell(id) => MacroTarget::Spell(id),
+                MacroAssignedAction::Item(id) => MacroTarget::Item(id),
+            }),
+            unit: assigned.unit.clone(),
+            ..resolved
+        },
+        None => resolved,
+    })
 }
 
 /// A directive with text wins without a fallback to the command lines.
-pub(crate) fn resolve_macro(state: &mut LuaState, body: &str) -> LuaResult<ResolvedAction> {
+fn resolve_text(state: &mut LuaState, body: &str) -> LuaResult<ResolvedAction> {
     let words = command_words(state);
     let lines = parse(body, &words);
     let selected = select(state, &lines)?;

@@ -8,6 +8,7 @@ use super::SurfaceFn;
 use super::handlers::*;
 use super::legacy_globals::*;
 use super::task_quest::*;
+use crate::c_api::c_quest_log::details;
 use crate::lua_api::globals::missing_surface::get_num_quest_log_entries;
 use crate::lua_api::globals::real::quest_dialog::*;
 
@@ -77,7 +78,7 @@ pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[
     ("GetQuestRewardCurrencies", get_quest_reward_currencies),
     ("GetQuestTagInfo", get_quest_tag_info),
     ("GetRequiredMoney", get_required_money),
-    ("GetSuggestedGroupSize", get_suggested_group_size),
+    ("GetSuggestedGroupSize", details::suggested_group_size),
     ("ShouldShowQuestRewards", should_show_quest_rewards),
     ("QuestHasWarModeBonus", return_false),
     #[cfg(not(any(
@@ -87,9 +88,9 @@ pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[
     )))]
     ("QuestCanHaveWarModeBonus", return_false),
     ("QuestHasQuestSessionBonus", return_false),
-    ("GetNextWaypointText", get_next_waypoint_text),
-    ("GetTimeAllowed", get_time_allowed),
-    ("GetQuestDetailsTheme", return_nil),
+    ("GetNextWaypointText", details::next_waypoint_text),
+    ("GetTimeAllowed", details::time_allowed),
+    ("GetQuestDetailsTheme", details::theme),
     ("RequestLoadQuestByID", request_load_quest_by_id),
     ("SetSelectedQuest", set_selected_quest),
     ("GetSelectedQuest", get_selected_quest),
@@ -186,7 +187,10 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetQuestPOILeaderBoard", get_quest_log_leaderboard),
     ("GetQuestLogQuestText", get_quest_log_quest_text),
     #[cfg(modern_retail_api)]
-    ("GetQuestLogTimeLeft", get_quest_log_time_left),
+    (
+        "GetQuestLogTimeLeft",
+        crate::c_api::c_quest_log::legacy_quest_log_time_left,
+    ),
     #[cfg(not(feature = "client-wowforever"))]
     ("GetQuestIndexForWatch", get_quest_index_for_watch),
     #[cfg(not(feature = "client-wowforever"))]
@@ -197,12 +201,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetNumQuestWatches", get_num_quest_watches),
     ("GetNumQuestLogRewards", get_num_quest_log_rewards),
     ("GetQuestLogRewardInfo", get_quest_log_reward_info),
-    (
-        "GetQuestLogRewardSkillPoints",
-        get_reward_skill_points_nil_triplet,
-    ),
     ("GetQuestLogRewardArtifactXP", return_zero),
-    ("GetQuestLogRewardHonor", return_zero),
     // Mainline/QuestInfo.lua: Retail 634, PTR and Forever 640.
     #[cfg(modern_retail_api)]
     (
@@ -227,7 +226,6 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("QuestHasPOIInfo", return_false),
     ("GetNumQuestRewards", get_num_quest_rewards),
     ("GetQuestItemInfo", get_quest_item_info),
-    ("GetQuestItemInfoLootType", get_quest_item_info_loot_type),
     ("GetGreetingText", get_greeting_text),
     ("GetNumActiveQuests", get_num_active_quests),
     ("GetNumAvailableQuests", get_num_available_quests),
@@ -242,10 +240,11 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetTitleText", get_title_text),
     ("GetQuestText", get_quest_text),
     ("GetObjectiveText", get_objective_text),
-    ("GetRewardSkillPoints", get_reward_skill_points_nil_triplet),
     ("GetRewardArtifactXP", return_zero),
-    ("GetRewardHonor", return_zero),
-    ("GetSuggestedGroupSize", get_suggested_group_size),
+    (
+        "GetSuggestedGroupSize",
+        details::dialog_suggested_group_size,
+    ),
     ("GetQuestPOIBlobCount", get_quest_poi_blob_count),
     ("HaveQuestData", have_quest_data),
     (
@@ -256,7 +255,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("IsQuestComplete", is_quest_complete),
     #[cfg(not(feature = "client-wowforever"))]
     ("IsQuestWatched", is_quest_watched),
-    ("IsQuestSequenced", is_quest_sequenced),
+    ("IsQuestSequenced", details::is_sequenced),
     ("IsUnitOnQuest", is_unit_on_quest),
     // Wrath registers its own two map quest functions (`wrath_globals/world_trade.rs`).
     #[cfg(not(feature = "client-wrath"))]
@@ -267,7 +266,7 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     #[cfg(not(classic_client_api))]
     ("RemoveQuestWatch", noop),
     ("SelectQuestLogEntry", select_quest_log_entry),
-    ("GetQuestLogCompletionText", get_quest_log_completion_text),
+    ("GetQuestLogCompletionText", details::completion_text),
     ("GetQuestLogCriteriaSpell", get_quest_log_criteria_spell),
     ("GetQuestProgressBarPercent", get_quest_progress_bar_percent),
     ("GetCriteriaSpell", get_criteria_spell),
@@ -383,6 +382,8 @@ fn register_classic_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_all_of(lua, GLOBAL_QUEST_FUNCTIONS)?;
+    #[cfg(modern_retail_api)]
+    register_all_of(lua, super::old_quest_queries::GLOBALS)?;
     register_classic_globals(lua)?;
     if crate::c_api::quest_objectives::AUTO_QUEST_POPUPS_ENABLED {
         for (name, func) in POPUP_GLOBALS {

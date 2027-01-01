@@ -8,6 +8,10 @@ mod keybindings_c_api;
 #[path = "keybindings_named_actions.rs"]
 mod named_actions;
 
+#[cfg(modern_retail_api)]
+pub(crate) use declarations::CONTEXTS;
+pub(crate) use declarations::binding_metadata;
+
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     click_from_key_binding, find_bound_button,
@@ -511,9 +515,16 @@ pub fn get_num_bindings(state: &mut LuaState) -> LuaResult<u32> {
 
 // KeyBindingsDocumentation.lua:213; the simulator currently selects Account.
 const ACCOUNT_BINDING_SET: i32 = 1;
+const CHARACTER_BINDING_SET: i32 = 2;
 
 pub fn get_current_binding_set(state: &mut LuaState) -> LuaResult<u32> {
-    ACCOUNT_BINDING_SET.into_stack(state)
+    let has_character_set = borrow_state(state)?.keybindings.has_character_set();
+    let set = if has_character_set {
+        CHARACTER_BINDING_SET
+    } else {
+        ACCOUNT_BINDING_SET
+    };
+    set.into_stack(state)
 }
 
 pub fn get_binding_text(state: &mut LuaState) -> LuaResult<u32> {
@@ -524,8 +535,11 @@ pub fn get_binding_text(state: &mut LuaState) -> LuaResult<u32> {
     }
 }
 
+/// INFERRED: the key after the modifiers is a button of the game pad; their names begin with `PAD`.
 pub fn is_binding_for_game_pad(state: &mut LuaState) -> LuaResult<u32> {
-    false.into_stack(state)
+    let chord = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let key = chord.rsplit('-').next().unwrap_or_default();
+    key.starts_with("PAD").into_stack(state)
 }
 
 pub fn set_binding(state: &mut LuaState) -> LuaResult<u32> {
@@ -721,13 +735,22 @@ fn set_mouselook_override_binding(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The current set changes when it is saved, not when it is loaded
+/// (Wrath `Blizzard_BindingUI.xml:475-486`).
 pub fn save_bindings(state: &mut LuaState) -> LuaResult<u32> {
     let set = Option::<i32>::from_stack(state, 1)?;
     if refused_inside(state, "SaveBindings")? {
         return Ok(0);
     }
-    if set == Some(ACCOUNT_BINDING_SET) {
-        borrow_state_mut(state)?.keybindings.commit_working();
+    let mut sim = borrow_state_mut(state)?;
+    let bindings = &mut sim.keybindings;
+    match set {
+        Some(ACCOUNT_BINDING_SET) => {
+            bindings.delete_character();
+            bindings.commit_working();
+        }
+        Some(CHARACTER_BINDING_SET) => bindings.save_character(),
+        _ => {}
     }
     Ok(0)
 }
@@ -743,6 +766,8 @@ pub fn load_bindings(state: &mut LuaState) -> LuaResult<u32> {
         match set {
             Some(DEFAULT_BINDING_SET) => reset_working_bindings(&mut sim.keybindings),
             Some(ACCOUNT_BINDING_SET) => sim.keybindings.restore_committed(),
+            // Without a set of the character, the set of the account.
+            Some(CHARACTER_BINDING_SET) => sim.keybindings.restore_saved_set(),
             _ => return Ok(0),
         }
     }

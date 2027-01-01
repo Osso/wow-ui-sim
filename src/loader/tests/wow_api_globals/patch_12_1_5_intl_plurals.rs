@@ -68,9 +68,6 @@ fn intl_plurals_reject_invalid_inputs_without_mutating_context() {
 #[test]
 fn intl_plurals_preserve_retail_absence() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec("assert(C_Intl == nil); assert(LuaLocaleContext == nil)")
-            .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    env.exec("assert(C_Intl == nil); assert(LuaLocaleContext == nil)")
+        .unwrap();
 }

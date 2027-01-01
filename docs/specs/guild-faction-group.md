@@ -9,9 +9,11 @@
 - [x] **VERIFIED (pr46-49-decomp-answers.md §R88ap part A section 2, Retail 12.1.5.70688):** For a found template row, flag 4 has priority and returns 0; otherwise flag 2 returns 1; otherwise flag 1 returns 0; otherwise return -1.
 - [x] **VERIFIED (pr46-49-decomp-answers.md §R88ap part A section 2, Retail 12.1.5.70688):** Do not test guild membership.
 - [x] **VERIFIED (Retail 12.1.5.70783 `Blizzard_Communities/GuildNews.lua:35`):** GuildNews selects `UI-Calendar-Event-PVP01` only when the result is 0; every other result selects `UI-Calendar-Event-PVP02`.
-- [x] **INFERRED (simulator mapping):** Read per-race flags from a host-supplied map that is empty by default. Do not ship inferred race rows as native facts.
+- [x] **VERIFIED (DB2 exports `ChrRaces`, `FactionTemplate`):** The flags come from `ChrRaces.FactionID` and `FactionTemplate.FactionGroup` of the client's own build: Retail, PTR, Forever, Mists, Era. Anniversary uses the Era rows. Alliance races have 3, Horde races 5, the neutral Pandaren 1.
+- [x] The flags of `A_Admin.SetGuildFactionGroupFlags(raceID, flags)` replace the client's flags of that race.
+- [x] **INFERRED:** A Pandaren who joined a faction has the flags of race 25 (Alliance, 3) or 26 (Horde, 5).
 
-**INFERRED (R88ap.2; DB2 export build 70448):** Human classifies as 1, Orc as 0, and Pandaren as 0. These outputs are context only. The raw group-flag rows are not supplied, so the simulator does not seed these classifications.
+Human gives 1, Orc 0 and the neutral Pandaren 0. On Forever, Blood Elf and Pandaren have no `FactionTemplate` row and give -1.
 
 ## How it works
 
@@ -21,21 +23,22 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/real/player_identity.rs` — Retail global and flag-order classification.
-- `src/lua_api/state_types/character_world.rs` — empty-default host-supplied race-to-flag rows.
+- `src/c_api/c_character_creation/{race_catalog,classic_glue/catalog}.rs` — race rows of the client (`race_faction_flags`).
+- `src/lua_api/state_types/character_world.rs` — race-to-flag rows of the admin function.
 - `src/lua_api/globals/admin.rs` — test/admin input setter for race flags.
 
 ## Tests asserting this spec
 
-- `tests/admin_pvp_guild_api.rs` — flag order, missing rows, absent player object, and empty-default result.
+- `tests/admin_pvp_guild_api.rs` — race rows of each client, joined faction, flag order, missing rows and absent player object.
 - `tests/blizzard_communities_loads.rs::guild_news_pvp_texture_uses_player_faction_group` — original GuildNews consumer.
 - `tests/blizzard_communities_loads.rs::wrong_guild_faction_group_producers_fail_guild_news_assertions` — callable-wrong producer controls.
 
 ## Known gaps (current cycle)
 
-- [ ] Raw Retail `ChrRaces`/`FactionTemplate` group-flag rows are not supplied by the simulator. Real race classifications remain unknown until the host supplies rows.
+- [ ] A race name selects its first row: Dracthyr gives the Alliance row 52 and Earthen the Horde row 84.
+- [ ] The Era catalog has only the playable races, so the Goblin row gives -1 there.
 - [ ] The native conditions that make the player-object accessor unavailable are unknown.
 
 ## Out of scope
 
 - INFERRED: Mists, Era and Anniversary read the same model. Wrath does not have the function.
-- No inferred DB2 row is added as simulator production data.

@@ -30,8 +30,6 @@ fn assert_weather_type(env: &WowLuaEnv) {
 fn patch_12_1_5_weather_type_enums_ptr() {
     let env = WowLuaEnv::new().unwrap();
     assert_weather_type(&env);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
-    assert_weather_type(&env);
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]
@@ -39,7 +37,5 @@ fn patch_12_1_5_weather_type_enums_ptr() {
 fn patch_12_1_5_weather_type_enums_preserves_retail() {
     let env = WowLuaEnv::new().unwrap();
     let absence = "assert(Enum.WeatherType == nil); assert(Enum.WeatherTypeMeta == nil)";
-    env.exec(absence).unwrap();
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
     env.exec(absence).unwrap();
 }

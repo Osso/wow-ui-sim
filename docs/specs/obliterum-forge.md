@@ -10,7 +10,7 @@ The rules of the client are VERIFIED by clean-room answer 542 unless noted.
 - [ ] A cursor without an item resets the pending item and gives true. Without a player there is no value and no change.
 - [ ] `CanObliterateCursorItem()` gives true when the item of the cursor is eligible, and changes nothing. Without a player there is no value.
 - [ ] `OBLITERUM_FORGE_PENDING_ITEM_CHANGED` comes only when the pending item changes.
-- [ ] `ObliterateItem()` casts the spell when the forge is open and an item is pending. If not, it does nothing.
+- [ ] `ObliterateItem()` casts the spell on the pending item when the forge is open and an item is pending; the spell does not wait for a click on an item. If not, it does nothing.
 - [ ] INFERRED: the item leaves its slot when the cast succeeds. An interrupted cast destroys nothing.
 
 ## Host data

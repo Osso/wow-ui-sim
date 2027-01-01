@@ -20,13 +20,12 @@ use super::{
     c_trade_skill_ui_is_recipe_craftable, c_trade_skill_ui_is_recipe_in_skill_line,
     c_trade_skill_ui_is_recipe_learned, c_trade_skill_ui_is_recipe_tracked,
     c_trade_skill_ui_is_runeforging, c_trade_skill_ui_is_trade_skill_guild,
-    c_trade_skill_ui_is_trade_skill_guild_member, c_trade_skill_ui_is_trade_skill_linked,
-    c_trade_skill_ui_is_trade_skill_ready, c_trade_skill_ui_open_trade_skill,
-    c_trade_skill_ui_set_profession_child_skill_line_id, c_trade_skill_ui_set_recipe_tracked,
-    ensure_namespace,
+    c_trade_skill_ui_is_trade_skill_guild_member, c_trade_skill_ui_is_trade_skill_ready,
+    c_trade_skill_ui_open_trade_skill, c_trade_skill_ui_set_profession_child_skill_line_id,
+    c_trade_skill_ui_set_recipe_tracked, ensure_namespace, is_trade_skill_linked, recipe_needs,
 };
 use crate::lua_api::methods::create_table;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -66,7 +65,11 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "GetChildProfessionInfos",
         c_trade_skill_ui_get_child_profession_infos,
     ),
-    ("GetConcentrationCurrencyID", stub_zero),
+    #[cfg(trade_skill_ui_api)]
+    (
+        "GetConcentrationCurrencyID",
+        super::concentration::currency_id,
+    ),
     (
         "GetCraftingOrderCount",
         c_trade_skill_ui_get_crafting_order_count,
@@ -121,12 +124,12 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "GetRecipeOutputItemData",
         c_trade_skill_ui_get_recipe_output_item_data,
     ),
-    ("GetRecipeQualityItemIDs", stub_empty_table),
+    ("GetRecipeQualityItemIDs", recipe_needs::quality_item_ids),
     (
         "GetRecipeNumReagents",
         c_trade_skill_ui_get_recipe_num_reagents,
     ),
-    ("GetRecipeRequirements", stub_empty_table),
+    ("GetRecipeRequirements", recipe_needs::requirements),
     (
         "GetRecipeReagentInfo",
         c_trade_skill_ui_get_recipe_reagent_info,
@@ -145,6 +148,7 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "GetTradeSkillListLink",
         c_trade_skill_ui_get_trade_skill_list_link,
     ),
+    // No recipe of the table has another product for the other faction.
     ("GetFactionSpecificOutputItem", stub_nil),
     (
         "GetTradeSkillTexture",
@@ -168,7 +172,7 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "IsTradeSkillGuildMember",
         c_trade_skill_ui_is_trade_skill_guild_member,
     ),
-    ("IsTradeSkillLinked", c_trade_skill_ui_is_trade_skill_linked),
+    ("IsTradeSkillLinked", is_trade_skill_linked),
     ("IsTradeSkillReady", c_trade_skill_ui_is_trade_skill_ready),
     ("OpenTradeSkill", c_trade_skill_ui_open_trade_skill),
     ("CloseTradeSkill", c_trade_skill_ui_close_trade_skill),
@@ -194,8 +198,14 @@ const CRAFTING_ORDER_METHODS: &[NamespaceMethod] = &[
     ("GetPersonalOrdersInfo", stub_empty_table),
     ("OpenCrafterCraftingOrders", stub_noop),
     ("OrderCanBeRecrafted", stub_false),
-    ("ShouldShowCraftingOrderTab", stub_false),
-    ("SkillLineHasOrders", stub_false),
+    (
+        "ShouldShowCraftingOrderTab",
+        crate::c_api::crafting_order_lines::should_show_tab,
+    ),
+    (
+        "SkillLineHasOrders",
+        crate::c_api::crafting_order_lines::skill_line_has_orders,
+    ),
     ("UpdateIgnoreList", stub_noop),
 ];
 
@@ -213,33 +223,7 @@ pub(super) fn register_trade_skill_namespace(state: &mut LuaState) -> LuaResult<
 pub(super) fn register_crafting_order_namespace(state: &mut LuaState) -> LuaResult<()> {
     let orders_ref = ensure_namespace(state, CRAFTING_ORDERS_NAMESPACE)?;
     register_namespace_methods(state, orders_ref, CRAFTING_ORDER_METHODS)?;
-    if uses_mainline_profession_queries() {
-        let trade_ref = ensure_namespace(state, TRADE_SKILL_NAMESPACE)?;
-        table_set_rust_fn_static(
-            state,
-            trade_ref,
-            "IsAnyRecipeFromSource",
-            is_any_recipe_from_source,
-        )?;
-    }
     Ok(())
-}
-
-/// Only the mainline-family UIs (Retail, PTR, Forever) call these queries.
-fn uses_mainline_profession_queries() -> bool {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
-}
-
-/// The recipe catalogue records no acquisition source, so no recipe matches
-/// any `Enum.BattlePetSources` index.
-fn is_any_recipe_from_source(state: &mut LuaState) -> LuaResult<u32> {
-    let _source_type = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
 }
 
 fn register_namespace_methods(

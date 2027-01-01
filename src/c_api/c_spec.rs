@@ -1,5 +1,6 @@
 //! C_SpecializationInfo implementation.
 
+use crate::client_profile::ClientProfile;
 use crate::lua_api::game_data::CastingState;
 #[cfg(feature = "client-mists")]
 use crate::lua_api::globals::real::mists_pet_specialization;
@@ -215,12 +216,12 @@ fn register_c_specialization_info_pvp_selection_methods(
 
 #[cfg(feature = "client-wowforever")]
 fn register_forever_pvp_methods(state: &mut LuaState, t_ref: GcRef<Table>) -> LuaResult<()> {
-    super::c_tooltip_info_pvp_talent::register_forever_slot_info(state, t_ref)?;
+    super::c_tooltip_info_pvp_talent::register_slot_info(state, t_ref)?;
     table_set_rust_fn_static(
         state,
         t_ref,
         "GetPvpTalentSlotUnlockLevel",
-        get_forever_pvp_talent_slot_unlock_level,
+        get_pvp_talent_slot_unlock_level,
     )?;
     table_set_rust_fn_static(
         state,
@@ -279,7 +280,7 @@ fn learn_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(modern_retail_api)]
-fn select_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: usize) -> bool {
+pub(super) fn select_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: usize) -> bool {
     let pvp = &sim.pvp_talents;
     let eligible = pvp.can_use && pvp.info_by_id.get(&id).is_some_and(pvp_talent_eligible);
     let Some(index) = slot.checked_sub(1) else {
@@ -317,7 +318,7 @@ fn slot_accepts_pvp_talent(sim: &crate::lua_api::SimState, slot: usize, id: i32)
 
 /// The selection of the active group.
 #[cfg(feature = "retail-12-1-5")]
-fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
+pub(super) fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
     let inputs = &sim.pvp_talent_tooltip;
     let group = inputs.groups.get(&inputs.active_group_index);
     group.copied().unwrap_or_default().to_vec()
@@ -325,7 +326,7 @@ fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
 
 /// One entry for each slot up to the last supplied one.
 #[cfg(feature = "client-wowforever")]
-fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
+pub(super) fn selected_pvp_talents(sim: &crate::lua_api::SimState) -> Vec<Option<i32>> {
     let pvp = &sim.pvp_talents;
     let slots = pvp.slot_infos.keys().copied().max().unwrap_or(0);
     let mut selection = pvp.selected_talent_ids.clone();
@@ -525,7 +526,7 @@ fn pvp_talent_info_fields(
 }
 
 // VERIFIED: a matching row returns its integer; a miss returns nil. R88eq eq1.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
     let talent_index = read_untainted_signed32_argument(
         state,
@@ -533,29 +534,8 @@ fn get_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
         "GetPvpTalentSlotUnlockLevel",
         GET_PVP_TALENT_SLOT_UNLOCK_LEVEL_USAGE,
     )?;
-    let level = borrow_state(state)?
-        .pvp_talents
-        .slot_unlock_levels
-        .get(&talent_index)
-        .copied();
-    state.push(level.map_or(Val::Nil, |level| Val::Num(f64::from(level))));
-    Ok(1)
-}
-
-// INFERRED: Forever mirrors Retail row/miss results. R88eq eq1.
-#[cfg(feature = "client-wowforever")]
-fn get_forever_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = read_untainted_signed32_argument(
-        state,
-        1,
-        "GetPvpTalentSlotUnlockLevel",
-        GET_PVP_TALENT_SLOT_UNLOCK_LEVEL_USAGE,
-    )?;
-    let level = borrow_state(state)?
-        .pvp_talents
-        .slot_unlock_levels
-        .get(&slot)
-        .copied();
+    let level =
+        super::c_tooltip_info_pvp_talent::slot_unlock_level(&*borrow_state(state)?, talent_index);
     state.push(level.map_or(Val::Nil, |level| Val::Num(f64::from(level))));
     Ok(1)
 }
@@ -831,7 +811,7 @@ fn read_pvp_talent_id_array(
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn dispatch_pvp_talent_update(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn dispatch_pvp_talent_update(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED event; R88eq eq2 leaves event semantics UNKNOWN.
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,
@@ -1164,16 +1144,44 @@ fn c_spec_is_initialized(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn c_spec_can_player_use_talent_spec_ui(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    state.push(Val::Nil);
+/// The player levels that open the talent and the specialization window. Retail: VERIFIED tuning rows
+/// (clean room answer 656, Q11), PTR as Retail. Mists: INFERRED from the value of the condition.
+/// The second condition of an Evoker, a quest, is not modeled. UNKNOWN on the other clients: no level.
+const TALENT_UI_LEVELS: (i32, i32) = match crate::client_profile::ACTIVE {
+    ClientProfile::Retail | ClientProfile::Ptr => (10, 10),
+    ClientProfile::Mists => (15, 10),
+    _ => (0, 0),
+};
+
+fn push_available_from(state: &mut LuaState, level: i32) -> LuaResult<u32> {
+    let player = {
+        let sim = borrow_state(state)?;
+        sim.player.present.then_some(sim.player.level)
+    };
+    let is_available = player.is_some_and(|player| player >= level);
+    let reason = match player {
+        Some(player) if player < level && cfg!(feature = "client-mists") => {
+            "LEVEL_TOO_LOW".to_string()
+        }
+        Some(player) if player < level => {
+            crate::global_strings::get_global_string("FEATURE_BECOMES_AVAILABLE_AT_LEVEL")
+                .unwrap_or_default()
+                .replace("%d", &level.to_string())
+        }
+        _ => String::new(),
+    };
+    let reason = crate::lua_api::methods::create_string(state, &reason);
+    state.push(Val::Bool(is_available));
+    state.push(reason);
     Ok(2)
 }
 
+fn c_spec_can_player_use_talent_spec_ui(state: &mut LuaState) -> LuaResult<u32> {
+    push_available_from(state, TALENT_UI_LEVELS.1)
+}
+
 fn c_spec_can_player_use_talent_ui(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    state.push(Val::Nil);
-    Ok(2)
+    push_available_from(state, TALENT_UI_LEVELS.0)
 }
 
 #[cfg(modern_retail_api)]

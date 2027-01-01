@@ -72,6 +72,16 @@ pub fn modern_bank_type(bag: i32) -> Option<i32> {
         .then_some(ACCOUNT_BANK_TYPE)
 }
 
+/// Bank of a tab container of this client; the Classic clients have none.
+fn tab_bank_type(bag: i32) -> Option<i32> {
+    let has_tabs = cfg!(any(
+        feature = "profile-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ));
+    modern_bank_type(bag).filter(|_| has_tabs)
+}
+
 pub fn is_named_bag_slot(slot: i32) -> bool {
     let last = if uses_distinct_profession_slots() {
         named_bag_slot(4)
@@ -196,33 +206,24 @@ impl<'a, I: Iterator<Item = (i32, u32)> + Clone> InventoryView<'a, I> {
     }
 
     pub fn bag_num_slots(&self, bag: i32) -> i32 {
-        let Some(bank) = self.fixed_bank_type(bag) else {
-            return self.bag_info.get(&bag).map_or(0, |info| info.num_slots);
-        };
-        if self
-            .purchased_tabs
-            .clone()
-            .any(|tab| tab == (bank, bag as u32))
-        {
-            BANK_TAB_CAPACITY
-        } else {
-            0
+        let bank = tab_bank_type(bag);
+        if bank.is_some_and(|bank| !self.is_purchased(bank, bag)) {
+            return 0;
         }
+        if self.fixed_bank_type(bag).is_some() {
+            return BANK_TAB_CAPACITY;
+        }
+        self.bag_info.get(&bag).map_or(0, |info| info.num_slots)
     }
 
-    fn fixed_bank_type(&self, bag: i32) -> Option<i32> {
-        if cfg!(feature = "profile-retail") {
-            return modern_bank_type(bag);
-        }
-        if cfg!(feature = "client-wowforever") {
-            return self.forever_fixed_bank_type(bag);
-        }
-        None
+    fn is_purchased(&self, bank: i32, bag: i32) -> bool {
+        let mut purchased = self.purchased_tabs.clone();
+        purchased.any(|tab| tab == (bank, bag as u32))
     }
 
-    pub fn forever_fixed_bank_type(&self, bag: i32) -> Option<i32> {
-        modern_bank_type(bag)
-            .filter(|bank| *bank != CHARACTER_BANK_TYPE || !self.player_bags_in_bank)
+    /// Bank of a tab with the fixed capacity. A character bank with player bags has none.
+    pub fn fixed_bank_type(&self, bag: i32) -> Option<i32> {
+        tab_bank_type(bag).filter(|bank| *bank != CHARACTER_BANK_TYPE || !self.player_bags_in_bank)
     }
 
     pub fn bag_free_slots(&self, bag: i32) -> i32 {
@@ -561,7 +562,7 @@ mod tests {
         assert_eq!(view.bag_num_slots(12), 98);
         assert_eq!(view.bag_num_slots(13), 0);
         assert_eq!(view.bag_num_slots(0), 16);
-        assert_eq!(view.forever_fixed_bank_type(6), Some(CHARACTER_BANK_TYPE));
+        assert_eq!(view.fixed_bank_type(6), Some(CHARACTER_BANK_TYPE));
     }
 
     #[cfg(all(
@@ -585,11 +586,12 @@ mod tests {
         not(feature = "client-wowforever")
     ))]
     #[test]
-    fn ptr_uses_metadata_slots_for_bank_ids() {
+    fn ptr_purchased_tabs_have_the_fixed_capacity() {
         let mut fixture = Fixture::new();
         fixture.bag_info.insert(6, bag_info(12, 0));
         fixture.tabs.insert(CHARACTER_BANK_TYPE, vec![6]);
-        assert_eq!(fixture.view(false).bag_num_slots(6), 12);
+        assert_eq!(fixture.view(false).bag_num_slots(6), 98);
+        assert_eq!(fixture.view(false).bag_num_slots(7), 0);
     }
 
     #[cfg(all(
@@ -609,16 +611,13 @@ mod tests {
         assert_eq!(fixed.bag_num_slots(7), 0);
         assert_eq!(fixed.bag_num_slots(15), 98);
         assert_eq!(fixed.bag_num_slots(16), 0);
-        assert_eq!(fixed.forever_fixed_bank_type(6), Some(CHARACTER_BANK_TYPE));
-        assert_eq!(fixed.forever_fixed_bank_type(15), Some(ACCOUNT_BANK_TYPE));
-        assert_eq!(fixed.forever_fixed_bank_type(5), None);
+        assert_eq!(fixed.fixed_bank_type(6), Some(CHARACTER_BANK_TYPE));
+        assert_eq!(fixed.fixed_bank_type(15), Some(ACCOUNT_BANK_TYPE));
+        assert_eq!(fixed.fixed_bank_type(5), None);
         let player_bags = fixture.view(true);
         assert_eq!(player_bags.bag_num_slots(6), 12);
         assert_eq!(player_bags.bag_num_slots(15), 98);
-        assert_eq!(player_bags.forever_fixed_bank_type(6), None);
-        assert_eq!(
-            player_bags.forever_fixed_bank_type(15),
-            Some(ACCOUNT_BANK_TYPE)
-        );
+        assert_eq!(player_bags.fixed_bank_type(6), None);
+        assert_eq!(player_bags.fixed_bank_type(15), Some(ACCOUNT_BANK_TYPE));
     }
 }

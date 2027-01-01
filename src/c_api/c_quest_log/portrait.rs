@@ -1,19 +1,21 @@
 //! Host-supplied portrait presentation for the selected quest.
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 use super::{QuestLogIndexKind, classify_quest_log_index};
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 use crate::c_api::helpers::read_untainted_signed32_argument;
 use crate::client_profile::{ACTIVE, ClientProfile};
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state_mut;
-#[cfg(any(modern_retail_api, classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_bridge::{FromStack, TableBuilder};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_bridge::stack_val;
 #[cfg(modern_retail_api)]
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::LuaResult;
-#[cfg(any(modern_retail_api, classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
@@ -27,7 +29,7 @@ pub struct QuestLogPortrait {
 }
 
 // R88h82 INFERRED: selected quest or explicit log-index lookup.
-// Retail/PTR/Forever QuestLogDocumentation.lua:457–474.
+// Retail/PTR/Forever QuestLogDocumentation.lua:457–474; a global on Mists, Era and Anniversary.
 #[cfg(modern_retail_api)]
 pub(super) fn register(state: &mut LuaState, ns: super::LogNamespace) -> LuaResult<()> {
     if ACTIVE.shares_retail_12_api() {
@@ -75,7 +77,7 @@ fn read_portrait(state: &LuaState, display_id: i32) -> LuaResult<QuestLogPortrai
     })
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 fn lookup(sim: &SimState, log_index: Option<i32>) -> Option<&QuestLogPortrait> {
     let log = &sim.quest_log_entries;
     let id = match log_index {
@@ -92,8 +94,8 @@ fn lookup(sim: &SimState, log_index: Option<i32>) -> Option<&QuestLogPortrait> {
     log.portrait_givers.get(&id)
 }
 
-#[cfg(modern_retail_api)]
-fn get_portrait(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn get_portrait(state: &mut LuaState) -> LuaResult<u32> {
     let index = if matches!(stack_val(state, 1), Val::Nil) {
         None
     } else {
@@ -128,7 +130,7 @@ pub(crate) fn get_offer_portrait(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(modern_retail_api, classic_client_api))]
+#[cfg(not(feature = "client-wrath"))]
 fn push_portrait(state: &mut LuaState, portrait: QuestLogPortrait) -> u32 {
     state.push(Val::Num(f64::from(portrait.display_id)));
     let text = create_string(state, &portrait.text);

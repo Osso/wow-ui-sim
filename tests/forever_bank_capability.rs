@@ -194,9 +194,9 @@ fn bank_interaction_uses_supplied_tab_catalog_and_closes() {
     });
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn retail_bank_purchased_tabs_show_all_item_slots() {
+fn mainline_bank_purchased_tabs_show_all_item_slots() {
     with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
         env.exec(r#"
             local bank = Enum.BankType.Character
@@ -250,8 +250,9 @@ const BANK_CAPACITY_SCENARIO: &str = r#"
         assert(button:IsVisible() and button:GetBankTabID() == tabID)
         slots[button:GetContainerSlotID()] = true
     end
-    for index = 1, 98 do assert(slots[index], "missing visible fixed bank slot "..index) end
-    assert(not slots[99])
+    assert(C_Bank.ShouldUsePlayerBagsInBank())
+    for index = 1, 24 do assert(slots[index], "missing visible bank slot "..index) end
+    assert(not slots[25])
     assert(C_Container.GetContainerNumSlots(Enum.BagIndex.CharacterBankTab_2) == 0)
     for _, capacity in ipairs({3, 5}) do
         A_Admin.SetBankAccess(bank, ('{"maximumTabs":%d}'):format(capacity))

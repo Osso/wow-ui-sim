@@ -28,13 +28,54 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::sim_substates::TradeBagOffer;
 use crate::lua_api::state::{CursorItemOrigin, SimState, TradeState};
 use crate::lua_api::state_types::CursorInfo;
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use sim_inventory::BagItem;
 use std::collections::{BTreeMap, BTreeSet};
 
 const TRADE_SLOTS: usize = 7;
+
+/// The partner has no client here, so `A_Admin` supplies its offer.
+pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder
+        .set_function("SetTradeTargetItem", set_target_item)?
+        .set_function("SetTradeTargetMoney", set_target_money)
+}
+
+/// `A_Admin.SetTradeTargetItem(slot, itemID|nil)`.
+fn set_target_item(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = i32::from_stack(state, 1)?;
+    let item_id = Option::<u32>::from_stack(state, 2)?.unwrap_or(0);
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let offer = sim
+            .active_trade
+            .as_mut()
+            .zip(usize::try_from(slot - 1).ok())
+            .and_then(|(trade, index)| trade.target_slots.get_mut(index));
+        let Some(offer) = offer else {
+            return Err(runtime_error("A_Admin.SetTradeTargetItem: no such slot"));
+        };
+        *offer = item_id;
+        sim.events.push(Event {
+            name: "TRADE_TARGET_ITEM_CHANGED".to_owned(),
+            args: vec![EventArg::Number(f64::from(slot))],
+        });
+    }
+    Ok(0)
+}
+
+/// `A_Admin.SetTradeTargetMoney(copper)`.
+fn set_target_money(state: &mut LuaState) -> LuaResult<u32> {
+    let copper = u64::from(u32::from_stack(state, 1)?);
+    match borrow_state_mut(state)?.active_trade.as_mut() {
+        Some(trade) => trade.target_money = copper,
+        None => return Err(runtime_error("A_Admin.SetTradeTargetMoney: no open trade")),
+    }
+    push_event(state, "TRADE_MONEY_CHANGED")?;
+    Ok(0)
+}
 
 /// Queue a server reply. `client_events` delivers it at the next timer pass.
 pub(super) fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
@@ -533,7 +574,14 @@ pub(crate) fn stage_cursor_offer(sim: &mut SimState, index: usize) -> Option<Opt
     Some(left_slot)
 }
 
-fn click_target_trade_button(_state: &mut LuaState) -> LuaResult<u32> {
+/// A spell that waits for an item takes the item that the trade partner shows in the last slot, which is not traded.
+/// The other slots and a click without a waiting spell do nothing (VERIFIED on Retail and Forever, clean room 657).
+fn click_target_trade_button(state: &mut LuaState) -> LuaResult<u32> {
+    if stack_i32(state, 1) != Some(TRADE_SLOTS as i32) {
+        return Ok(0);
+    }
+    let item = trade_slot_item(state, &TradeItemOwner::Target);
+    super::combat_verbs::targeting_cursor::take_item(state, item.map(|(item_id, _)| item_id))?;
     Ok(0)
 }
 

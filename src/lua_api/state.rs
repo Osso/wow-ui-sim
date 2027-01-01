@@ -114,9 +114,9 @@ macro_rules! build_empty_sim_state {
             dangerous_scripts_allowed: false,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             scripts_disallowed_for_beta: false,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             kiosk_session: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(not(feature = "client-wrath"))]
             scripted_animation_effects: None,
             ranged_slot: crate::c_api::ranged_slot::RangedSlotState::default(),
             store_glue: Default::default(),
@@ -173,6 +173,8 @@ macro_rules! build_empty_sim_state {
             video_capability_bytes: Default::default(),
             #[cfg(modern_retail_api)]
             current_graphics_setting: 0,
+            #[cfg(not(feature = "client-wrath"))]
+            frame_xml_debug_level: 0,
             #[cfg(not(feature = "client-wrath"))]
             performance_bar_protocol_types: None,
             #[cfg(modern_retail_api)]
@@ -303,6 +305,7 @@ macro_rules! build_empty_sim_state {
             talking_head: Default::default(),
             adventure_map: AdventureMapState::default(),
             encounter_journal: EncounterJournalState::default(),
+            adventure_journal: Default::default(),
             completed_encounters: Vec::new(),
             raid_difficulty_redirects: Vec::new(),
             #[cfg(feature = "client-wowforever")]
@@ -649,7 +652,6 @@ macro_rules! build_empty_sim_state {
             heirloom_class_filter: 0,
             heirloom_filters: Default::default(),
             heirloom_spec_filter: 0,
-            heirloom_upgrade_targeting: Default::default(),
             transmog_set_filters: HashMap::new(),
             transmog_sets: crate::c_api::c_transmog_sets::TransmogSets::default(),
             #[cfg(any(
@@ -784,6 +786,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-wrath")]
             wrath_unit_tap_states: HashMap::new(),
             current_target: $runtime.current_target,
+            target_is_loose: false,
             unit_target_guids: HashMap::new(),
             unit_threats: HashMap::new(),
             threat_palette: Default::default(),
@@ -808,11 +811,11 @@ macro_rules! build_empty_sim_state {
             #[cfg(modern_retail_api)]
             unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             nearest_target_world: None,
             #[cfg(feature = "retail-12-1-5")]
             nearest_target_list: None,
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             holds_target_direction: false,
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
@@ -1033,6 +1036,7 @@ macro_rules! build_empty_sim_state {
             game_rules: Default::default(),
             credits: Default::default(),
             discord: DiscordState::default(),
+            secure_references: Default::default(),
             forever_startup: Box::new(crate::c_api::forever_startup::StartupInputs::stock()),
             #[cfg(ptr_forever_api)]
             tutorial_start_choices: Vec::new(),
@@ -1114,6 +1118,8 @@ macro_rules! build_empty_sim_state {
             },
             lfd_lock_requests: Default::default(),
             lfd_deserter_expiration: None,
+            lfd_random_cooldown_expiration: None,
+            lfg_deserter_units: ::std::collections::HashSet::new(),
             lfg_roles: LfgRoleSelection::default(),
             current_region: Default::default(),
             web_ticket: Default::default(),
@@ -1616,7 +1622,7 @@ macro_rules! build_empty_sim_state {
             consumable_items: ::std::collections::HashSet::new(),
             current_item_ids: ::std::collections::HashSet::new(),
             can_replace_guild_master: false,
-            #[cfg(modern_retail_api)]
+            #[cfg(not(feature = "client-wrath"))]
             raid_profiles: Default::default(),
             guild_roster_last_request: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1709,7 +1715,7 @@ pub use super::state_types::{
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};
 pub use super::tracked_recipes::TrackedRecipes;
 pub use sim_input::TargetInfo;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub use sim_input::{NearestTargetUnit, NearestTargetWorld};
 pub use sim_inventory::{AppliedTransmog, BagItem};
 
@@ -1762,11 +1768,11 @@ pub use super::sim_substates::{
     FactionEntry, GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState,
     Keybindings, LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys,
     MouseButtons, NetStats, PetOrder, PetSpell, PetState, PetVitals, QuestBounty, QuestLogEntry,
-    QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSpell, QuestRewardValues,
-    RatedQueue, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState, ViewedArtifactState,
-    VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo, WowLabsCircleInfo,
-    WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite, WowLabsPartyMember,
-    WowLabsPoint, WowLabsState,
+    QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSkill, QuestRewardSpell,
+    QuestRewardValues, RatedQueue, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState,
+    ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo,
+    WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite,
+    WowLabsPartyMember, WowLabsPoint, WowLabsState,
 };
 #[cfg(not(feature = "client-wrath"))]
 pub use super::sim_substates::{PetBattlePet, PetBattleState};

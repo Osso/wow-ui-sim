@@ -138,6 +138,15 @@ pub struct CompanionRecovery {
     pub start_recovery_ms: u32,
 }
 
+/// Frame IDs of one player arrow, of the effect around it and of its texture.
+#[cfg(feature = "client-wrath")]
+#[derive(Clone, Copy, Debug)]
+pub struct PlayerArrows {
+    pub arrow: u64,
+    pub effect: u64,
+    pub texture: u64,
+}
+
 #[derive(Debug, Default)]
 pub struct WrathLegacyState {
     /// Cached zero-based dual-spec groups, not class specialization indices.
@@ -148,9 +157,12 @@ pub struct WrathLegacyState {
     pub inspected_talent_group: u32,
     #[cfg(feature = "client-wrath")]
     pub talent_group_counts: TalentGroupCounts,
-    /// Lazily allocated model handles, retained within this environment.
+    /// The player arrows that the client created, by the name of the arrow.
     #[cfg(feature = "client-wrath")]
-    pub mini_map_arrows: Option<(u64, u64)>,
+    pub map_arrows: HashMap<&'static str, PlayerArrows>,
+    /// The raid that the raid browser searches.
+    #[cfg(feature = "client-wrath")]
+    pub searched_raid: Option<i32>,
     #[cfg(feature = "client-wrath")]
     pub calendar: CalendarContext,
     #[cfg(feature = "client-wrath")]
@@ -163,6 +175,8 @@ pub struct WrathLegacyState {
     pub selected_skill: usize,
     /// Explicit legacy (continent, zone) key; not a retail uiMapID.
     pub selected_map: (i32, i32),
+    /// Zero-based floor of a selected map that has floors.
+    pub selected_floor: i32,
     pub landmarks: HashMap<(i32, i32), Vec<Landmark>>,
     pub battlefields: Vec<Battlefield>,
     /// Explicit eligibility IDs in the shared mount/species identity domain.

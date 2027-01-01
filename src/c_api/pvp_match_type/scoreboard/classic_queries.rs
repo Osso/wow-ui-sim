@@ -3,6 +3,7 @@
 //! stock `WorldStateFrame.lua` (Vanilla:130,175,219,270; TBC:215,276,310; Wrath:600,662,686,731).
 
 use super::{Score, StatColumn};
+use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -11,6 +12,13 @@ use rilua::{LuaResult, Val};
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let global = state.global;
     table_set_rust_fn_static(state, global, "GetBattlefieldTeamInfo", team_info)?;
+    #[cfg(modern_retail_api)]
+    {
+        table_set_rust_fn_static(state, global, "GetBattlegroundPoints", battleground_points)?;
+        // Its `BattlemasterList` row 99 is in none of the three clients: no values.
+        let no_values = crate::c_api::helpers::checked::<()>;
+        table_set_rust_fn_static(state, global, "GetRatedBattleGroundInfo", no_values)?;
+    }
     if cfg!(not(modern_retail_api)) {
         table_set_rust_fn_static(state, global, "GetBattlefieldScore", score)?;
         table_set_rust_fn_static(state, global, "GetBattlefieldStatData", stat_data)?;
@@ -39,7 +47,7 @@ fn row_index(state: &LuaState, position: i32) -> LuaResult<usize> {
 /// Without an arena team the name is nil: the stock window tests it. INFERRED: -1 for a rating
 /// that failed is a value that the host supplies.
 fn team_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = i32::from_stack(state, 1)?;
+    let index = usage_integer(state, "Usage: GetBattlefieldTeamInfo(index)")?;
     let found = {
         let sim = borrow_state(state)?;
         usize::try_from(index)
@@ -55,9 +63,8 @@ fn team_info(state: &mut LuaState) -> LuaResult<u32> {
                 (team.name.clone(), numbers)
             })
     };
-    let Some((name, numbers)) = found else {
-        return Ok(0);
-    };
+    // VERIFIED (answer 651f): a missing team gives nil and four zeros.
+    let (name, numbers) = found.unwrap_or_default();
     let name = match name.as_str() {
         "" => Val::Nil,
         name => create_string(state, name),
@@ -67,6 +74,16 @@ fn team_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(number));
     }
     Ok(5)
+}
+
+/// `GetBattlegroundPoints([side])`: two counters, both 0 without a battle in progress. The simulator
+/// has no such counters.
+#[cfg(modern_retail_api)]
+fn battleground_points(state: &mut LuaState) -> LuaResult<u32> {
+    for _ in 0..2 {
+        state.push(Val::Num(0.0));
+    }
+    Ok(2)
 }
 
 /// `GetBattlefieldScore(index)` counts the rows of the selected tab.

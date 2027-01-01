@@ -25,7 +25,7 @@ The original Wrath FrameXML windows over simulator state. The rules of [wrath-gl
 
 ### Trade
 - [ ] `InitiateTrade` opens the window with the partner name. Each side can offer items and money.
-- [ ] `A_Admin.SetTradeTargetItem`, `SetTradeTargetMoney` and `AcceptTradeAsTarget` supply the partner.
+- [ ] `A_Admin.SetTradeTargetItem` and `SetTradeTargetMoney` (each client) and `AcceptTradeAsTarget` (Wrath) supply the partner.
 - [ ] When both accept, items and money move and `TRADE_CLOSED` closes the window. A cancel returns the offer.
 - [ ] An incoming offer that does not fit the bags moves nothing and shows `ERR_INV_FULL`. INFERRED.
 - [ ] `PickupTradeMoney` and `CancelTradeAccept` are globals only; Wrath has no `C_TradeInfo` table. The money code is the shared `c_trade_info` module.

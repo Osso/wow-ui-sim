@@ -1,7 +1,9 @@
 //! Plain public selectors preserve caller taint; secret fields are not unwrapped.
 
 use super::HousingCatalogEntryID;
-use super::input::{read_entry_id, read_public_integer, read_selector, read_variant_id};
+use super::input::{
+    read_entry_id, read_integer_field, read_public_integer, read_selector, read_variant_id,
+};
 use super::snapshot;
 use crate::c_api::helpers::ensure_namespace;
 use crate::c_api::item_spell::parse_item_id_key;
@@ -29,6 +31,7 @@ pub(in crate::c_api::c_housing) fn register(state: &mut LuaState) -> LuaResult<(
             super::category_search::search_subcategories,
         ),
         ("GetCatalogEntryInfo", entry_info),
+        ("GetCatalogEntryDebugInfoForID", entry_debug_info),
         ("GetCatalogEntryInfoByItem", entry_info_by_item),
         ("GetCatalogEntryInfoByRecordID", entry_info_by_record_id),
         ("GetCatalogEntryVariantInfo", variant_info),
@@ -148,6 +151,16 @@ fn push_entry_info(state: &mut LuaState, id: HousingCatalogEntryID) -> LuaResult
         }
         None => state.push(Val::Nil),
     }
+    Ok(1)
+}
+
+/// VERIFIED (clean-room answer 651l): nil on Retail and Forever, after a check of two fields.
+fn entry_debug_info(state: &mut LuaState) -> LuaResult<u32> {
+    let selector = read_selector(state)?;
+    for field in ["recordID", "variantIdentifier"] {
+        read_integer_field(state, selector, field)?;
+    }
+    state.push(Val::Nil);
     Ok(1)
 }
 

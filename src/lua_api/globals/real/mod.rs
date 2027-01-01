@@ -40,9 +40,12 @@ pub(crate) mod bnet_friend_index;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod break_up_large_numbers;
 pub(crate) mod build_info;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod camera_fov_defaults;
 pub(crate) mod channel_invites;
+pub mod character_list_flags;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod chat_old_commands;
 pub(crate) mod chat_type_index;
 pub(crate) mod classic_character_select;
 pub(crate) mod classic_cinematic;
@@ -169,7 +172,7 @@ pub mod glue_state;
 pub(crate) mod glue_vas_lock;
 pub mod glyph_state;
 pub mod gossip_probes;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod group_finder_old_queries;
 pub(crate) mod group_loot;
 pub(crate) mod group_role_counts;
@@ -179,10 +182,11 @@ pub(crate) mod guild_bank_withdrawal;
 pub mod guild_invites;
 pub mod guild_logo;
 pub mod guild_membership;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod guild_old_queries;
 #[cfg(community_api)]
 pub mod guild_rewards;
+pub mod guild_tabard;
 pub(crate) mod heal_prediction;
 #[cfg(not(feature = "client-wrath"))]
 pub mod input_interface;
@@ -245,6 +249,8 @@ pub mod lfg_role_check;
 pub mod locale_info;
 #[cfg(modern_retail_api)]
 pub(crate) mod loot_and_quest_notices;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod loot_and_trade_old_queries;
 pub mod loot_method;
 pub mod loot_specialization;
 pub(crate) mod lua_time;
@@ -289,13 +295,15 @@ pub mod pet_bar;
 pub(crate) mod pet_spell_book;
 pub mod pet_stats;
 pub(crate) mod player_actions;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod player_facing;
 pub mod player_identity;
 pub(crate) mod player_languages;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod player_old_queries;
 pub mod player_probes;
 pub(crate) mod player_requests;
 pub(crate) mod portraits;
+pub(crate) mod power_bar_timers;
 pub mod preferred_interact;
 #[cfg(modern_retail_api)]
 pub(crate) mod profession_spell_selection;
@@ -327,7 +335,7 @@ pub(crate) mod quest_objective_info;
 pub(crate) mod quest_reward_reads;
 pub(crate) mod quest_reward_values;
 pub(crate) mod quest_spell_target;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod raid_profiles;
 #[cfg(feature = "raid-target-removal")]
 pub(crate) mod raid_targets;
@@ -348,6 +356,7 @@ pub(crate) mod screenshot;
 #[cfg(modern_retail_api)]
 pub(crate) mod script_bucket_limits;
 pub(crate) mod secure_helpers;
+pub(crate) mod secure_references;
 pub mod session_exit;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod session_logging;
@@ -365,6 +374,8 @@ pub mod spell_flyout_legacy;
 pub(crate) mod spell_intro;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
+#[cfg(not(modern_retail_api))]
+mod spirit_regen;
 pub(crate) mod stdlib_arguments;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod string_edit_distance;
@@ -459,7 +470,7 @@ pub mod wrath_legacy_lfg;
 #[cfg(not(modern_retail_api))]
 pub mod wrath_legacy_state;
 #[cfg(feature = "client-wrath")]
-pub mod wrath_minimap_arrows;
+pub mod wrath_map_arrows;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_quest_dialog;
 pub mod wrath_relic_slot;

@@ -169,7 +169,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 pub(super) fn register_locked_loadout(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "SetPetLoadOutInfo", |_| Ok(0))?;
     table_set_rust_fn_static(state, ns, "GetPetTeamAverageLevel", |state| {
-        state.push(Val::Nil);
+        state.push(Val::Num(0.0));
         Ok(1)
     })
 }
@@ -391,7 +391,7 @@ fn loadout_slot_locked(sim: &crate::lua_api::state::SimState, slot: usize) -> bo
 }
 
 // INFERRED: average the levels of present, owned pets in the active loadout.
-// AreaLabelDataProvider.lua:104–121 handles nil for a missing team.
+// VERIFIED (clean-room answer 651i): an integer division, and 0 without a team.
 #[cfg(feature = "retail-12-1-5")]
 fn team_average_level(state: &mut LuaState) -> LuaResult<u32> {
     let (total, count) = {
@@ -407,15 +407,12 @@ fn team_average_level(state: &mut LuaState) -> LuaResult<u32> {
                     .iter()
                     .find(|p| p.is_collected && p.pet_id == slot.id)
             })
-            .fold((0.0, 0), |(sum, count), p| {
-                (sum + f64::from(p.level), count + 1)
+            .fold((0, 0), |(sum, count), p| {
+                (sum + i64::from(p.level), count + 1)
             })
     };
-    state.push(if count == 0 {
-        Val::Nil
-    } else {
-        Val::Num(total / f64::from(count))
-    });
+    let average = total.checked_div(count).unwrap_or(0);
+    state.push(Val::Num(average as f64));
     Ok(1)
 }
 

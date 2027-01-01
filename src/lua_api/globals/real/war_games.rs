@@ -1,6 +1,16 @@
 //! War games: the list of the Mists PvP window (`Blizzard_PVPUI/Mists/Blizzard_PVPUI.lua:929-1150`)
 //! and the requests. Native rules: clean room answer 534 for Mists, INFERRED for the other clients.
 
+#[cfg(modern_retail_api)]
+use crate::c_api::{
+    c_pvp::rated_queues::group_size,
+    helpers::{checked, push_false},
+    number_argument::truncated_integer,
+};
+#[cfg(modern_retail_api)]
+use crate::lua_api::globals::group_queries::relationships::is_group_leader;
+#[cfg(modern_retail_api)]
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string_static};
@@ -104,8 +114,40 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     ] {
         LuaApiMut::register_function(lua, name, request_by_name)?;
     }
+    #[cfg(modern_retail_api)]
+    {
+        LuaApiMut::register_function(lua, "CanInitiateWarGame", can_initiate)?;
+        // No war game starts here: no queue node and no war game in progress.
+        LuaApiMut::register_function(lua, "GetWarGameQueueStatus", checked::<()>)?;
+        LuaApiMut::register_function(lua, "IsWargame", push_false::<()>)?;
+    }
     LuaApiMut::register_function(lua, "WarGameRespond", respond)?;
     Ok(())
+}
+
+/// `CanInitiateWarGame(index) -> canInitiate, minPlayers, maxPlayers` (clean-room answer 651f).
+/// INFERRED: the leader of a group with a permitted size can start the game.
+#[cfg(modern_retail_api)]
+fn can_initiate(state: &mut LuaState) -> LuaResult<u32> {
+    let index = coerce_number(state, stack_val(state, 1)).unwrap_or(0.0);
+    let index = truncated_integer(index)?;
+    let (allowed, sizes) = {
+        let sim = borrow_state(state)?;
+        match sim.war_games.line(index) {
+            Some(Line::Row(row)) => {
+                let sizes = [f64::from(row.min_players), f64::from(row.max_players)];
+                let size = f64::from(group_size(&sim));
+                let fits = (sizes[0]..=sizes[1]).contains(&size);
+                (fits && is_group_leader(&sim, "player"), sizes)
+            }
+            _ => (false, [0.0; 2]),
+        }
+    };
+    state.push(Val::Bool(allowed));
+    for size in sizes {
+        state.push(Val::Num(size));
+    }
+    Ok(3)
 }
 
 /// The player condition of a row is not evaluated, as in the battleground list.

@@ -16,6 +16,9 @@ The original Settings panel displays the working keys. `Blizzard_Settings_Shared
 
 - [ ] INFERRED: Quick Keybind Cancel reloads the last committed account map (including explicit unbindings), while Okay commits the working map for later reload within this session. VERIFIED: Retail `Blizzard_QuickKeybind.toc:6` selects `QuickKeybind.xml:3`; `QuickKeybind.lua:106–117,178–212` calls `LoadBindings(GetCurrentBindingSet())` for cancellation and `KeybindListener:Commit()` for acceptance. `Blizzard_Settings_Shared/Blizzard_Keybindings.lua:143–145` calls `SaveBindings(GetCurrentBindingSet())`. `KeyBindingsDocumentation.lua:213` declares Account as 1. Importing configured account keys sets the committed map; overrides are not committed.
 
+- [ ] All clients have a second saved set for the character. `SaveBindings(2)` saves the working map as this set and makes it current; `SaveBindings(1)` deletes it. `GetCurrentBindingSet()` is 2 while it exists. `LoadBindings(2)` loads it, or the set of the account without it, and does not change the current set (Wrath `Blizzard_BindingUI.xml:475–486`; `Blizzard_Settings.lua:614–627`).
+- [ ] INFERRED: `IsBindingForGamePad(key)` is true if the key after the modifiers begins with `PAD`. Action buttons give such a key the full width.
+
 ## Tests asserting this spec
 
 - `tests/player_requests.rs::quick_keybind_cancel_restores_last_committed_key`
@@ -26,4 +29,4 @@ The original Settings panel displays the working keys. `Blizzard_Settings_Shared
 
 ## Out of scope
 
-Disk persistence, independently selected character sets, and native override, gamepad, and binding-context rules.
+Disk persistence of the character set, and native override, gamepad, and binding-context rules.

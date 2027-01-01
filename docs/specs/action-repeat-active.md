@@ -30,7 +30,6 @@ Bounded execution covers Retail and Wrath, not every profile named in the contra
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-owned membership and empty initialization.
 - `src/lua_api/globals/action_bar_api.rs`, `action_bar_api/registration.rs`: namespace and applicable legacy projections.
 - `src/lua_api/globals/admin.rs`: admin registration.
-- `src/wrath/compat_bootstrap.lua`, `src/mists/compat_bootstrap.lua`: retire obsolete constant-false repeat defaults.
 
 ## Tests asserting this spec
 

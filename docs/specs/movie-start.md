@@ -12,15 +12,15 @@ The simulator has no video. `StartMovie` and `StopMovie` exist on every client, 
 - [x] `StopMovie()` returns nothing. It runs `OnMovieFinished` once if the frame has a player, and not otherwise.
 - [x] A supplied failure 1 or 3 leaves a player, which a later `StopMovie` finishes (VERIFIED for a failed start on Mists, R88ao). INFERRED: 2 and 4 leave none, because no file was opened.
 - [x] Neither method sends `PLAY_MOVIE` or `STOP_MOVIE` (VERIFIED, answer 546).
+- [ ] `StartMovieByName(name [, looping, resolution])` always returns `true, 0`, looks for no file and plays nothing (VERIFIED, answer 651m). A missing name and a resolution that is no 32-bit number raise the usage text.
 
 ## Known gaps
 
 - `looping` has no effect, because nothing plays.
-- `StartMovieByName` is missing.
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/movie.rs`: both methods.
+- `src/lua_api/frame/methods/widgets/movie.rs`: the three methods.
 - `crates/sim-data-profile/data/movies_<client>.rs`: the movie IDs, written by `tools/gen_movies.py`.
 
 ## Tests asserting this spec

@@ -15,6 +15,7 @@ The third button of the Mists PvP window lists the war games (`Blizzard_PVPUI/Mi
 - [ ] Retail, PTR and Forever number the kinds 3 and 4 in the table. INFERRED: the second value of a row is that number.
 - [ ] `StartSoloShuffleWarGameByName` and `StartSpectatorSoloShuffleWarGame` (Retail, PTR, Forever) send a request without a local event (INFERRED).
 - [ ] `/wargame` and `/spectatorwargame` run without an error (INFERRED: no local event).
+- [ ] Retail, PTR and Forever (clean-room answer 651f): `CanInitiateWarGame(index)` gives a Boolean and the fewest and most players of the row; a header, a missing row and a bad argument give false, 0, 0 without an error. INFERRED: the leader of a group with a permitted size can start the game. `GetWarGameQueueStatus()` gives no value and `IsWargame()` false, because no war game is queued or in progress.
 
 ## Implementation inventory
 

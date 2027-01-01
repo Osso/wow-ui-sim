@@ -1,11 +1,11 @@
 #![cfg(feature = "client-retail")]
 use crate::common::blizzard_ui_dir;
 
-use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::c_api::c_housing::catalog::{
     HousingCatalogCategoryRecord, HousingCatalogEntryID, HousingCatalogEntryRecord,
     HousingCatalogSubcategoryRecord,
 };
+use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 

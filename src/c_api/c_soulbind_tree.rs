@@ -465,6 +465,9 @@ fn register_conduits(state: &mut LuaState) -> LuaResult<()> {
         ("ModifyNode", modify),
         ("UnmodifyNode", unmodify),
         ("FindNodeIDAppearingInstalled", find_displayed),
+        ("GetConduitCollection", conduit_collection),
+        ("GetConduitCollectionData", conduit_data),
+        ("IsConduitInstalled", is_installed_in_node),
         ("GetConduitCollectionDataAtCursor", cursor_conduit),
         ("IsUnselectedConduitPendingInSoulbind", unselected_pending),
     ] {
@@ -652,6 +655,43 @@ fn notify_pending(state: &mut LuaState, node: i32, conduit: i32) -> LuaResult<u3
     Ok(0)
 }
 
+/// The supplied conduits of one type, in the order of their IDs.
+fn conduit_collection(state: &mut LuaState) -> LuaResult<u32> {
+    let conduit_type = i32::from_stack(state, 1)?;
+    let conduits: Vec<(i32, Conduit)> = {
+        let sim = borrow_state(state)?;
+        let conduits = sim.soulbind_view.conduits.iter();
+        let of_type = conduits.filter(|(_, conduit)| conduit.conduit_type == conduit_type);
+        of_type.map(|(&id, data)| (id, data.clone())).collect()
+    };
+    let list = create_table(state);
+    for (index, (id, data)) in conduits.iter().enumerate() {
+        let row = collection_data(state, *id, data);
+        super::helpers::set_table_array(state, list, index as i64 + 1, row);
+    }
+    state.push(list);
+    Ok(1)
+}
+
+fn conduit_data(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let data = borrow_state(state)?
+        .soulbind_view
+        .conduits
+        .get(&id)
+        .cloned();
+    let Some(data) = data else { return Ok(0) };
+    push_collection_data(state, id, &data)
+}
+
+fn is_installed_in_node(state: &mut LuaState) -> LuaResult<u32> {
+    let node = i32::from_stack(state, 1)?;
+    let installed =
+        (borrow_state(state)?.soulbind_view.node(node)).is_some_and(|node| node.conduit_id != 0);
+    state.push(Val::Bool(installed));
+    Ok(1)
+}
+
 fn cursor_conduit(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
     let view = &sim.soulbind_view;
@@ -664,6 +704,12 @@ fn cursor_conduit(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_collection_data(state: &mut LuaState, id: i32, data: &Conduit) -> LuaResult<u32> {
+    let row = collection_data(state, id, data);
+    state.push(row);
+    Ok(1)
+}
+
+fn collection_data(state: &mut LuaState, id: i32, data: &Conduit) -> Val {
     let row = create_table(state);
     for (key, value) in [
         ("conduitID", f64::from(id)),
@@ -677,8 +723,7 @@ fn push_collection_data(state: &mut LuaState, id: i32, data: &Conduit) -> LuaRes
     }
     let specs = ids_table(state, &data.spec_ids);
     table_set_static(state, row, "conduitSpecIDs", specs);
-    state.push(row);
-    Ok(1)
+    row
 }
 
 fn unselected_pending(state: &mut LuaState) -> LuaResult<u32> {

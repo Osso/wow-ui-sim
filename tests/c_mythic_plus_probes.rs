@@ -570,6 +570,27 @@ fn get_weekly_chest_reward_level_returns_four_zeros() {
     assert_eq!((a, b, c, d), (0, 0, 0, 0));
 }
 
+#[cfg(modern_retail_api)]
+#[test]
+fn the_weekly_chest_has_the_level_of_the_best_run() {
+    let env = env();
+    {
+        let weekly = &mut env.state().borrow_mut().mythic_plus.weekly_best_per_map;
+        weekly.clear();
+        weekly.insert(399, weekly_best(12));
+        weekly.insert(401, weekly_best(7));
+    }
+    env.exec(
+        r#"
+        local function levels() return table.concat({C_MythicPlus.GetWeeklyChestRewardLevel()}, ' ') end
+        assert(levels() == '12 0 0 0', levels())
+        A_Admin.SetActivityCatalog('{"mythicRewardLevels":{"12":{"weekly":272,"endOfRun":259}},"mythicRewardIncreases":{"12":{"nextLevel":14,"itemLevel":275}}}')
+        assert(levels() == '12 272 275 14', levels())
+        "#,
+    )
+    .unwrap();
+}
+
 // ── GetOwnedKeystoneLevel ─────────────────────────────────────────────────────
 
 #[test]
@@ -764,33 +785,37 @@ fn get_weekly_best_for_map_returns_nothing_when_no_data() {
     assert_eq!(count, 0, "no weekly best = mayreturnnothing");
 }
 
+/// A run of 1500 seconds on challenge map 399.
+fn weekly_best(level: i32) -> MythicPlusWeeklyBest {
+    MythicPlusWeeklyBest {
+        map_challenge_mode_id: 399,
+        level,
+        duration_sec: 1500,
+        score: 180.0,
+        #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+        completion_date: Some(wow_ui_sim::c_api::c_mythic_plus_calendar::CalendarTime {
+            month_day: 3,
+            month: 10,
+            weekday: 7,
+            year: 2026,
+            hour: 12,
+            minute: 34,
+        }),
+        #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+        affix_ids: vec![],
+        #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+        members: vec![],
+    }
+}
+
 #[test]
 fn get_weekly_best_for_map_returns_seeded_data() {
     let env = env();
     {
         let mut sim = env.state().borrow_mut();
-        sim.mythic_plus.weekly_best_per_map.insert(
-            399,
-            MythicPlusWeeklyBest {
-                map_challenge_mode_id: 399,
-                level: 12,
-                duration_sec: 1500,
-                score: 180.0,
-                #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
-                completion_date: Some(wow_ui_sim::c_api::c_mythic_plus_calendar::CalendarTime {
-                    month_day: 3,
-                    month: 10,
-                    weekday: 7,
-                    year: 2026,
-                    hour: 12,
-                    minute: 34,
-                }),
-                #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
-                affix_ids: vec![],
-                #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
-                members: vec![],
-            },
-        );
+        sim.mythic_plus
+            .weekly_best_per_map
+            .insert(399, weekly_best(12));
     }
     let (duration, level): (i32, i32) = env
         .eval("return C_MythicPlus.GetWeeklyBestForMap(399)")
@@ -809,7 +834,7 @@ fn is_mythic_plus_active_follows_default_season() {
         .unwrap();
     assert_eq!(
         active,
-        wow_ui_sim::client_profile::ACTIVE.uses_tracked_season_maps()
+        wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api()
     );
 }
 

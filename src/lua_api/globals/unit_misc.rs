@@ -415,9 +415,25 @@ fn unit_token_from_guid(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_creature_family(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    state.push(Val::Nil);
-    Ok(1)
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let family = {
+        let sim = borrow_state(state)?;
+        (super::unit_api::canonical_unit(&sim, &unit) == "pet")
+            .then_some(sim.pet.creature_family_id)
+            .flatten()
+            .and_then(crate::c_api::creature_family::by_id)
+    };
+    let Some(family) = family else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let name = create_string(state, family.name);
+    state.push(name);
+    if cfg!(feature = "client-wrath") {
+        return Ok(1);
+    }
+    state.push(Val::Num(f64::from(family.id)));
+    super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 2)
 }
 
 fn unit_player_controlled(state: &mut LuaState) -> LuaResult<u32> {

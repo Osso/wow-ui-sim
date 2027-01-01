@@ -1,16 +1,14 @@
 //! `C_MerchantFrame` 12.0.7 probe surface.
 //!
-//! Retail 12.0.7 currency IDs read the explicit ordered host snapshot.
+//! The currency IDs come from the host or from the costs of the offers.
 
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+mod currency_order;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod junk;
 
 use crate::c_api::helpers::ensure_namespace;
-#[cfg(any(
-    feature = "retail-12-0-7",
-    feature = "retail-12-1-0",
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 use crate::lua_api::methods::create_table;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table_with_capacity, table_set_static,
@@ -140,11 +138,7 @@ fn offer_has_extended_cost(record: &crate::lua_api::state::MerchantCostRecord) -
             .any(|&currency_id| currency_id != 0)
 }
 
-#[cfg(any(
-    feature = "retail-12-0-7",
-    feature = "retail-12-1-0",
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 fn register_patch_12_0_7_merchant_frame_surface(
     state: &mut LuaState,
     merchant: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -158,11 +152,7 @@ fn register_patch_12_0_7_merchant_frame_surface(
     )
 }
 
-#[cfg(not(any(
-    feature = "retail-12-0-7",
-    feature = "retail-12-1-0",
-    feature = "client-wowforever"
-)))]
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 fn register_patch_12_0_7_merchant_frame_surface(
     _state: &mut LuaState,
     _merchant: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -180,10 +170,7 @@ fn get_merchant_currencies(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     }
-    // INFERRED: preserve host order; absent merchant input returns one empty table.
-    let ids = crate::lua_api::methods::borrow_state(state)?
-        .merchant_currencies
-        .clone();
+    let ids = shown_currencies(&*borrow_state(state)?);
     let currencies = create_table(state);
     state.push(currencies);
     for (index, id) in ids.into_iter().enumerate() {
@@ -197,11 +184,22 @@ fn get_merchant_currencies(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-0-7")))]
-fn get_merchant_currencies(state: &mut LuaState) -> LuaResult<u32> {
-    let currencies = create_table(state);
-    state.push(currencies);
-    Ok(1)
+/// The list of the host, or the currencies that the offers of the merchant cost.
+/// A currency of a hidden category is left out (VERIFIED on Retail and Forever, clean room 657, 10).
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
+fn shown_currencies(sim: &crate::lua_api::state::SimState) -> Vec<i32> {
+    if !sim.merchant_currencies.is_empty() {
+        return sim.merchant_currencies.clone();
+    }
+    let slots = 0..sim.merchant_items.len() as u32;
+    let costs = slots.filter_map(|slot| sim.merchant_offer_costs.get(&slot));
+    let currencies = costs
+        .flat_map(|cost| cost.currency_costs)
+        .map(|currency| currency as i32)
+        .filter(|&currency| {
+            currency != 0 && !crate::c_api::item_spell::is_in_hidden_category(currency)
+        });
+    currency_order::in_native_order(currencies)
 }
 
 #[cfg(feature = "client-wowforever")]

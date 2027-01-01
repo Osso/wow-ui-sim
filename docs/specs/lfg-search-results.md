@@ -32,7 +32,7 @@
 
 Forever 70707 `Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Browse.lua:27–29,1326–1334,1420–1450` gives the five-player expectations and compares numeric remaining counts when it sorts groups. The remaining-count formula is **INFERRED**, not a measured native return. `tests/forever_audit5_consumers.rs` supplies two groups in the original browse, drives its deferred search, and checks the visible rows and presentation.
 
-Retail GroupFinder `Mainline/LFGList.lua:4536–4541` consumes a nil or array of defeated encounter names. The pinned generated API documentation does not declare `GetSearchResultEncounterInfo`; nil for the empty case is **best-guess, native UNKNOWN**.
+Retail GroupFinder `Mainline/LFGList.lua:4536–4541` consumes a nil or array of defeated encounter names. Without a cached listing or a defeated boss, `GetSearchResultEncounterInfo` returns no value (**VERIFIED**, Retail 12.1.5.70688, clean room answer 656; **INFERRED** on the other clients).
 
 ## Quest group activity and advertisement requests
 

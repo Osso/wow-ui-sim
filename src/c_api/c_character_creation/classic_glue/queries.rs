@@ -31,11 +31,8 @@ pub(super) const MEMBERS: &[(&str, rilua::RustFn)] = &[
 /// `(localized name, internal name)`; the vendor color tables key neutral races
 /// as "Player".
 fn faction_of(race: &RaceRow) -> (&'static str, &'static str) {
-    match race.alliance {
-        0 => ("Alliance", "Alliance"),
-        1 => ("Horde", "Horde"),
-        _ => ("Neutral", "Player"),
-    }
+    race.faction()
+        .map_or(("Neutral", "Player"), |faction| (faction, faction))
 }
 
 fn set_string(state: &mut LuaState, table: GcRef<Table>, key: &'static str, text: &str) {
@@ -63,7 +60,7 @@ fn race_entry(state: &mut LuaState, entry: GcRef<Table>, race: &RaceRow, female:
     let id = Val::Num(f64::from(race.id));
     table_set_static(state, Val::Table(entry), "raceID", id);
     table_set_static(state, Val::Table(entry), "enabled", Val::Bool(true));
-    let neutral = Val::Bool(race.alliance > 1);
+    let neutral = Val::Bool(race.faction().is_none());
     table_set_static(state, Val::Table(entry), "isNeutralRace", neutral);
 }
 

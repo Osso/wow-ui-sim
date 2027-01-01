@@ -51,50 +51,6 @@ function A_Print(...)
 end
 "#;
 
-const WRATH_COMPAT_ALIASES_LUA: &str = r#"
-if abs == nil and math ~= nil then abs = math.abs end
-if ceil == nil and math ~= nil then ceil = math.ceil end
-if floor == nil and math ~= nil then floor = math.floor end
-if max == nil and math ~= nil then max = math.max end
-if min == nil and math ~= nil then min = math.min end
-if strlen == nil and string ~= nil then strlen = string.len end
-if sort == nil and table ~= nil then sort = table.sort end
-
-if MergeTable == nil then
-  function MergeTable(dest, src)
-    if type(dest) ~= "table" or type(src) ~= "table" then
-      return dest
-    end
-    for key, value in pairs(src) do
-      dest[key] = value
-    end
-    return dest
-  end
-end
-
-if tFilter == nil then
-  function tFilter(t, predicate)
-    if type(t) ~= "table" or type(predicate) ~= "function" then
-      return t
-    end
-    local out = 1
-    for index = 1, #t do
-      local value = t[index]
-      if value ~= nil and predicate(value, index, t) then
-        if out ~= index then
-          t[out] = value
-        end
-        out = out + 1
-      end
-    end
-    for index = out, #t do
-      t[index] = nil
-    end
-    return t
-  end
-end
-"#;
-
 /// Install `print` / `A_Print` / `next` / `ipairs` overrides on the rilua
 /// VM. Idempotent — safe to call from `register_globals` even if the
 /// registrar runs more than once.
@@ -103,9 +59,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     install_addframetext(lua)?;
     install_a_print(lua)?;
     install_dumpobject(lua)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        install_wrath_compat_aliases(lua)?;
-    }
     install_nil_symbol_logger(lua)?;
     install_next(lua)?;
     install_ipairs(lua)?;
@@ -163,12 +116,6 @@ fn dumpobject(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(result);
     Ok(1)
-}
-
-fn install_wrath_compat_aliases(lua: &mut rilua::Lua) -> LuaResult<()> {
-    lua.exec(WRATH_COMPAT_ALIASES_LUA)
-        .map_err(|e| runtime_error(format!("Wrath compatibility alias install: {e}")))?;
-    Ok(())
 }
 
 fn install_nil_symbol_logger(lua: &mut rilua::Lua) -> LuaResult<()> {

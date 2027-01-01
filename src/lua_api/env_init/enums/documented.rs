@@ -251,11 +251,6 @@ mod tests {
     fn every_documented_enum_has_only_documented_members() {
         let env = WowLuaEnv::new().unwrap();
         assert_only_documented_members(&env, "start");
-        #[cfg(feature = "retail-12-1-0")]
-        {
-            crate::ptr::compat_bootstrap::apply_post_load(&env);
-            assert_only_documented_members(&env, "post load");
-        }
         env.set_screen_mode(ScreenKind::Login);
         assert_only_documented_members(&env, "login");
     }

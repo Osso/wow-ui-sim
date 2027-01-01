@@ -62,7 +62,7 @@ fn accept_group_flags_active_and_fires_roster() {
 }
 
 #[test]
-fn decline_group_is_silent_noop() {
+fn decline_group_sends_no_event() {
     let env = env();
     env.exec("DeclineGroup()").unwrap();
     env.process_timers().unwrap();
@@ -70,6 +70,39 @@ fn decline_group_is_silent_noop() {
         event_log::take(&env).is_empty(),
         "DeclineGroup must not send events"
     );
+}
+
+#[test]
+fn the_invitation_dialog_joins_the_group_or_ends_the_offer() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    env.exec(
+        r#"
+        local function dialog() return _G[StaticPopup_Visible("PARTY_INVITE") or ""] end
+        local function button(index)
+            local shown = assert(dialog(), "the invitation opens the dialog")
+            A_Admin.AdvanceTime(0.6) -- The modern dialog unlocks its decline button after half a second.
+            local getter = shown["GetButton"..index]
+            return getter and getter(shown) or _G[shown:GetName().."Button"..index]
+        end
+        A_Admin.SetManualClock(100)
+        A_Admin.SetPartySize(0)
+        A_Admin.SetPartyInvite("Thrynn")
+        button(2):Click()
+        assert(not dialog() and not UnitExists("party1"))
+        AcceptGroup()
+        assert(not UnitExists("party1"), "the declined offer is at an end")
+        A_Admin.SetPartySize(0)
+        A_Admin.SetPartyInvite("Thrynn")
+        A_Admin.SetPartyInvite(nil)
+        assert(not dialog(), "the inviter takes the offer back")
+        A_Admin.SetPartyInvite("Thrynn")
+        button(1):Click()
+        assert(not dialog() and UnitName("party1") == "Thrynn")
+        local isLeader = UnitIsGroupLeader or UnitIsPartyLeader
+        assert(isLeader("party1") and not isLeader("player"))
+        "#,
+    )
+    .unwrap();
 }
 
 // ── LeaveParty ────────────────────────────────────────────────────────────────

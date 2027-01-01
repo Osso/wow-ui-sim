@@ -376,7 +376,7 @@ pub(super) fn selected_profession(state: &mut LuaState) -> Option<ProfessionLine
 /// VERIFIED on Retail and Forever (clean-room answer 159, A.4): the categories do not depend on the
 /// child line. INFERRED: the same for the other callers, and on PTR. During a change of
 /// `C_TradeSkillUI.OpenRecipe` it is the profession that was open before (answer 236, d).
-pub(super) fn window_profession(state: &mut LuaState) -> Option<ProfessionLine> {
+pub(crate) fn window_profession(state: &mut LuaState) -> Option<ProfessionLine> {
     selected_profession(state).or_else(|| open_profession(state))
 }
 

@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const WRAPPED_WORKAROUND: &str = "StoreSecureReference";
+const WRAPPED_WORKAROUND: &str = "debugstack";
 
 #[test]
 fn wrapped_temporary_lua_workaround_remains_a_gap() {

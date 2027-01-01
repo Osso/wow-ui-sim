@@ -112,7 +112,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitAura",
         CLASSIC_PROFILES,
         CLASSIC_PROFILES,
-        "src/lua_api/globals/auras.rs:124; src/mists/compat_bootstrap.lua:822-824 (Mists override)",
+        "src/lua_api/globals/auras.rs:124",
     ),
     unit_global(
         "UnitBattlePetLevel",
@@ -130,7 +130,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitBuff",
         CLASSIC_PROFILES,
         CLASSIC_PROFILES,
-        "src/lua_api/globals/auras.rs:122; src/mists/compat_bootstrap.lua:814-816 (Mists override)",
+        "src/lua_api/globals/auras.rs:122",
     ),
     unit_global(
         "UnitCanAssist",
@@ -178,7 +178,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitCharacterPoints",
         WRATH_MISTS_PROFILES,
         WRATH_MISTS_PROFILES,
-        "src/lua_api/globals/real/classic_trainer.rs (Mists); src/wrath/compat_bootstrap.lua:455-458 (Wrath)",
+        "src/lua_api/globals/real/classic_trainer.rs",
     ),
     unit_global(
         "UnitClass",
@@ -244,7 +244,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitDebuff",
         CLASSIC_PROFILES,
         CLASSIC_PROFILES,
-        "src/lua_api/globals/auras.rs:123; src/mists/compat_bootstrap.lua:818-820 (Mists override)",
+        "src/lua_api/globals/auras.rs:123",
     ),
     unit_global(
         "UnitDefense",
@@ -472,7 +472,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitInPhase",
         MISTS_ONLY_PROFILE,
         MISTS_ONLY_PROFILE,
-        "src/mists/compat_bootstrap.lua:914-915 (Mists)",
+        "src/lua_api/globals/group_queries.rs (unit_in_phase)",
     ),
     unit_global(
         "UnitInRaid",
@@ -808,7 +808,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitPVPRank",
         CLASSIC_PROFILES,
         CLASSIC_PROFILES,
-        "src/lua_api/globals/pvp_probes.rs:560 (Mists/Era/Anniversary); src/wrath/compat_bootstrap.lua:507-510 (Wrath)",
+        "src/lua_api/globals/pvp_probes.rs (Classic clients and Wrath)",
     ),
     unit_global(
         "UnitParry",

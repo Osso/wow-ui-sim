@@ -36,5 +36,8 @@ fn recipe_from_catalog(recipe: &profession_catalog::Recipe) -> RecipeEntry {
                 dependent_reagents: &[],
             })
             .collect(),
+        focus: recipe.focus,
+        // These clients have no crafted qualities.
+        quality_items: Vec::new(),
     }
 }

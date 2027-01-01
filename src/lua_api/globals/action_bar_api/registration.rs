@@ -3,7 +3,7 @@ use super::pet_actions::{
     has_pet_action_pet_bar_indices, is_auto_cast_pet_action, is_enabled_auto_cast_pet_action,
     toggle_auto_cast_pet_action,
 };
-use super::targeting::{is_harmful_action, is_helpful_action};
+use super::targeting::{is_attack_action, is_harmful_action, is_helpful_action};
 use super::*;
 #[cfg(not(feature = "client-wrath"))]
 use crate::c_api::action_range_check::enable_action_range_check;
@@ -26,10 +26,15 @@ const GENERAL_METHODS: &[ActionBarMethod] = &[
     ("HasFlyoutActionButtons", has_flyout_action_buttons),
     #[cfg(not(feature = "client-wrath"))]
     ("EnableActionRangeCheck", enable_action_range_check),
-    ("IsAssistedCombatAction", is_assisted_combat_action),
+    #[cfg(not(feature = "client-wrath"))]
+    (
+        "IsAssistedCombatAction",
+        crate::c_api::c_action_bar_spell_slots::is_assisted_combat_action,
+    ),
+    #[cfg(not(feature = "client-wrath"))]
     (
         "HasAssistedCombatActionButtons",
-        has_assisted_combat_action_buttons,
+        crate::c_api::c_action_bar_spell_slots::has_assisted_combat_action_buttons,
     ),
 ];
 
@@ -104,7 +109,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(
         state,
         "IsAttackAction",
-        crate::lua_api::workarounds::wrath_attack_action::query_non_attack,
+        super::targeting::is_attack_action_flag,
     )?;
     // The original Wrath bars read these globals: `ActionButton.lua`, `BonusActionBarFrame.lua`.
     #[cfg(feature = "client-wrath")]
@@ -112,6 +117,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         ("GetActionBarPage", get_action_bar_page as RustFn),
         ("ChangeActionBarPage", set_action_bar_page),
         ("GetBonusBarOffset", get_bonus_bar_offset),
+        ("GetMultiCastBarOffset", get_multicast_bar_offset),
+        (
+            "IsUsableAction",
+            crate::c_api::action_usability::is_usable_action,
+        ),
         ("GetActionCount", get_action_count),
         ("IsConsumableAction", is_consumable_action),
         ("IsStackableAction", is_stackable_action),

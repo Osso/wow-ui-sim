@@ -52,6 +52,27 @@ pub fn set_scale(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `SetupFullscreenScale(frame)`: the frame gets the largest scale, at most 1, at which it fits the
+/// screen. The limit is VERIFIED (clean-room answer 651l), the size rule INFERRED.
+pub(crate) fn setup_fullscreen_scale(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id(state, 1)?;
+    let scale = {
+        let sim = borrow_state(state)?;
+        let Some(frame) = sim.widgets.get(id) else {
+            return Ok(0);
+        };
+        let height = crate::lua_api::env_runtime::UI_REFERENCE_HEIGHT;
+        let width = height * sim.physical_screen_width / sim.physical_screen_height;
+        let parent = parent_effective_scale(&sim, id);
+        (width / (frame.width * parent)).min(height / (frame.height * parent))
+    };
+    if scale <= 0.0 {
+        return Err(runtime_error("Scale must be > 0"));
+    }
+    apply_scale_change(state, id, scale.min(1.0))?;
+    Ok(0)
+}
+
 fn apply_scale_change(state: &mut LuaState, id: u64, scale: f32) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let Some(frame) = sim.widgets.get(id) else {

@@ -60,6 +60,25 @@ pub(crate) fn defer_lfg_event_with_id(
     timer_layout::defer_rust_event(state, dispatch, label)
 }
 
+/// `GetSearchResultEncounterInfo`: the names of the defeated bosses. Without a listing or a defeated boss
+/// it gives no value (VERIFIED on Retail, clean room answer 656, Q17).
+fn get_search_result_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let defeated = premade_listing(state, id)
+        .map(|listing| listing.metadata.defeated_encounters)
+        .unwrap_or_default();
+    if defeated.is_empty() {
+        return Ok(0);
+    }
+    let result = create_table(state);
+    for (index, name) in (1..).zip(&defeated) {
+        let name = create_string(state, name);
+        crate::c_api::helpers::set_table_array(state, result, index, name);
+    }
+    state.push(result);
+    Ok(1)
+}
+
 pub(crate) fn premade_listing(state: &LuaState, search_result_id: u32) -> Option<PremadeListing> {
     let sim = borrow_state(state).ok()?;
     if !sim.lfg_search_result_ids.contains(&search_result_id) {
@@ -630,7 +649,7 @@ fn register_search_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
             ("Search", crate::c_api::c_lfg_list_search::search),
             (
                 "GetSearchResultEncounterInfo",
-                crate::lua_api::workarounds::get_search_result_encounter_info,
+                get_search_result_encounter_info,
             ),
         ],
     )?;

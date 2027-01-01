@@ -1,5 +1,5 @@
 use super::ensure_namespace;
-use crate::lua_api::methods::{borrow_state, create_table, table_get, val_to_string};
+use crate::lua_api::methods::{borrow_state, table_get, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -8,12 +8,6 @@ const TRANSMOGRIFY_FRAME: &str = "TransmogrifyFrame";
 
 pub(super) fn register_transmog_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Transmog")?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetAllSetAppearancesByID",
-        c_transmog_get_all_set_appearances_by_id,
-    )?;
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -34,13 +28,6 @@ pub(super) fn register_transmog_surface(state: &mut LuaState) -> LuaResult<()> {
         c_transmog_player_has_transmog_by_item_info,
     )?;
     Ok(())
-}
-
-fn c_transmog_get_all_set_appearances_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let _set_id = i32::from_stack(state, 1)?;
-    let table = create_table(state);
-    state.push(table);
-    Ok(1)
 }
 
 fn c_transmog_get_applied_altered_appearance(state: &mut LuaState) -> LuaResult<u32> {

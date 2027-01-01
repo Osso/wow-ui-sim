@@ -7,7 +7,7 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn get_macro_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell = match super::macro_argument(state)? {
-        Some(row) => match resolve_macro(state, &row.body)?.target() {
+        Some(row) => match resolve_macro(state, &row)?.target() {
             Some(MacroTarget::Spell(spell)) => Some(spell),
             Some(MacroTarget::Item(_) | MacroTarget::EquipmentSet(_)) | None => None,
         },

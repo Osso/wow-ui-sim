@@ -180,6 +180,8 @@ pub enum WithoutRecipient {
     IgnoresTarget,
     /// The caller gave a token that has no unit.
     Fails,
+    /// The caller gave the item that the spell needs: the cast does not wait for a click on one.
+    HasItem,
 }
 
 impl CastRequest {
@@ -238,6 +240,16 @@ pub(crate) fn spell_names_unit(spell_id: u32) -> bool {
         SpellFlag::DeadUnit,
     ];
     spell_target_type(spell_id) != SpellTargetType::SelfOnly || spell_has_any(spell_id, &dead)
+}
+
+/// Whether the target mask has an item of the player.
+pub(crate) fn spell_takes_item(spell_id: u32) -> bool {
+    spell_has_any(spell_id, &[SpellFlag::Item])
+}
+
+/// Whether the target mask has the ID of an item: the upgrade of an heirloom.
+pub(crate) fn spell_takes_item_id(spell_id: u32) -> bool {
+    spell_has_any(spell_id, &[SpellFlag::ItemId])
 }
 
 /// Whether the target mask has a friend or the corpse of a friend, and no enemy and not any unit.

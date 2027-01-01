@@ -145,8 +145,22 @@ project_flag!(corrupted, push_flag);
 project_flag!(corruption_related, push_flag);
 project_flag!(corruption_resistant, push_flag);
 project_flag!(matches_bonus_tree, push_target_flag);
-project_flag!(matches_enchanting, push_target_flag);
 project_flag!(matches_track_jump, push_target_flag);
+
+/// INFERRED: an item fits an enchanting spell by its class, subclass and slot. A supplied answer counts too.
+fn matches_enchanting(state: &mut LuaState) -> LuaResult<u32> {
+    let fits = project_context(state, |sim, slot| {
+        let spell = sim.pending_target_spell.enchanting_spell();
+        spell.zip(slot.item_id(sim)).is_some_and(|(spell, item)| {
+            crate::spell_requirements::item_fits_spell(sim, spell, item)
+        })
+    })?;
+    if fits == Some(true) {
+        state.push(Val::Bool(true));
+        return Ok(1);
+    }
+    push_target_flag(state, |record| record.matches_enchanting)
+}
 
 fn conversion_output_icon(state: &mut LuaState) -> LuaResult<u32> {
     let icon = project_context(state, |sim, slot| {

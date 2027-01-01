@@ -622,14 +622,15 @@ pub(super) fn animation_get_smooth_progress(state: &mut LuaState) -> LuaResult<u
     })
 }
 
-/// INFERRED: the value that `GetSmoothProgress` returns until the next step stores its own.
+/// VERIFIED (clean-room answer 651m): the value is stored as it is, without a limit of 0 to 1. The
+/// next step stores its own.
 #[cfg(not(feature = "client-wrath"))]
 pub(super) fn animation_set_smooth_progress(state: &mut LuaState) -> LuaResult<u32> {
-    let Val::Num(progress) = stack_val(state, 2) else {
-        return Err(rilua::runtime_error(
-            "Usage: self:SetSmoothProgress(durationSec)",
-        ));
-    };
+    let usage = "Usage: self:SetSmoothProgress(durationSec)";
+    let progress = crate::c_api::helpers::usage_number(state, 2, usage)?;
+    if !(progress as f32).is_finite() {
+        return Err(rilua::runtime_error(usage));
+    }
     with_animation_state_mut(state, |a| a.smooth_progress = progress)?;
     Ok(0)
 }

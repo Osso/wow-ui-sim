@@ -113,7 +113,7 @@ pub(super) fn init_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Res
     })
 }
 
-fn runtime_surface_arguments(secure_call: Val) -> [Val; 11] {
+fn runtime_surface_arguments(secure_call: Val) -> [Val; 9] {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let (retire_pve_frame_bridge, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     let classic_combat = matches!(
@@ -124,7 +124,6 @@ fn runtime_surface_arguments(secure_call: Val) -> [Val; 11] {
             | ClientProfile::WowForever
     );
     let vanilla = matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary);
-    let retire_map_canvas_repairs = ACTIVE.uses_native_map_canvas_pin_refresh();
     // Keep order in sync with runtime_surface_bootstrap.lua's argument destructuring.
     [
         Val::Bool(classic_combat),
@@ -134,8 +133,6 @@ fn runtime_surface_arguments(secure_call: Val) -> [Val; 11] {
         Val::Bool(ACTIVE.uses_retail_model()),
         Val::Bool(retire_pve_frame_bridge),
         Val::Bool(retire_glue_owner_defaults),
-        Val::Bool(retire_map_canvas_repairs),
-        Val::Bool(retire_map_canvas_repairs),
         Val::Bool(ACTIVE.shares_retail_12_api()),
         secure_call,
     ]

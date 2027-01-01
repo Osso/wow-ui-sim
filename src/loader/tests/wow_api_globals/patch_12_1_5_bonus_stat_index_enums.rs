@@ -66,15 +66,11 @@ fn assert_metadata_and_member_count(env: &WowLuaEnv, ptr: bool) {
 fn patch_12_1_5_bonus_stat_index_enums_ptr() {
     let env = WowLuaEnv::new().unwrap();
     assert_bonus_stat_publication(&env, true);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
-    assert_bonus_stat_publication(&env, true);
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]
 #[test]
 fn patch_12_1_5_bonus_stat_index_enums_preserves_retail() {
     let env = WowLuaEnv::new().unwrap();
-    assert_bonus_stat_publication(&env, false);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
     assert_bonus_stat_publication(&env, false);
 }

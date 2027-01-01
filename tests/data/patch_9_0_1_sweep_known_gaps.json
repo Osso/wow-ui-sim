@@ -9,8 +9,5 @@
   "wt-cvars-enable-938",
   "wt-cvars-vrsParticles-934",
   "wt-cvars-vrsWorldGeo-935",
-  "wt-global-api-CanGamePadControlCursor-530",
-  "wt-global-api-IsGamePadFreelookEnabled-547",
-  "wt-global-api-SelectGossipOption-679",
-  "wt-global-api-SetGamePadFreeLook-559"
+  "wt-global-api-SelectGossipOption-679"
 ]

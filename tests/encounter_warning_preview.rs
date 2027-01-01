@@ -5,8 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn warning_preview_has_complete_independent_records() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(r#"
+    env.exec(r#"
             local function unpackColor(color) return color.r, color.g, color.b, color.a end
             local fields = {
                 text="string", casterGUID="string", casterName="string",
@@ -47,11 +46,6 @@ fn warning_preview_has_complete_independent_records() {
                 assert(cr == r and cg == g and cb == b and ca == 1)
             end
         "#).unwrap();
-        // The second pass checks the Retail 12.1 post-load bootstrap keeps the
-        // preview intact; Forever has no such bootstrap.
-        #[cfg(feature = "retail-12-1-0")]
-        wow_ui_sim::ptr::compat_bootstrap::apply_post_load(&env);
-    }
 }
 
 #[cfg(feature = "encounter-warning-previews")]

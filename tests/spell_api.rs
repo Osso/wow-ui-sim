@@ -619,48 +619,19 @@ fn test_spell_get_override_spell() {
 #[test]
 fn test_spell_get_school_string() {
     let env = env();
-    // Bitmask 1 = Physical, 2 = Holy, etc.
-    let school: String = env.eval("return C_Spell.GetSchoolString(1)").unwrap();
-    assert!(!school.is_empty());
-}
-
-// ============================================================================
-// C_AssistedCombat
-// ============================================================================
-
-#[test]
-fn test_assisted_combat_rotation_spells_returns_table() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local spells = C_AssistedCombat.GetRotationSpells()
-            if type(spells) ~= "table" then
-                return "not_table:" .. tostring(type(spells))
-            end
-            local count = 0
-            for _ in ipairs(spells) do
-                count = count + 1
-            end
-            return "ok:" .. tostring(count)
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok:0");
-}
-
-#[test]
-fn test_assisted_combat_is_available_shape() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local available, reason = C_AssistedCombat.IsAvailable()
-            return tostring(available) .. ":" .. tostring(reason)
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "false:Not available");
+    env.exec(
+        r#"
+        for mask, name in pairs({
+            [1] = STRING_SCHOOL_PHYSICAL,
+            [20] = STRING_SCHOOL_FROSTFIRE,
+            [36] = STRING_SCHOOL_SHADOWFLAME,
+            [127] = STRING_SCHOOL_CHAOS,
+        }) do
+            assert(name and C_Spell.GetSchoolString(mask) == name, mask)
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

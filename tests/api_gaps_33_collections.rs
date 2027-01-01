@@ -7,7 +7,10 @@ fn original_collections() -> WowLuaEnv {
     let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
     crate::common::load_game_startup_inventory(&env);
     crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
-        &env, &ui, &["Blizzard_TransmogShared"], &[],
+        &env,
+        &ui,
+        &["Blizzard_TransmogShared"],
+        &[],
     );
     env
 }
@@ -15,7 +18,8 @@ fn original_collections() -> WowLuaEnv {
 #[test]
 fn confirmed_wardrobe_favorites_mutate_the_collection() {
     let env = original_collections();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetCollectionObservation('{}')
         TransmogUtil.ToggleFavorite(70001, true, nil, true)
         assert(C_TransmogCollection.GetIsAppearanceFavorite(70001))
@@ -27,14 +31,19 @@ fn confirmed_wardrobe_favorites_mutate_the_collection() {
         assert(C_TransmogCollection.GetIsAppearanceFavorite(70002))
         TransmogUtil.ToggleFavorite(70002, false, nil, true)
         assert(not C_TransmogCollection.HasFavorites())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn original_preferred_source_uses_collection_policy() {
     let env = original_collections();
     env.exec(SOURCES).unwrap();
-    env.state().borrow_mut().transmog_collectable_sources.extend([(990101, true), (990102, false)]);
+    env.state()
+        .borrow_mut()
+        .transmog_collectable_sources
+        .extend([(990101, true), (990102, false)]);
     env.exec(PREFERRED).unwrap();
 }
 
@@ -98,7 +107,8 @@ fn source_without_supplied_policy_has_no_conditions() {
 fn renown_reward_illusion_uses_the_matching_source() {
     let env = original_collections();
     supply_illusions(&env);
-    env.exec("assert(C_TransmogCollection.GetIllusionInfo(601).icon == 132261)").unwrap();
+    env.exec("assert(C_TransmogCollection.GetIllusionInfo(601).icon == 132261)")
+        .unwrap();
     env.exec(r#"
         A_Admin.SetCollectionObservation('{"illusionStrings":{"601":{"name":"Amber","hyperlink":"enchant:601","sourceText":"Trial A"},"602":{"name":"Azure","hyperlink":"enchant:602"}}}')
     "#).unwrap();
@@ -108,8 +118,24 @@ fn renown_reward_illusion_uses_the_matching_source() {
 fn supply_illusions(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::IllusionInfo;
     env.state().borrow_mut().transmog_illusions = vec![
-        IllusionInfo { category: 14, visual_id: 501, source_id: 601, icon: 132261, is_collected: true, is_usable: true, is_hide_visual: false },
-        IllusionInfo { category: 13, visual_id: 502, source_id: 602, icon: 132262, is_collected: false, is_usable: false, is_hide_visual: true },
+        IllusionInfo {
+            category: Some(14),
+            visual_id: 501,
+            source_id: 601,
+            icon: 132261,
+            is_collected: true,
+            is_usable: true,
+            is_hide_visual: false,
+        },
+        IllusionInfo {
+            category: Some(13),
+            visual_id: 502,
+            source_id: 602,
+            icon: 132262,
+            is_collected: false,
+            is_usable: false,
+            is_hide_visual: true,
+        },
     ];
 }
 
@@ -133,7 +159,10 @@ const ILLUSIONS: &str = r#"
 fn original_wardrobe_acquisition_tooltip_and_artifact_pair() {
     let env = original_collections();
     env.exec(WARDROBE_ACQUISITION).unwrap();
-    env.state().borrow_mut().transmog_collectable_sources.extend([(990101, false), (990102, true), (990103, true)]);
+    env.state()
+        .borrow_mut()
+        .transmog_collectable_sources
+        .extend([(990101, false), (990102, true), (990103, true)]);
     env.exec(WARDROBE_PAIR).unwrap();
 }
 

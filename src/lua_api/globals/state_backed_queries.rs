@@ -39,7 +39,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // The shipped files of Mists, Era and Anniversary call it in no code that runs.
     #[cfg(not(classic_client_api))]
     LuaApiMut::register_function(lua, "UnitHonorLevel", unit_honor_level)?;
-    LuaApiMut::register_function(lua, "UnitPowerBarTimerInfo", unit_power_bar_timer_info)?;
+    LuaApiMut::register_function(
+        lua,
+        "UnitPowerBarTimerInfo",
+        super::real::power_bar_timers::unit_power_bar_timer_info,
+    )?;
     super::real::cursor_presentation::register_all(lua)?;
     register_legacy_guild_globals(lua)?;
     Ok(())
@@ -338,16 +342,16 @@ fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> 
     Ok(6)
 }
 
-struct LootSlotDisplay {
-    texture: u32,
-    name: String,
-    quantity: i32,
-    currency_id: Option<i32>,
-    quality: i32,
+pub(crate) struct LootSlotDisplay {
+    pub(crate) texture: u32,
+    pub(crate) name: String,
+    pub(crate) quantity: i32,
+    pub(crate) currency_id: Option<i32>,
+    pub(crate) quality: i32,
 }
 
 /// A coin slot and an unknown item or currency keep the placeholder texture and name.
-fn loot_slot_display(sim: &SimState, slot: &LootSlot) -> LootSlotDisplay {
+pub(crate) fn loot_slot_display(sim: &SimState, slot: &LootSlot) -> LootSlotDisplay {
     let (record, quantity, currency_id) = match slot {
         LootSlot::Item(item) => {
             let record = sim.item_info(item.item_id).map(|info| {
@@ -441,22 +445,51 @@ fn is_fishing_loot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// An item that binds when picked up needs the consent of the player: the stock question calls
+/// `ConfirmLootRoll`. INFERRED from `GameEvent.HandleConfirmLootRoll` and its dialogs.
 fn roll_on_loot(state: &mut LuaState) -> LuaResult<u32> {
     let roll_id = i32::from_stack(state, 1)?;
     let roll_type = i32::from_stack(state, 2)?;
+    let binds = is_open_loot_roll(&*borrow_state(state)?, roll_id)
+        && borrow_state(state)?.world.loot_rolls[&roll_id].bind_on_pickup;
+    let question = match roll_type {
+        _ if !binds => None,
+        LOOT_ROLL_PASS => None,
+        LOOT_ROLL_DISENCHANT => Some("CONFIRM_DISENCHANT_ROLL"),
+        _ => Some("CONFIRM_LOOT_ROLL"),
+    };
+    let Some(question) = question else {
+        return choose_loot_roll(state, roll_id, roll_type);
+    };
+    let arguments = [Val::Num(f64::from(roll_id)), Val::Num(f64::from(roll_type))];
+    dispatch_event_now(state, question, &arguments)?;
+    Ok(0)
+}
+
+const LOOT_ROLL_PASS: i32 = 0;
+const LOOT_ROLL_DISENCHANT: i32 = 3;
+
+fn is_open_loot_roll(sim: &SimState, roll_id: i32) -> bool {
+    let roll = sim.world.loot_rolls.get(&roll_id);
+    roll.is_some_and(|roll| roll.remaining_ms(sim.clock_now()) > 0.0)
+}
+
+fn confirm_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
+    let roll_id = i32::from_stack(state, 1)?;
+    let roll_type = i32::from_stack(state, 2)?;
+    if !is_open_loot_roll(&*borrow_state(state)?, roll_id) {
+        return Ok(0);
+    }
+    choose_loot_roll(state, roll_id, roll_type)
+}
+
+fn choose_loot_roll(state: &mut LuaState, roll_id: i32, roll_type: i32) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         // INFERRED R88h209/R88h236: accept only a live Forever roll, even
         // before the tick that publishes its cancellation.
-        if cfg!(feature = "client-wowforever") {
-            let active = sim
-                .world
-                .loot_rolls
-                .get(&roll_id)
-                .is_some_and(|roll| roll.remaining_ms(sim.clock_now()) > 0.0);
-            if !active {
-                return Ok(0);
-            }
+        if cfg!(feature = "client-wowforever") && !is_open_loot_roll(&sim, roll_id) {
+            return Ok(0);
         }
         sim.world.loot_rolls.remove(&roll_id);
         sim.last_loot_roll_choice = Some(roll_type);
@@ -464,10 +497,6 @@ fn roll_on_loot(state: &mut LuaState) -> LuaResult<u32> {
     dispatch_event_now(state, "CANCEL_LOOT_ROLL", &[Val::Num(roll_id as f64)])?;
     #[cfg(classic_client_api)]
     crate::c_api::classic_loot_history::publish_choice(state, roll_id, roll_type)?;
-    Ok(0)
-}
-
-fn confirm_loot_roll(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
@@ -510,13 +539,6 @@ fn unit_honor_level(state: &mut LuaState) -> LuaResult<u32> {
     let _ = Option::<String>::from_stack(state, 1)?;
     let honor_level = borrow_state(state)?.player.honor_level;
     state.push(Val::Num(honor_level as f64));
-    Ok(1)
-}
-
-fn unit_power_bar_timer_info(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    let _ = Option::<f64>::from_stack(state, 2)?;
-    state.push(Val::Nil);
     Ok(1)
 }
 

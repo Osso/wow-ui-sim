@@ -8,7 +8,7 @@
 
 ## SetQuestTimer
 
-Forever, Wrath, Mists, Era and Anniversary: `A_Admin.SetQuestTimer(questID, seconds)` supplies a timer limit in seconds for the consumers of `C_QuestLog.GetQuestTimers` (Forever) and `GetQuestTimers` (the others). Call with `nil` for `seconds` to clear that quest's timer. The timer starts or resets at the current simulator clock time. Each change fires `QUEST_LOG_UPDATE` synchronously, so the loaded Blizzard quest-timer frame refreshes through its event handler. The API shape for `GetQuestTimers` and `QuestTimerInfo` is declared in Forever's pinned `Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua` (lines 540 and 1620). Timer countdown and setter behavior are INFERRED (R88fr; native evidence pending).
+Every client: `A_Admin.SetQuestTimer(questID, seconds)` supplies a timer limit in seconds for the consumers of `C_QuestLog.GetTimeAllowed`, `C_QuestLog.GetQuestTimers` (PTR, Forever), `GetQuestLogTimeLeft` and `GetQuestTimers` (classic clients). Call with `nil` for `seconds` to clear that quest's timer. The timer starts or resets at the current simulator clock time. Each change fires `QUEST_LOG_UPDATE` synchronously, so the loaded Blizzard quest-timer frame refreshes through its event handler. The API shape for `GetQuestTimers` and `QuestTimerInfo` is declared in Forever's pinned `Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua` (lines 540 and 1620). Timer countdown and setter behavior are INFERRED (R88fr; native evidence pending).
 
 ## SetMinimapQuestBlobInside
 
@@ -30,7 +30,7 @@ Retail and Forever: `A_Admin.SetQuestRewardFavor(questID, amount, cycleCappedAmo
 
 Retail and Forever: `A_Admin.SetQuestMapSnapshot(json)` replaces the supplied map snapshot and clears its quest-line request cache. Omitted collections are empty. `offers` holds map/start position, quest and line IDs, and presentation flags; `lines` is keyed by line ID and holds `questIDs`, optional `name`, and optional `complete`. `races` maps each map ID to ordered records with `id`, `name`, `x`, `y`, and `atlas`. `threatMaps` is an ordered array of map IDs, `invasions` maps map IDs to active invasion IDs, and `bountyCriteria` maps each bounty ID to its matching quest IDs. See [quest map provider inputs](../specs/quest-map-provider-inputs.md).
 
-## Reward money, XP, title and text
+## Reward money, XP, honor, profession points, title and text
 
 Every client. Each setter takes the quest ID first, then the value. The values belong to the quest ID: the quest does not have to be in the log. A setter does not add a quest, grant a reward or fire an event. A quest ID that is not positive raises an error.
 
@@ -39,9 +39,15 @@ Every client. Each setter takes the quest ID first, then the value. The values b
 | `A_Admin.SetQuestRewardMoney(questID, copper)` | `GetQuestLogRewardMoney`, `GetRewardMoney` | `0` |
 | `A_Admin.SetQuestRewardXP(questID, totalXP, baseXP)` | `GetQuestLogRewardXP` (both values), `GetRewardXP` (total) | `0, 0` |
 | `A_Admin.SetQuestRewardTitle(questID, title)`; `nil` removes the title | `GetQuestLogRewardTitle`, `GetRewardTitle` | `nil` |
+| `A_Admin.SetQuestRewardHonor(questID, honor)` | `GetQuestLogRewardHonor`, `GetRewardHonor` | `0` |
+| `A_Admin.SetQuestRewardSkillPoints(questID, name, iconFileID, points)`; a `nil` name removes the points | `GetQuestLogRewardSkillPoints`, `GetRewardSkillPoints` | nothing |
 | `A_Admin.SetQuestRewardText(questID, text)` | `GetRewardText` | `""` |
 
 The `GetQuestLog*` readers use their optional quest ID, else the selected quest. The other readers use the quest of the NPC window: the pending offer, else the open reward or progress dialog, else the selected quest. Wrath seeds 1500 copper for quest 80001.
+
+## SetQuestDetails
+
+Every client: `A_Admin.SetQuestDetails(questID, details)` replaces the presentation record of a quest. The quest does not have to be in the log, and no event fires. Every field is optional: `suggestedGroupSize`, `completionText`, `waypointText`, `isSequenced`, `isThreat` and `theme` with the strings `background`, `seal`, `signature` and `poiIcon` (all four, atlas names except the signature). A wrong type raises an error and changes nothing. See [quest details](../specs/quest-details.md).
 
 ## NPC greeting text
 

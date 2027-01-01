@@ -1,8 +1,5 @@
 [
   "wt-events-HOUSE_LEVEL_CHANGED-394",
-  "wt-global-api-C_HousingCatalog.GetCatalogEntryDebugInfoForID-140",
-  "wt-global-api-C_HousingDecor.GetDecorDebugInfoForGUID-186",
-  "wt-global-api-C_HousingDecor.GetSelectedDecorDebugInfo-195",
   "wt-scriptobjects-HousingFixturePointFrame-339",
   "wt-scriptobjects-HousingLayoutPinFrame-340"
 ]

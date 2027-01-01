@@ -1,13 +1,17 @@
-//! Mists (5.4 / MoP Classic) client-profile compatibility layer.
-//!
-//! This entire module is only compiled when `--features client-mists` is
-//! active. Mists is post-Cataclysm so it shares more of its API surface with
-//! retail than wrath does — in practice this module is a much thinner shim
-//! than `src/wrath/`.
-//!
-//! Initial scope is just `compat_bootstrap.lua`, stubbing the 46 globals that
-//! show up as nil-call errors in the mists baseline. Frame methods are NOT
-//! registered (mists handles backdrop via templates, not direct methods).
+//! Registrations of Mists (5.5 Classic) only.
 
-pub mod compat_bootstrap;
+use crate::lua_api::globals::real;
+
 pub mod post_load;
+
+pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
+    crate::c_api::mists_talents::register(lua)?;
+    crate::c_api::mists_glyphs::register(lua)?;
+    real::mists_pet_specialization::register(lua)?;
+    real::mists_eclipse::register(lua)?;
+    real::mists_pvp_queues::register(lua)?;
+    real::unit_health_knowledge::register(lua)?;
+    real::legacy_quest_log::register_all(lua)?;
+    real::legacy_skills::register_all(lua)?;
+    Ok(())
+}

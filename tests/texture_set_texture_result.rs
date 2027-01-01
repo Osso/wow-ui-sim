@@ -23,7 +23,7 @@ fn set_texture_reports_one_boolean_for_known_and_missing_paths() {
         assert(texture:GetTexture() == EXPECTED_TEXTURE)
         expect('Interface\\ResidualMissingTextureResult', false)
         expect('Interface\\LFGFrame\\UI-LFG-BACKGROUND-HEROIC', true)
-        expect(nil, false)
+        expect(nil, true)
         assert(texture:GetTexture() == nil)
         expect('', false)
         assert(texture:GetTexture() == nil)

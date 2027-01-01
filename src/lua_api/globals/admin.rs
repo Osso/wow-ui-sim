@@ -167,7 +167,7 @@ fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::c_character_creation::register_allied_requirements_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = crate::c_api::c_character_services::register_trial_boost_admin(builder)?;
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_character_services::register_display_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_login::register_realms_button_admin(builder)?;
@@ -193,6 +193,7 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::guild_rewards::register_admin(builder)?;
     #[cfg(community_api)]
     let builder = crate::c_api::guild_achievements::register_admin(builder)?;
+    let builder = super::missing_surface::achievement_info::guild_members::register_admin(builder)?;
     let builder = register_pvp_match_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = crate::c_api::c_spec::forever_groups::register_admin(builder)?;
@@ -259,7 +260,7 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::c_trade_info::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = super::guild_probes::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::scripted_animations::register_admin(builder)?;
     Ok(builder)
 }
@@ -269,7 +270,6 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::console_presentation::register_admin(builder)?;
     let builder = crate::c_api::event_toasts::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
-    let builder = super::real::camera_fov_defaults::register_admin(builder)?;
     let builder = super::real::unit_observations::register_admin(builder)?;
     super::real::unit_power_bars::register_admin(builder)
 }
@@ -307,7 +307,7 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::video_capabilities::register_admin(builder)?;
     #[cfg(ptr_forever_api)]
     let builder = crate::c_api::c_skill_info::register_admin(builder)?;
-    crate::c_api::kiosk::register_admin(builder)
+    Ok(builder)
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -342,7 +342,6 @@ fn register_calendar_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_adventure_journal::register_admin(builder)?;
     let builder = crate::c_api::c_voice_chat_login::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
@@ -410,6 +409,7 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     builder = crate::c_api::transmog_availability::register_admin(builder)?;
     builder = crate::c_api::c_delves_entrance::register_affix_admin(builder)?;
     let builder = crate::c_api::c_raid_locks::register_admin(builder)?;
+    let builder = super::instance_info::register_admin(builder)?;
     let builder = crate::c_api::c_encounter_journal_map::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_gossip_info_poi::register_admin(builder)?;
@@ -419,9 +419,14 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
 }
 
 fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = super::real::camera_fov_defaults::register_admin(builder)?;
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = crate::c_api::kiosk::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_event_scheduler::register_admin(builder)?;
     let builder = crate::c_api::forever_startup::register_admin(builder)?;
+    let builder = crate::lua_api::globals::real::character_list_flags::register_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = crate::c_api::startup_service_observations::register_admin(builder)?;
     let builder = crate::c_api::account_preferred_play::register_admin(builder)?;
@@ -704,7 +709,7 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
-    #[cfg(not(feature = "client-retail"))]
+    let builder = crate::c_api::c_quest_log::details::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::quest_timer::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::portrait::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
@@ -738,7 +743,6 @@ fn register_player_classic_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
     } else {
         b
     };
-    #[cfg(feature = "client-wowforever")]
     let b = b.set_function(
         "SetPlayerFacing",
         super::real::player_facing::set_player_facing,
@@ -865,6 +869,7 @@ fn register_targeting_party(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = b
         .set_function("SetTarget", set_target)?
         .set_function("SetTargetInteractable", set_target_interactable)?
+        .set_function("SetTargetLoose", super::targeting_verbs::set_target_loose)?
         .set_function("ClearTarget", clear_target)?
         .set_function("SetFocus", set_focus)?
         .set_function("ClearFocus", clear_focus)?
@@ -875,6 +880,7 @@ fn register_targeting_party(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetFocusType", set_focus_type)?
         .set_function("SetFocusHealth", set_focus_health)?
         .set_function("SetPartySize", set_party_size)?
+        .set_function("SetPartyInvite", super::group_verbs::set_party_invite)?
         .set_function("SetPartyLeader", set_party_leader)?
         .set_function("SetPartyMember", set_party_member)?
         .set_function("SetPartyMemberConnected", set_party_member_connected)?
@@ -966,6 +972,7 @@ fn register_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
             "SetGuildTabardMetadata",
             crate::c_api::c_guild_info::admin_set_tabard_metadata,
         )?;
+    let b = super::real::guild_tabard::register_admin(b)?;
     let b = b.set_function(
         "SetEncounterGuildNewsEnabled",
         crate::c_api::c_guild_info::admin_set_encounter_news_enabled,
@@ -1376,12 +1383,17 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     ))]
     let b = super::real::classic_trainer::register_admin(b)?;
     let b = super::admin_quests::register_quests(b)?
+        .set_function(
+            "SetTrainerGreeting",
+            crate::c_api::trainer_service::set_greeting,
+        )?
         .set_function("SimulateBossKill", simulate_boss_kill)?
         .set_function("AddLootItem", add_loot_item)?
         .set_function("ClearLoot", clear_loot)?
         .set_function("GetLastLootRollChoice", get_last_loot_roll_choice)?
         .set_function("StartLootRoll", start_loot_roll)?
         .set_function("EndLootRoll", end_loot_roll)?;
+    let b = super::trade_verbs::register_admin(b)?;
     #[cfg(feature = "client-wrath")]
     let b = b.set_function("AddLootMoney", super::admin_encounter::add_loot_money)?;
     #[cfg(not(modern_retail_api))]
@@ -1408,6 +1420,7 @@ fn register_crafting(b: TableBuilder) -> LuaResult<TableBuilder> {
         crate::c_api::crafting_tables::trade_skill_modifications::set_original_craft_recipe,
     )?;
     let b = crate::c_api::crafting_tables::trade_skill_targeting::register_admin(b)?;
+    let b = crate::lua_api::globals::missing_surface::professions::register_admin(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = crate::c_api::crafting_tables::trade_skill_operations::register_admin(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -2020,7 +2033,7 @@ fn item_cooldown_bank_bags(sim: &crate::lua_api::state::SimState, item_id: u32) 
         .iter()
         .filter(|&(&(bag, _), item)| {
             item.item_id == item_id
-                && (player_bags || sim.inventory().forever_fixed_bank_type(bag).is_some())
+                && (player_bags || sim.inventory().fixed_bank_type(bag).is_some())
         })
         .map(|(&(bag, _), _)| bag)
         .collect()

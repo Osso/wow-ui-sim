@@ -1,11 +1,6 @@
 [
   "wt-global-api-C_NamePlate.GetNamePlateSizes-92",
   "wt-global-api-C_NamePlate.SetNamePlateSizes-95",
-  "wt-global-api-C_TradeSkillUI.GetRecipeItemLevelFilter-62",
-  "wt-global-api-C_TradeSkillUI.GetSubCategories-51",
-  "wt-global-api-C_TradeSkillUI.IsRecipeRepeating-61",
-  "wt-global-api-C_TradeSkillUI.IsRecipeSearchInProgress-49",
-  "wt-global-api-C_TradeSkillUI.StopRecipeRepeat-32",
   "wt-global-api-GetMapLandmarkInfo-104",
   "wt-global-api-GetNameplateFrames-90",
   "wt-global-api-GetNumDungeonMapLevels-103",

@@ -460,7 +460,6 @@ fn test_patch_12_1_cvars_and_enums_exist() {
 #[test]
 fn test_patch_12_1_strict_removed_symbols_are_hidden() {
     let env = WowLuaEnv::new().unwrap();
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
     let result: String = env
         .eval(
             r#"
@@ -490,7 +489,6 @@ fn test_patch_12_1_strict_removed_symbols_are_hidden() {
 #[test]
 fn test_patch_12_1_removed_namespace_keys_accept_blizzard_fallback_assignments() {
     let env = WowLuaEnv::new().unwrap();
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
     // Mirrors Blizzard_Deprecated/Mainline/Deprecated_12_1_0.lua assignments.
     let result: String = env
         .eval(
@@ -1545,18 +1543,6 @@ fn test_startup_time_and_service_globals_exist() {
     assert!(can_tank);
     assert!(can_heal);
     assert!(can_dps);
-
-    let (character_services_ty, has_trial_boost): (String, bool) = env
-        .eval(
-            r#"
-            return type(C_CharacterServices.HasRequiredBoostForClassTrial),
-                C_CharacterServices.HasRequiredBoostForClassTrial()
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(character_services_ty, "function");
-    assert!(!has_trial_boost);
 }
 
 /// Wrath has no `C_ClassTrial`.
@@ -1569,6 +1555,10 @@ fn the_player_starts_as_a_regular_character() {
         .unwrap();
     assert!(!is_trial);
     assert_eq!(logout_seconds, 0);
+    let has_boost: bool = env
+        .eval("return C_CharacterServices.HasRequiredBoostForClassTrial()")
+        .unwrap();
+    assert!(!has_boost);
 }
 
 /// Wrath has no `C_AuthChallenge`.

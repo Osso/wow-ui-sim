@@ -32,7 +32,7 @@ fn test_pet_journal_get_num_pet_types() {
 fn test_pet_journal_get_num_pet_sources() {
     let env = env();
     let count: i32 = env.eval("return C_PetJournal.GetNumPetSources()").unwrap();
-    assert_eq!(count, 10, "WoW has 10 pet source types");
+    assert_eq!(count, 12);
 }
 
 #[test]
@@ -84,10 +84,7 @@ fn test_pet_journal_get_num_collected_info() {
 #[test]
 fn test_pet_journal_empty_loadout_slot_has_nil_pet_id() {
     let env = env();
-    #[cfg(feature = "retail-12-1-5")]
-    let expected_locked = "true";
-    #[cfg(not(feature = "retail-12-1-5"))]
-    let expected_locked = "false";
+    let expected_locked = cfg!(modern_retail_api);
     let result: String = env
         .eval(
             &format!(
@@ -98,8 +95,7 @@ fn test_pet_journal_empty_loadout_slot_has_nil_pet_id() {
             if ability2ID ~= 0 then return "ability2ID=" .. tostring(ability2ID) end
             if ability3ID ~= 0 then return "ability3ID=" .. tostring(ability3ID) end
             -- tooltip-320: Retail locks slot 1 until spell 119467 is known
-            -- (Blizzard_PetCollection.lua:7-11); a fresh env has not learned it.
-            -- Non-Retail keeps the false stub (font_strings_collection).
+            -- (Blizzard_PetCollection.lua:7-11); a fresh env has not learned it. Forever has no such spell.
             if locked ~= {} then return "locked=" .. tostring(locked) end
             return "ok"
             "#,

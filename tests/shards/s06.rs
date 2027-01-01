@@ -506,6 +506,9 @@ mod guild_invite_preference;
 #[path = "../guild_member_list_dropdown.rs"]
 mod guild_member_list_dropdown;
 
+#[path = "../guild_tabard.rs"]
+mod guild_tabard;
+
 #[path = "../housing_customize_mode.rs"]
 mod housing_customize_mode;
 
@@ -1092,6 +1095,9 @@ mod wrath_big_defensive_publication;
 
 #[path = "../wrath_guild_info.rs"]
 mod wrath_guild_info;
+
+#[path = "../wrath_old_globals.rs"]
+mod wrath_old_globals;
 
 #[path = "../wrath_pvp_window.rs"]
 mod wrath_pvp_window;

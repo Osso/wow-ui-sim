@@ -1,4 +1,4 @@
-//! Shared guild-tabard and bank storage globals.
+//! Shared bank storage globals.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::real::texture_result::{push_texture, stored_path};
@@ -7,15 +7,6 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 use sim_inventory::BagItem;
-
-pub fn register_guild_tabard_files(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "GetGuildTabardFiles", get_guild_tabard_files)?;
-    // The 12340 `Blizzard_GuildBankUI` calls the same six textures by this name.
-    if ACTIVE == ClientProfile::Wrath {
-        LuaApiMut::register_function(lua, "GetGuildTabardFileNames", get_guild_tabard_files)?;
-    }
-    Ok(())
-}
 
 /// Legacy guild-bank globals of the Retail, Forever and classic
 /// `Blizzard_GuildBankUI`. Every name in `GUILD_BANK_GLOBALS` is a `_G` row in
@@ -654,14 +645,4 @@ fn can_edit_tab(sim: &crate::lua_api::SimState, tab: usize) -> bool {
         .and_then(|index| sim.world.guild_bank_rank_permissions.get(&index))
         .and_then(|permissions| permissions.tab_rights.get(tab))
         .is_some_and(|rights| rights & 0x4 != 0)
-}
-
-fn get_guild_tabard_files(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(180159.0));
-    state.push(Val::Num(180158.0));
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    Ok(6)
 }

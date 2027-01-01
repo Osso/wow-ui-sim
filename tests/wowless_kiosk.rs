@@ -1,5 +1,5 @@
 //! W11: the offline kiosk returns no values, not a single false value.
-#![cfg(modern_retail_api)]
+#![cfg(not(feature = "client-wrath"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -12,14 +12,27 @@ fn offline_kiosk_methods_return_no_values() {
         assert(type(Kiosk.GetKioskLoginInfo) == 'function')
         assert(Kiosk.IsEnabled() == false and select('#', Kiosk.IsEnabled()) == 1)
         assert(Kiosk.IsCompetitiveModeEnabled() == false and select('#', Kiosk.IsCompetitiveModeEnabled()) == 1)
-        for _, key in ipairs({'StartSession', 'IsExpired', 'EnableGodMode',
-                'IsInLobby', 'RequestHousingReset', 'IsHousingResetPending',
-                'ShutdownSession'}) do
+        for _, key in ipairs({'StartSession', 'IsExpired', 'IsInLobby', 'ShutdownSession'}) do
             assert(type(Kiosk[key]) == 'function', key)
             assert(select('#', Kiosk[key](120)) == 0, key)
         end
     "#,
     )
+    .unwrap();
+}
+
+#[test]
+fn housing_and_god_mode_are_functions_of_the_modern_clients() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(&format!(
+        r#"
+        for _, key in ipairs({{'EnableGodMode', 'RequestHousingReset', 'IsHousingResetPending'}}) do
+            assert((Kiosk[key] ~= nil) == {}, key)
+            if Kiosk[key] then assert(select('#', Kiosk[key]()) == 0, key) end
+        end
+        "#,
+        cfg!(modern_retail_api)
+    ))
     .unwrap();
 }
 
@@ -100,7 +113,7 @@ fn explicit_kiosk_session_is_independent_of_event_activity() {
 #[test]
 fn kiosk_experience_methods_follow_product() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(if cfg!(feature = "client-retail") {
+    env.exec(if cfg!(not(ptr_forever_api)) {
         "Forever = false"
     } else {
         "Forever = true"

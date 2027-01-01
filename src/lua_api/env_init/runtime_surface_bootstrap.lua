@@ -3,8 +3,7 @@
 -- metatable and no publication-scoped exemption fields on them.
 local classicCombat, forever, vanilla, modeledStoreCatalog,
   modeledStoreVas, retirePveFrameBridge, retireGlueOwnerDefaults,
-  retireMapCanvasScrollContainer, retireFogOfWarPinRepair, plainNamespaces,
-  callWithoutTaint = ...
+  plainNamespaces, callWithoutTaint = ...
 local strictNamespaces = {}
 if classicCombat then
   strictNamespaces.C_CombatText = true
@@ -48,45 +47,6 @@ if debug and rawget(debug, "iscfunction") == nil and type(debug.getinfo) == "fun
     return info ~= nil and info.what == "C"
   end
 end
-
--- GetInventorySlotInfo is registered from Rust
--- (src/lua_api/globals/inventory_slot.rs). Returns the canonical
--- (slotId, textureFileID, checkRelic) triple; case-insensitive on the
--- slot-name key.
-
--- C_PvP.GetZonePVPInfo is registered from Rust
--- (src/lua_api/globals/zone_text.rs) — reads SimState::world.pvp_type /
--- .is_sub_zone_pvp / .pvp_faction_name. Admin: A_Admin.SetZonePVP.
-
--- GetZoneText / GetSubZoneText / GetMinimapZoneText / GetRealZoneText are
--- registered from Rust (src/lua_api/globals/zone_text.rs), backed by
--- SimState::world. Tests drive the values via A_Admin.SetZone / SetSubZone
--- / SetInstanceInfo.
--- IsShiftKeyDown / IsControlKeyDown / IsAltKeyDown / IsMetaKeyDown /
--- IsModifierKeyDown are registered from Rust
--- (src/lua_api/globals/modifier_keys.rs), backed by SimState::modifier_keys.
--- Admin: A_Admin.SetShiftKeyDown(b) / SetControlKeyDown / SetAltKeyDown /
--- SetMetaKeyDown toggle individual keys.
-
--- GetGuildLogoInfo is registered from Rust (src/lua_api/globals/guild_logo.rs),
--- backed by SimState::world.guild_logo. Admin: A_Admin.SetGuildEmblem(filename,
--- bkgR, bkgG, bkgB, borderR, borderG, borderB, emblemR, emblemG, emblemB) —
--- all args optional, missing = 0 or "".
-
--- GetNetStats is registered from Rust (src/lua_api/globals/rilua_net_stats.rs)
--- and reads from SimState::net_stats so tests can inject values via
--- A_Admin.SetNetStats(bandwidthIn, bandwidthOut, latencyHome, latencyWorld).
-
--- StoreFrame_IsShown is registered from Rust (src/lua_api/globals/rilua_store_frame.rs)
--- and reads from SimState::store_frame_shown so tests can toggle it via
--- A_Admin.SetStoreFrameShown(true) to exercise MainMenuBarMicroButtons'
--- pushed-state rendering for the Store micro-button.
-
--- UnitIsPlayer / UnitIsHumanPlayer are registered from Rust
--- (src/lua_api/globals/unit_probes.rs).
--- It resolves tokens against SimState: "player"/"self" always true, "target"/
--- "focus" read the respective TargetInfo.is_player flag, "partyN" (N=1..4)
--- checks sim.party_members[N-1] is populated, everything else false.
 
 local __wow_namespace_names = setmetatable({}, { __mode = "k" })
 local __wow_namespace_mt = {
@@ -249,53 +209,6 @@ local function __wow_seed_namespace_names()
   end
 end
 
-local function __wow_copy_table(source)
-  local copy = {}
-  for key, value in pairs(source or {}) do
-    copy[key] = value
-  end
-  return copy
-end
-
-local function __wow_make_calendar_time(dayOffset, minuteOffset)
-  local day = 14 + (tonumber(dayOffset) or 0)
-  local totalMinutes = (12 * 60) + (tonumber(minuteOffset) or 0)
-  local hour = math.floor(totalMinutes / 60)
-  local minute = totalMinutes % 60
-  while minute < 0 do
-    minute = minute + 60
-    hour = hour - 1
-  end
-  while minute >= 60 do
-    minute = minute - 60
-    hour = hour + 1
-  end
-  while hour < 0 do
-    hour = hour + 24
-    day = day - 1
-  end
-  while hour >= 24 do
-    hour = hour - 24
-    day = day + 1
-  end
-  return {
-    year = 2026,
-    month = 4,
-    monthDay = day,
-    weekday = 3,
-    hour = hour,
-    minute = minute,
-  }
-end
-
--- C_LFGList is state-backed via `src/lua_api/globals/lfg_list.rs`.
--- C_AddOnProfiler is state-backed via `src/c_api/c_addon_profiler.rs`.
--- C_ZoneAbility is state-backed via `src/lua_api/globals/missing_surface/zone_ability.rs`.
-
--- AccountStore / DamageMeter / CooldownViewer: Blizzard data-provider init
--- iterates the returned category / session / cooldown list with ipairs.
--- None of these subsystems are simulated; return empty tables.
-
 local __wow_store_state = rawget(_G, "__wow_store_state")
 if type(__wow_store_state) ~= "table" then
   local featuredGroupID = 501
@@ -336,10 +249,6 @@ if type(__wow_store_state) ~= "table" then
 
   __wow_store_state = {
     available = true,
-    duplicateKey = nil,
-    failureCode = nil,
-    failureReason = nil,
-    confirmationProductID = featuredProductID,
     bnetGuid = 3001,
     gameAccounts = { "WoW2", "WoW3" },
     localAccounts = { WoW1 = 1001 },
@@ -390,22 +299,8 @@ if type(__wow_store_state) ~= "table" then
         formatLong = "%s",
       },
     },
-    completion = {
-      productID = nil,
-      guid = nil,
-      realmName = nil,
-    },
   }
   rawset(_G, "__wow_store_state", __wow_store_state)
-end
-
-local function __wow_store_realm_name(virtualRealmAddress)
-  for _, realm in ipairs(__wow_store_state.realms) do
-    if realm.virtualRealmAddress == virtualRealmAddress then
-      return realm.realmName
-    end
-  end
-  return nil
 end
 
 local function __wow_store_character_by_guid(guid)
@@ -453,9 +348,6 @@ C_StoreSecure.HasProductList = function()
 end
 C_StoreSecure.HasDistributionList = function()
   return true
-end
-C_StoreSecure.HasPurchaseInProgress = function()
-  return false
 end
 C_StoreSecure.GetCurrencyID = function()
   return 1
@@ -578,45 +470,8 @@ end
 end
 end
 if not modeledStoreVas then
-C_StoreSecure.OpenNydusLink = function(entryID)
-  local entry = C_StoreSecure.GetEntryInfo(entryID)
-  if entry then
-    __wow_store_state.confirmationProductID = entry.productID
-  end
-end
-C_StoreSecure.GetConfirmationInfo = function()
-  return __wow_store_state.confirmationProductID, "Blizzard Balance", nil, nil, 10, 0
-end
 C_StoreSecure.GetUnrevokedBoostInfo = function()
   return "Level 70 Character Boost", "Simhero", "Azeroth"
-end
-C_StoreSecure.PurchaseVASProduct = function(productID, guid, _newName, _guildName, _guildMasterGuid, destinationRealmAddress)
-  local realmName = __wow_store_realm_name(destinationRealmAddress)
-  local duplicateKey = string.format("%s:%s:%s", tostring(productID), tostring(guid), tostring(realmName))
-  if __wow_store_state.duplicateKey == duplicateKey then
-    __wow_store_state.failureCode = Enum.StoreError and Enum.StoreError.Other or 1
-    __wow_store_state.failureReason = "DuplicateVASPurchase"
-    return false
-  end
-
-  __wow_store_state.duplicateKey = duplicateKey
-  __wow_store_state.completion.productID = productID
-  __wow_store_state.completion.guid = guid
-  __wow_store_state.completion.realmName = realmName
-  return true
-end
-C_StoreSecure.GetVASCompletionInfo = function()
-  return __wow_store_state.completion.productID, __wow_store_state.completion.guid, __wow_store_state.completion.realmName, C_StoreGlue.GetDisconnectOnLogout()
-end
-C_StoreSecure.GetFailureInfo = function()
-  return __wow_store_state.failureCode, __wow_store_state.failureReason
-end
-C_StoreSecure.AckFailure = function()
-  __wow_store_state.failureCode = nil
-  __wow_store_state.failureReason = nil
-end
-C_StoreSecure.ClearPreGeneratedExternalTransactionID = function()
-  __wow_store_state.duplicateKey = nil
 end
 end
 if not modeledStoreCatalog then
@@ -630,12 +485,6 @@ end
 end
 
 local __wow_store_secure_state = {
-  available = true,
-  has_purchase_list = true,
-  has_product_list = true,
-  has_distribution_list = true,
-  region_locked = false,
-  last_product_list_response_error = 0,
   failure_code = nil,
   failure_reason = nil,
   confirmation_product_id = nil,
@@ -648,81 +497,6 @@ local __wow_store_secure_state = {
   completion_should_handle = false,
   purchase_in_progress = false,
   pre_generated_external_transaction_id = false,
-  bnet_transfer_guid = 3001,
-  bnet_transfer_game_accounts = { "WoW2", "WoW3" },
-  bnet_transfer_validated = false,
-}
-
-local __wow_store_realms = {
-  { realmName = "Azeroth", virtualRealmAddress = 101 },
-  { realmName = "Kalimdor", virtualRealmAddress = 102 },
-}
-
-local storeCharacterLevel = forever and GetMaxPlayerLevel() or 70
-
-local __wow_store_characters = {
-  [101] = {
-    {
-      guid = 501001,
-      name = "Simhero",
-      realmName = "Azeroth",
-      currentServer = 101,
-      classFileName = "WARRIOR",
-      className = "Warrior",
-      level = storeCharacterLevel,
-      raceName = "Human",
-      faction = 0,
-      wowAccount = 1001,
-      createScreenIconAtlas = "",
-    },
-    {
-      guid = 501002,
-      name = "Simalt",
-      realmName = "Azeroth",
-      currentServer = 101,
-      classFileName = "MAGE",
-      className = "Mage",
-      level = storeCharacterLevel,
-      raceName = "Void Elf",
-      faction = 1,
-      wowAccount = 1002,
-      createScreenIconAtlas = "",
-    },
-  },
-  [102] = {
-    {
-      guid = 502001,
-      name = "KalimdorHero",
-      realmName = "Kalimdor",
-      currentServer = 102,
-      classFileName = "PRIEST",
-      className = "Priest",
-      level = storeCharacterLevel,
-      raceName = "Night Elf",
-      faction = 1,
-      wowAccount = 2001,
-      createScreenIconAtlas = "",
-    },
-  },
-}
-
-local __wow_store_guild_master_info = {
-  [501001] = {
-    guildName = "Simulator Guild",
-    guildMasterName = "Simleader",
-    guildMasterGuid = 501001,
-  },
-}
-
-local __wow_store_product_groups = {
-  {
-    groupID = 22,
-    parentGroupID = nil,
-    groupName = "Services",
-    texture = "Interface\\Icons\\INV_Misc_QuestionMark",
-    flags = 0,
-    disabledTooltip = nil,
-  },
 }
 
 local __wow_store_products = {
@@ -862,17 +636,6 @@ local function __wow_store_realm_name(address)
   return tostring(address or "")
 end
 
-local function __wow_store_find_character(guid)
-  for _, realmCharacters in pairs(__wow_store_characters) do
-    for _, character in ipairs(realmCharacters) do
-      if character.guid == guid then
-        return character
-      end
-    end
-  end
-  return nil
-end
-
 local function __wow_store_product(productID)
   return __wow_store_products[tonumber(productID) or -1]
 end
@@ -881,101 +644,8 @@ if rawget(C_StoreSecure, "_state") == nil then
   C_StoreSecure._state = __wow_store_secure_state
 end
 if not modeledStoreCatalog then
-if rawget(C_StoreSecure, "IsAvailable") == nil then
-  function C_StoreSecure.IsAvailable() return __wow_store_secure_state.available end
-end
-if rawget(C_StoreSecure, "HasPurchaseList") == nil then
-  function C_StoreSecure.HasPurchaseList() return __wow_store_secure_state.has_purchase_list end
-end
-if rawget(C_StoreSecure, "HasProductList") == nil then
-  function C_StoreSecure.HasProductList() return __wow_store_secure_state.has_product_list end
-end
-if rawget(C_StoreSecure, "HasDistributionList") == nil then
-  function C_StoreSecure.HasDistributionList() return __wow_store_secure_state.has_distribution_list end
-end
 function C_StoreSecure.HasPurchaseInProgress()
   return __wow_store_secure_state.purchase_in_progress
-end
-if rawget(C_StoreSecure, "IsRegionLocked") == nil then
-  function C_StoreSecure.IsRegionLocked() return __wow_store_secure_state.region_locked end
-end
-if rawget(C_StoreSecure, "GetLastProductListResponseError") == nil then
-  function C_StoreSecure.GetLastProductListResponseError() return __wow_store_secure_state.last_product_list_response_error end
-end
-end
-if not modeledStoreCatalog then
-if rawget(C_StoreSecure, "GetCurrencyInfo") == nil then
-  function C_StoreSecure.GetCurrencyInfo()
-    return {
-      sharedData = {
-        regionID = 1,
-        formatShort = "%s",
-        formatLong = "%s",
-        licenseAcceptText = "",
-        requireLicenseAccept = false,
-        browseHasStar = false,
-        hideBrowseNotice = false,
-        hideConfirmationBrowseNotice = false,
-      },
-    }
-  end
-end
-end
-if not modeledStoreCatalog then
-if rawget(C_StoreSecure, "GetProductGroupInfo") == nil then
-  function C_StoreSecure.GetProductGroupInfo(groupID)
-    for _, group in ipairs(__wow_store_product_groups) do
-      if group.groupID == groupID then
-        return group
-      end
-    end
-    return nil
-  end
-end
-if rawget(C_StoreSecure, "GetProducts") == nil then
-  function C_StoreSecure.GetProducts(groupID)
-    if groupID == 22 then
-      return { 2003, 189, 239, 476, 477 }
-    end
-    return {}
-  end
-end
-if rawget(C_StoreSecure, "GetEntryInfo") == nil then
-  function C_StoreSecure.GetEntryInfo(entryID) return __wow_store_product(entryID) end
-end
-if rawget(C_StoreSecure, "GetProductInfo") == nil then
-  function C_StoreSecure.GetProductInfo(productID) return __wow_store_product(productID) end
-end
-end
-if not modeledStoreCatalog then
-if rawget(C_StoreSecure, "IsDynamicBundle") == nil then
-  function C_StoreSecure.IsDynamicBundle(_productID) return false end
-end
-if rawget(C_StoreSecure, "HasDynamicPriceData") == nil then
-  function C_StoreSecure.HasDynamicPriceData(_productID) return true end
-end
-if rawget(C_StoreSecure, "RequestAllDynamicPriceInfo") == nil then
-  function C_StoreSecure.RequestAllDynamicPriceInfo() return nil end
-end
-end
-if not modeledStoreCatalog then
-if rawget(C_StoreSecure, "GetProductList") == nil then
-  function C_StoreSecure.GetProductList()
-    __wow_store_secure_state.has_product_list = true
-    A_Admin.FireEvent("STORE_PRODUCTS_UPDATED")
-    local storeFrame = __wow_store_frame()
-    if storeFrame and type(StoreFrame_OnEvent) == "function" then
-      StoreFrame_OnEvent(storeFrame, "STORE_PRODUCTS_UPDATED")
-    end
-    return nil
-  end
-end
-if rawget(C_StoreSecure, "GetPurchaseList") == nil then
-  function C_StoreSecure.GetPurchaseList()
-    __wow_store_secure_state.has_purchase_list = true
-    A_Admin.FireEvent("STORE_PURCHASE_LIST_UPDATED")
-    return nil
-  end
 end
 end
 if not modeledStoreVas then
@@ -1004,11 +674,6 @@ function C_StoreSecure.OpenNydusLink(productID)
 end
 function C_StoreSecure.GetConfirmationInfo()
   return __wow_store_secure_state.confirmation_product_id, __wow_store_secure_state.confirmation_wallet_name, nil, nil, __wow_store_secure_state.confirmation_current_dollars, __wow_store_secure_state.confirmation_current_cents
-end
-if rawget(C_StoreSecure, "GetUnrevokedBoostInfo") == nil then
-  function C_StoreSecure.GetUnrevokedBoostInfo()
-    return "Level 70 Character Boost", "Simhero", "Azeroth"
-  end
 end
 function C_StoreSecure.GetVASCompletionInfo()
   return __wow_store_secure_state.completion_product_id, __wow_store_secure_state.completion_guid, __wow_store_secure_state.completion_realm_name, __wow_store_secure_state.completion_should_handle
@@ -1055,193 +720,6 @@ if rawget(C_StoreSecure, "PurchaseProductConfirm") == nil then
     return true
   end
 end
-if rawget(C_StoreSecure, "ValidateBnetTransfer") == nil then
-  function C_StoreSecure.ValidateBnetTransfer(_email)
-    __wow_store_secure_state.bnet_transfer_validated = true
-    A_Admin.FireEvent("VAS_TRANSFER_VALIDATION_UPDATE", false)
-  end
-end
-if rawget(C_StoreSecure, "GetBnetTransferInfo") == nil then
-  function C_StoreSecure.GetBnetTransferInfo()
-    return __wow_store_secure_state.bnet_transfer_guid, __wow_store_secure_state.bnet_transfer_game_accounts
-  end
-end
-if rawget(C_StoreSecure, "GetWoWAccountGUIDFromName") == nil then
-  function C_StoreSecure.GetWoWAccountGUIDFromName(name, isLocal)
-    if isLocal and name == "WoW1" then
-      return 1001
-    elseif not isLocal and name == "WoW2" then
-      return 2002
-    end
-    return nil
-  end
-end
-if rawget(C_StoreSecure, "GetRealmList") == nil then
-  function C_StoreSecure.GetRealmList() return __wow_store_realms end
-end
-if rawget(C_StoreSecure, "GetVASRealmList") == nil then
-  function C_StoreSecure.GetVASRealmList() return __wow_store_realms end
-end
-if rawget(C_StoreSecure, "GetCharactersForRealm") == nil then
-  function C_StoreSecure.GetCharactersForRealm(realmAddress, guildOnly)
-    local realmCharacters = __wow_store_characters[tonumber(realmAddress) or -1] or {}
-    local filtered = {}
-    for _, character in ipairs(realmCharacters) do
-      if not guildOnly or character.guid == 501001 then
-        table.insert(filtered, character)
-      end
-    end
-    return filtered
-  end
-end
-if rawget(C_StoreSecure, "GetCharacterInfoByGUID") == nil then
-  function C_StoreSecure.GetCharacterInfoByGUID(guid)
-    return __wow_store_find_character(tonumber(guid) or -1)
-  end
-end
-if rawget(C_StoreSecure, "GetEligibleRacesForVASService") == nil then
-  function C_StoreSecure.GetEligibleRacesForVASService(_characterGuid, vasServiceType)
-    if vasServiceType == __WOW_VAS_SERVICE_NAME_CHANGE then
-      return {
-        { raceName = "Human", isAlliedRace = false, isHeritageArmorUnlocked = true },
-        { raceName = "Void Elf", isAlliedRace = true, isHeritageArmorUnlocked = true },
-      }
-    end
-    return {}
-  end
-end
-if rawget(C_StoreSecure, "GetVASGuildMasterInfoForCharacterByGUID") == nil then
-  function C_StoreSecure.GetVASGuildMasterInfoForCharacterByGUID(guid)
-    return __wow_store_guild_master_info[tonumber(guid) or -1]
-  end
-end
-if rawget(C_StoreSecure, "GetVasServiceType") == nil then
-  function C_StoreSecure.GetVasServiceType(productID)
-    local normalized = tonumber(productID) or -1
-    if normalized == 2003 then
-      return __WOW_VAS_SERVICE_NAME_CHANGE
-    elseif normalized == 189 or normalized == 239 then
-      return __WOW_VAS_SERVICE_CHARACTER_TRANSFER
-    elseif normalized == 476 or normalized == 477 then
-      return __WOW_VAS_SERVICE_GUILD_TRANSFER
-    end
-    return nil
-  end
-end
-if rawget(C_StoreSecure, "RequestRealmGuildMasterInfo") == nil then
-  function C_StoreSecure.RequestRealmGuildMasterInfo(realmAddress)
-    A_Admin.FireEvent("STORE_GUILD_MASTER_INFO_RECEIVED", realmAddress)
-  end
-end
-if rawget(C_StoreSecure, "AckFailure") == nil then
-  function C_StoreSecure.AckFailure()
-    __wow_store_secure_state.failure_code = nil
-    __wow_store_secure_state.failure_reason = nil
-  end
-end
-if rawget(C_StoreSecure, "ClearPreGeneratedExternalTransactionID") == nil then
-  function C_StoreSecure.ClearPreGeneratedExternalTransactionID()
-    __wow_store_secure_state.pre_generated_external_transaction_id = false
-  end
-end
-end
-
--- GetAvailableLocaleInfo is registered from Rust
--- (src/lua_api/globals/real/locale_info.rs). Returns the 12-locale retail list
--- as { localeId, localeName, englishName, displayName } entries.
--- GuildControlSetRank / GuildControlGetRankName / GuildControlGetNumRanks /
--- GuildControlGetRankFlags are registered from Rust
--- (src/lua_api/globals/guild_control.rs), backed by SimState::world.guild_ranks.
--- Admin: A_Admin.SetGuildRanks({ {name="Leader", flags={true,...}}, ... }).
-local function __wow_find_first_scroll_frame_child(parent)
-  if parent == nil or type(parent.GetChildren) ~= "function" then
-    return nil
-  end
-
-  local count = parent:GetNumChildren()
-  for index = 1, count do
-    local child = select(index, parent:GetChildren())
-    if type(child) == "table" then
-      local isScrollFrame =
-        (type(child.IsObjectType) == "function" and child:IsObjectType("ScrollFrame")) or
-        (type(child.GetObjectType) == "function" and child:GetObjectType() == "ScrollFrame")
-      if isScrollFrame then
-        return child
-      end
-    end
-  end
-
-  return nil
-end
-
-local function __wow_ensure_map_canvas_scroll_container(frame)
-  if type(frame) ~= "table" then
-    return nil
-  end
-
-  local existing = rawget(frame, "ScrollContainer")
-  if existing ~= nil then
-    return existing
-  end
-
-  local scroll = __wow_find_first_scroll_frame_child(frame)
-  if scroll ~= nil then
-    -- An XML child in the client: a lazy write must not take the caller's source.
-    callWithoutTaint(rawset, frame, "ScrollContainer", scroll)
-  end
-  return scroll
-end
-
-local function __wow_patch_map_canvas_scroll_container_methods()
-  if retireMapCanvasScrollContainer then
-    return
-  end
-  if rawget(_G, "__wow_map_canvas_scroll_container_patched") then
-    return
-  end
-  if type(MapCanvasMixin) ~= "table" then
-    return
-  end
-
-  if type(MapCanvasMixin.SetMapID) == "function" then
-    local originalSetMapID = MapCanvasMixin.SetMapID
-    MapCanvasMixin.SetMapID = function(self, ...)
-      if __wow_ensure_map_canvas_scroll_container(self) == nil then
-        local mapID = ...
-        self.mapID = mapID
-        if C_Map and type(C_Map.GetMapArtID) == "function" then
-          self.mapArtID = C_Map.GetMapArtID(mapID)
-        end
-        return
-      end
-      return originalSetMapID(self, ...)
-    end
-  end
-
-  if type(MapCanvasMixin.GetCanvas) == "function" then
-    MapCanvasMixin.GetCanvas = function(self, ...)
-      local scroll = __wow_ensure_map_canvas_scroll_container(self)
-      return scroll and scroll.Child or nil
-    end
-  end
-
-  if type(MapCanvasMixin.GetCanvasContainer) == "function" then
-    MapCanvasMixin.GetCanvasContainer = function(self, ...)
-      return __wow_ensure_map_canvas_scroll_container(self)
-    end
-  end
-
-  if type(MapCanvasMixin.OnFrameSizeChanged) == "function" then
-    local originalOnFrameSizeChanged = MapCanvasMixin.OnFrameSizeChanged
-    MapCanvasMixin.OnFrameSizeChanged = function(self, ...)
-      if __wow_ensure_map_canvas_scroll_container(self) == nil then
-        return
-      end
-      return originalOnFrameSizeChanged(self, ...)
-    end
-  end
-
-  __wow_map_canvas_scroll_container_patched = true
 end
 
 if not retirePveFrameBridge and rawget(_G, "PVEFrame_ToggleFrame") == nil then
@@ -1257,84 +735,6 @@ if not retirePveFrameBridge and rawget(_G, "PVEFrame_ToggleFrame") == nil then
     end
   end
 end
-
-if not retireMapCanvasScrollContainer then
-  __wow_patch_map_canvas_scroll_container_methods()
-end
-
-local function __wow_patch_fog_of_war_pin_methods()
-  if rawget(_G, "__wow_fog_of_war_pin_methods_patched") then
-    return
-  end
-  if type(FogOfWarPinMixin) ~= "table" then
-    return
-  end
-
-  if type(FogOfWarPinMixin.OnMapChanged) == "function" then
-    FogOfWarPinMixin.OnMapChanged = function(self)
-      local mapID = nil
-      if type(self.GetMap) == "function" then
-        local map = self:GetMap()
-        if map ~= nil and type(map.GetMapID) == "function" then
-          mapID = map:GetMapID()
-        end
-      end
-
-      if (mapID == nil or mapID == 0) and C_Map ~= nil then
-        mapID = C_Map.GetBestMapForUnit("player")
-      end
-
-      if type(self.SetUiMapID) == "function" then
-        self:SetUiMapID(mapID)
-      end
-
-      if type(self.TryFindingBestFogOfWarID) == "function" then
-        self:TryFindingBestFogOfWarID(true)
-      elseif (mapID == nil or mapID == 0) and type(self.Hide) == "function" then
-        self:Hide()
-      end
-    end
-  end
-
-  rawset(_G, "__wow_fog_of_war_pin_methods_patched", true)
-end
-
-if not retireFogOfWarPinRepair then
-  __wow_patch_fog_of_war_pin_methods()
-end
-
-local function __wow_patch_character_select_nav_bar()
-  if rawget(_G, "__wow_character_select_nav_bar_patched") then
-    return
-  end
-  if type(CharacterSelectNavBarMixin) ~= "table" then
-    return
-  end
-
-  if type(CharacterSelectNavBarMixin.SetRealmsButtonEnabled) == "function" then
-    local original_set_realms_button_enabled = CharacterSelectNavBarMixin.SetRealmsButtonEnabled
-    CharacterSelectNavBarMixin.SetRealmsButtonEnabled = function(self, enabled)
-      if type(self) ~= "table" or self.RealmsButton == nil then
-        return
-      end
-      return original_set_realms_button_enabled(self, enabled)
-    end
-  end
-
-  rawset(_G, "__wow_character_select_nav_bar_patched", true)
-end
-
-__wow_patch_character_select_nav_bar()
-
--- hooksecurefunc(C_AddOns, "LoadAddOn", ...) is deliberately refused by the
--- shared bootstrap, so these re-apply hooks run from Rust via
--- apply_blizzard_post_load_patches (patch_runtime_surface_for_addon_load).
--- Exposed as globals so post-load patch snippets can reach them from other chunks.
-rawset(_G, "__wow_patch_character_select_nav_bar", __wow_patch_character_select_nav_bar)
-if not retireMapCanvasScrollContainer then
-  rawset(_G, "__wow_patch_map_canvas_scroll_container_methods", __wow_patch_map_canvas_scroll_container_methods)
-end
-rawset(_G, "__wow_patch_fog_of_war_pin_methods", __wow_patch_fog_of_war_pin_methods)
 
 AUTOCOMPLETE_LIST = AUTOCOMPLETE_LIST or {}
 AUTOCOMPLETE_LIST.ADDFRIEND = AUTOCOMPLETE_LIST.ADDFRIEND or {}

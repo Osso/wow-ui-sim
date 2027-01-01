@@ -26,9 +26,8 @@ fn training_grounds_queries_catalog_classification_and_updates() {
     let env = WowLuaEnv::new().unwrap();
     let independent = WowLuaEnv::new().unwrap();
     seed_training_catalog(&env);
-    for _ in 0..2 {
-        env.exec(
-            r#"
+    env.exec(
+        r#"
             for _, case in ipairs({{900001, true, false}, {900002, false, true},
                                    {900003, false, false}, {900004, false, false}}) do
                 local id, arena, bg = unpack(case)
@@ -36,10 +35,8 @@ fn training_grounds_queries_catalog_classification_and_updates() {
                 assert(C_PvP.IsTrainingGroundsBG(id) == bg)
             end
             "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    )
+    .unwrap();
     for kind in [Some(TrainingGroundKind::Battleground), None] {
         env.state()
             .borrow_mut()
@@ -91,9 +88,8 @@ fn training_grounds_validates_ids_and_leaves_default_catalog_unclassified() {
 #[test]
 fn training_grounds_preserves_retail_absence() {
     let env = WowLuaEnv::new().unwrap();
-    for _ in 0..2 {
-        env.exec(
-            r#"
+    env.exec(
+        r#"
             for _, name in ipairs({"IsTrainingGroundsArena", "IsTrainingGroundsBG"}) do
                 assert(rawget(C_PvP, name) == nil)
                 assert(C_PvP[name] == nil)
@@ -101,8 +97,6 @@ fn training_grounds_preserves_retail_absence() {
             end
             assert(C_PvP.CanSurrenderArena() == false)
             "#,
-        )
-        .unwrap();
-        crate::ptr::compat_bootstrap::apply_post_load(&env);
-    }
+    )
+    .unwrap();
 }

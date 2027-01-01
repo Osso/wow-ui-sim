@@ -161,14 +161,7 @@ pub(crate) fn clear_search_text_fields(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn find_search_editbox(state: &LuaState) -> LuaResult<Option<u64>> {
-    const SEARCH_REFERENCE: &str = "LFGListSearchBox";
-    let sim = borrow_state(state)?;
-    let id = sim.widgets.iter_editbox_ids().find(|id| {
-        sim.widgets.get(*id).is_some_and(|frame| {
-            frame.editbox_secure_reference_key.as_deref() == Some(SEARCH_REFERENCE)
-        })
-    });
-    Ok(id)
+    Ok(borrow_state(state)?.secure_edit_box("LFGListSearchBox"))
 }
 
 pub(crate) fn set_search_to_activity(state: &mut LuaState) -> LuaResult<u32> {

@@ -10,7 +10,9 @@ Bank capability and tab APIs expose host-supplied bank session records in Retail
 - [ ] An `OnEvent` handler of `BANKFRAME_CLOSED` that calls `C_Bank.CloseBankFrame` without a condition starts itself again until the call depth limit of the Lua VM (200) ends it with a Lua error. The bank is closed after that.
 - [ ] Known gaps: the bank model has no character banker (67) or account banker (68), so the type is always 8. The CVar `enableImmersiveInteractions` and its event `IMMERSIVE_INTERACTION_END` are not modeled.
 - [x] Forever `FetchMaxNumBankTabs` projects supplied capacity, bounded below by purchased count. The unseeded scenario uses the published nine-tab character/account BagIndex ranges (INFERRED R88h90; not native capacity proof).
-- [ ] Forever fixed-tab character/account banks return a full grid for purchased tabs and zero slots for unpurchased tabs. INFERRED: use the existing 98-slot Retail scenario capacity for the shared 14-column fixed-tab consumer; character player-bag mode uses supplied bag metadata instead.
+- [x] Retail, PTR and Forever return zero slots for a tab that is not purchased. A purchased tab has 98 slots; INFERRED on PTR and Forever from the shared 14-column panel.
+- [x] `C_Bank.ShouldUsePlayerBagsInBank` is `true` on Forever and `false` on PTR: VERIFIED (answer 656, Q19). In this mode a purchased character tab has the slots of its bag, and the first tab has the 24 slots of the bank without bags (INFERRED from Vanilla).
+- [ ] Known gap: a click on a bag button of the Forever bank does not put the bag of the cursor into the bank (`Camelot/BankFrame.lua:378`, containers `Characterbanktab` and `Accountbanktab`), so later character tabs have no slots.
 
 ## Sources
 

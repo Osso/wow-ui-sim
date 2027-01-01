@@ -98,6 +98,32 @@ fn panel_addons_initialize_target_frame_private_aura_groups() {
     );
 }
 
+/// `TargetFrame.lua:253`: a lost target has a sound, a lost soft target has none.
+#[cfg(feature = "client-retail")]
+#[test]
+fn the_stock_target_frame_closes_without_a_sound_for_a_loose_target() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    env.exec(
+        r#"
+        local lost = 0
+        hooksecurefunc("PlaySound", function(kit)
+            if kit == SOUNDKIT.INTERFACE_SOUND_LOST_TARGET_UNIT then lost = lost + 1 end
+        end)
+        A_Admin.SetTarget("Boss", 63, 1, true)
+        A_Admin.SetTargetLoose(true)
+        assert(IsTargetLoose() and TargetFrame:IsShown())
+        TargetFrame:Hide()
+        assert(lost == 0, "loose: " .. lost)
+        TargetFrame:Show()
+        TargetUnit("player")
+        assert(not IsTargetLoose())
+        TargetFrame:Hide()
+        assert(lost == 1, "chosen: " .. lost)
+        "#,
+    )
+    .unwrap();
+}
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }

@@ -1,5 +1,6 @@
 //! Wrath legacy reads of the selected quest. Row reads are in `wrath_globals/quest_log.rs`.
 
+use crate::c_api::c_quest_log::details::details_of;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::{QuestLogEntry, SimState};
 use crate::lua_bridge::FromStack;
@@ -58,9 +59,8 @@ fn supplied_index(state: &LuaState) -> LuaResult<usize> {
 pub(super) fn get_quest_log_group_num(state: &mut LuaState) -> LuaResult<u32> {
     let group_size = {
         let sim = borrow_state(state)?;
-        selected_entry(&sim)
-            .and_then(|row| row.suggested_group_size)
-            .unwrap_or(0)
+        let quest = selected_entry(&sim).map(|row| row.quest_id);
+        details_of(&sim, quest).suggested_group_size
     };
     state.push(Val::Num(group_size as f64));
     Ok(1)

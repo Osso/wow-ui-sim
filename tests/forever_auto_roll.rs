@@ -358,7 +358,7 @@ fn start_real_loot_roll(env: &WowLuaEnv, roll_id: i32) {
     let requirements_before = c_requirement_history(env);
     assert_consumed_path_checkpoint(env, &requirements_before);
     env.exec(&format!(
-        "A_Admin.StartLootRoll({roll_id}, 30, {ITEM_NAME:?}, {ITEM_TEXTURE:?}, 4, 639)"
+        "A_Admin.StartLootRoll({roll_id}, 30, {ITEM_NAME:?}, {ITEM_TEXTURE:?}, 4, 639, '', {{bindOnPickup = false}})"
     ))
     .expect("existing producer must store the roll then synchronously dispatch START_LOOT_ROLL");
     assert_consumed_path_checkpoint(env, &requirements_before);

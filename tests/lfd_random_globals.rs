@@ -173,73 +173,74 @@ fn c_lfg_info_is_follower_dungeon() {
     assert_eq!(result, "ok", "IsLFGFollowerDungeon: {result}");
 }
 
+/// A dungeon that needs a level above 1, for a player of level 1 with one member of level 90.
+fn closed_dungeon(env: &WowLuaEnv) -> i32 {
+    let mut state = env.state().borrow_mut();
+    state.populate_shipped_scenario();
+    state.player.name = "Low".into();
+    state.player.level = 1;
+    state.party_members.truncate(1);
+    state.party_members[0].name = "High".into();
+    let dungeon = state
+        .lfd_dungeons
+        .iter()
+        .find(|row| row.min_level > 1)
+        .expect("a dungeon with a minimum level")
+        .clone();
+    state.party_members[0].level = dungeon.min_level;
+    dungeon.dungeon_id
+}
+
+#[cfg(not(any(client_map_tables, feature = "client-wowforever")))]
 #[test]
-fn get_lfd_lock_player_count_returns_zero() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local n = GetLFDLockPlayerCount()
-            if type(n) ~= "number" then return "type=" .. type(n) end
-            if n ~= 0 then return "count=" .. n end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "GetLFDLockPlayerCount: {result}");
+fn stock_message_names_the_level_and_the_supplied_lock() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    let dungeon = closed_dungeon(&env);
+    env.exec(&format!(
+        r#"
+        local message = LFGConstructDeclinedMessage or LFDConstructDeclinedMessage
+        local id = {dungeon}
+        assert(GetLFDLockPlayerCount() == 2)
+        local text = message(id)
+        assert(text:find(INSTANCE_UNAVAILABLE_SELF_LEVEL_TOO_LOW, 1, true), text)
+        assert(not text:find("High", 1, true), "the member has the level")
+        A_Admin.SetLfgQueueData({{}}, {{{{lfgID = id, reason = 6, hideEntry = false}}}})
+        text = message(id)
+        assert(text:find(INSTANCE_UNAVAILABLE_SELF_RAID_LOCKED, 1, true), text)
+        "#
+    ))
+    .unwrap();
 }
 
 #[test]
-fn get_lfd_lock_info_returns_six_nils() {
+fn lock_queries_read_the_supplied_rows() {
     let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local a, b, c, d, e, f = GetLFDLockInfo(1203, 1)
-            if a ~= nil or b ~= nil or c ~= nil or d ~= nil or e ~= nil or f ~= nil then
-                return "non_nil"
-            end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "GetLFDLockInfo: {result}");
-}
-
-#[test]
-fn get_lfd_role_lock_info_returns_empty_table() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local t = GetLFDRoleLockInfo(1203, 1)
-            if type(t) ~= "table" then return "type=" .. type(t) end
-            if #t ~= 0 then return "count=" .. #t end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "GetLFDRoleLockInfo: {result}");
-}
-
-#[test]
-fn lfg_construct_declined_message_does_not_error() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            -- Mirrors LFGConstructDeclinedMessage's loop; the call must not
-            -- raise even when nothing is locked.
-            local ok = pcall(function()
-                for i = 1, GetLFDLockPlayerCount() do
-                    GetLFDLockInfo(1203, i)
-                end
-            end)
-            return ok and "ok" or "error"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok");
+    let dungeon = closed_dungeon(&env);
+    env.exec(&format!(
+        r##"
+        local id = {dungeon}
+        A_Admin.SetLfgQueueData({{}}, {{
+            {{lfgID = id, reason = 4, hideEntry = false, subReason1 = 400, subReason2 = 380,
+              reasonText = "Too weak"}},
+            {{lfgID = id, reason = 1025, hideEntry = false, subReason1 = 3, roleID = 2}},
+        }})
+        local name, reason, first, second, other, text = GetLFDLockInfo(id, 1)
+        assert(name == "Low" and reason == 4 and first == 400 and second == 380)
+        assert(other == nil and text == "Too weak")
+        name, reason = GetLFDLockInfo(id, 2)
+        assert(name == "High" and reason == 0)
+        assert(GetLFDLockInfo(id, 3) == nil)
+        local locks = GetLFDRoleLockInfo(id, 2)
+        assert(#locks == 1 and locks[1].reason_id == 1025 and locks[1].sub_reason == 3)
+        assert(locks[1].reason_string == nil and #GetLFDRoleLockInfo(id, 1) == 0)
+        if C_LFGInfo and C_LFGInfo.GetLFDLockStates then
+            assert(#C_LFGInfo.GetLFDLockStates() == 1, "a role lock does not close the dungeon")
+        else
+            assert(GetLFDChoiceLockedState()[id] == 4)
+        end
+        "##
+    ))
+    .unwrap();
 }
 
 /// Ruby Life Pools on Retail, Utgarde Keep on Wrath: open at the level of the example player.

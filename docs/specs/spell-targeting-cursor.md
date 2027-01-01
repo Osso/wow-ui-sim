@@ -1,6 +1,6 @@
 # The targeting cursor of a cast
 
-A cast that has no fitting unit waits for a click on one. While it waits, the player has the targeting cursor.
+A cast that has no fitting unit or item waits for a click on one. While it waits, the player has the targeting cursor.
 
 Sources: clean room answers 331, B to D, 333, B, and 335, which corrects 333, B2. Labels: VERIFIED means on Retail, PTR, Forever and Mists. "VERIFIED on Mists" means INFERRED on the other clients. Era and Anniversary use the same rules: INFERRED. Wrath has no cursor here: UNKNOWN, because its cached vendor files show only a part of its consumers; there `SpellIsTargeting` is false and `SpellStopTargeting` returns nothing.
 
@@ -12,6 +12,17 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 - [ ] VERIFIED: the start sends `CURSOR_CHANGED` and `CURRENT_SPELL_CAST_CHANGED(false)` only: no `UNIT_SPELLCAST_SENT`, no error.
 - [ ] VERIFIED on Mists: the form, the range, a cooldown, the power and combat are checked before the start. If one fails, no cursor starts. INFERRED: their order. A cooldown that ends inside the queue window does not stop the cursor (VERIFIED on Forever and Mists).
 - [ ] The use of an item waits in the same way. The item is not spent before the click.
+
+## A spell for an item
+
+- [ ] A spell whose target mask has an item (0x4010) waits for an item, and an upgrade of an heirloom (0x200000) for the ID of one. Neither looks at the target. `SpellCanTargetItem` and `SpellCanTargetItemID` tell which one waits.
+- [ ] These give the item: `UseContainerItem`, `UseInventoryItem`, `PickupInventoryItem` without an item on the cursor (VERIFIED, answer 539), `SpellTargetItem`, and a click on the last trade slot of the partner, the one that is not traded (VERIFIED on Retail and Forever, answer 657; the other slots do nothing). The item itself is not used, worn or picked up.
+- [ ] `SpellTargetItem` takes an item ID, a link or a part of the name of an item that the player wears or carries (VERIFIED on Retail and Forever, answer 541; INFERRED on the other clients, whose `SecureTemplates.lua` calls it). Another item changes nothing.
+- [ ] `UseInventoryItem` and `UseContainerItem` cancel a spell that waits for something else than an item, with the events of a cancel (VERIFIED on Retail, and for a worn item on Forever, answer 657). INFERRED: the item is then used.
+- [ ] The item fits by the class, the subclasses and the slots of `SpellEquippedItems` (`data/spell_requirements/CLIENT-item-targets.tsv`). INFERRED: an item that does not fit keeps the cursor, as a wrong unit does.
+- [ ] While an enchantment waits, `C_Spell.TargetSpellIsEnchanting` is true and `C_Item.DoesItemMatchTargetEnchantingSpell` tells which items fit. The stock bags dim the others.
+- [ ] The heirlooms have [their own rules](heirloom-upgrades.md).
+- Not modelled: the enchantment on the item after the cast, and the item check of lock picking (0x4000), disenchanting and prospecting, which take each item here.
 
 ## The unit token of the caller
 

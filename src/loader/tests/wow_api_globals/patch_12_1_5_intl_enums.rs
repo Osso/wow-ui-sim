@@ -90,6 +90,4 @@ fn assert_publication(env: &WowLuaEnv) {
 fn patch_12_1_5_intl_enums_publication() {
     let env = WowLuaEnv::new().unwrap();
     assert_publication(&env);
-    crate::ptr::compat_bootstrap::apply_post_load(&env);
-    assert_publication(&env);
 }

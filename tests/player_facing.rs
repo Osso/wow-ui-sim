@@ -1,5 +1,3 @@
-#![cfg(feature = "client-wowforever")]
-
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]

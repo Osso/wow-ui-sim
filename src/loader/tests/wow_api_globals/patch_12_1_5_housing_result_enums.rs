@@ -58,17 +58,12 @@ fn assert_housing_publication(ptr: bool) {
         if ptr { 113 } else { 112 }
     );
     let env = WowLuaEnv::new().unwrap();
-    for post_load in [false, true] {
-        if post_load {
-            crate::ptr::compat_bootstrap::apply_post_load(&env);
-        }
-        assert_housing_members(&env, &expected);
-        assert_housing_metadata(&env, &expected);
-        let message: Option<i64> = env
-            .eval("return Enum.HousingResult.MessageTooLong")
-            .unwrap();
-        assert_eq!(message, if ptr { Some(71) } else { None });
-    }
+    assert_housing_members(&env, &expected);
+    assert_housing_metadata(&env, &expected);
+    let message: Option<i64> = env
+        .eval("return Enum.HousingResult.MessageTooLong")
+        .unwrap();
+    assert_eq!(message, if ptr { Some(71) } else { None });
 }
 
 #[cfg(feature = "retail-12-1-5")]

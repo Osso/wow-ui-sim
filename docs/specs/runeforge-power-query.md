@@ -1,12 +1,18 @@
-# Runeforge power query
+# Runeforge powers
 
-`C_LegendaryCrafting.GetRuneforgePowersByClassSpecAndCovenant` accepts four nullable numeric arguments and returns a fresh empty table. It is published for Retail, PTR and WoW Forever. Each call returns its own table.
+`Blizzard_EncounterJournal/Mainline/Blizzard_LootJournal.lua` and `Blizzard_RuneforgeUI` list the runeforge powers.
 
-## Best-guess basis (best-guess, native UNKNOWN)
+## What it must do
 
-The pinned Retail, PTR and WoW Forever `Blizzard_APIDocumentationGenerated/LegendaryCraftingDocumentation.lua:181–197` declarations specify nullable class, specialization, covenant and filter arguments and a non-nil table of numeric IDs. The simulator has no runeforge catalogue, so the empty result describes its current data, not a claim about a populated client. Retail's `Blizzard_EncounterJournal/Mainline/Blizzard_LootJournal.lua:185–194` uses this query.
+- [ ] Retail and PTR have the 261 rows of `RuneforgeLegendaryAbility` with the texts, icons, slots and the source of each. WoW Forever has no such table, so its lists are empty without an input.
+- [ ] `GetRuneforgePowersByClassSpecAndCovenant([classID, specID, covenantID, filter])` gives IDs. VERIFIED on Retail and Forever (clean room 657, 12): the specialization is tested before the class; a covenant rejects only the powers of another covenant; a filter outside 0 to 3 rejects all; owned powers come first, then those of no or the own covenant, then the smaller specialization set, the set ID and the power ID. INFERRED: the filter `Relevant` rejects only the state `Invalid`.
+- [ ] `GetRuneforgePowerInfo(powerID)` and `GetRuneforgePowerSlots(powerID)` give the record of a row. INFERRED: a power of one specialization has its name as `specName`, a power of several has none. The state is `Available` for an owned power, otherwise `Unavailable`.
+- [ ] The shipped character owns no power. `A_Admin.SetRuneforgeAvailability` gives the owned ones in `ownedPowers`; `powers` replaces the rows of the client ([quotes](runeforge-catalog-quotes.md)).
 
-## Known gaps
+## Implementation inventory
 
-- Native filtering semantics are unknown.
-- The missing runeforge catalogue needs a DB2 export of `RuneforgeLegendaryAbility` before populated results can be modeled.
+- `src/c_api/c_legendary_crafting/catalog.rs`, `data/runeforge_powers.tsv`, `tools/gen_runeforge_powers.py`
+
+## Tests asserting this spec
+
+- `tests/runeforge_crafting.rs`

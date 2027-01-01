@@ -22,6 +22,9 @@ pub struct FontXml {
     pub spacing: Option<f32>,
     #[serde(rename = "@monochrome")]
     pub monochrome: Option<bool>,
+    /// The text size setting of the player scales this font.
+    #[serde(rename = "@canBeUserScaled")]
+    pub can_be_user_scaled: Option<bool>,
     #[serde(rename = "@justifyH")]
     pub justify_h: Option<String>,
     #[serde(rename = "@justifyV")]

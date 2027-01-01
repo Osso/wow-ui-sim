@@ -314,14 +314,16 @@ fn get_talent_tier_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The number of open rows without a learned talent.
 fn get_num_unspent_talents(state: &mut LuaState) -> LuaResult<u32> {
-    let unspent = {
-        let sim = borrow_state(state)?;
-        let rows = row_levels(&sim).into_iter().zip(&sim.mists_talents.rows);
-        rows.filter(|(level, learned)| sim.player.level >= *level && learned.is_none())
-            .count()
-    };
-    state.push(Val::Num(unspent as f64));
+    let unspent = unspent_talents(&*borrow_state(state)?);
+    state.push(Val::Num(f64::from(unspent)));
     Ok(1)
+}
+
+/// The open talent rows without a choice.
+pub(crate) fn unspent_talents(sim: &SimState) -> u32 {
+    let rows = row_levels(sim).into_iter().zip(&sim.mists_talents.rows);
+    rows.filter(|(level, learned)| sim.player.level >= *level && learned.is_none())
+        .count() as u32
 }
 
 /// `GetTalentLink(talentID, isInspect, classID)`.

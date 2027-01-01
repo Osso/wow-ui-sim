@@ -12,6 +12,7 @@ use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::c_api::item_spell::{equip_location_token, item_guid_at};
 use crate::c_api::item_upgrade_preview::owned_level;
 use crate::lua_api::globals::combat_verbs::execute_spell_on_optional_unit;
+use crate::lua_api::globals::combat_verbs::targeting_cursor::cast_waiting;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
     val_to_string,
@@ -23,11 +24,11 @@ use rilua::{LuaResult, Val, runtime_error};
 /// `Enum.RuneforgePowerFilter`; a missing filter is `All` (INFERRED).
 const FILTER_RELEVANT: i32 = 1;
 const FILTER_AVAILABLE: i32 = 2;
-const FILTER_UNAVAILABLE: i32 = 3;
+pub(super) const FILTER_UNAVAILABLE: i32 = 3;
 
 /// `Enum.RuneforgePowerState`.
-const STATE_AVAILABLE: u32 = 0;
-const STATE_UNAVAILABLE: u32 = 1;
+pub(super) const STATE_AVAILABLE: u32 = 0;
+pub(super) const STATE_UNAVAILABLE: u32 = 1;
 const STATE_INVALID: u32 = 2;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -46,7 +47,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     Ok(())
 }
 
-fn passes_filter(power: &RuneforgePower, filter: i32) -> bool {
+pub(super) fn passes_filter(power: &RuneforgePower, filter: i32) -> bool {
     match filter {
         FILTER_RELEVANT => power.state != STATE_INVALID,
         FILTER_AVAILABLE => power.state == STATE_AVAILABLE,
@@ -74,9 +75,8 @@ fn get_powers(state: &mut LuaState) -> LuaResult<u32> {
     let filter = Option::<i32>::from_stack(state, 2)?.unwrap_or_default();
     let (primary, other): (Vec<_>, Vec<_>) = {
         let sim = borrow_state(state)?;
-        sim.runeforge_availability
-            .powers
-            .values()
+        super::catalog::powers(&sim)
+            .iter()
             .filter(|power| passes_filter(power, filter))
             .filter(|power| slot.as_ref().is_none_or(|slot| power.slots.contains(slot)))
             .map(|power| {
@@ -189,7 +189,9 @@ fn craft_legendary(state: &mut LuaState) -> LuaResult<u32> {
         place.is_some_and(|place| place.item_id(&sim).is_some())
     };
     if has_item {
+        // The spell takes an item, and the description names it. So the cast does not wait for a click.
         execute_spell_on_optional_unit(state, LEGENDARY_CRAFT_SPELL_ID, None)?;
+        cast_waiting(state, None)?;
     }
     Ok(0)
 }

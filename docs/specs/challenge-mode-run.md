@@ -26,9 +26,9 @@ The already-present elapsed-timer globals keep their publication scope. Wrath is
 
 **VERIFIED (Retail 12.1.5.70688, R88ew):** `C_ChallengeMode.GetMapTable()` builds a dense integer table from local DB2 rows on the callback success path. **INFERRED (R88ew):** the values are `MapChallengeModeID`s from `MythicPlusSeasonTrackedMap`, filtered by the current `DisplaySeasonID`, available before map-info events. **UNKNOWN (R88ew):** a possible player check outside the collector, and the empty-source paths; the simulator applies no player check. The tracked rows come from the pinned Retail 12.1.5.70391 CSV through `tools/gen_mythic_plus_season_maps.py` and `crates/sim-data/data/mythic_plus_season_maps.rs`.
 
-**INFERRED (R88ew):** Retail and Forever default to the highest `DisplaySeasonID` in the Retail data (37). `A_Admin.SetCurrentDisplaySeasonID(id)` supplies another display season for tests on those profiles. The 1.60.1.70707 tracked-map export was unavailable, so Forever uses the Retail rows as an inferred data source; its declaration of `GetMapTable` is present.
+**INFERRED (R88ew):** Retail, PTR and Forever default to the highest `DisplaySeasonID` in the Retail data (37); VERIFIED: the rows of PTR 12.1.7.70668 are the same. `A_Admin.SetCurrentDisplaySeasonID(id)` supplies another display season for tests on those profiles. The 1.60.1.70707 tracked-map export was unavailable, so Forever uses the Retail rows as an inferred data source; its declaration of `GetMapTable` is present.
 
-**VERIFIED (current simulator code):** Tracked-season map rows, the Retail ChallengesFrame title query, the admin setter, and the season-37 default apply only to Retail and Forever. PTR keeps its existing `C_SeasonInfo.GetCurrentDisplaySeasonID` registration and legacy map-table path with display-season state `0`; Wrath keeps its seeded one-element `{2}` map table. Retail and Forever title consumers read the optional numeric `C_MythicPlus.GetCurrentUIDisplaySeason()` result (pinned `MythicPlusInfoDocumentation.lua:41-47`) and `GetExpansionLevel()` (`Blizzard_ChallengesUI/Mainline/Blizzard_ChallengesUI.lua:280-290`). **INFERRED:** the title number is expansion-local, not the tracked-map DB2 row ID: Retail defaults to Midnight Season 1; Forever has no supplied default title season. `A_Admin.SetMythicPlusTitleSeason(expansion, seasonNumberOrNil)` supplies both title inputs independently of the tracked-map ID.
+**VERIFIED (current simulator code):** Tracked-season map rows, the Retail ChallengesFrame title query, the admin setter, and the season-37 default apply to Retail, PTR and Forever; Wrath keeps its seeded one-element `{2}` map table. Retail and Forever title consumers read the optional numeric `C_MythicPlus.GetCurrentUIDisplaySeason()` result (pinned `MythicPlusInfoDocumentation.lua:41-47`) and `GetExpansionLevel()` (`Blizzard_ChallengesUI/Mainline/Blizzard_ChallengesUI.lua:280-290`). **INFERRED:** the title number is expansion-local, not the tracked-map DB2 row ID: Retail defaults to Midnight Season 1; Forever has no supplied default title season. `A_Admin.SetMythicPlusTitleSeason(expansion, seasonNumberOrNil)` supplies both title inputs independently of the tracked-map ID.
 
 ## Map metadata validation
 
@@ -43,9 +43,25 @@ Clean-room answers 283 and 284 (Mists 5.5.4.70631), VERIFIED unless the line say
 - `GetNumMedals(mapID)` and `GetChallengeModeMapTimes(mapID)` take an instance map ID. They find the challenge whose `mapID` is equal and never use the argument as a challenge ID.
 - The number of medals is field 4 of the `MapChallengeMode` record. The times are that many entries (at most five) of `CriteriaCount`, in seconds and in record order, zeros included. A map without a record gives 0 and an empty table.
 - A nil argument gives the usage error. A value that is not a signed 32-bit number gives the range error with the usage. A numeric string is accepted and a fraction is cut.
-- `GetChallengeBestTime(mapID)` gives no values without a record.
+- `GetChallengeBestTime(mapID)` gives no values for an unknown map. See [the records](#mists-records-and-rewards).
 - `C_MythicPlus.GetSeasonTimesForMap(challengeID)` gives the fastest and the latest time in milliseconds, and the medal of the fastest run. The medal is supplied run data. INFERRED for a run without one: the highest of the five limits that is not less than the whole seconds of the run.
 - INFERRED: `C_ChallengeMode.IsChallengeModeEnabled()` is true on Mists and false on Era and Anniversary. The Mists group finder shows its challenges tab after a true result, at the maximum level. Test: `mists_windows::the_challenges_tab_opens_at_the_maximum_level`.
+
+## Mists records and rewards
+
+The map lookup is VERIFIED (clean-room answer 284): each getter takes the challenge whose `mapID` is equal to the argument. The server gives the data; `A_Admin` stands for it.
+
+- `A_Admin.SetChallengeBestTime("guild" | "realm", challengeID, record)` stores `{durationMs, members = {{name, classID, specializationID}, ...}}`; a nil record removes it. `CHALLENGE_MODE_LEADERS_UPDATE` follows.
+- `GetChallengeBestTime(mapID)` gives the guild time and the realm time in milliseconds, nil for each one without a record. `GetChallengeGuildBestTimeInfo` and `GetChallengeRealmBestTimeInfo` give the declared `ChallengeModeBestTime` table, and no values without a record.
+- INFERRED: without a supplied realm record, the fastest timed run of the player is the best time of the realm. The guild has no such default, because its record needs a guild group.
+- `A_Admin.SetChallengeMapRewards(challengeID, medal, {{id, quantity, isCurrency}, ...})` stores the rewards of a medal. `GetNumChallengeMapRewards(mapID, medal)` gives their number, 0 without a match. `GetChallengeMapRewardInfo(mapID, medal, index)` starts at index 0; name and icon come from the item or the currency. The shipped character has no supplied rewards.
+- `RequestLeaders(challengeID)` fires `CHALLENGE_MODE_LEADERS_UPDATE` later (INFERRED, all clients).
+
+Test: `mists_windows::the_challenges_window_shows_the_records_and_the_rewards_of_a_map`.
+
+## Weekly chest levels
+
+INFERRED: `C_MythicPlus.GetWeeklyChestRewardLevel()` gives the best keystone level of the week, its weekly item level, the item level of the next step and the keystone level of that step. The item levels are the `mythicRewardLevels` and `mythicRewardIncreases` of `A_Admin.SetActivityCatalog`; each is 0 without a row. The declaration names the four results. Test: `c_mythic_plus_probes::the_weekly_chest_has_the_level_of_the_best_run`.
 
 ## Selected consumers
 

@@ -1,4 +1,7 @@
 //! Host-supplied 2D tabard vendor presentation; native palettes and 3D are unknown.
+use crate::lua_api::globals::state_backed_queries::{
+    dispatch_event_now, dispatch_named_game_error,
+};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::{LuaApiMut, LuaResult, Val, vm::state::LuaState};
@@ -148,15 +151,30 @@ fn no_file(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// INFERRED: a permitted save waits for the server, which `TABARD_SAVE_PENDING` tells the stock
-/// window (`TabardFrame.lua:63`). No guild server answers here.
+/// VERIFIED (clean-room answer 651m): the save of a guild tabard waits for the server, which
+/// `TABARD_SAVE_PENDING` tells; a player without a guild gets an error. A personal tabard sends
+/// neither. No server answers here. INFERRED: nothing happens without the save permission.
 fn save(state: &mut LuaState) -> LuaResult<u32> {
-    if borrow_state(state)?.tabard_vendor.can_save {
-        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+    let (guild_tabard, can_save, in_guild) = {
+        let sim = borrow_state(state)?;
+        let vendor = &sim.tabard_vendor;
+        (
+            vendor.guild,
+            vendor.can_save,
+            sim.world.guild_name.is_some(),
+        )
+    };
+    if !guild_tabard {
+        return Ok(0);
+    }
+    if !in_guild {
+        dispatch_named_game_error(
             state,
-            "TABARD_SAVE_PENDING",
-            &[],
+            "LE_GAME_ERR_GUILDEMBLEM_NOGUILD",
+            "ERR_GUILDEMBLEM_NOGUILD",
         )?;
+    } else if can_save {
+        dispatch_event_now(state, "TABARD_SAVE_PENDING", &[])?;
     }
     Ok(0)
 }

@@ -104,15 +104,15 @@ pub(super) fn reagent(
 
 /// `name, has` pairs for the spell focus and each tool.
 ///
-/// The world has no objects, so a spell focus such as an anvil is always near.
 pub(super) fn push_tools(state: &mut LuaState, recipe: Option<&Recipe>) -> LuaResult<u32> {
     let Some(recipe) = recipe else {
         return Ok(0);
     };
     let mut count = 0;
     if !recipe.focus.is_empty() {
+        let is_near = borrow_state(state)?.crafting.is_near_focus(recipe.focus);
         push_text(state, recipe.focus);
-        push_checked(state, true);
+        push_checked(state, is_near);
         count += 2;
     }
     for tool in recipe.tools.iter().filter_map(|&tool| catalog::item(tool)) {
@@ -166,6 +166,7 @@ pub(super) fn close_window(state: &mut LuaState, craft: bool) -> LuaResult<()> {
         let line = line.map(|line| line as i32);
         if sim.crafting.active_base_profession_id == line {
             sim.crafting.active_base_profession_id = None;
+            sim.crafting.recipe_source = Default::default();
         }
     }
     let event = if craft {

@@ -43,7 +43,7 @@ Main extended the standing empty/zero/no-selection policy to existing-model publ
 
 - [Calendar contract](../../specs/wrath-legacy-calendar.md) and [friend count contract](../../specs/wrath-legacy-friend-count.md)
 - [Combo contract](../../specs/wrath-combo-points.md) and [shared empty history](../../specs/classic-empty-combatlog-history.md)
-- [Empty overlays](../../specs/wrath-empty-map-overlays.md) and [startup defaults](../../specs/wrath-startup-capability-defaults.md)
+- [World map areas and floors](../../specs/wrath-world-map-areas.md) and [startup defaults](../../specs/wrath-startup-capability-defaults.md)
 - [Loot/party support](../../specs/wrath-initial-loot.md)
 - [Legacy video policies](../../specs/wrath-legacy-video-settings.md) and [exact-zero Slider regression](../../specs/slider-value-callback.md#exact-signed-decimal-lattice-point--2026-10-17)
 - [Current failing inventory](../../baselines/README.md#wrath-lua-errors)

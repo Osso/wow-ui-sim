@@ -13,6 +13,8 @@ use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod categories;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(in crate::c_api) use categories::is_in_hidden_category;
 mod coins;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod history;

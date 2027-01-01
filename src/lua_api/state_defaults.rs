@@ -23,6 +23,12 @@ pub(super) fn default_bag_info() -> HashMap<i32, sim_inventory::BagInfo> {
     if let Some(layout) = crate::lua_api::state::classic_bag_layout::layout() {
         shape_classic_bags(&mut bags, layout);
     }
+    if is_forever() {
+        // The first bank tab is the bank without bags. INFERRED: the 24 slots of Vanilla.
+        let mut bank = bags[&5].clone();
+        bank.num_slots = 24;
+        bags.insert(6, bank);
+    }
     seed_carried_bags(&mut bags, CLIENT_ITEMS.carried_bags);
     bags
 }

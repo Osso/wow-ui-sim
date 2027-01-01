@@ -94,6 +94,7 @@ fn build_loot_roll_info(
     let catalog_id = catalog_id_for_roll(&seed, roll_id);
     seed.fill_from_catalog(&*borrow_state(state)?, catalog_id);
     let options = crate::lua_bridge::stack_val(state, 8);
+    let binds = linked_item_binds(&*borrow_state(state)?, &seed);
     Ok(LootRollInfo {
         roll_id,
         started_at,
@@ -102,7 +103,7 @@ fn build_loot_roll_info(
         name: seed.name,
         count: roll_option_number(state, options, "count").unwrap_or(1),
         quality: seed.quality,
-        bind_on_pickup: roll_option_bool(state, options, "bindOnPickup", true),
+        bind_on_pickup: roll_option_bool(state, options, "bindOnPickup", binds),
         can_need: roll_option_bool(state, options, "canNeed", true),
         can_greed: roll_option_bool(state, options, "canGreed", true),
         can_disenchant: roll_option_bool(state, options, "canDisenchant", false),
@@ -166,6 +167,14 @@ impl RollSeed {
                     .map(|parsed| parsed.descriptor);
         }
     }
+}
+
+/// Whether the item of the link binds when picked up. A roll without a known item binds.
+fn linked_item_binds(sim: &SimState, seed: &RollSeed) -> bool {
+    const ON_PICKUP: u8 = 1;
+    let id = seed.descriptor.as_ref().map(|value| value.item_id);
+    let item = id.and_then(|id| sim.item_info(id));
+    item.is_none_or(|item| item.bonding == ON_PICKUP)
 }
 
 fn catalog_id_for_roll(seed: &RollSeed, roll_id: i32) -> Option<u32> {

@@ -643,18 +643,10 @@ impl WowLuaEnv {
         log("[Startup] apply_post_load_workarounds: begin");
         super::workarounds::apply(self);
         log("[Startup] apply_post_load_workarounds: workarounds complete");
-        #[cfg(feature = "retail-12-1-0")]
-        crate::ptr::compat_bootstrap::apply_post_load(self);
-        #[cfg(feature = "retail-12-1-0")]
-        log("[Startup] apply_post_load_workarounds: patch 12.1 compatibility restored");
         let _ = self.exec(
             "rawset(_G, 'seterrorhandler', debug.newsecurefunction(rawget(_G, 'seterrorhandler')))",
         );
         log("[Startup] apply_post_load_workarounds: seterrorhandler restored");
-    }
-
-    pub fn apply_runtime_addon_load_workarounds(&self, addon_name: &str) {
-        super::workarounds::apply_for_runtime_addon_load(&self.loader_env(), addon_name);
     }
 
     /// Apply workarounds that must run after startup events.

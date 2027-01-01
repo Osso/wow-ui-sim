@@ -1,7 +1,7 @@
 //! Spellbook globals of Vanilla and TBC: General and the tabs of the class, with the
 //! known spells by name and rank.
 
-use super::pet_spell_book::{book_items, is_pet_book};
+use super::pet_spell_book::{book_items, is_book_slot, is_pet_book};
 use crate::c_api::c_spell::resolve_spell_argument;
 use crate::class_spellbook;
 use crate::lua_api::globals::spellbook_data::{self, PROFESSION_LINES, SkillLineData};
@@ -214,8 +214,19 @@ fn get_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// No modeled spell is hidden from the book.
+/// `IsSpellHidden(slot | name, bookType)`: nothing for an empty slot. VERIFIED on Mists (answer
+/// 656, Q12), UNKNOWN on Era. The flag comes from the attributes of the spell; in the Era tables
+/// only 15 spells have it, and none is a spell of this book (VERIFIED), so the result is `false`.
 fn is_hidden(state: &mut LuaState) -> LuaResult<u32> {
+    let is_present = match stack_val(state, 1) {
+        Val::Num(_) if is_pet_book(state, 2) => is_book_slot(state, 1)?,
+        Val::Num(_) => slot_spell(state)?.is_some(),
+        Val::Str(_) => resolve_spell_argument(state, 1).is_some(),
+        _ => return Err(rilua::runtime_error("Invalid spell slot in IsSpellHidden")),
+    };
+    if !is_present {
+        return Ok(0);
+    }
     state.push(Val::Bool(false));
     Ok(1)
 }

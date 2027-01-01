@@ -34,6 +34,8 @@ pub struct StartupInputs {
     pub max_bank_tab_types: HashSet<i32>,
     pub next_bank_tabs: HashMap<i32, PurchasableBankTab>,
     pub should_use_player_bags_in_bank: bool,
+    pub trading_post_available: bool,
+    pub tutorials_tab_available: bool,
     pub viewable_bank_types: Vec<i32>,
     pub purchased_bank_tabs: HashMap<i32, Vec<BankTabData>>,
     pub pending_bank_sorts: Vec<i32>,
@@ -61,7 +63,13 @@ impl StartupInputs {
             // (SpellDocumentation.lua:631) returns a non-nilable number; zero is
             // a researched best guess, not aso native evidence.
             inputs.target_spell_id = Some(0);
+            // The capability byte of the client is 1 on Forever and 0 on PTR: VERIFIED (answer 656, Q19).
+            inputs.should_use_player_bags_in_bank = true;
         }
+        // INFERRED: a character of a modern client has both (answer 656, Q6). UNKNOWN on Forever.
+        let is_mainline = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
+        inputs.trading_post_available = is_mainline;
+        inputs.tutorials_tab_available = is_mainline;
         inputs
     }
 }

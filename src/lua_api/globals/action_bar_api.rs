@@ -107,15 +107,6 @@ fn has_flyout_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     push_bool(state, false)
 }
 
-fn is_assisted_combat_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-fn has_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    push_bool(state, false)
-}
-
 fn get_action_bar_page(state: &mut LuaState) -> LuaResult<u32> {
     let page = borrow_state(state)?.action_bar_page as i32;
     push_i32(state, page)
@@ -146,6 +137,13 @@ fn get_extra_bar_index(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_multicast_bar_index(state: &mut LuaState) -> LuaResult<u32> {
     push_i32(state, 7)
+}
+
+/// INFERRED: the totem bar has the slots 133-144 (`totems/multi_cast.rs`), page 12. The stock
+/// `ActionButton.lua:146` adds the 6 pages of the player to this number.
+#[cfg(feature = "client-wrath")]
+fn get_multicast_bar_offset(state: &mut LuaState) -> LuaResult<u32> {
+    push_i32(state, 6)
 }
 
 fn get_vehicle_bar_index(state: &mut LuaState) -> LuaResult<u32> {
@@ -237,11 +235,6 @@ fn action_item(sim: &SimState, slot: Option<u32>) -> Option<u32> {
 fn is_item_action(state: &mut LuaState) -> LuaResult<u32> {
     let is_item = action_item(&*borrow_state(state)?, stack_slot(state)).is_some();
     push_bool(state, is_item)
-}
-
-fn is_attack_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
 }
 
 fn is_auto_repeat_action(state: &mut LuaState) -> LuaResult<u32> {

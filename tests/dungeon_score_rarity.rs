@@ -48,7 +48,7 @@ fn original_lfg_result_tooltip_uses_supplied_scores() {
         GameTooltip:SetOwner(entry, "ANCHOR_RIGHT", 25, 0)
         GameTooltip:ClearLines()
         LFGListUtil_SetSearchEntryTooltip(GameTooltip, 1)
-        assert(C_LFGList.GetSearchResultEncounterInfo(1) == nil)
+        assert(select('#', C_LFGList.GetSearchResultEncounterInfo(1)) == 0)
         local texts = ''
         for i=1,GameTooltip:NumLines() do
             for _, side in ipairs({'Left', 'Right'}) do
@@ -88,7 +88,7 @@ fn original_lfg_result_tooltip_uses_supplied_scores() {
         assert(C_LFGList.GetSearchResultEncounterInfo(1)[1] == 'Fixture Boss')
         assert(texts:find('|cff1eff001000|r', 1, true), texts)
         assert(texts:find('|cffffffffFixture Dungeon|r', 1, true), texts)
-        assert(C_LFGList.GetSearchResultEncounterInfo(2) == nil)
+        assert(select('#', C_LFGList.GetSearchResultEncounterInfo(2)) == 0)
         GameTooltip:SetOwner(DungeonScoreTooltipEntry, "ANCHOR_RIGHT", 25, 0)
         GameTooltip:ClearLines()
         LFGListUtil_SetSearchEntryTooltip(GameTooltip, 2)
