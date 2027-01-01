@@ -185,12 +185,6 @@ const C_CONSOLE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
 const C_SOULBINDS_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetActiveSoulbindID", c_soulbinds_get_active_soulbind_id),
     ("GetSoulbindData", c_soulbinds_get_soulbind_data),
-    ("GetConduitCollection", c_soulbinds_get_conduit_collection),
-    (
-        "GetConduitCollectionData",
-        c_soulbinds_get_conduit_collection_data,
-    ),
-    ("IsConduitInstalled", c_soulbinds_is_conduit_installed),
 ];
 
 fn c_trophy_hall_get_trophy_info(_state: &mut LuaState) -> LuaResult<u32> {
@@ -349,19 +343,4 @@ fn soulbind_info(soulbind_id: i32) -> (i32, &'static str, i32, &'static str) {
         12 => (12, "Bonesmith Heirmir", 4, "Heirmir"),
         _ => (0, "", 0, ""),
     }
-}
-
-fn c_soulbinds_get_conduit_collection(state: &mut LuaState) -> LuaResult<u32> {
-    let conduits = create_table(state);
-    state.push(conduits);
-    Ok(1)
-}
-
-fn c_soulbinds_get_conduit_collection_data(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
-fn c_soulbinds_is_conduit_installed(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
 }
