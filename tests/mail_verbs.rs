@@ -1138,3 +1138,25 @@ fn each_mailbox_close_cancels_open_all_once() {
         assert!(!env.state().borrow().player.opening_all_mail);
     }
 }
+
+#[test]
+fn only_the_letter_of_a_player_can_be_reported() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    env.exec(
+        r#"
+        local GM_STATIONERY = 61
+        local function shows(stationery)
+            A_Admin.ClearInbox()
+            A_Admin.AddMail("Thrall", "Orders", "Report.", 0, {}, 30, true, stationery)
+            InboxFrame.openMailID = 1
+            OpenMail_Update()
+            return OpenMailReportSpamButton:IsShown()
+        end
+        A_Admin.OpenMailbox()
+        assert(shows(nil), "a player")
+        assert(not shows(GM_STATIONERY), "a game master")
+        assert(not CanComplainInboxItem(2), "no letter")
+        "#,
+    )
+    .unwrap();
+}

@@ -7,8 +7,8 @@
 //!
 //! - `InviteToGroup(name)`     — appends a synthesized member, sets
 //!                                `party_group_active`, fires ROSTER.
-//! - `AcceptGroup()`           — sets `party_group_active`, fires ROSTER.
-//! - `DeclineGroup()`          — silent no-op (dialog UI decision only).
+//! - `AcceptGroup()`           — joins the group of the open invitation, fires ROSTER.
+//! - `DeclineGroup()`          — ends the open invitation.
 //! - `LeaveParty()`            — clears members + `party_group_active`,
 //!                                fires ROSTER.
 //! - `RemoveFromParty(name)`   — remove by name, fires ROSTER.
@@ -27,7 +27,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::start_pools::{start_health, start_power};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
     borrow_state_mut(state)?.events.push_unique(name);
@@ -207,15 +207,51 @@ fn can_convert_to_party(sim: &crate::lua_api::state::SimState) -> bool {
         && peers <= PARTY_PEERS
 }
 
-/// `AcceptGroup()` — flag the group active. Keeps existing roster (if any).
+/// `AcceptGroup()`: the group of the inviter replaces the roster. Without an open invitation the kept
+/// roster is active again.
 fn accept_group(state: &mut LuaState) -> LuaResult<u32> {
+    let inviter = borrow_state_mut(state)?.world.party_invite.take();
+    if let Some(name) = inviter {
+        clear_party_roster(state)?;
+        let mut sim = borrow_state_mut(state)?;
+        let inviter = synthesize_party_member(name, sim.player.level);
+        sim.party_members.push(inviter);
+        sim.party_leader_index = Some(0);
+    }
     borrow_state_mut(state)?.party_group_active = true;
     push_event(state, "GROUP_ROSTER_UPDATE")?;
     Ok(0)
 }
 
-/// `DeclineGroup()` — silent no-op (retail just dismisses the popup).
-fn decline_group(_state: &mut LuaState) -> LuaResult<u32> {
+/// `DeclineGroup()`. The stock dialog calls it also when it hides without an answer.
+fn decline_group(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.world.party_invite = None;
+    Ok(0)
+}
+
+/// `A_Admin.SetPartyInvite(name)`: a player invites the player to a group. Without a name the inviter
+/// takes the invitation back.
+pub(super) fn set_party_invite(state: &mut LuaState) -> LuaResult<u32> {
+    let inviter = Option::<String>::from_stack(state, 1)?.filter(|name| !name.is_empty());
+    let previous = std::mem::replace(
+        &mut borrow_state_mut(state)?.world.party_invite,
+        inviter.clone(),
+    );
+    let Some(name) = inviter else {
+        if previous.is_some() {
+            dispatch_event_now(state, "PARTY_INVITE_CANCEL", &[])?;
+        }
+        return Ok(0);
+    };
+    let guid = crate::lua_api::game_data::guid_for_player_name(&name);
+    let name = create_string(state, &name);
+    state.push(name);
+    let guid = create_string(state, &guid);
+    state.pop();
+    let no = Val::Bool(false);
+    // The name, three offered roles, other realm, several roles, the GUID, quest session.
+    let arguments = [name, no, no, no, no, no, guid, no];
+    dispatch_event_now(state, "PARTY_INVITE_REQUEST", &arguments)?;
     Ok(0)
 }
 

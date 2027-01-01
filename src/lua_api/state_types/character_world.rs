@@ -845,6 +845,8 @@ const SCENARIO_GUILD_CLUB_ID: &str = "guild-0";
 pub struct WorldState {
     /// The last `GuildNewsSort` asked for another order than 0, the normal one.
     pub guild_news_sorted: bool,
+    /// Who invited the player to a group; the invitation is open.
+    pub party_invite: Option<String>,
     pub guild_recipe_members: HashMap<(i32, i32), Vec<GuildRecipeMember>>,
     pub active_guild_recipe: Option<(i32, i32)>,
     pub friend_of_friend_rows: HashMap<i32, Vec<FriendOfFriend>>,

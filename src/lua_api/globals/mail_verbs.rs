@@ -681,8 +681,17 @@ fn set_send_mail_showing(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// INFERRED: only the letter of another player can be reported. A returned letter is the own one.
 fn can_complain_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
+    let index = stack_i32(state, 1).and_then(inbox_index);
+    let can_complain = {
+        let sim = borrow_state(state)?;
+        let letter = index.and_then(|index| sim.player.inbox.get(index));
+        letter.is_some_and(|letter| {
+            letter.accepts_reply() && !letter.was_returned && letter.buyer_invoice.is_none()
+        })
+    };
+    state.push(Val::Bool(can_complain));
     Ok(1)
 }
 

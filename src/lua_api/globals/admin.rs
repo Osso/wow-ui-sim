@@ -878,6 +878,7 @@ fn register_targeting_party(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetFocusType", set_focus_type)?
         .set_function("SetFocusHealth", set_focus_health)?
         .set_function("SetPartySize", set_party_size)?
+        .set_function("SetPartyInvite", super::group_verbs::set_party_invite)?
         .set_function("SetPartyLeader", set_party_leader)?
         .set_function("SetPartyMember", set_party_member)?
         .set_function("SetPartyMemberConnected", set_party_member_connected)?

@@ -6,6 +6,7 @@
 
 - [ ] All clients except Wrath: `C_PartyInfo.InviteUnit` has one required `cstring` argument and no return values (Mists, Era and Anniversary `PartyInfoDocumentation.lua:139`). **INFERRED:** no other player exists, so the invited one joins at once and `GROUP_ROSTER_UPDATE` follows. A member who does not lead, a full group (5, raid 40) and a present member change nothing. The rows of an inactive group are not members of the new party.
 - [x] Mists, Era and Anniversary show pending requests with `GetInviteConfirmationInvalidQueues` (`:90`) and the globals `GetNextPendingInviteConfirmation`, `GetInviteConfirmationInfo`, `GetInviteReferralInfo` and `RespondToInviteConfirmation` (`InviteConfirmationDialog.lua:8–49`). Result 4 of the info query is a table of role tokens (`GameDialogDefs.lua:439`), not a flag. **UNKNOWN:** results 7 to 11 on these clients.
+- [ ] `A_Admin.SetPartyInvite(name)` supplies an invitation to the player: `PARTY_INVITE_REQUEST` opens the stock dialog, and without a name `PARTY_INVITE_CANCEL` closes it. `DeclineGroup()` ends it. INFERRED: `AcceptGroup()` joins the group of the inviter, who leads it.
 - [ ] Native confirmation, event, and taint behavior remain UNKNOWN pending R88bl.
 
 ## How it works
@@ -21,6 +22,7 @@
 ## Tests asserting this spec
 
 - `tests/classic_party_commands.rs` — classic invitation, limits and the pending request dialog.
+- `tests/group_verbs.rs::the_invitation_dialog_joins_the_group_or_ends_the_offer` — invitation to the player, all clients.
 - `tests/party_invite.rs` — Retail, PTR and Forever: required argument, zero return values, the new member, one `GROUP_ROSTER_UPDATE`, the party limit.
 - AllTheThings wrapper probe — confirms the original wrapper finds `C_PartyInfo.InviteUnit` on Retail.
 
