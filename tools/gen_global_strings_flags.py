@@ -68,9 +68,10 @@ def merge_rows(base, subset):
 
 
 def phf_keys(table):
+    """The keys of a `phf_map!` table ("KEY" => …) or of direct data (("KEY", …))."""
     keys = set()
     source = (DATA / table).read_text(encoding="utf-8")
-    for match in re.finditer(r'^\s*"((?:[^"\\]|\\.)*)"\s*=>', source, re.M):
+    for match in re.finditer(r'^\s*\(?"((?:[^"\\]|\\.)*)"(?:\s*=>|, ")', source, re.M):
         keys.add(json.loads(f'"{match.group(1)}"'))
     return keys
 

@@ -49,7 +49,7 @@ class DurationForms:
 
     def __init__(self, client):
         text = (STRINGS / STRING_FILES[client]).read_text()
-        self.strings = dict(re.findall(r'"((?:INT_)?SPELL_DURATION_[A-Z_]+)" => "([^"]*)"', text))
+        self.strings = dict(re.findall(r'"((?:INT_)?SPELL_DURATION_[A-Z_]+)"(?: =>|,) "([^"]*)"', text))
 
     def text(self, milliseconds):
         if milliseconds <= 0:
