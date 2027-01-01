@@ -754,6 +754,7 @@ fn calendar_set_pending(env: &WowLuaEnv, pending: bool) {
 fn calendar_request_fixture(env: &WowLuaEnv) {
     load_addon(&env.loader_env(), &calendar_toc()).unwrap();
     env.exec(r#"
+        A_Admin.SetManualClock(100)
         CalendarFrame:Show()
         CalendarAnswers = {}
         local observer = CreateFrame('Frame')
@@ -833,7 +834,13 @@ fn calendar_own_event_opens_for_editing_and_keeps_the_update(env: &WowLuaEnv) {
         C_Calendar.OpenEvent(0, 19, 1)
         assert(CalendarCreateEventFrame:IsShown() and CalendarCreateEventFrame.mode == 'edit')
         assert(CalendarCreateEventTitleEdit:GetText() == 'Guild picnic')
-        assert(not CalendarCreateEventCreateButton:IsEnabled())
+    "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.exec(
+        r#"
+        assert(not CalendarCreateEventCreateButton:IsEnabled(), 'an unchanged event has no update')
         CalendarTypeTitle('Guild dinner')
         C_Calendar.EventSetDate(4, 21, 2026)
         assert(CalendarCreateEventCreateButton:IsEnabled())
