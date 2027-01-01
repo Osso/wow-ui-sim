@@ -255,8 +255,8 @@ fn the_report_of_a_script_names_only_the_function() {
         "MACRO_ACTION_BLOCKED|DeleteMacro()|nil"
     );
     assert_eq!(
-        reports("ToggleSit()"),
-        "MACRO_ACTION_FORBIDDEN|ToggleSit()|nil"
+        reports("AttackTarget()"),
+        "MACRO_ACTION_FORBIDDEN|AttackTarget()|nil"
     );
     env.exec("CreateFrame('Frame', 'SecureBox') A_Admin.SetFrameProtected('SecureBox', true)")
         .unwrap();
