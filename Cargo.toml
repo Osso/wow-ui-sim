@@ -22,7 +22,7 @@ default-members = [".", "crates/wow-ui-sim-core", "crates/sim-gui", "crates/sim-
 [dependencies]
 wow_ui_sim_core = { package = "wow-ui-sim-core", path = "crates/wow-ui-sim-core", default-features = false }
 sim-gui = { path = "crates/sim-gui", default-features = false }
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "ca95a4d020f10a3c63adf4a941db67c101c16508" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "c3a61ff2be839616259c08b6af3a7c6c1aab07ed" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png", "tga", "webp"] }
