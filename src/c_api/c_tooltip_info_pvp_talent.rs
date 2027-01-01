@@ -8,6 +8,8 @@
 use crate::c_api::tooltip_getter_args::{
     allowed_when_untainted, one_based_index, optional_bool, optional_signed, signed,
 };
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::SimState;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
 #[cfg(feature = "retail-12-1-5")]
 use crate::lua_api::globals::missing_surface::tooltip_info::{
@@ -55,6 +57,7 @@ pub struct PvpTalentTooltipRecord {
     pub overrides_spell_id: u32,
     /// Host-supplied `LevelRequired`; zero disables the early level message.
     pub level_required: i32,
+    pub spec_id: u32,
     /// Category positions accepted by the external eligibility helper.
     pub category_position_mask: u8,
     /// Optional result from the external talent-eligibility helper by zero-based
@@ -111,6 +114,7 @@ impl Default for PvpTalentTooltipInputs {
                     overrides_spell_id,
                     level_required,
                     category_position_mask,
+                    spec_id,
                 )| {
                     (
                         talent_id,
@@ -118,6 +122,7 @@ impl Default for PvpTalentTooltipInputs {
                             spell_id,
                             overrides_spell_id,
                             level_required,
+                            spec_id,
                             category_position_mask,
                             ..PvpTalentTooltipRecord::default()
                         },
@@ -710,65 +715,92 @@ fn append_blank_line(state: &mut LuaState, tooltip: Val) {
     append_line(state, tooltip, BLANK_LINE_TYPE, BLANK_LINE_TEXT, color);
 }
 
-// Retail SpecializationInfoDocumentation.lua:153-165,491-499.
+/// The unlock level of a slot, 0 to 3. VERIFIED base rows of `PvpTalentSlotUnlock` on Retail and PTR
+/// (clean room answer 656, Q18); INFERRED: the bit of a row is the slot. Forever has no rows.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(crate) fn slot_unlock_level(sim: &SimState, slot: i32) -> Option<i32> {
+    const BASE_LEVELS: &[i32] = if cfg!(feature = "client-wowforever") {
+        &[]
+    } else {
+        &[10, 20, 30, 40]
+    };
+    let supplied = sim.pvp_talents.slot_unlock_levels.get(&slot);
+    let index = usize::try_from(slot).ok();
+    supplied
+        .or_else(|| index.and_then(|index| BASE_LEVELS.get(index)))
+        .filter(|_| sim.player.present)
+        .copied()
+}
+
+/// The record of the host, or the slot of the player with the talents of the specialization. A level
+/// lock keeps the record and its talents (VERIFIED on Retail, answer 656, Q18).
 #[cfg(feature = "retail-12-1-5")]
+fn slot_record(sim: &SimState, slot: i32) -> Option<(PvpTalentSlotInput, Option<i32>)> {
+    let inputs = &sim.pvp_talent_tooltip;
+    let position = usize::try_from(slot).ok()?;
+    let group = inputs.groups.get(&inputs.active_group_index);
+    let selected = position
+        .checked_sub(1)
+        .and_then(|index| group?.get(index).copied().flatten());
+    let record = match inputs.slots.get(&position) {
+        Some(record) => record.clone(),
+        None => {
+            let level = slot_unlock_level(sim, slot)?;
+            PvpTalentSlotInput {
+                enabled: sim.player.level >= level,
+                level,
+                available_talent_ids: available_talents(sim, slot),
+            }
+        }
+    };
+    Some((record, selected))
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn available_talents(sim: &SimState, slot: i32) -> Vec<i32> {
+    let spec = crate::lua_api::globals::missing_surface::traits::player_spec_id(sim);
+    let rows = sim.pvp_talent_tooltip.catalog.iter();
+    let mut talents: Vec<i32> = rows
+        .filter(|(_, row)| Some(row.spec_id) == spec && row.category_position_mask >> slot & 1 == 1)
+        .map(|(&id, _)| id)
+        .collect();
+    talents.sort_unstable();
+    talents
+}
+
+#[cfg(feature = "client-wowforever")]
+fn slot_record(sim: &SimState, slot: i32) -> Option<(PvpTalentSlotInput, Option<i32>)> {
+    let record = sim.pvp_talents.slot_infos.get(&slot).cloned()?;
+    let index = usize::try_from(slot.checked_sub(1)?).ok()?;
+    let selected = sim.pvp_talents.selected_talent_ids.get(index).copied();
+    Some((record, selected.flatten()))
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn register_slot_info(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetPvpTalentSlotInfo", get_slot_info)
 }
 
-#[cfg(feature = "client-wowforever")]
-pub(crate) fn register_forever_slot_info(
-    state: &mut LuaState,
-    namespace: GcRef<Table>,
-) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetPvpTalentSlotInfo",
-        get_forever_slot_info,
-    )
-}
-
-// INFERRED Forever record and missing-row behavior mirrors Retail. R88eq eq1.
-#[cfg(feature = "client-wowforever")]
-fn get_forever_slot_info(state: &mut LuaState) -> LuaResult<u32> {
-    let slot_index = super::helpers::read_untainted_signed32_argument(
+/// Retail `SpecializationInfoDocumentation.lua:153-165,491-499`. No record gives one nil.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn get_slot_info(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = super::helpers::read_untainted_signed32_argument(
         state,
         1,
         "GetPvpTalentSlotInfo",
         "Usage: local slotInfo = C_SpecializationInfo.GetPvpTalentSlotInfo(talentIndex)",
     )?;
-    let (slot, selected) = {
-        let sim = borrow_state(state)?;
-        let selected_index = slot_index
-            .checked_sub(1)
-            .and_then(|index| usize::try_from(index).ok());
-        let selected = selected_index
-            .and_then(|index| sim.pvp_talents.selected_talent_ids.get(index).copied())
-            .flatten();
-        (
-            sim.pvp_talents.slot_infos.get(&slot_index).cloned(),
-            selected,
-        )
-    };
-    let result = if let Some(slot) = slot {
-        push_forever_slot_info(state, &slot, selected)
-    } else {
-        crate::lua_api::workarounds::pvp_slot_default(
-            state,
-            usize::try_from(slot_index).unwrap_or(0),
-        )
+    let record = slot_record(&*borrow_state(state)?, slot);
+    let result = match record {
+        Some((record, selected)) => push_slot_info(state, &record, selected),
+        None => Val::Nil,
     };
     state.push(result);
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
-fn push_forever_slot_info(
-    state: &mut LuaState,
-    slot: &PvpTalentSlotInput,
-    selected: Option<i32>,
-) -> Val {
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn push_slot_info(state: &mut LuaState, slot: &PvpTalentSlotInput, selected: Option<i32>) -> Val {
     let result = crate::lua_api::methods::create_table(state);
     table_set(state, result, "enabled", Val::Bool(slot.enabled));
     table_set(state, result, "level", Val::Num(f64::from(slot.level)));
@@ -786,57 +818,4 @@ fn push_forever_slot_info(
     }
     table_set(state, result, "availableTalentIDs", available);
     result
-}
-
-#[cfg(feature = "retail-12-1-5")]
-fn get_slot_info(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::methods::create_table;
-    // Preserve the old no-host call behavior; native argument failures are UNKNOWN.
-    let value = allowed_when_untainted(state, 1, "C_SpecializationInfo.GetPvpTalentSlotInfo")?;
-    let ui_index = match value {
-        Val::Num(number)
-            if number.fract() == 0.0 && (1.0..=f64::from(u32::MAX)).contains(&number) =>
-        {
-            number as usize
-        }
-        _ => {
-            state.push(Val::Nil);
-            return Ok(1);
-        }
-    };
-    let index = ui_index - 1;
-    let (slot, selected) = {
-        let sim = borrow_state(state)?;
-        let inputs = &sim.pvp_talent_tooltip;
-        let selected = inputs
-            .groups
-            .get(&inputs.active_group_index)
-            .and_then(|group| group.get(index))
-            .copied()
-            .flatten();
-        (inputs.slots.get(&ui_index).cloned(), selected)
-    };
-    let result = if let Some(slot) = slot {
-        let result = create_table(state);
-        table_set(state, result, "enabled", Val::Bool(slot.enabled));
-        table_set(state, result, "level", Val::Num(f64::from(slot.level)));
-        if let Some(id) = selected {
-            table_set(state, result, "selectedTalentID", Val::Num(f64::from(id)));
-        }
-        let available = create_table(state);
-        for (position, id) in slot.available_talent_ids.iter().enumerate() {
-            super::helpers::set_table_array(
-                state,
-                available,
-                (position + 1) as i64,
-                Val::Num(f64::from(*id)),
-            );
-        }
-        table_set(state, result, "availableTalentIDs", available);
-        result
-    } else {
-        crate::lua_api::workarounds::pvp_slot_default(state, ui_index)
-    };
-    state.push(result);
-    Ok(1)
 }

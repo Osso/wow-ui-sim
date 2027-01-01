@@ -38,7 +38,7 @@
 ## Known gaps (current cycle)
 
 - [ ] `GetPvpTalentInfo` missing-row public arity is UNKNOWN.
-- [ ] Native no-host `GetPvpTalentSlotInfo` results remain UNKNOWN.
+- [x] Without a host record, `GetPvpTalentSlotInfo` gives the slots 0 to 3 with the levels 10, 20, 30 and 40 on Retail and PTR. `enabled` is the level check. `availableTalentIDs` has the talents of the current specialization whose category allows the slot, also in a locked slot. Without a selection there is no `selectedTalentID`. Another integer gives one nil. **VERIFIED** on Retail 12.1.5.70688 (clean room answer 656, Q18); **INFERRED**: the bit of a level row is the slot, and PTR acts as Retail. `GetPvpTalentSlotUnlockLevel` uses the same levels. The tables of Forever are empty, so Forever gives nil without a host record. Test: `tests/tooltip_pvp_talent.rs`.
 - [ ] Alert flag meanings and event/update semantics remain UNKNOWN.
 - [ ] Forever result details are build-specific and UNKNOWN; the simulator mirrors Retail as INFERRED.
 

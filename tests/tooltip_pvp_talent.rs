@@ -935,19 +935,52 @@ mod r73 {
             slot.level = 20;
             slot.available_talent_ids = vec![94];
         }
-        env.exec(r#"
+        env.exec(
+            r#"
             local slot = C_SpecializationInfo.GetPvpTalentSlotInfo(1)
             assert(slot.enabled and slot.level == 20 and slot.selectedTalentID == 94)
             assert(#slot.availableTalentIDs == 1 and slot.availableTalentIDs[1] == 94)
-            -- Unmodelled calls retain master's exact empty shape, not a native assertion.
-            local empty = C_SpecializationInfo.GetPvpTalentSlotInfo(2)
-            assert(empty.enabled and empty.locked == false and empty.slotIndex == 2)
-            assert(empty.selectedTalentID == nil and empty.level == nil and #empty.availableTalentIDs == 0)
-            for _, invalid in ipairs({0, 4, 1.5, "1", true, {}}) do
-                assert(C_SpecializationInfo.GetPvpTalentSlotInfo(invalid) == nil)
+            for _, absent in ipairs({-1, 4, 99}) do
+                assert(select('#', C_SpecializationInfo.GetPvpTalentSlotInfo(absent)) == 1)
+                assert(C_SpecializationInfo.GetPvpTalentSlotInfo(absent) == nil)
             end
-            assert(C_SpecializationInfo.GetPvpTalentSlotInfo() == nil)
-        "#).unwrap();
+            assert(not pcall(C_SpecializationInfo.GetPvpTalentSlotInfo))
+        "#,
+        )
+        .unwrap();
+    }
+
+    /// Without a record of the host, the slots follow the level and the specialization of the player.
+    #[test]
+    fn pvp_talent_slots_follow_the_level_and_the_specialization() {
+        let env = panel(true, 35);
+        {
+            let player = &mut env.state().borrow_mut().player;
+            player.level = 35;
+            player.class_index = 1;
+            player.active_spec_index = 1;
+        }
+        env.exec(
+            r#"
+            for slot, level in pairs({ [0] = 10, 20, 30, 40 }) do
+                local info = C_SpecializationInfo.GetPvpTalentSlotInfo(slot)
+                assert(info.level == level and info.enabled == (level <= 35), slot)
+                assert(info.selectedTalentID == nil)
+                assert(C_SpecializationInfo.GetPvpTalentSlotUnlockLevel(slot) == level)
+            end
+            arms = C_SpecializationInfo.GetPvpTalentSlotInfo(3).availableTalentIDs
+            assert(#arms > 3)
+        "#,
+        )
+        .unwrap();
+        env.state().borrow_mut().player.active_spec_index = 2;
+        env.exec(
+            r#"
+            local fury = C_SpecializationInfo.GetPvpTalentSlotInfo(3).availableTalentIDs
+            assert(#fury > 3 and fury[1] ~= arms[1])
+        "#,
+        )
+        .unwrap();
     }
 
     #[test]

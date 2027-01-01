@@ -104,12 +104,16 @@ fn test_unit_honor_returns_zero() {
 }
 
 #[test]
-fn test_unit_power_bar_timer_info_returns_nil() {
+fn power_bar_timer_info_gives_no_value_without_a_timer() {
     let env = env();
-    let is_nil: bool = env
-        .eval(r#"return UnitPowerBarTimerInfo("player", 1) == nil"#)
-        .unwrap();
-    assert!(is_nil);
+    env.exec(
+        r#"
+        assert(select('#', UnitPowerBarTimerInfo("player", 1)) == 0)
+        assert(select('#', UnitPowerBarTimerInfo("party4")) == 0)
+        assert(not pcall(UnitPowerBarTimerInfo))
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -714,4 +718,30 @@ fn test_unit_has_incoming_resurrection_returns_false() {
         .eval(r#"return UnitHasIncomingResurrection("player")"#)
         .unwrap();
     assert!(!has_resurrection);
+}
+
+/// The micro button and the talent window of a low player read the answer and its reason.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_talent_windows_open_from_a_player_level() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    const READ: &str = "
+        local talents, reason = C_SpecializationInfo.CanPlayerUseTalentUI()
+        return talents, reason, (C_SpecializationInfo.CanPlayerUseTalentSpecUI())";
+    let env = env();
+    let read = |level| -> (bool, String, bool) {
+        env.state().borrow_mut().player.level = level;
+        env.eval(READ).unwrap()
+    };
+    let open = (true, String::new(), true);
+    let late = "This feature becomes available at level 10.".to_string();
+    let (below, between) = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => ((false, late, false), open.clone()),
+        ClientProfile::Mists => {
+            let reason = || "LEVEL_TOO_LOW".to_string();
+            ((false, reason(), false), (false, reason(), true))
+        }
+        _ => (open.clone(), open.clone()),
+    };
+    assert_eq!((read(9), read(10), read(15)), (below, between, open));
 }
