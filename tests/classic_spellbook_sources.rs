@@ -102,6 +102,23 @@ mod class_table_book {
         );
     }
 
+    #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+    #[test]
+    fn is_spell_hidden_gives_nothing_for_an_empty_slot() {
+        run(
+            &env(MAGE),
+            r#"
+            local _, _, offset, count = GetSpellTabInfo(GetNumSpellTabs())
+            assert(IsSpellHidden(offset + count, "spell") == false)
+            assert(IsSpellHidden("Fireball") == false)
+            for _, slot in ipairs({0, offset + count + 1}) do
+                assert(select('#', IsSpellHidden(slot, "spell")) == 0)
+            end
+            assert(not pcall(IsSpellHidden))
+        "#,
+        );
+    }
+
     /// The event that the stock spellbook flashes a tab for.
     const LEARNED_EVENT: &str = if cfg!(feature = "client-wrath") {
         "learnedEvent = 'LEARNED_SPELL_IN_TAB'"

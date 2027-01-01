@@ -103,6 +103,13 @@ pub(crate) fn is_passive_action(sim: &SimState, action: u32) -> bool {
             .any(|slot| slot.passive && actions::holds_action(slot, action))
 }
 
+#[cfg(any(feature = "client-era", feature = "client-anniversary"))]
+/// Whether the one-based slot argument holds a command or a spell of the pet book.
+pub(crate) fn is_book_slot(state: &LuaState, position: i32) -> LuaResult<bool> {
+    let size = book_size(&*borrow_state(state)?);
+    Ok(book_index(state, position).is_some_and(|index| index < size))
+}
+
 fn book_index(state: &LuaState, position: i32) -> Option<usize> {
     match stack_val(state, position) {
         Val::Num(slot) if slot >= 1.0 => Some(slot as usize - 1),

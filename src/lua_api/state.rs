@@ -1915,6 +1915,7 @@ macro_rules! build_empty_runtime_state {
             next_report_token: $next_report_token,
             party_group_active: false,
             current_target: None,
+            target_is_loose: false,
             current_focus: None,
             sound_manager: None,
             #[cfg(classic_client_api)]

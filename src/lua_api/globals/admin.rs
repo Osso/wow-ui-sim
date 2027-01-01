@@ -869,6 +869,7 @@ fn register_targeting_party(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = b
         .set_function("SetTarget", set_target)?
         .set_function("SetTargetInteractable", set_target_interactable)?
+        .set_function("SetTargetLoose", super::targeting_verbs::set_target_loose)?
         .set_function("ClearTarget", clear_target)?
         .set_function("SetFocus", set_focus)?
         .set_function("ClearFocus", clear_focus)?

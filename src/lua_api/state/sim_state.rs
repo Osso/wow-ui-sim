@@ -985,6 +985,8 @@ pub struct SimState {
     #[cfg(feature = "client-wrath")]
     pub wrath_unit_tap_states: HashMap<String, crate::lua_api::state::WrathUnitTapState>,
     pub current_target: Option<TargetInfo>,
+    /// The target comes from a soft target, not from a choice of the player.
+    pub target_is_loose: bool,
     /// Supplied target GUIDs for target, focus, and party unit tokens.
     pub unit_target_guids: HashMap<String, String>,
     pub unit_threats:

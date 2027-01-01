@@ -356,10 +356,19 @@ pub fn clear_focus(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `IsTargetLoose()` — false until the sim models soft/loose targeting.
+/// `IsTargetLoose()`: a soft target became the target. Soft target selection is not modeled, so
+/// `A_Admin.SetTargetLoose` gives this state to the present target.
 pub fn is_target_loose(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(rilua::Val::Bool(false));
+    let loose = borrow_state(state)?.target_is_loose;
+    state.push(rilua::Val::Bool(loose));
     Ok(1)
+}
+
+pub(crate) fn set_target_loose(state: &mut LuaState) -> LuaResult<u32> {
+    let loose = bool::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.target_is_loose = loose && sim.current_target.is_some();
+    Ok(0)
 }
 
 /// `CanBeRaidTarget(unit)` — true when the token resolves to a live unit.
@@ -480,6 +489,7 @@ pub fn target_last_target(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn replace_target(sim: &mut SimState, target: Option<TargetInfo>) -> bool {
     let previous = std::mem::replace(&mut sim.current_target, target);
+    sim.target_is_loose = false;
     if let Some(hostile) = previous.as_ref().filter(|unit| unit.is_enemy) {
         let current_guid = sim.current_target.as_ref().map(|unit| &unit.guid);
         if Some(&hostile.guid) != current_guid {
