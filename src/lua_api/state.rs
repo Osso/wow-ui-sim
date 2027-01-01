@@ -58,7 +58,7 @@ impl QuestScenario {
     }
 }
 
-pub use super::interaction_npc::NpcIdentity;
+pub use super::interaction_npc::{CurrentNpc, NpcIdentity};
 
 /// Supplied tap flags for a unit identity; absent records use untapped scenario defaults.
 #[cfg(feature = "client-wrath")]
@@ -1195,6 +1195,8 @@ macro_rules! build_empty_sim_state {
             guild_bank_tabs: Vec::new(),
             merchant_frame_open: false,
             interaction_npcs: HashMap::new(),
+            current_npc: None,
+            quest_npc: None,
             // Inferred default scenario: no configured repair service.
             merchant_repair_capable: false,
             merchant_repair_discount: None,

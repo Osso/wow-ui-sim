@@ -631,7 +631,7 @@ fn open_merchant(state: &mut LuaState) -> LuaResult<u32> {
         }
         sim.merchant_frame_open = true;
         sim.merchant_repair_capable = can_repair;
-        sim.active_player_interactions.insert(merchant);
+        sim.open_interaction(merchant);
     }
     publish_merchant_opened(state, merchant)?;
     Ok(0)

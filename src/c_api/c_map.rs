@@ -271,9 +271,7 @@ fn set_map_group_member(state: &mut LuaState) -> LuaResult<u32> {
 
 fn close_world_map_interaction(state: &mut LuaState) -> LuaResult<u32> {
     const WORLD_MAP_INTERACTION: i32 = 29;
-    let was_active = borrow_state_mut(state)?
-        .active_player_interactions
-        .remove(&WORLD_MAP_INTERACTION);
+    let was_active = borrow_state_mut(state)?.end_interaction(WORLD_MAP_INTERACTION);
     if was_active {
         crate::lua_api::script_helpers::fire_named_event_state(
             state,

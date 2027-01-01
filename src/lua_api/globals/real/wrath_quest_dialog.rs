@@ -72,6 +72,7 @@ fn open_active_dialog(state: &mut LuaState, id: i32) -> LuaResult<()> {
         };
         sim.selected_quest_log_id = Some(id as u32);
         sim.pending_quest_offer = None;
+        sim.open_quest_npc();
         let dialog = &mut sim.quest_log_entries.readiness;
         dialog.dialog = Some((id, phase));
         dialog.response_sent = false;

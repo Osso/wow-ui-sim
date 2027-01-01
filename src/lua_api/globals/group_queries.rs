@@ -555,8 +555,8 @@ pub(crate) fn unit_exists_in_state(st: &crate::lua_api::state::SimState, unit: &
         "player" => true,
         "pet" => st.pet.icon.is_some(),
         "vehicle" => st.player.in_vehicle,
-        "questnpc" => st.quest_npc().is_some(),
-        "npc" => st.active_trade.is_some() || st.interaction_npc().is_some(),
+        "questnpc" => st.quest_npc.is_some(),
+        "npc" => st.current_npc.is_some(),
         "softinteract" => super::targeting_verbs::resolve_unit_snapshot(st, unit)
             .is_some_and(|unit| !unit.interaction.is_game_object),
         "target" => st.current_target.is_some(),
@@ -624,8 +624,8 @@ pub(crate) fn unit_name_for(state: &LuaState, unit: &str) -> LuaResult<Option<St
     let name = match canonical_unit(&st, unit) {
         "player" | "vehicle" => Some(st.player.name.clone()),
         "pet" => Some(super::unit_api::pet_name(&st)),
-        "npc" => st.npc_name(),
-        "questnpc" => st.quest_npc().map(|npc| npc.name),
+        "npc" => st.current_npc.as_ref().map(|npc| npc.name.clone()),
+        "questnpc" => st.quest_npc.as_ref().map(|npc| npc.name.clone()),
         "target" => st.current_target.as_ref().map(|target| target.name.clone()),
         "focus" => st.current_focus.as_ref().map(|target| target.name.clone()),
         other => visible_party_member(&st, other).map(|member| member.name.clone()),

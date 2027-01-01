@@ -468,8 +468,8 @@ pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         // The greeting has no offer or dialog, only the quest-giver interaction.
         #[cfg(not(feature = "client-wrath"))]
-        sim.active_player_interactions
-            .insert(crate::c_api::c_player_interaction_manager::QUEST_GIVER_INTERACTION);
+        sim.open_interaction(crate::c_api::c_player_interaction_manager::QUEST_GIVER_INTERACTION);
+        sim.open_quest_npc();
         #[cfg(feature = "client-wowforever")]
         supply_multi_quest_npc_rows(&mut sim);
         sim.gossip.active_quests = vec![
@@ -495,7 +495,7 @@ pub(super) fn close_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     close_quest_giver(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.gossip.end_npc();
+        sim.end_quest_giver();
         sim.quest_log_entries.readiness.dialog = None;
     }
 
@@ -617,6 +617,7 @@ fn close_quest_giver(_state: &mut LuaState) -> LuaResult<()> {
 fn open_npc_gossip(state: &mut LuaState, greeting: String) -> LuaResult<()> {
     close_quest_giver(state)?;
     let mut sim = borrow_state_mut(state)?;
+    sim.open_gossip_npc();
     let gossip = &mut sim.gossip;
     gossip.active = true;
     gossip.presentation = Default::default();

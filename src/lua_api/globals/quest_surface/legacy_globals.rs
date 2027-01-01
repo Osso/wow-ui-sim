@@ -158,6 +158,7 @@ pub fn select_available_quest(state: &mut LuaState) -> LuaResult<u32> {
             .map_err(|_| rilua::runtime_error("selected quest ID exceeds the rich-log range"))?;
         sim.quest_log_entries.readiness.dialog = None;
         sim.pending_quest_offer = Some(offer);
+        sim.open_quest_npc();
         sim.selected_quest_log_id = Some(row.quest_id);
     }
     dispatch_event_now(state, "QUEST_DETAIL", &[])?;

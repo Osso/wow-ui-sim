@@ -17,9 +17,7 @@ pub(crate) const SPIRIT_HEALER_INTERACTION: i32 = 18;
 /// (`CONFIRM_XP_LOSS`), or walks away from it.
 pub(super) fn set_spirit_healer(state: &mut LuaState) -> LuaResult<u32> {
     if fields::boolean_arg(state, 1, "A_Admin.SetSpiritHealer")? {
-        borrow_state_mut(state)?
-            .active_player_interactions
-            .insert(SPIRIT_HEALER_INTERACTION);
+        borrow_state_mut(state)?.open_interaction(SPIRIT_HEALER_INTERACTION);
         dispatch_event_now(state, "CONFIRM_XP_LOSS", &[])?;
     } else {
         clear_interaction_type(state, SPIRIT_HEALER_INTERACTION)?;

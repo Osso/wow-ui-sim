@@ -64,9 +64,7 @@ fn close_ui(state: &mut LuaState) -> LuaResult<u32> {
     const CHROMIE_TIME: i32 = 45;
     // The original manager can already be handling a hide notification.
     // Consume the interaction without emitting a second hide event (R88h167).
-    borrow_state_mut(state)?
-        .active_player_interactions
-        .remove(&CHROMIE_TIME);
+    borrow_state_mut(state)?.end_interaction(CHROMIE_TIME);
     Ok(0)
 }
 

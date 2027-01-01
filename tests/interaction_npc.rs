@@ -39,9 +39,42 @@ fn each_interaction_has_its_npc_and_the_name_of_the_host_wins() {
 }
 
 #[test]
-fn a_mailbox_is_no_npc() {
+fn a_mailbox_is_no_npc_and_replaces_the_last_one() {
     env()
-        .exec("A_Admin.OpenMailbox() CheckUnit('npc', nil)")
+        .exec("A_Admin.OpenMerchant() A_Admin.OpenMailbox() CheckUnit('npc', nil)")
+        .unwrap();
+}
+
+#[test]
+fn the_last_opened_interaction_is_the_npc_until_it_closes() {
+    env()
+        .exec(
+            r#"
+            A_Admin.SetInteractionNPC(Kind.GuildBanker, "Vault Keeper", 7)
+            A_Admin.OpenMerchant()
+            A_Admin.OpenGuildBank()
+            CheckUnit("npc", "Vault Keeper")
+            CloseMerchant()
+            CheckUnit("npc", "Vault Keeper")
+            CloseGuildBankFrame()
+            CheckUnit("npc", nil)
+            "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_trade_partner_is_the_npc_until_the_trade_closes() {
+    env()
+        .exec(
+            r#"
+            A_Admin.OpenMerchant()
+            InitiateTrade("Jaina")
+            CheckUnit("npc", "Jaina")
+            CancelTrade()
+            CheckUnit("npc", nil)
+            "#,
+        )
         .unwrap();
 }
 

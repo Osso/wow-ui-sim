@@ -118,7 +118,7 @@ pub(crate) fn open_bank_frame(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.bank_frame_open = true;
-        sim.active_player_interactions.insert(BANKER_INTERACTION);
+        sim.open_interaction(BANKER_INTERACTION);
     }
     dispatch_event_now(state, "BANKFRAME_OPENED", &[])?;
     publish_interaction(state, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW")?;
@@ -132,7 +132,7 @@ pub(crate) fn close_bank_frame(state: &mut LuaState) -> LuaResult<u32> {
         if !std::mem::take(&mut sim.bank_frame_open) {
             return Ok(0);
         }
-        sim.active_player_interactions.remove(&BANKER_INTERACTION);
+        sim.end_interaction(BANKER_INTERACTION);
     }
     dispatch_event_now(state, "BANKFRAME_CLOSED", &[])?;
     publish_interaction(state, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")?;

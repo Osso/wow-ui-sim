@@ -13,6 +13,7 @@ pub(super) fn decline_quest(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.pending_quest_offer = None;
+        sim.end_quest_npc();
         sim.gossip.giver_guid = 0;
         sim.gossip.inform_guid = 0;
         sim.gossip.interact_guid = 0;

@@ -311,8 +311,8 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
     }
     match unit {
         "player" => sim.player.guid.clone(),
-        "npc" => npc_guid(sim.interaction_npc()),
-        "questnpc" => npc_guid(sim.quest_npc()),
+        "npc" => npc_guid(sim.current_npc.as_ref()),
+        "questnpc" => npc_guid(sim.quest_npc.as_ref()),
         "target" => target_guid(sim),
         "focus" => focus_guid(sim),
         other => super::unit_api::active_group_member_index(sim, other)
@@ -323,8 +323,8 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
     }
 }
 
-fn npc_guid(npc: Option<crate::lua_api::state::NpcIdentity>) -> String {
-    npc.map(|npc| format!("Creature-0-0-0-0-{}-0000000001", npc.creature_id))
+fn npc_guid(npc: Option<&crate::lua_api::state::CurrentNpc>) -> String {
+    npc.and_then(|npc| npc.guid.clone())
         .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string())
 }
 

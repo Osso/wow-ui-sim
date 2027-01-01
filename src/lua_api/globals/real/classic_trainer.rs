@@ -122,9 +122,7 @@ fn interaction_id() -> LuaResult<i32> {
 /// player-interaction manager.
 fn show_interaction(state: &mut LuaState) -> LuaResult<()> {
     let interaction = interaction_id()?;
-    borrow_state_mut(state)?
-        .active_player_interactions
-        .insert(interaction);
+    borrow_state_mut(state)?.open_interaction(interaction);
     if cfg!(feature = "client-wrath") {
         fire_named_event_state(state, "TRAINER_SHOW", &[]);
         return Ok(());
@@ -136,9 +134,7 @@ fn show_interaction(state: &mut LuaState) -> LuaResult<()> {
 
 fn close_trainer(state: &mut LuaState) -> LuaResult<u32> {
     let interaction = interaction_id()?;
-    borrow_state_mut(state)?
-        .active_player_interactions
-        .remove(&interaction);
+    borrow_state_mut(state)?.end_interaction(interaction);
     fire_named_event_state(state, "TRAINER_CLOSED", &[]);
     Ok(0)
 }
