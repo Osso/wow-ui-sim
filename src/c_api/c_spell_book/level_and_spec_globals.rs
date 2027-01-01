@@ -94,10 +94,8 @@ fn spell_class_or_spec(state: &mut LuaState) -> LuaResult<u32> {
         let class = class_info_by_index(class_index).0;
         let mut specs = specs_for_class(class_index as u32);
         let spec = specs.find(|spec| spells_for_spec(spec.id).any(|row| row.spell_id == spell_id));
-        let mut lines = spellbook_data::player_catalogue(&sim).iter();
-        let is_class_spell = lines.any(|line| {
-            line.name == class && line.spells.iter().any(|entry| entry.spell_id == spell_id)
-        });
+        let mut spells = spellbook_data::class_lines(&sim, class).flat_map(|line| line.spells);
+        let is_class_spell = spells.any(|entry| entry.spell_id == spell_id);
         let class = (spec.is_some() || is_class_spell).then_some(class);
         (spec.map(|spec| spec.name), class)
     };
