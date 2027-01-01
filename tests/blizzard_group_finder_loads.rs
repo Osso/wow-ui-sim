@@ -499,25 +499,25 @@ fn original_lfd_cooldown_names_the_members_that_cannot_queue() {
         A_Admin.SetPartySize(3)
         PVEFrame_ShowFrame("GroupFinderFrame", LFDParentFrame)
         local frame = LFDQueueFrameCooldownFrame
-        assert(not frame:IsShown())
+        assert(not frame:IsShown(), "not frame:IsShown()")
 
         local expiration = GetTime() + 900
         A_Admin.SetLFGRandomCooldownExpiration(expiration)
-        assert(frame:IsShown() and frame.myExpirationTime == expiration)
-        assert(frame.description:GetText() == LFG_RANDOM_COOLDOWN_YOU)
-        assert(UnitHasLFGRandomCooldown("player"))
+        assert(frame:IsShown() and frame.myExpirationTime == expiration, "frame:IsShown() and frame.myExpirationTime == expiration")
+        assert(frame.description:GetText() == LFG_RANDOM_COOLDOWN_YOU, "frame.description:GetText() == LFG_RANDOM_COOLDOWN_YOU")
+        assert(UnitHasLFGRandomCooldown("player"), "UnitHasLFGRandomCooldown('player')")
         A_Admin.SetLFGRandomCooldownExpiration(nil)
-        assert(not frame:IsShown())
+        assert(not frame:IsShown(), "not frame:IsShown()")
 
         A_Admin.SetUnitLFGCooldown("party1", "random", true)
-        assert(frame:IsShown())
-        assert(LFDQueueFrameCooldownFrameStatus1:GetText():find(ON_COOLDOWN, 1, true))
+        assert(frame:IsShown(), "frame:IsShown()")
+        assert(LFDQueueFrameCooldownFrameStatus1:GetText():find(ON_COOLDOWN, 1, true), "LFDQueueFrameCooldownFrameStatus1:GetText():find(ON_COOLDOWN")
         A_Admin.SetUnitLFGCooldown("party1", "deserter", true)
-        assert(LFDQueueFrameCooldownFrameStatus1:GetText():find(DESERTER, 1, true))
-        assert(LFDQueueFrameCooldownFrameStatus2:GetText():find(READY, 1, true))
+        assert(LFDQueueFrameCooldownFrameStatus1:GetText():find(DESERTER, 1, true), "LFDQueueFrameCooldownFrameStatus1:GetText():find(DESERTER, 1")
+        assert(LFDQueueFrameCooldownFrameStatus2:GetText():find(READY, 1, true), "LFDQueueFrameCooldownFrameStatus2:GetText():find(READY, 1, t")
         A_Admin.SetUnitLFGCooldown("party1", "random", false)
         A_Admin.SetUnitLFGCooldown("party1", "deserter", false)
-        assert(not frame:IsShown())
+        assert(not frame:IsShown(), "not frame:IsShown()")
     "#,
     )
     .unwrap();

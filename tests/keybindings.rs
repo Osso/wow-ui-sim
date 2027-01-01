@@ -738,16 +738,16 @@ fn character_bindings_are_a_second_set() {
     env()
         .exec(
             r#"
-            assert(GetCurrentBindingSet() == 1)
+            assert(GetCurrentBindingSet() == 1, "GetCurrentBindingSet() == 1")
             SetBinding("F7", "MOVEFORWARD")
             SaveBindings(2)
-            assert(GetCurrentBindingSet() == 2)
+            assert(GetCurrentBindingSet() == 2, "GetCurrentBindingSet() == 2")
             LoadBindings(1)
-            assert(GetBindingAction("F7") ~= "MOVEFORWARD" and GetCurrentBindingSet() == 2)
+            assert(GetBindingAction("F7") ~= "MOVEFORWARD" and GetCurrentBindingSet() == 2, "GetBindingAction('F7') ~= 'MOVEFORWARD' and GetCurrentBindin")
             LoadBindings(2)
-            assert(GetBindingAction("F7") == "MOVEFORWARD")
+            assert(GetBindingAction("F7") == "MOVEFORWARD", "GetBindingAction('F7') == 'MOVEFORWARD'")
             SaveBindings(1)
-            assert(GetCurrentBindingSet() == 1 and GetBindingAction("F7") == "MOVEFORWARD")
+            assert(GetCurrentBindingSet() == 1 and GetBindingAction("F7") == "MOVEFORWARD", "GetCurrentBindingSet() == 1 and GetBindingAction('F7') == 'M")
             "#,
         )
         .expect("binding sets");
