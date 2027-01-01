@@ -29,6 +29,37 @@ fn an_unknown_item_has_no_stats() {
         .unwrap();
 }
 
+/// Clean room answer 661, 12.
+#[test]
+fn the_modern_clients_return_nothing_for_an_unknown_item() {
+    let count = usize::from(!cfg!(modern_retail_api));
+    env()
+        .exec(&format!(
+            r##"Check(select("#", Stats("item:999999999")), {count})"##
+        ))
+        .unwrap();
+}
+
+/// Clean room answer 661, 12: VERIFIED on Mists.
+#[cfg(not(modern_retail_api))]
+#[test]
+fn a_supplied_table_gets_the_stats_and_keeps_its_other_entries() {
+    env()
+        .exec(
+            r#"
+            local mine = { other = 3, ITEM_MOD_AGILITY_SHORT = 99 }
+            Check(GetItemStats("item:19019", mine), mine)
+            Check(mine.other, 3)
+            Check(mine.ITEM_MOD_AGILITY_SHORT, 5)
+            assert(GetItemStats("item:19019", nil) ~= mine)
+            local ok, message = pcall(GetItemStats, "item:19019", 1)
+            Check(ok, false)
+            assert(message:find("Usage: GetItemStats(itemLink[, statTable])", 1, true), message)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn only_the_modern_clients_have_the_functions_in_the_namespace() {
     let is_modern = cfg!(any(

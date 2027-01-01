@@ -10,6 +10,7 @@ use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::table_security::unwrap_secret;
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
@@ -98,8 +99,33 @@ fn decode_stat(state: &LuaState, key: Val, value: Val) -> LuaResult<(String, f64
 fn c_item_get_item_stats(state: &mut LuaState) -> LuaResult<u32> {
     let value = unwrap_secret(state, stack_val(state, 1))?;
     let link = require_link(state, value)?;
-    let stats = stats_of_link(&*borrow_state(state)?, &link);
-    push_stat_map(state, stats)
+    let supplied = supplied_table(state)?;
+    let Some(stats) = stats_of_link(&*borrow_state(state)?, &link) else {
+        return push_no_stats(state);
+    };
+    push_stat_map(state, stats, supplied)
+}
+
+/// `GetItemStats(itemLink[, statTable])` of the older clients (VERIFIED on Mists, answer 661, 12; INFERRED on the
+/// others). The namespace function has only the link.
+fn supplied_table(state: &LuaState) -> LuaResult<Option<GcRef<Table>>> {
+    if ACTIVE.shares_retail_12_api() {
+        return Ok(None);
+    }
+    match stack_val(state, 2) {
+        Val::Nil => Ok(None),
+        Val::Table(table) => Ok(Some(table)),
+        _ => Err(runtime_error("Usage: GetItemStats(itemLink[, statTable])")),
+    }
+}
+
+/// Retail and Forever return no value (VERIFIED, answer 661, 12). The older clients: nil (INFERRED).
+fn push_no_stats(state: &mut LuaState) -> LuaResult<u32> {
+    if ACTIVE.shares_retail_12_api() {
+        return Ok(0);
+    }
+    state.push(Val::Nil);
+    Ok(1)
 }
 
 fn c_item_get_item_stat_delta(state: &mut LuaState) -> LuaResult<u32> {
@@ -117,7 +143,11 @@ fn c_item_get_item_stat_delta(state: &mut LuaState) -> LuaResult<u32> {
             .zip(second)
             .map(|(first, second)| subtract_stat_maps(&first, &second))
     };
-    push_stat_map(state, delta)
+    let Some(delta) = delta else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    push_stat_map(state, delta, None)
 }
 
 /// The supplied stats, or the numbers of the item of the client at the level of the link.
@@ -155,12 +185,16 @@ fn subtract_stat_maps(
         .collect()
 }
 
-fn push_stat_map(state: &mut LuaState, stats: Option<HashMap<String, f64>>) -> LuaResult<u32> {
-    let Some(stats) = stats else {
-        state.push(Val::Nil);
-        return Ok(1);
+/// Writes the stats to the supplied table, which keeps its other entries, or to a new one.
+fn push_stat_map(
+    state: &mut LuaState,
+    stats: HashMap<String, f64>,
+    supplied: Option<GcRef<Table>>,
+) -> LuaResult<u32> {
+    let table_ref = match supplied {
+        Some(table) => table,
+        None => state.gc.alloc_table(Table::with_sizes(0, stats.len())),
     };
-    let table_ref = state.gc.alloc_table(Table::with_sizes(0, stats.len()));
     // Root the result before interning keys, which can allocate and collect.
     state.push(Val::Table(table_ref));
     for (key, value) in stats {
