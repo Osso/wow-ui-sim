@@ -122,12 +122,6 @@ if GetActionBarPage == nil then
   end
 end
 
-if GetArenaTeam == nil then
-  function GetArenaTeam()
-    return nil
-  end
-end
-
 if GetCurrentMultisampleFormat == nil then
   function GetCurrentMultisampleFormat()
     return 0

@@ -14,7 +14,7 @@ Wrath-only APIs used by unchanged 3.3.5a LoD addons. Native static evidence: lap
 - [ ] `CalendarEventGetRepeatOptions` returns four localized strings in order: `CALENDAR_REPEAT_NEVER`, `CALENDAR_REPEAT_WEEKLY`, `CALENDAR_REPEAT_BIWEEKLY`, `CALENDAR_REPEAT_MONTHLY`; ignores arguments, no writes/events.
 - [ ] `CalendarCanSendInvite` returns one boolean: pending action denies; otherwise deny only when throttle bypass is false, last invite is nonzero and elapsed milliseconds are below 2000. At 2000 ms it allows. Ignores args, no player gate, writes or events.
 - [x] `CalendarDefaultGuildFilter` returns level cap twice (60/70/80 by account expansion) and the cached guild-rank count directly (`CGGuildInfo::m_numRanks`, laptop clarification); no guild-name membership gate. Absent player returns three zeros. Ignores arguments.
-- [x] `ArenaTeamRoster` accepts Lua-numeric values/strings, otherwise errors `Usage: ArenaTeamRoster(team)`; no modeled team => zero returns, no roster, query or immediate event.
+- [x] `ArenaTeamRoster` accepts Lua-numeric values/strings, otherwise errors `Usage: ArenaTeamRoster(team)`; without a team => zero returns, no roster, query or event. With a team see [arena teams](wrath-arena-teams.md).
 - [ ] Trade-skill subclass/inventory setters accept number/string arg1; zero/negative/nonnumeric-string ordinals reset, return zero values and emit `TRADE_SKILL_UPDATE`. Subclass reset stores mask/selected index `0xFFFFFFFF` and preserves inventory mask; inventory reset alone assigns `0xFFFFFFFF`. `SetInvTypeFilter(1)` is a rebuild helper, not an inventory-mask setter.
 - [x] With no profession filter catalog, positive ordinals fail native `Bad sub class ...` / `Bad inv slot ...` validation before inspecting on/off. Invalid arg1 types use exact native usage messages.
 - [ ] `GetTradeSkillSubClasses` and `GetTradeSkillInvSlots` return zero values (not nil) for the fresh empty legacy catalog, ignore args and emit no events. No window-open check; populated retained catalogs after close remain outside the modeled slice.
@@ -36,7 +36,7 @@ Wrath-only APIs used by unchanged 3.3.5a LoD addons. Native static evidence: lap
 - `src/wrath/compat_bootstrap.rs`: Wrath-only registration.
 - `src/lua_api/globals/real/wrath_legacy.rs`: native math alias publication before original consumer chunks.
 - `src/lua_api/globals/real/wrath_trade_skill_filters.rs`: native fresh-empty catalog/mask reads and reset validation; typed cached masks start at the established sentinel and subclass rebuild preserves inventory state. These answer only before a profession window was opened; see [classic professions](classic-professions.md).
-- `src/lua_api/workarounds/temporary/wrath_arena_roster.rs`: native no-team branch until membership/query lifecycle exists. Reuses existing Wrath numeric-string parser.
+- `src/lua_api/globals/real/wrath_arena_teams/`: [arena teams](wrath-arena-teams.md).
 - `src/lua_api/globals/real/wrath_calendar.rs`: localized event/repeat label catalogs, cached context and read-only invite query using the existing GetTime monotonic clock.
 - `src/lua_api/globals/real/wrath_minimap_arrows.rs`: parent validation and lazy child ownership.
 

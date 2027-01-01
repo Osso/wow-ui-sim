@@ -23,3 +23,39 @@ fn the_arena_registrar_opens_and_closes_with_its_vendor() {
         "#,
     );
 }
+
+#[test]
+fn a_signed_charter_founds_a_team_with_the_chosen_banner() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(80)
+        A_Admin.SetMoney(1000000)
+        A_Admin.OpenPetitionVendor()
+        assert(not RegistrationText:IsShown(), "no charter")
+        ArenaRegistrar_ShowPurchaseFrame(ArenaRegistrarButton1)
+        assert(ArenaRegistrarPurchaseFrame:IsShown() and ArenaRegistrarMoneyFrame.staticMoney == 800000)
+        BuyPetition(1, "Gate Crashers")
+        assert(GetMoney() == 200000 and GetItemCount(23560) == 1)
+        TurnInArenaPetition(2, 1, 1, 1, 7, 1, 1, 1, 3, 1, 1, 1)
+        assert(not GetArenaTeam(1), "one signature is missing")
+        A_Admin.SignArenaCharter(2, {name = "Zala", level = 80, classID = 2, online = true, played = 0,
+            won = 0, seasonPlayed = 0, seasonWon = 0, rating = 0})
+        HideUIPanel(ArenaRegistrarFrame)
+        A_Admin.OpenPetitionVendor()
+        assert(RegistrationText:IsShown() and ArenaRegistrarButton4:IsShown(), "filled charter")
+        ArenaRegistrar_TurnInPetition(ArenaRegistrarButton4)
+        local r, g, b = PVPBannerFrameStandardBanner:GetVertexColor()
+        local emblem = PVPBannerFrameStandardEmblem.id
+        PVPBannerFrameAcceptButton:Click()
+        local team = {GetArenaTeam(1)}
+        assert(team[1] == "Gate Crashers" and team[3] == 0, "a new team without rating")
+        assert(team[12] == r and team[13] == g and team[14] == b and team[15] == emblem, "banner")
+        assert(IsArenaTeamCaptain(1) and GetArenaTeamRosterInfo(1, 2) == "Zala")
+        assert(GetItemCount(23560) == 0 and not HasFilledPetition(), "the charter is gone")
+        BuyPetition(1, "Second Team")
+        assert(GetItemCount(23560) == 0, "one team of each size")
+        "#,
+    );
+}

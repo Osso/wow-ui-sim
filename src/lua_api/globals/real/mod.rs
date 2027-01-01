@@ -435,6 +435,8 @@ pub(crate) mod spell_base_cooldown;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_achievements;
 #[cfg(feature = "client-wrath")]
+pub mod wrath_arena_teams;
+#[cfg(feature = "client-wrath")]
 pub mod wrath_auction_catalog;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_autocomplete;

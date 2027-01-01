@@ -53,6 +53,8 @@ pub(super) fn open_petition_vendor(state: &mut LuaState) -> LuaResult<u32> {
     let vendor = player_interaction_type("PetitionVendor");
     borrow_state_mut(state)?.open_interaction(vendor);
     fire_named_event_state(state, "PETITION_VENDOR_SHOW", &[]);
+    // INFERRED: the list of charters follows, and the window reads the filled ones at this event.
+    fire_named_event_state(state, "PETITION_VENDOR_UPDATE", &[]);
     Ok(0)
 }
 

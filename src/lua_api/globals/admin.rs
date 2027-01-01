@@ -221,6 +221,8 @@ fn register_admin_character_tail(builder: TableBuilder) -> LuaResult<TableBuilde
 }
 
 fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wrath")]
+    let builder = super::real::wrath_arena_teams::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_housing::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]

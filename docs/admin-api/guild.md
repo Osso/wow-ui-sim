@@ -130,7 +130,19 @@ Without supplied permissions, both withdrawal getters return 0, and `CanWithdraw
 
 ### A_Admin.OpenPetitionVendor()
 
-Wrath only. Opens the arena registrar (`PETITION_VENDOR_SHOW`). `ClosePetitionVendor` ends it with `PETITION_VENDOR_CLOSED`. The charters of the registrar are not modeled.
+Wrath only. Opens the arena registrar (`PETITION_VENDOR_SHOW`). `ClosePetitionVendor` ends it with `PETITION_VENDOR_CLOSED`. See [arena teams](../specs/wrath-arena-teams.md) for the charters.
+
+### A_Admin.SetArenaTeam(info)
+
+Wrath only. Supplies an arena team of the player: `size` (2, 3 or 5), `name`, `rating`, `rank`, `played`, `won`, `seasonPlayed`, `seasonWon` and `members`. Each member has `name`, `level`, `classID`, `online`, `played`, `won`, `seasonPlayed`, `seasonWon` and `rating`. The first member is the captain, and one member must be the player. Fires `ARENA_TEAM_UPDATE` and `ARENA_TEAM_ROSTER_UPDATE`.
+
+### A_Admin.OfferArenaTeamInvite(inviter, info)
+
+Wrath only. Another team invites the player (`ARENA_TEAM_INVITE_REQUEST`). `info` is as above, without the player.
+
+### A_Admin.SignArenaCharter(size, member)
+
+Wrath only. Another player signs the charter of that size that the player carries. `member` has the fields of a team member.
 
 ### A_Admin.OpenGuildBank()
 

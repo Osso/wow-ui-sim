@@ -73,7 +73,5 @@ pub(crate) mod startup_windows;
 pub(crate) mod talent_edge_frame_level_sync;
 #[cfg(any(test, not(modern_retail_api)))]
 pub(crate) mod transmog_sets_defaults;
-#[cfg(feature = "client-wrath")]
-pub(crate) mod wrath_arena_roster;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod zone_story_default;
