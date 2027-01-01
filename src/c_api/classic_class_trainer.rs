@@ -9,7 +9,7 @@ use crate::c_api::classic_professions::trainer::{self, Filters};
 use crate::lua_api::state::SimState;
 use crate::spell_description_resolver::resolve_spell_description;
 use crate::spell_lookup::get_spell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::LazyLock;
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
@@ -48,6 +48,9 @@ pub(super) static SPELLS: LazyLock<Vec<ClassSpell>> = LazyLock::new(|| {
         .collect()
 });
 
+static BY_ID: LazyLock<HashMap<u32, &'static ClassSpell>> =
+    LazyLock::new(|| SPELLS.iter().map(|entry| (entry.spell, entry)).collect());
+
 fn parse_row(row: &'static str) -> ClassSpell {
     let mut fields = row.split('\t');
     let mut next = || fields.next().expect("class trainer row field");
@@ -84,26 +87,35 @@ pub fn description(sim: &SimState, entry: &ClassSpell) -> String {
 }
 
 pub fn spell(id: u32) -> Option<&'static ClassSpell> {
-    SPELLS.iter().find(|entry| entry.spell == id)
+    BY_ID.get(&id).copied()
+}
+
+/// The known spells and each lower rank that they replace.
+fn known_ranks(sim: &SimState) -> HashSet<u32> {
+    let mut ranks = HashSet::new();
+    for &known in &sim.known_spells {
+        let mut id = known;
+        while id != 0 && ranks.insert(id) {
+            id = spell(id).map_or(0, |entry| entry.requires);
+        }
+    }
+    ranks
 }
 
 /// Known itself, or replaced by a known higher rank.
 pub fn knows(sim: &SimState, id: u32) -> bool {
-    sim.known_spells.contains(&id)
-        || sim.known_spells.iter().any(|&known| {
-            std::iter::successors(spell(known), |entry| spell(entry.requires))
-                .any(|entry| entry.requires == id)
-        })
-}
-
-fn requirement_met(sim: &SimState, entry: &ClassSpell) -> bool {
-    entry.requires == 0 || knows(sim, entry.requires)
+    known_ranks(sim).contains(&id)
 }
 
 pub fn service_type(sim: &SimState, entry: &ClassSpell) -> &'static str {
-    if knows(sim, entry.spell) {
+    type_with(sim, &known_ranks(sim), entry)
+}
+
+fn type_with(sim: &SimState, known: &HashSet<u32>, entry: &ClassSpell) -> &'static str {
+    let requirement_met = entry.requires == 0 || known.contains(&entry.requires);
+    if known.contains(&entry.spell) {
         "used"
-    } else if sim.player.level >= entry.level && requirement_met(sim, entry) {
+    } else if sim.player.level >= entry.level && requirement_met {
         "available"
     } else {
         "unavailable"
@@ -117,21 +129,21 @@ pub fn cost(entry: &ClassSpell) -> u32 {
 
 /// Spells of the character's class. Race-restricted spells are not modeled, and
 /// ranks of a talent ability appear once the talent is known.
-fn services(sim: &SimState) -> impl Iterator<Item = &'static ClassSpell> {
+fn services(sim: &SimState, known: &HashSet<u32>) -> impl Iterator<Item = &'static ClassSpell> {
     let class = sim.player.class_index;
     SPELLS.iter().filter(move |entry| {
         entry.class == class
             && entry.race_mask == 0
-            && (!entry.requires_talent || knows(sim, entry.requires))
+            && (!entry.requires_talent || known.contains(&entry.requires))
     })
 }
 
 type Groups = BTreeMap<&'static str, Vec<&'static ClassSpell>>;
 
-fn shown_groups(sim: &SimState, filters: Filters) -> Groups {
+fn shown_groups(sim: &SimState, known: &HashSet<u32>, filters: Filters) -> Groups {
     let mut groups = Groups::new();
-    for entry in services(sim) {
-        if trainer::shows(filters, service_type(sim, entry)) {
+    for entry in services(sim, known) {
+        if trainer::shows(filters, type_with(sim, known, entry)) {
             groups.entry(entry.line).or_default().push(entry);
         }
     }
@@ -143,8 +155,9 @@ fn shown_groups(sim: &SimState, filters: Filters) -> Groups {
 
 /// Services under skill line headers, lowest level first.
 pub fn services_list(sim: &SimState, filters: Filters) -> List<&'static ClassSpell> {
+    let known = known_ranks(sim);
     let mut rows = Vec::new();
-    for (name, entries) in shown_groups(sim, filters) {
+    for (name, entries) in shown_groups(sim, &known, filters) {
         let expanded = !sim.classic_professions.trainer.collapsed.contains(name);
         rows.push(Row::Header {
             name: name.to_string(),
@@ -154,7 +167,7 @@ pub fn services_list(sim: &SimState, filters: Filters) -> List<&'static ClassSpe
             rows.extend(entries.into_iter().map(Row::Recipe));
         }
     }
-    with_hidden(rows, services(sim))
+    with_hidden(rows, services(sim, &known))
 }
 
 /// Hidden services follow the visible rows, so that the selection keeps an index.
@@ -176,8 +189,9 @@ fn with_hidden(
 
 /// The first available service, to select when the trainer opens.
 pub fn first_available(sim: &SimState) -> Option<u32> {
-    services(sim)
-        .filter(|entry| service_type(sim, entry) == "available")
+    let known = known_ranks(sim);
+    services(sim, &known)
+        .filter(|entry| type_with(sim, &known, entry) == "available")
         .min_by_key(|entry| (entry.level, entry.name))
         .map(|entry| entry.spell)
 }
