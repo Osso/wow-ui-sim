@@ -117,6 +117,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         ("GetActionBarPage", get_action_bar_page as RustFn),
         ("ChangeActionBarPage", set_action_bar_page),
         ("GetBonusBarOffset", get_bonus_bar_offset),
+        ("GetMultiCastBarOffset", get_multicast_bar_offset),
+        (
+            "IsUsableAction",
+            crate::c_api::action_usability::is_usable_action,
+        ),
         ("GetActionCount", get_action_count),
         ("IsConsumableAction", is_consumable_action),
         ("IsStackableAction", is_stackable_action),

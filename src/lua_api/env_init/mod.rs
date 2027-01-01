@@ -240,10 +240,7 @@ fn register_profile_bootstrap_with_progress_globals(lua: &mut rilua::Lua) -> cra
 
 fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wrath")]
-    {
-        crate::wrath::compat_bootstrap::init(lua)?;
-        crate::wrath::compat_bootstrap::init_wrath_only_proxies(lua)?;
-    }
+    crate::wrath::init(lua)?;
     #[cfg(feature = "client-mists")]
     {
         crate::mists::init(lua)?;

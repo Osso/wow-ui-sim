@@ -471,7 +471,7 @@ pub mod wrath_legacy_lfg;
 #[cfg(not(modern_retail_api))]
 pub mod wrath_legacy_state;
 #[cfg(feature = "client-wrath")]
-pub mod wrath_minimap_arrows;
+pub mod wrath_map_arrows;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_quest_dialog;
 pub mod wrath_relic_slot;

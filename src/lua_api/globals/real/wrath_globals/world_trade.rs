@@ -9,6 +9,7 @@ mod world_map;
 pub(crate) use world_map::player_ui_map;
 
 use super::{Aliases, Functions};
+use crate::c_api::c_pvp::outdoor_wait_state;
 use crate::c_api::c_trade_info::pickup_trade_money;
 use crate::c_api::container_purchase::refund;
 use crate::c_api::item_spell::item_confirmations;
@@ -27,6 +28,10 @@ pub(super) const FUNCTIONS: Functions = &[
     ("AcceptTrade", accept_trade),
     ("BindEnchant", item_confirmations::bind_enchant),
     ("BuyStableSlot", pet_stable::buy_stable_slot),
+    (
+        "CanQueueForWintergrasp",
+        outdoor_wait_state::can_queue_for_wintergrasp,
+    ),
     ("CanMerchantRepair", merchant::can_merchant_repair),
     ("ClickStablePet", pet_stable::click_stable_pet),
     ("ConfirmBindOnUse", confirm_on_use),
@@ -110,7 +115,7 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetStablePetInfo", pet_stable::get_stable_pet_info),
     (
         "GetWintergraspWaitTime",
-        crate::c_api::c_pvp::outdoor_wait_state::get_wintergrasp_wait_time,
+        outdoor_wait_state::get_wintergrasp_wait_time,
     ),
     ("GiveMasterLoot", master_loot::give_master_loot),
     ("HideRepairCursor", hide_repair_cursor),
@@ -118,6 +123,10 @@ pub(super) const FUNCTIONS: Functions = &[
     ("IsAtStableMaster", stable::is_at_stable_master),
     ("IsZoomOutAvailable", world_map::is_zoom_out_available),
     ("LootSlot", loot::loot_slot),
+    (
+        "SetPetStablePaperdoll",
+        pet_stable::set_pet_stable_paperdoll,
+    ),
     ("LootSlotIsCoin", loot::loot_slot_is_coin),
     ("LootSlotIsItem", loot::loot_slot_is_item),
     ("PickupStablePet", pet_stable::pickup_stable_pet),

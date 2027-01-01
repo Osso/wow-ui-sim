@@ -13,6 +13,8 @@ mod host_platform;
 #[cfg(classic_client_api)]
 pub(crate) mod product_choice;
 mod world_camera;
+#[cfg(feature = "client-wrath")]
+pub(crate) mod wrath_absent_services;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     commentator_camera::apply_bootstrap(lua)?;

@@ -256,9 +256,9 @@ When a Blizzard global or frame method is referenced by vendor sources but not i
 
 | Scope | Location | Mechanism |
 |-------|----------|-----------|
-| Wrath only | `src/wrath/compat_bootstrap.lua` (or `frame_methods.rs` for methods on the frame metatable, or `compat_frame_proxies.lua` for frame-handle proxies) | `if rawget(_G, "X") == nil then ... end` guarded |
-| Mists only | `src/mists/compat_bootstrap.lua` | rawget-guarded |
-| Era only or Era+Anniversary (vanilla content) | `src/era/compat_bootstrap.lua` (shared between both) | rawget-guarded |
+| Wrath only | `src/wrath/mod.rs`, `src/lua_api/globals/real/wrath_globals/` (or `frame_methods.rs` for methods on the frame metatable) | Rust registration |
+| Mists only | `src/mists/mod.rs` | Rust registration |
+| Era only or Era+Anniversary (vanilla content) | `src/era/mod.rs` (shared between both) | Rust registration |
 | Single third-party addon | `tools/classic-addon-compat/<addon>/<shim>/<shim>.lua` with `## LoadFirst: 1` | rawget-guarded |
 | Cross-profile / runtime surface | `src/lua_api/env_init/runtime_surface_bootstrap.lua` (loaded under all profiles) | rawget-guarded |
 

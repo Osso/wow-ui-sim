@@ -139,6 +139,13 @@ fn get_multicast_bar_index(state: &mut LuaState) -> LuaResult<u32> {
     push_i32(state, 7)
 }
 
+/// INFERRED: the totem bar has the slots 133-144 (`totems/multi_cast.rs`), page 12. The stock
+/// `ActionButton.lua:146` adds the 6 pages of the player to this number.
+#[cfg(feature = "client-wrath")]
+fn get_multicast_bar_offset(state: &mut LuaState) -> LuaResult<u32> {
+    push_i32(state, 6)
+}
+
 fn get_vehicle_bar_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = borrow_state(state)?.vehicle_bar_index;
     push_i32(state, index)

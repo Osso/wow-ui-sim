@@ -1096,6 +1096,9 @@ mod wrath_big_defensive_publication;
 #[path = "../wrath_guild_info.rs"]
 mod wrath_guild_info;
 
+#[path = "../wrath_old_globals.rs"]
+mod wrath_old_globals;
+
 #[path = "../wrath_pvp_window.rs"]
 mod wrath_pvp_window;
 

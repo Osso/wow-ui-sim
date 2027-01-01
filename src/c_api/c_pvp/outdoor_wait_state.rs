@@ -39,6 +39,17 @@ pub(crate) fn get_wintergrasp_wait_time(state: &mut LuaState) -> LuaResult<u32> 
     push_wait(state, WINTERGRASP)
 }
 
+/// INFERRED: the queue opens 15 minutes before the battle and stays open while it goes on.
+#[cfg(feature = "client-wrath")]
+pub(crate) fn can_queue_for_wintergrasp(state: &mut LuaState) -> LuaResult<u32> {
+    const QUEUE_SECONDS: i64 = 15 * 60;
+    let now = unix_seconds().map_err(runtime_error)?;
+    let open = read_deadline(state, wait_keys(WINTERGRASP))?
+        .is_none_or(|deadline| deadline - now <= QUEUE_SECONDS);
+    state.push(if open { Val::Num(1.0) } else { Val::Nil });
+    Ok(1)
+}
+
 /// `A_Admin.SetOutdoorPvPWait(uiMapID, seconds)`: without seconds the battle is in progress.
 pub(super) fn supply_wait(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = i32::from_stack(state, 1)?;

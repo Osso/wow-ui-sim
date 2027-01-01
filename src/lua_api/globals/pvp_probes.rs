@@ -210,8 +210,9 @@ fn get_pvp_rank_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// Wrath has no ladder any more, so every rank is 0 (INFERRED).
 fn unit_pvp_rank(state: &mut LuaState) -> LuaResult<u32> {
-    let rank = if stack_arg_is_player(state, 1) {
+    let rank = if cfg!(not(feature = "client-wrath")) && stack_arg_is_player(state, 1) {
         borrow_state(state)?.player.honor_level
     } else {
         0
@@ -478,6 +479,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     ) {
         register_honor_stat_globals(lua)?;
     }
+    #[cfg(not(modern_retail_api))]
+    register_rank_globals(lua)?;
     Ok(())
 }
 
@@ -511,6 +514,11 @@ fn register_honor_stat_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetPVPLastWeekStats", get_pvp_last_week_stats)?;
     LuaApiMut::register_function(lua, "GetPVPSessionStats", get_pvp_session_stats)?;
     LuaApiMut::register_function(lua, "GetPVPLifetimeStats", get_pvp_lifetime_stats)?;
+    Ok(())
+}
+
+#[cfg(not(modern_retail_api))]
+fn register_rank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetPVPRankInfo", get_pvp_rank_info)?;
     LuaApiMut::register_function(lua, "UnitPVPRank", unit_pvp_rank)?;
     LuaApiMut::register_function(lua, "GetPVPRankProgress", get_pvp_rank_progress)?;

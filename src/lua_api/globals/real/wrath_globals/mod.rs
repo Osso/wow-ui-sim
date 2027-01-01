@@ -18,7 +18,9 @@ mod social;
 mod social_guild;
 mod social_quest;
 mod spellbook;
+mod standard_names;
 mod unit_menu;
+mod video_options;
 mod world_trade;
 pub(crate) use world_trade::player_ui_map;
 
@@ -47,6 +49,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_group(lua, spellbook::FUNCTIONS, spellbook::ALIASES)?;
     register_group(lua, world_trade::FUNCTIONS, world_trade::ALIASES)?;
     register_group(lua, social_quest::FUNCTIONS, social_quest::ALIASES)?;
+    register_group(lua, video_options::FUNCTIONS, video_options::ALIASES)?;
+    standard_names::register(lua)?;
     LuaApiMut::register_function(lua, "GetRuneType", runes::rune_type)?;
     super::legacy_quest_log::register_all(lua)?;
     Ok(())

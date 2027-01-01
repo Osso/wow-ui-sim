@@ -49,7 +49,7 @@ impl SimState {
         self.navigation_frame_active = false;
         #[cfg(feature = "client-wrath")]
         {
-            self.wrath_legacy.mini_map_arrows = None;
+            self.wrath_legacy.map_arrows.clear();
         }
         #[cfg(feature = "retail-12-0-7")]
         self.url_texture_inputs.pending.clear();

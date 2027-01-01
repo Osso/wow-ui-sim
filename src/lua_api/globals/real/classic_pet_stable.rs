@@ -425,8 +425,7 @@ fn get_pet_stable_display_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `SetPetStablePaperdoll(model)`: no values. Showing the 3D model is a permanent gap.
-#[cfg(classic_client_api)]
-fn set_pet_stable_paperdoll(state: &mut LuaState) -> LuaResult<u32> {
+pub(crate) fn set_pet_stable_paperdoll(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
     let id = extract_frame_id(state, value);
     let widget_type = match id {

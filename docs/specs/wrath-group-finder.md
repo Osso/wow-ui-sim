@@ -15,13 +15,13 @@ The Wrath LFD and LFR panels list the simulator's dungeons and join or leave its
 
 - UNVERIFIED: the twelve Northrend rows (IDs, levels) in `default_lfd_dungeons` are fixtures, not client data.
 - Raids for the Raid Browser: the seeds hold no Wrath raid.
-- Other players' listings: a search finds nobody.
+- Other players' listings: a search finds nobody. The searched raid stays selected until `SearchLFGLeave`.
 - Role check, boot vote, backfill, instance lock times, random dungeon reward items.
 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/wrath_legacy_lfg.rs`, `battlefield_lfg_probes/queue.rs`.
-- `src/lua_api/state/defaults/lfg.rs`, `src/wrath/compat_bootstrap.lua`.
+- `src/lua_api/state/defaults/lfg.rs`, `src/lua_api/workarounds/permanent/wrath_absent_services.rs` (raid browser).
 
 ## Tests asserting this spec
 
