@@ -20,6 +20,7 @@ use rilua::{LuaResult, Val};
 
 /// Called by every client with a TradeSkillFrame.
 const QUERIES: &[Global] = &[
+    ("IsTradeSkillLinked", is_trade_skill_linked),
     ("GetNumTradeSkills", get_num_trade_skills),
     ("GetFirstTradeSkill", get_first_trade_skill),
     ("GetTradeSkillInfo", get_trade_skill_info),
@@ -56,7 +57,6 @@ const DETAILS: &[Global] = &[
 #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 const LINKS: &[Global] = &[
     ("GetTradeSkillListLink", get_list_link),
-    ("IsTradeSkillLinked", is_trade_skill_linked),
     ("StopTradeSkillRepeat", classic_crafting::stop_repeat),
     ("TradeSkillOnlyShowMakeable", only_show_makeable),
 ];
