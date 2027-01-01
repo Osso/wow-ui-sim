@@ -4,7 +4,6 @@
 //! 12.1.5.70688 by R88ae.4: `issecretvalue` reads the value-slot marker; the
 //! wrapper mapping is INFERRED simulator mapping).
 
-use rilua::LuaApiMut;
 use rilua::table_security::is_secret_value;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
