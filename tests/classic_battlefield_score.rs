@@ -77,6 +77,8 @@ fn env_in_battleground() -> WowLuaEnv {
     env.exec(
         r#"
         A_Admin.SetBattlefieldActiveQueue(1, "Warsong Gulch", 120000)
+        -- The Wrath window opens only after the minimap button has read the new status.
+        A_Admin.FireEvent("UPDATE_BATTLEFIELD_STATUS", 1)
         ToggleWorldStateScoreFrame()
         assert(WorldStateScoreFrame:IsShown(), "the window opens inside a battleground")
         "#,

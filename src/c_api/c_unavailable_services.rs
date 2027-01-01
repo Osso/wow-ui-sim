@@ -36,8 +36,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     #[cfg(modern_retail_api)]
     register_modern_services(state)?;
-    #[cfg(not(feature = "client-wrath"))]
-    register_shop(state)?;
     Ok(())
 }
 
@@ -54,26 +52,6 @@ fn register_modern_services(state: &mut LuaState) -> LuaResult<()> {
         crate::lua_bridge::table_set_rust_fn_static(state, state.global, name, function)?;
     }
     Ok(())
-}
-
-/// INFERRED: no shop answers these calls.
-#[cfg(not(feature = "client-wrath"))]
-fn register_shop(state: &mut LuaState) -> LuaResult<()> {
-    register_methods(
-        state,
-        "C_CatalogShop",
-        &[
-            ("BulkPurchaseProducts", push_false::<Val>),
-            ("GetAvailableTransmogRaceInfos", no_race_infos),
-        ],
-    )
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn no_race_infos(state: &mut LuaState) -> LuaResult<u32> {
-    let races = crate::lua_api::methods::create_table(state);
-    state.push(races);
-    Ok(1)
 }
 
 /// INFERRED: an ordinary session has no art manifest. The client then gives no value.
