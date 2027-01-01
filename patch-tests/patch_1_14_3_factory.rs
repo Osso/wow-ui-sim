@@ -61,7 +61,7 @@ fn query_factory_observations() -> Value {
         .expect("observe compatibility-default identity, not infer source identity");
     let nonsense_event: bool = env
         .eval(
-            "local f = CreateFrame('Frame'); f:RegisterEvent('P1143_NOT_A_NATIVE_EVENT'); \
+            "local f = CreateFrame('Frame'); pcall(f.RegisterEvent, f, 'P1143_NOT_A_NATIVE_EVENT'); \
              return f:IsEventRegistered('P1143_NOT_A_NATIVE_EVENT') == true",
         )
         .expect("record Classic event name nondiscrimination control");

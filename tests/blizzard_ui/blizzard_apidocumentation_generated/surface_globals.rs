@@ -1,10 +1,12 @@
 //! Global surface probes for `Blizzard_APIDocumentationGenerated`.
 
 use crate::common::api_documentation::load_generated_api_documentation;
-const MIN_SYSTEMS: i64 = 300;
-const MIN_TABLES: i64 = 1_500;
-const MIN_FUNCTIONS: i64 = 5_000;
-const MIN_EVENTS: i64 = 1_500;
+// The classic clients document fewer systems.
+const CLASSIC: bool = cfg!(classic_client_api);
+const MIN_SYSTEMS: i64 = if CLASSIC { 250 } else { 300 };
+const MIN_TABLES: i64 = if CLASSIC { 1_300 } else { 1_500 };
+const MIN_FUNCTIONS: i64 = if CLASSIC { 4_500 } else { 5_000 };
+const MIN_EVENTS: i64 = if CLASSIC { 1_400 } else { 1_500 };
 
 #[cfg(feature = "optional-tests")]
 #[test]
@@ -153,7 +155,7 @@ fn generated_api_documentation_registers_well_known_global_functions() {
             r#"
             local expectedFunctions = {
                 { name = "UnitName", hasArguments = true, hasReturns = true },
-                { name = "CreateFrame", hasArguments = false, hasReturns = false },
+                { name = "Logout", hasArguments = false, hasReturns = false },
             }
 
             local function validateOptionalFieldArray(functionInfo, fieldName, shouldExist)

@@ -15,26 +15,17 @@ const FIND_ADDON_INDEX_LUA: &str = r#"
 "#;
 const FIND_VISIBLE_ENTRY_LUA: &str = r#"
     local function FindVisibleEntry(addonIndex)
-        for row = 1, MAX_ADDONS_DISPLAYED do
-            local entry = _G["AddonListEntry" .. row]
-            if entry and entry:IsShown() and entry:GetID() == addonIndex then
-                return entry
-            end
-        end
+        return AddonList.ScrollBox:FindFrameByPredicate(function(_, node)
+            return node:GetData().addonIndex == addonIndex
+        end)
     end
 "#;
 const CAPTURE_ENTRY_STATE_LUA: &str = r#"
     local function CaptureEntryState(entry)
-        local name = entry:GetName()
-        local checkbox = _G[name .. "Enabled"]
-        local title = _G[name .. "Title"]
-        local reload = entry.Reload
-        local status = entry.Status
-
-        return title:GetText(),
-               checkbox:GetChecked() == true,
-               reload:IsShown() == true,
-               status:IsShown() == true
+        return entry.title,
+               entry.Enabled:GetChecked() == true,
+               entry.Reload:IsShown() == true,
+               entry.Status:IsShown() == true
     end
 "#;
 const ROW_TOGGLE_PROBE_LUA: &str = r#"
@@ -43,21 +34,25 @@ const ROW_TOGGLE_PROBE_LUA: &str = r#"
 
     AddonList:Show()
     AddonList.startStatus[addonIndex] = true
+    AddonList.SearchBox:SetText(probeName)
     AddonList_Update()
 
-    local entry = assert(FindVisibleEntry(addonIndex), "probe row must be visible")
+    -- Each list update assigns the row frames again.
+    local function ProbeRow()
+        return assert(FindVisibleEntry(addonIndex), "probe row must be visible")
+    end
     local initialTitle, initialChecked, initialReloadShown, initialStatusShown =
-        CaptureEntryState(entry)
+        CaptureEntryState(ProbeRow())
 
-    _G[entry:GetName() .. "Enabled"]:Click()
+    ProbeRow().Enabled:Click()
     local afterClickTitle, afterClickChecked, afterClickReloadShown =
-        CaptureEntryState(entry)
+        CaptureEntryState(ProbeRow())
     local afterClickShouldReload = AddonList.shouldReload == true
     local afterClickOkayText = AddonList.OkayButton:GetText()
 
     AddonList.EnableAllButton:Click()
     local afterEnableAllTitle, afterEnableAllChecked, afterEnableAllReloadShown =
-        CaptureEntryState(entry)
+        CaptureEntryState(ProbeRow())
 
     return initialTitle,
            initialChecked,
