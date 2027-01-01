@@ -60,6 +60,7 @@ pub(crate) mod c_tooltip_info_pet_action;
 #[cfg(collections_api)]
 pub(crate) mod collection_observation;
 pub(crate) mod color_conversions;
+mod emotes;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
@@ -1010,6 +1011,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(not(feature = "client-wrath"))]
     c_chat_info::register(state)?;
+    #[cfg(feature = "client-wrath")]
+    emotes::register_emote_request(state)?;
     #[cfg(chat_lockdown_api)]
     chat_messaging_lockdown::register(state)?;
     let namespace = ensure_namespace(state, "C_ChatInfo")?;

@@ -508,6 +508,7 @@ fn register_social_and_world_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     {
         super::real::guild_old_queries::register(lua)?;
         super::real::group_finder_old_queries::register(lua)?;
+        super::real::raid_profiles::register(lua)?;
     }
     super::quest_verbs::register_all(lua)?;
     super::close_frames::register_all(lua)?;

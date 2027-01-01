@@ -27,14 +27,8 @@ mod wrath;
 impl SimState {
     /// Populate the interactive/default CLI game scenario before addon startup.
     pub fn populate_shipped_scenario(&mut self) {
-        // The example friend of a bare state has the GUID of the local character, so the
-        // unit menu of the player would show a Battle.net friend.
         #[cfg(not(feature = "client-wrath"))]
-        {
-            let account = &mut self.bnet_friends[0].game_accounts[0];
-            account.wow_account_guid = "Player-1-00000100".into();
-            account.player_guid = account.wow_account_guid.clone();
-        }
+        crate::c_api::c_login::character_roster::supply_shipped_characters(self);
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         self.seed_scenario_social();
         // Retail and PTR read achievements and reputation from the same Rust models,
@@ -346,12 +340,13 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_merchant(&mut self) {
-        // Scenario vendor; the pinned display has no static portrait texture.
-        self.merchant_npc = Some(MerchantNpcIdentity {
+        use crate::lua_api::interaction_npc::interaction_type;
+        let merchant = interaction_type("Merchant").expect("the merchant interaction");
+        let vendor = NpcIdentity {
             name: "Harggan".into(),
             creature_id: 168608,
-            display_id: 7383,
-        });
+        };
+        self.interaction_npcs.insert(merchant, vendor);
         let offers = [(159, 25), (18567, 30_000), (2835, 8)];
         self.merchant_items = offers.iter().map(|&(id, _)| id).collect();
         self.merchant_offer_costs = offers

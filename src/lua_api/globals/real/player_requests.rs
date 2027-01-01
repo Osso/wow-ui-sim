@@ -70,7 +70,7 @@ fn begin_trade(state: &mut LuaState) -> LuaResult<u32> {
         let request = sim.player_requests.trade_request.take();
         let target = request.filter(|_| sim.active_trade.is_none());
         target.map(|target| {
-            sim.active_trade = Some(TradeState {
+            sim.open_trade(TradeState {
                 target,
                 ..TradeState::default()
             })

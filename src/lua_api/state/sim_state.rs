@@ -1518,7 +1518,12 @@ pub struct SimState {
     pub guild_bank_items: HashMap<(i32, i32), BagItem>,
     pub guild_bank_tabs: Vec<GuildBankTab>,
     pub merchant_frame_open: bool,
-    pub merchant_npc: Option<MerchantNpcIdentity>,
+    /// The NPCs that the host named, by `Enum.PlayerInteractionType`.
+    pub interaction_npcs: HashMap<i32, NpcIdentity>,
+    /// The `npc` unit: set when an interaction opens, cleared when the same one closes.
+    pub current_npc: Option<CurrentNpc>,
+    /// The `questnpc` unit of the open quest window.
+    pub quest_npc: Option<CurrentNpc>,
     pub merchant_repair_capable: bool,
     /// Supplied result of the merchant faction and race checks; None gives no discount.
     pub merchant_repair_discount: Option<crate::c_api::merchant_repair::RepairDiscount>,
@@ -2063,6 +2068,8 @@ pub struct SimState {
     /// Host-supplied resolved item IDs in the current-item list.
     pub current_item_ids: ::std::collections::HashSet<u32>,
     pub can_replace_guild_master: bool,
+    #[cfg(modern_retail_api)]
+    pub(crate) raid_profiles: crate::lua_api::globals::real::raid_profiles::RaidProfiles,
     pub(crate) guild_roster_last_request: Option<f64>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) guild_news_last_request: Option<f64>,
@@ -2229,6 +2236,7 @@ impl SimState {
         let level = account.character_level;
         let player = &mut self.player;
         player.name = account.character_name;
+        player.guid = account.wow_account_guid;
         player.surname = (!account.surname.is_empty()).then_some(account.surname);
         player.realm_name = Some(account.realm_name);
         player.race_index = race.unwrap_or(player.race_index);
@@ -2306,27 +2314,5 @@ impl SimState {
     /// The TOC files parsed in this UI session.
     pub fn toc_cache(&self) -> std::rc::Rc<crate::toc::TocCache> {
         std::rc::Rc::clone(&self.toc_cache)
-    }
-}
-
-impl SimState {
-    pub(crate) fn merchant_npc_name(&self) -> String {
-        // Both callers project the special NPC unit token, also used by TradeFrame.
-        if let Some(trade) = &self.active_trade {
-            if !trade.target.eq_ignore_ascii_case("npc") {
-                return trade.target.clone();
-            }
-        }
-        self.active_merchant_npc()
-            .map(|npc| npc.name.clone())
-            .unwrap_or_else(|| "Unknown".into())
-    }
-
-    pub(crate) fn active_merchant_npc(&self) -> Option<&MerchantNpcIdentity> {
-        if self.merchant_frame_open {
-            self.merchant_npc.as_ref()
-        } else {
-            None
-        }
     }
 }

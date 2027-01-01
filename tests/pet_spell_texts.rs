@@ -1,19 +1,16 @@
 //! The text of a pet spell on the pet bar: the words of the client and the spell power of the pet.
 
-use crate::common::env_with_shared_xml;
+use crate::common::{add_tooltip_data_setters, env_with_shared_xml};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// The text of Firebolt on the pet bar.
 fn firebolt(env: &WowLuaEnv) -> String {
     env.eval(
         r#"
-        local tooltip = PetTextTooltip
-            or CreateFrame('GameTooltip', 'PetTextTooltip', UIParent, 'GameTooltipTemplate')
-        tooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-        tooltip:SetPetAction(1)
+        GameTooltip:SetPetAction(1)
         local text
-        for index = 1, tooltip:NumLines() do
-            local line = _G['PetTextTooltipTextLeft' .. index]:GetText() or ''
+        for index = 1, GameTooltip:NumLines() do
+            local line = _G['GameTooltipTextLeft' .. index]:GetText() or ''
             if line:find('damage to a target') then text = line:match('^Deals [^.]+%.') end
         end
         return text or 'no text'
@@ -25,6 +22,7 @@ fn firebolt(env: &WowLuaEnv) -> String {
 #[test]
 fn firebolt_shows_the_spell_power_of_the_pet() {
     let env = env_with_shared_xml();
+    add_tooltip_data_setters(&env);
     env.exec(
         r#"
         A_Admin.SetPet({ icon = 'icon', name = 'Imp', level = 20, healthMax = 100 })

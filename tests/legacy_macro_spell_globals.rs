@@ -100,18 +100,19 @@ fn class_talents_initialize_view_loadout_exists_for_addons() {
     );
 }
 
+// 3.3.5 has no `IsOnTournamentRealm`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_realm_is_no_tournament_realm() {
+    assert!(!env().eval::<bool>("return IsOnTournamentRealm()").unwrap());
+}
+
 #[test]
 fn player_login_legacy_globals_exist_for_addons() {
     let env = env();
     let result: String = env
         .eval(
             r#"
-        if type(IsOnTournamentRealm) ~= "function" then
-            return "missing_IsOnTournamentRealm"
-        end
-        if IsOnTournamentRealm() ~= false then
-            return "tournament_realm=" .. tostring(IsOnTournamentRealm())
-        end
         if type(GetNumDisplayChannels) ~= "function" then
             return "missing_GetNumDisplayChannels"
         end

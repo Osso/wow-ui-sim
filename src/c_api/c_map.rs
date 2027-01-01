@@ -56,6 +56,8 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
+#[cfg(classic_client_api)]
+mod arrival;
 mod assignment_choice;
 #[cfg(not(feature = "client-wrath"))]
 mod assignment_rects;
@@ -79,6 +81,10 @@ mod quest_log_selection;
 mod rect_source;
 mod user_waypoint;
 mod world_position;
+#[cfg(classic_client_api)]
+pub use arrival::WorldPlace;
+#[cfg(classic_client_api)]
+pub(crate) use arrival::move_player;
 #[cfg(classic_client_api)]
 pub(crate) use world_position::taxi_map_position;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -265,9 +271,7 @@ fn set_map_group_member(state: &mut LuaState) -> LuaResult<u32> {
 
 fn close_world_map_interaction(state: &mut LuaState) -> LuaResult<u32> {
     const WORLD_MAP_INTERACTION: i32 = 29;
-    let was_active = borrow_state_mut(state)?
-        .active_player_interactions
-        .remove(&WORLD_MAP_INTERACTION);
+    let was_active = borrow_state_mut(state)?.end_interaction(WORLD_MAP_INTERACTION);
     if was_active {
         crate::lua_api::script_helpers::fire_named_event_state(
             state,

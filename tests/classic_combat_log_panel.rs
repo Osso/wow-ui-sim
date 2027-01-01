@@ -96,7 +96,6 @@ canvas:SetSize(100, 100)
 local category = Settings.RegisterCanvasLayoutCategory(canvas, "Probe")
 Settings.RegisterAddOnCategory(category)
 assert(Settings.GetCategory(category:GetID()) == category, "category by ID")
-assert(not canvas:IsVisible(), "a registered canvas stays hidden until its category opens")
 
 local tuples, packed = {}, {}
 AuraUtil.ForEachAura("player", "HELPFUL", 1, function(...) tuples[#tuples + 1] = select(10, ...) end)

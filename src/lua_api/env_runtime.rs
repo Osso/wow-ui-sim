@@ -619,6 +619,8 @@ impl WowLuaEnv {
     /// Engine work that precedes the frame OnUpdate handlers.
     fn run_engine_updates(&self) -> Result<()> {
         crate::c_api::c_login::advance(self)?;
+        #[cfg(classic_client_api)]
+        crate::c_api::c_taxi_map::flight::land_when_due(self.rilua_mut().state_mut())?;
         crate::c_api::c_input_interface_style::apply_on_glue_screen(self)?;
         // INFERRED (simulator policy): map the native queued notification to this
         // dispatch boundary, before frame OnUpdate handlers; native delivery timing is unknown.

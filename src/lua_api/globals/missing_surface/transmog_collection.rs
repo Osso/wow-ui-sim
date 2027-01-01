@@ -350,10 +350,9 @@ fn get_num_transmog_sources(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `CollectionsUtil.lua:414` reads the source IDs of a look from it.
 fn get_all_appearance_sources(state: &mut LuaState) -> LuaResult<u32> {
     let visual_id = i32::from_stack(state, 1)?;
-    let array = empty_array(state);
+    let array = create_table(state);
     let sources = transmog_appearances(state, Some(visual_id), None);
     for (index, source) in (1..).zip(sources) {
         set_table_array(state, array, index, Val::Num(f64::from(source.source_id)));
@@ -628,7 +627,7 @@ fn get_show_missing_source_in_item_tooltips(state: &mut LuaState) -> LuaResult<u
 
 #[cfg(not(feature = "retail-12-0-5"))]
 fn get_illusions(state: &mut LuaState) -> LuaResult<u32> {
-    let array = empty_array(state);
+    let array = create_table(state);
     state.push(array);
     Ok(1)
 }
@@ -723,10 +722,6 @@ fn set_number_field(state: &mut LuaState, table: Val, key: &str, value: i32) {
 
 fn set_bool_field(state: &mut LuaState, table: Val, key: &str, value: bool) {
     table_set(state, table, key, Val::Bool(value));
-}
-
-fn empty_array(state: &mut LuaState) -> Val {
-    create_table(state)
 }
 
 fn has_collected_transmog(state: &LuaState, id: i32) -> bool {

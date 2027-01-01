@@ -7,7 +7,7 @@
 use super::pet_stats;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, val_to_string};
-use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -63,7 +63,7 @@ fn unit_skills<const N: usize>(
     if is_present_pet(sim, unit, guid.as_deref()) {
         let base = (pet_stats(sim).level * 5).max(0);
         [SkillValue { base, modifier: 0 }; N]
-    } else if guid.as_deref() == Some(SEEDED_LOCAL_CHARACTER_GUID) {
+    } else if guid.as_deref() == Some(sim.player.guid.as_str()) {
         player(sim)
     } else {
         [SkillValue::default(); N]

@@ -182,6 +182,7 @@ pub(crate) fn select_active_dialog(state: &mut LuaState, quest_id: u32) -> LuaRe
         };
         sim.selected_quest_log_id = Some(quest_id);
         sim.quest_log_entries.readiness.dialog = Some((id, phase));
+        sim.open_quest_npc();
         if phase == QuestDialogPhase::Rewards {
             "QUEST_COMPLETE"
         } else {

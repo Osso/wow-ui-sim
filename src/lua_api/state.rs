@@ -58,13 +58,7 @@ impl QuestScenario {
     }
 }
 
-/// Identity supplied for the merchant interaction, separate from the target.
-#[derive(Clone, Debug)]
-pub struct MerchantNpcIdentity {
-    pub name: String,
-    pub creature_id: u32,
-    pub display_id: u32,
-}
+pub use super::interaction_npc::{CurrentNpc, NpcIdentity};
 
 /// Supplied tap flags for a unit identity; absent records use untapped scenario defaults.
 #[cfg(feature = "client-wrath")]
@@ -1200,7 +1194,9 @@ macro_rules! build_empty_sim_state {
             guild_bank_items: ::std::collections::HashMap::new(),
             guild_bank_tabs: Vec::new(),
             merchant_frame_open: false,
-            merchant_npc: None,
+            interaction_npcs: HashMap::new(),
+            current_npc: None,
+            quest_npc: None,
             // Inferred default scenario: no configured repair service.
             merchant_repair_capable: false,
             merchant_repair_discount: None,
@@ -1622,6 +1618,8 @@ macro_rules! build_empty_sim_state {
             consumable_items: ::std::collections::HashSet::new(),
             current_item_ids: ::std::collections::HashSet::new(),
             can_replace_guild_master: false,
+            #[cfg(modern_retail_api)]
+            raid_profiles: Default::default(),
             guild_roster_last_request: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             guild_news_last_request: None,
@@ -2054,6 +2052,7 @@ impl SimState {
         crate::c_api::c_major_factions::legacy_track::seed_catalog(self);
         crate::lua_api::globals::keybindings::init_keybindings(self);
         self.player.name = SEEDED_LOCAL_CHARACTER_NAME.to_string();
+        self.player.guid = SEEDED_LOCAL_CHARACTER_GUID.to_string();
         self.fill_player_pools();
         self.player.buffs = default_player_buffs();
         self.seed_titles();

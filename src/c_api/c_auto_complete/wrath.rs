@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::state::SimState;
-use crate::lua_api::state_types::{BnetFriend, SEEDED_LOCAL_CHARACTER_GUID, SocialFriend};
+use crate::lua_api::state_types::{BnetFriend, SocialFriend};
 
 use super::{FLAG_BNET, FLAG_FRIEND, FLAG_IN_GROUP, FLAG_ONLINE};
 
@@ -45,7 +45,8 @@ pub(crate) fn query_names(sim: &SimState, query: &Query) -> Vec<String> {
 }
 
 fn collect_candidates(sim: &SimState) -> Vec<Candidate> {
-    let friends = sim.social_friends.iter().filter_map(friend_candidate);
+    let friends = sim.social_friends.iter();
+    let friends = friends.filter_map(|friend| friend_candidate(friend, &sim.player.guid));
     let party_count = if sim.party_group_active {
         sim.party_members.len()
     } else {
@@ -83,9 +84,9 @@ fn account_candidate(friend: &BnetFriend) -> Option<Candidate> {
     })
 }
 
-fn friend_candidate(friend: &SocialFriend) -> Option<(String, Candidate)> {
+fn friend_candidate(friend: &SocialFriend, own_guid: &str) -> Option<(String, Candidate)> {
     let has_identity = !friend.guid.is_empty();
-    let is_self = friend.guid == SEEDED_LOCAL_CHARACTER_GUID;
+    let is_self = friend.guid == own_guid;
     if !has_identity || is_self {
         return None;
     }

@@ -26,24 +26,13 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
+use super::admin_interactions::player_interaction_type;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::client_events;
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
-
-macro_rules! define_close_verb {
-    ($fn_name:ident, $field:ident, $event:literal) => {
-        fn $fn_name(state: &mut LuaState) -> LuaResult<u32> {
-            let was_open = std::mem::take(&mut borrow_state_mut(state)?.$field);
-            if was_open {
-                client_events::signal(state, $event, &[])?;
-            }
-            Ok(0)
-        }
-    };
-}
 
 macro_rules! define_queued_close_verb {
     ($fn_name:ident, $field:ident, $event:literal) => {
@@ -56,18 +45,27 @@ macro_rules! define_queued_close_verb {
     };
 }
 
-define_close_verb!(
-    close_guild_bank_frame,
-    guild_bank_frame_open,
-    "GUILDBANKFRAME_CLOSED"
-);
+fn close_guild_bank_frame(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !std::mem::take(&mut sim.guild_bank_frame_open) {
+            return Ok(0);
+        }
+        sim.end_interaction(player_interaction_type("GuildBanker"));
+    }
+    client_events::signal(state, "GUILDBANKFRAME_CLOSED", &[])?;
+    Ok(0)
+}
 
 /// VERIFIED (answer 130, Retail and Mists): listeners of `MERCHANT_CLOSED` run before the
 /// repair mode ends. INFERRED for the other clients.
 fn close_merchant(state: &mut LuaState) -> LuaResult<u32> {
-    let was_open = std::mem::take(&mut borrow_state_mut(state)?.merchant_frame_open);
-    if !was_open {
-        return Ok(0);
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !std::mem::take(&mut sim.merchant_frame_open) {
+            return Ok(0);
+        }
+        sim.end_interaction(player_interaction_type("Merchant"));
     }
     client_events::signal(state, "MERCHANT_CLOSED", &[])?;
     super::real::cursor_presentation::hide_repair_cursor(state)

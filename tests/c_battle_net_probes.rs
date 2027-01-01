@@ -327,7 +327,7 @@ fn the_player_guid_of_each_game_account_finds_its_friend() {
     env.exec(
         r#"
         local friend = C_BattleNet.GetAccountInfoByID(100001)
-        for i, expected in ipairs({ "Player-1-00000100", "Player-1-00000002" }) do
+        for i, expected in ipairs({ "Player-1-00000100", "Player-1-00000101" }) do
             local account = C_BattleNet.GetGameAccountInfoByID(200000 + i)
             assert(account.playerGuid == expected, tostring(account.playerGuid))
             assert(account.playerGuid ~= UnitGUID("player"))

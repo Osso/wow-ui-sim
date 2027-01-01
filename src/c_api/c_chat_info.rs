@@ -9,9 +9,6 @@ use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-mod emote_texts;
-mod emotes;
-
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
     register_chat_channel_roster(state, namespace)?;
@@ -24,9 +21,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_modern_chat_members(state, namespace)?;
     #[cfg(not(feature = "client-wrath"))]
     register_chat_requests(state, namespace)?;
-    // 3.3.5 has the emote request as a global.
-    #[cfg(feature = "client-wrath")]
-    table_set_rust_fn_static(state, state.global, "DoEmote", emotes::do_emote)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -74,7 +68,7 @@ fn register_chat_requests(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    emotes::register(state, namespace)?;
+    super::emotes::register(state, namespace)?;
     register_chat_link_responses(state, namespace)?;
     // ChatInfoDocumentation.lua:11 in both modern profiles; R88h199 verifies separate state.
     table_set_rust_fn_static(

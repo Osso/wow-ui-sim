@@ -518,6 +518,9 @@ mod i13_admin;
 #[path = "../interaction_dialogs.rs"]
 mod interaction_dialogs;
 
+#[path = "../interaction_npc.rs"]
+mod interaction_npc;
+
 #[path = "../inventory_purchase_inferred.rs"]
 mod inventory_purchase_inferred;
 

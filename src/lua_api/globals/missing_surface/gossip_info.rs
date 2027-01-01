@@ -125,6 +125,7 @@ fn c_gossip_info_select_available_quest(state: &mut LuaState) -> LuaResult<u32> 
             .map_err(|_| rilua::runtime_error("selected quest ID exceeds the rich-log range"))?;
         sim.quest_log_entries.readiness.dialog = None;
         sim.pending_quest_offer = Some(offer);
+        sim.open_quest_npc();
         sim.selected_quest_log_id = Some(quest_id);
     }
 
@@ -143,6 +144,7 @@ fn c_gossip_info_close_gossip(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = false;
+        sim.end_gossip_npc();
         sim.gossip.presentation = Default::default();
         sim.gossip.option_actions.reset_dialog();
         sim.quest_log_entries.readiness.dialog = None;
