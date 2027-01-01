@@ -889,16 +889,36 @@ fn a_click_on_a_worn_sword_sharpens_it() {
     ));
 }
 
+/// Clean room answer 657, 2: the spell for a unit ends with the events of a cancel, and the item is put on.
+#[test]
+fn the_use_of_an_item_ends_a_spell_that_waits_for_a_unit() {
+    run(r#"
+        A_Admin.SetPlayerLevel(60)
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 25, 1)
+        CastSpellByID(19750)
+        expect("CHANGED false")
+        C_Container.UseContainerItem(0, 1)
+        expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
+        assert(not SpellIsTargeting())
+        CastSpellByID(19750)
+        expect("CHANGED false")
+        UseInventoryItem(16)
+        expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
+        "#);
+}
+
 /// A click on the item of the trade partner sharpens it, without a trade of the item.
 #[test]
 fn the_partner_s_sword_takes_the_waiting_stone() {
     run(&format!(
         r#"{STONE}
         InitiateTrade("Jaina")
+        A_Admin.SetTradeTargetItem(6, 25)
         A_Admin.SetTradeTargetItem(7, 25)
         use_stone()
         ClickTargetTradeButton(6)
-        assert(SpellIsTargeting(), "an empty slot keeps the cursor")
+        assert(SpellIsTargeting(), "a traded item keeps the cursor")
         ClickTargetTradeButton(7)
         took_item()
         "#

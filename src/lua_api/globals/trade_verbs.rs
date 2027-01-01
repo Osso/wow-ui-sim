@@ -533,9 +533,12 @@ pub(crate) fn stage_cursor_offer(sim: &mut SimState, index: usize) -> Option<Opt
     Some(left_slot)
 }
 
-/// INFERRED: a spell that waits for an item takes the item of the trade partner, such as an enchantment in the slot
-/// of the item that is not traded. Without such a spell the click does nothing.
+/// A spell that waits for an item takes the item that the trade partner shows in the last slot, which is not traded.
+/// The other slots and a click without a waiting spell do nothing (VERIFIED on Retail and Forever, clean room 657).
 fn click_target_trade_button(state: &mut LuaState) -> LuaResult<u32> {
+    if stack_i32(state, 1) != Some(TRADE_SLOTS as i32) {
+        return Ok(0);
+    }
     let item = trade_slot_item(state, &TradeItemOwner::Target);
     super::combat_verbs::targeting_cursor::take_item(state, item.map(|(item_id, _)| item_id))?;
     Ok(0)
