@@ -35,12 +35,12 @@ Actual Retail runtime cache `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizz
 
 ## Implementation inventory
 
-- `src/c_api/c_unit_aura_slot_enumeration.rs` — sole `retail-12-0-5` GetAuraSlots boundary: VM-authenticate all four arguments first, then strict strings/nullable finite f64 validation and retained one-batch output.
+- `src/c_api/c_unit_aura_slot_enumeration.rs` — sole `unit-aura-queries` GetAuraSlots boundary (Retail, PTR, Forever): VM-authenticate all four arguments first, then strict strings/nullable finite f64 validation and retained one-batch output.
 - `src/c_api/mod.rs`, `src/lua_api/globals/register.rs` — epoch-gated module/registration after existing aura namespace/state initialization.
 - `src/lua_api/globals/auras.rs` — original body/registration earlier-epoch-only, without runtime fallback; only collector visibility becomes `pub(crate)`. Collector, predicates, DTOs, stores and provider behavior unchanged.
 - Original wrappers stay rooted on the VM argument stack. `unwrap_secret(&LuaState, Val)` reads actual payloads through the VM caller guard without allocating, replacing wrappers or changing caller taint; strings are copied before mutable collector/output work.
 - `build.rs` — existing top-level test discovery groups this fixture into the integration harness; no new target or Cargo change.
-- `tests/unit_aura_slot_enumeration_arguments.rs` — retail-12-0-5-only concrete fixtures.
+- `tests/unit_aura_slot_enumeration_arguments.rs` — concrete fixtures for the clients with `unit-aura-queries`.
 - Cached `Blizzard_FrameXMLUtil/AuraUtil.lua:85–125` — inspected provider-dispatched GetAuraSlots/GetAuraDataBySlot continuation handshake; no vendor edit.
 
 ## Tests asserting this spec
