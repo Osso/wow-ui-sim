@@ -10,6 +10,8 @@ fn replay_env() -> WowLuaEnv {
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    // The expected amounts are those with 100 spell power, which is the intellect here.
+    env.state().borrow_mut().player.stats.intellect = 100.0;
     env
 }
 
@@ -134,13 +136,15 @@ const CATALOG_ITEMS: &str = r#"
         assert(GameTooltip:SetItemByID(id), 'tooltip for ' .. id)
         assert(GameTooltip:NumLines() > 0, 'lines for ' .. id)
         assert(GameTooltip:GetLeftLine(1):GetText() == name, 'first line for ' .. id)
-        assert(GameTooltip:GetLeftLine(2):GetText() == 'Item Level ' .. level,
-            'level line for ' .. id)
+        local second = GameTooltip:GetLeftLine(2):GetText() or ''
+        local level_row = second:match('^Item Level (%d+)$')
+        assert(tonumber(level_row) == level, 'level line for ' .. id .. ': ' .. second)
         GameTooltip:Hide()
     end
-    check(5512, 'Minor Healthstone', 10)
-    check(414, 'Dalaran Sharp', 15)
-    check(6948, 'Hearthstone', 1)
+    -- Only equipment, projectiles and reagents show their level (answer 583).
+    check(5512, 'Minor Healthstone', nil)
+    check(414, 'Dalaran Sharp', nil)
+    check(6948, 'Hearthstone', nil)
 "#;
 
 #[test]

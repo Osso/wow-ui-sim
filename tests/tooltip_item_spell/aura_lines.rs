@@ -97,7 +97,14 @@ fn the_time_that_is_left_is_the_last_row_of_an_aura() {
             .eval(&format!("return {global}:format({count})"))
             .unwrap();
         let rows = aura_rows(&env, 99999999, duration, elapsed);
-        assert_eq!(rows, format!("Aura/{expected}"), "{duration} {elapsed}");
+        // Forever removes an aura at its end.
+        let is_removed = cfg!(feature = "client-wowforever") && elapsed > duration;
+        let expected = if is_removed {
+            String::new()
+        } else {
+            format!("Aura/{expected}")
+        };
+        assert_eq!(rows, expected, "{duration} {elapsed}");
     }
     let (spell, text) = AURA_TEXTS[0];
     let left: String = env

@@ -107,11 +107,10 @@ fn push_bonus_line(
     };
     let is_active = sockets.iter().all(has_matching_gem);
     let color = if is_active {
-        "FRIENDLY_STATUS_COLOR"
+        Some(super::builders::friendly_green(state))
     } else {
-        "DISABLED_FONT_COLOR"
+        super::named_color(state, "DISABLED_FONT_COLOR")
     };
-    let color = super::named_color(state, color);
     let index = super::spell::tooltip_line_count(state, lines) + 1;
     let text = format.replacen("%s", &bonus, 1);
     push_tooltip_line(state, lines, index, 0.0, &text, color, false);
