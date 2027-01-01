@@ -103,7 +103,7 @@ fn test_patch_12_1_global_security_helpers() {
             r#"
             local source = { value = 7, nested = { value = 9 } }
             local copy = securecopy(source)
-            settablesecurity({}, "secure")
+            settablesecurity({}, 0)
             return copy.value,
                 copy.nested.value,
                 copy.nested == source.nested,

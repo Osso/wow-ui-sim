@@ -135,7 +135,7 @@ fn the_stock_display_shows_the_concentration_of_the_expansion() {
     env.exec(
         r#"
         assert(C_AddOns.LoadAddOn("Blizzard_Professions"))
-        A_Admin.SetCurrencyQuantity(3162, 640)
+        A_Admin.SetCurrencyQuantityObservation('{"currencyId":3162,"quantity":640,"maxQuantity":1000,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":0,"useTotalEarnedForMaxQty":false}')
         local display = ProfessionsFrame.CraftingPage.ConcentrationDisplay
         display:ShowProfessionConcentration({ professionID = 2907 })
         assert(display:IsShown() and display.currencyType == 3162)

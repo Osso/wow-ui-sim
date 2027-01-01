@@ -48,6 +48,9 @@ mod modern {
 
     fn watched_quest_env(complete: bool) -> WowLuaEnv {
         let env = started_panel_env();
+        // A block that the tracker has already first shows how its objectives end.
+        env.exec("C_QuestLog.RemoveQuestWatch(80000); QuestObjectiveTracker:MarkDirty(); ObjectiveTrackerFrame:Update()")
+            .unwrap();
         env.exec(&format!(
             "A_Admin.SetQuestLogEntry(80000, 'Test quest', {complete}); C_QuestLog.AddQuestWatch(80000)"
         ))

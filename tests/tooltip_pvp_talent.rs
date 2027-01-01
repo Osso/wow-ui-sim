@@ -953,9 +953,11 @@ mod r73 {
     /// Without a record of the host, the slots follow the level and the specialization of the player.
     #[test]
     fn pvp_talent_slots_follow_the_level_and_the_specialization() {
-        let env = panel(true, 35);
+        let env = panel(false, 35);
         {
-            let player = &mut env.state().borrow_mut().player;
+            let mut sim = env.state().borrow_mut();
+            sim.pvp_talent_tooltip.slots.clear();
+            let player = &mut sim.player;
             player.level = 35;
             player.class_index = 1;
             player.active_spec_index = 1;

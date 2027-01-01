@@ -162,7 +162,7 @@ fn an_upgrade_item_waits_for_its_heirloom() {
     if !cfg!(any(feature = "client-retail", feature = "client-ptr")) {
         return;
     }
-    let env = env();
+    let env = super::env();
     env.state().borrow_mut().populate_shipped_scenario();
     env.exec(
         r#"

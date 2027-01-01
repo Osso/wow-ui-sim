@@ -68,6 +68,7 @@ const SCOREBOARD: &str = r#"
     assert(not IsArenaSkirmish())
     assert(not C_PvP.IsRatedMap(), "a brawl is not rated")
     A_Admin.SetPvPMatch({brawl=false,soloShuffle=false,factional=false})
+    A_Admin.SetInstanceInfo('Nagrand Arena','arena',0,10)
     A_Admin.SetBattlefieldArena(true, true)
     A_Admin.SetBattlefieldScoreboard([[{"stage":5,"affectsRating":true,"teams":[{"ratingMMR":1834},{}]}]])
     assert(C_PvP.IsRatedArena() and not C_PvP.IsRatedSoloShuffle() and C_PvP.IsMatchConsideredArena())

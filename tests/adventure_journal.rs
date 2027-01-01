@@ -180,6 +180,8 @@ fn the_reward_of_a_dungeon_is_its_loot() {
     open_journal()
         .exec(
             r#"
+            A_Admin.SetPlayerLevel(90)
+            EJSuggestFrame_OpenFrame()
             local suggestion, reward = C_AdventureJournal.GetSuggestions()[2], C_AdventureJournal.GetReward(2)
             assert(suggestion.isRandomDungeon and suggestion.difficultyID == 1 and suggestion.expansionLevel == 12)
             assert(reward.isRewardTable and reward.itemLevel > 1 and reward.currencyType == nil)

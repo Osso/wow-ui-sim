@@ -77,7 +77,7 @@ fn the_invitation_dialog_joins_the_group_or_ends_the_offer() {
     let env = crate::common::panel_fixtures::started_panel_env();
     env.exec(
         r#"
-        local function dialog() return (select(2, StaticPopup_Visible("PARTY_INVITE"))) end
+        local function dialog() return _G[StaticPopup_Visible("PARTY_INVITE") or ""] end
         local function button(index)
             local shown = assert(dialog(), "the invitation opens the dialog")
             A_Admin.AdvanceTime(0.6) -- The modern dialog unlocks its decline button after half a second.
