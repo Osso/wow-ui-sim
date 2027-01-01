@@ -66,7 +66,7 @@ fn a_font_string_shows_secrets_of_an_addon() {
         assert(text:GetText() == '30')
         AsAddon(function()
             text:SetFormattedText('%s: %d', name, health)
-            assert(not pcall(function() return text:GetText() .. '' end))
+            assert(issecretvalue(text:GetText() .. ''))
         end)
         assert(text:GetText() == 'Hogger: 30')
         text:SetFormattedText('%s', 'public')
