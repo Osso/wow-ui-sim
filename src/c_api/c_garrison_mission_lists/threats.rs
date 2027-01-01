@@ -5,14 +5,17 @@ use crate::c_api::c_garrison_followers::model::{FollowerRow, OwnedFollower};
 use crate::c_api::c_garrison_followers::reads::owned_of_type;
 use crate::c_api::c_garrison_missions::details::deployment_fields;
 use crate::c_api::c_garrison_missions::encounters::encounter_list;
+use crate::c_api::garrison_catalogue::followers;
 use crate::c_api::helpers::{allocate_lua_value_from_json, set_table_array};
+use crate::lua_api::globals::real::stdlib_arguments::usage_integer;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::collections::HashMap;
+use sim_data::garrison_followers::Catalogue;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct ThreatInputs {
@@ -49,6 +52,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         ("GetMissionDeploymentInfo", get_deployment as rilua::RustFn),
         ("GetMissionBonusAbilityEffects", get_bonus_effects),
         ("GetFollowers", get_followers),
+        ("GetAllEncounterThreats", get_all_threats),
         ("IsPlayerInGarrison", is_player_in_garrison),
     ] {
         table_set_rust_fn_static(state, namespace, name, handler)?;
@@ -94,6 +98,37 @@ fn get_deployment(state: &mut LuaState) -> LuaResult<u32> {
     table_set_static(state, value, "enemies", enemies);
     state.push(value);
     Ok(1)
+}
+
+/// `GarrMechanicType.Category` of the threats of a mission.
+const THREAT: u32 = 2;
+
+/// `GetAllEncounterThreats(followerType)`: the threats that the followers of the type can counter, with the weight
+/// of the first ability against each. VERIFIED (clean room 657, 12). UNKNOWN: the order; the stock frame sorts them.
+fn get_all_threats(state: &mut LuaState) -> LuaResult<u32> {
+    let usage = "Usage: C_Garrison.GetAllEncounterThreats(followerType)";
+    let follower_type = usage_integer(state, usage)?;
+    let rows = followers().map_or_else(Vec::new, |rows| threats_of(rows, follower_type));
+    let value = allocate_lua_value_from_json(state, &json!(rows));
+    state.push(value);
+    Ok(1)
+}
+
+fn threats_of(rows: &Catalogue, follower_type: i32) -> Vec<serde_json::Value> {
+    let mut seen = HashSet::new();
+    let of_type = rows.effects.iter().filter(|effect| {
+        let ability = rows.abilities.get(&effect.ability_id);
+        ability.is_some_and(|ability| i64::from(ability.follower_type) == i64::from(follower_type))
+    });
+    let threats = of_type.filter_map(|effect| {
+        let mechanic = rows.mechanics.get(&effect.mechanic_id)?;
+        let is_new = mechanic.category == THREAT && seen.insert(effect.mechanic_id);
+        is_new.then(|| {
+            let icon = (mechanic.icon != 0).then_some(mechanic.icon);
+            json!({"id": effect.mechanic_id, "name": mechanic.name, "icon": icon, "factor": effect.base_weight})
+        })
+    });
+    threats.collect()
 }
 
 fn get_bonus_effects(state: &mut LuaState) -> LuaResult<u32> {

@@ -23,12 +23,6 @@ pub(super) fn register_garrison_talent_surface(state: &mut LuaState) -> LuaResul
         "GetTalentUnlockWorldQuest",
         get_talent_unlock_world_quest,
     )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetAllEncounterThreats",
-        get_all_encounter_threats,
-    )?;
     let globals = state.global;
     table_set_rust_fn_static(
         state,
@@ -37,12 +31,6 @@ pub(super) fn register_garrison_talent_surface(state: &mut LuaState) -> LuaResul
         get_garrison_talent_cost_string,
     )?;
     Ok(())
-}
-
-fn get_all_encounter_threats(state: &mut LuaState) -> LuaResult<u32> {
-    let empty = create_table(state);
-    state.push(empty);
-    Ok(1)
 }
 
 fn get_talent_unlock_world_quest(state: &mut LuaState) -> LuaResult<u32> {
