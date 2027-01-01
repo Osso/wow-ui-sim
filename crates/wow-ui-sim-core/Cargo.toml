@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 description = "World of Warcraft UI simulator core runtime and API"
 license = "GPL-3.0-only"
-build = "../../build.rs"
+build = "../../build/core.rs"
 
 [lib]
 name = "wow_ui_sim_core"
@@ -76,7 +76,6 @@ sha2 = "0.10"
 cc = { version = "=1.2.52", optional = true }
 pkg-config = { version = "=0.3.32", optional = true }
 vcpkg = { version = "=0.2.15", optional = true }
-winresource = "0.1"
 
 [dev-dependencies]
 tempfile = "3"

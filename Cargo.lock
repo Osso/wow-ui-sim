@@ -7117,13 +7117,11 @@ name = "wow-ui-sim"
 version = "0.1.0"
 dependencies = [
  "asset-resolver",
- "cc",
  "clap",
  "dirs",
  "image 0.25.9",
  "image-blp",
  "phf_codegen",
- "pkg-config",
  "regex",
  "reqwest 0.12.28",
  "rilua",
@@ -7132,7 +7130,6 @@ dependencies = [
  "sha2",
  "sim-gui",
  "tempfile",
- "vcpkg",
  "walkdir",
  "winresource",
  "wow-ui-sim-core",
@@ -7203,7 +7200,6 @@ dependencies = [
  "unicode-linebreak",
  "vcpkg",
  "walkdir",
- "winresource",
 ]
 
 [[package]]

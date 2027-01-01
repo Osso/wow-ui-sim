@@ -121,7 +121,7 @@ retail-12-0-5 = ["retail-12-0-0", "totem-duration", "bnet-presence", "nameplate-
 retail-12-0-7 = ["retail-12-0-5", "simulated-mouse-input", "maw-power-rarity-info", "housing-room-queries", "wow_ui_sim_core/retail-12-0-7", "sim-gui/retail-12-0-7"]
 retail-12-1-0 = ["retail-12-0-7", "bnet-friend-social", "encounter-warning-previews", "housing-blueprints", "aura-instance-cancel", "aura-xml-widgets", "on-update-modes", "player-cast-durations", "forbidden-aspects", "numeric-rule-formatters", "aura-containers", "lair-state-queries", "temporary-enchant-cancel", "quest-hub-relations", "fullscreen-browser-close", "wow_ui_sim_core/retail-12-1-0", "sim-gui/retail-12-1-0"]
 retail-12-1-5 = ["retail-12-1-0", "table-count-info", "weather-state", "timed-signal-maps", "forbidden-animation-aspects", "wow_ui_sim_core/retail-12-1-5", "sim-gui/retail-12-1-5"]
-native-duration-formatting = ["dep:cc", "dep:pkg-config", "dep:vcpkg", "wow_ui_sim_core/native-duration-formatting", "sim-gui/native-duration-formatting"]
+native-duration-formatting = ["wow_ui_sim_core/native-duration-formatting", "sim-gui/native-duration-formatting"]
 base-spell-relationships = ["wow_ui_sim_core/base-spell-relationships", "sim-gui/base-spell-relationships"]
 maw-power-model = ["wow_ui_sim_core/maw-power-model", "sim-gui/maw-power-model"]
 maw-power-rarity-info = ["maw-power-model", "wow_ui_sim_core/maw-power-rarity-info", "sim-gui/maw-power-rarity-info"]
@@ -335,9 +335,6 @@ path = "tests/patch_3_4_2_factory.rs"
 required-features = ["client-wrath"]
 
 [build-dependencies]
-cc = { version = "=1.2.52", optional = true }
-pkg-config = { version = "=0.3.32", optional = true }
-vcpkg = { version = "=0.2.15", optional = true }
 winresource = "0.1"
 
 [patch.crates-io]
