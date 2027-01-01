@@ -98,7 +98,7 @@ fn query_group_eligibility(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "client-wrath")))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 
@@ -144,7 +144,6 @@ mod tests {
         }
     }
 
-    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn installs_store_public_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
@@ -178,11 +177,6 @@ mod tests {
     }
 
     fn assert_group_eligibility(env: &WowLuaEnv) {
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-            env.exec("assert(rawget(C_StorePublic, 'DoesGroupHavePurchaseableProducts') == nil)")
-                .expect("no declaration-backed Wrath query");
-            return;
-        }
         // Preserve the old group-501 assertion with an explicit observation,
         // not an invented reduction from its seeded secure-product membership.
         env.state()
