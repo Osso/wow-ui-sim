@@ -52,8 +52,9 @@ fn push_modifier(state: &mut LuaState, pick: fn((f64, f64)) -> f64) -> LuaResult
     Ok(1)
 }
 
-/// `UnitInOtherParty(unit)`. INFERRED from `PartyMemberFrame.lua` and `CompactUnitFrame.lua`: a
-/// member of the home party who is in an instance group without the player.
+/// `UnitInOtherParty(unit)`: the unit cannot see the party chat of the player because it is in an
+/// instance group (VERIFIED, clean-room 670, Retail and Forever). The group model has only the
+/// instance group of the player, so the host supplies the answer.
 fn in_other_party(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?;
     let elsewhere = {

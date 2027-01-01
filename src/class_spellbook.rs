@@ -305,17 +305,27 @@ pub(crate) fn is_hidden(id: u32) -> bool {
     catalog().hidden.contains(&id)
 }
 
-/// The spells of the book that the player learns at `level`, in book order.
 #[cfg(classic_client_api)]
-pub(crate) fn spells_new_at(player: &PlayerFilter, level: i32) -> Vec<u32> {
-    let catalog = catalog();
-    let spells = catalog.spells.iter();
-    let new_spells = spells.filter(|spell| spell.is_new_at(level, &catalog.tabs, player));
-    let mut ids: Vec<u32> = new_spells.map(|spell| spell.id).collect();
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum BookPart {
+    General,
+    Class,
+}
+
+/// The spells in one part of the book that the player learns at `level`, in book order.
+#[cfg(classic_client_api)]
+pub(crate) fn spells_new_at(player: &PlayerFilter, level: i32, part: BookPart) -> Vec<u32> {
+    let Catalog { tabs, spells, .. } = catalog();
+    let in_part =
+        |spell: &CatalogSpell| (tabs[spell.tab].class_id == 0) == (part == BookPart::General);
+    let mut new_spells: Vec<_> = spells
+        .iter()
+        .filter(|spell| in_part(spell) && spell.is_new_at(level, tabs, player))
+        .collect();
     #[cfg(feature = "client-mists")]
-    ids.retain(|&id| !is_hidden(id));
-    ids.sort_by_key(|&id| book_order(id));
-    ids
+    new_spells.retain(|spell| !is_hidden(spell.id));
+    new_spells.sort_by_key(|spell| (spell.tab, book_order(spell.id)));
+    new_spells.iter().map(|spell| spell.id).collect()
 }
 
 /// The first number of a subtext such as `Rank 2`; 0 without one.

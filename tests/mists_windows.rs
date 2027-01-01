@@ -227,6 +227,32 @@ fn the_banner_of_a_new_level_lists_the_new_spells() {
 }
 
 #[test]
+fn the_banner_of_a_new_level_lists_a_general_spell_once_as_a_feature() {
+    const DEATH_KNIGHT: i32 = 6;
+    let env = mists_env();
+    env.state().borrow_mut().player.class_index = DEATH_KNIGHT;
+    run(
+        &env,
+        r#"
+        local RUNEFORGING = 53428
+        assert(select('#', GetCurrentLevelFeatures('55')) == 1 and GetCurrentLevelFeatures(55) == RUNEFORGING)
+        assert(select('#', GetCurrentLevelFeatures(54)) == 0)
+        assert(not tContains({ GetCurrentLevelSpells(55) }, RUNEFORGING))
+        for _, call in ipairs({ GetCurrentLevelFeatures, GetCurrentLevelSpells }) do
+            local ok, message = pcall(call, {})
+            assert(not ok and message:find('Usage: GetCurrentLevelSpells(level)', 1, true), message)
+        end
+        A_Admin.FireEvent('PLAYER_LEVEL_UP', 55, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+        local rows = {}
+        for _, unlock in ipairs(LevelUpDisplay.unlockList) do
+            if unlock.text == GetSpellInfo(RUNEFORGING) then table.insert(rows, unlock.subText) end
+        end
+        assert(#rows == 1 and rows[1] == LEVEL_UP_FEATURE, table.concat(rows, ', '))
+        "#,
+    );
+}
+
+#[test]
 fn a_pandaren_joins_a_faction_once() {
     let env = mists_env();
     run(
