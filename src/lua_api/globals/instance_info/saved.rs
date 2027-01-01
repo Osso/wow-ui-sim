@@ -67,23 +67,38 @@ pub(super) fn get_saved_instance_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(row.reset_offset)));
     let disabled =
         row.difficulty_flags & EXTENSION_BLOCKED != 0 || (!row.extension_policy && !row.extended);
-    let label = difficulty_label(state, row.difficulty)?;
+    let label = difficulty_label(state, &row)?;
     push_details(state, &row, &label, disabled);
     Ok(14)
 }
 
-#[cfg(feature = "retail-12-1-5")]
-fn difficulty_label(_: &LuaState, id: i32) -> LuaResult<String> {
-    Ok(crate::lua_api::globals::real::difficulty_info::saved_difficulty_name(id).to_owned())
+#[cfg(not(any(feature = "client-wowforever", feature = "client-wrath")))]
+fn difficulty_label(_: &mut LuaState, row: &SavedInstanceRow) -> LuaResult<String> {
+    let name = crate::lua_api::globals::real::difficulty_info::saved_difficulty_name;
+    Ok(name(row.difficulty).to_owned())
+}
+
+/// INFERRED for 3.3.5: the client has no difficulty table with names, and its global strings
+/// number the dungeon and the raid difficulties from 1.
+#[cfg(feature = "client-wrath")]
+fn difficulty_label(state: &mut LuaState, row: &SavedInstanceRow) -> LuaResult<String> {
+    let kind = if is_raid(row) { "RAID" } else { "DUNGEON" };
+    let key = format!("{kind}_DIFFICULTY{}", row.difficulty);
+    let text = crate::c_api::helpers::global_val(state, &key);
+    Ok(super::val_to_string(state, text).unwrap_or_default())
 }
 
 #[cfg(feature = "client-wowforever")]
-fn difficulty_label(state: &LuaState, id: i32) -> LuaResult<String> {
+fn difficulty_label(state: &mut LuaState, row: &SavedInstanceRow) -> LuaResult<String> {
     Ok(super::borrow_state(state)?
         .forever_difficulty_info
-        .get(&(id as u32))
+        .get(&(row.difficulty as u32))
         .map(|d| d.name.clone())
         .unwrap_or_default())
+}
+
+fn is_raid(row: &SavedInstanceRow) -> bool {
+    row.map_type == 2
 }
 
 fn push_details(state: &mut LuaState, row: &SavedInstanceRow, label: &str, disabled: bool) {
@@ -98,7 +113,7 @@ fn push_details(state: &mut LuaState, row: &SavedInstanceRow, label: &str, disab
         Val::Bool(row.locked),
         Val::Bool(row.extended),
         Val::Num(f64::from(row.instance_id2 as u32)),
-        Val::Bool(row.map_type == 2),
+        Val::Bool(is_raid(row)),
         Val::Num(f64::from(size)),
         label,
         Val::Num(row.encounters.len() as f64),

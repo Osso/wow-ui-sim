@@ -412,6 +412,7 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     builder = crate::c_api::transmog_availability::register_admin(builder)?;
     builder = crate::c_api::c_delves_entrance::register_affix_admin(builder)?;
     let builder = crate::c_api::c_raid_locks::register_admin(builder)?;
+    let builder = super::instance_info::register_admin(builder)?;
     let builder = crate::c_api::c_encounter_journal_map::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_gossip_info_poi::register_admin(builder)?;

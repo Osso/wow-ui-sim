@@ -18,3 +18,17 @@ VERIFIED from the pinned `RaidLocksDocumentation.lua:27-40`: `C_RaidLocks.IsEnco
 INFERRED (simulator behavior): `RequestRaidInfo()` queues `UPDATE_INSTANCE_INFO` for a later simulator timer tick. It does not dispatch the event during the function call. All clients use this model (test: `tests/instance_info.rs`).
 
 All clients but Wrath: `A_Admin.SetRaidDifficultyRedirects(rows)` replaces the supplied difficulty redirects read by `C_RaidLocks.GetRedirectedDifficultyID(mapID, difficultyID)`. Each row has `mapID`, `difficultyID` and `redirectedDifficultyID`. A pair without a row returns `difficultyID` (INFERRED; native evidence pending).
+
+All clients: `A_Admin.SetSavedInstances(info)` replaces the saved locks and the saved world bosses, and queues `UPDATE_INSTANCE_INFO`. The stock raid information window reads them with `GetSavedInstanceInfo` and `GetSavedWorldBossInfo`. Only `link` is optional.
+
+```lua
+A_Admin.SetSavedInstances({
+    instances = {{
+        name = "Molten Core", instanceID = 4021, reset = 172800, difficultyID = 4,
+        locked = true, extended = false, extendDisabled = false, isRaid = true,
+        maxPlayers = 25, mapID = 409, link = "",
+        encounters = {{ name = "Lucifron", texture = 0, isKilled = true }},
+    }},
+    worldBosses = {{ name = "Galleon", id = 1, reset = 86400 }},
+})
+```
