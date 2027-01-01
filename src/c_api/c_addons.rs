@@ -69,7 +69,7 @@ pub fn register_legacy_addon_globals(state: &mut LuaState) -> LuaResult<()> {
         "GetAddOnMetadata",
         c_addons_get_addon_metadata,
     )?;
-    // 10.2.0 moved these five queries/actions to C_AddOns. Classic retains them.
+    // 10.2.0 moved these queries/actions to C_AddOns. Classic retains them.
     let retail = matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
@@ -92,12 +92,6 @@ fn register_legacy_addon_fns(state: &mut LuaState) -> LuaResult<()> {
         state.global,
         "IsAddOnLoaded",
         c_addons_is_addon_loaded,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "GetAddOnEnableState",
-        legacy_get_addon_enable_state,
     )?;
     table_set_rust_fn_static(
         state,
@@ -889,11 +883,6 @@ fn push_load_result(
         None => state.push(Val::Nil),
     }
     Ok(2)
-}
-
-fn legacy_get_addon_enable_state(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(2.0));
-    Ok(1)
 }
 
 #[cfg(test)]
