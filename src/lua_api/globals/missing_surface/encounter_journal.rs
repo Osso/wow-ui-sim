@@ -628,8 +628,22 @@ fn ej_get_section_path(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The level tuning of the selected instance at the selected difficulty, 0 without one. The stock file gives it
+/// to the tooltips of the links in the boss text. Era, Anniversary and Wrath load no journal.
 fn ej_get_content_tuning_id(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    #[cfg(any(
+        feature = "retail-12-1-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
+    let tuning = crate::c_api::map_difficulty::selected_content_tuning(state)?;
+    #[cfg(not(any(
+        feature = "retail-12-1-0",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    )))]
+    let tuning = 0;
+    state.push(Val::Num(f64::from(tuning)));
     Ok(1)
 }
 
