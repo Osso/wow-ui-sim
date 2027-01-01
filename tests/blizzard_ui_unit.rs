@@ -340,11 +340,6 @@ fn assert_uv_close(actual: (f32, f32, f32, f32), expected: (f32, f32, f32, f32),
     );
 }
 
-fn refresh_buff_frame(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    refresh_aura_frames(env);
-    wow_ui_sim::startup::seed_buff_durations(env);
-}
-
 #[test]
 fn character_panel_equipment_slots_match_inventory_or_background_textures() {
     test_timeout! {
@@ -701,7 +696,7 @@ fn buff_frame_visible_count_matches_active_helpful_aura_count() {
             "#,
         )
         .unwrap();
-        refresh_buff_frame(&env);
+        refresh_aura_frames(&env);
 
         let result: String = env
             .eval(
@@ -783,7 +778,7 @@ fn buff_frame_icons_and_durations_stay_locked() {
             "#,
         )
         .unwrap();
-        refresh_buff_frame(&env);
+        refresh_aura_frames(&env);
 
         let result: String = env
             .eval(
