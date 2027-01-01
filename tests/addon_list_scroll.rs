@@ -381,7 +381,7 @@ fn test_minimal_scrollbar_atlas_textures() {
         .eval(
             r#"
         local tex = TestMinScrollBarAtlas.Back.Texture
-        return tex:GetTexture() or ""
+        return tex:GetTextureFilePath() or ""
     "#,
         )
         .unwrap();

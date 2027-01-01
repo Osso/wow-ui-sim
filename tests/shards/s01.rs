@@ -473,6 +473,9 @@ mod garrison_combat_ally;
 #[path = "../gc_pacing.rs"]
 mod gc_pacing;
 
+#[path = "../glue_audio.rs"]
+mod glue_audio;
+
 #[path = "../glue_login_automatic_boost.rs"]
 mod glue_login_automatic_boost;
 
