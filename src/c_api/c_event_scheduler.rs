@@ -240,7 +240,7 @@ fn set_active_continent_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(all(test, not(any(classic_client_api, feature = "client-wowforever"))))]
+#[cfg(all(test, any(feature = "client-retail", feature = "client-ptr")))]
 mod tests {
     use crate::lua_api::WowLuaEnv;
 

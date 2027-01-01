@@ -1573,8 +1573,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Restricted callback producer: C_CombatLog.ApplyFilterSettings(settings) stores the supplied table and synchronously dispatches COMBAT_LOG_APPLY_FILTER_SETTINGS with exactly that one table argument; every explicit call dispatches once. Filtering schema/matching, consumer effects, and broader lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Restricted callback producer: C_CombatLog.ApplyFilterSettings(settings) stores the supplied table and synchronously dispatches COMBAT_LOG_APPLY_FILTER_SETTINGS with exactly that one table argument; every explicit call dispatches once. Filtering schema/matching, consumer effects, and broader lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "source",
@@ -1617,8 +1618,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Synchronous producer: C_CombatLog.ClearEntries() clears the temporary entry state and dispatches COMBAT_LOG_ENTRIES_CLEARED with zero arguments; repeated explicit calls each dispatch once. Retention, filtering, and broader lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Synchronous producer: C_CombatLog.ClearEntries() clears the temporary entry state and dispatches COMBAT_LOG_ENTRIES_CLEARED with zero arguments; repeated explicit calls each dispatch once. Retention, filtering, and broader lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -1656,8 +1658,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Synchronous producer: C_CombatLogSecure.CreateCombatLogMessage(message, colorR, colorG, colorB, order) stores the message and dispatches COMBAT_LOG_MESSAGE with exactly five arguments preserving the string, three numeric colors, and order; repeated explicit calls each dispatch once. Secure/taint, filtering, navigation, and lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Synchronous producer: C_CombatLogSecure.CreateCombatLogMessage(message, colorR, colorG, colorB, order) stores the message and dispatches COMBAT_LOG_MESSAGE with exactly five arguments preserving the string, three numeric colors, and order; repeated explicit calls each dispatch once. Secure/taint, filtering, navigation, and lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -1695,8 +1698,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Synchronous producer: C_CombatLog.SetMessageLimit(limit) stores the numeric limit and dispatches COMBAT_LOG_MESSAGE_LIMIT_CHANGED with exactly one numeric argument equal to the stored value; repeated explicit calls each dispatch once. Bounds, enforcement, and broader lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Synchronous producer: C_CombatLog.SetMessageLimit(limit) stores the numeric limit and dispatches COMBAT_LOG_MESSAGE_LIMIT_CHANGED with exactly one numeric argument equal to the stored value; repeated explicit calls each dispatch once. Bounds, enforcement, and broader lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -1734,8 +1738,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Restricted callback producer: C_CombatLog.RefilterEntries() synchronously dispatches COMBAT_LOG_REFILTER_ENTRIES with zero arguments; every explicit call dispatches once. Actual filtering effects, ordering, and broader lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Restricted callback producer: C_CombatLog.RefilterEntries() synchronously dispatches COMBAT_LOG_REFILTER_ENTRIES with zero arguments; every explicit call dispatches once. Actual filtering effects, ordering, and broader lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "source",
@@ -4740,8 +4745,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
-          "summary": "Current C_ChatInfo compatibility fallback publishes CancelEmote as a no-op with no active-emote state or cancellation transition."
+          "reference": "git:dfe0226af3a5c7374ab75c848267f13c9fd4b532:src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
+          "summary": "Current C_ChatInfo compatibility fallback publishes CancelEmote as a no-op with no active-emote state or cancellation transition.",
+          "source_hash": "7397576d2818c2b8daca323ae33b9efad749484b08457e55af5b9bbcf51a6421"
         }
       ],
       "tests": [],
@@ -4767,8 +4773,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
-          "summary": "Current C_ChatInfo compatibility surface has no InChatMessagingLockdown registration or chat-lockdown state model."
+          "reference": "git:dfe0226af3a5c7374ab75c848267f13c9fd4b532:src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
+          "summary": "Current C_ChatInfo compatibility surface has no InChatMessagingLockdown registration or chat-lockdown state model.",
+          "source_hash": "7397576d2818c2b8daca323ae33b9efad749484b08457e55af5b9bbcf51a6421"
         }
       ],
       "tests": [],
@@ -4794,8 +4801,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
-          "summary": "Current C_ChatInfo compatibility fallback ignores target/suppression arguments and returns constant false without emote state or restriction enforcement."
+          "reference": "git:dfe0226af3a5c7374ab75c848267f13c9fd4b532:src/lua_api/workarounds/temporary/c_chat_info_defaults.rs",
+          "summary": "Current C_ChatInfo compatibility fallback ignores target/suppression arguments and returns constant false without emote state or restriction enforcement.",
+          "source_hash": "7397576d2818c2b8daca323ae33b9efad749484b08457e55af5b9bbcf51a6421"
         }
       ],
       "tests": [],
@@ -5619,8 +5627,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Best-effort behavioral proof is limited to storing the supplied settings table and synchronously dispatching the restricted callback with the same table on each explicit call. Filter schema/matching, restriction enforcement, consumers, and broader lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Best-effort behavioral proof is limited to storing the supplied settings table and synchronously dispatching the restricted callback with the same table on each explicit call. Filter schema/matching, restriction enforcement, consumers, and broader lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -5653,8 +5662,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -5705,8 +5715,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Best-effort behavioral proof is limited to clearing the temporary entry state and synchronously dispatching the zero-argument event on each explicit call. Retention, filtering, and broader lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Best-effort behavioral proof is limited to clearing the temporary entry state and synchronously dispatching the zero-argument event on each explicit call. Retention, filtering, and broader lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -5739,8 +5750,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current temporary combat-log state is shared with C_CombatLogSecure and fixture-backed/permissive: ApplyFilterSettings and RefilterEntries are no-ops, while filter matching, restriction, retention/message-limit bounds, clearing, and entry lifecycle are not modeled authoritatively."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current temporary combat-log state is shared with C_CombatLogSecure and fixture-backed/permissive: ApplyFilterSettings and RefilterEntries are no-ops, while filter matching, restriction, retention/message-limit bounds, clearing, and entry lifecycle are not modeled authoritatively.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -5766,8 +5778,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -5818,8 +5831,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Existing temporary Lua state stores the message limit queried by GetMessageLimit; focused proof covers storage/query only. Runtime is unchanged, and the separately credited setter/event proof is not extended."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Existing temporary Lua state stores the message limit queried by GetMessageLimit; focused proof covers storage/query only. Runtime is unchanged, and the separately credited setter/event proof is not extended.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -5864,8 +5878,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current temporary combat-log state is shared with C_CombatLogSecure and fixture-backed/permissive: ApplyFilterSettings and RefilterEntries are no-ops, while filter matching, restriction, retention/message-limit bounds, clearing, and entry lifecycle are not modeled authoritatively."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current temporary combat-log state is shared with C_CombatLogSecure and fixture-backed/permissive: ApplyFilterSettings and RefilterEntries are no-ops, while filter matching, restriction, retention/message-limit bounds, clearing, and entry lifecycle are not modeled authoritatively.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -5891,8 +5906,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Best-effort behavioral proof is limited to synchronously dispatching the restricted zero-argument callback once per explicit call. Actual filtering effects, ordering, and broader lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Best-effort behavioral proof is limited to synchronously dispatching the restricted zero-argument callback once per explicit call. Actual filtering effects, ordering, and broader lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -5925,8 +5941,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -5977,8 +5994,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Existing temporary Lua fixture stores filtered-events and retention settings; focused tests establish only this storage. Filtering/matching, restriction, pruning/bounds, and entry/refilter lifecycle remain non-authoritative; no runtime change is credited.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -6029,8 +6047,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Best-effort behavioral proof is limited to storing the numeric limit and synchronously dispatching the one-number event once per explicit call. Bounds, message-limit enforcement, and broader lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Best-effort behavioral proof is limited to storing the numeric limit and synchronously dispatching the one-number event once per explicit call. Bounds, message-limit enforcement, and broader lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -6064,8 +6083,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -6091,8 +6111,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -6118,8 +6139,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Best-effort behavioral proof is limited to storing each created message and synchronously dispatching the five-argument event with preserved string/color/order values once per explicit call. Secure/taint enforcement, filtering, navigation, and broader lifecycle are not claimed."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Best-effort behavioral proof is limited to storing each created message and synchronously dispatching the five-argument event with preserved string/color/order values once per explicit call. Secure/taint enforcement, filtering, navigation, and broader lifecycle are not claimed.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -6152,8 +6174,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -6179,8 +6202,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -6206,8 +6230,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -6233,8 +6258,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -6260,8 +6286,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -6287,8 +6314,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current src/lua_api/workarounds/temporary/combat_log_state.rs shares permissive fixture state with C_CombatLog and does not enforce secure callers or authoritative filter, payload, navigation, or lifecycle behavior.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -6314,8 +6342,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Adjacent combat-log workaround only; active-unit selection is modeled separately by the first-class C_CombatText module. No event-routing or native identity proof."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Adjacent combat-log workaround only; active-unit selection is modeled separately by the first-class C_CombatText module. No event-routing or native identity proof.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -6365,8 +6394,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Current adjacent combat-log state does not implement C_CombatText.GetCurrentEventInfo or an authoritative combat-text event result contract."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Current adjacent combat-log state does not implement C_CombatText.GetCurrentEventInfo or an authoritative combat-text event result contract.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -6392,8 +6422,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "Adjacent combat-log workaround only; active-unit selection is modeled separately by the first-class C_CombatText module. No event-routing or native identity proof."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "Adjacent combat-log workaround only; active-unit selection is modeled separately by the first-class C_CombatText module. No event-routing or native identity proof.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         },
         {
           "kind": "test",
@@ -6443,8 +6474,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/inert_global_defaults.rs",
-          "summary": "Current Commentator compatibility surface publishes only inert IsSpectating/SendAddonMessage helpers and has no GetCombatEventInfo or combat-event state."
+          "reference": "git:9adde8d51624d5586d62036a81bb435e5394d86c:src/lua_api/workarounds/temporary/inert_global_defaults.rs",
+          "summary": "Current Commentator compatibility surface publishes only inert IsSpectating/SendAddonMessage helpers and has no GetCombatEventInfo or combat-event state.",
+          "source_hash": "518175f20571d356f80c5034659eddac20cbffcdece198bcbde3242908665d48"
         }
       ],
       "tests": [],
@@ -12154,11 +12186,11 @@
         {
           "kind": "test",
           "reference": "tests/housing_catalog.rs",
-          "summary": "Focused preview-cart test proves unknown false, setter true/false round-trip, and promotion-visible state."
+          "summary": "Focused preview-cart test proves unknown false and the setter true/false round-trip."
         }
       ],
       "tests": [
-        "tests/housing_catalog.rs::housing_preview_cart_state_round_trips_and_promotes"
+        "tests/housing_catalog.rs::housing_preview_cart_state_round_trips"
       ],
       "assertions": [],
       "commit": "7563366e679c112b27c9d5aca5b5f2e09f321882",
@@ -12182,23 +12214,23 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/housing_catalog_state.lua",
-          "summary": "Temporary implementation returns true and marks the preview GUID visible while ignoring decorID."
+          "reference": "src/c_api/c_housing/preview.rs",
+          "summary": "Promotion needs a stored copy of decorID and a preview piece of that decor; it then makes the preview a piece of the house."
         },
         {
           "kind": "test",
-          "reference": "tests/housing_catalog.rs",
-          "summary": "Focused preview-cart test proves promotion returns true and changes shown state to true."
+          "reference": "tests/housing_decor.rs",
+          "summary": "Test proves false for an empty chest, another decor and an unknown GUID, and true for a stored decor with its preview piece."
         }
       ],
       "tests": [
-        "tests/housing_catalog.rs::housing_preview_cart_state_round_trips_and_promotes"
+        "tests/housing_decor.rs::a_bought_preview_becomes_a_piece_of_the_house"
       ],
       "assertions": [],
-      "commit": "7563366e679c112b27c9d5aca5b5f2e09f321882",
+      "commit": "acd7efd2319247494e0188ebee37482807480cca",
       "approval_id": null,
       "scope_exception": null,
-      "notes": "Best-effort behavioral evidence covers successful preview-GUID promotion and observable shown-state mutation. decorID validation/use, failures, repeated promotion, events, persistence, refresh, and lifecycle remain unclaimed."
+      "notes": "Best-effort behavioral evidence covers the decorID and preview-GUID checks, the result and the use of the stored copy. Events, persistence and refresh remain unclaimed."
     },
     {
       "id": "added:C_HousingCatalog.RequestHousingMarketRefundInfo",
@@ -12253,7 +12285,7 @@
         }
       ],
       "tests": [
-        "tests/housing_catalog.rs::housing_preview_cart_state_round_trips_and_promotes"
+        "tests/housing_catalog.rs::housing_preview_cart_state_round_trips"
       ],
       "assertions": [],
       "commit": "7563366e679c112b27c9d5aca5b5f2e09f321882",
@@ -17629,13 +17661,15 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/sound_driver_defaults.rs",
-          "summary": "Current temporary fallback is a silent no-op that ignores every argument and returns no success value or sound handle."
+          "reference": "git:1141c7745d7d0e9a4839af9986af98b6577d3df5:src/lua_api/workarounds/temporary/sound_driver_defaults.rs",
+          "summary": "Current temporary fallback is a silent no-op that ignores every argument and returns no success value or sound handle.",
+          "source_hash": "9a1ad32f1fcd72950916176adf545d7b0559bab633822c62e250b8176edfc430"
         },
         {
           "kind": "test",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/sound_driver_defaults.rs",
-          "summary": "Focused fallback tests prove callability and installation/preservation only, not documented arguments, results, handles, duplicate suppression, callbacks, or priority."
+          "reference": "git:1141c7745d7d0e9a4839af9986af98b6577d3df5:src/lua_api/workarounds/temporary/sound_driver_defaults.rs",
+          "summary": "Focused fallback tests prove callability and installation/preservation only, not documented arguments, results, handles, duplicate suppression, callbacks, or priority.",
+          "source_hash": "9a1ad32f1fcd72950916176adf545d7b0559bab633822c62e250b8176edfc430"
         }
       ],
       "tests": [],
@@ -18034,13 +18068,15 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
-          "summary": "Current temporary fallback returns no value and has no base-spell mapping state."
+          "reference": "git:35cc5551da8a956db7fe112a17f93efd1b3492ac:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "summary": "Current temporary fallback returns no value and has no base-spell mapping state.",
+          "source_hash": "26ab1996b60957fb8bb9b8ae7e7421d1182060fe767ce0ca85c4556885659569"
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
-          "summary": "Legacy wrappers only forward to the same fallback and do not establish mapping behavior."
+          "reference": "git:1141c7745d7d0e9a4839af9986af98b6577d3df5:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "summary": "Legacy wrappers only forward to the same fallback and do not establish mapping behavior.",
+          "source_hash": "b7b9f8456143f7d5f20f9c254fcb9058c887eae79024e5aaf2165fd3577a48f8"
         }
       ],
       "tests": [],
@@ -18066,13 +18102,15 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
-          "summary": "Current temporary fallback returns no value despite the required numeric contract and has no flyout catalog."
+          "reference": "git:35cc5551da8a956db7fe112a17f93efd1b3492ac:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "summary": "Current temporary fallback returns no value despite the required numeric contract and has no flyout catalog.",
+          "source_hash": "26ab1996b60957fb8bb9b8ae7e7421d1182060fe767ce0ca85c4556885659569"
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
-          "summary": "Legacy wrappers only prove callability and do not establish slot lookup behavior."
+          "reference": "git:1141c7745d7d0e9a4839af9986af98b6577d3df5:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "summary": "Legacy wrappers only prove callability and do not establish slot lookup behavior.",
+          "source_hash": "b7b9f8456143f7d5f20f9c254fcb9058c887eae79024e5aaf2165fd3577a48f8"
         }
       ],
       "tests": [],
@@ -18098,13 +18136,15 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
-          "summary": "Current temporary fallback returns the input spell ID without override mapping state."
+          "reference": "git:35cc5551da8a956db7fe112a17f93efd1b3492ac:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "summary": "Current temporary fallback returns the input spell ID without override mapping state.",
+          "source_hash": "26ab1996b60957fb8bb9b8ae7e7421d1182060fe767ce0ca85c4556885659569"
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
-          "summary": "Legacy wrappers only forward to the same compatibility default and do not establish override semantics."
+          "reference": "git:1141c7745d7d0e9a4839af9986af98b6577d3df5:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "summary": "Legacy wrappers only forward to the same compatibility default and do not establish override semantics.",
+          "source_hash": "b7b9f8456143f7d5f20f9c254fcb9058c887eae79024e5aaf2165fd3577a48f8"
         }
       ],
       "tests": [],
@@ -18130,8 +18170,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
-          "summary": "Current spellbook defaults contain no charge-duration producer or slot/bank state."
+          "reference": "git:35cc5551da8a956db7fe112a17f93efd1b3492ac:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "summary": "Current spellbook defaults contain no charge-duration producer or slot/bank state.",
+          "source_hash": "26ab1996b60957fb8bb9b8ae7e7421d1182060fe767ce0ca85c4556885659569"
         },
         {
           "kind": "source",
@@ -18162,8 +18203,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
-          "summary": "Current spellbook defaults contain no cooldown-duration producer or slot/bank state."
+          "reference": "git:35cc5551da8a956db7fe112a17f93efd1b3492ac:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "summary": "Current spellbook defaults contain no cooldown-duration producer or slot/bank state.",
+          "source_hash": "26ab1996b60957fb8bb9b8ae7e7421d1182060fe767ce0ca85c4556885659569"
         },
         {
           "kind": "source",
@@ -18194,8 +18236,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
-          "summary": "Current spellbook defaults contain no loss-of-control cooldown producer or slot/bank state."
+          "reference": "git:35cc5551da8a956db7fe112a17f93efd1b3492ac:src/lua_api/workarounds/temporary/spell_book_static_defaults.rs",
+          "summary": "Current spellbook defaults contain no loss-of-control cooldown producer or slot/bank state.",
+          "source_hash": "26ab1996b60957fb8bb9b8ae7e7421d1182060fe767ce0ca85c4556885659569"
         },
         {
           "kind": "source",
@@ -79185,8 +79228,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/client_info_defaults.rs",
-          "summary": "Current bootstrap publishes GetExpansionDisplayInfo with glueAmbianceSoundKit, glueMusicSoundKit, and glueCreditsSoundKit explicitly nil; no authoritative populated values or consumer semantics are established."
+          "reference": "git:35cc5551da8a956db7fe112a17f93efd1b3492ac:src/lua_api/workarounds/temporary/client_info_defaults.rs",
+          "summary": "Current bootstrap publishes GetExpansionDisplayInfo with glueAmbianceSoundKit, glueMusicSoundKit, and glueCreditsSoundKit explicitly nil; no authoritative populated values or consumer semantics are established.",
+          "source_hash": "243a3b0db0043ea6ca9ed303acd2e1b2fd4abea4ca76fcbeb7ba7c333ec5ad7e"
         }
       ],
       "tests": [],
@@ -79212,8 +79256,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/client_info_defaults.rs",
-          "summary": "Current bootstrap publishes GetExpansionDisplayInfo with glueAmbianceSoundKit, glueMusicSoundKit, and glueCreditsSoundKit explicitly nil; no authoritative populated values or consumer semantics are established."
+          "reference": "git:35cc5551da8a956db7fe112a17f93efd1b3492ac:src/lua_api/workarounds/temporary/client_info_defaults.rs",
+          "summary": "Current bootstrap publishes GetExpansionDisplayInfo with glueAmbianceSoundKit, glueMusicSoundKit, and glueCreditsSoundKit explicitly nil; no authoritative populated values or consumer semantics are established.",
+          "source_hash": "243a3b0db0043ea6ca9ed303acd2e1b2fd4abea4ca76fcbeb7ba7c333ec5ad7e"
         }
       ],
       "tests": [],
@@ -79239,8 +79284,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/client_info_defaults.rs",
-          "summary": "Current bootstrap publishes GetExpansionDisplayInfo with glueAmbianceSoundKit, glueMusicSoundKit, and glueCreditsSoundKit explicitly nil; no authoritative populated values or consumer semantics are established."
+          "reference": "git:35cc5551da8a956db7fe112a17f93efd1b3492ac:src/lua_api/workarounds/temporary/client_info_defaults.rs",
+          "summary": "Current bootstrap publishes GetExpansionDisplayInfo with glueAmbianceSoundKit, glueMusicSoundKit, and glueCreditsSoundKit explicitly nil; no authoritative populated values or consumer semantics are established.",
+          "source_hash": "243a3b0db0043ea6ca9ed303acd2e1b2fd4abea4ca76fcbeb7ba7c333ec5ad7e"
         }
       ],
       "tests": [],
@@ -109624,8 +109670,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "The simulator intentionally retains CombatLogAdvanceEntry as a temporary compatibility workaround: it mutates the shared cursor by a numeric step clamped at zero and unconditionally returns true. This is fixture-only behavior, not an authoritative legacy contract."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "The simulator intentionally retains CombatLogAdvanceEntry as a temporary compatibility workaround: it mutates the shared cursor by a numeric step clamped at zero and unconditionally returns true. This is fixture-only behavior, not an authoritative legacy contract.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -109867,8 +109914,9 @@
         },
         {
           "kind": "source",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/combat_log_state.rs",
-          "summary": "The simulator intentionally retains CombatLogSetCurrentEntry as a temporary compatibility workaround: it stores a numeric cursor clamped at zero and returns no value. This is fixture-only behavior, not an authoritative legacy contract."
+          "reference": "git:eee41292ad5756f7151c201d356399358cde1751:src/lua_api/workarounds/temporary/combat_log_state.rs",
+          "summary": "The simulator intentionally retains CombatLogSetCurrentEntry as a temporary compatibility workaround: it stores a numeric cursor clamped at zero and returns no value. This is fixture-only behavior, not an authoritative legacy contract.",
+          "source_hash": "3ea7c0a428b3d05dc0e1ffbd005eb1c10633f810846490636d280244860647c1"
         }
       ],
       "tests": [],
@@ -115958,8 +116006,9 @@
         },
         {
           "kind": "runtime",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
-          "summary": "Deprecated spell-book wrapper forwards to C_SpellBook.FindBaseSpellByID."
+          "reference": "git:1141c7745d7d0e9a4839af9986af98b6577d3df5:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "summary": "Deprecated spell-book wrapper forwards to C_SpellBook.FindBaseSpellByID.",
+          "source_hash": "b7b9f8456143f7d5f20f9c254fcb9058c887eae79024e5aaf2165fd3577a48f8"
         }
       ],
       "tests": [
@@ -115999,8 +116048,9 @@
         },
         {
           "kind": "runtime",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
-          "summary": "Deprecated spell-book wrapper forwards to C_SpellBook.FindFlyoutSlotBySpellID."
+          "reference": "git:1141c7745d7d0e9a4839af9986af98b6577d3df5:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "summary": "Deprecated spell-book wrapper forwards to C_SpellBook.FindFlyoutSlotBySpellID.",
+          "source_hash": "b7b9f8456143f7d5f20f9c254fcb9058c887eae79024e5aaf2165fd3577a48f8"
         }
       ],
       "tests": [
@@ -116040,8 +116090,9 @@
         },
         {
           "kind": "runtime",
-          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
-          "summary": "Deprecated spell-book wrapper forwards to C_SpellBook.FindSpellOverrideByID."
+          "reference": "git:1141c7745d7d0e9a4839af9986af98b6577d3df5:src/lua_api/workarounds/temporary/legacy_spell_globals.rs",
+          "summary": "Deprecated spell-book wrapper forwards to C_SpellBook.FindSpellOverrideByID.",
+          "source_hash": "b7b9f8456143f7d5f20f9c254fcb9058c887eae79024e5aaf2165fd3577a48f8"
         }
       ],
       "tests": [

@@ -257,6 +257,7 @@ Movement speed slowed by $s1%.
 5215		Stealthed.  Movement speed slowed by $s2%.
 5217		Increases Physical damage done by $s1%.
 5225		Tracking humanoids.
+5229		Gain ${$w1/10} rage per second. Base armor reduced.
 5232		Increases armor by $s1 and all attributes by $s2.
 5234		Increases armor by $s1, all attributes by $s2 and all resistances by $s3.
 5242		Increases your melee attack power by $w1.

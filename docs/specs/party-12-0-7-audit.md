@@ -30,7 +30,7 @@ B11 replaces raid-wide assistant shortcuts with member-specific inputs; B25 publ
 
 - [x] Every B11 party API authenticates **all** arguments, including ignored extras, with `rilua::table_security::unwrap_secret` before validating any argument or accessing model state. Secure callers may pass genuine secrets; tainted callers may pass public inputs but every secret position/extra rejects without mutation.
 - [x] Original secret wrappers and caller taint are preserved. Public output policy is INFERRED; no host booleans are wrapped constants.
-- [x] `C_Macro.RunMacroText` authenticates text, button and all extras before validating text. INFERRED: nil button stays accepted because existing cached/host callers omit it; supplied button must be a UTF-8 string. Tainted secret extras take precedence over earlier invalid input. No output-restriction parity is claimed.
+- [x] `C_Macro.RunMacroText` refuses add-on code before the arguments, without an error (VERIFIED, answer 632). For secure code it authenticates text, button and all extras before validating text. INFERRED: nil button stays accepted because existing cached/host callers omit it; supplied button must be a UTF-8 string. Tainted secret extras take precedence over earlier invalid input. No output-restriction parity is claimed.
 
 ### Solo formation and markers
 

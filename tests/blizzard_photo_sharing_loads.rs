@@ -242,7 +242,7 @@ fn photo_sharing_discovery_matches_profile_game_type_and_screen() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn blizzard_photo_sharing_appears_in_full_addon_inventory() {
     let ui = blizzard_ui_dir();

@@ -978,6 +978,7 @@ post_wrath_ui_fixture! {
 fn talent_panel_hero_spec_button_uses_protection_hero_icon_atlases() {
     test_timeout! {
         let env = setup_env();
+        crate::common::learn_hero_talents(&env);
         install_test_error_handler(&env);
 
         let result: String = env

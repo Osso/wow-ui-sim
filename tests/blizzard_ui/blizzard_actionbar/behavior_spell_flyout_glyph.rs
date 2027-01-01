@@ -15,7 +15,7 @@ struct GlyphStateProbe {
     glyph_translation: bool,
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn spell_flyout_pending_glyph_marks_valid_spell_buttons() {
     test_timeout! {

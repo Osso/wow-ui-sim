@@ -9,6 +9,8 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+/// 3.3.5 has the tuple `GetWhoInfo` in place of `C_FriendList`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn friend_list_get_who_info_returns_seeded_who_rows() {
     let env = env();

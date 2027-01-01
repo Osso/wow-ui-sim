@@ -203,7 +203,7 @@ fn toc_raw_bytes_pin_required_directives() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn directory_holds_four_entries_with_bootstrap() {
     let entries = std::fs::read_dir(warfronts_party_pose_dir())
@@ -238,7 +238,7 @@ fn excluded_from_every_screen_auto_discovery() {
     }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn dep_directory_exists_on_disk() {
     let dep_toc = party_pose_toc();
