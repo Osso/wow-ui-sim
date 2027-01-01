@@ -181,7 +181,8 @@ fn the_reward_of_a_dungeon_is_its_loot() {
         .exec(
             r#"
             A_Admin.SetPlayerLevel(90)
-            EJSuggestFrame_OpenFrame()
+            -- The page reads the rewards again only on this event.
+            A_Admin.FireEvent('AJ_REWARD_DATA_RECEIVED')
             local suggestion, reward = C_AdventureJournal.GetSuggestions()[2], C_AdventureJournal.GetReward(2)
             assert(suggestion.isRandomDungeon and suggestion.difficultyID == 1 and suggestion.expansionLevel == 12,
                 strjoin(' ', 'suggestion', tostringall(suggestion.isRandomDungeon, suggestion.difficultyID, suggestion.expansionLevel)))
