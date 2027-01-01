@@ -394,8 +394,8 @@ fn forever_login_boot_has_no_lua_errors() {
     }
 }
 
-// The Wrath cache has no SettingsPanel.
-#[cfg(not(feature = "client-wrath"))]
+// The Classic TOC files give these preview panels only to mainline.
+#[cfg(modern_retail_api)]
 #[test]
 fn login_boot_keeps_settings_preview_panels_wired_to_settings_panel() {
     test_timeout! {

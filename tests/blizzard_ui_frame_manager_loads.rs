@@ -79,7 +79,7 @@ fn toc_is_eager_with_no_dependencies() {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn allow_load_absent_implies_game_only() {
     let toc = TocFile::from_file(&ui_frame_manager_toc()).expect("TOC parses");
@@ -304,7 +304,7 @@ fn managed_frame_template_registered(env: &WowLuaEnv) {
 }
 }
 
-post_wrath_ui_fixture! {
+retail_ptr_forever_toc_fixture! {
 #[test]
 fn dependent_addons_exist_on_disk() {
     for dependent in &["Blizzard_MawBuffs"] {
