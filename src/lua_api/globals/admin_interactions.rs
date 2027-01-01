@@ -13,9 +13,7 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn open_mailbox(state: &mut LuaState) -> LuaResult<u32> {
     let interaction_type = player_interaction_type("MailInfo");
-    borrow_state_mut(state)?
-        .active_player_interactions
-        .insert(interaction_type);
+    borrow_state_mut(state)?.open_interaction(interaction_type);
     let is_wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
     if is_wrath || crate::c_api::c_player_interaction_manager::HAS_CLASSIC_MAIL_EVENTS {
         fire_named_event_state(state, "MAIL_SHOW", &[]);
@@ -45,9 +43,7 @@ pub(super) fn open_guild_bank(state: &mut LuaState) -> LuaResult<u32> {
         return show_player_interaction(state, "GuildBanker");
     }
     let banker = player_interaction_type("GuildBanker");
-    borrow_state_mut(state)?
-        .active_player_interactions
-        .insert(banker);
+    borrow_state_mut(state)?.open_interaction(banker);
     fire_named_event_state(state, "GUILDBANKFRAME_OPENED", &[]);
     Ok(0)
 }
@@ -95,9 +91,7 @@ pub(super) fn set_interaction_npc(state: &mut LuaState) -> LuaResult<u32> {
 
 fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaResult<u32> {
     let interaction_type = player_interaction_type(name);
-    borrow_state_mut(state)?
-        .active_player_interactions
-        .insert(interaction_type);
+    borrow_state_mut(state)?.open_interaction(interaction_type);
     fire_named_event_state(
         state,
         "PLAYER_INTERACTION_MANAGER_FRAME_SHOW",

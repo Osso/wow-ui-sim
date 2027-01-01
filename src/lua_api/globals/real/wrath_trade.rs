@@ -89,7 +89,7 @@ fn exchange(sim: &mut SimState) -> Option<Vec<i32>> {
     if sim.inventory().free_general_bag_slots().count() < incoming.len() {
         return None;
     }
-    let trade = sim.active_trade.take()?;
+    let trade = sim.close_trade()?;
     // Cursor deposits left the wallet when they entered the offer.
     let owed = trade.player_money.saturating_sub(trade.deposited_money);
     sim.player.money += trade.target_money as i64 - owed as i64;

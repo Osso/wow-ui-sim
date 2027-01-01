@@ -75,9 +75,10 @@ fn initiate_trade(state: &mut LuaState) -> LuaResult<u32> {
         if st.active_trade.is_some() {
             return Ok(0);
         }
-        st.active_trade = Some(TradeState {
+        let target_guid = existing_guid_for_unit(&st, &token);
+        st.open_trade(TradeState {
             target,
-            target_guid: existing_guid_for_unit(&st, &token),
+            target_guid,
             ..TradeState::default()
         });
     }
@@ -110,7 +111,7 @@ fn accept_trade(state: &mut LuaState) -> LuaResult<u32> {
         trade.player_accepted = true;
         let target_accepted = trade.target_accepted;
         if target_accepted {
-            st.active_trade = None;
+            st.close_trade();
         }
         target_accepted
     };
@@ -159,7 +160,7 @@ fn rollback_trade(sim: &mut SimState) -> Option<BTreeSet<i32>> {
         bags.insert(destination.0);
     }
     refund_trade_money(sim, deposited);
-    sim.active_trade = None;
+    sim.close_trade();
     Some(bags)
 }
 

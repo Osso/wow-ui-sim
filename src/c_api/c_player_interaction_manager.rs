@@ -223,9 +223,7 @@ fn clear_interaction(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn clear_interaction_type(state: &mut LuaState, interaction_type: i32) -> LuaResult<()> {
-    let was_active = borrow_state_mut(state)?
-        .active_player_interactions
-        .remove(&interaction_type);
+    let was_active = borrow_state_mut(state)?.end_interaction(interaction_type);
     if was_active {
         if interaction_type == MAIL_INTERACTION {
             crate::lua_api::globals::mail_verbs::cancel_mail_work(state)?;

@@ -629,8 +629,7 @@ fn open_crafter(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.garrison_shipments.npc = Some(ShipmentNpc { order_id, plot_id });
-        sim.active_player_interactions
-            .insert(SHIPMENT_CRAFTER_INTERACTION);
+        sim.open_interaction(SHIPMENT_CRAFTER_INTERACTION);
     }
     let container = Val::Num(f64::from(order.container_id));
     dispatch_event_now(state, "SHIPMENT_CRAFTER_OPENED", &[container])?;

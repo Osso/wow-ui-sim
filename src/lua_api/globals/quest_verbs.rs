@@ -154,6 +154,7 @@ fn accept_quest(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn finish_wrath_quest_dialog(state: &mut LuaState) -> LuaResult<()> {
     {
         let mut sim = borrow_state_mut(state)?;
+        sim.end_quest_npc();
         if sim.gossip.giver_guid == 0 {
             return Ok(());
         }
@@ -224,6 +225,7 @@ pub(crate) fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
 fn close_quest_frame(state: &mut LuaState) -> LuaResult<u32> {
     let had_dialog = {
         let mut sim = borrow_state_mut(state)?;
+        sim.end_quest_npc();
         let offer = sim.pending_quest_offer.take();
         let dialog = sim.quest_log_entries.readiness.dialog.take();
         offer.is_some() || dialog.is_some()

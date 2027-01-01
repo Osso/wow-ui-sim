@@ -1,6 +1,7 @@
 //! The NPC behind the open interaction window: the one source of the `npc` and `questnpc`
 //! units. See `docs/specs/interaction-npc.md`.
 use super::globals::enum_data::PLAYER_INTERACTION_TYPE;
+use super::sim_substates::TradeState;
 use super::state::SimState;
 
 /// An NPC that the host names for a type of interaction.
@@ -45,6 +46,18 @@ fn role(interaction: i32) -> Option<&'static str> {
         .map(|(_, role)| *role)
 }
 
+/// The NPC or player of the open interaction, stored when it opens.
+#[derive(Clone, Debug)]
+pub struct CurrentNpc {
+    pub interaction: i32,
+    pub name: String,
+    pub guid: Option<String>,
+}
+
+const TRADE_PARTNER: i32 = 1;
+const GOSSIP: i32 = 3;
+const QUEST_GIVER: i32 = 4;
+
 impl SimState {
     fn npc_of(&self, interaction: i32) -> Option<NpcIdentity> {
         let named = self.interaction_npcs.get(&interaction).cloned();
@@ -56,51 +69,80 @@ impl SimState {
         })
     }
 
-    fn quest_giver(&self) -> Option<NpcIdentity> {
-        self.npc_of(interaction_type("QuestGiver")?)
+    /// VERIFIED (answer 654): all interactions share one `npc`; a new one replaces it.
+    fn meet(&mut self, interaction: i32, npc: Option<NpcIdentity>) {
+        self.current_npc = npc.map(|npc| CurrentNpc {
+            interaction,
+            guid: Some(format!("Creature-0-0-0-0-{}-0000000001", npc.creature_id)),
+            name: npc.name,
+        });
     }
 
-    /// The `npc` unit. VERIFIED (answer 654): all interactions share one, and it is gone
-    /// before the close events. With several windows open the later type wins; gossip,
-    /// which leads to the others, comes last.
-    pub(crate) fn interaction_npc(&self) -> Option<NpcIdentity> {
-        let merchant = interaction_type("Merchant").filter(|_| self.merchant_frame_open);
-        let open = self.active_player_interactions.iter().copied();
-        merchant
-            .and_then(|merchant| self.npc_of(merchant))
-            .or_else(|| {
-                let of_type = |kind| Some((kind, self.npc_of(kind)?));
-                Some(open.filter_map(of_type).max_by_key(|(kind, _)| *kind)?.1)
+    /// VERIFIED (answer 654): only the close of the matching interaction clears the `npc`.
+    fn leave(&mut self, interaction: i32) {
+        self.current_npc
+            .take_if(|npc| npc.interaction == interaction);
+    }
+
+    pub(crate) fn open_interaction(&mut self, interaction: i32) {
+        self.active_player_interactions.insert(interaction);
+        self.meet(interaction, self.npc_of(interaction));
+    }
+
+    /// Returns whether the interaction was open. Callers send the close events after it.
+    pub(crate) fn end_interaction(&mut self, interaction: i32) -> bool {
+        self.leave(interaction);
+        self.active_player_interactions.remove(&interaction)
+    }
+
+    /// Gossip has the NPC of the quest giver, but no `questnpc`.
+    pub(crate) fn open_gossip_npc(&mut self) {
+        self.quest_npc = None;
+        self.meet(GOSSIP, self.npc_of(QUEST_GIVER));
+    }
+
+    pub(crate) fn end_gossip_npc(&mut self) {
+        self.leave(GOSSIP);
+    }
+
+    /// The quest window has both units.
+    pub(crate) fn open_quest_npc(&mut self) {
+        self.meet(QUEST_GIVER, self.npc_of(QUEST_GIVER));
+        self.quest_npc = self.current_npc.clone();
+    }
+
+    pub(crate) fn end_quest_npc(&mut self) {
+        self.leave(QUEST_GIVER);
+        self.quest_npc = None;
+    }
+
+    /// Ends the talk with a quest giver: its gossip, its quest window and both units.
+    pub(crate) fn end_quest_giver(&mut self) {
+        self.end_gossip_npc();
+        self.end_quest_npc();
+        self.gossip.end_npc();
+    }
+
+    /// A trade with the token `npc` keeps the name and GUID of the present `npc`.
+    pub(crate) fn open_trade(&mut self, trade: TradeState) {
+        let present = self.current_npc.take();
+        self.current_npc = if trade.target.eq_ignore_ascii_case("npc") {
+            present.map(|npc| CurrentNpc {
+                interaction: TRADE_PARTNER,
+                ..npc
             })
-            .or_else(|| {
-                let talks = self.gossip.active || self.quest_window_is_open();
-                self.quest_giver().filter(|_| talks)
+        } else {
+            Some(CurrentNpc {
+                interaction: TRADE_PARTNER,
+                name: trade.target.clone(),
+                guid: trade.target_guid.clone(),
             })
+        };
+        self.active_trade = Some(trade);
     }
 
-    /// The `questnpc` unit. VERIFIED (answer 654): the quest window sets it, plain gossip
-    /// does not.
-    pub(crate) fn quest_npc(&self) -> Option<NpcIdentity> {
-        self.quest_giver().filter(|_| self.quest_window_is_open())
-    }
-
-    #[cfg(not(feature = "client-wrath"))]
-    fn quest_window_is_open(&self) -> bool {
-        super::globals::real::quest_giver::is_open(self)
-    }
-
-    /// Gap: the Wrath quest window has no state of its own.
-    #[cfg(feature = "client-wrath")]
-    fn quest_window_is_open(&self) -> bool {
-        self.gossip.active
-    }
-
-    /// The name of the `npc` unit: also the partner of a trade.
-    pub(crate) fn npc_name(&self) -> Option<String> {
-        let partner = self.active_trade.as_ref().map(|trade| &trade.target);
-        partner
-            .filter(|target| !target.eq_ignore_ascii_case("npc"))
-            .cloned()
-            .or_else(|| Some(self.interaction_npc()?.name))
+    pub(crate) fn close_trade(&mut self) -> Option<TradeState> {
+        self.leave(TRADE_PARTNER);
+        self.active_trade.take()
     }
 }

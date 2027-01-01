@@ -163,9 +163,7 @@ fn open_taxi_map(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn open_taxi_interaction(state: &mut LuaState, ui_map_system: i32) -> LuaResult<()> {
-    borrow_state_mut(state)?
-        .active_player_interactions
-        .insert(TAXI_NODE_INTERACTION);
+    borrow_state_mut(state)?.open_interaction(TAXI_NODE_INTERACTION);
     if ACTIVE != ClientProfile::Wrath {
         fire_named_event_state(
             state,

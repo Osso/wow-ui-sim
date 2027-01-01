@@ -1532,6 +1532,10 @@ pub struct SimState {
     pub merchant_frame_open: bool,
     /// The NPCs that the host named, by `Enum.PlayerInteractionType`.
     pub interaction_npcs: HashMap<i32, NpcIdentity>,
+    /// The `npc` unit: set when an interaction opens, cleared when the same one closes.
+    pub current_npc: Option<CurrentNpc>,
+    /// The `questnpc` unit of the open quest window.
+    pub quest_npc: Option<CurrentNpc>,
     pub merchant_repair_capable: bool,
     /// Supplied result of the merchant faction and race checks; None gives no discount.
     pub merchant_repair_discount: Option<crate::c_api::merchant_repair::RepairDiscount>,
