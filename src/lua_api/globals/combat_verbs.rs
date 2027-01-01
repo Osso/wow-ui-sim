@@ -398,6 +398,16 @@ fn named_recipient(
     Ok(Some(target))
 }
 
+/// Cast a spell on an item that the caller holds, such as the pending item of a forge.
+#[cfg(modern_retail_api)]
+pub(crate) fn execute_spell_on_held_item(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    let request = CastRequest {
+        without_recipient: WithoutRecipient::HasItem,
+        ..CastRequest::of_spell(spell_id)
+    };
+    execute_spell(state, &request)
+}
+
 /// The cast core, below the entries that cancel an active spell. INFERRED: a cast by name, by ID and
 /// from the book casts the replacing spell, as an action slot does.
 pub(crate) fn execute_spell_on_optional_unit(

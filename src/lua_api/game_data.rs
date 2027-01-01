@@ -180,6 +180,8 @@ pub enum WithoutRecipient {
     IgnoresTarget,
     /// The caller gave a token that has no unit.
     Fails,
+    /// The caller gave the item that the spell needs: the cast does not wait for a click on one.
+    HasItem,
 }
 
 impl CastRequest {

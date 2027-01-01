@@ -38,7 +38,8 @@ pub(crate) enum TargetCheck {
 /// does not read the unit.
 pub(super) fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck {
     let spell_id = request.spell_id;
-    if HAS_CURSOR && waits_for_item(spell_id) {
+    let has_item = request.without_recipient == WithoutRecipient::HasItem;
+    if HAS_CURSOR && waits_for_item(spell_id) && !has_item {
         return TargetCheck::NeedsCursor;
     }
     let reads_target = request.without_recipient == WithoutRecipient::UsesTarget;
