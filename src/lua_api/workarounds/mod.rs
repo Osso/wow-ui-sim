@@ -102,10 +102,8 @@ fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     use rilua::LuaApiMut;
 
     temporary::build_identity_defaults::apply_bootstrap(lua)?;
-    temporary::garrison_mission_lists::apply_bootstrap(lua)?;
     apply_runtime_state_bootstrap(lua)?;
     apply_secure_and_store_state_bootstrap(lua)?;
-    // Replace the legacy shim's mission-list functions, not its combat-ally stub.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::c_garrison_mission_lists::register(lua.state_mut())?;
     Ok(())

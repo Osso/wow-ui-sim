@@ -38,7 +38,6 @@ pub(crate) mod dispatcher_callback_defaults;
 pub(crate) mod dispatcher_surface;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod fog_of_war_pin;
-pub(crate) mod garrison_mission_lists;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod item_quality_color_data_methods;
 #[cfg(not(modern_retail_api))]
