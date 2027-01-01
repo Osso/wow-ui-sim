@@ -779,6 +779,8 @@ fn buff_frame_icons_and_durations_stay_locked() {
         )
         .unwrap();
         refresh_aura_frames(&env);
+        // BuffFrame.lua writes the duration text in OnUpdate, not in the aura update.
+        env.fire_on_update(0.0).expect("aura button tick should run");
 
         let result: String = env
             .eval(

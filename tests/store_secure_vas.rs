@@ -404,12 +404,7 @@ fn load_store_ui() -> WowLuaEnv {
     env
 }
 
-const REALM_AND_CHARACTER_INPUTS: &str = r#"
-    TEST_VAS_REALMS = {
-        { virtualRealmAddress = 101, realmName = "Azeroth", characterCount = 2, pvp = false, rp = false },
-        { virtualRealmAddress = 102, realmName = "Kalimdor", characterCount = 1, pvp = true, rp = false },
-        { virtualRealmAddress = 303, realmName = "Empty", characterCount = 0, pvp = false, rp = true },
-    }
+const CLASS_COLOR_INPUTS: &str = r#"
     -- Empty class color strings let the original text formatter run; colors are not asserted.
     local classColors = rawget(_G, "RAID_CLASS_COLORS")
     if type(classColors) ~= "table" then classColors = {} end
@@ -420,25 +415,6 @@ const REALM_AND_CHARACTER_INPUTS: &str = r#"
     if type(__secureenv) == "table" and type(rawget(__secureenv, "RAID_CLASS_COLORS")) ~= "table" then
         rawset(__secureenv, "RAID_CLASS_COLORS", classColors)
     end
-    __wow_store_state.realms = TEST_VAS_REALMS
-    __wow_store_state.characters = {
-        [101] = {
-            { guid = 501001, name = "Simhero", realmName = "Azeroth", currentServer = 101,
-              classFileName = "WARRIOR", className = "Warrior", level = 70,
-              raceName = "Human", raceFileName = "Human", faction = 0, sex = 1,
-              wowAccount = 1001, createScreenIconAtlas = "", guildMaster = true },
-            { guid = 501002, name = "Simalt", realmName = "Azeroth", currentServer = 101,
-              classFileName = "MAGE", className = "Mage", level = 60,
-              raceName = "Dwarf", raceFileName = "Dwarf", faction = 0, sex = 1,
-              wowAccount = 1001, createScreenIconAtlas = "", guildMaster = false },
-        },
-        [102] = {
-            { guid = 502001, name = "KalimdorHero", realmName = "Kalimdor", currentServer = 102,
-              classFileName = "PRIEST", className = "Priest", level = 70,
-              raceName = "Night Elf", raceFileName = "NightElf", faction = 1, sex = 1,
-              wowAccount = 2001, createScreenIconAtlas = "", guildMaster = false },
-        },
-    }
 "#;
 
 fn realm_inputs() -> Vec<StoreVasRealmInput> {
@@ -564,8 +540,8 @@ fn seed_realm_and_character_inputs(env: &WowLuaEnv) {
         vas.character_objects = characters;
         vas.guild_character_guids.insert("Player-101-1-11".into());
     }
-    env.exec(REALM_AND_CHARACTER_INPUTS)
-        .expect("explicit realm and character host rows should seed");
+    env.exec(CLASS_COLOR_INPUTS)
+        .expect("class colors should seed");
 }
 
 fn clear_realm_inputs(env: &WowLuaEnv) {
@@ -576,8 +552,6 @@ fn clear_realm_inputs(env: &WowLuaEnv) {
         .vas
         .realms
         .clear();
-    env.exec("__wow_store_state.realms = {}")
-        .expect("empty realm host input should seed");
 }
 
 fn seed_group3_lookup_inputs(env: &WowLuaEnv) {
