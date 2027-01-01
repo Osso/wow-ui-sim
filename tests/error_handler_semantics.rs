@@ -726,3 +726,30 @@ fn debugstack_writes_one_colon_after_a_c_function() {
         "{stack}"
     );
 }
+
+#[test]
+fn debugstack_reads_a_coroutine_and_does_not_need_the_debug_table() {
+    let env = WowLuaEnv::new().unwrap();
+    let (suspended, own, missing): (String, String, String) = env
+        .eval(
+            r#"
+            debug = nil
+            local function inner() coroutine.yield() end
+            local thread = coroutine.create(function() inner() end)
+            coroutine.resume(thread)
+            local own = debugstack(1, 1, 0)
+            return debugstack(thread), own, debugstack(500)
+            "#,
+        )
+        .unwrap();
+    // `eval` puts one line before the code.
+    let frames: Vec<&str> = suspended.lines().collect();
+    assert_eq!(frames.len(), 3, "{suspended}");
+    assert_eq!(frames[0], "[C]: in function 'yield'");
+    assert!(
+        frames[1].ends_with(":4: in function 'inner'"),
+        "{suspended}"
+    );
+    assert!(own.contains(":7: in main chunk"), "{own}");
+    assert_eq!(missing, "");
+}

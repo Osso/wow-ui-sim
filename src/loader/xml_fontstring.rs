@@ -9,7 +9,6 @@ use super::helpers_anim::animation_groups_code;
 use super::xml_color::{lua_channels, lua_color_name};
 use super::xml_file::shadow_override_lines;
 use super::xml_lua_args::XmlLuaArgs;
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::create_frame::has_named_font_global;
 use crate::lua_api::methods::val_to_string;
@@ -18,23 +17,20 @@ use rilua::LuaApiMut;
 
 /// Resolve a text key through the global strings.
 ///
-/// Wrath sets its strings in FrameXML/GlobalStrings.lua, and an addon can set more of them, so the
-/// Lua value comes first there.
+/// The Lua value comes first: stock Lua and addons set strings that the client table does not have
+/// (`RANGE_INDICATOR` of `ActionButton.lua`), and Wrath sets all of them in `GlobalStrings.lua`.
 pub(super) fn resolve_fontstring_text(
     env: &LoaderEnv<'_>,
     text_key: Option<&str>,
 ) -> Option<String> {
     let key = text_key?;
-    let text = client_string(env, key).or_else(|| {
+    let text = lua_string(env, key).or_else(|| {
         crate::global_strings::get_global_string(key).map(|s| resolve_lua_escapes(s).into_owned())
     });
     Some(text.unwrap_or_else(|| key.to_string()))
 }
 
-fn client_string(env: &LoaderEnv<'_>, key: &str) -> Option<String> {
-    if ACTIVE != ClientProfile::Wrath {
-        return None;
-    }
+fn lua_string(env: &LoaderEnv<'_>, key: &str) -> Option<String> {
     env.with_state(|state| {
         let value = LuaApiMut::get_global_val(state, key);
         let text = matches!(value, rilua::Val::Str(_)).then(|| val_to_string(state, value));
@@ -438,6 +434,32 @@ mod tests {
         let id = state_ref.widgets.get_id_by_name("TestFSResolved").unwrap();
         let frame = state_ref.widgets.get(id).unwrap();
         assert_eq!(frame.text.as_deref(), Some("Okay"));
+    }
+
+    #[test]
+    fn xml_fontstring_text_reads_a_string_that_lua_sets() {
+        let env = WowLuaEnv::new().unwrap();
+        env.exec("TEST_FS_TITLE = 'Title of an addon'").unwrap();
+        for (name, key, expected) in [
+            ("TestFSLua", "TEST_FS_TITLE", "Title of an addon"),
+            ("TestFSPlain", "TEST_FS_UNKNOWN", "TEST_FS_UNKNOWN"),
+        ] {
+            let fontstring = FontStringXml {
+                name: Some(name.into()),
+                text: Some(key.into()),
+                ..Default::default()
+            };
+            create_fontstring_from_xml_with_ref(
+                &env.loader_env(),
+                &fontstring,
+                "UIParent",
+                "UIParent",
+                "ARTWORK",
+            )
+            .unwrap();
+            let text: String = env.eval(&format!("return {name}:GetText()")).unwrap();
+            assert_eq!(text, expected);
+        }
     }
 
     #[test]

@@ -464,6 +464,26 @@ fn model_scene_actor_has_no_script_methods() {
 }
 
 #[test]
+fn model_scene_lists_an_actor_only_as_an_actor() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r##"
+        local scene = CreateFrame("ModelScene")
+        local actor = scene:CreateActor("ListedActor")
+        local child = CreateFrame("Frame", nil, scene)
+        local region = scene:CreateTexture()
+        assert(scene:GetNumChildren() == 1)
+        assert(select("#", scene:GetChildren()) == 1 and scene:GetChildren() == child)
+        assert(scene:GetNumRegions() == 1)
+        assert(select("#", scene:GetRegions()) == 1 and scene:GetRegions() == region)
+        assert(scene:GetNumActors() == 1 and scene:GetActorAtIndex(1) == actor)
+        assert(actor:GetParent() == scene)
+    "##,
+    )
+    .unwrap();
+}
+
+#[test]
 fn model_scene_actor_reports_supplied_pitch_values() {
     let env = WowLuaEnv::new().expect("env");
     let values: (f64, f64) = env

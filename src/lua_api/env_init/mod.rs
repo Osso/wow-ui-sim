@@ -37,8 +37,6 @@ pub(crate) use enums::publish_enums_for_screen;
 pub(crate) use frames::init_builtin_frames;
 pub(crate) use runtime::{record_addon_span, record_addon_time, update_threshold_counters};
 
-pub(crate) use api_surface_wrapper::wraps_declared_lua;
-
 /// Opt-in direct global reads only: never invoke getters or inspect/mutate metatables.
 pub(crate) fn trace_debug_getter_values(lua: &mut rilua::Lua, phase: &str) {
     if std::env::var("WOW_SIM_TRACE_DEBUG_GETTERS").as_deref() != Ok("1") {
@@ -217,6 +215,7 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
         super::globals::real::secure_references::register(lua)?;
     }
     super::globals::real::debug_environment::register_run_script(lua)?;
+    super::globals::real::debug_stack::register(lua)?;
     super::globals::real::release_timer::register(lua)?;
     super::globals::real::lfg_role_check::register(lua)?;
     super::globals::real::lfd_role_restrictions::register(lua)?;

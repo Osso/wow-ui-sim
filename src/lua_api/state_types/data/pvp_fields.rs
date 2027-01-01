@@ -123,6 +123,8 @@ pub struct ArenaOpponent {
     pub guid: String,
     pub class_index: i32,
     pub spec_id: u32,
+    /// As `UnitSex`: 2 is male, 3 is female.
+    pub gender: i32,
 }
 
 #[derive(Debug, Default, Clone, Copy)]

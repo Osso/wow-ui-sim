@@ -15,6 +15,8 @@ const SECURE_PUBLICATION_CSV: &str = "data/secure-publication/retail-12-1-5-7068
 const CATEGORIES: [&str; 3] = ["intentionally-unsupported", "not-yet", NOT_IN_CLIENT];
 /// A clean-room answer shows that the examined client does not have the name. Never register it.
 const NOT_IN_CLIENT: &str = "documented by Blizzard, not in the client";
+/// Publication flags of a name that the client registers in the secure environment only.
+const SECURE_ONLY_FLAGS: [&str; 2] = ["2", "6"];
 const WORKAROUND: &str = "not-yet: temporary Lua workaround";
 /// Reason text of a name that only the wowless table of the later Forever build 71427 has.
 /// The documentation of the pinned build 70707 does not prove it.
@@ -34,6 +36,13 @@ const SECURE_COMBAT_LOG_MEMBERS: &[&str] = &[
     "SeekToNewestEntry",
     "SeekToPreviousEntry",
     "ShouldShowCurrentEntry",
+];
+
+/// Functions that the stock startup code removes from `_G` after it takes them. The client has them
+/// nowhere after that, so the audit reads them before the addons load.
+const STARTUP_FUNCTIONS: [&str; 2] = [
+    "C_Macro.SetMacroExecuteLineCallback",
+    "loadstring_untainted",
 ];
 
 /// Functions that only the Glue screens have. The audit reads them on Character Select.
@@ -57,13 +66,18 @@ for _, event in ipairs({ "index", "add", "sub", "mul", "div", "mod", "pow", "unm
 end
 setmetatable(placeholder, inert)
 setmetatable(_G, { __index = function() return placeholder end })
-APIDocumentation = { names = {} }
+APIDocumentation = { names = {}, secure = {} }
 function APIDocumentation:AddDocumentationTable(doc)
     if doc.Type ~= "System" then return end
-    local prefix = doc.Namespace and (doc.Namespace .. ".") or ""
     for _, entry in ipairs(doc.Functions or {}) do
         if entry.Type == "Function" then
-            table.insert(self.names, prefix .. entry.Name)
+            -- A function can have another namespace than its system; an empty one is `_G`.
+            local namespace = entry.Namespace or doc.Namespace or ""
+            local name = (namespace ~= "" and namespace .. "." or "") .. entry.Name
+            table.insert(self.names, name)
+            if (entry.Environment or doc.Environment) == "SecureOnly" then
+                table.insert(self.secure, name)
+            end
         end
     end
 end
@@ -87,7 +101,8 @@ fn documentation_files() -> Vec<PathBuf> {
     files
 }
 
-fn documented_functions() -> BTreeSet<String> {
+/// The documented names, and those of them that only the secure environment has.
+fn documented_functions() -> (BTreeSet<String>, BTreeSet<String>) {
     let mut lua = rilua::Lua::new().expect("documentation sandbox");
     lua.exec(DOC_COLLECTOR).expect("documentation collector");
     for path in documentation_files() {
@@ -96,44 +111,64 @@ fn documented_functions() -> BTreeSet<String> {
         lua.exec_bytes(&source, &chunk)
             .unwrap_or_else(|error| panic!("load {}: {error}", path.display()));
     }
-    lua.exec("ApiSurfaceNames = table.concat(APIDocumentation.names, '\\n')")
+    let mut names_of = |list: &str| -> BTreeSet<String> {
+        lua.exec(&format!(
+            "ApiSurfaceNames = table.concat(APIDocumentation.{list}, '\\n')"
+        ))
         .expect("join documented names");
-    let joined: String = lua
-        .global("ApiSurfaceNames")
-        .expect("documented names string");
-    joined.lines().map(str::to_owned).collect()
+        let joined: String = lua
+            .global("ApiSurfaceNames")
+            .expect("documented names string");
+        joined.lines().map(str::to_owned).collect()
+    };
+    (names_of("names"), names_of("secure"))
 }
 
 /// Retail only: `_G`/namespace rows published to the native Game environment.
 /// Glue-only rows do not exist in the Game environment this test inspects.
-fn secure_publication_functions() -> BTreeSet<String> {
+/// The second set has the rows with a flag that publishes to the secure environment only.
+fn secure_publication_functions() -> (BTreeSet<String>, BTreeSet<String>) {
     let text = read_text(&repo_path(SECURE_PUBLICATION_CSV));
     let mut lines = text.lines();
     assert_eq!(lines.next(), Some("namespace,member,flag,context,evidence"));
-    lines
+    let mut secure = BTreeSet::new();
+    let names = lines
         .map(|line| line.split(',').collect::<Vec<_>>())
         .filter(|fields| fields[3] != "Glue")
         .filter(|fields| {
             fields[0] != "C_CombatLog" || !SECURE_COMBAT_LOG_MEMBERS.contains(&fields[1])
         })
-        .map(|fields| match fields[0] {
-            "_G" => fields[1].to_owned(),
-            namespace => format!("{namespace}.{}", fields[1]),
+        .map(|fields| {
+            let name = match fields[0] {
+                "_G" => fields[1].to_owned(),
+                namespace => format!("{namespace}.{}", fields[1]),
+            };
+            if SECURE_ONLY_FLAGS.contains(&fields[2]) {
+                secure.insert(name.clone());
+            }
+            name
         })
-        .collect()
+        .collect();
+    (names, secure)
 }
 
-/// The names to check, and those of them that only the wowless table has.
+/// The names to check, those of them that only the secure environment has, and those that only
+/// the wowless table has.
 struct AuditedSurface {
     names: BTreeSet<String>,
+    secure: BTreeSet<String>,
     wowless_only: BTreeSet<String>,
 }
 
 fn audited_surface() -> AuditedSurface {
-    let mut names = documented_functions();
+    let (mut names, mut secure) = documented_functions();
     let mut wowless_only = BTreeSet::new();
     match ACTIVE {
-        ClientProfile::Retail => names.extend(secure_publication_functions()),
+        ClientProfile::Retail => {
+            let (published, secure_only) = secure_publication_functions();
+            names.extend(published);
+            secure.extend(secure_only);
+        }
         ClientProfile::WowForever => {
             let table = API_NAMES.iter().map(|name| (*name).to_owned());
             wowless_only = table.filter(|name| !names.contains(name)).collect();
@@ -143,6 +178,7 @@ fn audited_surface() -> AuditedSurface {
     }
     AuditedSurface {
         names,
+        secure,
         wowless_only,
     }
 }
@@ -285,7 +321,7 @@ fn assert_allowlist_matches(
 prefork_full_ui_case! {
 fn documented_api_surface_matches_allowlist(env: &WowLuaEnv) {
     let surface = audited_surface();
-    let gaps = audit_screen_surfaces(env, surface.names);
+    let gaps = audit_screen_surfaces(env, &surface);
     assert_allowlist_matches(&gaps, &surface.wowless_only, &allowlist_path());
 }
 }
@@ -340,30 +376,25 @@ fn forever_documented_api_surface_matches_allowlist() {
     });
 }
 
-fn audit_screen_surfaces(
-    env: &WowLuaEnv,
-    mut documented: BTreeSet<String>,
-) -> BTreeMap<String, bool> {
+fn audit_screen_surfaces(env: &WowLuaEnv, surface: &AuditedSurface) -> BTreeMap<String, bool> {
     use wow_ui_sim::screen::ScreenKind;
-    // MacroExecutionManager captures and removes this function before world entry.
-    #[cfg(feature = "client-retail")]
-    let setter = documented
-        .take("C_Macro.SetMacroExecuteLineCallback")
-        .expect("documented boot setter");
+    let mut documented = surface.names.clone();
+    let startup: BTreeSet<_> = STARTUP_FUNCTIONS
+        .iter()
+        .map(|name| documented.take(*name).expect("documented startup function"))
+        .collect();
     let glue: BTreeSet<_> = GLUE_FUNCTIONS
         .iter()
         .filter_map(|name| documented.take(*name))
         .collect();
     let removed = cleanup_removed_names();
-    let is_secure = |name: &str| is_audited_secure_name(&removed, name);
+    let is_secure =
+        |name: &str| surface.secure.contains(name) || is_audited_secure_name(&removed, name);
     let mut gaps = runtime_gaps(env, &documented, is_secure);
     env.set_screen_mode(ScreenKind::CharacterSelect);
     gaps.extend(runtime_gaps(env, &glue, is_secure));
     env.set_screen_mode(ScreenKind::Game);
-    #[cfg(feature = "client-retail")]
-    {
-        let boot = WowLuaEnv::new().expect("create Retail environment before addon load");
-        gaps.extend(runtime_gaps(&boot, &BTreeSet::from([setter]), is_secure));
-    }
+    let boot = WowLuaEnv::new().expect("create environment before addon load");
+    gaps.extend(runtime_gaps(&boot, &startup, |_| false));
     gaps
 }

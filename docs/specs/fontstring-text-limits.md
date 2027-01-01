@@ -4,6 +4,10 @@ Source: clean-room answer 341 (Mists 5.5.4, Retail 12.1.5, WoW Forever 1.60.1).
 
 ## What it must do
 
+### XML `text`
+
+- [ ] XML `text="KEY"` shows the Lua global `KEY` on all clients, then the client string of that name, then `KEY` itself. Stock `ActionButton.lua` sets `RANGE_INDICATOR`, which the bullets of the `BulletTextList` widget show; an addon can set its own strings the same way. INFERRED: the Lua value comes before the client string.
+
 ### `GetFieldSize()`
 
 - [ ] It returns 8191 for each FontString. Text, `SetText`, `SetFormattedText`, a template and XML `bytes` do not change it. **VERIFIED** on Mists, Retail and WoW Forever. **INFERRED** on PTR, Era, Anniversary and Wrath; the stock guild event log of Era, Anniversary and Wrath calls it.

@@ -30,6 +30,9 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetArenaCrowdControl", set_arena_crowd_control)
 }
 
+/// `UnitSex` value of an opponent without a supplied gender.
+const MALE: i32 = 2;
+
 fn valid_arena_unit(unit: &str) -> bool {
     let Some(index) = unit.strip_prefix("arena") else {
         return false;
@@ -45,12 +48,20 @@ fn set_arena_opponent(state: &mut LuaState) -> LuaResult<u32> {
     let guid = Option::<String>::from_stack(state, 3)?;
     let class_index = Option::<i32>::from_stack(state, 4)?;
     let spec_id = Option::<u32>::from_stack(state, 5)?;
+    let gender = Option::<i32>::from_stack(state, 6)?.unwrap_or(MALE);
     if !valid_arena_unit(&unit) {
         return Err(runtime_error(
             "A_Admin.SetArenaOpponent: unit must be arena1 through arena5",
         ));
     }
-    update_arena_opponent(state, &unit, exists, guid, class_index, spec_id)?;
+    update_arena_opponent(
+        state,
+        &unit,
+        exists.then_some(gender),
+        guid,
+        class_index,
+        spec_id,
+    )?;
     dispatch_arena_opponent_update(state, &unit)?;
     Ok(0)
 }
@@ -58,12 +69,12 @@ fn set_arena_opponent(state: &mut LuaState) -> LuaResult<u32> {
 fn update_arena_opponent(
     state: &mut LuaState,
     unit: &str,
-    exists: bool,
+    gender: Option<i32>,
     guid: Option<String>,
     class_index: Option<i32>,
     spec_id: Option<u32>,
 ) -> LuaResult<()> {
-    if exists {
+    if let Some(gender) = gender {
         let guid = required_opponent_guid(guid)?;
         let class_index = required_opponent_class(class_index)?;
         let spec_id =
@@ -75,6 +86,7 @@ fn update_arena_opponent(
                 guid,
                 class_index,
                 spec_id,
+                gender,
             },
         )?;
     } else {

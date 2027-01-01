@@ -150,11 +150,15 @@ fn self_invite(host: &SimState, guid: &str, invite_type: i32) -> CalendarInviteR
     } else {
         0
     };
+    let (class_name, class_file, class_id) =
+        crate::lua_api::game_data::class_info_by_index(host.player.class_index);
     CalendarInviteRecord {
         invite_id: "0".into(),
-        // INFERRED Forever: the simulator knows its local creator's name.
-        name: (cfg!(feature = "client-wowforever") && host.player.present)
-            .then(|| host.player.name.clone()),
+        // INFERRED: the client knows the name and the class of its own player.
+        name: Some(host.player.name.clone()),
+        class_name: Some(class_name.into()),
+        class_filename: Some(class_file.into()),
+        class_id: Some(class_id),
         level: f64::from(level),
         invite_status: Some(3),
         mod_status: Some("CREATOR".into()),

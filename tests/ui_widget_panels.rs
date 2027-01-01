@@ -191,10 +191,16 @@ const CASES: &[Case] = &[
         });
         (fields, format!("Main {n}/Sub {n}"))
     }),
-    case("BulletTextList", "pool_texts(w.linePool)", |n| {
-        let lines: Vec<String> = (0..=n).map(|index| format!("Line {n}{index}")).collect();
-        (json!({"enabledState": 1, "lines": lines}), lines.join(","))
-    }),
+    case(
+        "BulletTextList",
+        "pool_texts(w.linePool) .. '/' .. w.linePool:GetNextActive().Bullet:GetText()",
+        |n| {
+            let lines: Vec<String> = (0..=n).map(|index| format!("Line {n}{index}")).collect();
+            // `RANGE_INDICATOR`, which the stock ActionButton.lua sets.
+            let seen = format!("{}/\u{25cf}", lines.join(","));
+            (json!({"enabledState": 1, "lines": lines}), seen)
+        },
+    ),
     case("TextureAndText", "w.Text:GetText()", |n| {
         let fields = json!({
             "text": format!("Texture {n}"), "tooltip": "", "tooltipLoc": 0,

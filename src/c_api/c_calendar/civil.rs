@@ -1,9 +1,10 @@
 //! Supplied civil time and displayed Gregorian month.
-use super::DisplayedMonth;
+use super::{DisplayedMonth, selection::month_number};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_table_with_fields,
 };
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -55,6 +56,16 @@ pub(super) fn numeric_argument(state: &mut LuaState, index: i32) -> LuaResult<Op
     }
 }
 
+/// The day rows are stored relative to the shown month, so they move when it changes.
+fn show_month(host: &mut SimState, shown: DisplayedMonth) {
+    let shift = month_number(host.calendar_displayed_month) - month_number(shown);
+    host.calendar_displayed_month = shown;
+    host.calendar_day_events = std::mem::take(&mut host.calendar_day_events)
+        .into_iter()
+        .map(|((offset, day), rows)| ((offset + shift as i32, day), rows))
+        .collect();
+}
+
 pub(crate) fn set_abs_month(state: &mut LuaState) -> LuaResult<u32> {
     let month = numeric_argument(state, 1)?;
     let year = numeric_argument(state, 2)?;
@@ -75,10 +86,11 @@ pub(crate) fn set_abs_month(state: &mut LuaState) -> LuaResult<u32> {
     let upper = current_year.saturating_sub(1995);
     let selected_year = relative_year.clamp(lower, upper).clamp(4, 30) + 2000;
     let selected_month = ((converted_month % 12).unsigned_abs() + 1) as u8;
-    borrow_state_mut(state)?.calendar_displayed_month = DisplayedMonth {
+    let shown = DisplayedMonth {
         year: selected_year,
         month: selected_month,
     };
+    show_month(&mut *borrow_state_mut(state)?, shown);
     dispatch_event_now(state, "CALENDAR_UPDATE_EVENT_LIST", &[])?;
     Ok(0)
 }
@@ -91,10 +103,11 @@ pub(crate) fn set_month(state: &mut LuaState) -> LuaResult<u32> {
     let shown = borrow_state(state)?.calendar_displayed_month;
     let current = i64::from(shown.year) * 12 + i64::from(shown.month) - 1;
     let month = (current + i64::from(offset)).clamp(2004 * 12 + 10, 2030 * 12 + 11);
-    borrow_state_mut(state)?.calendar_displayed_month = DisplayedMonth {
+    let shown = DisplayedMonth {
         year: month.div_euclid(12) as i32,
         month: (month.rem_euclid(12) + 1) as u8,
     };
+    show_month(&mut *borrow_state_mut(state)?, shown);
     Ok(0)
 }
 

@@ -9,7 +9,32 @@ use rilua::vm::state::LuaState;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_StableInfo")?;
-    table_set_rust_fn_static(state, ns, "GetStablePetFoodTypes", food_types)
+    table_set_rust_fn_static(state, ns, "GetStablePetFoodTypes", food_types)?;
+    #[cfg(feature = "client-retail")]
+    {
+        let globals = state.global;
+        table_set_rust_fn_static(state, globals, "GetPetFoodTypes", current_pet_food_types)?;
+    }
+    Ok(())
+}
+
+/// The food names of the summoned pet as separate values, and nothing without a pet.
+/// VERIFIED: the name is public on Retail 12.1.5.70688. INFERRED: the results, from the same
+/// function of the Classic clients (`Blizzard_CharacterFrame/Cata/PetPaperDollFrame.xml:185`).
+#[cfg(feature = "client-retail")]
+fn current_pet_food_types(state: &mut LuaState) -> LuaResult<u32> {
+    let family = {
+        let sim = borrow_state(state)?;
+        let family = sim.pet.creature_family_id;
+        family.and_then(crate::c_api::creature_family::by_id)
+    };
+    let mut count = 0;
+    for food in family_foods(family.map_or("", |family| family.name)) {
+        let value = create_string(state, food);
+        state.push(value);
+        count += 1;
+    }
+    Ok(count)
 }
 
 fn food_types(state: &mut LuaState) -> LuaResult<u32> {

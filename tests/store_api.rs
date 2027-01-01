@@ -251,7 +251,7 @@ fn store_currency_id_zero_does_not_resolve_host_metadata() {
             },
         );
     let result: (i32, bool) = env
-        .eval("return C_StoreSecure.GetCurrencyID(), C_StoreSecure.GetCurrencyInfo() == nil")
+        .eval("return C_StoreSecure.GetCurrencyID(), C_StoreSecure.GetCurrencyInfo() == nil and C_StoreSecure.GetCurrencyRegion() == 0")
         .expect("zero currency ID should not publish metadata");
     assert_eq!(result, (0, true));
 }

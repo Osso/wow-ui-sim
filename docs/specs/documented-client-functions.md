@@ -9,6 +9,7 @@ Functions of the Retail, PTR and Forever API documentation that need only the st
 - [ ] VERIFIED: `C_PlayerInfo.GetPlayerCharacterData()` gives the race data of the player: `name` (of the race), `fileName`, `createScreenIconAtlas`, `sex` and `alternateFormRaceData`. The icons are the rows of `ChrRacesCreateScreenIcon`. INFERRED: the other forms of Worgen (Gilnean) and Dracthyr (Visage), and the Human icon of the Gilnean, which has no row.
 - [ ] VERIFIED: `IsJailersTowerLayerTimeLocked(layer)` gives the lock text of the second row (layers 4 to 6) or of the third row (7 and above). INFERRED: no value without a lock, and no lock at the start.
 - [ ] VERIFIED: `RestartGx()` sends `GX_RESTARTED` after the call. Mists, Era and Anniversary have it too, with `UpdateWindow`, `ToggleWindowed`, `ClearOutage`, `IsUsingFixedTimeStep` and `MouseOverrideCinematicDisable`.
+- [ ] `GetPetFoodTypes()` on Retail gives the food names of the summoned pet as separate values, and nothing without a pet. VERIFIED: the name is public. INFERRED: the results, from the Classic clients.
 - [ ] `CanCancelScene()` is false and `CancelScene()` does nothing on each client but Wrath: the simulator has no cinematic scene (INFERRED for the client without a scene).
 - [ ] VERIFIED: `DoesCurrentLocaleSellExpansionLevels()` is false only for the regions CN, TW and KR.
 - [ ] VERIFIED: `C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID()` is 288097.

@@ -247,13 +247,23 @@ impl StoreSecureState {
             .collect()
     }
 
+    /// The region of the current currency, and 0 without one.
+    pub fn currency_region(&self) -> u32 {
+        self.current_currency()
+            .map_or(0, |currency| currency.region_id)
+    }
+
     pub fn current_currency_info(&mut self) -> Option<(i32, StoreCurrencyInfo)> {
+        let currency = self.current_currency()?.clone();
+        self.cache_derived_region();
+        Some((self.currency_id, currency))
+    }
+
+    fn current_currency(&self) -> Option<&StoreCurrencyInfo> {
         if self.currency_id == EMPTY_STORE_CURRENCY_ID {
             return None;
         }
-        let currency = self.currencies.get(&self.currency_id)?.clone();
-        self.cache_derived_region();
-        Some((self.currency_id, currency))
+        self.currencies.get(&self.currency_id)
     }
 
     pub fn cache_derived_region(&mut self) {

@@ -4,9 +4,9 @@
 
 ## What it must do
 
-- [ ] Every client profile publishes the three queries. Outside an arena they return `0`.
+- [ ] Every client profile publishes the three queries. Outside an arena the two counts are `0`.
 - [ ] VERIFIED (cached vendor UI): Wrath `FrameXML/UIParent.lua:1927` calls `GetNumArenaOpponents` without a nil check each time it positions the managed frames; Mists, Era and Anniversary `Blizzard_ArenaUI.lua` calls all three without a nil check.
-- [ ] `GetNumArenaOpponents` counts all supplied opponents; `GetNumArenaOpponentSpecs` counts those with a known spec; `GetArenaOpponentSpec(index)` returns the spec ID of `arena<index>`, or `0`.
+- [ ] `GetNumArenaOpponents` counts all supplied opponents; `GetNumArenaOpponentSpecs` counts those with a known spec; `GetArenaOpponentSpec(index)` returns the spec ID and gender of `arena<index>`, or nothing for an unknown spec. VERIFIED for the Retail 70961 documentation (answer 667); INFERRED for the other clients. `UnitSex` gives the same gender.
 - [ ] `UnitExists`, `UnitGUID` and `UnitClass` resolve a supplied `arenaN` unit on every profile.
 - [ ] Every client except Wrath publishes `C_PvP.GetArenaCrowdControlInfo`, `GetArenaCrowdControlDuration` and `RequestCrowdControlSpell`. VERIFIED: the generated `PvpInfoDocumentation.lua` of these clients declares them; Wrath has no declaration and no caller.
 - [ ] VERIFIED (generated documentation): on Mists, Era and Anniversary, `GetArenaCrowdControlInfo` returns `spellID, itemID, startTime, duration` and `ARENA_CROWD_CONTROL_SPELL_UPDATE` carries `unitTarget, spellID, itemID`. Retail, PTR and Forever have no `itemID` in either.
@@ -29,5 +29,4 @@
 ## Known gaps (current cycle)
 
 - [ ] UNKNOWN: whether native Wrath registers the two spec queries. Its UI does not call them.
-- [ ] `GetArenaOpponentSpec` returns no gender; Mists, Era and Anniversary `Blizzard_ArenaUI.lua:576` reads a second value.
 - [ ] `A_Admin.SetArenaOpponent` does not exist on Wrath.

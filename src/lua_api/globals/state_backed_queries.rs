@@ -529,8 +529,14 @@ fn unit_sex(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let sex = borrow_state(state)?.player.sex;
-    state.push(Val::Num(sex as f64));
+    let sex = {
+        let sim = borrow_state(state)?;
+        let opponent = sim.arena_opponents.get(&unit);
+        opponent.map_or(f64::from(sim.player.sex), |opponent| {
+            f64::from(opponent.gender)
+        })
+    };
+    state.push(Val::Num(sex));
     super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 1)
 }
 

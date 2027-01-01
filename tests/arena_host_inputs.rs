@@ -4,13 +4,15 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
 
 const ARENA_CASES: &str = r##"
 assert(GetNumArenaOpponents() == 0 and GetNumArenaOpponentSpecs() == 0, "empty arena defaults")
-assert(GetArenaOpponentSpec(1) == 0, "unknown opponent spec default")
+assert(select("#", GetArenaOpponentSpec(1)) == 0, "unknown opponent spec default")
 assert(not pcall(A_Admin.SetArenaOpponent, "arena6", true, "bad", 8, 62), "reject invalid arena token")
 assert(not pcall(A_Admin.SetArenaOpponent, "arena1", true, "", 8, 62), "reject empty guid")
 assert(not pcall(A_Admin.SetArenaOpponent, "arena1", true, "guid", 0, 62), "reject invalid class")
 assert(not pcall(A_Admin.SetArenaOpponent, "arena1", false, "guid", nil, nil), "reject absent details")
 assert(not pcall(A_Admin.SetArenaCrowdControl, "player", -1), "reject negative spell")
 
+A_Admin.SetArenaOpponent("arena1", true, "Player-0000-00000080", 8, 62, 3)
+assert(select(2, GetArenaOpponentSpec(1)) == 3 and UnitSex("arena1") == 3, "supplied gender")
 local frame = CompactArenaFrame_Generate()
 local member = frame.memberUnitFrames[1]
 local cc = member.CcRemoverFrame
@@ -20,7 +22,7 @@ local function set_case(guid, spell, duration)
     A_Admin.SetArenaOpponent("arena1", true, guid, 8, 62)
     assert(UnitExists("arena1") and select(3, UnitClass("arena1")) == 8, "arena unit queries")
     assert(UnitGUID("arena1") == guid and GetNumArenaOpponents() == 1, "arena GUID and count")
-    assert(GetNumArenaOpponentSpecs() == 1 and GetArenaOpponentSpec(1) == 62, "arena spec queries")
+    assert(GetNumArenaOpponentSpecs() == 1 and select(2, GetArenaOpponentSpec(1)) == 2, "arena spec queries")
     A_Admin.SetArenaCrowdControl("arena1", spell, GetTime(), duration)
     local texture = cc.Icon:GetTexture()
     local expected = C_Spell.GetSpellTexture(spell)

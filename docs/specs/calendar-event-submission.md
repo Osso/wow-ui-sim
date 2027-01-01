@@ -2,7 +2,7 @@
 
 Retail `Blizzard_APIDocumentationGenerated/CalendarDocumentation.lua:11,877` declares `C_Calendar.AddEvent` and `C_Calendar.UpdateEvent` (both `HasRestrictions`). The original create button (`Blizzard_Calendar/Mainline/Blizzard_Calendar.lua:4057-4063`) calls `AddEvent` in create mode and `UpdateEvent` in edit mode.
 
-Evidence: WM41-B, Retail 12.1.5 build 70688, reviewed static decoding (PARTIAL). Server requests and responses are UNKNOWN. The simulator models only local state, pending state, the dirty flag and events.
+Evidence: WM41-B, Retail 12.1.5 build 70688, reviewed static decoding (PARTIAL). Server requests and responses are UNKNOWN; the best guess is in [Calendar request completion](calendar-request-completion.md). The simulator models only local state, pending state, the dirty flag and events.
 
 ## What it must do
 

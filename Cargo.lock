@@ -4477,7 +4477,7 @@ dependencies = [
 [[package]]
 name = "rilua"
 version = "0.1.21"
-source = "git+https://github.com/Osso/rilua.git?rev=2798a7f8fcedeff4860fd4b22ea26acc31b71ebe#2798a7f8fcedeff4860fd4b22ea26acc31b71ebe"
+source = "git+https://github.com/Osso/rilua.git?rev=ccc37342e9c1ca5b34cc9cc171dff05063453390#ccc37342e9c1ca5b34cc9cc171dff05063453390"
 dependencies = [
  "smallvec",
 ]
