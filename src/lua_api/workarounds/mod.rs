@@ -116,10 +116,6 @@ pub(crate) fn sanitize_imported_wtf_addon_saved_variables(
     temporary::details_saved_variables::sanitize_imported_wtf_addon(state, addon_name);
 }
 
-pub(crate) fn apply_cpp_mixin_stubs_after_lua_file(env: &crate::lua_api::LoaderEnv<'_>) {
-    let _ = temporary::cpp_mixin_stubs::patch_after_lua_file(env);
-}
-
 #[cfg(feature = "client-mists")]
 fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
     crate::mists::post_load::apply(env);

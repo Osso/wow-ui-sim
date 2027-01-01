@@ -1338,7 +1338,6 @@ fn load_addon_lua_file(
             .warnings
             .push(format!("{}: {}", file.display(), error)),
     }
-    crate::lua_api::workarounds::apply_cpp_mixin_stubs_after_lua_file(env);
 }
 
 /// INFERRED (R88h192; R88h207 pending): expose only the Blizzard owner's
