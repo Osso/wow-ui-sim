@@ -3,7 +3,8 @@
 use wow_ui_sim::c_api::store_catalog_model::{
     StoreCatalogInput, StoreCurrencyInfo, StoreEntryInput, StoreProductCardInput,
     StoreProductDeliverableInput, StoreProductGroupInput, StoreProductInput,
-    StoreProductListResponse, StoreProductSharedData, StorePurchaseInput, StorePurchaseListResponse,
+    StoreProductListResponse, StoreProductSharedData, StorePurchaseInput,
+    StorePurchaseListResponse,
 };
 use wow_ui_sim::c_api::store_glue_model::StoreRequest;
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -62,6 +63,8 @@ const CURRENCY_CONSUMER: &str = r#"
     local currencyInfo = C_StoreSecure.GetCurrencyInfo()
     assert(type(currencyInfo.sharedData) == "table")
     assert(currencyInfo.currencyFields == nil)
+    local region = C_StoreSecure.GetCurrencyRegion()
+    assert(region ~= 0 and region == currencyInfo.sharedData.regionID)
     assert(currencyInfo.sharedData.formatLong == "long-%s")
     assert(currencyInfo.sharedData.licenseAcceptText == "terms-61")
     return true
@@ -192,13 +195,7 @@ fn group(id: u32, name: &str, order: i32, displayable: bool) -> StoreProductGrou
 const HOST_ONE_COLOR: [u8; 3] = [128, 64, 255];
 const HOST_TWO_COLOR: [u8; 3] = [17, 128, 0];
 
-fn product(
-    id: i32,
-    name: &str,
-    dynamic: bool,
-    visible: bool,
-    card_type: u32,
-) -> StoreProductInput {
+fn product(id: i32, name: &str, dynamic: bool, visible: bool, card_type: u32) -> StoreProductInput {
     let mut shared_data = shared_data(name);
     shared_data.card_type = card_type;
     shared_data.override_text_color = match id {
@@ -275,8 +272,12 @@ fn seed_entries(store: &mut wow_ui_sim::c_api::store_catalog_model::StoreSecureS
 
 fn seed_currencies(store: &mut wow_ui_sim::c_api::store_catalog_model::StoreSecureState) {
     store.currency_id = 61;
-    store.currencies.insert(61, currency(1, "short-%s", "long-%s", "terms-61"));
-    store.currencies.insert(62, currency(2, "short2-%s", "long2-%s", "terms-62"));
+    store
+        .currencies
+        .insert(61, currency(1, "short-%s", "long-%s", "terms-61"));
+    store
+        .currencies
+        .insert(62, currency(2, "short2-%s", "long2-%s", "terms-62"));
 }
 
 fn seed_catalog(env: &WowLuaEnv) {
@@ -298,8 +299,18 @@ fn seed_purchase_progress(env: &WowLuaEnv) {
     store.current_time = 1000.0;
     store.shared_time_adjustment = 100.0;
     store.purchase_list = vec![
-        StorePurchaseInput { blocked: false, status: 1, expires_at: 1200.0, client_time_adjustment: 50.0 },
-        StorePurchaseInput { blocked: true, status: 1, expires_at: 5000.0, client_time_adjustment: 0.0 },
+        StorePurchaseInput {
+            blocked: false,
+            status: 1,
+            expires_at: 1200.0,
+            client_time_adjustment: 50.0,
+        },
+        StorePurchaseInput {
+            blocked: true,
+            status: 1,
+            expires_at: 5000.0,
+            client_time_adjustment: 0.0,
+        },
     ];
 }
 
@@ -315,7 +326,11 @@ fn enable_store_callbacks(env: &WowLuaEnv) {
 fn receive_success_responses(env: &WowLuaEnv) {
     wow_ui_sim::c_api::store_catalog_model::receive_availability(env, true).unwrap();
     let catalog = env.state().borrow().store_glue.store_secure.catalog.clone();
-    let response = StoreProductListResponse { result_code: 0, currency_id: 62, catalog };
+    let response = StoreProductListResponse {
+        result_code: 0,
+        currency_id: 62,
+        catalog,
+    };
     wow_ui_sim::c_api::store_catalog_model::receive_product_list(env, response).unwrap();
     wow_ui_sim::c_api::store_catalog_model::receive_dynamic_price(env, 8201, vec![1, 2]).unwrap();
     let purchase = StorePurchaseListResponse {
@@ -333,12 +348,20 @@ fn receive_failure_responses(env: &WowLuaEnv) {
     };
     wow_ui_sim::c_api::store_catalog_model::receive_product_list(env, product).unwrap();
     let rows = vec![purchase_input(false), purchase_input(true)];
-    let purchase = StorePurchaseListResponse { result_code: 7, rows };
+    let purchase = StorePurchaseListResponse {
+        result_code: 7,
+        rows,
+    };
     wow_ui_sim::c_api::store_catalog_model::receive_purchase_list(env, purchase).unwrap();
 }
 
 fn purchase_input(blocked: bool) -> StorePurchaseInput {
-    StorePurchaseInput { blocked, status: 1, expires_at: 5000.0, client_time_adjustment: 0.0 }
+    StorePurchaseInput {
+        blocked,
+        status: 1,
+        expires_at: 5000.0,
+        client_time_adjustment: 0.0,
+    }
 }
 
 fn active_purchase_input(expires_at: f64) -> StorePurchaseInput {
@@ -535,7 +558,11 @@ fn dynamic_price_requests(env: &WowLuaEnv) -> Vec<i32> {
 }
 
 fn product_list_request_count(env: &WowLuaEnv) -> u32 {
-    env.state().borrow().store_glue.store_secure.product_list_request_count
+    env.state()
+        .borrow()
+        .store_glue
+        .store_secure
+        .product_list_request_count
 }
 
 #[test]
@@ -549,16 +576,29 @@ fn retail_store_requests_use_connection_and_host_catalog_inputs() {
     wow_ui_sim::c_api::store_catalog_model::receive_availability(&env, true).unwrap();
     receive_catalog_response(&env, 61);
 
-    assert_eq!(product_list_request_count(&env), 1, "StoreFrame OnShow must request one product list");
-    assert_eq!(request_count(&env, |request| matches!(request, StoreRequest::ProductList)), 1);
     assert_eq!(
-        request_count(&env, |request| matches!(request, StoreRequest::PurchaseList)),
+        product_list_request_count(&env),
+        1,
+        "StoreFrame OnShow must request one product list"
+    );
+    assert_eq!(
+        request_count(&env, |request| matches!(request, StoreRequest::ProductList)),
+        1
+    );
+    assert_eq!(
+        request_count(&env, |request| matches!(
+            request,
+            StoreRequest::PurchaseList
+        )),
         1,
         "StoreFrame OnLoad must request the purchase list while connected"
     );
     let dynamic_product_ids = dynamic_price_requests(&env);
     assert_eq!(dynamic_product_ids, vec![8201, 8202]);
-    assert!(!dynamic_product_ids.contains(&4999), "an absent product must not be requested");
+    assert!(
+        !dynamic_product_ids.contains(&4999),
+        "an absent product must not be requested"
+    );
 }
 
 #[test]
@@ -576,20 +616,40 @@ fn retail_store_list_queries_use_two_rows_and_absence() {
     seed_purchase_progress(&env);
 
     assert_store_frame_loading(&env, true);
-    env.state().borrow_mut().store_glue.store_secure.distribution_list_ready = Some(false);
+    env.state()
+        .borrow_mut()
+        .store_glue
+        .store_secure
+        .distribution_list_ready = Some(false);
     assert_store_frame_loading(&env, true);
-    env.state().borrow_mut().store_glue.store_secure.distribution_list_ready = Some(true);
+    env.state()
+        .borrow_mut()
+        .store_glue
+        .store_secure
+        .distribution_list_ready = Some(true);
     assert_store_frame_loading(&env, false);
 
     for expires_at in [1200.0, 1300.0] {
-        env.state().borrow_mut().store_glue.store_secure.purchase_list =
-            vec![active_purchase_input(expires_at)];
+        env.state()
+            .borrow_mut()
+            .store_glue
+            .store_secure
+            .purchase_list = vec![active_purchase_input(expires_at)];
         assert_transaction_notice(&env, true);
     }
 
-    env.state().borrow_mut().store_glue.store_secure.purchase_list = vec![purchase_input(true)];
+    env.state()
+        .borrow_mut()
+        .store_glue
+        .store_secure
+        .purchase_list = vec![purchase_input(true)];
     assert_transaction_notice(&env, false);
-    env.state().borrow_mut().store_glue.store_secure.purchase_list.clear();
+    env.state()
+        .borrow_mut()
+        .store_glue
+        .store_secure
+        .purchase_list
+        .clear();
     assert_transaction_notice(&env, false);
 }
 
@@ -612,10 +672,16 @@ fn prepare_purchase_consumer(env: &WowLuaEnv) {
 }
 
 fn receive_two_purchase_responses(env: &WowLuaEnv) {
-    for rows in [vec![purchase_input(false), purchase_input(true)], Vec::new()] {
+    for rows in [
+        vec![purchase_input(false), purchase_input(true)],
+        Vec::new(),
+    ] {
         wow_ui_sim::c_api::store_catalog_model::receive_purchase_list(
             env,
-            StorePurchaseListResponse { result_code: 0, rows },
+            StorePurchaseListResponse {
+                result_code: 0,
+                rows,
+            },
         )
         .unwrap();
     }
@@ -626,8 +692,15 @@ fn assert_coalesced_pending_state(env: &WowLuaEnv) {
         .expect("queued purchase responses must not dispatch before the tick");
     let sim = env.state().borrow();
     let store = &sim.store_glue.store_secure;
-    assert!(store.purchase_list_notification_pending, "the pending notification must coalesce both responses");
-    assert_eq!(store.purchase_list.len(), 0, "the latest response state must be visible before dispatch");
+    assert!(
+        store.purchase_list_notification_pending,
+        "the pending notification must coalesce both responses"
+    );
+    assert_eq!(
+        store.purchase_list.len(),
+        0,
+        "the latest response state must be visible before dispatch"
+    );
 }
 
 fn assert_one_zero_payload_purchase_event(env: &WowLuaEnv, context: &str) {
@@ -646,9 +719,16 @@ fn retail_store_purchase_list_updates_coalesce_after_state_write() {
 
     env.fire_on_update(1.0 / 60.0)
         .expect("pending purchase notification must dispatch on update");
-    assert_one_zero_payload_purchase_event(&env, "two queued updates must deliver one zero-payload event");
+    assert_one_zero_payload_purchase_event(
+        &env,
+        "two queued updates must deliver one zero-payload event",
+    );
     assert!(
-        !env.state().borrow().store_glue.store_secure.purchase_list_notification_pending,
+        !env.state()
+            .borrow()
+            .store_glue
+            .store_secure
+            .purchase_list_notification_pending,
         "dispatch must clear the pending marker"
     );
     assert_transaction_notice_state(&env, false);
@@ -665,7 +745,10 @@ fn receive_event_contract_success(env: &WowLuaEnv) {
     wow_ui_sim::c_api::store_catalog_model::receive_availability(env, true).unwrap();
     receive_catalog_response(env, 62);
     wow_ui_sim::c_api::store_catalog_model::receive_dynamic_price(env, 8201, vec![1, 2]).unwrap();
-    let purchase = StorePurchaseListResponse { result_code: 0, rows: Vec::new() };
+    let purchase = StorePurchaseListResponse {
+        result_code: 0,
+        rows: Vec::new(),
+    };
     wow_ui_sim::c_api::store_catalog_model::receive_purchase_list(env, purchase).unwrap();
 }
 
@@ -678,32 +761,79 @@ fn retail_store_response_events_carry_payloads_after_state_writes() {
     let env = load_store_ui();
     seed_catalog(&env);
     enable_store_callbacks(&env);
-    assert_store_lua(&env, STORE_EVENT_OBSERVER, "Store event observer must register");
+    assert_store_lua(
+        &env,
+        STORE_EVENT_OBSERVER,
+        "Store event observer must register",
+    );
 
     receive_event_contract_success(&env);
-    assert_store_lua(&env, IMMEDIATE_SUCCESS_EVENTS, "status, product and dynamic-price events must follow their state writes");
-    env.fire_on_update(1.0 / 60.0).expect("queued success purchase event must dispatch");
-    assert_store_lua(&env, QUEUED_SUCCESS_EVENT, "the queued purchase event must follow its state write");
-    assert_store_lua(&env, SUCCESS_STATE, "success responses must publish their state");
+    assert_store_lua(
+        &env,
+        IMMEDIATE_SUCCESS_EVENTS,
+        "status, product and dynamic-price events must follow their state writes",
+    );
+    env.fire_on_update(1.0 / 60.0)
+        .expect("queued success purchase event must dispatch");
+    assert_store_lua(
+        &env,
+        QUEUED_SUCCESS_EVENT,
+        "the queued purchase event must follow its state write",
+    );
+    assert_store_lua(
+        &env,
+        SUCCESS_STATE,
+        "success responses must publish their state",
+    );
 
     receive_failure_responses(&env);
-    assert_store_lua(&env, IMMEDIATE_FAILURE_EVENT, "a failed product list must publish cleared readiness");
-    env.fire_on_update(1.0 / 60.0).expect("queued failure purchase event must dispatch");
-    assert_store_lua(&env, QUEUED_FAILURE_EVENT, "the failed purchase list must publish cleared readiness");
-    assert_store_lua(&env, FAILURE_STATE, "error 3 must keep currency, clear groups and set region lock");
+    assert_store_lua(
+        &env,
+        IMMEDIATE_FAILURE_EVENT,
+        "a failed product list must publish cleared readiness",
+    );
+    env.fire_on_update(1.0 / 60.0)
+        .expect("queued failure purchase event must dispatch");
+    assert_store_lua(
+        &env,
+        QUEUED_FAILURE_EVENT,
+        "the failed purchase list must publish cleared readiness",
+    );
+    assert_store_lua(
+        &env,
+        FAILURE_STATE,
+        "error 3 must keep currency, clear groups and set region lock",
+    );
 }
 
 fn assert_disconnected_product_request(env: &WowLuaEnv) {
-    assert_store_lua(env, ZERO_VALUE_LIST_REQUESTS, "list requests must return zero values");
-    assert_eq!(product_list_request_count(env), 1, "a disconnected request still counts");
-    assert!(env.state().borrow().store_glue.submissions.is_empty(), "nothing is submitted while disconnected");
+    assert_store_lua(
+        env,
+        ZERO_VALUE_LIST_REQUESTS,
+        "list requests must return zero values",
+    );
+    assert_eq!(
+        product_list_request_count(env),
+        1,
+        "a disconnected request still counts"
+    );
+    assert!(
+        env.state().borrow().store_glue.submissions.is_empty(),
+        "nothing is submitted while disconnected"
+    );
 }
 
 fn assert_limited_requests(env: &WowLuaEnv) {
     assert_eq!(product_list_request_count(env), 6);
     assert_eq!(env.state().borrow().store_glue.submissions.len(), 7);
-    assert_eq!(request_count(env, |request| matches!(request, StoreRequest::ProductList)), 4);
-    assert_eq!(request_count(env, |request| matches!(request, StoreRequest::PurchaseList)), 1);
+    assert_eq!(
+        request_count(env, |request| matches!(request, StoreRequest::ProductList)),
+        4
+    );
+    assert_eq!(
+        request_count(env, |request| matches!(request, StoreRequest::PurchaseList)),
+        1
+    );
     assert_eq!(dynamic_price_requests(env), vec![8201, 8202]);
 }
 
@@ -713,18 +843,45 @@ fn retail_store_product_list_rate_limit_and_dynamic_bundles() {
     seed_catalog(&env);
     assert_disconnected_product_request(&env);
     prepare_connected_requests(&env);
-    assert_store_lua(&env, DYNAMIC_BUNDLE_QUERIES, "dynamic bundle markers and price data must follow host input");
+    assert_store_lua(
+        &env,
+        DYNAMIC_BUNDLE_QUERIES,
+        "dynamic bundle markers and price data must follow host input",
+    );
     for _ in 0..5 {
-        assert_store_lua(&env, "C_StoreSecure.GetProductList()", "product-list request must run");
+        assert_store_lua(
+            &env,
+            "C_StoreSecure.GetProductList()",
+            "product-list request must run",
+        );
     }
-    assert_store_lua(&env, "C_StoreSecure.GetPurchaseList()", "purchase-list request must run");
+    assert_store_lua(
+        &env,
+        "C_StoreSecure.GetPurchaseList()",
+        "purchase-list request must run",
+    );
     assert_limited_requests(&env);
 
-    env.state().borrow_mut().store_glue.store_secure.request_time_ms = 2000;
-    assert_store_lua(&env, "C_StoreSecure.GetProductList()", "product-list request must run after reset");
-    assert_eq!(product_list_request_count(&env), 1, "the counter resets after 2000 ms");
+    env.state()
+        .borrow_mut()
+        .store_glue
+        .store_secure
+        .request_time_ms = 2000;
+    assert_store_lua(
+        &env,
+        "C_StoreSecure.GetProductList()",
+        "product-list request must run after reset",
+    );
+    assert_eq!(
+        product_list_request_count(&env),
+        1,
+        "the counter resets after 2000 ms"
+    );
     assert_eq!(env.state().borrow().store_glue.submissions.len(), 8);
-    assert_eq!(request_count(&env, |request| matches!(request, StoreRequest::ProductList)), 5);
+    assert_eq!(
+        request_count(&env, |request| matches!(request, StoreRequest::ProductList)),
+        5
+    );
 }
 
 fn prepare_connected_requests(env: &WowLuaEnv) {
@@ -741,7 +898,15 @@ fn retail_store_distribution_list_requires_connection() {
         sim.store_glue.store_secure.distribution_list_ready = Some(true);
         sim.store_glue.connection_present = false;
     }
-    assert_store_lua(&env, "assert(not C_StoreSecure.HasDistributionList())", "no connection means no distribution list");
+    assert_store_lua(
+        &env,
+        "assert(not C_StoreSecure.HasDistributionList())",
+        "no connection means no distribution list",
+    );
     env.state().borrow_mut().store_glue.connection_present = true;
-    assert_store_lua(&env, "assert(C_StoreSecure.HasDistributionList())", "supplied distribution state must be visible when connected");
+    assert_store_lua(
+        &env,
+        "assert(C_StoreSecure.HasDistributionList())",
+        "supplied distribution state must be visible when connected",
+    );
 }

@@ -27,6 +27,7 @@ This contract covers the Retail `C_StoreSecure` catalog, availability, currency,
 - [ ] `HasDistributionList` is false without a connection or supplied connection distribution state. No default connection state is invented.
 - [ ] `HasPurchaseInProgress` is true when any row is unblocked, has status other than 6, and has adjusted expiry later than adjusted current time. The query does not consume rows.
 - [ ] `GetCurrencyID` starts at zero. `GetCurrencyInfo` returns nil for ID zero or a missing metadata row; otherwise it returns a fresh `{ currencyID, sharedData }` table with the verified metadata fields.
+- [ ] INFERRED: `GetCurrencyRegion` returns the `regionID` of the current currency, and 0 without one. The name is VERIFIED public; answer 667 has no native contract.
 - [ ] `IsDynamicBundle` reads the supplied product marker. `HasDynamicPriceData` checks supplied product-keyed data. A dynamic-price response stores data before a one-number `DYNAMIC_BUNDLE_PRICE_UPDATED` event.
 - [ ] `GetProductList` increments its 32-bit request counter on each normal call, including while disconnected. It submits only while under the limit of 5 and connected; the counter resets after the unsigned 2000 ms elapsed check. It returns zero Lua values and does not wait for a response.
 - [ ] `GetPurchaseList` submits only while connected, returns zero Lua values, and does not wait for a response.

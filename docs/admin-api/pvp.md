@@ -55,9 +55,9 @@ A_Admin.SetHonorLevel(50)
 print(UnitHonorLevel("player"))     -- 50
 ```
 
-### `A_Admin.SetArenaOpponent(unit, exists[, guid, classIndex, specID])`
+### `A_Admin.SetArenaOpponent(unit, exists[, guid, classIndex, specID[, gender]])`
 
-Retail 12.0.5+ and WoW Forever. Supplies or removes one opponent token, `arena1` through `arena5`. When `exists` is true, `guid`, `classIndex`, and `specID` are required. The GUID must be nonempty; class index must identify a known class; spec ID must be an unsigned integer. When false, all detail arguments must be nil. Invalid values raise an error. The default opponent set is empty. The setter fires the arena specialization and opponent update events. `UnitExists`, `UnitGUID`, and `UnitClass` read the supplied state. `GetArenaOpponentSpec` is declared in Retail and Forever `PvpInfoDocumentation.lua:188`. `GetNumArenaOpponents` and `GetNumArenaOpponentSpecs` are not declared in those files; CompactArenaFrame calls them at `CompactArenaFrame.lua:23-35`.
+Retail 12.0.5+ and WoW Forever. Supplies or removes one opponent token, `arena1` through `arena5`. When `exists` is true, `guid`, `classIndex`, and `specID` are required. The GUID must be nonempty; class index must identify a known class; spec ID must be an unsigned integer. `gender` is a `UnitSex` value, 2 (male) by default. When false, all detail arguments must be nil. Invalid values raise an error. The default opponent set is empty. The setter fires the arena specialization and opponent update events. `UnitExists`, `UnitGUID`, and `UnitClass` read the supplied state. `GetArenaOpponentSpec` is declared in Retail and Forever `PvpInfoDocumentation.lua:188`. `GetNumArenaOpponents` and `GetNumArenaOpponentSpecs` are not declared in those files; CompactArenaFrame calls them at `CompactArenaFrame.lua:23-35`.
 
 INFERRED R88g9 (native evidence pending): supplied opponent records represent the host arena roster; `specID = 0` means no known specialization; the two count globals return counts derived from the supplied roster.
 

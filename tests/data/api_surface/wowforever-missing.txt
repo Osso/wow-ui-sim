@@ -3,7 +3,7 @@
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 # or <name> # documented by Blizzard, not in the client (<answer>)
 C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
-C_BarberShopInternal.SetQAMode # not-yet
+C_BarberShopInternal.SetQAMode # not-yet: registration and effect UNKNOWN (answers 667, 668)
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
@@ -14,12 +14,12 @@ C_PingSecure.GetTargetWorldPingAndSend # documented by Blizzard, not in the clie
 C_PingSecure.SendPing # documented by Blizzard, not in the client (answer 434)
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
-C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
-ToggleAnimKitDisplay # not-yet
-ToggleCollision # not-yet
-ToggleCollisionDisplay # not-yet
-ToggleDebugAIDisplay # not-yet
-ToggleGravity # not-yet
-TogglePlayerBounds # not-yet
-TogglePortals # not-yet
-ToggleTris # not-yet
+C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet: registration and rows and units UNKNOWN (answers 667, 668)
+ToggleAnimKitDisplay # not-yet: registration and effect UNKNOWN (answers 667, 668)
+ToggleCollision # not-yet: registration and effect UNKNOWN (answers 667, 668)
+ToggleCollisionDisplay # not-yet: registration and effect UNKNOWN (answers 667, 668)
+ToggleDebugAIDisplay # not-yet: registration and effect UNKNOWN (answers 667, 668)
+ToggleGravity # not-yet: registration and effect UNKNOWN (answers 667, 668)
+TogglePlayerBounds # not-yet: registration and effect UNKNOWN (answers 667, 668)
+TogglePortals # not-yet: registration and effect UNKNOWN (answers 667, 668)
+ToggleTris # not-yet: registration and effect UNKNOWN (answers 667, 668)

@@ -45,6 +45,7 @@ const MEMBERS: &[Member] = &[
     ),
     ("GetCurrencyID", get_currency_id),
     ("GetCurrencyInfo", get_currency_info),
+    ("GetCurrencyRegion", get_currency_region),
     ("IsDynamicBundle", is_dynamic_bundle),
     ("HasDynamicPriceData", has_dynamic_price_data),
     ("RequestAllDynamicPriceInfo", request_all_dynamic_price_info),
@@ -521,6 +522,21 @@ fn get_currency_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     push_currency_info(state, currency_id, &info);
+    Ok(1)
+}
+
+/// INFERRED: the name, and the region that the stock store reads from `GetCurrencyInfo`. Answer 667
+/// has no native contract.
+fn get_currency_region(state: &mut LuaState) -> LuaResult<u32> {
+    if restricted_call(state)? {
+        return Ok(0);
+    }
+    let region = borrow_state(state)?
+        .store_glue
+        .store_secure
+        .currency_region();
+    pending_error(state, "GetCurrencyRegion")?;
+    state.push(Val::Num(f64::from(region)));
     Ok(1)
 }
 

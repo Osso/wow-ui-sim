@@ -595,14 +595,20 @@ fn get_num_arena_opponent_specs(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// Nothing, or the specialization and gender (answer 667: VERIFIED in the Retail 70961 documentation).
 fn get_arena_opponent_spec(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
-    let spec_id = borrow_state(state)?
+    let known = borrow_state(state)?
         .arena_opponents
         .get(&format!("arena{index}"))
-        .map_or(0, |opponent| opponent.spec_id);
+        .filter(|opponent| opponent.spec_id != 0)
+        .map(|opponent| (opponent.spec_id, opponent.gender));
+    let Some((spec_id, gender)) = known else {
+        return Ok(0);
+    };
     state.push(Val::Num(f64::from(spec_id)));
-    Ok(crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns(state, 1))
+    state.push(Val::Num(f64::from(gender)));
+    Ok(crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns(state, 2))
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

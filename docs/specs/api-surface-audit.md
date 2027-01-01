@@ -21,6 +21,8 @@ This audit compares the API functions that Blizzard documents for a client profi
 
 ### Allowlist
 
+Ten documented names stay `not-yet` because there is no evidence to model: `C_BarberShopInternal.SetQAMode`, `C_WorldSafeLocsUIInternal.GetWorldSafeLocs` and the eight functions `ToggleAnimKitDisplay`, `ToggleCollision`, `ToggleCollisionDisplay`, `ToggleDebugAIDisplay`, `ToggleGravity`, `TogglePlayerBounds`, `TogglePortals`, `ToggleTris`. UNKNOWN (answers 667 and 668): whether a release client registers them, and what they do. The Retail publication table has no row for them, but that table is incomplete and proves no absence.
+
 - [x] Each allowlist line is `<name> # <category>`, sorted by byte order and unique. Lines that start with `#` are comments. The category starts with `intentionally-unsupported`, `not-yet` or `documented by Blizzard, not in the client`.
 - [ ] A name with the category `documented by Blizzard, not in the client (<answer>)` is never registered: a clean-room answer shows that the examined client build does not have it. The relabel check accepts it for a name from any source. Answer 434 (VERIFIED for Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707 and Mists 5.5.4.70631): `C_PingSecure.ClearPendingPingInfo`, `GetTargetWorldPing`, `GetTargetWorldPingAndSend` and `SendPing`. The pinned documentation of these clients does not have the names; an older Blizzard documentation copy does. Forever 71427 was not examined: UNKNOWN.
 - [x] The test fails when a documented gap is not in the allowlist. The failure output gives the line to add.

@@ -29,7 +29,7 @@ fn debugstack(state: &mut LuaState) -> LuaResult<u32> {
     let first = stack_val(state, 1);
     let thread = matches!(first, Val::Thread(_)).then_some(first);
     let shift = i32::from(thread.is_some());
-    let mut number = |index: i32, default: i64| {
+    let number = |index: i32, default: i64| {
         let value = stack_val(state, index + shift);
         coerce_number(state, value).map_or(default, |number| number as i64)
     };

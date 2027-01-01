@@ -247,6 +247,13 @@ impl StoreSecureState {
             .collect()
     }
 
+    /// The region of the current currency, and 0 without one.
+    pub fn currency_region(&self) -> u32 {
+        self.currencies
+            .get(&self.currency_id)
+            .map_or(0, |currency| currency.region_id)
+    }
+
     pub fn current_currency_info(&mut self) -> Option<(i32, StoreCurrencyInfo)> {
         if self.currency_id == EMPTY_STORE_CURRENCY_ID {
             return None;
