@@ -416,7 +416,7 @@ fn test_parent_visibility_propagation() {
 #[test]
 fn test_lua_property_syncs_to_rust_children_keys() {
     // Test that Lua property assignment (parent.ChildKey = frame) automatically
-    // syncs to Rust children_keys via __newindex metamethod.
+    // syncs to Rust children_keys.
     // This enables Rust methods like SetTitle to find child frames.
     let env = WowLuaEnv::new().unwrap();
 
@@ -450,7 +450,7 @@ fn test_lua_property_syncs_to_rust_children_keys() {
     );
     assert!(lua_title_text, "Lua property TitleText should exist");
 
-    // Verify Rust-side children_keys was updated via __newindex
+    // Verify Rust-side children_keys was updated
     let state = env.state().borrow();
     let parent_id = state
         .widgets
@@ -474,7 +474,7 @@ fn test_lua_property_syncs_to_rust_children_keys() {
         .get(child_id)
         .expect("Child frame should exist");
 
-    // Check children_keys was populated by __newindex
+    // Check children_keys was populated
     assert_eq!(
         parent_frame.children_keys.get("MyChild"),
         Some(&child_id),

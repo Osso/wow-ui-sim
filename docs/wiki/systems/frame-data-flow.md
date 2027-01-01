@@ -30,9 +30,9 @@ When Lua reads `frame.SomeKey`:
 
 Critical implication: Rust methods shadow mixin methods. `self.SetShownBase = self.SetShown` stores nil because native methods are not exposed as callable values through ordinary `__index` lookup. `EditModeSystemMixin` is handled explicitly during mixin application so its native aliases are available before lifecycle scripts run.
 
-## Property Storage (`__newindex`)
+## Property Storage
 
-When Lua assigns `frame.Key = value`:
+When Lua assigns a new key, `frame.Key = value`, the VM stores it and calls `backed_store_hook` (`env_init/frames.rs::mirror_child_key`):
 - child frame ref → stored in `children_keys` (Rust) and on the frame table
 - any other value → stored on the frame table
 
@@ -40,7 +40,7 @@ When Lua assigns `frame.Key = value`:
 
 ## Mixin Application
 
-`Mixin(target, MixinTable)` iterates the mixin table and assigns each key to the target via `__newindex`, landing on the frame table. Applied at two points: inside `apply_templates_from_registry()` (before frame name available in Lua) and again after `CreateFrame()` returns in xml_frame.rs (redundant but harmless).
+`Mixin(target, MixinTable)` iterates the mixin table and stores each key in the frame table. Applied at two points: inside `apply_templates_from_registry()` (before frame name available in Lua) and again after `CreateFrame()` returns in xml_frame.rs (redundant but harmless).
 
 Template chain order: `[TemplateBase, TemplateA, TemplateB]` (depth-first, parents before children). Within each template: Mixin → Size → Anchors → KeyValues → Layers → Children → Scripts.
 

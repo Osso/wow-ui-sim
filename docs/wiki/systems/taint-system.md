@@ -223,7 +223,7 @@ The tag of a slot is set at the store; values carry none. Contract and known gap
 - Simulator Lua that keeps private state for later secure calls must store it through `securecall` or `with_secure_call`; a tag on the entry would taint each later reader. `hooksecurefunc` does this for its registry.
 - `rawset` and native stores (`rilua::api::taint_stored_slot`): the innermost taint of the stack.
 - A store without taint clears an old tag, only when the whole stack is secure.
-- `env_init/frames.rs::frame_newindex` uses `taint_newindex_store`: the taint of the frame that assigned.
+- `env_init/frames.rs::store_frame_field` (XML loader) uses `taint_newindex_store`: the taint of the frame that assigned. An ordinary assignment is a store of the VM.
 - Generated XML chunks get the closure stamp of the load source (`loader_env.rs::stamp_load_source`); Rust loader parentKeys use `declare_parent_key`.
 - Simulator code that writes a Blizzard field on demand does it through `securecall`, so it does not take an addon's source.
 

@@ -67,7 +67,7 @@ pub(super) fn init_frame_metatable(lua: &mut rilua::Lua) -> crate::Result<()> {
     ))]
     crate::wrath::frame_methods::register_all(state, frame_index)?;
 
-    table_set_rust_fn_static(state, frame_mt_ref, "__newindex", frame_newindex)?;
+    state.backed_store_hook = Some(mirror_child_key);
     table_set_rust_fn_static(
         state,
         state.global,
@@ -83,44 +83,50 @@ pub(super) fn init_frame_metatable(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-/// The store of `frame_newindex` as a function: it also mirrors the child keys, and it does not
-/// look at the metatable.
+/// A store into a frame table as a function: it mirrors the child keys, and it does not look at
+/// the metatable.
 pub(super) fn frame_field_store(state: &mut rilua::vm::state::LuaState) -> Val {
     crate::lua_api::script_helpers::new_rust_script_closure(
         state,
-        frame_newindex,
+        store_frame_field,
         "StoreFrameField",
         Vec::new(),
     )
 }
 
-/// The client's frames have no `__newindex`: the store itself must behave as a
-/// store into a plain table, taint tag included. The metamethod only mirrors
-/// parentKey children into the widget registry.
-fn frame_newindex(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+fn store_frame_field(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     let frame_val = stack_val(state, 1);
-    let Some(parent_id) = extract_frame_id(state, frame_val) else {
+    let (Val::Table(table_ref), Some(_)) = (frame_val, extract_frame_id(state, frame_val)) else {
         return Ok(0);
     };
     let key_val = stack_val(state, 2);
     let value = stack_val(state, 3);
-    let Val::Table(table_ref) = frame_val else {
-        return Ok(0);
-    };
 
     assign_frame_table_field(state, table_ref, key_val, value);
     rilua::api::taint_newindex_store(state, table_ref, key_val);
+    mirror_child_key(state, table_ref, key_val, value)?;
+    Ok(0)
+}
 
+/// Mirror a new field of a frame table into the widget registry: `parent.Key = child`.
+/// The VM calls it after the store, so the metatable of a frame has no `__newindex`, as in the client.
+fn mirror_child_key(
+    state: &mut rilua::vm::state::LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+    key_val: Val,
+    value: Val,
+) -> rilua::LuaResult<()> {
+    let Some(parent_id) = extract_frame_id(state, Val::Table(table_ref)) else {
+        return Ok(());
+    };
     let Some(key) = string_key(state, key_val) else {
-        return Ok(0);
+        return Ok(());
     };
     if let Some(child_id) = extract_frame_id(state, value) {
-        sync_child_key(state, parent_id, child_id, key)?;
+        sync_child_key(state, parent_id, child_id, key)
     } else {
-        remove_child_key(state, parent_id, &key)?;
+        remove_child_key(state, parent_id, &key)
     }
-
-    Ok(0)
 }
 
 #[cfg_attr(feature = "rehash-stats", track_caller)]

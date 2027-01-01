@@ -246,7 +246,6 @@ fn key_paths_read_fields_of_a_mixin_and_of_a_metatable() {
                 end
                 return native.__index[key]
             end,
-            __newindex = native.__newindex,
         })
         local group = root:CreateAnimationGroup()
         local function fade(setKey, key)
