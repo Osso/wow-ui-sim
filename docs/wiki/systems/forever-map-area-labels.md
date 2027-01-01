@@ -1,11 +1,10 @@
 # Forever explored-area labels
 
-The original Forever World Map resolves explored-area IDs beneath the cursor through the existing Rust map exploration subsystem and a profile-owned area-name catalog. The [contract](../../specs/forever-map-area-labels.md) describes the visible behavior.
+The original Forever World Map resolves explored-area IDs beneath the cursor through the existing Rust map exploration subsystem and the `AreaTable` of the client. The [contract](../../specs/forever-map-area-labels.md) describes the visible behavior.
 
 ## Content
 
-- **VERIFIED (simulator source):** Forever `C_Map.GetAreaInfo` reads `SimState.map_area_names`, not UI map IDs or the old Lua table. A host input can replace or remove an area name independently of exploration geometry.
-- **INFERRED:** three classic names are seeded from the verified Retail AreaTable rows. The existing Forever Westfall exploration data identifies the two subareas used in the consumer proof. This is a scenario catalog, not the full native Forever data table.
+- **VERIFIED (simulator source):** `C_Map.GetAreaInfo` reads `data/areas/wowforever.tsv` through `src/areas.rs`, as `GetSubZoneText` does.
 - **VERIFIED (selected Forever source):** the original `AreaLabelFrameMixin:OnUpdate` uses `MapUtil.FindBestAreaNameAtMouse` when it does not resolve a child map. Its FontString paints the selected name.
 
 ## Sources

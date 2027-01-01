@@ -1300,8 +1300,6 @@ macro_rules! build_empty_sim_state {
             mount_item_relations: HashMap::new(),
             equipment_manager: EquipmentManagerState::new(),
             maps: default_maps(),
-            #[cfg(feature = "client-wowforever")]
-            map_area_names: crate::c_api::c_map::default_forever_area_names(),
             map_highlights: HashMap::new(),
             map_highlight_pulses: HashMap::new(),
             #[cfg(modern_retail_api)]
