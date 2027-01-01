@@ -18,11 +18,12 @@ The start sends the events of the client. The stock UI makes its own frames from
 
 - `src/startup.rs` — events and update ticks of the start.
 - `src/lua_api/chat_init.rs` — fake chat messages.
+- `src/lua_api/workarounds/temporary/glue_chat_edit_box.rs` — the hidden chat edit box of the glue screens (see Known gaps).
 
 ## Tests asserting this spec
 
 - `tests/uiparent_onupdate_worklists.rs` — `a_party_member_shows_each_aura_once`.
-- `tests/glue_character_select.rs` — `mainline_direct_start_retrieves_the_character_list`.
+- `tests/glue_character_select.rs` — `mainline_direct_start_retrieves_the_character_list` (also: no chat edit box).
 - `crates/sim-gui/src/iced_app/strata_emit.rs` — `render_list_skips_unanchored_child_frames`.
 - `src/lua_api/env_lifecycle_tests.rs` — `the_end_of_the_load_keeps_a_replaced_seterrorhandler`.
 - `tests/startup_special_frames.rs` — `a_welcome_window_opens_until_its_saved_choice_exists`.
@@ -33,4 +34,4 @@ The start sends the events of the client. The stock UI makes its own frames from
 
 - Headless runs close the photosensitivity warning of the glue screens for the user. This stands for his click.
 - Mists: the micro button of the guild has no picture. The stock file builds six texture names `UI-MicroButton-GuildCommunities…`; none is in the root catalog of build 5.5.4.71089 or in a listfile (answer 665 b).
-- Retail, PTR, Forever: the stock chat files show the edit box of `ChatFrame1` on the character screens, in strata `LOW`. INFERRED: the full-screen 3D scene in strata `MEDIUM` covers it in the client. The simulator draws no scene, and its marble background lies below all frames, so the edit box shows.
+- Retail, PTR, Forever: the stock chat files show `ChatFrame1EditBox` on the login and character screens, because `chatStyle` is `im`, and no stock file hides it. INFERRED: the client shows no chat bar there; the cause is UNKNOWN (answer 669). The temporary workaround `glue_chat_edit_box.rs` hides only this box.

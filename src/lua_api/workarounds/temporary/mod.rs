@@ -1,6 +1,7 @@
 //! Temporary Lua workarounds with explicit retirement paths.
 
 pub(crate) mod build_identity_defaults;
+pub(crate) mod glue_chat_edit_box;
 pub(crate) mod pet_spec_catalog_default;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod unit_modifier_defaults;

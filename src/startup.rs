@@ -5,6 +5,7 @@
 //! durations) is populated even without a GUI loop.
 
 use crate::lua_api::WowLuaEnv;
+use crate::lua_api::workarounds::hide_glue_chat_edit_box;
 use crate::screen::ScreenKind;
 use rilua::{LuaApiMut, Val};
 
@@ -338,6 +339,9 @@ fn fire_glue_startup_events(env: &WowLuaEnv, screen: ScreenKind) {
     env.set_screen_mode(screen);
     env.set_logged_in(false);
     fire_simple_event(env, "FRAMES_LOADED");
+    if let Err(e) = hide_glue_chat_edit_box(env) {
+        log_with_timestamp(env, &format!("Error hiding the chat edit box: {e}"));
+    }
     if let Some(screen_name) = screen.glue_screen_name()
         && let Err(e) = env.exec(&format!(
             "if GlueParent_SetScreen then GlueParent_SetScreen({screen_name:?}) end"

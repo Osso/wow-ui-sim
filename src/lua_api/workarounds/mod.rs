@@ -2,6 +2,8 @@
 
 pub(crate) mod permanent;
 mod temporary;
+
+pub(crate) use temporary::glue_chat_edit_box::hide as hide_glue_chat_edit_box;
 pub(crate) use temporary::secure_env_global_snapshot::copy_globals_into_secureenv_without_publication_evidence;
 pub(crate) use temporary::secure_legacy_unit_globals::{
     copy_legacy_unit_globals_to_secureenv, publish_forever_verified_unit_globals,

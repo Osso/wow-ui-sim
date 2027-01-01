@@ -660,6 +660,7 @@ fn mainline_direct_start_retrieves_the_character_list() {
             assert(not CharacterSelect.retrievingCharacters)
             assert(not StaticPopup_FindVisible('RETRIEVING_CHARACTER_LIST'))
             assert(GetCharacterSelection() == 1 and CharacterSelect.selectedIndex == 1)
+            assert(not ChatFrame1EditBox:IsShown(), 'the character screen has no chat edit box')
         "#).unwrap();
         let (rows, _, _): (i32, i32, i32) = env.eval(VAS_LOCK_ROWS).unwrap();
         let characters: i32 = env.eval("return GetNumCharacters()").unwrap();
