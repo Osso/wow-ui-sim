@@ -133,6 +133,7 @@ pub(crate) fn join_guild(
         clear_guild_state(&mut sim.world);
         // The club of the old guild goes away with its members.
         sim.clubs.sync_guild(&sim.world);
+        sim.world.supply_guild_ranks();
         let own_row = own_guild_member(sim, &rank);
         let world = &mut sim.world;
         world.guild_player_rank = own_row.rank_index as usize - 1;
