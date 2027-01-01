@@ -206,8 +206,9 @@ fn the_selected_items_name_the_worn_and_the_carried_copy() {
                     if line.leftText == ITEM_SOULBOUND then return true end
                 end
             end
-            A_Admin.EquipItem(1, 211993)
-            local head = C_TooltipComparison.GetItemComparisonInfo({ hyperlink = "item:221125" }).item
+            -- Conservator Helm (bound when picked up) and Lionheart Helm: every client here has them.
+            A_Admin.EquipItem(1, 12018)
+            local head = C_TooltipComparison.GetItemComparisonInfo({ hyperlink = "item:12640" }).item
             assert(head.guid == C_Item.GetItemGUID({ equipmentSlotIndex = 1 }), tostring(head.guid))
             assert(ShowsSoulbound(head))
 
