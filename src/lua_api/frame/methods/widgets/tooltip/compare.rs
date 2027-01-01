@@ -10,11 +10,11 @@ use super::native_setters::{has_rows, show_item_payload};
 use super::owner::{own_in_place, usage_error};
 use super::pet_totem::{colored_line, global_text};
 use super::shown_item::shown_link;
-use crate::c_api::c_tooltip_comparison::{WornComparison, link_stat_changes, worn_comparison};
+use crate::c_api::c_tooltip_comparison::{
+    WornComparison, change_texts, link_stat_changes, worn_comparison,
+};
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::global_colors::client_color_argb;
 use crate::lua_api::globals::inventory_probes::inventory_item_link;
-use crate::lua_api::globals::missing_surface::tooltip_info::format_text;
 use crate::lua_api::methods::{borrow_state, create_string, frame_id_from_stack};
 use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -23,30 +23,11 @@ use rilua::{LuaResult, Val, runtime_error};
 
 const SIGNATURE: &str = "SetCompareItem(shoppingTooltipTwo, primaryMouseover)";
 
-/// The names of the colors and the format of a change row.
-struct Style {
-    heading: &'static str,
-    increase: &'static str,
-    decrease: &'static str,
-    /// `None`: the global string `TOOLTIP_ITEM_COMPARE_FORMAT`.
-    change_format: Option<&'static str>,
-}
-
-/// Wrath has neither the stat colors nor the format string, so its style is INFERRED.
-const STYLE: Style = if matches!(ACTIVE, ClientProfile::Wrath) {
-    Style {
-        heading: "GRAY_FONT_COLOR",
-        increase: "GREEN_FONT_COLOR",
-        decrease: "RED_FONT_COLOR",
-        change_format: Some("|c%s%c%s|r %s"),
-    }
+/// Wrath does not have the color of the other clients, so its color is INFERRED.
+const HEADING_COLOR: &str = if matches!(ACTIVE, ClientProfile::Wrath) {
+    "GRAY_FONT_COLOR"
 } else {
-    Style {
-        heading: "DISABLED_FONT_COLOR",
-        increase: "INCREASE_STAT_COLOR",
-        decrease: "DECREASE_STAT_COLOR",
-        change_format: None,
-    }
+    "DISABLED_FONT_COLOR"
 };
 
 /// `firstShown, secondShown = first:SetCompareItem(second, source)`. A false result leaves
@@ -152,7 +133,7 @@ fn show_hands(
 /// An item without a record has no heading, only `RETRIEVING_ITEM_INFO`.
 fn show_worn_item(state: &mut LuaState, tooltip_id: u64, slot: i32) -> LuaResult<()> {
     let heading = named_text(state, "CURRENTLY_EQUIPPED")?;
-    let heading = colored_line(state, heading, STYLE.heading)?;
+    let heading = colored_line(state, heading, HEADING_COLOR)?;
     let args = [create_string(state, "player"), Val::Num(f64::from(slot))];
     let tooltip = c_tooltip_info_method(state, "GetInventoryItem", &args)?;
     if ACTIVE.follows_mists_tooltip_rules() && !has_rows(state, tooltip) {
@@ -182,8 +163,8 @@ fn add_change_rows(
         return Ok(());
     }
     let mut rows = change_heading(state, also_worn.is_some())?;
-    for (stat, amount) in changes {
-        rows.push(change_row(state, &stat, amount)?);
+    for text in change_texts(state, &changes)? {
+        rows.push(colored_line(state, text, "HIGHLIGHT_FONT_COLOR")?);
     }
     append_rows(state, tooltip_id, rows)
 }
@@ -206,28 +187,6 @@ fn change_heading(state: &mut LuaState, combined: bool) -> LuaResult<Vec<Tooltip
             ..description
         },
     ])
-}
-
-fn change_row(state: &mut LuaState, stat: &str, amount: i64) -> LuaResult<TooltipLine> {
-    let (color, sign) = if amount > 0 {
-        (STYLE.increase, b'+')
-    } else {
-        (STYLE.decrease, b'-')
-    };
-    let color = client_color_argb(state, color)
-        .ok_or_else(|| runtime_error(format!("SetCompareItem requires {color}")))?;
-    let args = [
-        create_string(state, &format!("{color:08x}")),
-        Val::Num(f64::from(sign)),
-        create_string(state, &amount.unsigned_abs().to_string()),
-        create_string(state, stat),
-    ];
-    let format = match STYLE.change_format {
-        Some(format) => format.to_owned(),
-        None => named_text(state, "TOOLTIP_ITEM_COMPARE_FORMAT")?,
-    };
-    let text = format_text(state, &format, &args)?;
-    colored_line(state, text, "HIGHLIGHT_FONT_COLOR")
 }
 
 fn named_text(state: &mut LuaState, name: &str) -> LuaResult<String> {

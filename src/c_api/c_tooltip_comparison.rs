@@ -2,9 +2,11 @@
 //! The original callback route is declared; native dispatch timing is inferred.
 
 mod bag_partner;
+mod change_rows;
 mod model;
 mod worn;
 
+pub(crate) use change_rows::change_texts;
 pub(crate) use model::supported_slots;
 pub(crate) use worn::{WornComparison, link_stat_changes, worn_comparison};
 
@@ -283,9 +285,14 @@ fn comparison_delta(state: &mut LuaState) -> LuaResult<u32> {
     let add_paired = Api::Delta
         .readable(state, stack_val(state, 4), 4)?
         .is_truthy();
-    let Some(lines) = model::delta(state, &source, &equipped, paired.as_ref(), add_paired)? else {
+    let changes = {
+        let sim = borrow_state(state)?;
+        model::stat_changes(&sim, &source, &equipped, paired.as_ref(), add_paired)
+    };
+    let Some(changes) = changes else {
         return Ok(0);
     };
+    let lines = change_rows::change_texts(state, &changes)?;
     crate::c_api::tooltip_data::push_string_lines(state, &lines);
     Ok(1)
 }
