@@ -291,16 +291,12 @@ fn write_struct(out: &mut File, name: &str, fields: &[&str]) -> std::io::Result<
 // ── PHF map writers ──
 
 pub fn write_tree_db(out: &mut File, trees: &[TreeInfo]) -> Result<(), Box<dyn std::error::Error>> {
-    for t in trees {
-        emit_u32_array(out, &format!("TREE_{}_NODES", t.id), &t.node_ids)?;
-        emit_u32_array(out, &format!("TREE_{}_CURRENCIES", t.id), &t.currency_ids)?;
-    }
     let mut builder = phf_codegen::Map::new();
     for t in trees {
         let value = format!(
             "TraitTreeInfo {{ id: {}, first_node_id: {}, flags: {}, \
-             node_ids: &TREE_{}_NODES, currency_ids: &TREE_{}_CURRENCIES }}",
-            t.id, t.first_node_id, t.flags, t.id, t.id
+             node_ids: &{:?}, currency_ids: &{:?} }}",
+            t.id, t.first_node_id, t.flags, t.node_ids, t.currency_ids
         );
         builder.entry(t.id, &value);
     }
@@ -315,7 +311,6 @@ pub fn write_tree_db(out: &mut File, trees: &[TreeInfo]) -> Result<(), Box<dyn s
 }
 
 pub fn write_node_db(out: &mut File, nodes: &[NodeInfo]) -> Result<(), Box<dyn std::error::Error>> {
-    write_node_arrays(out, nodes)?;
     let mut builder = phf_codegen::Map::new();
     for n in nodes {
         let value = format_node_info_value(n);
@@ -331,24 +326,12 @@ pub fn write_node_db(out: &mut File, nodes: &[NodeInfo]) -> Result<(), Box<dyn s
     Ok(())
 }
 
-fn write_node_arrays(out: &mut File, nodes: &[NodeInfo]) -> std::io::Result<()> {
-    for n in nodes {
-        emit_u32_array(out, &format!("NODE_{}_ENTRIES", n.id), &n.entry_ids)?;
-        emit_u32_array(out, &format!("NODE_{}_CONDS", n.id), &n.cond_ids)?;
-        emit_edge_array(out, &format!("NODE_{}_EDGES", n.id), &n.edges)?;
-        emit_u32_array(out, &format!("NODE_{}_GROUPS", n.id), &n.group_ids)?;
-        emit_u32_array(out, &format!("NODE_{}_GCONDS", n.id), &n.group_cond_ids)?;
-    }
-    Ok(())
-}
-
 fn format_node_info_value(node: &NodeInfo) -> String {
     format!(
         "TraitNodeInfo {{ id: {}, tree_id: {}, pos_x: {}, pos_y: {}, \
          node_type: {}, flags: {}, sub_tree_id: {}, \
-         entry_ids: &NODE_{id}_ENTRIES, cond_ids: &NODE_{id}_CONDS, \
-         edges: &NODE_{id}_EDGES, group_ids: &NODE_{id}_GROUPS, \
-         group_cond_ids: &NODE_{id}_GCONDS }}",
+         entry_ids: &{:?}, cond_ids: &{:?}, edges: &[{}], \
+         group_ids: &{:?}, group_cond_ids: &{:?} }}",
         node.id,
         node.tree_id,
         node.pos_x,
@@ -356,8 +339,25 @@ fn format_node_info_value(node: &NodeInfo) -> String {
         node.node_type,
         node.flags,
         node.sub_tree_id,
-        id = node.id
+        node.entry_ids,
+        node.cond_ids,
+        format_edge_values(&node.edges),
+        node.group_ids,
+        node.group_cond_ids
     )
+}
+
+fn format_edge_values(edges: &[(u32, u32, u32)]) -> String {
+    edges
+        .iter()
+        .map(|&(src, etype, vstyle)| {
+            format!(
+                "TraitEdgeInfo {{ source_node_id: {}, edge_type: {}, visual_style: {} }}",
+                src, etype, vstyle
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 pub fn write_entry_db(
@@ -568,35 +568,5 @@ fn write_test_definition_count(out: &mut File) -> std::io::Result<()> {
     writeln!(out, "    fn test_definition_count() {{")?;
     writeln!(out, "        assert!(TRAIT_DEFINITION_DB.len() > 10_000);")?;
     writeln!(out, "    }}")?;
-    Ok(())
-}
-
-// ── Helpers for emitting static arrays ──
-
-fn emit_u32_array(out: &mut File, name: &str, values: &[u32]) -> std::io::Result<()> {
-    write!(out, "static {}: [u32; {}] = [", name, values.len())?;
-    for (i, v) in values.iter().enumerate() {
-        if i > 0 {
-            write!(out, ", ")?;
-        }
-        write!(out, "{}", v)?;
-    }
-    writeln!(out, "];")?;
-    Ok(())
-}
-
-fn emit_edge_array(out: &mut File, name: &str, edges: &[(u32, u32, u32)]) -> std::io::Result<()> {
-    write!(out, "static {}: [TraitEdgeInfo; {}] = [", name, edges.len())?;
-    for (i, (src, etype, vstyle)) in edges.iter().enumerate() {
-        if i > 0 {
-            write!(out, ", ")?;
-        }
-        write!(
-            out,
-            "TraitEdgeInfo {{ source_node_id: {}, edge_type: {}, visual_style: {} }}",
-            src, etype, vstyle
-        )?;
-    }
-    writeln!(out, "];")?;
     Ok(())
 }
