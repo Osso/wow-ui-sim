@@ -5,6 +5,7 @@ The start sends the events of the client. The stock UI makes its own frames from
 ## What it must do
 
 - [x] No start-up step calls a stock function again or changes the fields of a stock frame: unit frames, party member frames, buff durations, alerts, cast bar and chat windows get their state from events alone.
+- [x] A direct start at the character selection gets its list from the retrieval events of the client. No step calls a function or sets a global of the stock character screens.
 - [x] A party member shows each aura once. (A second `Setup` of a member frame made a second button pool on Mists, Era and Anniversary.)
 - [x] The fake chat of the simulator starts once, at the first world entry. It does not run on the login and character screens.
 
@@ -16,8 +17,10 @@ The start sends the events of the client. The stock UI makes its own frames from
 ## Tests asserting this spec
 
 - `tests/uiparent_onupdate_worklists.rs` — `a_party_member_shows_each_aura_once`.
+- `tests/glue_character_select.rs` — `mainline_direct_start_retrieves_the_character_list`.
 - `tests/chat_init.rs` — fake chat.
 
 ## Known gaps
 
 - Headless runs close the photosensitivity warning of the glue screens for the user. This stands for his click.
+- The login and character screens of Retail, PTR and Forever still hide the chat dock and the edit box of `ChatFrame1` by a start-up step. What hides them in the client is UNKNOWN.

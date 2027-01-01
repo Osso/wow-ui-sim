@@ -212,18 +212,17 @@ pub fn fire_startup_events_for_screen(env: &WowLuaEnv, screen: ScreenKind) {
 }
 
 /// Run the startup events of the asked screen and close the warning that covers it.
-fn show_startup_screen(env: &WowLuaEnv) -> ScreenKind {
+fn show_startup_screen(env: &WowLuaEnv) {
     let screen = env.state().borrow().screen_kind;
     fire_startup_events_for_screen(env, screen);
     settle_startup_animation_groups(env);
     dismiss_headless_glue_overlays(env);
-    screen
 }
 
 /// Run startup events, workarounds, timers, and a few extra update ticks so
 /// headless commands see the same settled UI state.
 pub fn settle_headless_startup(env: &WowLuaEnv) {
-    let screen = show_startup_screen(env);
+    show_startup_screen(env);
     {
         let mut state = env.state().borrow_mut();
         state.widgets.rebuild_anchor_index();
@@ -232,13 +231,7 @@ pub fn settle_headless_startup(env: &WowLuaEnv) {
     process_pending_timers(env);
     fire_one_on_update_tick(env);
     let _ = crate::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
-    run_extra_update_ticks(env, 3);
-    // On the login screen this compatibility refresh would synthesize a character
-    // list before authentication and redirect the UI to create.
-    if screen != ScreenKind::Login {
-        refresh_character_select_screen(env);
-    }
-    run_extra_update_ticks(env, 2);
+    run_extra_update_ticks(env, 5);
 }
 
 /// Show the asked screen for `lua-errors` without doing render/layout
@@ -378,7 +371,6 @@ fn fire_glue_startup_events(env: &WowLuaEnv, screen: ScreenKind) {
     }
     apply_glue_screen_visibility(env, screen);
     if screen == ScreenKind::CharacterSelect {
-        prime_character_select_frame(env);
         await_character_list(env);
     }
     env.state().borrow_mut().screen_first_display_state = 2;
@@ -393,88 +385,6 @@ fn await_character_list(env: &WowLuaEnv) {
         let login = &mut env.state().borrow_mut().glue_login;
         login.await_character_list();
     }
-}
-
-fn prime_character_select_frame(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if type(CharacterSelect) == "table"
-            and type(CharacterSelect.OnLoad) == "function"
-            and CharacterSelectCharacterFrame == nil
-        then
-            CharacterSelect:OnLoad()
-        end
-        "#,
-    );
-}
-
-fn alias_character_select_globals(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if type(CharacterSelectUI) == "table"
-            and type(CharacterSelectUI.VisibilityFramesContainer) == "table" then
-            if CharacterSelectCharacterFrame == nil
-                and type(CharacterSelectUI.VisibilityFramesContainer.CharacterList) == "table" then
-                CharacterSelectCharacterFrame = CharacterSelectUI.VisibilityFramesContainer.CharacterList
-            end
-            if CharSelectCharacterName == nil
-                and type(CharacterSelectUI.VisibilityFramesContainer.CharSelectCharacterName) == "table" then
-                CharSelectCharacterName = CharacterSelectUI.VisibilityFramesContainer.CharSelectCharacterName
-            end
-        end
-        "#,
-    );
-}
-
-fn refresh_character_select_roster(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if type(CharacterSelectListUtil) == "table"
-            and type(CharacterSelectListUtil.BuildCharIndexToIDMapping) == "function" then
-            pcall(function()
-                CharacterSelectListUtil.BuildCharIndexToIDMapping()
-            end)
-        end
-        if type(CharacterSelectUI) == "table"
-            and type(CharacterSelectUI.RefreshConfig) == "function" then
-            pcall(function()
-                CharacterSelectUI:RefreshConfig()
-            end)
-        end
-        if type(CharacterSelectListUtil) == "table"
-            and type(CharacterSelectListUtil.GetCharacterListUpdate) == "function" then
-            pcall(function()
-                CharacterSelectListUtil.GetCharacterListUpdate()
-            end)
-        elseif type(GetCharacterListUpdate) == "function" then
-            pcall(function()
-                GetCharacterListUpdate()
-            end)
-        end
-        "#,
-    );
-}
-
-fn show_character_select_frame(env: &WowLuaEnv) {
-    let _ = env.exec(
-        r#"
-        if type(CharacterSelect) == "table"
-            and type(CharacterSelect.OnShow) == "function"
-            and not rawget(_G, "__wow_character_select_frame_onshow_ran") then
-            pcall(function()
-                CharacterSelect:OnShow()
-            end)
-            rawset(_G, "__wow_character_select_frame_onshow_ran", true)
-        end
-        "#,
-    );
-}
-
-fn refresh_character_select_screen(env: &WowLuaEnv) {
-    alias_character_select_globals(env);
-    prime_character_select_frame(env);
-    show_character_select_frame(env);
-    refresh_character_select_roster(env);
 }
 
 fn apply_glue_screen_visibility(env: &WowLuaEnv, screen: ScreenKind) {
