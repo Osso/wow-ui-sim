@@ -217,6 +217,7 @@ pub mod c_ardenweald_gardening;
 pub mod c_area_poi_info;
 pub mod c_arrow_callout_manager;
 pub mod c_artifact_ui;
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_assisted_combat_action;
 #[cfg(feature = "aura-containers")]
 pub mod c_aura_container_util;

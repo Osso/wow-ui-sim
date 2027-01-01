@@ -3,6 +3,8 @@
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_table};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -37,6 +39,39 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         "IsOnBarOrSpecialBar",
         is_on_bar_or_special_bar,
     )
+}
+
+/// The spell of the one-button rotation.
+#[cfg(not(feature = "client-wrath"))]
+const ASSISTED_COMBAT_SPELL: u32 = 1_229_376;
+
+/// VERIFIED on Retail, PTR and Forever (clean room answer 656, Q2): a slot holds the spell itself;
+/// the other spells of the rotation do not count. PTR and Forever take the set to search.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn has_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(ptr_forever_api)]
+    let set = crate::lua_bridge::stack_val(state, 1);
+    let found = {
+        let sim = borrow_state(state)?;
+        let slots = effective_spell_slots(&sim, ASSISTED_COMBAT_SPELL);
+        #[cfg(ptr_forever_api)]
+        let slots = slots.filter(|&slot| slot_matches_set(slot, set));
+        slots.count() > 0
+    };
+    state.push(Val::Bool(found));
+    Ok(1)
+}
+
+/// INFERRED: the same marker as `HasAssistedCombatActionButtons`, for one slot.
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) fn is_assisted_combat_action(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = Option::<f64>::from_stack(state, 1)?;
+    let marked = slot.is_some_and(|slot| {
+        borrow_state(state)
+            .is_ok_and(|sim| effective_slot_spell(&sim, slot as u32) == Some(ASSISTED_COMBAT_SPELL))
+    });
+    state.push(Val::Bool(marked));
+    Ok(1)
 }
 
 // Forever ActionBarFrameDocumentation.lua:590–603,1131–1141.

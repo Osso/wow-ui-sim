@@ -26,10 +26,15 @@ const GENERAL_METHODS: &[ActionBarMethod] = &[
     ("HasFlyoutActionButtons", has_flyout_action_buttons),
     #[cfg(not(feature = "client-wrath"))]
     ("EnableActionRangeCheck", enable_action_range_check),
-    ("IsAssistedCombatAction", is_assisted_combat_action),
+    #[cfg(not(feature = "client-wrath"))]
+    (
+        "IsAssistedCombatAction",
+        crate::c_api::c_action_bar_spell_slots::is_assisted_combat_action,
+    ),
+    #[cfg(not(feature = "client-wrath"))]
     (
         "HasAssistedCombatActionButtons",
-        has_assisted_combat_action_buttons,
+        crate::c_api::c_action_bar_spell_slots::has_assisted_combat_action_buttons,
     ),
 ];
 

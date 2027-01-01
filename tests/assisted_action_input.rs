@@ -201,3 +201,45 @@ fn assisted_action_input_matching_never_uses_next_cast_recommendation() {
     env.exec("AssertAssistedSlots({31}); assert(C_AssistedCombat.GetActionSpell() == 7002)")
         .expect("live action identity changes matching independently of next-cast");
 }
+
+/// The stock settings take the two values of `IsAvailable` for the tooltip text.
+#[test]
+fn assisted_rotation_follows_the_specialization() {
+    let env = fixture_env();
+    let has_rotations = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    env.state().borrow_mut().player.class_index = 2;
+    env.state().borrow_mut().player.active_spec_index = 3;
+    env.exec(&format!(
+        r#"
+        local available, reason = C_AssistedCombat.IsAvailable()
+        assert(available == true and reason == "")
+        local spells = C_AssistedCombat.GetRotationSpells()
+        assert((#spells > 0) == {has_rotations})
+        for index = 2, #spells do
+            assert(spells[index - 1] < spells[index], "sorted, each once")
+        end
+        if {has_rotations} then
+            assert(tContains(spells, 343527), "Execution Sentence of Retribution")
+            assert(not tContains(spells, 31935), "Avenger's Shield of Protection")
+        end
+        "#
+    ))
+    .unwrap();
+}
+
+#[test]
+fn only_the_rotation_spell_marks_a_slot() {
+    let env = fixture_env();
+    env.state().borrow_mut().action_bars.insert(4, 35395);
+    env.exec("assert(C_ActionBar.HasAssistedCombatActionButtons() == false)")
+        .unwrap();
+    env.state().borrow_mut().action_bars.insert(5, 1_229_376);
+    env.exec(
+        r#"
+        assert(C_ActionBar.HasAssistedCombatActionButtons() == true)
+        assert(C_ActionBar.IsAssistedCombatAction(5) == true)
+        assert(C_ActionBar.IsAssistedCombatAction(4) == false)
+        "#,
+    )
+    .unwrap();
+}

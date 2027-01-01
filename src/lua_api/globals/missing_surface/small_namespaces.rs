@@ -3,7 +3,6 @@
 //! Migrates entries off the namespace stub tables:
 //!
 //! - `C_TrophyHall.GetTrophyInfo()` — nil (no trophy data in simulator)
-//! - `C_AssistedCombat.*` — empty rotation/action spell state by default
 //! - `C_Map.IsMapValidForNavigation(uiMapID)` — false (no nav mesh)
 //! - `C_PvP.IsMatchConsideredArena()` — false (not in arena by default)
 //! - `C_LossOfControl.*` — supplied per-unit active effect queries
@@ -21,7 +20,12 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
     register_flat_namespace(state, "C_TrophyHall", C_TROPHY_HALL_METHODS)?;
-    register_flat_namespace(state, "C_AssistedCombat", C_ASSISTED_COMBAT_METHODS)?;
+    #[cfg(not(feature = "client-wrath"))]
+    register_flat_namespace(
+        state,
+        "C_AssistedCombat",
+        crate::c_api::c_assisted_combat_action::METHODS,
+    )?;
     register_flat_namespace(state, "C_Map", C_MAP_METHODS)?;
     register_flat_namespace(state, "C_PvP", C_PVP_METHODS)?;
     if crate::client_profile::ACTIVE.is_classic() {
@@ -81,16 +85,6 @@ fn register_flat_namespace(
 
 const C_TROPHY_HALL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] =
     &[("GetTrophyInfo", c_trophy_hall_get_trophy_info)];
-
-const C_ASSISTED_COMBAT_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
-    (
-        "GetActionSpell",
-        crate::c_api::c_assisted_combat_action::query_action_spell,
-    ),
-    ("GetNextCastSpell", c_assisted_combat_get_next_cast_spell),
-    ("GetRotationSpells", c_assisted_combat_get_rotation_spells),
-    ("IsAvailable", c_assisted_combat_is_available),
-];
 
 const C_MAP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] =
     &[("IsMapValidForNavigation", c_map_is_map_valid_for_navigation)];
@@ -204,28 +198,6 @@ const C_SOULBINDS_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
 fn c_trophy_hall_get_trophy_info(_state: &mut LuaState) -> LuaResult<u32> {
     // No trophy-hall data in the simulator.
     Ok(0)
-}
-
-fn c_assisted_combat_get_next_cast_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = borrow_state(state)?.assisted_combat.next_cast_spell_id;
-    match spell_id {
-        Some(spell_id) => state.push(Val::Num(spell_id as f64)),
-        None => state.push(Val::Nil),
-    }
-    Ok(1)
-}
-
-fn c_assisted_combat_get_rotation_spells(state: &mut LuaState) -> LuaResult<u32> {
-    let spells = create_table(state);
-    state.push(spells);
-    Ok(1)
-}
-
-fn c_assisted_combat_is_available(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    let reason = create_string(state, "Not available");
-    state.push(reason);
-    Ok(2)
 }
 
 fn c_map_is_map_valid_for_navigation(state: &mut LuaState) -> LuaResult<u32> {

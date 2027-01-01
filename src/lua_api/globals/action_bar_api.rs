@@ -107,15 +107,6 @@ fn has_flyout_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     push_bool(state, false)
 }
 
-fn is_assisted_combat_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
-fn has_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    push_bool(state, false)
-}
-
 fn get_action_bar_page(state: &mut LuaState) -> LuaResult<u32> {
     let page = borrow_state(state)?.action_bar_page as i32;
     push_i32(state, page)
