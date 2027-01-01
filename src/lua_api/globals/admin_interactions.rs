@@ -6,6 +6,8 @@
 use crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::NpcIdentity;
+use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -74,6 +76,21 @@ pub(super) fn open_contribution_collector(state: &mut LuaState) -> LuaResult<u32
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(super) fn open_chromie_time(state: &mut LuaState) -> LuaResult<u32> {
     show_player_interaction(state, "ChromieTime")
+}
+
+/// `A_Admin.SetInteractionNPC(type, name, creatureID)`: the NPC that the interactions of
+/// an `Enum.PlayerInteractionType` have from now on, as the units `npc` and `questnpc`.
+/// Gossip has the NPC of the quest giver.
+pub(super) fn set_interaction_npc(state: &mut LuaState) -> LuaResult<u32> {
+    let interaction = i32::from_stack(state, 1)?;
+    let npc = NpcIdentity {
+        name: String::from_stack(state, 2)?,
+        creature_id: Option::<u32>::from_stack(state, 3)?.unwrap_or(0),
+    };
+    borrow_state_mut(state)?
+        .interaction_npcs
+        .insert(interaction, npc);
+    Ok(0)
 }
 
 fn show_player_interaction(state: &mut LuaState, name: &str) -> LuaResult<u32> {

@@ -15,7 +15,7 @@ fn open_quest_id(sim: &SimState) -> Option<i32> {
 }
 
 /// An offer or dialog panel, or the greeting, which only has the interaction.
-fn is_open(sim: &SimState) -> bool {
+pub(crate) fn is_open(sim: &SimState) -> bool {
     open_quest_id(sim).is_some()
         || sim
             .active_player_interactions

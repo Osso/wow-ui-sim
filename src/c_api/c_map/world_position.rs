@@ -154,7 +154,7 @@ pub(super) fn world_position(row: &Assignment, (x, y): Point) -> Point {
 }
 
 /// A position outside the world region of the row is extrapolated.
-fn map_position(row: &Assignment, (x, y): Point) -> Point {
+pub(super) fn map_position(row: &Assignment, (x, y): Point) -> Point {
     let (ui_min, ui_max) = (single(row.ui_min), single(row.ui_max));
     let (region_min, region_max) = (single(row.region_min), single(row.region_max));
     let tx = region_fraction(x, region_min.0, region_max.0);

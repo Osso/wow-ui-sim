@@ -69,9 +69,10 @@ impl ZoneTables {
         Some(&self.areas[index])
     }
 
-    /// The area itself, then its parents.
+    /// The area itself, then its known parents.
     fn ancestry(&self, id: i32) -> impl Iterator<Item = i32> {
-        std::iter::successors(self.area(id), |area| self.area(area.parent)).map(|area| area.id)
+        let parent = |id: &i32| Some(self.area(self.area(*id)?.parent)?.id);
+        std::iter::successors(Some(id), parent)
     }
 }
 
@@ -120,6 +121,28 @@ fn rows_where(
         .map(move |row| Candidate { row, area_depth })
 }
 
+/// The map row assigned to the area, to one of its parent areas or to its world map, that
+/// contains the world position.
+pub(super) fn area_row(
+    sim: &SimState,
+    (world_map, world): (i32, Point),
+    area: i32,
+    system: i32,
+) -> Option<&'static Assignment> {
+    let areas = (0..)
+        .zip(ZoneTables::get().ancestry(area))
+        .flat_map(|(depth, id)| {
+            rows_where(
+                move |row| row.area == id && (row.continent == world_map || row.continent < 0),
+                depth,
+            )
+        });
+    let candidates = areas
+        .filter(|candidate| is_candidate_map(sim, candidate.row.ui_map, system))
+        .chain(world_map_rows(sim, world_map, system));
+    choose(candidates, world).filter(|row| is_inside(row, world))
+}
+
 /// A UI position on a map whose world map has zone position data.
 pub(super) struct ZonePosition {
     queried: i32,
@@ -144,26 +167,9 @@ impl ZonePosition {
     /// give nothing; there is no return to the rectangles.
     pub(super) fn map(&self, sim: &SimState) -> Option<i32> {
         let area = cell_area(&self.grid.runs, world_cell(self.world)?);
-        self.map_below(sim, self.assigned_map(sim, area)?)
-    }
-
-    /// The map assigned to the area, to one of its parent areas or to its world map.
-    fn assigned_map(&self, sim: &SimState, area: i32) -> Option<i32> {
-        let tables = ZoneTables::get();
-        let world_map = tables.area(area)?.world_map;
-        let areas = (0..).zip(tables.ancestry(area)).flat_map(|(depth, id)| {
-            rows_where(
-                move |row| row.area == id && (row.continent == world_map || row.continent < 0),
-                depth,
-            )
-        });
-        let system = map_system(self.queried);
-        let candidates = areas
-            .filter(|candidate| is_candidate_map(sim, candidate.row.ui_map, system))
-            .chain(world_map_rows(sim, world_map, system));
-        choose(candidates, self.world)
-            .filter(|row| is_inside(row, self.world))
-            .map(|row| row.ui_map)
+        let world_map = ZoneTables::get().area(area)?.world_map;
+        let row = area_row(sim, (world_map, self.world), area, map_system(self.queried))?;
+        self.map_below(sim, row.ui_map)
     }
 
     /// Go up from `ui_map` to the map whose parent is the queried map or the parent of

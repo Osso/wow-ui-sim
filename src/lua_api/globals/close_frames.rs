@@ -65,9 +65,14 @@ define_close_verb!(
 /// VERIFIED (answer 130, Retail and Mists): listeners of `MERCHANT_CLOSED` run before the
 /// repair mode ends. INFERRED for the other clients.
 fn close_merchant(state: &mut LuaState) -> LuaResult<u32> {
-    let was_open = std::mem::take(&mut borrow_state_mut(state)?.merchant_frame_open);
-    if !was_open {
-        return Ok(0);
+    let merchant = crate::lua_api::interaction_npc::interaction_type("Merchant");
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !std::mem::take(&mut sim.merchant_frame_open) {
+            return Ok(0);
+        }
+        sim.active_player_interactions
+            .retain(|kind| Some(*kind) != merchant);
     }
     client_events::signal(state, "MERCHANT_CLOSED", &[])?;
     super::real::cursor_presentation::hide_repair_cursor(state)

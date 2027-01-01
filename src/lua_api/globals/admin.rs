@@ -74,7 +74,9 @@ use super::admin_equipment::{
     set_spell_hit_modifier,
 };
 use super::admin_events::{fire_event_admin, toggle_debug_anchors, toggle_debug_borders};
-use super::admin_interactions::{close_mailbox, open_guild_bank, open_item_upgrade, open_mailbox};
+use super::admin_interactions::{
+    close_mailbox, open_guild_bank, open_item_upgrade, open_mailbox, set_interaction_npc,
+};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use super::admin_interactions::{
     open_chromie_time, open_contribution_collector, open_guild_rename, open_world_map_interaction,
@@ -1212,6 +1214,7 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_mists_openers(b)?;
     let b = super::real::pet_bar::change::register_admin(b)?;
     b.set_function("OpenGuildBank", open_guild_bank)?
+        .set_function("SetInteractionNPC", set_interaction_npc)?
         .set_function("SetPossessActionSlot", set_possess_action_slot)?
         .set_function("SetPossessBarVisible", set_possess_bar_visible)?
         .set_function("SetActionSlot", set_action_slot)?

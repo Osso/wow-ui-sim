@@ -17,6 +17,8 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 
 #[cfg(classic_client_api)]
+pub(crate) mod flight;
+#[cfg(classic_client_api)]
 mod network;
 
 const SET_NODES_ERROR: &str = "A_Admin.SetTaxiMapNodes: expected an array of node tables";
@@ -44,6 +46,9 @@ pub struct TaxiMapNode {
     pub cost: u64,
     /// Hops `(sourceSlot, destinationSlot)` from the current node to this node.
     pub routes: Vec<(u32, u32)>,
+    /// Unknown for a node that the host supplies.
+    #[cfg(classic_client_api)]
+    pub flight: Option<flight::Flight>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -68,6 +73,8 @@ pub struct TaxiMapState {
     pub ui_map_id: i32,
     pub selected_slot: Option<u32>,
     pub pending_fare: Option<i64>,
+    #[cfg(classic_client_api)]
+    pub landing: Option<flight::Landing>,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -270,6 +277,8 @@ fn complete_departure(state: &mut LuaState) -> LuaResult<u32> {
         }
         sim.player.money -= cost;
         sim.player.on_taxi = true;
+        #[cfg(classic_client_api)]
+        flight::depart(&mut sim);
     }
     fire_named_event_state(state, "PLAYER_MONEY", &[]);
     close_taxi_map(state)?;
@@ -323,6 +332,8 @@ fn read_taxi_map_node(state: &mut LuaState, value: Val) -> LuaResult<TaxiMapNode
         world_map: read_world_map_projection(state, table, map_id)?,
         cost: read_fare(state, table)?,
         routes: read_routes(state, table)?,
+        #[cfg(classic_client_api)]
+        flight: None,
     })
 }
 

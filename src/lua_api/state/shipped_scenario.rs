@@ -346,12 +346,13 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_merchant(&mut self) {
-        // Scenario vendor; the pinned display has no static portrait texture.
-        self.merchant_npc = Some(MerchantNpcIdentity {
+        use crate::lua_api::interaction_npc::interaction_type;
+        let merchant = interaction_type("Merchant").expect("the merchant interaction");
+        let vendor = NpcIdentity {
             name: "Harggan".into(),
             creature_id: 168608,
-            display_id: 7383,
-        });
+        };
+        self.interaction_npcs.insert(merchant, vendor);
         let offers = [(159, 25), (18567, 30_000), (2835, 8)];
         self.merchant_items = offers.iter().map(|&(id, _)| id).collect();
         self.merchant_offer_costs = offers

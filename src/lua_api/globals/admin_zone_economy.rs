@@ -30,17 +30,12 @@ pub(super) fn set_zone(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Moves the player to the `AreaTable` ID in argument 1. Gives whether the zone changed.
-fn enter_area(state: &mut LuaState) -> LuaResult<bool> {
+/// Moves the player to the `AreaTable` ID in argument 1. Gives the event of the change.
+fn enter_area(state: &mut LuaState) -> LuaResult<Option<&'static str>> {
     let id = i32::from_stack(state, 1)?;
     let place = crate::areas::place(id)
         .ok_or_else(|| runtime_error(format!("no area with the AreaTable ID {id}")))?;
-    let world = &mut borrow_state_mut(state)?.world;
-    let is_new_zone = world.zone_id != place.zone_id;
-    world.zone_id = place.zone_id;
-    world.zone_name = place.zone_name.into();
-    world.sub_zone_name = place.sub_zone_name.into();
-    Ok(is_new_zone)
+    Ok(place.enter(&mut borrow_state_mut(state)?.world))
 }
 
 /// The map that `C_Map.GetBestMapForUnit("player")` gives.
@@ -51,19 +46,14 @@ pub(super) fn set_player_map(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn set_sub_zone(state: &mut LuaState) -> LuaResult<u32> {
-    let is_new_zone = if let Val::Num(_) = stack_val(state, 1) {
+    let change = if let Val::Num(_) = stack_val(state, 1) {
         enter_area(state)?
     } else {
         let name = String::from_stack(state, 1)?;
         borrow_state_mut(state)?.world.sub_zone_name = name;
-        false
+        None
     };
-    let event = if is_new_zone {
-        "ZONE_CHANGED_NEW_AREA"
-    } else {
-        "ZONE_CHANGED"
-    };
-    dispatch_event_now(state, event, &[])?;
+    dispatch_event_now(state, change.unwrap_or("ZONE_CHANGED"), &[])?;
     Ok(0)
 }
 

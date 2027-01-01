@@ -13,8 +13,9 @@ use std::str::FromStr;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+use super::flight::{Flight, Stop};
 use super::{TaxiMapNode, WorldMapProjection, open_taxi_interaction};
-use crate::c_api::c_map::taxi_map_position;
+use crate::c_api::c_map::{WorldPlace, taxi_map_position};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -33,8 +34,7 @@ const HORDE: u8 = 2;
 #[derive(Clone)]
 struct NetworkNode {
     id: u32,
-    continent: i32,
-    world: (f32, f32),
+    place: WorldPlace,
     flags: u8,
     name: &'static str,
 }
@@ -57,8 +57,8 @@ struct PlacedNode {
 
 struct Route {
     cost: u64,
-    /// Node IDs from the start to the destination.
-    stops: Vec<u32>,
+    /// The node IDs from the start to the destination, with the yards from the start.
+    stops: Vec<(u32, u64)>,
 }
 
 /// `A_Admin.OpenFlightMaster(nodeID, unlearnedNodeIDs)`: opens the taxi map of the flight
@@ -108,10 +108,13 @@ fn number<T: FromStr>(text: &str) -> T {
 }
 
 fn network_nodes() -> impl Iterator<Item = NetworkNode> {
-    fields("N").map(|[id, continent, x, y, flags, name]| NetworkNode {
+    fields("N").map(|[id, continent, x, y, flags, area, name]| NetworkNode {
         id: number(id),
-        continent: number(continent),
-        world: (number(x), number(y)),
+        place: WorldPlace {
+            continent: number(continent),
+            world: (number(x), number(y)),
+            area: number(area),
+        },
         flags: number(flags),
         name,
     })
@@ -143,7 +146,7 @@ fn nodes_on_map_of(sim: &SimState, current: u32) -> Option<Vec<PlacedNode>> {
 }
 
 fn place(sim: &SimState, node: NetworkNode) -> Option<PlacedNode> {
-    let (ui_map, (x, y)) = taxi_map_position(sim, node.continent, node.world)?;
+    let (ui_map, (x, y)) = taxi_map_position(sim, node.place.continent, node.place.world)?;
     Some(PlacedNode {
         ui_map,
         x: f64::from(x),
@@ -166,16 +169,34 @@ fn taxi_map_nodes(
         .filter(|hop| is_usable(&hop.from) && is_usable(&hop.to))
         .collect();
     let mut routes = flight_routes(&hops, current);
+    let places: HashMap<u32, WorldPlace> = placed
+        .iter()
+        .map(|entry| (entry.node.id, entry.node.place))
+        .collect();
     placed
         .iter()
         .map(|entry| {
             let id = entry.node.id;
+            let route = routes.remove(&id);
             TaxiMapNode {
                 undiscovered: !is_usable(&id),
-                ..taxi_map_node(entry, &slots, routes.remove(&id), id == current)
+                flight: route.as_ref().map(|route| flight_along(route, &places)),
+                ..taxi_map_node(entry, &slots, route, id == current)
             }
         })
         .collect()
+}
+
+fn flight_along(route: &Route, places: &HashMap<u32, WorldPlace>) -> Flight {
+    let stops = route.stops[1..].iter();
+    Flight {
+        stops: stops
+            .map(|(id, yards)| Stop {
+                yards: *yards,
+                place: places[id],
+            })
+            .collect(),
+    }
 }
 
 fn taxi_map_node(
@@ -224,8 +245,9 @@ fn taxi_map_node(
         routes: route
             .stops
             .windows(2)
-            .map(|hop| (slots[&hop[0]], slots[&hop[1]]))
+            .map(|hop| (slots[&hop[0].0], slots[&hop[1].0]))
             .collect(),
+        flight: None,
     }
 }
 
@@ -245,7 +267,7 @@ fn flight_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
     for hop in hops.iter().filter(|hop| hop.from == start) {
         let direct = Route {
             cost: hop.cost,
-            stops: vec![start, hop.to],
+            stops: vec![(start, 0), (hop.to, hop.length)],
         };
         routes.insert(hop.to, direct);
     }
@@ -254,16 +276,17 @@ fn flight_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
 
 fn shortest_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
     let mut routes = HashMap::new();
-    let mut open = BinaryHeap::from([Reverse((0, vec![start], 0))]);
+    let mut open = BinaryHeap::from([Reverse((0, vec![(start, 0)], 0))]);
     while let Some(Reverse((length, stops, cost))) = open.pop() {
-        let last = stops[stops.len() - 1];
+        let (last, _) = stops[stops.len() - 1];
         if routes.contains_key(&last) {
             continue;
         }
         for hop in hops.iter().filter(|hop| hop.from == last) {
             let mut next = stops.clone();
-            next.push(hop.to);
-            open.push(Reverse((length + hop.length, next, cost + hop.cost)));
+            let length = length + hop.length;
+            next.push((hop.to, length));
+            open.push(Reverse((length, next, cost + hop.cost)));
         }
         routes.insert(last, Route { cost, stops });
     }
@@ -274,6 +297,29 @@ fn shortest_routes(hops: &[Hop], start: u32) -> HashMap<u32, Route> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn landing_moves_the_player_to_a_map_of_the_zone_of_each_node() {
+        for node in network_nodes() {
+            let mut sim = SimState::default();
+            sim.quest_log_selected_map_id = None;
+            let start = player_place(&sim);
+            crate::c_api::c_map::move_player(&mut sim, &node.place);
+            let zone = crate::areas::place(node.place.area).expect(node.name);
+            assert_eq!(sim.world.zone_id, zone.zone_id, "{}", node.name);
+            assert_ne!(player_place(&sim), start, "{}", node.name);
+        }
+    }
+
+    #[cfg(client_map_tables)]
+    fn player_place(sim: &SimState) -> (f64, f64) {
+        sim.player_world_position.world
+    }
+
+    #[cfg(not(client_map_tables))]
+    fn player_place(sim: &SimState) -> (f64, f64) {
+        sim.player_map_position
+    }
 
     fn hop(from: u32, to: u32, cost: u64, length: u64) -> Hop {
         Hop {
@@ -296,8 +342,10 @@ mod tests {
             hop(6, 1, 5, 1),
         ];
         let routes = flight_routes(&hops, 1);
-        assert_eq!((routes[&3].cost, &routes[&3].stops), (200, &vec![1, 3]));
-        assert_eq!((routes[&4].cost, &routes[&4].stops), (505, &vec![1, 5, 4]));
+        assert_eq!(routes[&3].cost, 200);
+        assert_eq!(routes[&3].stops, [(1, 0), (3, 90)]);
+        assert_eq!(routes[&4].cost, 505);
+        assert_eq!(routes[&4].stops, [(1, 0), (5, 20), (4, 40)]);
         assert!(!routes.contains_key(&6) && !routes.contains_key(&1));
     }
 }
