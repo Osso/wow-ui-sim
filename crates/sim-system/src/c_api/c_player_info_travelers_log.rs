@@ -5,9 +5,9 @@ use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
-use crate::spell_description_resolver::conditions::has_aura;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
+use sim_base::spell_description_resolver::conditions::has_aura;
 
 /// PlayerCondition 106228 of Retail and PTR: one of the two Trading Post introductions, or the aura.
 const INTRODUCTION_QUESTS: [i32; 2] = [66858, 66959];
