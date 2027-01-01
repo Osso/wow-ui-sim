@@ -619,9 +619,19 @@ fn test_spell_get_override_spell() {
 #[test]
 fn test_spell_get_school_string() {
     let env = env();
-    // Bitmask 1 = Physical, 2 = Holy, etc.
-    let school: String = env.eval("return C_Spell.GetSchoolString(1)").unwrap();
-    assert!(!school.is_empty());
+    env.exec(
+        r#"
+        for mask, name in pairs({
+            [1] = STRING_SCHOOL_PHYSICAL,
+            [20] = STRING_SCHOOL_FROSTFIRE,
+            [36] = STRING_SCHOOL_SHADOWFLAME,
+            [127] = STRING_SCHOOL_CHAOS,
+        }) do
+            assert(name and C_Spell.GetSchoolString(mask) == name, mask)
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================

@@ -43,6 +43,7 @@ use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::c_api::spell_affordability::{
     cost_applies, has_required_aura, min_cost_points, points_per_second, total_cost_points,
 };
+use crate::global_strings::get_global_string;
 use crate::lua_api::globals::combat_verbs::{known_rank_by_name, targeting_cursor};
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{
@@ -807,19 +808,51 @@ fn get_spell_power_cost(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The global string of a school mask. VERIFIED: the names and masks are the table of the stock
+/// Wrath combat log. INFERRED for `COSMIC`, which that client does not have.
+fn school_string_name(mask: u32) -> &'static str {
+    match mask {
+        1 => "STRING_SCHOOL_PHYSICAL",
+        2 => "STRING_SCHOOL_HOLY",
+        4 => "STRING_SCHOOL_FIRE",
+        8 => "STRING_SCHOOL_NATURE",
+        16 => "STRING_SCHOOL_FROST",
+        32 => "STRING_SCHOOL_SHADOW",
+        64 => "STRING_SCHOOL_ARCANE",
+        3 => "STRING_SCHOOL_HOLYSTRIKE",
+        5 => "STRING_SCHOOL_FLAMESTRIKE",
+        6 => "STRING_SCHOOL_HOLYFIRE",
+        9 => "STRING_SCHOOL_STORMSTRIKE",
+        10 => "STRING_SCHOOL_HOLYSTORM",
+        12 => "STRING_SCHOOL_FIRESTORM",
+        17 => "STRING_SCHOOL_FROSTSTRIKE",
+        18 => "STRING_SCHOOL_HOLYFROST",
+        20 => "STRING_SCHOOL_FROSTFIRE",
+        24 => "STRING_SCHOOL_FROSTSTORM",
+        28 => "STRING_SCHOOL_ELEMENTAL",
+        33 => "STRING_SCHOOL_SHADOWSTRIKE",
+        34 => "STRING_SCHOOL_SHADOWLIGHT",
+        36 => "STRING_SCHOOL_SHADOWFLAME",
+        40 => "STRING_SCHOOL_SHADOWSTORM",
+        48 => "STRING_SCHOOL_SHADOWFROST",
+        65 => "STRING_SCHOOL_SPELLSTRIKE",
+        66 => "STRING_SCHOOL_DIVINE",
+        68 => "STRING_SCHOOL_SPELLFIRE",
+        72 => "STRING_SCHOOL_SPELLSTORM",
+        80 => "STRING_SCHOOL_SPELLFROST",
+        96 => "STRING_SCHOOL_SPELLSHADOW",
+        106 => "STRING_SCHOOL_COSMIC",
+        124 => "STRING_SCHOOL_CHROMATIC",
+        126 => "STRING_SCHOOL_MAGIC",
+        127 => "STRING_SCHOOL_CHAOS",
+        _ => "STRING_SCHOOL_UNKNOWN",
+    }
+}
+
 fn get_school_string(state: &mut LuaState) -> LuaResult<u32> {
     let school_mask = u32::from_stack(state, 1)?;
-    let school = match school_mask {
-        1 => "Physical",
-        2 => "Holy",
-        4 => "Fire",
-        8 => "Nature",
-        16 => "Frost",
-        32 => "Shadow",
-        64 => "Arcane",
-        _ => "Physical",
-    };
-    let school_string = create_string(state, school);
+    let name = get_global_string(school_string_name(school_mask)).unwrap_or_default();
+    let school_string = create_string(state, name);
     state.push(school_string);
     Ok(1)
 }

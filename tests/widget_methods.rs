@@ -197,6 +197,10 @@ fn test_button_get_text_height_measures_button_text() {
         height > 0.0,
         "Button:GetTextHeight should measure button text"
     );
+    let two_lines: f64 = env
+        .eval("TextHeightButton:SetText('Quest\\nQuest'); return TextHeightButton:GetTextHeight()")
+        .unwrap();
+    assert!(two_lines > 1.5 * height, "{two_lines} for two lines");
 }
 
 // ============================================================================
