@@ -163,6 +163,20 @@ fn read_number(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// Call `function` with the other arguments. The native formatter evaluates a curve itself, so
+/// the taint of the curve does not stay with the formatter.
+fn native_scope(state: &mut LuaState) -> LuaResult<u32> {
+    let function = stack_val(state, 1);
+    let arguments: Vec<Val> = (state.base + 1..state.top)
+        .map(|index| state.stack_get(index))
+        .collect();
+    let result = crate::lua_api::taint::keep_frame_taint(state, |state| {
+        call_function_state(state, function, &arguments)
+    })?;
+    state.push(result);
+    Ok(1)
+}
+
 fn render_numeric_text(state: &mut LuaState) -> LuaResult<u32> {
     let (number, secret) = read_format_input(state, stack_val(state, 1))?;
     // Match primitive Lua number text without invoking a number __tostring callback.
@@ -258,7 +272,7 @@ fn create_secure_factory_wrapper(lua: &mut rilua::Lua, factory: Val) -> crate::R
     Ok(*secure_factory)
 }
 
-fn bootstrap_callbacks(state: &mut LuaState) -> [Val; 6] {
+fn bootstrap_callbacks(state: &mut LuaState) -> [Val; 7] {
     [
         private_callback(
             state,
@@ -274,6 +288,7 @@ fn bootstrap_callbacks(state: &mut LuaState) -> [Val; 6] {
         private_callback(state, "SecondsFormatter.WrapValue", wrap_value),
         renderer(state),
         private_callback(state, "SecondsFormatter.NumericText", render_numeric_text),
+        private_callback(state, "SecondsFormatter.NativeScope", native_scope),
     ]
 }
 
