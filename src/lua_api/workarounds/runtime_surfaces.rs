@@ -56,11 +56,6 @@ pub(super) fn patch_toggle_collections_journal_for_runtime_addon_load(
 }
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(super) fn patch_item_quality_color_data_methods(env: &crate::lua_api::LoaderEnv<'_>) {
-    temporary::item_quality_color_data_methods::patch(env);
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(crate) fn patch_account_store_set_storefront(
     env: &crate::lua_api::LoaderEnv<'_>,
 ) -> Result<(), crate::Error> {

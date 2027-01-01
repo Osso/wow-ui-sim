@@ -233,10 +233,6 @@ fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_
 }
 
 fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    #[cfg(not(modern_retail_api))]
-    if matches!(addon_name, "Blizzard_ArtifactUI" | "Blizzard_Colors") {
-        patch_item_quality_color_data_methods(env);
-    }
     // Retail's Lua source and Rust surface already own the storefront setter.
     #[cfg(not(modern_retail_api))]
     if addon_name == "Blizzard_AccountStore" {
