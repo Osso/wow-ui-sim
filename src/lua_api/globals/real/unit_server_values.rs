@@ -1,12 +1,11 @@
-//! Values of a unit that the server decides and that no other model computes: the gain modifiers of
-//! the pet tooltips and the membership in another group. The host supplies them.
+//! The gain modifiers of the pet tooltips. The server decides them and no other model computes them,
+//! so the host supplies them.
 
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 /// The factor of a unit without a supplied one. INFERRED on the Classic clients: 1, the unscaled
 /// gain, because the pet tooltips multiply by it (Wrath `PetPaperDollFrame.lua:588-594`,
@@ -17,20 +16,16 @@ const DEFAULT_MODIFIER: f64 = if cfg!(modern_retail_api) { 0.0 } else { 1.0 };
 pub(crate) struct UnitServerValues {
     /// Unit token to its health and power factors.
     modifiers: HashMap<String, (f64, f64)>,
-    in_other_party: HashSet<String>,
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Retail and Forever UnitDocumentation.lua:183,320.
     LuaApiMut::register_function(lua, "GetUnitHealthModifier", health_modifier)?;
-    LuaApiMut::register_function(lua, "GetUnitPowerModifier", power_modifier)?;
-    LuaApiMut::register_function(lua, "UnitInOtherParty", in_other_party)
+    LuaApiMut::register_function(lua, "GetUnitPowerModifier", power_modifier)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
-        .set_function("SetUnitModifiers", set_modifiers)?
-        .set_function("SetUnitInOtherParty", set_in_other_party)
+    builder.set_function("SetUnitModifiers", set_modifiers)
 }
 
 fn health_modifier(state: &mut LuaState) -> LuaResult<u32> {
@@ -52,42 +47,11 @@ fn push_modifier(state: &mut LuaState, pick: fn((f64, f64)) -> f64) -> LuaResult
     Ok(1)
 }
 
-/// `UnitInOtherParty(unit)`. INFERRED from `PartyMemberFrame.lua` and `CompactUnitFrame.lua`: a
-/// member of the home party who is in an instance group without the player.
-fn in_other_party(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?;
-    let elsewhere = {
-        let sim = borrow_state(state)?;
-        unit.is_some_and(|unit| sim.unit_server_values.in_other_party.contains(&unit))
-    };
-    state.push(Val::Bool(elsewhere));
-    Ok(1)
-}
-
 /// `A_Admin.SetUnitModifiers(unit, health, power)`.
 fn set_modifiers(state: &mut LuaState) -> LuaResult<u32> {
     let (unit, health, power) = <(String, f64, f64)>::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     let modifiers = &mut sim.unit_server_values.modifiers;
     modifiers.insert(unit, (health, power));
-    Ok(0)
-}
-
-/// `A_Admin.SetUnitInOtherParty(unit, inOtherParty)`. A change sends `UNIT_OTHER_PARTY_CHANGED`.
-fn set_in_other_party(state: &mut LuaState) -> LuaResult<u32> {
-    let (unit, elsewhere) = <(String, bool)>::from_stack(state, 1)?;
-    let changed = {
-        let mut sim = borrow_state_mut(state)?;
-        let units = &mut sim.unit_server_values.in_other_party;
-        if elsewhere {
-            units.insert(unit.clone())
-        } else {
-            units.remove(&unit)
-        }
-    };
-    if changed {
-        let unit = create_string(state, &unit);
-        dispatch_event_now(state, "UNIT_OTHER_PARTY_CHANGED", &[unit])?;
-    }
     Ok(0)
 }

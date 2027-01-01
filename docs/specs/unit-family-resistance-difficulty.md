@@ -14,7 +14,7 @@ Unit queries that stock frames show, from the supplied state of the host.
 
 - Resistances from auras, and resistances of a pet or of another unit: 0.
 - Resistance stats of Forever items: the item tables of this project have no such rows.
-- `UnitInOtherParty` is false until `A_Admin.SetUnitInOtherParty(unit, true)`, which also sends `UNIT_OTHER_PARTY_CHANGED` (INFERRED meaning: the member is in another, public group). The stock party frame then shows `NotPresentIcon`.
+- `UnitInOtherParty(unit)`: **VERIFIED (clean-room 670, Retail and Forever):** true when the unit cannot see your party chat because it is in an instance group. The value comes from the group model: a member of your group who is in an instance group while you are not (INFERRED for a shared instance group). `A_Admin.SetUnitInOtherParty(unit, inOtherParty)` changes the instance membership of the unit; on Forever `SetUnitGroupMembershipObservation` does too. `UNIT_OTHER_PARTY_CHANGED` comes with the token of each unit whose value changes (INFERRED). The stock party frame then shows `NotPresentIcon`.
 - `GetUnitHealthModifier` and `GetUnitPowerModifier` give `A_Admin.SetUnitModifiers(unit, health, power)`; without it 0 on the modern clients and 1 on the other ones.
 
 Tests: `tests/unit_family_resistance_difficulty.rs`, `tests/c_system_api.rs`.

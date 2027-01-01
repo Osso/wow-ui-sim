@@ -7,7 +7,8 @@ use super::super::unit_api::{
 use super::{is_friendly_unit, unit_exists_in_state, visible_party_member};
 use crate::lua_api::game_data::class_roles;
 use crate::lua_api::globals::real::protected_globals::refused_inside;
-use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::state::{SimState, SubgroupOwnerRoster};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -276,7 +277,6 @@ fn retail_unit_grouped(
         })
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn local_group_contains(sim: &SimState, guid: &str) -> bool {
     if !sim.party_group_active {
         return false;
@@ -287,18 +287,83 @@ fn local_group_contains(sim: &SimState, guid: &str) -> bool {
             .any(|index| guid == guid_for_unit(sim, &format!("party{index}")))
 }
 
+/// `UnitInOtherParty(unit)`: the unit cannot see the party chat of the player because it is in an
+/// instance group (VERIFIED, clean-room 670, Retail and Forever). INFERRED: a unit that shares the
+/// instance group of the player can.
+pub(super) fn unit_in_other_party(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let elsewhere = {
+        let sim = borrow_state(state)?;
+        super::super::unit_misc::existing_guid_for_unit(&sim, &unit)
+            .is_some_and(|guid| in_other_party(&sim, &guid))
+    };
+    state.push(Val::Bool(elsewhere));
+    Ok(1)
+}
+
+fn in_other_party(sim: &SimState, guid: &str) -> bool {
+    local_group_contains(sim, guid)
+        && sim
+            .party_category_guids
+            .get(&super::LE_PARTY_CATEGORY_INSTANCE)
+            .is_some_and(|members| {
+                members.contains(guid) && !members.contains(sim.player.guid.as_str())
+            })
+}
+
+/// The group tokens of the members who are in another party.
+fn units_in_other_party(sim: &SimState) -> Vec<String> {
+    let members = sim.party_members.iter().enumerate();
+    members
+        .filter(|(_, member)| in_other_party(sim, &member.guid))
+        .flat_map(|(index, _)| {
+            let party = (index < 4).then(|| format!("party{}", index + 1));
+            let raid = is_raid_group(sim).then(|| format!("raid{}", index + 2));
+            party.into_iter().chain(raid)
+        })
+        .collect()
+}
+
+/// `A_Admin.SetUnitInOtherParty(unit, inOtherParty)`: the unit joins or leaves an instance group.
+pub(crate) fn set_unit_in_other_party(state: &mut LuaState) -> LuaResult<u32> {
+    let (unit, elsewhere) = <(String, bool)>::from_stack(state, 1)?;
+    let guid = super::super::unit_misc::existing_guid_for_unit(&*borrow_state(state)?, &unit)
+        .ok_or_else(|| rilua::runtime_error(format!("unit {unit} does not exist")))?;
+    change_group_membership(state, guid, super::LE_PARTY_CATEGORY_INSTANCE, elsewhere)
+}
+
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn set_group_membership(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let category = super::party_category_arg(state, 2)?
         .ok_or_else(|| rilua::runtime_error("expected home or instance category"))?;
     let grouped = bool::from_stack(state, 3)?;
-    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    let members = sim.party_category_guids.entry(category).or_default();
-    if grouped {
-        members.insert(guid);
-    } else {
-        members.remove(&guid);
+    change_group_membership(state, guid, category, grouped)
+}
+
+/// INFERRED: `UNIT_OTHER_PARTY_CHANGED` comes for each unit whose `UnitInOtherParty` changes.
+fn change_group_membership(
+    state: &mut LuaState,
+    guid: String,
+    category: i32,
+    grouped: bool,
+) -> LuaResult<u32> {
+    let (before, after) = {
+        let mut sim = borrow_state_mut(state)?;
+        let before = units_in_other_party(&sim);
+        let members = sim.party_category_guids.entry(category).or_default();
+        if grouped {
+            members.insert(guid);
+        } else {
+            members.remove(&guid);
+        }
+        (before, units_in_other_party(&sim))
+    };
+    let left = before.iter().filter(|unit| !after.contains(unit));
+    let joined = after.iter().filter(|unit| !before.contains(unit));
+    for unit in left.chain(joined) {
+        let unit = create_string(state, unit);
+        dispatch_event_now(state, "UNIT_OTHER_PARTY_CHANGED", &[unit])?;
     }
     Ok(0)
 }
