@@ -24,7 +24,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 /// Width and height as `GetWidth` and `GetHeight` give them.
-#[cfg(feature = "client-wrath")]
 pub(crate) fn laid_out_size(state: &mut LuaState, id: u64) -> LuaResult<(f32, f32)> {
     let (width, _) = frame_size(state, id, false, SizeRead::Width)?;
     let (_, height) = frame_size(state, id, false, SizeRead::Height)?;

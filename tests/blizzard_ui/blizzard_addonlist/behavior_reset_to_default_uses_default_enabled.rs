@@ -66,8 +66,8 @@ fn reset_to_default_uses_default_enabled_state() {
 
                 return resetDefaultEnabled ~= nil,
                        resetDefaultDisabled ~= nil,
-                       C_AddOns.GetAddOnEnableState(defaultEnabledIndex, nil),
-                       C_AddOns.GetAddOnEnableState(defaultDisabledIndex, nil)
+                       C_AddOns.GetAddOnEnableState(defaultEnabledIndex, UnitGUID("player")),
+                       C_AddOns.GetAddOnEnableState(defaultDisabledIndex, UnitGUID("player"))
                 "#,
             )
             .expect("AddonList reset-to-default probe must run cleanly");

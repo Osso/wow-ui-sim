@@ -36,7 +36,7 @@ fn okay_button_saves_pending_changes_and_reloads_when_needed() {
                 local okayTextIsReload = AddonList.OkayButton:GetText() == RELOADUI
                 local shouldReload = AddonList.shouldReload == true
                 local disabledBeforeOkay =
-                    C_AddOns.GetAddOnEnableState(addonIndex) <= Enum.AddOnEnableState.None
+                    C_AddOns.GetAddOnEnableState(addonIndex, UnitGUID("player")) <= Enum.AddOnEnableState.None
 
                 local reloadCallCount = 0
                 ReloadUI = function()
@@ -48,7 +48,7 @@ fn okay_button_saves_pending_changes_and_reloads_when_needed() {
                 C_AddOns.EnableAddOn(addonIndex)
                 C_AddOns.ResetAddOns()
                 local resetRestoredSavedDisabledState =
-                    C_AddOns.GetAddOnEnableState(addonIndex) <= Enum.AddOnEnableState.None
+                    C_AddOns.GetAddOnEnableState(addonIndex, UnitGUID("player")) <= Enum.AddOnEnableState.None
 
                 return okayTextIsReload,
                        shouldReload,

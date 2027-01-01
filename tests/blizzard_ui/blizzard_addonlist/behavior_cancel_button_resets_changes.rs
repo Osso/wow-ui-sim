@@ -28,11 +28,11 @@ fn cancel_button_resets_pending_addon_changes() {
                 AddonList:Show()
                 AddonList_Enable(addonIndex, false)
                 local disabledBeforeCancel =
-                    C_AddOns.GetAddOnEnableState(addonIndex) <= Enum.AddOnEnableState.None
+                    C_AddOns.GetAddOnEnableState(addonIndex, UnitGUID("player")) <= Enum.AddOnEnableState.None
 
                 AddonList.CancelButton:Click()
                 local enabledAfterCancel =
-                    C_AddOns.GetAddOnEnableState(addonIndex) > Enum.AddOnEnableState.None
+                    C_AddOns.GetAddOnEnableState(addonIndex, UnitGUID("player")) > Enum.AddOnEnableState.None
 
                 return disabledBeforeCancel,
                        enabledAfterCancel,
