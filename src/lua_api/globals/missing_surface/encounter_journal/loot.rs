@@ -295,6 +295,23 @@ fn one_row_per_item(loot: &[&data::Loot]) -> Vec<LootRow> {
     rows
 }
 
+fn drops_at(loot: &data::Loot, difficulty: u32) -> bool {
+    difficulty == 0
+        || loot.difficulty_mask == 0
+        || loot.difficulty_mask & (1 << difficulty.saturating_sub(1)) != 0
+}
+
+/// The items of an instance at a difficulty, each one once.
+pub(crate) fn instance_loot(instance_id: u32, difficulty: u32) -> Vec<u32> {
+    let loot: Vec<&data::Loot> = data::encounters_for_instance(instance_id)
+        .iter()
+        .flat_map(|encounter| data::loot_for_encounter(encounter.id).iter().copied())
+        .filter(|loot| drops_at(loot, difficulty))
+        .collect();
+    let rows = one_row_per_item(&loot);
+    rows.into_iter().map(|row| row.item_id).collect()
+}
+
 fn available_loot(journal: &EncounterJournalState) -> Vec<&'static data::Loot> {
     let encounter_id = journal.current_encounter;
     let instance_id = journal.current_instance;
@@ -303,11 +320,7 @@ fn available_loot(journal: &EncounterJournalState) -> Vec<&'static data::Loot> {
         return data::loot_for_encounter(encounter_id)
             .iter()
             .copied()
-            .filter(|l| {
-                difficulty == 0
-                    || l.difficulty_mask == 0
-                    || (l.difficulty_mask & (1 << difficulty.saturating_sub(1)) != 0)
-            })
+            .filter(|loot| drops_at(loot, difficulty))
             .collect();
     }
     if instance_id != 0 {

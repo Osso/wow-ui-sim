@@ -39,6 +39,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 mod loot;
+pub(crate) use loot::instance_loot;
 mod search;
 
 const ENCOUNTER_JOURNAL_ICON_FLAG_COUNT: u32 = 14;
