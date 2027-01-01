@@ -229,8 +229,6 @@ fn original_turn_strafe_dialog_switches_both_styles() {
 
 #[cfg(feature = "client-retail")]
 const TURN_STRAFE_INPUTS: &str = r#"
-    SetCVar('accountNeedsTurnStrafeDialog', 1)
-    SetCVar('characterNeedsTurnStrafeDialog', 0)
     SetBinding('A','STRAFELEFT'); SetBinding('D','STRAFERIGHT')
 "#;
 

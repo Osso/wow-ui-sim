@@ -229,19 +229,21 @@ fn the_flags_of_a_cvar_refuse_its_writes() {
         let blocked = reports == "ADDON_ACTION_BLOCKED|KindAddon|SetCVar()";
         assert_eq!(blocked, is_secure, "{name}: {reports}");
     }
-    // A read-only name: no result, no write and no report, for each caller.
-    env.exec(
-        r#"
-        local before = C_CVar.GetCVar('serverAlert')
-        Reports = {}
-        assert(select('#', C_CVar.SetCVar('serverAlert', 'changed')) == 0)
-        assert(select('#', C_CVar.SetCVarBitfield('serverAlert', 1, true)) == 0)
-        assert(C_CVar.GetCVar('serverAlert') == before and #Reports == 0, Reports[1])
-        "#,
-    )
-    .unwrap();
-    let write = "return C_CVar.SetCVar('serverAlert', 'changed')";
-    assert_eq!(addon(&env, write), (0, String::new()));
+    // A read-only and a locked name: no result, no write and no report, for each caller.
+    for name in ["serverAlert", "guildNewsFilter"] {
+        env.exec(&format!(
+            r#"
+            local before = C_CVar.GetCVar('{name}')
+            Reports = {{}}
+            assert(select('#', C_CVar.SetCVar('{name}', '77')) == 0)
+            assert(select('#', C_CVar.SetCVarBitfield('{name}', 1, true)) == 0)
+            assert(C_CVar.GetCVar('{name}') == before and #Reports == 0, Reports[1])
+            "#
+        ))
+        .unwrap();
+        let write = format!("return C_CVar.SetCVar('{name}', '77')");
+        assert_eq!(addon(&env, &write), (0, String::new()), "{name}");
+    }
 }
 
 /// Clean-room answer 432: the source of a macro or a script is empty.

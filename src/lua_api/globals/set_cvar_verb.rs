@@ -11,7 +11,7 @@
 //! Lua-only `__cvars` table — so `SimState.cvars` defaults like the
 //! display sliders were invisible to addon code. Now they're not.
 
-use crate::c_api::cvar_write_policy::{is_combat_protected_cvar, is_read_only_cvar};
+use crate::c_api::cvar_write_policy::{is_combat_protected_cvar, is_unwritable_cvar};
 use crate::cvars::REFUSES_UNREGISTERED_CVARS;
 use crate::lua_api::frame::methods::text_attribute_event::refresh_text_after_display_change;
 use crate::lua_api::globals::real::protected_globals::refused_inside;
@@ -61,9 +61,10 @@ fn is_refused(state: &LuaState, name: &str) -> LuaResult<bool> {
     Ok(REFUSES_UNREGISTERED_CVARS && !borrow_state(state)?.cvars.is_registered(name))
 }
 
-/// VERIFIED (clean room 287): a read-only name has no write and no event, also for secure code.
+/// VERIFIED (clean room 287 and 661): a read-only or locked name has no write and no event, also for
+/// secure code. INFERRED for a locked name in `SetCVarBitfield`.
 fn is_write_refused(state: &LuaState, name: &str) -> LuaResult<bool> {
-    Ok(is_read_only_cvar(name) || is_refused(state, name)?)
+    Ok(is_unwritable_cvar(name) || is_refused(state, name)?)
 }
 
 /// The results of a write: `true`, or nothing for a refused one.

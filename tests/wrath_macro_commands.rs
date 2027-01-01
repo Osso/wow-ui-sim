@@ -257,8 +257,8 @@ fn click_line_clicks_the_named_button() {
 }
 
 /// Creates the macro `Stored` and a button whose `macro` attribute names it.
-/// `/secure` runs code without the taint of a macro. `RunScript` has that taint, so `/run` cannot
-/// start a macro.
+/// `/secure` runs code without the taint of a macro. The text of `/run` has
+/// it here (INFERRED, see `docs/specs/protected-globals.md`), so `/run` cannot start a macro.
 const STORED_MACRO: &str = r#"
     SLASH_SECURE1 = "/secure"
     SlashCmdList.SECURE = function(code) assert(loadstring(code))() end
