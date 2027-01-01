@@ -1192,6 +1192,9 @@ fn create_font_object(env: &LoaderEnv<'_>, font: &crate::xml::FontXml) -> Result
     let font_path = font_path(font);
     let mut lua_code = build_font_lua_code(name, font, &font_path);
     lua_code.push_str(&font_style_override_lines(name, font));
+    if font.can_be_user_scaled == Some(true) {
+        lua_code.push_str(&format!("{name}.__canBeUserScaled = true\n"));
+    }
     env.exec(&lua_code)
         .map_err(|e| LoadError::Lua(format!("Failed to create font {}: {}", name, e)))?;
 
