@@ -62,7 +62,7 @@ fn an_item_has_the_stats_of_its_row_in_the_function_and_the_tooltip() {
             Check(stats.RESISTANCE3_NAME, 9)
             assert(stats.ITEM_MOD_DAMAGE_PER_SECOND_SHORT > 30, stats.ITEM_MOD_DAMAGE_PER_SECOND_SHORT)
             Check(next(Delta("item:19019", "item:19019")), nil)
-            Check(Delta("item:19019", "item:1076").ITEM_MOD_AGILITY_SHORT, 2)
+            Check(Delta("item:19019", "item:6948").ITEM_MOD_AGILITY_SHORT, 5)
 
             local lines = {}
             for _, line in ipairs(C_TooltipInfo.GetItemByID(19019).lines) do

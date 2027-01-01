@@ -469,7 +469,7 @@ fn without_stats_of_a_host_the_rows_have_those_of_the_client() {
             C_TooltipInfo.GetItemByID(211995,nil,1)}) do
             assert(#data.lines == 11, #data.lines)
             for index = 6, 9 do
-                assert(data.lines[index].leftText:find("^%+%d+ %a"), data.lines[index].leftText)
+                assert(data.lines[index].leftText:find("^%+[%d,]+ %a"), data.lines[index].leftText)
             end
             assert(data.lines[1].leftText == "Entombed Seraph's Sabatons")
             assert(data.lines[3].leftText == ITEM_BIND_ON_PICKUP)

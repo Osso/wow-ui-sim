@@ -73,11 +73,8 @@ pub struct TooltipTextSegmentRender {
 /// Resolve layout geometry. Retail and PTR size a tooltip only at its native triggers; the other
 /// clients also do it here, because `AddLine` only estimates the size.
 pub fn prepare_tooltip_layout(state: &mut SimState, font_system: &mut WowFontSystem) -> Vec<u64> {
-    if !matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-    ) {
+    // No frame lays out a tooltip on Retail, PTR and Forever (clean room answer 340).
+    if !wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api() {
         lay_out_shown_tooltips(state, font_system);
     }
     let roots = state.widgets.pending_layout_roots();

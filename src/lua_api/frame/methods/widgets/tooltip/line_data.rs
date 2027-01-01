@@ -372,6 +372,7 @@ fn push_tooltip_row(
     let mut sim = borrow_state_mut(state)?;
     let td = sim.tooltips.entry(tooltip_id).or_default();
     let inset = args.explicit_inset + td.extra_inset;
+    td.store_row_inset(inset);
     let mut line = TooltipLine {
         left_text: args.left_text,
         left_color: args.left_color,
@@ -395,8 +396,10 @@ fn native_sizing_timing() -> bool {
     )
 }
 
+/// Only `Show`, `SetPadding` and `AppendText` size a tooltip (clean room answer 340: VERIFIED on
+/// Retail and Forever).
 fn invalidate_tooltip_line_layout(sim: &mut crate::lua_api::state::SimState, id: u64) {
-    if native_sizing_timing() {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
         sim.widgets.mark_rect_dirty(id);
     } else {
         refresh_tooltip_geometry(sim, id);
@@ -685,7 +688,7 @@ pub(super) fn set_shrink_to_fit_wrapped(state: &mut LuaState) -> LuaResult<u32> 
     let value = val_to_bool(stack_val(state, 2));
     let mut sim = borrow_state_mut(state)?;
     sim.tooltips.entry(id).or_default().shrink_to_fit_wrapped = value;
-    if !native_sizing_timing() {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         refresh_tooltip_geometry(&mut sim, id);
     }
     Ok(0)

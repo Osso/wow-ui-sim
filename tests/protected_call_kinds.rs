@@ -115,9 +115,7 @@ const LOCKDOWN_CALLS: &[(&str, &str)] = &[
     ("return SetRaidSubgroup(1, 2)", "SetRaidSubgroup"),
     ("return SwapRaidSubgroup(1, 2)", "SwapRaidSubgroup"),
     ("return SetUIVisibility(false)", "SetUIVisibility"),
-    // The global is a stock Lua function (`CvarUtil.lua`) that calls the member; Wrath has only the global.
-    #[cfg(feature = "client-wrath")]
-    ("return SetCVar('daltonize', '1')", "SetCVar"),
+    // The global is a stock Lua function (`CvarUtil.lua`) that calls the member. No CVar of Wrath has the flag.
     #[cfg(not(feature = "client-wrath"))]
     ("return C_CVar.SetCVar('daltonize', '1')", "SetCVar"),
     (
@@ -187,6 +185,12 @@ fn trusted_code_is_not_blocked_in_combat() {
 fn a_blocked_call_changes_nothing() {
     let env = env_in_combat(false);
     crate::common::declare_bindings(&env, JUMP);
+    // No CVar of Wrath has the combat flag.
+    let cvar = if cfg!(feature = "client-wrath") {
+        "1"
+    } else {
+        "0"
+    };
     env.exec("SetBinding('F9', 'JUMP') SetCVar('daltonize', '0') SetUIVisibility(true)")
         .unwrap();
     env.state().borrow_mut().player.in_combat = true;
@@ -199,14 +203,14 @@ fn a_blocked_call_changes_nothing() {
     ] {
         addon(&env, code);
     }
-    env.exec(
+    env.exec(&format!(
         r#"
         assert(GetBindingAction('F9') == 'JUMP', 'binding')
-        assert(GetCVar('daltonize') == '0', 'CVar')
+        assert(GetCVar('daltonize') == '{cvar}', 'CVar')
         assert(UIParent:IsShown(), 'UI visibility')
         assert(not PlainFrame:GetPropagateKeyboardInput(), 'propagation')
-        "#,
-    )
+        "#
+    ))
     .unwrap();
 }
 

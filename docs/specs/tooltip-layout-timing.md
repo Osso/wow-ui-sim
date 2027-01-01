@@ -51,14 +51,15 @@ values. This arithmetic follows WM63-L23 (Retail 12.1.5.70688) and clean room an
 (outer width VERIFIED on Forever and Mists). Render and periodic
 update do not recalculate Retail/PTR content size; they resolve stored geometry.
 WM63-L4 line 27 verifies that the native periodic-update override does not call
-the content-sizing routine. WM63 is evidence for Retail 70688 only.
+the content-sizing routine. WM63 is evidence for Retail 70688 only. Forever has the same rule:
+only `Show`, `SetPadding` and `AppendText` size a tooltip (**VERIFIED**, clean room answer 340).
 
 Forever, Mists, Era and Anniversary use the same row geometry: the row anchors, the width that a
 wrapped left FontString gets, the measured row heights and the outer size. INFERRED there: the
 10 units before the first row, the spacing of 2, the outer height, the four padding sides, and
-all of it on Era and Anniversary. Their timing is different: a content change stores an
+all of it on Era and Anniversary. The timing of Mists, Era and Anniversary is different here: a content change stores an
 estimated size at once, `Show` and `SetPadding` lay out with glyphs, and the window does so again
-before it draws. Wrath keeps its own sizes ([wrath](wrath-tooltip-attachment.md)).
+before it draws. Whether these clients wait for `Show` too is **UNKNOWN**. Wrath keeps its own sizes ([wrath](wrath-tooltip-attachment.md)).
 
 ## Custom line spacing
 
