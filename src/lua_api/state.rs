@@ -786,6 +786,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-wrath")]
             wrath_unit_tap_states: HashMap::new(),
             current_target: $runtime.current_target,
+            target_is_loose: false,
             unit_target_guids: HashMap::new(),
             unit_threats: HashMap::new(),
             threat_palette: Default::default(),
@@ -1621,7 +1622,7 @@ macro_rules! build_empty_sim_state {
             consumable_items: ::std::collections::HashSet::new(),
             current_item_ids: ::std::collections::HashSet::new(),
             can_replace_guild_master: false,
-            #[cfg(modern_retail_api)]
+            #[cfg(not(feature = "client-wrath"))]
             raid_profiles: Default::default(),
             guild_roster_last_request: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -1913,7 +1914,6 @@ macro_rules! build_empty_runtime_state {
             next_report_token: $next_report_token,
             party_group_active: false,
             current_target: None,
-            target_is_loose: false,
             current_focus: None,
             sound_manager: None,
             #[cfg(classic_client_api)]

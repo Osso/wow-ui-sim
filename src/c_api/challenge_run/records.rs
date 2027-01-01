@@ -173,7 +173,7 @@ fn reward_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(reward) = index.and_then(|index| rewards.get(index)).copied() else {
         return Ok(0);
     };
-    let (name, icon) = reward_display(&borrow_state(state)?, reward);
+    let (name, icon) = reward_display(&*borrow_state(state)?, reward);
     state.push(Val::Num(f64::from(reward.id)));
     let name = create_string(state, &name);
     state.push(name);

@@ -743,7 +743,6 @@ fn register_player_classic_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
     } else {
         b
     };
-    #[cfg(any(feature = "client-wowforever", feature = "client-wrath"))]
     let b = b.set_function(
         "SetPlayerFacing",
         super::real::player_facing::set_player_facing,

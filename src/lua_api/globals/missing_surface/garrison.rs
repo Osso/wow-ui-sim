@@ -10,7 +10,7 @@
 //! `AnimaDiversionDataProvider.lua:330` renders into the pin tooltip.
 
 use super::ensure_namespace;
-use crate::lua_api::methods::{borrow_state, create_string, create_table, table_get};
+use crate::lua_api::methods::{borrow_state, create_string, table_get};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};

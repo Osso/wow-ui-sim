@@ -184,7 +184,7 @@ fn prepare_cvar_write(state: &mut LuaState, name: &str, value: &str) -> LuaResul
     Ok(())
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn set_admin_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<u32> {
     let old_bag_mode = borrow_state(state)?.cvars.get_bool("combinedBags");
     borrow_state_mut(state)?.cvars.set_temporary(name, value);

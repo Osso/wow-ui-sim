@@ -74,6 +74,7 @@ fn ends_carried_use(state: &mut LuaState, item_id: u32) -> LuaResult<bool> {
 /// The item that `SpellTargetItem` means: an item ID, a link or a part of the name of an item that the player
 /// wears or carries (VERIFIED, clean room 541, 8; INFERRED: a worn item counts too). The outer value is `None` for
 /// an argument of the wrong kind.
+#[cfg(modern_retail_api)]
 pub(crate) fn spell_target_item_id(state: &LuaState, value: Val) -> LuaResult<Option<Option<u32>>> {
     let sim = borrow_state(state)?;
     let has = |id: u32| find_usable_copy(&sim, id).is_some();

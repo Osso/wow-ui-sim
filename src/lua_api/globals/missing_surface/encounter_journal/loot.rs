@@ -304,8 +304,8 @@ fn drops_at(loot: &data::Loot, difficulty: u32) -> bool {
 /// The items of an instance at a difficulty, each one once.
 pub(crate) fn instance_loot(instance_id: u32, difficulty: u32) -> Vec<u32> {
     let loot: Vec<&data::Loot> = data::encounters_for_instance(instance_id)
-        .iter()
-        .flat_map(|encounter| data::loot_for_encounter(encounter.id).iter().copied())
+        .into_iter()
+        .flat_map(|encounter| data::loot_for_encounter(encounter.id))
         .filter(|loot| drops_at(loot, difficulty))
         .collect();
     let rows = one_row_per_item(&loot);

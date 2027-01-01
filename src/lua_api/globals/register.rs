@@ -336,7 +336,6 @@ fn register_input_and_location(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::modifier_keys::register_all(lua)?;
     #[cfg(not(feature = "client-wrath"))]
     super::real::input_interface::register_all(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     super::real::player_facing::register_all(lua)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::real::recent_allies_location::register_all(lua)?;

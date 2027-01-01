@@ -11,17 +11,17 @@ use crate::c_api::c_stable_info::active_list::PetInfo;
 use crate::c_api::c_stable_info::food_catalog::family_foods;
 use crate::lua_api::globals::real::{cursor_model, pet_bar, pet_bar::change};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, extract_frame_id};
 use crate::lua_api::state::{CursorInfo, SimState};
 use crate::lua_api::wrath_arguments::convert_number;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
+use crate::widget::WidgetType;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 #[cfg(classic_client_api)]
 use {
     crate::c_api::helpers::ensure_namespace, crate::client_profile::ACTIVE,
-    crate::lua_api::methods::extract_frame_id, crate::lua_bridge::table_set_rust_fn_static,
-    crate::widget::WidgetType, rilua::LuaApiMut,
+    crate::lua_bridge::table_set_rust_fn_static, rilua::LuaApiMut,
 };
 
 /// Slot key of the current pet. Mists has five active slots from it.

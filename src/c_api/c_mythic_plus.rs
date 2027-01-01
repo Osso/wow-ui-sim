@@ -9,7 +9,7 @@
 //! - `GetSeasonBestAffixScoreInfoForMap(mapID)` — returns affixScores
 //!   array + bestOverAllScore, or nothing if no data.
 //! - `GetWeeklyChestRewardLevel()` — the best level of the week, then its item level, the item level
-//!   and the level of the next step from `A_Admin.SetActivityCatalog`; zeros without a run.
+//!   and the level of the next step from `A_Admin.SetActivityCatalog`; zeros without a run and on the Classic clients.
 //! - `GetOwnedKeystoneLevel()` — returns the level from the player's keystone
 //!   context, or nothing when that context is absent.
 //! - `GetOwnedKeystoneChallengeMapID()` — returns the challenge map ID from
@@ -841,8 +841,14 @@ fn get_weekly_chest_reward_level(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         let weekly = sim.mythic_plus.weekly_best_per_map.values();
         let best = weekly.map(|best| best.level).max().unwrap_or(0);
-        let catalog = &sim.scenario_observations.activity_catalog;
-        let [reward, next_reward, next_level] = catalog.weekly_chest(best.unsigned_abs());
+        #[cfg(modern_retail_api)]
+        let rewards = {
+            let catalog = &sim.scenario_observations.activity_catalog;
+            catalog.weekly_chest(best.unsigned_abs())
+        };
+        #[cfg(not(modern_retail_api))]
+        let rewards = [0; 3];
+        let [reward, next_reward, next_level] = rewards;
         [best.unsigned_abs(), reward, next_reward, next_level]
     };
     for level in levels {

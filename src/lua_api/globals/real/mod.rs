@@ -295,7 +295,6 @@ pub mod pet_bar;
 pub(crate) mod pet_spell_book;
 pub mod pet_stats;
 pub(crate) mod player_actions;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod player_facing;
 pub mod player_identity;
 pub(crate) mod player_languages;
