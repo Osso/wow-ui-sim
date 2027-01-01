@@ -220,8 +220,6 @@ fn test_paper_doll_combat_stat_helpers_return_safe_numbers() {
                 GetModResilienceDamageReduction(),
                 GetPvpPowerDamage(),
                 GetPvpPowerHealing(),
-                GetEnemyDodgeChance(),
-                GetEnemyParryChance(),
             }
             for _, value in ipairs(values) do
                 if type(value) ~= "number" or value < 0 then
@@ -247,8 +245,7 @@ fn classic_combat_stat_helpers_return_safe_numbers() {
         r#"
         for _, name in ipairs({
             "GetCritChanceFromAgility", "GetSpellCritChanceFromIntellect",
-            "GetUnitManaRegenRateFromSpirit", "GetMeleeMissChance",
-            "GetRangedMissChance", "GetSpellMissChance",
+            "GetUnitManaRegenRateFromSpirit",
         }) do
             local value = _G[name]("player")
             assert(type(value) == "number" and value >= 0, name)

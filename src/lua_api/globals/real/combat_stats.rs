@@ -409,11 +409,6 @@ fn get_versatility_bonus(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn get_zero_percent(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
 fn get_speed(state: &mut LuaState) -> LuaResult<u32> {
     push_rating_percent(state, Some(Rating::Speed))
 }
@@ -526,11 +521,6 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ),
     ("GetPvpPowerDamage", get_pvp_power_damage),
     ("GetPvpPowerHealing", get_pvp_power_healing),
-    ("GetMeleeMissChance", get_zero_percent),
-    ("GetRangedMissChance", get_zero_percent),
-    ("GetSpellMissChance", get_zero_percent),
-    ("GetEnemyDodgeChance", get_zero_percent),
-    ("GetEnemyParryChance", get_zero_percent),
     ("GetSpeed", get_speed),
     ("GetLifesteal", get_lifesteal),
     ("GetAvoidance", get_avoidance),
