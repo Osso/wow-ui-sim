@@ -14,7 +14,7 @@ use rilua::{LuaResult, RustFn, Val};
 pub use validator::NameListMatch;
 use validator::{Subject, check_name, joined_name};
 
-const NAME_VALID: &str = "IsCharacterNameValid";
+pub(super) const NAME_VALID: &str = "IsCharacterNameValid";
 const NAME_VALID_USAGE: &str =
     "Usage: local valid, reason = C_CharacterCreation.IsCharacterNameValid(name)";
 const GUILD_NAME_VALID: &str = "IsGuildNameValid";
@@ -26,8 +26,8 @@ const FULL_NAME_VALID_USAGE: &str =
     "Usage: local valid, reason = C_CharacterCreation.IsFullNameValid(name, surname)";
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Retail and PTR publish the validator for Glue screens only.
-    if ACTIVE.uses_retail_model() {
+    // Retail, PTR and the Classic Glue clients publish the validator for Glue screens only.
+    if ACTIVE.uses_retail_model() || ACTIVE.has_classic_glue() {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_CharacterCreation")?;
@@ -110,7 +110,7 @@ fn string_argument(
         .ok_or_else(|| bad_argument(index, function, usage))
 }
 
-fn is_character_name_valid(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn is_character_name_valid(state: &mut LuaState) -> LuaResult<u32> {
     let name = string_argument(state, 1, NAME_VALID, NAME_VALID_USAGE)?;
     let rejection = name_rejection(&*borrow_state(state)?, &name);
     push_validity(state, rejection)
