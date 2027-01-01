@@ -22,7 +22,6 @@ fn original_find_consumers() -> common::LockedEnv {
         env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
         env.exec("assert(GetCVarBool('loadDeprecationFallbacks'), 'actual default enables original owner')").unwrap();
         load_original_find_owner(&env, &ui, &toc_path);
-        env.apply_post_load_workarounds();
         assert_original_find_ownership(&env);
         env
     })

@@ -15,7 +15,6 @@ fn load_friends_env() -> WowLuaEnv {
     for (name, toc) in discover_blizzard_addons(&ui) {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
-    env.apply_post_load_workarounds();
     fire_startup_events(&env);
     process_pending_timers(&env);
     fire_one_on_update_tick(&env);

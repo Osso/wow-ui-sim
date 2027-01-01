@@ -52,7 +52,6 @@ fn load_and_startup_env() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     run_standard_startup(&env, || {});
     env
 }
@@ -560,7 +559,6 @@ fn forever_wardrobe_set_flash_tracks_latest_collected_source() {
     let env = WowLuaEnv::new().unwrap();
     common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
     wardrobe_set_flash_tracks_latest_collected_source::run(&env);
 }
@@ -679,7 +677,6 @@ fn forever_original_consumer(case: &str, script: &str) {
     let env = WowLuaEnv::new().unwrap();
     common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
     crate::common::collection_rows::supply_toys(&env);
     env.exec(&format!("FOREVER_CASE = {case:?}")).unwrap();

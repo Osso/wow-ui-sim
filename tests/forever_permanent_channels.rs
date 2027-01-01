@@ -92,7 +92,6 @@ fn forever_permanent_channel_notifies_once_after_membership_and_routing_commit()
     let env = WowLuaEnv::new().unwrap();
     env.exec(JOIN_NOTICES).unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
-    env.apply_post_load_workarounds();
     env.exec(REJOIN_NOTICE)
         .expect("cleanup must preserve joining and transition notifications");
     assert!(env.state().borrow().lua_errors.is_empty());

@@ -97,7 +97,6 @@ fn load_friends_frame() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("friend-list fixture environment");
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events(&env);
     process_pending_timers(&env);
     fire_one_on_update_tick(&env);

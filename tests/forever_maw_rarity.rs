@@ -57,7 +57,6 @@ fn load_game(env: &WowLuaEnv) {
     register_load_with_addons(&env.loader_env(), &discover_all_blizzard_addons(&ui));
     crate::common::supply_empty_forever_spellbook_outfits(env);
     crate::common::load_game_startup_inventory(env);
-    env.apply_post_load_workarounds();
     settle_headless_startup(env);
 }
 

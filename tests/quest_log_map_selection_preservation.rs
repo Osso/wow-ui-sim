@@ -8,7 +8,6 @@ fn game_env() -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     env
 }
 

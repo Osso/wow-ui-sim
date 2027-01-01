@@ -62,7 +62,6 @@ fn load_captured_configuration() -> WowLuaEnv {
     load_captured_layout(&env);
     load_replay_addons(&env);
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     env.exec("SetCVar('uiScale', '0.79999995231628'); SetCVar('useUiScale', '1')")
         .expect("apply captured scale before login events");
     settle_captured_startup(&env);

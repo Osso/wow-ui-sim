@@ -69,7 +69,6 @@ fn game_env() -> WowLuaEnv {
     crate::common::supply_empty_forever_spellbook_outfits(&env);
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }

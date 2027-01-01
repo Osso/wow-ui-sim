@@ -23,7 +23,6 @@ fn boot(screen: ScreenKind) -> common::LockedEnv {
             load_addon(&env.loader_env(), &toc_path)
                 .unwrap_or_else(|error| panic!("load {name}: {error}"));
         }
-        env.apply_post_load_workarounds();
         settle_headless_startup(&env);
         env
     })

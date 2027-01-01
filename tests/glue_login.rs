@@ -41,7 +41,6 @@ fn load_blizzard_screen_with_setup(
             }
         }
 
-        env.apply_post_load_workarounds();
         settle_headless_startup(&env);
         env
     })

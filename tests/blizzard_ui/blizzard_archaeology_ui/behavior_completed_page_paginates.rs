@@ -20,7 +20,6 @@ fn archaeology_completed_page_paginates_completed_artifacts() {
     load_panel_addons(&env);
     seed_completed_artifact_history(&env);
     load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     let pages = collect_completed_page_probe(&env);

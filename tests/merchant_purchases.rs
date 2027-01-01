@@ -9,7 +9,6 @@ fn load_game_ui() -> WowLuaEnv {
     let ui = common::blizzard_ui_dir();
     let env = common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
     common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env
 }

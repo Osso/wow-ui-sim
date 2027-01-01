@@ -157,7 +157,6 @@ fn setup_env() -> common::LockedEnv {
 
         env.state().borrow_mut().party_group_active = true;
         load_targeting_ui(&env, &ui);
-        env.apply_post_load_workarounds();
         fire_startup_events(&env);
         env
     })

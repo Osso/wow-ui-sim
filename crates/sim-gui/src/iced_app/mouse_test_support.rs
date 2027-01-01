@@ -173,6 +173,5 @@ pub(super) fn load_blizzard_game_ui_for_mouse_test(app: &App) {
             .unwrap_or_else(|err| panic!("{name} should load: {err}"));
     }
 
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
 }

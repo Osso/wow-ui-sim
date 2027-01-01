@@ -89,7 +89,6 @@ fn original_consumer() -> WowLuaEnv {
     );
     let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_PetBattleUI"], &[]);
     assert!(loaded.iter().any(|name| name == "Blizzard_PetBattleUI"));
-    env.apply_post_load_workarounds();
     supply_names(&env);
     env.exec("assert(PetBattlePrimaryUnitTooltip and PetBattlePrimaryUnitTooltip.Name and PetBattlePrimaryUnitTooltip.SpeciesName)")
         .expect("original XML tooltip and its name fields");

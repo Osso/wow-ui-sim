@@ -30,4 +30,5 @@ The start sends the events of the client. The stock UI makes its own frames from
 ## Known gaps
 
 - Headless runs close the photosensitivity warning of the glue screens for the user. This stands for his click.
+- Mists: the micro button of the guild has no picture. The stock file builds six texture names `UI-MicroButton-GuildCommunities…`; none is in the root catalog of build 5.5.4.71089 or in a listfile (answer 665 b).
 - The login and character screens of Retail, PTR and Forever still hide the chat dock and the edit box of `ChatFrame1` by a start-up step. What hides them in the client is UNKNOWN.

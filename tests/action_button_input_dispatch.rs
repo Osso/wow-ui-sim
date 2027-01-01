@@ -8,7 +8,6 @@ fn build_action_bar_env() -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
     common::panel_fixtures::seed_addon_search_paths(&env);
     common::panel_fixtures::load_panel_addons(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events(&env);
     env
 }

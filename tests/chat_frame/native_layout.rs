@@ -17,7 +17,6 @@ fn wrath_post_load_preserves_native_layout_and_editbox_state() {
             }, "|")
         "#;
         let native: String = env.eval(snapshot).expect("native chat surface");
-        env.apply_post_load_workarounds();
         let post_load: String = env.eval(snapshot).expect("post-load chat surface");
         assert_eq!(post_load, native, "the post-load step must preserve native chat surface");
     }

@@ -12,8 +12,8 @@ use wow_ui_sim::saved_variables::SavedVariablesManager;
 use wow_ui_sim::screen::ScreenKind;
 
 use super::{
-    Args, Commands, addon_loading, apply_post_load_workarounds, init_environment,
-    restart_gc_after_bootstrap, saved_var_config, startup_trace,
+    Args, Commands, addon_loading, init_environment, restart_gc_after_bootstrap, saved_var_config,
+    startup_trace,
 };
 
 type InitResult = Result<
@@ -801,14 +801,6 @@ fn load_startup_third_party_addons(
 ) {
     let skip_addons = args.skip_addons();
     let is_test = args.is_test_command();
-    // Only run the early compatibility pass when third-party Lua may load.
-    // Otherwise the final pass below is sufficient.
-    #[cfg(any(feature = "client-mists", feature = "retail-12-1-0"))]
-    if !skip_addons || is_test {
-        startup_trace::time_load_step("apply post-Blizzard load workarounds", || {
-            apply_post_load_workarounds(env)
-        });
-    }
     startup_trace::time_load_step("load third-party addons", || {
         addon_loading::load_third_party_addons(
             &args.read_addon_paths(),
@@ -821,7 +813,6 @@ fn load_startup_third_party_addons(
         )
     });
     startup_trace::time_load_step("sync addon names to Lua", || env.sync_addon_names_to_lua());
-    apply_post_load_workarounds(env);
 }
 
 fn load_edit_mode_cache_and_initial_snapshot(

@@ -29,7 +29,6 @@ fn original_panel_displays_pending_paragon_reward() {
     let env = WowLuaEnv::new().unwrap();
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     supply_rewards(&env);
     env.exec(
         r#"

@@ -11,7 +11,6 @@ fn loaded_game() -> WowLuaEnv {
     env.state().borrow_mut().addon_base_paths = vec![common::blizzard_ui_dir()];
     common::supply_empty_forever_spellbook_outfits(&env);
     common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     env.exec("assert(C_AddOns.LoadAddOn('Blizzard_PetBattleUI')); assert(C_AddOns.LoadAddOn('Blizzard_QueueStatusFrame'))")
         .expect("load original consumer addons");
     env

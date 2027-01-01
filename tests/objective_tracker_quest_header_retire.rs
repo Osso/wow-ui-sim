@@ -44,7 +44,6 @@ fn loaded_game_env() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("Failed to load Blizzard addon {name}: {err}"));
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     env
 }
 

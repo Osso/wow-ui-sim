@@ -567,7 +567,6 @@ fn load_blizzard_screen_before_workarounds(
         }
 
         before_workarounds(&env);
-        env.apply_post_load_workarounds();
         settle_headless_startup(&env);
         env
     })

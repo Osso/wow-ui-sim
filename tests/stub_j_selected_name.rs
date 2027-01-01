@@ -28,14 +28,18 @@ fn original_selected_name_env(empty_roster: bool) -> common::LockedEnv {
         env.set_screen_size(1024.0, 768.0);
         env.set_screen_mode(ScreenKind::CharacterSelect);
         let addons = discover_blizzard_addons_for_screen(&ui, ScreenKind::CharacterSelect);
-        assert!(addons.iter().any(|(name, path)| name == "Blizzard_GlueXML" && path == &toc));
+        assert!(
+            addons
+                .iter()
+                .any(|(name, path)| name == "Blizzard_GlueXML" && path == &toc)
+        );
         for (name, path) in addons {
             load_addon(&env.loader_env(), &path)
                 .unwrap_or_else(|error| panic!("[load {name}] {error}"));
         }
-        env.apply_post_load_workarounds();
         settle_headless_startup(&env);
-        env.exec(r#"
+        env.exec(
+            r#"
             assert(CharSelectCharacterName and CharacterSelect and GlueTooltip,
                 'original CharacterSelect XML objects must exist')
             assert(debug.getinfo(CharacterSelectUtil.FormatCharacterName, 'S').source:find(
@@ -44,7 +48,9 @@ fn original_selected_name_env(empty_roster: bool) -> common::LockedEnv {
             assert(debug.getinfo(CharacterSelectFrameMixin.OnEvent, 'S').source:find(
                 'Mainline/CharacterSelect.lua', 1, true),
                 'actual selected original event consumer must exist')
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         env
     })
 }

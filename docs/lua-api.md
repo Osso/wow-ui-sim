@@ -421,13 +421,7 @@ Enum.DrawLayer = { BACKGROUND=1, BORDER=2, ARTWORK=3, OVERLAY=4, HIGHLIGHT=5 }
 
 **File:** `src/lua_api/workarounds/mod.rs`
 
-Applied after addon loading via `env.apply_post_load_workarounds()`:
-
-1. **Settings surface** -- Reconcile a replacement `_G.SettingsPanel`/`Settings` pair before category registration and opening; repeated application is idempotent for the same panel
-2. **UpdateMicroButtons** -- Stub out micro button updates
-3. **Map Canvas Scroll** -- Initialize targetScale/currentScale on WorldMapFrame.ScrollContainer
-4. **Status Bar Animations** -- Provide LevelUpMaxAlphaAnimation stub
-5. **Character Frame Subframes** -- Create missing subframes from CHARACTERFRAME_SUBFRAMES list
+No step runs after the addon load. `permanent/` holds what is unsupported by decision; each file of `temporary/` names the missing model that retires it.
 
 ---
 

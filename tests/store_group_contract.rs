@@ -32,7 +32,6 @@ fn store_catalog_methods_remain_in_secureenv_after_environment_cleanup() {
             |env, loaded| {
                 assert!(loaded.iter().any(|name| name == "Blizzard_EnvironmentCleanup"));
                 assert_empty_secure_store_catalog(env);
-                env.apply_post_load_workarounds();
                 assert_empty_secure_store_catalog(env);
             },
         );

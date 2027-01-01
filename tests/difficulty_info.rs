@@ -85,7 +85,6 @@ fn instance_difficulty_banner_uses_supplied_difficulty_flags() {
         let env = WowLuaEnv::new().expect("Lua environment");
         common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         wow_ui_sim::startup::fire_startup_events_for_screen(
             &env,
             wow_ui_sim::screen::ScreenKind::Game,
@@ -114,7 +113,6 @@ fn guild_banner_tooltip_tracks_instance_size_and_closes_between_events() {
     let env = WowLuaEnv::new().unwrap();
     common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env.exec("A_Admin.SetInstanceInfo('Test raid', 'raid', 16, 20)")
         .unwrap();

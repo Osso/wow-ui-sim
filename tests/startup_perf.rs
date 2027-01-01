@@ -28,7 +28,6 @@ const FULL_GAME_STARTUP_BUDGET: Duration = Duration::from_secs(20);
 #[cfg(feature = "optional-tests")]
 struct StartupPhaseTimings {
     addon_load_elapsed: Duration,
-    post_load_workarounds_elapsed: Duration,
     startup_events_elapsed: Duration,
 }
 
@@ -46,14 +45,12 @@ fn load_timed_game_ui() -> LoadedGameUi {
     let env = perf_base_game::new_game_env();
     let (addon_load_elapsed, addon_observations) = load_game_ui_addons(&env);
     crate::common::load_startup_bootstraps(&env);
-    let post_load_workarounds_elapsed = apply_post_load_workarounds(&env);
     let startup_events_elapsed = fire_startup_events(&env);
 
     LoadedGameUi {
         env,
         phase_timings: StartupPhaseTimings {
             addon_load_elapsed,
-            post_load_workarounds_elapsed,
             startup_events_elapsed,
         },
         startup_elapsed: started.elapsed(),
@@ -65,13 +62,6 @@ fn load_timed_game_ui() -> LoadedGameUi {
 fn fire_startup_events(env: &WowLuaEnv) -> Duration {
     let started = std::time::Instant::now();
     fire_startup_events_for_screen(env, ScreenKind::Game);
-    started.elapsed()
-}
-
-#[cfg(feature = "optional-tests")]
-fn apply_post_load_workarounds(env: &WowLuaEnv) -> Duration {
-    let started = std::time::Instant::now();
-    env.apply_post_load_workarounds();
     started.elapsed()
 }
 
@@ -110,7 +100,6 @@ fn emit_startup_observations(loaded_ui: &LoadedGameUi, startup_ready: bool) {
         "startup_ready": startup_ready,
         "startup_elapsed_ns": loaded_ui.startup_elapsed.as_nanos(),
         "addon_load_elapsed_ns": phases.addon_load_elapsed.as_nanos(),
-        "post_load_workarounds_elapsed_ns": phases.post_load_workarounds_elapsed.as_nanos(),
         "startup_events_elapsed_ns": phases.startup_events_elapsed.as_nanos(),
         "budget_ns": FULL_GAME_STARTUP_BUDGET.as_nanos(),
     });
@@ -136,10 +125,9 @@ fn full_game_startup_stays_under_budget() {
             );
 
             eprintln!(
-                "full game startup baseline: {:.2?} (addons {:.2?}, post-load {:.2?}, startup events {:.2?}; budget {:.2?})",
+                "full game startup baseline: {:.2?} (addons {:.2?}, startup events {:.2?}; budget {:.2?})",
                 startup_elapsed,
                 phase_timings.addon_load_elapsed,
-                phase_timings.post_load_workarounds_elapsed,
                 phase_timings.startup_events_elapsed,
                 FULL_GAME_STARTUP_BUDGET
             );

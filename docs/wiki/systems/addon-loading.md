@@ -208,8 +208,7 @@ and [runtime inputs](../../runtime-inputs.md).
 1. Create `WowLuaEnv`, set paths, configure SavedVariables, import account `bindings-cache.wtf`, and import `ServerSnapshotDB` action bars/keybindings when present
 2. Load Blizzard non-LoD roots, explicit LoD startup roots, and their dependencies in order; every selected addon loads its full TOC, with no bootstrap-only pass
 3. Load enabled third-party startup addons alphabetically/dependency-sorted, overlaying `ServerSnapshotDB` addon states when present; third-party LoD addons remain unloaded unless explicitly requested
-4. Apply post-load workarounds, including idempotent reconciliation of replacement `_G.SettingsPanel`/`Settings` surfaces before later category registration/opening (plus UpdateMicroButtons and WorldMapFrame scroll initialization)
-5. Fire startup events; order and GUI-versus-headless timing are owned by [Startup Event Sequence](../../event-system.md#startup-event-sequence). The GUI starts first and advances startup from app updates after canvas observation; headless commands (dump frame tree, screenshot) fire the sequence before running.
+4. Fire startup events; order and GUI-versus-headless timing are owned by [Startup Event Sequence](../../event-system.md#startup-event-sequence). The GUI starts first and advances startup from app updates after canvas observation; headless commands (dump frame tree, screenshot) fire the sequence before running.
 
 ## Error Handling
 

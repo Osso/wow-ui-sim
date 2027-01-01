@@ -613,8 +613,6 @@ mod tests {
         )
         .expect("fixture should install existing C_Minimap providers");
 
-        env.apply_post_load_workarounds();
-
         let result: (i32, i32) = env
             .eval(
                 r#"

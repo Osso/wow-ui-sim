@@ -52,7 +52,6 @@ fn load_stock_ui(ui: &Path) -> WowLuaEnv {
         )
         .expect("original startup addon load");
     }
-    env.apply_post_load_workarounds();
     env
 }
 

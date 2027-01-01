@@ -15,7 +15,6 @@ fn arrow_callout_frame_loads_cleanly_with_no_recorded_lua_errors() {
         load_arrow_callout_frame(env);
 
         ensure_player_frame_stub(env);
-        env.apply_post_load_workarounds();
         settle_headless_startup(env);
 
         let errors = env.state().borrow().lua_errors.clone();

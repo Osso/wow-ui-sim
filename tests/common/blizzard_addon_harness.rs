@@ -67,7 +67,6 @@ where
             }
             let loaded = load_blizzard_addon_closure_into_env(&env, ui_dir, roots, overrides);
             ensure_player_frame_stub(&env);
-            env.apply_post_load_workarounds();
             settle_headless_startup(&env);
             (env, loaded)
         },

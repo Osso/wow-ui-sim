@@ -2,8 +2,6 @@
 
 use crate::lua_api::globals::real;
 
-pub mod post_load;
-
 pub fn init(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::mists_talents::register(lua)?;
     crate::c_api::mists_glyphs::register(lua)?;

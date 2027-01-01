@@ -7,7 +7,6 @@ fn shipped_forever_character_shows_westfall_quests_and_classic_equipment() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().populate_shipped_scenario();
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
     env.exec(SCENARIO_PANELS).unwrap();
 }
@@ -51,7 +50,6 @@ const SCENARIO_PANELS: &str = r#"
 fn original_map_area_label_displays_two_explored_areas() {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
     env.exec(
         r#"

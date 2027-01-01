@@ -19,7 +19,6 @@ fn archaeology_summary_page_lists_seeded_races_and_hides_empty_slots() {
     load_panel_addons(&env);
     seed_archaeology_races(&env);
     load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     let summary: SummaryProbe = env

@@ -57,7 +57,6 @@ fn load_startup_addons(env: &WowLuaEnv, ui_dir: &Path, screen: ScreenKind) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
     }
-    env.apply_post_load_workarounds();
     env.sync_string_metatable_to_global_string();
 }
 

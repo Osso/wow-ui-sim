@@ -37,7 +37,6 @@ fn load_full_game_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }

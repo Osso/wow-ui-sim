@@ -72,7 +72,8 @@ fn definitions_frame_dir() -> PathBuf {
 }
 
 fn definitions_frame_toc() -> PathBuf {
-    find_toc_file(&definitions_frame_dir()).expect("Blizzard_SettingsDefinitions_Frame TOC resolves")
+    find_toc_file(&definitions_frame_dir())
+        .expect("Blizzard_SettingsDefinitions_Frame TOC resolves")
 }
 
 const HARD_DEPS: &[&str] = &[
@@ -133,7 +134,6 @@ fn load_game_ui_before_startup() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     env
 }
 
@@ -725,13 +725,23 @@ fn original_advanced_options_follow_spell_diminish_support() {
     let supported = ACTIVE == ClientProfile::Retail;
     for preference in ["0", "1"] {
         let env = load_game_ui_before_startup();
-        env.exec(&format!(r#"SetCVar("spellDiminishPVPEnemiesEnabled", "{preference}")"#))
-            .expect("set the PvP display preference before settings registration");
+        env.exec(&format!(
+            r#"SetCVar("spellDiminishPVPEnemiesEnabled", "{preference}")"#
+        ))
+        .expect("set the PvP display preference before settings registration");
         fire_startup_events_for_screen(&env, ScreenKind::Game);
-        let options: (bool, bool) = env.eval(r#"
+        let options: (bool, bool) = env
+            .eval(
+                r#"
             return Settings.GetSetting("spellDiminishPVPEnemiesEnabled") ~= nil,
                    Settings.GetSetting("spellDiminishPVPOnlyTriggerableByMe") ~= nil
-        "#).expect("read original Advanced Options registrations");
-        assert_eq!(options, (supported, supported), "PvP diminishing returns options");
+        "#,
+            )
+            .expect("read original Advanced Options registrations");
+        assert_eq!(
+            options,
+            (supported, supported),
+            "PvP diminishing returns options"
+        );
     }
 }

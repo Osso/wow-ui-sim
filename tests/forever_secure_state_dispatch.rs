@@ -54,7 +54,6 @@ fn forever_secure_state_dispatch_uses_restricted_handle_once() {
         "#,
     )
     .unwrap();
-    env.apply_post_load_workarounds();
     env.exec(
         r#"
         SecureStateDispatchHeader:SetAttribute('state-probe', 'after-cleanup')

@@ -53,7 +53,6 @@ fn load_character_select_screen() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
 
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env
 }

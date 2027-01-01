@@ -60,7 +60,8 @@ fn offer_resurrects(env: &WowLuaEnv, options: &str) -> bool {
 }
 
 fn first_resurrect_button(env: &WowLuaEnv) -> (String, bool, f64) {
-    env.fire_on_update(0.1).expect("the DEATH dialog OnUpdate should run");
+    env.fire_on_update(0.1)
+        .expect("the DEATH dialog OnUpdate should run");
     env.eval(BUTTON2).expect("button 2 should be readable")
 }
 
@@ -73,7 +74,8 @@ fn assert_resurrect_options_follow_inputs(env: &WowLuaEnv) {
     assert!(offer_resurrects(env, r#"{{"Soulstone", 20707, false, 1}}"#));
     let expected = ("Soulstone".to_owned(), false, 20707.0);
     assert_eq!(first_resurrect_button(env), expected);
-    env.exec("A_Admin.ClearSelfResurrectOptions()").expect("clear options");
+    env.exec("A_Admin.ClearSelfResurrectOptions()")
+        .expect("clear options");
 }
 
 const RELEASE_BUTTON: &str = r#"
@@ -86,7 +88,8 @@ fn release_button(env: &WowLuaEnv, no_release_seconds: f64) -> (bool, String, St
         .expect("supply the cannot-release effect");
     env.fire_on_update(0.1)
         .expect("the DEATH dialog OnUpdate should run");
-    env.eval(RELEASE_BUTTON).expect("button 1 should be readable")
+    env.eval(RELEASE_BUTTON)
+        .expect("button 1 should be readable")
 }
 
 fn assert_no_release_aura_blocks_release(env: &WowLuaEnv) {
@@ -95,7 +98,10 @@ fn assert_no_release_aura_blocks_release(env: &WowLuaEnv) {
     let (enabled, text, release) = release_button(env, 45.0);
     let seconds: f64 = text.parse().expect("the button shows whole seconds");
     assert!(!enabled && (44.0..=45.0).contains(&seconds), "{text}");
-    assert_eq!(release_button(env, -1.0), (false, release.clone(), release.clone()));
+    assert_eq!(
+        release_button(env, -1.0),
+        (false, release.clone(), release.clone())
+    );
     assert_eq!(release_button(env, 0.0), (true, release.clone(), release));
 }
 
@@ -121,7 +127,6 @@ fn forever_death_dialog_follows_the_release_timer_and_recaps() {
         let env = WowLuaEnv::new().expect("create Forever Lua environment");
         crate::common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         let game = wow_ui_sim::screen::ScreenKind::Game;
         wow_ui_sim::startup::fire_startup_events_for_screen(&env, game);
         assert_death_dialog_follows_inputs(&env);

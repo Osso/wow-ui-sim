@@ -44,7 +44,6 @@ fn load_full_game_ui_with_guild_bank_lod() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
 
     load_addon(&env.loader_env(), &guild_bank_toc())

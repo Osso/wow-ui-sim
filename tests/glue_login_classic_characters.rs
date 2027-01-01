@@ -24,7 +24,6 @@ fn boot(screen: ScreenKind, configure: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
         load_addon(&env.loader_env(), &toc_path)
             .unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     run_extra_update_ticks(&env, 3);
     env

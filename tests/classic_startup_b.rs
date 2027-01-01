@@ -80,7 +80,6 @@ fn classic_b_r2_original_quest_count_statements() {
         "assert(QuestLogQuestCount:GetText() == 'Quests: |cffffffff0/20|r'); QUEST_LOG_COUNT_TEMPLATE = 'owned %d/%d'",
     );
     // The post-load step keeps the strings that the client Lua wrote.
-    env.apply_post_load_workarounds();
     run(&env, "assert(QUEST_LOG_COUNT_TEMPLATE == 'owned %d/%d')");
 }
 
@@ -418,7 +417,6 @@ fn classic_b_r18_original_reputation_bar_has_no_retail_watch_fixture() {
     for addon in discover_blizzard_startup_addons_for_screen(&ui(), ScreenKind::Game) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None).unwrap();
     }
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     run_targeted(
         &env,
@@ -450,7 +448,6 @@ fn classic_b_r18_original_reputation_bar_has_no_retail_watch_fixture() {
         is_watched: true,
         ..Default::default()
     }];
-    env.apply_post_load_workarounds();
     run_targeted(
         &env,
         r#"
@@ -472,7 +469,6 @@ fn classic_b_r19_original_vanilla_rewards_skip_tbc_only_children() {
     for addon in discover_blizzard_startup_addons_for_screen(&ui(), ScreenKind::Game) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None).unwrap();
     }
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     run_targeted(
         &env,
@@ -515,7 +511,6 @@ fn classic_b_r20_original_unit_load_and_feedback_use_empty_health_knowledge() {
     for addon in discover_blizzard_startup_addons_for_screen(&ui(), ScreenKind::Game) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None).unwrap();
     }
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     // Invoke the real XML OnLoad and pooled party UpdateMember independently:
     // a captured earlier startup error must not hide either caller boundary.

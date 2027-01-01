@@ -119,7 +119,6 @@ fn load_full_game_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -627,12 +626,21 @@ fn original_raf_activity_renders_supplied_requirements() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn check_supplied_requirements(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetRafActivity('A', 71, '["Finish the first dungeon"]', false)
         A_Admin.SetRafActivity('B', 71, '["Complete the second quest"]', false)
-    "#).unwrap();
-    for (key, name) in [("A", "Finish the first dungeon"), ("B", "Complete the second quest")] {
-        env.exec(&format!("(function(...) {RAF_ACTIVITY} end)('{key}',71,'{name}',false)")).unwrap();
+    "#,
+    )
+    .unwrap();
+    for (key, name) in [
+        ("A", "Finish the first dungeon"),
+        ("B", "Complete the second quest"),
+    ] {
+        env.exec(&format!(
+            "(function(...) {RAF_ACTIVITY} end)('{key}',71,'{name}',false)"
+        ))
+        .unwrap();
     }
 }
 
@@ -651,11 +659,14 @@ fn original_raf_activity_only_updates_eligible_reward_buttons() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn check_eligible_reward_buttons(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetManualClock(10)
         A_Admin.SetRafActivity('A', 71, '[]', true)
         A_Admin.SetRafActivity('A', 72, '[]', false)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     for (id, expected) in [(71, "RewardClaimed"), (72, "Complete")] {
         env.exec(&format!("(function(...) {RAF_ACTIVITY} end)('A',{id},Enum.RafRecruitActivityState.{expected},true)")).unwrap();
     }
@@ -676,7 +687,8 @@ fn original_raf_generate_button_waits_only_when_request_is_accepted() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn check_generate_button(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         local button = RecruitAFriendRecruitmentFrame.GenerateOrCopyLinkButton
         for _, allowed in ipairs({false, true}) do
             A_Admin.SetRafLinkGenerationAllowed(allowed)
@@ -685,7 +697,9 @@ fn check_generate_button(env: &WowLuaEnv) {
             assert(button:IsEnabled() == not allowed)
             assert((not not button.waitingForRecruitmentInfo) == allowed)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 // The Mists/Era/Anniversary caches ship 218 addons each and Wrath ships 23;

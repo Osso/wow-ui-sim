@@ -159,7 +159,6 @@ fn load_click_surface_addons(env: &WowLuaEnv) {
         // map, panel manager and Edit Mode (e.g. Blizzard_Menu).
         common::load_game_startup_inventory(env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         // Blizzard_Game/Mainline/Game.lua:15 refuses the guild panel without a connection.
         common::supply_connected_battle_net(env);
     } else {
@@ -183,7 +182,6 @@ fn load_all_blizzard_addons(env: &WowLuaEnv) {
             common::fire_addon_loaded(env, name);
         }
     }
-    env.apply_post_load_workarounds();
 }
 
 fn fire_startup_events(env: &WowLuaEnv) {

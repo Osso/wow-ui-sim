@@ -164,7 +164,6 @@ fn forever_aura_carryover_selected_original_pandemic_window_uses_actual_caps() {
     "#;
     env.exec(probe)
         .expect("selected unchanged GetPandemicWindow must consume actual carryover values");
-    env.apply_post_load_workarounds();
     env.exec(probe)
         .expect("post-load cleanup must preserve the original numeric consumer");
     env.state().borrow_mut().spell_aura_durations.clear();

@@ -166,7 +166,6 @@ fn wrath_game_menu_and_tooltip_backdrop_quads() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(SCREEN.0, SCREEN.1);
     common::load_profile_framexml(&env);
-    env.apply_post_load_workarounds();
     env.exec(
         r#"
         GameMenuFrame:Show()

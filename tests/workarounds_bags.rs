@@ -73,7 +73,6 @@ fn load_all_blizzard_addons(env: &WowLuaEnv) {
 }
 
 fn settle_env_after_edit_mode_init(env: &WowLuaEnv) {
-    env.apply_post_load_workarounds();
     fire_startup_events(env);
     env.state().borrow_mut().widgets.rebuild_anchor_index();
     process_pending_timers(env);

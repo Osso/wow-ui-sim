@@ -32,7 +32,6 @@ fn original_world_map_opens_on_elwynn_forest_with_its_art() {
     env.set_screen_size(1024.0, 768.0);
     common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     clear_recorded_lua_errors(&env);
     env.exec("ToggleWorldMap()").unwrap();

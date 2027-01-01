@@ -80,11 +80,7 @@ fn load_and_startup() -> StartupDiagnostics {
         diagnostics.extend(collect_addon_load_diagnostics(&env, name, toc_path));
     }
 
-    env.apply_post_load_workarounds();
-    diagnostics.extend(collect_handler_and_runtime_diagnostics(
-        &env,
-        "post-load workarounds",
-    ));
+    diagnostics.extend(collect_handler_and_runtime_diagnostics(&env, "addon load"));
 
     wow_ui_sim::startup::fire_startup_events_headless(&env);
     diagnostics.extend(collect_handler_and_runtime_diagnostics(
@@ -197,7 +193,6 @@ fn load_all_addons_except(excluded: Option<&str>) -> WowLuaEnv {
         }
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     env
 }
 

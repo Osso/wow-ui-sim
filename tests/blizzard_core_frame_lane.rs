@@ -622,8 +622,7 @@ prefork_full_ui_case! {
                  (5) `discover_blizzard_addons_for_screen(&ui, ScreenKind::Game)` + per-result \
                  `load_addon` (the eager sweep brings in the full lane plus all other AllowLoad: \
                  Game eager addons), \
-                 (6) `apply_post_load_workarounds()`, \
-                 (7) `fire_startup_events_for_screen(&env, ScreenKind::Game)`. Downstream tests \
+                 (6) `fire_startup_events_for_screen(&env, ScreenKind::Game)`. Downstream tests \
                  do NOT need to call load_addon for any lane addon directly"
             );
         }

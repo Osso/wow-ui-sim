@@ -82,7 +82,6 @@ fn setup_env() -> WowLuaEnv {
 
     if cfg!(feature = "client-wrath") {
         common::load_profile_framexml(&env);
-        env.apply_post_load_workarounds();
         fire_startup_events(&env);
         return env;
     }
@@ -90,7 +89,6 @@ fn setup_env() -> WowLuaEnv {
     if !common::load_non_retail_game_startup_inventory(&env) {
         load_micro_menu_fixture_addons(&env);
     }
-    env.apply_post_load_workarounds();
     install_fixture_globals(&env);
     fire_startup_events(&env);
     env

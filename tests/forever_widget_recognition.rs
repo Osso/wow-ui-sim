@@ -90,7 +90,6 @@ fn forever_widget_recognition_survives_post_load_cleanup() {
         assert(select('#', query(WidgetRecognitionRegion)) == 1)
     "#;
     env.exec(probe).unwrap();
-    env.apply_post_load_workarounds();
     env.exec(probe)
         .expect("cleanup must preserve the modeled widget recognition surface");
 }

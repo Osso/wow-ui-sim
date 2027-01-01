@@ -61,7 +61,6 @@ fn load_settled_game_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     if cfg!(feature = "client-wrath") {
         env.exec(include_str!("objective_tracker/wrath_watch.lua"))
             .unwrap();

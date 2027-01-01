@@ -1138,7 +1138,6 @@ mod forever_combat_namespace {
                         .unwrap()
                 );
                 assert_epic_meter_predicate(env);
-                env.apply_post_load_workarounds();
                 assert_epic_meter_predicate(env);
             },
         );

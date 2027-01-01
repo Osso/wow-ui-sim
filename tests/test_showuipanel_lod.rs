@@ -206,8 +206,6 @@ fn item_socketing_on_enter_preserves_existing_and_comparison_tooltips() {
     env.exec(SEED_SOCKET_TOOLTIPS)
         .expect("original selected socket handler should show an existing gem");
 
-    env.apply_post_load_workarounds();
-
     env.exec(ENTER_SOCKET_PRESERVES_TOOLTIPS)
         .expect("post-load workaround must preserve the original socket consumer behavior");
 }

@@ -19,7 +19,6 @@ fn blocked_action_reaches_blizzard_with_taint_owner() {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|err| panic!("load {name}: {err}"));
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.state().borrow_mut().lua_errors.clear();
     let (owner, action, visible): (String, String, bool) = env

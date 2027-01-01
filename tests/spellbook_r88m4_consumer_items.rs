@@ -29,7 +29,6 @@ fn original_book_env() -> WowLuaEnv {
         }
     }
     env.sync_string_metatable_to_global_string();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }

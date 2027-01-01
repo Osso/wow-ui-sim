@@ -755,7 +755,6 @@ fn load_spell_presentation_ui(addon: &str) -> WowLuaEnv {
     let ui = crate::common::blizzard_ui_dir();
     let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     let selected: bool = env
         .eval(&format!("return C_AddOns.IsAddOnLoaded({addon:?})"))

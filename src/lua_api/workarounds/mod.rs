@@ -1,7 +1,5 @@
-//! Post-load workarounds that are still required on the live rilua path.
+//! Workarounds that are still required on the live rilua path.
 
-#[cfg(feature = "client-mists")]
-mod logging;
 pub(crate) mod permanent;
 mod temporary;
 pub(crate) use temporary::secure_env_global_snapshot::copy_globals_into_secureenv_without_publication_evidence;
@@ -17,13 +15,6 @@ pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_
 pub(crate) use temporary::wrath_startup_defaults;
 
 pub(crate) use temporary::pet_spec_catalog_default::default_catalog as default_pet_spec_catalog;
-
-pub fn apply(_env: &crate::lua_api::WowLuaEnv) {
-    #[cfg(feature = "client-mists")]
-    logging::log_step(_env, "mists::post_load", || {
-        crate::mists::post_load::apply(_env);
-    });
-}
 
 pub(crate) fn apply_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     permanent::apply_bootstrap(lua)

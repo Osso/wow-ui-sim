@@ -8,11 +8,11 @@ fn load_game_addons(env: &WowLuaEnv) {
     env.state().borrow_mut().addon_base_paths = vec![common::blizzard_ui_dir()];
     common::supply_empty_forever_spellbook_outfits(env);
     common::load_game_startup_inventory(env);
-    env.apply_post_load_workarounds();
 }
 
 fn assert_original_spellbook_world_boundary(env: &WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         C_AddOns.LoadAddOn("Blizzard_PlayerSpells")
         local book = PlayerSpellsFrame.SpellBookFrame
         assert(not book:IsEventRegistered("LEARNED_SPELL_IN_SKILL_LINE"),
@@ -22,14 +22,19 @@ fn assert_original_spellbook_world_boundary(env: &WowLuaEnv) {
                 self.worldEntryObserved = IsPlayerInWorld()
             end
         end)
-    "#).expect("load-time original spellbook consumer");
+    "#,
+    )
+    .expect("load-time original spellbook consumer");
     wow_ui_sim::startup::settle_headless_startup(env);
-    env.exec(r#"
+    env.exec(
+        r#"
         local book = PlayerSpellsFrame.SpellBookFrame
         assert(book.worldEntryObserved == true, "world state must be true inside entry handler")
         assert(book:IsEventRegistered("LEARNED_SPELL_IN_SKILL_LINE"),
             "original entry handler must register world-only events")
-    "#).expect("world-entry original spellbook consumer");
+    "#,
+    )
+    .expect("world-entry original spellbook consumer");
 }
 
 #[test]

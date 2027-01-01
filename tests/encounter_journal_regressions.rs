@@ -31,7 +31,6 @@ fn setup_full_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     install_test_error_handler(&env);
     fire_startup_events(&env);
     drain_test_errors(&env);

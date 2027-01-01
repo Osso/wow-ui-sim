@@ -241,7 +241,6 @@ fn raid_env(social: bool) -> WowLuaEnv {
     }
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env.state().borrow_mut().world.saved_instances = vec![
         row(

@@ -348,7 +348,6 @@ fn blizzard_ptr_feedback_glue_loads_explicitly_on_glue_screen() {
             panic!("[load {name}] FAILED: {err}");
         }
     }
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     {

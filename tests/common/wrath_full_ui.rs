@@ -30,5 +30,4 @@ pub fn load_original_wrath_ui(env: &WowLuaEnv) {
         )
         .unwrap();
     }
-    env.apply_post_load_workarounds();
 }

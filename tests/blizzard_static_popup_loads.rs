@@ -133,7 +133,6 @@ fn load_full_ui_for(screen: ScreenKind) -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     env
 }
 
@@ -909,7 +908,6 @@ fn retail_static_popup_original_death_condition_survives_startup() {
     );
     register_load_with_addons(&env.loader_env(), &discover_all_blizzard_addons(&ui));
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(r#"
         local function original(fn, suffix, line)

@@ -409,7 +409,6 @@ fn retail_quick_keybind_original_grid_and_highlights_survive_startup() {
     assert_quickbind_tocs(&ui);
     register_load_with_addons(&env.loader_env(), &discover_all_blizzard_addons(&ui));
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(ORIGINAL_QUICKBIND_PROBE)
         .expect("the original QuickKeybind frame toggles grids and highlights");

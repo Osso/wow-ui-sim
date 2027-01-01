@@ -564,7 +564,6 @@ fn the_end_of_the_load_keeps_a_replaced_seterrorhandler() {
     "#,
     )
     .unwrap();
-    env.apply_post_load_workarounds();
     env.exec("assert(seterrorhandler == AddonSetErrorHandler)")
         .unwrap();
 }

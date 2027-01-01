@@ -390,16 +390,6 @@ fn redirect_if_quiet(args: &Args) -> Option<i32> {
     }
 }
 
-fn apply_post_load_workarounds(env: &WowLuaEnv) {
-    wow_ui_sim::logging::println_elapsed("[Startup] applying post-load workarounds");
-    let post_load_started = Instant::now();
-    env.apply_post_load_workarounds();
-    wow_ui_sim::logging::println_elapsed(&format!(
-        "[Startup] post-load workarounds complete in {:.2?}",
-        post_load_started.elapsed()
-    ));
-}
-
 fn restart_gc_after_bootstrap(env: &WowLuaEnv) {
     wow_ui_sim::logging::println_elapsed("[Startup] restarting GC after bootstrap");
     let gc_restart_started = Instant::now();

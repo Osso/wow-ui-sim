@@ -136,7 +136,6 @@ fn forever_aura_caster_guid_selected_original_source_survives_post_load_cleanup(
     "#;
     env.exec(probe)
         .expect("selected unchanged original public aura source must return actual GUIDs");
-    env.apply_post_load_workarounds();
     env.exec(probe)
         .expect("post-load cleanup must preserve the original consumer's modeled query");
 }

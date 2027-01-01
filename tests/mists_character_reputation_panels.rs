@@ -43,7 +43,6 @@ fn started_env() -> WowLuaEnv {
     for addon in addons {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None).unwrap();
     }
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }

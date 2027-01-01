@@ -24,7 +24,6 @@ fn generated_api_documentation_loads_after_core_api_documentation() {
 
     let loaded = load_generated_documentation_closure(&env, &ui_dir);
     ensure_player_frame_stub(&env);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     assert_dependency_loaded_before_root(&loaded);

@@ -93,7 +93,6 @@ fn forever_pet_move_order_cancel_preserves_dragged_cursor_and_survives_cleanup()
         "#,
     )
     .unwrap();
-    env.apply_post_load_workarounds();
     env.exec(
         r#"
         assert(type(rawget(C_PetInfo, 'IsPetOrderMoveToPending')) == 'function')

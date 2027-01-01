@@ -23,7 +23,6 @@ fn seeded_env() -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     supply_activities(&env);
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec("A_Admin.SetManualClock(0)")
@@ -32,8 +31,10 @@ fn seeded_env() -> WowLuaEnv {
 }
 
 fn supply_activities(env: &WowLuaEnv) {
-    env.exec(&format!("A_Admin.SetPerksActivities([==[{ACTIVITIES_JSON}]==])"))
-        .expect("A_Admin should accept the complete activity snapshot");
+    env.exec(&format!(
+        "A_Admin.SetPerksActivities([==[{ACTIVITIES_JSON}]==])"
+    ))
+    .expect("A_Admin should accept the complete activity snapshot");
 }
 
 fn activity_visibility_snapshot(env: &WowLuaEnv) -> (bool, bool) {

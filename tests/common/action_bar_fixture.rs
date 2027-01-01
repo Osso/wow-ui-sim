@@ -18,7 +18,6 @@ pub fn build_wrath_env() -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
     super::panel_fixtures::seed_addon_search_paths(&env);
     super::load_profile_framexml(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
     env.fire_event("ACTIONBAR_SHOWGRID").unwrap();
     env.fire_event("UPDATE_BINDINGS").unwrap();

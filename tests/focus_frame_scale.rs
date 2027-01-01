@@ -45,7 +45,6 @@ fn startup_keeps_the_vendor_focus_frame_scale() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("fresh pre-addon environment");
         common::load_game_startup_inventory(&env);
-        env.apply_post_load_workarounds();
         fire_startup_events_for_screen(&env, ScreenKind::Game);
         let small = [0.75, 0.75 * 1.333, 0.75 * 1.333];
         assert_focus_frame_scales(&env, small, "startup with UseLargerFrame off");

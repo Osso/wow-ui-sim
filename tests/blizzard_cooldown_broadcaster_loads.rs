@@ -33,7 +33,6 @@ fn load_game_ui_before_startup() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     env
 }
 

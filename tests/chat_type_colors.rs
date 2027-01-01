@@ -73,7 +73,6 @@ fn loaded_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Lua environment");
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     env
 }
 

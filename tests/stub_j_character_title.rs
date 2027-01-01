@@ -47,7 +47,6 @@ fn original_character_env() -> WowLuaEnv {
     "#,
     )
     .unwrap();
-    env.apply_post_load_workarounds();
     assert!(!env.state().borrow().fake_chat_started);
     env.exec(r#"
         for _, callback in ipairs({ToggleCharacter, CharacterFrameMixin.ShowSubFrame, CharacterFrameMixin.UpdateTitle}) do

@@ -31,7 +31,6 @@ pub(crate) fn load_full_game_ui() -> Result<WowLuaEnv, String> {
     }
 
     env.sync_string_metatable_to_global_string();
-    apply_post_load_workarounds(&env)?;
     env.gc_restart_after_bootstrap()
         .map_err(|error| format!("restart bootstrap GC: {error}"))?;
     fire_startup_events(&env)?;
@@ -87,12 +86,6 @@ fn load_blizzard_bootstrap(env: &WowLuaEnv, name: &str, toc_path: &Path) -> Resu
         error_count,
         &format!("loading bootstrap of Blizzard addon `{name}`"),
     )
-}
-
-fn apply_post_load_workarounds(env: &WowLuaEnv) -> Result<(), String> {
-    let error_count = lua_error_count(env);
-    env.apply_post_load_workarounds();
-    ensure_no_new_lua_errors(env, error_count, "applying post-load workarounds")
 }
 
 fn fire_startup_events(env: &WowLuaEnv) -> Result<(), String> {

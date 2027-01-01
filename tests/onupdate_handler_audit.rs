@@ -89,7 +89,6 @@ fn load_settled_game_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env
 }
@@ -117,7 +116,6 @@ fn load_buff_audit_env() -> WowLuaEnv {
         }
     }
 
-    env.apply_post_load_workarounds();
     env.exec(
         r#"
         if not PlayerFrame then

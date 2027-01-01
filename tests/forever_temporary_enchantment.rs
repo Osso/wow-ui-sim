@@ -94,7 +94,6 @@ fn forever_temporary_enchantment_updates_are_shared_and_queries_survive_cleanup(
         state.weapon_enchants[0][0].time_left = 0.0;
         state.weapon_enchants[0][0].charges = 2;
     }
-    env.apply_post_load_workarounds();
     env.exec(
         r#"
         local query = rawget(C_PaperDollInfo, 'GetTemporaryEnchantmentInfo')

@@ -93,7 +93,6 @@ fn env_with_action_bar() -> common::LockedEnv {
         let env = WowLuaEnv::new().unwrap();
         env.set_screen_size(1024.0, 768.0);
         load_action_bar_addons(&env);
-        env.apply_post_load_workarounds();
         fire_action_bar_startup(&env);
         env
     })

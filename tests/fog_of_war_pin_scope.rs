@@ -1,4 +1,4 @@
-//! Preserve non-fog pins across the real post-load workaround boundary.
+//! Preserve non-fog pins after the real addon load.
 #![cfg(any(
     feature = "client-retail",
     feature = "client-mists",
@@ -58,7 +58,6 @@ fn assert_original_group_pin(env: &WowLuaEnv) {
 fn original_world_map_keeps_non_fog_pin_callback_after_each_pass() {
     let env = load_original_world_map();
     for _ in 0..2 {
-        env.apply_post_load_workarounds();
         env.exec(
             r#"
             local pin = GroupProviderUnderTest.pin
@@ -110,7 +109,6 @@ fn original_world_map_does_not_add_fog_callback_to_highlight_pin() {
     )
     .unwrap();
     for _ in 0..2 {
-        env.apply_post_load_workarounds();
         env.exec(
             r#"
             assert(HighlightPinUnderTest.OnMapChanged == OriginalHighlightMapChanged,

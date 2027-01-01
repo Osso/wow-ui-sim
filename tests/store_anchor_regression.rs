@@ -17,7 +17,6 @@ fn load_store_ui_tree() -> WowLuaEnv {
     wow_ui_sim::xml::register_intrinsic_templates();
     load_store_addons(&env);
 
-    env.apply_post_load_workarounds();
     env
 }
 

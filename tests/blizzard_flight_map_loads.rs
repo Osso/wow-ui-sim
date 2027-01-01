@@ -31,7 +31,8 @@ const FLIGHT_MAP_LABEL_ANCHORS: &str = r#"
 fn flight_map_zone_label_uses_map_art_position() {
     let env = load_full_game_ui();
     load_addon(&env.loader_env(), &flight_map_toc()).expect("load original flight map");
-    env.exec(ZONE_LABEL_PROBE).expect("zone name and label anchors");
+    env.exec(ZONE_LABEL_PROBE)
+        .expect("zone name and label anchors");
 }
 
 const ZONE_LABEL_PROBE: &str = r#"
@@ -84,7 +85,6 @@ fn load_full_game_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -447,10 +447,8 @@ fn open_flight_map_for_taxi_map(env: &WowLuaEnv, map_id: i32) {
         .eval("return GetTaxiMapID()")
         .expect("taxi map ID should be readable before the open event");
     assert_eq!(map_id_before_open, map_id);
-    env.exec(
-        "A_Admin.OpenTaxiMap(Enum.UIMapSystem.World)",
-    )
-    .expect("World-system taxi-map producer should open FlightMapFrame");
+    env.exec("A_Admin.OpenTaxiMap(Enum.UIMapSystem.World)")
+        .expect("World-system taxi-map producer should open FlightMapFrame");
 }
 
 fn observe_flight_map_label_anchors(env: &WowLuaEnv) -> (bool, bool, i32, i32, String, String) {

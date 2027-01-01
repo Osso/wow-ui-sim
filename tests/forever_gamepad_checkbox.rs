@@ -10,7 +10,6 @@ fn load_game_ui(env: &WowLuaEnv) {
     event_log::install(env);
     crate::common::load_game_startup_inventory(env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
 }
 
 fn startup() -> WowLuaEnv {

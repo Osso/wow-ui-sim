@@ -9,7 +9,6 @@ fn game_ui_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("initialize game UI environment");
     env.set_screen_size(1024.0, 768.0);
     common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -60,7 +59,15 @@ fn assert_item_button_and_tooltip_contract(env: &WowLuaEnv) {
         .expect("query original equipment flyout and constructor behavior");
     assert_eq!(
         result,
-        (true, true, true, true, true, "TOOLTIP".into(), "MEDIUM".into())
+        (
+            true,
+            true,
+            true,
+            true,
+            true,
+            "TOOLTIP".into(),
+            "MEDIUM".into()
+        )
     );
 }
 

@@ -70,7 +70,6 @@ fn archaeology_race_filter_dropdown_lists_project_races_and_selects_filter() {
     load_panel_addons(&env);
     seed_race_filter_history(&env);
     load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     let probe = collect_race_filter_probe(&env);

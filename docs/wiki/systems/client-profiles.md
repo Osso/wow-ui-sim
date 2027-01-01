@@ -168,7 +168,7 @@ Each non-retail profile registers its own Rust functions after the runtime surfa
 | Profile module        | Files                                                                | What it stubs |
 |-----------------------|----------------------------------------------------------------------|---------------|
 | `src/wrath/`          | `mod.rs`, `frame_methods.rs`, `backdrop` | Rust registrations of Wrath only: talents, LFG, map arrows, calendar, barber, sockets, auctions, absent services. The globals over shared models are in `globals/real/wrath_globals/`. Also registers `IgnoreDepth`, `SetBackdropColor`, `SetBackdropBorderColor`, `SetPlayerTextureWidth/Height`, `SetMaxBytes`, `GetTextHeight` on the frame metatable. |
-| `src/mists/`          | `mod.rs`, `post_load.rs` | Rust registrations of Mists only: talents, glyphs, pet specialization, Eclipse, PvP queues. |
+| `src/mists/`          | `mod.rs` | Rust registrations of Mists only: talents, glyphs, pet specialization, Eclipse, PvP queues. |
 | `src/era/`            | `mod.rs` (shared by era + anniversary) | Rust registrations of the vanilla skills, talents and quest log. |
 
 Promotion rule: a stub starts in the per-addon shim (`tools/classic-addon-compat/<addon>/<shim>/<shim>.lua` with `## LoadFirst: 1`); if the same gap surfaces across multiple addons under one profile, it gets promoted to the matching profile-level bootstrap so per-addon shims stay narrow.

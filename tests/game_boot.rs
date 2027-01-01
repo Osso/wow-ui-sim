@@ -75,7 +75,6 @@ fn load_game_screen() -> WowLuaEnv {
         }
     }
 
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -237,7 +236,6 @@ fn game_boot_has_no_unexpected_lua_errors() {
             }
         }
 
-        env.apply_post_load_workarounds();
         common::install_error_collector(&env, "__game_boot_errors");
         take_lua_errors(&env);
         fire_startup_events_for_screen(&env, ScreenKind::Game);

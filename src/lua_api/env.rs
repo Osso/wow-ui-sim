@@ -632,19 +632,6 @@ impl WowLuaEnv {
         let _ = super::env_init::sync_string_metatable_to_global_string(&mut lua);
     }
 
-    /// Apply post-load workarounds for Blizzard code that depends on
-    /// unimplemented engine features (AnimationGroups, EditMode, etc.).
-    pub fn apply_post_load_workarounds(&self) {
-        let start_time = self.state().borrow().start_time;
-        let log = |message: &str| {
-            eprintln!("{} {}", crate::logging::elapsed_prefix(start_time), message);
-        };
-
-        log("[Startup] apply_post_load_workarounds: begin");
-        super::workarounds::apply(self);
-        log("[Startup] apply_post_load_workarounds: workarounds complete");
-    }
-
     /// Start the fake chat once, at the first world entry.
     pub(super) fn start_fake_chat(&self) {
         if self.state().borrow_mut().mark_fake_chat_started() {

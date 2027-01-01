@@ -65,7 +65,6 @@ fn loaded_env() -> WowLuaEnv {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|err| panic!("load {name}: {err}"));
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(BLOCKED_ACTION_OBSERVER)
         .expect("install original blocked-action consumer observer");

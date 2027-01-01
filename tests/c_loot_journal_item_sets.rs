@@ -28,7 +28,6 @@ fn encounter_journal_renders_supplied_item_sets_and_items(env: &WowLuaEnv) {
         .expect("the player scenario should select the Paladin specialization");
     load_addon(&env.loader_env(), &encounter_journal_toc())
         .expect("selected Encounter Journal TOC should load");
-    env.apply_post_load_workarounds();
 
     let rendered: String = env
         .eval(RENDER_SUPPLIED_ITEM_SETS)
@@ -99,7 +98,6 @@ fn assert_all_classes(env: &WowLuaEnv, starting_class: u32) {
     env.exec("A_Admin.SetPlayerClass(2); A_Admin.SetSpec(3)")
         .unwrap();
     load_addon(&env.loader_env(), &encounter_journal_toc()).unwrap();
-    env.apply_post_load_workarounds();
     let retail = cfg!(feature = "client-retail");
     env.exec(&format!(
         "local startingClass = {starting_class}; local retail = {retail}; {ALL_CLASSES_MENU}"
@@ -191,7 +189,6 @@ prefork_full_ui_case! {
 fn encounter_journal_boss_list_uses_supplied_raid_locks(env: &WowLuaEnv) {
     load_addon(&env.loader_env(), &encounter_journal_toc())
         .expect("selected Encounter Journal TOC should load");
-    env.apply_post_load_workarounds();
     let bosses = open_raid_with_first_boss_complete(env);
     assert_initial_raid_lock_overlays(env, &bosses);
     complete_second_boss_and_request_raid_info(env, &bosses);

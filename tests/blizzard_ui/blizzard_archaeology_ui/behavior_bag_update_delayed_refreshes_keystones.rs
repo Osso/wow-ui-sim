@@ -19,7 +19,6 @@ fn archaeology_bag_update_delayed_refreshes_keystone_socket_icons() {
     load_panel_addons(&env);
     seed_artifact_with_two_keystone_sockets(&env);
     load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     let before_event = show_artifact_and_probe_keystones(&env);

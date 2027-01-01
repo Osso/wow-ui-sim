@@ -14,7 +14,6 @@ fn nav_env(roots: &[&str]) -> WowLuaEnv {
     for root in roots {
         assert!(loaded.iter().any(|s| s == root));
     }
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(&env);
     env.exec(
         r#"

@@ -133,7 +133,6 @@ fn load_full_game_ui() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -934,16 +933,15 @@ fn lane_required_harness_shape_helpers_exist() {
     assert_eq!(
         kind, "table",
         "Harness invariant: a fresh WowLuaEnv must expose `_G` even before any addon loads. \
-         Per-addon SMOKE tests for the map lane should use the same 7-step harness documented \
+         Per-addon SMOKE tests for the map lane should use the same 6-step harness documented \
          in `tests/blizzard_core_frame_lane.rs`: \
          (1) WowLuaEnv::new(); \
          (2) set_screen_size + set_screen_mode(Game); \
          (3) state.addon_base_paths = vec![blizzard_ui_dir()]; \
          (4) register_intrinsic_templates(); \
          (5) discover_blizzard_addons_for_screen + per-result load_addon (eager sweep); \
-         (6) apply_post_load_workarounds(); \
-         (7) fire_startup_events_for_screen(env, Game). \
-         For SMOKE coverage of AdventureMap or BattlefieldMap, append step (8): manually call \
+         (6) fire_startup_events_for_screen(env, Game). \
+         For SMOKE coverage of AdventureMap or BattlefieldMap, append step (7): manually call \
          load_addon with the LOD TOC path"
     );
 }

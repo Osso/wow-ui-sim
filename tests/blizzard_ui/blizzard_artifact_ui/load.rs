@@ -177,7 +177,6 @@ fn artifact_ui_loads_cleanly_via_c_addons_load_addon() {
         );
 
         ensure_player_frame_stub(env);
-        env.apply_post_load_workarounds();
         settle_headless_startup(env);
 
         let errors = recorded_lua_errors(env);

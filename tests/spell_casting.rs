@@ -111,7 +111,6 @@ fn env_with_blizzard_ui_from(ui: std::path::PathBuf) -> WowLuaEnv {
     }
     probe_mists_cast_parent(&env, "after-addon-load/before-post-load-workarounds");
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     probe_mists_cast_parent(&env, "after-post-load-workarounds/before-startup-events");
     fire_startup_events(&env);
     probe_mists_cast_parent(&env, "after-startup-events");

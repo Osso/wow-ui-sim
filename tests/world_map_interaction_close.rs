@@ -149,7 +149,6 @@ fn run_world_map_consumer(probe: &'static str) {
         let env = WowLuaEnv::new().expect("create game environment");
         crate::common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         let game = wow_ui_sim::screen::ScreenKind::Game;
         wow_ui_sim::startup::fire_startup_events_for_screen(&env, game);
         env.exec(probe).expect("original world-map pins");

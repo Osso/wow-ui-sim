@@ -84,7 +84,6 @@ pub(crate) fn classic_env() -> WowLuaEnv {
     add_bag_item(&env, 5, SPARE_BAG);
     common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(ICONS).expect("icons");
     env.exec(HELPERS).expect("helpers");

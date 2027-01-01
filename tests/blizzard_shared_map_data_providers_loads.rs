@@ -227,7 +227,6 @@ fn is_absent_on_active_client(mixin: &str) -> bool {
 fn load_map_data_providers_closure() -> WowLuaEnv {
     let (env, _) =
         build_blizzard_addon_closure_env(&blizzard_ui_dir(), &[ROOT_ADDON], ADDON_OVERRIDES);
-    env.apply_post_load_workarounds();
     env
 }
 
@@ -365,7 +364,6 @@ fn load_taxi_map_addon_closure() -> (WowLuaEnv, Vec<String>) {
         ],
         TAXI_MAP_ADDON_OVERRIDES,
     );
-    env.apply_post_load_workarounds();
     (env, loaded)
 }
 
@@ -515,7 +513,6 @@ fn load_gossip_map_addon_closure() -> WowLuaEnv {
     assert!(loaded.iter().any(|name| name == "Blizzard_FrameXML"));
     assert!(loaded.iter().any(|name| name == ROOT_ADDON));
     assert!(loaded.iter().any(|name| name == "Blizzard_WorldMap"));
-    env.apply_post_load_workarounds();
     env
 }
 
@@ -673,7 +670,6 @@ fn load_encounter_journal_map_addon_closure() -> WowLuaEnv {
     );
     assert!(loaded.iter().any(|name| name == ROOT_ADDON));
     assert!(loaded.iter().any(|name| name == "Blizzard_WorldMap"));
-    env.apply_post_load_workarounds();
     env
 }
 
@@ -720,7 +716,6 @@ fn contribution_collector_provider_refreshes_pins_from_supplied_records() {
         &["Blizzard_SharedMapDataProviders", "Blizzard_WorldMap"],
         TAXI_MAP_ADDON_OVERRIDES,
     );
-    env.apply_post_load_workarounds();
     assert_contribution_addons_loaded(&loaded);
     assert_contribution_pins(&env);
     assert_contribution_getters(&env);
@@ -1518,8 +1513,6 @@ fn world_map_provider_pins_keep_original_backref_ownership() {
 
     assert!(highlight_stays_unassociated);
     assert!(exploration_has_original_owner);
-
-    env.apply_post_load_workarounds();
 
     let new_highlight_stays_unassociated: bool = env
         .eval(

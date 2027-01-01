@@ -65,7 +65,6 @@ fn create_env() -> WowLuaEnv {
     }
 
     load_game_ui(&env);
-    env.apply_post_load_workarounds();
 
     // Same sequence as run_headless_startup in main.rs
     fire_startup_events(&env);

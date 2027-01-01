@@ -73,7 +73,6 @@ fn stock_startup_timers_do_not_call_a_nil_function() {
         wow_ui_sim::loader::load_addon(&env.loader_env(), &toc)
             .unwrap_or_else(|error| panic!("{name}: {error}"));
     }
-    env.apply_post_load_workarounds();
     let before = env.state().borrow().lua_errors.len();
     wow_ui_sim::startup::collect_lua_error_startup(&env);
     let errors = env.state().borrow().lua_errors[before..].to_vec();

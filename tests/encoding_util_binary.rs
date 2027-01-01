@@ -244,7 +244,6 @@ fn encoding_util_cbor_returns_fresh_trees_and_cleanup_keeps_json_separate() {
         assert(not pcall(C_EncodingUtil.DeserializeCBOR, '{"ok":true}'))
     "#;
     env.exec(probe).unwrap();
-    env.apply_post_load_workarounds();
     env.exec(probe).unwrap();
 }
 

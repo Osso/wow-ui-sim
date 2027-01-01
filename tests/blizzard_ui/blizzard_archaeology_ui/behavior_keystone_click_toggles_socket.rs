@@ -19,7 +19,6 @@ fn archaeology_keystone_click_toggles_first_socket() {
     load_panel_addons(&env);
     seed_artifact_with_empty_keystone_socket(&env);
     load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     let toggles: KeystoneToggleProbe = env

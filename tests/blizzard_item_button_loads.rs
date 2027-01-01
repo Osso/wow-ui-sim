@@ -170,7 +170,6 @@ fn load_full_game_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -680,7 +679,6 @@ fn retail_original_merchant_consumes_item_button_display_helpers() {
     assert_merchant_helper_order();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(RETAIL_MERCHANT_BUYBACK_UI).unwrap();
     let sim = env.state().borrow();
