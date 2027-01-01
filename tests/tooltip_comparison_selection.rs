@@ -247,3 +247,25 @@ fn the_bonuses_of_the_worn_copy_count_in_the_changes() {
         )
         .unwrap();
 }
+
+/// 4130 has 12 dodge rating, which Forever shows as 1.0%; 10659 has none.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn a_rating_of_forever_has_a_percent_row() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    crate::common::load_color_globals(&env);
+    env.exec(
+        r##"
+        local dodge, other = {hyperlink = "item:4130"}, {hyperlink = "item:10659"}
+        local function has(color, sign, ...)
+            local wanted = TOOLTIP_ITEM_COMPARE_FORMAT_PERCENTAGE:format(
+                color:GenerateHexColor(), sign:byte(), "1.0", ITEM_MOD_DODGE_RATING_SHORT)
+            local rows = C_TooltipComparison.GetItemComparisonDelta(...)
+            assert(tContains(rows, wanted), wanted .. " in " .. table.concat(rows, " / "))
+        end
+        has(INCREASE_STAT_COLOR, "+", dodge, other)
+        has(DECREASE_STAT_COLOR, "-", other, dodge)
+        "##,
+    )
+    .expect("the percent rows");
+}
