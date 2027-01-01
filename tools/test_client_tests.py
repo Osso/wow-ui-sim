@@ -1,5 +1,6 @@
 """Tests of tools/client_tests.py with small test programs."""
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -74,7 +75,23 @@ class ClientTestsTests(unittest.TestCase):
 
     def test_the_list_in_the_repository_can_be_read(self):
         text = client_tests.KNOWN_REDS.read_text()
-        self.assertTrue(client_tests.known_reds(text, "ptr"))
+        for client in client_tests.CLIENTS:
+            client_tests.known_reds(text, client)  # stops at a line that is not valid
+
+    def test_all_tests_run_only_with_release(self):
+        tool = Path(client_tests.__file__)
+        for more in ([], ["--release", "some_test"]):
+            done = subprocess.run([sys.executable, tool, "retail", "--out", self.folder / "out", *more], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn("or --release for all tests", done.stderr)
+        self.assertFalse((self.folder / "out").exists())
+
+    def test_only_the_named_tests_run(self):
+        tests = {"one": ["a::first", "b::first", "b::not_first"], "two": ["c::second"]}
+        self.assertEqual(client_tests.named_tests(tests, ["b::first"]), {"one": ["b::first"], "two": []})
+        self.assertEqual(client_tests.named_tests(tests, ["first", "second"]), {"one": ["a::first", "b::first"], "two": ["c::second"]})
+        with self.assertRaises(SystemExit):
+            client_tests.named_tests(tests, ["first", "absent"])
 
     def test_a_test_at_its_time_limit_is_red(self):
         run = Run({"p": self.program("slow", "#!/bin/sh\nsleep 60\n")}, {"PATH": "/usr/bin:/bin"}, self.folder)

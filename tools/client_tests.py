@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Build and run all tests of one client, and compare the reds with tests/known-reds.tsv.
+"""Build and run named tests of one client, and compare the reds with tests/known-reds.tsv.
+
+A name is the path of a test (module::test) or its last part. All tests run only with --release.
 
 A test runs in a process with up to 14 others of its program. A test that does not pass there runs again
 alone, and that result counts. Exit 1: a red that is not in the list, or a line of the list that is not red.
@@ -213,6 +215,28 @@ def batches(tests_of):
     return [(program, tests[start:start + BATCH]) for program, tests in tests_of.items() for start in range(0, len(tests), BATCH)]
 
 
+def named_tests(tests_of, names):
+    """The tests with one of the names. A name that no program has stops the run."""
+    def matches(test, name):
+        return test == name or test.endswith(f"::{name}")
+    chosen = {program: [test for test in tests if any(matches(test, name) for name in names)] for program, tests in tests_of.items()}
+    found = [test for tests in chosen.values() for test in tests]
+    if absent := [name for name in names if not any(matches(test, name) for test in found)]:
+        sys.exit(f"STOP: no test has the name {', '.join(absent)}")
+    return chosen
+
+
+def run_named(run, jobs, names):
+    """Each named test in its own process."""
+    chosen = named_tests({program: listed_tests(run, program) for program in sorted(run.programs) if program != OWN_MAIN}, names)
+    tests = [(program, test) for program, tests in chosen.items() for test in tests]
+    with ThreadPoolExecutor(jobs) as pool:
+        list(pool.map(lambda item: run_alone(run, *item), [item for item in tests if not ALONE.search(item[1])]))
+    for program, test in tests:
+        if ALONE.search(test):
+            run_alone(run, program, test)
+
+
 def run_all(run, jobs):
     tests_of = {program: listed_tests(run, program) for program in sorted(run.programs) if program != OWN_MAIN}
     for program, tests in tests_of.items():
@@ -276,10 +300,14 @@ def write_results(folder, run):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("client", choices=CLIENTS)
+    parser.add_argument("names", nargs="*", metavar="NAME", help="test to run: module::test or its last part")
+    parser.add_argument("--release", action="store_true", help="run all tests: only as the gate of a release and in the weekly workflow")
     parser.add_argument("--out", type=Path, required=True, help="new folder for the results")
     parser.add_argument("--jobs", type=int, default=4, help="test processes at the same time (default 4)")
     parser.add_argument("--sync", action="store_true", help="download the UI files and the score colours of the client into the user's cache first")
     options = parser.parse_args()
+    if bool(options.names) == options.release:
+        parser.error("give the names of the tests, or --release for all tests")
     known = known_reds(KNOWN_REDS.read_text(), options.client)
     logs = options.out.resolve() / "logs"
     logs.mkdir(parents=True)
@@ -288,7 +316,11 @@ def main():
     if options.sync:
         for part in SYNC[options.client]:
             subprocess.run([wow_cli, "casc", part], cwd=ROOT, env=run.environment, check=True)
-    run_all(run, options.jobs)
+    if options.release:
+        run_all(run, options.jobs)
+    else:
+        run_named(run, options.jobs, options.names)
+        known = {key: reason for key, reason in known.items() if key in run.results}
     text, failed = report(options.client, run, known)
     (options.out / "report.md").write_text(text)
     write_results(options.out, run)
