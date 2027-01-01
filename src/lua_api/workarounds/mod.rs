@@ -37,10 +37,3 @@ pub(crate) fn apply_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<(
     crate::c_api::c_garrison_mission_lists::register(rilua::LuaApiMut::state_mut(lua))?;
     temporary::debug_environment_defaults::apply_bootstrap(lua)
 }
-
-pub(crate) fn sanitize_imported_wtf_addon_saved_variables(
-    state: &mut rilua::vm::state::LuaState,
-    addon_name: &str,
-) {
-    temporary::details_saved_variables::sanitize_imported_wtf_addon(state, addon_name);
-}

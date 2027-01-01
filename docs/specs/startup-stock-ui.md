@@ -10,6 +10,7 @@ The start sends the events of the client. The stock UI makes its own frames from
 - [x] A stock frame without an anchor (`QuestInfoRequiredMoneyFrame`) keeps its shown state and is not drawn, because it has no valid rect. No step hides it.
 - [x] An addon that replaces `seterrorhandler` keeps its function after the load.
 - [x] The start closes no window. A window that an addon opens at login stays open, as in the client; a first-run window stays closed when the saved variables hold its choice.
+- [x] Saved variables from a real WTF folder are used as they are. No step changes the window width of Details.
 - [x] The fake chat of the simulator starts once, at the first world entry. It does not run on the login and character screens.
 
 ## Implementation inventory
