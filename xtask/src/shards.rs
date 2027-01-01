@@ -161,7 +161,7 @@ fn read_source(path: &Path) -> Source {
             }
             let text = read(&path);
             source.lines += text.lines().count();
-            source.uses.extend(used_names(&text));
+            source.uses.extend(modules::used_names(&text));
             pending.extend(path_modules(&text).map(|module| path.with_file_name(module)));
         }
     }
@@ -175,27 +175,6 @@ fn path_modules(text: &str) -> impl Iterator<Item = &str> {
             .strip_prefix("#[path = \"")
             .and_then(|line| line.strip_suffix("\"]"))
     })
-}
-
-/// Names after `crate::` or `super::`, with all names of a `{...}` list.
-fn used_names(text: &str) -> impl Iterator<Item = String> + '_ {
-    ["crate::", "super::"]
-        .into_iter()
-        .flat_map(|scope| text.match_indices(scope))
-        .flat_map(|(index, scope)| {
-            let rest = &text[index + scope.len()..];
-            let end = if rest.starts_with('{') {
-                rest.find(';')
-            } else {
-                rest.find(|character| !is_name_character(character))
-            };
-            rest[..end.unwrap_or(rest.len())].split(|character| !is_name_character(character))
-        })
-        .map(str::to_string)
-}
-
-fn is_name_character(character: char) -> bool {
-    character.is_alphanumeric() || character == '_'
 }
 
 /// Modules that use each other share a target. A listed group keeps its target;
