@@ -160,11 +160,11 @@ fn the_challenges_window_shows_the_records_and_the_rewards_of_a_map() {
             local button = _G['ChallengesFrameDungeonButton' .. i]
             if button.mapID == 960 then button:Click() end
         end
-        assert(ChallengesFrame.selectedMapID == 960)
+        assert(ChallengesFrame.selectedMapID == 960, 'check 1')
         local details = ChallengesFrame.details
-        assert(details.GuildTime:GetText() == CHALLENGES_NO_TIME)
-        assert(details.RealmTime:GetText() == CHALLENGES_NO_TIME)
-        assert(not ChallengesFrame.RewardRow5.Reward1:IsShown())
+        assert(details.GuildTime:GetText() == CHALLENGES_NO_TIME, 'check 2')
+        assert(details.RealmTime:GetText() == CHALLENGES_NO_TIME, 'check 3')
+        assert(not ChallengesFrame.RewardRow5.Reward1:IsShown(), 'check 4')
 
         A_Admin.SetChallengeBestTime('guild', 2, {durationMs = 754200, members = {
             {name = 'Anna', classID = 2, specializationID = 70},
@@ -181,23 +181,23 @@ fn the_challenges_window_shows_the_records_and_the_rewards_of_a_map() {
         assert(details.RealmTime:GetText() == GetTimeStringFromSeconds(600), details.RealmTime:GetText())
 
         ChallengesFrameGuild_OnEnter(details)
-        assert(GameTooltipTextLeft1:GetText() == CHALLENGE_MODE_GUILD_BEST)
+        assert(GameTooltipTextLeft1:GetText() == CHALLENGE_MODE_GUILD_BEST, 'check 5')
         assert(GameTooltipTextLeft2:GetText():find('^Anna %- .*Retribution.*Paladin'), GameTooltipTextLeft2:GetText())
         assert(GameTooltipTextLeft3:GetText():find('^Bert %- .*Mage'), GameTooltipTextLeft3:GetText())
         ChallengesFrameRealm_OnEnter(details)
-        assert(GameTooltipTextLeft1:GetText() == CHALLENGE_MODE_REALM_BEST)
+        assert(GameTooltipTextLeft1:GetText() == CHALLENGE_MODE_REALM_BEST, 'check 6')
         assert(GameTooltipTextLeft2:GetText():find('^Cora %- .*Arms.*Warrior'), GameTooltipTextLeft2:GetText())
 
         ChallengesFrame_Update(ChallengesFrame, 960)
         local row = ChallengesFrame.RewardRow5
-        assert(row.Reward1:IsShown() and row.Reward2:IsShown())
-        assert(row.Reward1.Count:GetText() == '120' and row.Reward1.isCurrency == true)
-        assert((row.Reward2.Count:GetText() or '') == '' and row.Reward2.itemID == 6948)
-        assert(row.Reward1.Icon:GetTexture() and row.Reward2.Icon:GetTexture())
-        assert(not ChallengesFrame.RewardRow4.Reward1:IsShown())
-        assert(select(2, C_ChallengeMode.GetChallengeMapRewardInfo(960, 5, 1)) == 'Hearthstone')
+        assert(row.Reward1:IsShown() and row.Reward2:IsShown(), 'check 7')
+        assert(row.Reward1.Count:GetText() == '120' and row.Reward1.isCurrency == true, 'check 8')
+        assert((row.Reward2.Count:GetText() or '') == '' and row.Reward2.itemID == 6948, 'check 9')
+        assert(row.Reward1.Icon:GetTexture() and row.Reward2.Icon:GetTexture(), 'check 10')
+        assert(not ChallengesFrame.RewardRow4.Reward1:IsShown(), 'check 11')
+        assert(select(2, C_ChallengeMode.GetChallengeMapRewardInfo(960, 5, 1)) == 'Hearthstone', 'check 12')
         assert(C_ChallengeMode.GetNumChallengeMapRewards(2, 5) == 0, 'a challenge ID is not a map ID')
-        assert(C_ChallengeMode.GetChallengeGuildBestTimeInfo(2) == nil)
+        assert(C_ChallengeMode.GetChallengeGuildBestTimeInfo(2) == nil, 'check 13')
         "#,
     );
 }
