@@ -400,7 +400,8 @@ While Cargo runs, the launcher keeps its records in an unnamed file in the slot,
 memory. The file ends with the process.
 
 Clients link their units to the same unhashed outputs, such as `debug/wow-sim`. The
-certificates keep one entry per feature set for these names.
+certificates keep one entry per feature set for these names. A dynamic library has no
+features, so its entry has the name of its compiler unit.
 
 An exact retry after a rejected build keeps the recorded times only if Cargo reported every
 artifact fresh and the sole failure was an uncertified promoted dylib. The
@@ -517,7 +518,9 @@ Certificates for unreported
 outputs retain their original input hashes across unrelated builds. A `fresh=true`
 record must match its own certificate, including its complete input set and output
 bytes, even when the slot-wide content diff is empty. A missing certificate fails
-closed. Certificates also record the lock closure digest. The worker rereads
+closed. Rust Fastbuild writes an rlib after its Cargo record; the worker adds the rlib that
+lies beside the reported metadata. Certificates also record the lock closure digest. The digest
+of a build script covers only the `build-dependencies`. The worker rereads
 `Cargo.lock` for each requested repository output that reaches lock validation.
 Within one certification pass it reuses a digest
 only for identical lock bytes and the same package ID. It discards the cache
