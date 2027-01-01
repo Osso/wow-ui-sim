@@ -22,6 +22,7 @@ import time
 import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import named_tests  # noqa: E402
 import places  # noqa: E402
 
 
@@ -2211,6 +2212,8 @@ def main(argv=None):
         return show_slot_status(args, parser)
     if args.release:
         return release_slot_command(args, parser)
+    if command and Path(command[0]).name == "cargo" and (refusal := named_tests.refusal(command)):
+        parser.error(refusal)
     if args.run:
         return run_slot_command(args, parser, command)
     return launch_slot_build(args, parser, command)

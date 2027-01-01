@@ -14,7 +14,7 @@ python3 scripts/build-host.py --no-default-features --features sound,gui,casc,cl
 python3 scripts/build-host.py --no-default-features --features sound,gui,casc,client-ptr --test --test 'integration_*' FILTER -- --nocapture
 ```
 
-`--test` is the last helper option: everything after it goes to Cargo, including test filters and the test-executable separator. `--check` checks the selected binary; `--bin wow-cli` selects the CLI. Alternate profiles disable default features. `--release` selects release output; `--no-build --run` runs an existing selected-host binary without Cargo.
+`--test` is the last helper option: everything after it goes to Cargo, including test filters and the test-executable separator. Without a test name `--test` is refused (see [named tests](#named-tests)). `--check` checks the selected binary; `--bin wow-cli` selects the CLI. Alternate profiles disable default features. `--release` selects release output; `--no-build --run` runs an existing selected-host binary without Cargo.
 
 ```sh
 scripts/start-profile.sh live
@@ -23,6 +23,14 @@ scripts/start-profile.sh all
 ```
 
 The Python profile launcher preserves `live`/`retail`, `ptr`, `mists`, and `all`, selecting profile-specific Cargo features. `WOW_SIM_START_RELEASE=1`, `WOW_SIM_START_FOREGROUND=1` (single profile only), and `WOW_SIM_START_NO_BUILD=1` retain their meanings. Background logs and helper PIDs appear in `target/profile-runs/`; a printed PID is not GUI readiness proof.
+
+## Named tests
+
+User rule: outside a release, only named tests that cover the change run. `scripts/build-host.py --test` and
+`scripts/slot-build.py` (a launch and `--run`) refuse `cargo test` without a test name, and a whole module
+(`MODULE::`). `--no-run` and `--list` stay allowed. A plain `cargo test` and a test program started by
+`slot-build.py --run` are not checked; the rule is the same there. All tests run only in the release suite
+(`scripts/release.py`), which builds with `--no-run`.
 
 ## Local slot builds
 

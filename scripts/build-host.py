@@ -17,6 +17,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import named_tests  # noqa: E402
+
 COMMON_SCRIPTS = Path("/syncthing/Sync/Projects/world-of-osso/game-engine/scripts")
 PROJECT_NAME = "wow-ui-sim"
 SOURCE_DIRS = (
@@ -331,6 +334,8 @@ def main(argv=None):
         parser.error(
             "--no-build requires --run and cannot combine with --save-build-host"
         )
+    if args.test and (refusal := named_tests.refusal(["cargo", "test", *test_args])):
+        parser.error(refusal)
     try:
         if args.save_build_host:
             if (

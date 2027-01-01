@@ -529,9 +529,14 @@ class BuildHostTests(unittest.TestCase):
                 )
 
     def test_native_test_defaults_do_not_select_one_binary(self):
-        self.invoke("--build-host", "desktop", "--test")
-        self.assertEqual(self.request()["cargo_args"], ["test"])
+        self.invoke("--build-host", "desktop", "--test", "module::case")
+        self.assertEqual(self.request()["cargo_args"], ["test", "module::case"])
         self.assertIsNone(self.request()["runtime_args"])
+
+    def test_native_test_without_a_name_does_not_execute(self):
+        result = self.invoke("--build-host", "desktop", "--test", "--test", "integration_*", status=2)
+        self.assertIn("user rule", result.stderr)
+        self.assertFalse(self.record.exists())
 
     def test_native_check_selects_binary_and_features_without_running(self):
         self.invoke("--build-host", "desktop", "--check")

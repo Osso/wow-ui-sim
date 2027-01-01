@@ -657,9 +657,33 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual(exit_info.exception.code, 2)
         self.assertIn("must start with cargo", stderr.getvalue())
 
+    def test_cargo_test_needs_a_test_name(self):
+        refused = [["cargo", "test"], ["/usr/bin/cargo", "test", "--test", "integration_00"], ["cargo", "+nightly", "test", "-p", "sim-gui"],
+                   ["cargo", "t", "--lib", "--", "--test-threads", "4"], ["cargo", "test", "module::"],
+                   ["cargo", "test", "module::case", "other::"], ["cargo", "test", "--", "--skip", "module::case"],
+                   ["cargo", "--locked", "test"], ["cargo", "test", "--", "--no-run"]]
+        allowed = [["cargo", "test", "--no-run"], ["cargo", "test", "--", "--list"], ["cargo", "test", "module::case"],
+                   ["cargo", "test", "--test", "integration_00", "--", "--exact", "module::case"], ["cargo", "build"],
+                   ["cargo", "check", "--tests"], ["cargo", "-Z", "unstable-options", "test", "--features=sound", "case"]]
+        for cargo in refused:
+            with self.subTest(cargo=cargo):
+                self.assertIn("user rule", self.module.named_tests.refusal(cargo) or "")
+        for cargo in allowed:
+            with self.subTest(cargo=cargo):
+                self.assertIsNone(self.module.named_tests.refusal(cargo))
+
+    def test_unnamed_cargo_test_is_rejected_before_a_slot_is_claimed(self):
+        for mode in (["--worktree", str(self.slot), "--unit", "all-tests", "--capacity-id", "cap"], ["--run"]):
+            with self.subTest(mode=mode), contextlib.redirect_stderr(io.StringIO()) as stderr, \
+                    patch.object(self.module, "claim_slot") as claim, self.assertRaises(SystemExit) as exit_info:
+                self.module.main(["--slot", "0", "--owner", "lane-owner", *mode, "--", "cargo", "test", "--message-format=json"])
+            self.assertEqual(exit_info.exception.code, 2)
+            self.assertIn("user rule", stderr.getvalue())
+            claim.assert_not_called()
+
     def test_cargo_without_json_messages_is_rejected_before_launch(self):
         for cargo in [["cargo", "check"],
-                      ["cargo", "test", "--test", "x", "--", "--message-format=json"]]:
+                      ["cargo", "test", "--test", "x", "case", "--", "--message-format=json"]]:
             with contextlib.redirect_stderr(io.StringIO()) as stderr, \
                     self.assertRaises(SystemExit) as exit_info:
                 self.module.main(["--slot", "0", "--worktree", str(self.slot),

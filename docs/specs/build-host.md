@@ -6,6 +6,7 @@
 
 - [ ] Explicit host overrides the shared saved default; failures never fall back to another host. Raw Cargo stays local.
 - [ ] Build, check, test, and run preserve binary/profile/features/release selection, arguments, exit status, and Cargo test filters/separators; failed builds do not run.
+- [x] `--test` without a test name, or with a whole module (`MODULE::`), is refused before anything starts; `--no-run` and `--list` stay allowed.
 - [ ] `--no-build --run` uses an existing selected-host binary without compiling; missing binaries fail explicitly.
 - [ ] Desktop snapshots preserve working inputs, prune only supplied files, and rebuild on content changes; running apps do not block independent builds.
 - [ ] Profile launches preserve live/PTR/Mists/all, foreground/release/no-build options, and host-local profile caches; SSH lifetime controls remote cleanup.
@@ -17,6 +18,7 @@
 ## Implementation inventory
 
 - `scripts/build-host.py` — source snapshot and native adapter.
+- `scripts/named_tests.py` — the check for a test name, shared with `scripts/slot-build.py`.
 - `scripts/start-profile.sh` — Python profile launcher.
 - Canonical game-engine `scripts/native_build_hosts.py`, `depot-build.py`, `build_hosts.py` — native execution, snapshots, and shared host selection; location overridable with `BUILD_HOST_SCRIPTS`.
 
