@@ -140,13 +140,13 @@ pub(crate) struct Scoreboard {
 }
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    // VERIFIED: the classic clients declare only the two brawl queries.
+    // VERIFIED: the classic clients declare only these queries of the match mode.
     let modern: &[(&str, rilua::RustFn)] = if ACTIVE.shares_retail_12_api() {
         QUERIES
     } else {
         &[]
     };
-    for (name, function) in BRAWL_QUERIES.iter().chain(modern) {
+    for (name, function) in MODE_QUERIES.iter().chain(modern) {
         table_set_rust_fn_static(state, ns, name, *function)?;
     }
     register_legacy(state)?;
@@ -186,12 +186,46 @@ const QUERIES: &[(&str, rilua::RustFn)] = &[
     ("CanDisplayDeaths", |s| {
         push_policy(s, |m| m.scoreboard.show_deaths)
     }),
+    // INFERRED: each arena mode, a brawl too, counts as an arena match.
+    ("IsMatchConsideredArena", |s| {
+        push_policy(s, super::is_arena)
+    }),
+    ("IsRatedArena", |s| {
+        push_policy(s, |m| is_rated(m) && super::is_arena(m))
+    }),
+    ("IsRatedBattleground", |s| {
+        push_policy(s, |m| {
+            is_rated(m) && super::is_battleground(m) && !is_solo_battleground(m)
+        })
+    }),
     ("DoesMatchOutcomeAffectRating", |s| {
         push_policy(s, |m| m.scoreboard.affects_rating)
     }),
 ];
 
-const BRAWL_QUERIES: &[(&str, rilua::RustFn)] = &[
+/// INFERRED: a match that changes the rating is a rated one, and a brawl is never rated.
+fn is_rated(sim: &SimState) -> bool {
+    sim.scoreboard.affects_rating && !sim.pvp_match.brawl && super::on_pvp_map(sim)
+}
+
+fn is_solo_battleground(sim: &SimState) -> bool {
+    sim.scoreboard.solo_rbg && super::is_battleground(sim)
+}
+
+const MODE_QUERIES: &[(&str, rilua::RustFn)] = &[
+    // INFERRED: `PVPMatchUtil.ModeUsesPvpRatingTiers` asks for the solo battleground apart.
+    ("IsRatedMap", |s| {
+        push_policy(s, |m| is_rated(m) && !is_solo_battleground(m))
+    }),
+    ("IsRatedSoloRBG", |s| {
+        push_policy(s, |m| is_rated(m) && is_solo_battleground(m))
+    }),
+    ("IsRatedSoloShuffle", |s| {
+        push_policy(s, |m| {
+            is_rated(m) && super::is_arena(m) && m.pvp_match.solo_shuffle
+        })
+    }),
+    ("IsSoloRBG", |s| push_policy(s, is_solo_battleground)),
     ("IsBrawlSoloRBG", |s| {
         push_policy(s, |m| m.pvp_match.brawl && m.scoreboard.solo_rbg)
     }),
