@@ -58,7 +58,7 @@ fn test_set_item_by_id_populates_lines() {
     assert!(expected.iter().all(|row| rows.contains(&row)), "{rows:?}");
 }
 
-/// Sulfuron Hammer, Copper Chain Pants, Hearthstone and Band of Accuria.
+/// Sulfuron Hammer, Copper Chain Pants, Hearthstone and Defias Mage Ring.
 #[test]
 fn the_slot_row_shows_the_armor_or_weapon_type_on_the_right() {
     let env = env_with_owned_tooltip();
@@ -66,7 +66,7 @@ fn the_slot_row_shows_the_armor_or_weapon_type_on_the_right() {
         .eval(
             r#"
             local rows = {}
-            for _, item in ipairs({ 17193, 2852, 6948, 17063 }) do
+            for _, item in ipairs({ 17193, 2852, 6948, 1077 }) do
                 local text = "none"
                 for _, line in ipairs(C_TooltipInfo.GetItemByID(item).lines) do
                     if line.type == Enum.TooltipDataLineType.EquipSlot then

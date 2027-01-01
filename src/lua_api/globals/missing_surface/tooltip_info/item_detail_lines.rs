@@ -3,9 +3,10 @@
 
 use super::super::LINE_TYPE_ITEM_BINDING;
 use super::builders::{
-    OwnedPresentation, client_color_or_fallback, format_text, push_tooltip_line,
+    OwnedPresentation, client_color_or_fallback, format_text, friendly_green, push_tooltip_line,
     tooltip_detail_color,
 };
+use super::item_effect_lines::effect_line_has_description;
 use super::spell::tooltip_line_count;
 use super::use_requirement_lines::{
     append_ability_line, append_races_line, append_skill_line, append_standing_line,
@@ -259,15 +260,21 @@ pub(super) fn append_open_hint(state: &mut LuaState, tooltip: Val, item_id: u32)
         return Ok(());
     }
     let text = required_text(state, "ITEM_OPENABLE")?;
-    let green = client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0));
+    let green = friendly_green(state);
     append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(green));
     Ok(())
 }
 
-/// The description in quotes and in gold.
-pub(super) fn append_description_line(state: &mut LuaState, tooltip: Val, item_id: u32) {
+/// The description in quotes and in gold. INFERRED (clean room answer 310, A): not a second time behind the line of an
+/// effect that shows it.
+pub(super) fn append_description_line(
+    state: &mut LuaState,
+    tooltip: Val,
+    item_id: u32,
+    item: &ItemInfo,
+) {
     let description = item_details(item_id).description;
-    if description.is_empty() {
+    if description.is_empty() || effect_line_has_description(item_id, item) {
         return;
     }
     let lines = table_get(state, tooltip, "lines");

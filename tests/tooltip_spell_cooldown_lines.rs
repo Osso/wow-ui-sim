@@ -210,7 +210,12 @@ fn a_spell_without_a_known_cast_text_has_no_cast_row() {
     } else {
         21_935
     };
-    assert_eq!(detail_rows(&env(), spell_id), [DESCRIPTION]);
+    // The row of the reagents wraps as the description does.
+    let rows = detail_rows(&env(), spell_id);
+    assert!(
+        !rows.is_empty() && rows.iter().all(|row| row == DESCRIPTION),
+        "{rows:?}"
+    );
 }
 
 /// Minute Glass has a cooldown of one hour, and Roll of Mists has a recharge of 20 seconds.

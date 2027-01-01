@@ -10,6 +10,8 @@ fn replay_env() -> WowLuaEnv {
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    // The expected amounts are those with 100 spell power, which is the intellect here.
+    env.state().borrow_mut().player.stats.intellect = 100.0;
     env
 }
 
@@ -80,11 +82,13 @@ const ITEM_NAMES: &str = r#"
         assert(GameTooltip:SetItemByID(id), 'tooltip for ' .. id)
         assert(GameTooltip:NumLines() > 0, 'lines for ' .. id)
         assert(GameTooltip:GetLeftLine(1):GetText() == name, 'first line for ' .. id)
-        assert(GameTooltip:GetLeftLine(2):GetText() == 'Item Level ' .. level,
-            'level line for ' .. id)
+        local second = GameTooltip:GetLeftLine(2):GetText() or ''
+        local level_row = second:match('^Item Level (%d+)$')
+        assert(tonumber(level_row) == level, 'level line for ' .. id .. ': ' .. second)
         GameTooltip:Hide()
     end
-    check(118, 'Minor Healing Potion', 5)
+    -- Only equipment, projectiles and reagents show their level (answer 583).
+    check(118, 'Minor Healing Potion', nil)
     check(2444, 'Ornate Buckler', 50)
 "#;
 
