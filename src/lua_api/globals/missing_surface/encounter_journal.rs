@@ -126,7 +126,6 @@ pub(super) fn register_encounter_journal_surface(state: &mut LuaState) -> LuaRes
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_journal_difficulty::register(state)?;
     crate::c_api::c_raid_locks::register(state)?;
-    #[cfg(modern_retail_api)]
     crate::c_api::c_adventure_journal::register(state)?;
     Ok(())
 }

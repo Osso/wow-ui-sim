@@ -345,7 +345,6 @@ fn register_calendar_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_adventure_journal::register_admin(builder)?;
     let builder = crate::c_api::c_voice_chat_login::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
