@@ -46,6 +46,8 @@ fn run(code: &str) {
     // The default is `0` on Era and Anniversary.
     env.set_native_cvar("AutoPushSpellToActionBar", "1")
         .expect("spell placement is on");
+    env.exec(&format!("MOUNT_IS_ITEM = {}", cfg!(vanilla_client_api)))
+        .expect("client family");
     env.exec(HELPERS).expect("helpers");
     env.exec(code).expect("auto-place assertions");
 }
@@ -140,7 +142,7 @@ fn some_spells_stay_off_the_bars() {
         A_Admin.SetActionSlot(40, 116)
         record()
         for _, spell in ipairs({ 2018, 71, 143 }) do A_Admin.LearnSpell(spell) end
-        if C_MountJournal then A_Admin.LearnSpell(458) end
+        if not MOUNT_IS_ITEM then A_Admin.LearnSpell(458) end
         A_Admin.LearnSpell(116) -- already on a bar
         expect(pushed, "")
 

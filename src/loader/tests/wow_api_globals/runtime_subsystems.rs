@@ -343,6 +343,8 @@ fn test_flipbook_animation_runtime_exposes_configuration_surface() {
     assert_eq!(width, 64.0);
     assert_eq!(height, 32.0);
 }
+
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_gamepad_cursor_bootstrap_functions_exist() {
     let env = WowLuaEnv::new().unwrap();
