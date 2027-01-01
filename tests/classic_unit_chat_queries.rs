@@ -68,3 +68,20 @@ fn a_party_member_in_another_group_has_the_group_icon() {
         assert(not member.NotPresentIcon:IsShown() and member:GetAlpha() == 1)
     "#);
 }
+
+/// The glue screens start and stop music and ambience.
+#[test]
+fn glue_audio_requests_reach_the_host() {
+    let env = classic_env();
+    env.exec(
+        r#"
+        PlayGlueMusic(701)
+        PlayGlueAmbience(702, 2)
+        StopGlueMusic()
+        local ok, message = pcall(PlayGlueMusic)
+        assert(not ok and message:find("Usage: PlayGlueMusic(soundKitID)", 1, true), message)
+        "#,
+    )
+    .unwrap_or_else(|error| panic!("{error}"));
+    assert!(!env.state().borrow().glue_state.audio.requests.is_empty());
+}
