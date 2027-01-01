@@ -590,7 +590,10 @@ fn the_open_quest_and_its_dialog_rows_answer_the_old_queries() {
         env.state().borrow_mut().quest_log_entries.readiness.dialog =
             Some((quest_id, QuestDialogPhase::Progress));
         let flags: String = env
-            .eval(r#"return strjoin(" ", tostringall(QuestIsDaily(), QuestIsWeekly(), QuestGetAutoLaunched()))"#)
+            .eval(
+                r#"return format("%s %s %s", tostring(QuestIsDaily()), tostring(QuestIsWeekly()),
+                    tostring(QuestGetAutoLaunched()))"#,
+            )
             .unwrap();
         assert_eq!(flags, expected, "quest {quest_id}");
     }

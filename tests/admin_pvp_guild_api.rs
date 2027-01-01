@@ -477,11 +477,9 @@ fn guild_faction_group_follows_the_race_rows_of_the_client() {
         (99, -1),
     ];
     for (race_index, expected) in cases {
-        let group: i32 = env
-            .eval(&format!(
-                "A_Admin.SetPlayerRace({race_index}) return GetGuildFactionGroup()"
-            ))
+        env.exec(&format!("A_Admin.SetPlayerRace({race_index})"))
             .unwrap();
+        let group: i32 = env.eval("return GetGuildFactionGroup()").unwrap();
         assert_eq!(group, expected, "race index {race_index}");
     }
 }
@@ -491,12 +489,11 @@ fn guild_faction_group_follows_the_race_rows_of_the_client() {
 fn guild_faction_group_of_a_pandaren_follows_the_joined_faction() {
     let env = env();
     for (choice, expected) in [(1, 0), (2, 1)] {
-        let group: i32 = env
-            .eval(&format!(
-                "A_Admin.SetPlayerRace(12) NeutralPlayerSelectFaction({choice}) \
-                 return GetGuildFactionGroup()"
-            ))
-            .unwrap();
+        env.exec(&format!(
+            "A_Admin.SetPlayerRace(12) NeutralPlayerSelectFaction({choice})"
+        ))
+        .unwrap();
+        let group: i32 = env.eval("return GetGuildFactionGroup()").unwrap();
         assert_eq!(group, expected, "choice {choice}");
     }
 }

@@ -6,9 +6,9 @@ C_ActionBar.IsHighestSpellRank # not-yet: wowless 71427 only
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
-C_BlizzCon2026.SetExperience # not-yet
+C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: temporary Lua workaround; wowless 71427 only
+C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: temporary Lua workaround; wowless 71427 only
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
-C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
 C_PingSecure.ClearPendingPingInfo # documented by Blizzard, not in the client (answer 434)
@@ -19,11 +19,9 @@ C_PvP.GetArenaOpponentSpec # not-yet
 C_SecureTransfer.GetMailInfo # intentionally-unsupported: not in the client (435); wowless 71427 only
 C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround; wowless 71427 only
 C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
-C_UnitAurasPrivate.SetShowDispelTypeCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
-GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
 IsSelectedSpellBookItem # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
 TargetDirectionEnemy # not-yet
@@ -39,4 +37,3 @@ TogglePortals # not-yet
 ToggleTris # not-yet
 debugstack # not-yet: temporary Lua workaround; wowless 71427 only
 loadstring_untainted # not-yet: wowless 71427 only
-string.split # not-yet: temporary Lua workaround; wowless 71427 only

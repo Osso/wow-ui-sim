@@ -553,7 +553,13 @@ fn get_instance_for_game_map_resolves_journal_instances_from_game_maps() {
         .unwrap();
     // Manaforge Omega; Dire Maul's three wings share map 429 and the lowest
     // journal instance (Capital Gardens) wins; map 0 and unknown maps give nil.
-    assert_eq!(result, "1302 230 nil nil");
+    // The clients with the old world have no journal.
+    let expected = if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
+        "nil nil nil nil"
+    } else {
+        "1302 230 nil nil"
+    };
+    assert_eq!(result, expected);
 }
 
 #[test]
