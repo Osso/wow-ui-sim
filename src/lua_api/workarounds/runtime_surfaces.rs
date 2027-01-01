@@ -9,11 +9,6 @@ pub(super) fn patch_damage_meter_initial_scrollbox_extent(env: &crate::lua_api::
     temporary::damage_meter_scrollbox::patch(env);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(super) fn patch_character_select_selected_name(env: &crate::lua_api::WowLuaEnv) {
-    temporary::character_select_selected_name::patch(env);
-}
-
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(super) fn patch_paging_controls_page_text(env: &crate::lua_api::WowLuaEnv) {
     temporary::paging_controls_page_text::patch(env);

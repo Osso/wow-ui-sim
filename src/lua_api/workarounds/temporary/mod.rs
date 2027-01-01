@@ -17,8 +17,6 @@ pub(crate) mod achievement_search_preview;
 #[cfg(not(feature = "retail-12-1-5"))]
 #[cfg(any(not(feature = "client-wowforever"), test))]
 pub(crate) mod character_frame_surface_refresh;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod character_select_selected_name;
 pub(crate) mod character_services_defaults;
 pub(crate) mod cpp_mixin_stubs;
 pub(crate) mod damage_meter_scrollbox;

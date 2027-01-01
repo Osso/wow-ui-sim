@@ -42,11 +42,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
     },
     #[cfg(not(modern_retail_api))]
     WorkaroundStep {
-        label: "patch_character_select_selected_name",
-        apply: patch_character_select_selected_name,
-    },
-    #[cfg(not(modern_retail_api))]
-    WorkaroundStep {
         label: "patch_character_frame_title_refresh",
         apply: patch_character_frame_title_refresh,
     },
