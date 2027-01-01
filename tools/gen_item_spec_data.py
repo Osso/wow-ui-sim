@@ -16,6 +16,14 @@ def read_rows(data, name):
         return list(csv.DictReader(source))
 
 
+def stat_name(stats):
+    # Keep names stable when a new item appears. Omit trailing empty slots.
+    while stats and stats[-1] == -1:
+        stats = stats[:-1]
+    suffix = "_".join(str(value).replace("-", "M") for value in stats)
+    return "STATS_" + (suffix or "EMPTY")
+
+
 def generate(data):
     items = {int(row["ID"]): row for row in read_rows(data, "Item")}
     gems = {int(row["ID"]): int(row["Type"]) for row in read_rows(data, "GemProperties")}
@@ -26,17 +34,19 @@ def generate(data):
         out.write("//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS).\n")
         out.write("//! Regenerate with `python3 tools/gen_item_spec_data.py`.\n")
         out.write("pub static ITEMS: &[(u32, u8, u8, u8, i32, u32, [i8; 10], u8, bool)] = &[\n")
+        stat_tuples = set()
         for row in sparse:
             item_id = int(row["ID"])
             item = items.get(item_id)
             if item is None:
                 continue
-            stats = [int(row[f"StatModifier_bonusStat_{index}"]) for index in range(10)]
+            stats = tuple(int(row[f"StatModifier_bonusStat_{index}"]) for index in range(10))
+            stat_tuples.add(stats)
             gem_type = gems.get(int(row["Gem_properties"]), 0)
             flag_27 = "true" if int(row["Flags_0"]) & ITEM_FLAG_27 else "false"
             out.write(
                 f"    ({item_id}, {item['ClassID']}, {item['SubclassID']}, "
-                f"{item['InventoryType']}, {row['AllowableClass']}, {gem_type}, {stats}, "
+                f"{item['InventoryType']}, {row['AllowableClass']}, {gem_type}, {stat_name(stats)}, "
                 f"{row['Bonding']}, {flag_27}),\n"
             )
         out.write("];\n\npub static RULES: &[(u8, u8, u8, u8, u8, u32)] = &[\n")
@@ -52,6 +62,8 @@ def generate(data):
         for row in specs:
             out.write(f"    ({row['ID']}, {row['ClassID']}, {row['OrderIndex']}),\n")
         out.write("];\n")
+        for stats in sorted(stat_tuples):
+            out.write(f"const {stat_name(stats)}: [i8; 10] = {list(stats)};\n")
 
 
 if __name__ == "__main__":
