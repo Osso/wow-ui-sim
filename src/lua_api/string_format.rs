@@ -410,7 +410,7 @@ mod tests {
 
             ok, err = pcall(function() return string:format('%s') end)
             assert(not ok)
-            assert(err == "calling 'format' on bad self (string expected, got table)")
+            assert(err:match('^.-:%d+: (.*)$') == "calling 'format' on bad self (string expected, got table)")
         "#;
 
     #[test]
