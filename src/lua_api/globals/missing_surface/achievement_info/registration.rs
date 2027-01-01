@@ -17,7 +17,7 @@ pub(super) fn register_legacy_achievement_globals(state: &mut LuaState) -> LuaRe
     register_traversal_globals(state, globals)?;
     register_summary_globals(state, globals)?;
     register_comparison_globals(state, globals)?;
-    register_guild_member_globals(state, globals)?;
+    guild_members::register(state, globals)?;
     register_search_globals(state, globals)?;
     register_focus_globals(state, globals)?;
     Ok(())
@@ -89,28 +89,6 @@ fn register_search_getters(state: &mut LuaState, globals: GcRef<Table>) -> LuaRe
         globals,
         "GetFilteredAchievementID",
         get_filtered_achievement_id,
-    )?;
-    Ok(())
-}
-
-fn register_guild_member_globals(state: &mut LuaState, globals: GcRef<Table>) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "GetGuildAchievementNumMembers",
-        get_guild_achievement_num_members,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "GetGuildAchievementMembers",
-        get_guild_achievement_members,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        globals,
-        "GetGuildAchievementMemberInfo",
-        get_guild_achievement_member_info,
     )?;
     Ok(())
 }

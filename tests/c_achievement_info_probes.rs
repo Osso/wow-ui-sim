@@ -664,13 +664,47 @@ fn get_guild_achievement_num_members_returns_seeded_count() {
     assert_eq!(count, 3);
 }
 
+/// Stock `AchievementFrameAchievements_CheckGuildMembersTooltip` asks for a list without members and reads it again
+/// on the event.
 #[test]
-fn get_guild_achievement_members_is_no_op() {
+fn a_request_for_members_is_answered_when_the_list_has_names() {
     let env = env();
-    let nret: i32 = env
-        .eval("return select('#', GetGuildAchievementMembers(4860))")
+    env.exec(
+        r#"
+        MemberLists = {}
+        local frame = CreateFrame('Frame')
+        frame:RegisterEvent('RECEIVED_ACHIEVEMENT_MEMBER_LIST')
+        frame:SetScript('OnEvent', function(_, _, id)
+            MemberLists[#MemberLists + 1] = id .. ':' .. GetGuildAchievementNumMembers(id)
+        end)
+        assert(select('#', GetGuildAchievementMembers(4860)) == 0)
+        assert(#MemberLists == 0, 'a list without names has no event')
+        A_Admin.SetGuildAchievementMembers(4860, 'Thrall', 'Jaina')
+        GetGuildAchievementMembers(4860)
+        assert(table.concat(MemberLists) == '4860:2', table.concat(MemberLists))
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_guild_earned_a_completed_guild_achievement() {
+    let env = env();
+    let members = {
+        let mut state = env.state().borrow_mut();
+        let (&id, _) = state.achievements.iter().next().unwrap();
+        state.achievements.get_mut(&id).unwrap().is_guild = true;
+        state.world.earned_achievements.insert(id);
+        (id, state.world.guild_members.len() as i32)
+    };
+    let count: i32 = env
+        .eval(&format!(
+            "GetGuildAchievementMembers({0}) return GetGuildAchievementNumMembers({0})",
+            members.0
+        ))
         .unwrap();
-    assert_eq!(nret, 0, "async stub must return zero values");
+    assert!(count > 0);
+    assert_eq!(count, members.1);
 }
 
 #[test]

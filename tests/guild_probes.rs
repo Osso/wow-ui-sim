@@ -87,7 +87,12 @@ fn guild_recipe_queries_have_safe_defaults() {
     let can_view: bool = env
         .eval(
             r#"
+            local answers = 0
+            local frame = CreateFrame('Frame')
+            frame:RegisterEvent('GUILD_TRADESKILL_UPDATE')
+            frame:SetScript('OnEvent', function() answers = answers + 1 end)
             QueryGuildRecipes()
+            assert(answers == (IsInGuild() and 1 or 0))
             return CanViewGuildRecipes(0)
             "#,
         )

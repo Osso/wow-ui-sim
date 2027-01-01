@@ -113,8 +113,6 @@ const C_PVP_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "GetWarModeRewardBonusDefault",
         c_pvp_get_war_mode_reward_bonus_default,
     ),
-    #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-    ("GetWarModeRewardBonus", c_pvp_get_war_mode_reward_bonus),
 ];
 
 /// Retail, PTR and Forever do not have these members, and no file that they load calls one.
@@ -244,12 +242,6 @@ fn c_pvp_get_pvp_talents_unlocked_level(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 fn c_pvp_get_war_mode_reward_bonus_default(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(10.0));
-    Ok(1)
-}
-
-#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
-fn c_pvp_get_war_mode_reward_bonus(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(10.0));
     Ok(1)
 }

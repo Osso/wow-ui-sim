@@ -194,6 +194,7 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::guild_rewards::register_admin(builder)?;
     #[cfg(community_api)]
     let builder = crate::c_api::guild_achievements::register_admin(builder)?;
+    let builder = super::missing_surface::achievement_info::guild_members::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = register_pvp_match_admin(builder)?;
     #[cfg(modern_retail_api)]
@@ -972,6 +973,7 @@ fn register_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
             "SetGuildTabardMetadata",
             crate::c_api::c_guild_info::admin_set_tabard_metadata,
         )?;
+    let b = super::real::guild_tabard::register_admin(b)?;
     let b = b.set_function(
         "SetEncounterGuildNewsEnabled",
         crate::c_api::c_guild_info::admin_set_encounter_news_enabled,

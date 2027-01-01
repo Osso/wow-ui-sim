@@ -675,7 +675,7 @@ fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_bank_stable_and_auction_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
-    super::bank_storage_verbs::register_guild_tabard_files(lua)?;
+    super::real::guild_tabard::register(lua)?;
     #[cfg(any(community_api, feature = "client-wrath"))]
     super::bank_storage_verbs::register_guild_bank_globals(lua)?;
     #[cfg(classic_client_api)]

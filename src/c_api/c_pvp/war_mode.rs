@@ -17,14 +17,6 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    if ACTIVE != ClientProfile::WowForever {
-        table_set_rust_fn_static(
-            state,
-            ns,
-            "GetWarModeRewardBonus",
-            get_war_mode_reward_bonus,
-        )?;
-    }
     register_controls(state, ns)
 }
 
@@ -34,6 +26,7 @@ fn register_controls(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
         ("ArePvpTalentsUnlocked", talents_unlocked as rilua::RustFn),
         ("CanToggleWarMode", can_toggle),
         ("CanToggleWarModeInArea", can_toggle_in_area),
+        ("GetWarModeRewardBonus", get_war_mode_reward_bonus),
         ("IsWarModeActive", active),
         ("SetWarModeDesired", set_desired),
         ("ToggleWarMode", toggle),
@@ -130,11 +123,13 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let toggle_area = bool::from_stack(state, 1)?;
     let active = bool::from_stack(state, 2)?;
     let desired = bool::from_stack(state, 3)?;
+    let reward_bonus = Option::<f64>::from_stack(state, 4)?;
     {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
         sim.war_mode.toggle_area = toggle_area;
         sim.war_mode.active = active;
         sim.war_mode.desired = desired;
+        sim.war_mode.reward_bonus = reward_bonus.unwrap_or(sim.war_mode.reward_bonus);
     }
     notify(state)
 }

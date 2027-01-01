@@ -72,6 +72,7 @@ impl SimState {
             self.seed_vanilla_skills();
         }
         self.seed_scenario_mail();
+        crate::lua_api::globals::real::guild_tabard::seed_shipped_design(self);
         crate::c_api::owned_stock::accept_stock(self);
     }
 

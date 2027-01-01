@@ -34,4 +34,7 @@ const WAR_MODE: &str = r#"
         assert(#updates == 0 and not pvp.IsWarModeDesired())
         A_Admin.SetWarModeObservation(true, true, true)
         assert(#updates == 1 and updates[1] == true and pvp.IsWarModeActive())
+        assert(pvp.GetWarModeRewardBonus() == 10)
+        A_Admin.SetWarModeObservation(true, true, true, 25)
+        assert(pvp.GetWarModeRewardBonus() == 25 and pvp.GetWarModeRewardBonusDefault() == 10)
 "#;

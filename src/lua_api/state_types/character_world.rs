@@ -1282,6 +1282,7 @@ pub struct GuildLogo {
     pub emblem: (f64, f64, f64),
     pub emblem_filename: String,
     pub tabard_metadata: Option<crate::c_api::c_guild_info::GuildTabardMetadata>,
+    pub design: Option<crate::lua_api::globals::real::guild_tabard::TabardDesign>,
 }
 
 /// Supplied group loot texture; a file ID and a scenario path are distinct.

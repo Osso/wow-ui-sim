@@ -186,6 +186,7 @@ pub mod guild_membership;
 pub(crate) mod guild_old_queries;
 #[cfg(community_api)]
 pub mod guild_rewards;
+pub mod guild_tabard;
 pub(crate) mod heal_prediction;
 #[cfg(not(feature = "client-wrath"))]
 pub mod input_interface;

@@ -18,7 +18,7 @@
 //!   Guild Leader or an Officer (rank_index <= 2 on the simplified model).
 //!   `GuildRoster.lua`'s `SetupRankDropdown` calls these unconditionally; if
 //!   they're nil the rank radio menu errors out and stays empty.
-//! - `QueryGuildRecipes()`          -> no-op, guild recipe state is unmodeled
+//! - `QueryGuildRecipes()`          -> fires `GUILD_TRADESKILL_UPDATE` in a guild
 //! - `CanViewGuildRecipes(line)`    -> whether the host supplied the line
 //! - `QueryGuildNews()`             -> fires `GUILD_NEWS_UPDATE` so the
 //!   Communities panel calls `_Update` and seeds at least the MOTD row.
@@ -174,7 +174,11 @@ fn can_guild_demote(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn query_guild_recipes(_state: &mut LuaState) -> LuaResult<u32> {
+/// INFERRED: the answer to the request is `GUILD_TRADESKILL_UPDATE`. The lines are in `crafting.guild_recipe_lines`.
+fn query_guild_recipes(state: &mut LuaState) -> LuaResult<u32> {
+    if borrow_state(state)?.world.guild_name.is_some() {
+        dispatch_event_now(state, "GUILD_TRADESKILL_UPDATE", &[])?;
+    }
     Ok(0)
 }
 
