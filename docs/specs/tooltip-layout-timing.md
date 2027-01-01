@@ -89,7 +89,7 @@ owned tooltip when its caller supplies an invalid parent.
 
 ## AppendText
 
-On Retail/PTR, `AppendText` appends to the first left FontString's current
+On Retail, PTR and Forever, `AppendText` appends to the first left FontString's current
 text, including direct FontString edits. It does not select the last row or
 add a row. It updates pooled text and stored line presentation, then sizes
 synchronously. With no active rows it validates the argument but does not
@@ -98,8 +98,10 @@ raise the usage error. Text concatenation stops at embedded NUL bytes.
 Evidence: WM95, Retail 12.1.5.70688. Existing ownerless layout returns without
 sizing. The method returns no value (**VERIFIED**, clean room answer 238). **INFERRED**
 from the same answer: a secret argument does not make line 1 secret, and a line 1 that is
-already secret stays secret. Forever still appends to the last data line; its native rule
-was not checked (**UNKNOWN**).
+already secret stays secret. On Forever the first left
+row, no new row, and neither text nor sizing without rows are **VERIFIED** (clean room
+answer 661, 21); the argument types and the byte limit are **INFERRED** from Retail. The
+older clients append to the last data line (**UNKNOWN**).
 
 `emulate_append_text_utf8_cap` is the single **EMULATED** byte-limit seam.
 Native truncates at 255 payload bytes, which can split a UTF-8 character.

@@ -115,6 +115,25 @@ fn append_text_keeps_the_color_and_the_alpha_of_the_row() {
     );
 }
 
+/// VERIFIED on Retail (WM95) and Forever (clean room answer 661, 21).
+#[cfg(modern_retail_api)]
+#[test]
+fn append_text_changes_the_first_row_and_adds_none() {
+    env_with(
+        r#"
+        RowSource:AppendText("no row")
+        assert(RowSource:NumLines() == 0)
+        RowSource:AddLine("title")
+        RowSource:AddDoubleLine("left", "right")
+        RowSource:AppendText(" more")
+        assert(RowSource:NumLines() == 2)
+        assert(RowSourceTextLeft1:GetText() == "title more", RowSourceTextLeft1:GetText())
+        assert(RowSourceTextLeft2:GetText() == "left", RowSourceTextLeft2:GetText())
+        assert(RowSourceTextRight2:GetText() == "right", RowSourceTextRight2:GetText())
+        "#,
+    );
+}
+
 /// Clean room answer 336: VERIFIED on Retail, PTR, Forever and Mists. `AddLine` writes the
 /// color, but only `SetTextColor` makes it the FontString's own.
 #[test]
