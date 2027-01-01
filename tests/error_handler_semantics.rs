@@ -742,13 +742,14 @@ fn debugstack_reads_a_coroutine_and_does_not_need_the_debug_table() {
             "#,
         )
         .unwrap();
+    // `eval` puts one line before the code.
     let frames: Vec<&str> = suspended.lines().collect();
     assert_eq!(frames.len(), 3, "{suspended}");
     assert_eq!(frames[0], "[C]: in function 'yield'");
     assert!(
-        frames[1].ends_with(":3: in function 'inner'"),
+        frames[1].ends_with(":4: in function 'inner'"),
         "{suspended}"
     );
-    assert!(own.contains(":6: in main chunk"), "{own}");
+    assert!(own.contains(":7: in main chunk"), "{own}");
     assert_eq!(missing, "");
 }
