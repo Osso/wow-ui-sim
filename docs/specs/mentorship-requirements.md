@@ -6,6 +6,7 @@
 
 - [ ] `GetMentorLevelRequirement()` returns the supplied level, or one nil.
 - [ ] `GetMentorRequirements()` returns the ordered required and optional achievement arrays and the optional completion count, in that order.
+- [x] INFERRED from player news: the default policy of Retail and PTR is the maximum level (a nil level, which the stock window reads as such) and the achievement 978 "3000 Quests Completed". The achievement table of Forever 70707 does not have it, so the default list of Forever is empty and its guide window has nothing to name.
 - [ ] `IsActivePlayerConsideredNewcomer()` and `IsMentorRestricted()` read separate, supplied booleans. Neither computes current mentorship status.
 
 **VERIFIED:** Retail `PlayerMentorshipDocumentation.lua:11,20,46,55` declares these shapes. `Blizzard_NewPlayerExperienceGuide/GuideFrame.lua:75,89,130` reads the criteria and standing independently; `Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua:101,178` reads newcomer state.
@@ -14,7 +15,7 @@
 
 ## How it works
 
-**INFERRED:** `A_Admin.SetPlayerMentorship(json)` replaces the policy snapshot. It accepts `level`, `requiredAchievements`, `optionalAchievements`, `optionalCompletionCount`, `newcomer`, and `restricted`. It also accepts `status` for the local player and `remoteStatuses` keyed by player GUID on Retail and Forever; both default to None for unsupplied players. The supplied enum represents the effective native flag decision, not its upstream production. Missing values produce nil level, empty ID arrays, zero count, not a newcomer, and restricted. A Guide scenario must supply the first required achievement that the guide reads. These defaults are not claims about live accounts.
+**INFERRED:** `A_Admin.SetPlayerMentorship(json)` replaces the policy snapshot. It accepts `level`, `requiredAchievements`, `optionalAchievements`, `optionalCompletionCount`, `newcomer`, and `restricted`. It also accepts `status` for the local player and `remoteStatuses` keyed by player GUID on Retail and Forever; both default to None for unsupplied players. The supplied enum represents the effective native flag decision, not its upstream production. Missing values produce nil level, no optional achievement, zero count, not a newcomer, and restricted.
 
 ## Implementation inventory
 
@@ -22,6 +23,7 @@
 
 ## Tests asserting this spec
 
+- `tests/blizzard_new_player_experience_guide_loads.rs` — the default achievement.
 - `src/c_api/api_gaps_44_tests.rs` — requirements, ordering, and independent restrictions across distinct snapshots.
 
 ## Known gaps (current cycle)

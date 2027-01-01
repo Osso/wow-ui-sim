@@ -11,6 +11,7 @@ pub const SUMMARY_ROWS: &[(i32, &str, &str, i32, i32, u32)] = &[
     (513, "100 Honorable Kills", "Get 100 honorable kills.", 10, 131072, 236648),
     (545, "Shave and a Haircut", "Visit a Barber Shop and alter your appearance.", 10, 0, 133801),
     (948, "Ambassador of the Alliance", "Earn Exalted reputation with all six Alliance factions.", 10, 131072, 236592),
+    (978, "3000 Quests Completed", "Complete 3000 quests.", 50, 131072, 236671),
     (1017, "Can I Keep Him?", "Obtain a pet.", 10, 131072, 132599),
     (6566, "Just a Pup", "Raise a pet to level 5.", 5, 131072, 651383),
     (7433, "Newbie", "Raise a pet to level 3.", 5, 131072, 651382),

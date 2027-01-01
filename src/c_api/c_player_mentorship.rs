@@ -1,10 +1,21 @@
 //! Retail mentorship criteria and player-status observations (R88h136, R88h148).
 
 use super::helpers::set_table_array;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+
+/// "3000 Quests Completed". INFERRED from player news: since patch 9.1.5 a guide needs the maximum
+/// level, which the stock window reads from a nil level, and this achievement. The achievement table
+/// of Forever does not have it.
+fn guide_achievements() -> Vec<u32> {
+    match ACTIVE {
+        ClientProfile::WowForever => Vec::new(),
+        _ => vec![978],
+    }
+}
 
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -23,7 +34,7 @@ impl Default for Mentorship {
     fn default() -> Self {
         Self {
             level: None,
-            required_achievements: Vec::new(),
+            required_achievements: guide_achievements(),
             optional_achievements: Vec::new(),
             optional_completion_count: 0,
             newcomer: false,
