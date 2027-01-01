@@ -222,21 +222,22 @@ fn the_selected_items_name_the_worn_and_the_carried_copy() {
         .unwrap();
 }
 
-/// The record of the worn item keeps the gems of its link for the change rows.
+/// The record of the worn item keeps the bonuses of its link, here a socket, for the change rows.
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
-fn the_gems_of_the_worn_copy_count_in_the_changes() {
+fn the_bonuses_of_the_worn_copy_count_in_the_changes() {
     let env = env();
-    env.exec("A_Admin.EquipItem(16, 49623)").unwrap();
-    let gemmed = Some("item:49623::40111".to_owned());
+    env.exec("A_Admin.EquipItem(16, 206448)").unwrap();
+    crate::common::load_color_globals(&env);
+    let with_socket = Some("item:206448::::::::80:70:::1:523".to_owned());
     {
         let mut state = env.state().borrow_mut();
-        let axe = state.player.equipped_items.get_mut(&16);
-        axe.expect("worn axe").hyperlink = gemmed;
+        let sword = state.player.equipped_items.get_mut(&16);
+        sword.expect("worn sword").hyperlink = with_socket;
     }
     env.exec(
             r#"
-            local shown = { hyperlink = "item:49623" }
+            local shown = { hyperlink = "item:206448::::::::80:70:::" }
             local worn = C_TooltipComparison.GetItemComparisonInfo(shown).item
             local byCopy = C_TooltipComparison.GetItemComparisonDelta(shown, worn)
             local byLink = C_TooltipComparison.GetItemComparisonDelta(shown, { hyperlink = worn.hyperlink })

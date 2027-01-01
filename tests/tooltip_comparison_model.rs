@@ -68,6 +68,7 @@ fn supplied_tooltip_stats_follow_explicit_operands_and_optional_pair() {
 #[test]
 fn client_stats_have_the_native_order_and_a_lost_socket_has_a_row() {
     let env = WowLuaEnv::new().expect("Lua environment");
+    crate::common::load_color_globals(&env);
     env.exec(
         r##"
         local plain = {hyperlink = "item:206448::::::::80:70:::"}
