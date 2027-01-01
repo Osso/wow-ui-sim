@@ -735,20 +735,22 @@ fn settings_binding_sections_show_categories_and_two_keys() {
 
 #[test]
 fn character_bindings_are_a_second_set() {
-    env()
-        .exec(
-            r#"
-            assert(GetCurrentBindingSet() == 1, "GetCurrentBindingSet() == 1")
+    let env = env();
+    // `GetBindingAction` reports only a declared command.
+    crate::common::declare_bindings(&env, r#"<Binding name="MOVEFORWARD">return</Binding>"#);
+    env.exec(
+        r#"
+            assert(GetCurrentBindingSet() == 1)
             SetBinding("F7", "MOVEFORWARD")
             SaveBindings(2)
-            assert(GetCurrentBindingSet() == 2, "GetCurrentBindingSet() == 2")
+            assert(GetCurrentBindingSet() == 2)
             LoadBindings(1)
-            assert(GetBindingAction("F7") ~= "MOVEFORWARD" and GetCurrentBindingSet() == 2, "GetBindingAction('F7') ~= 'MOVEFORWARD' and GetCurrentBindin")
+            assert(GetBindingAction("F7") ~= "MOVEFORWARD" and GetCurrentBindingSet() == 2)
             LoadBindings(2)
-            assert(GetBindingAction("F7") == "MOVEFORWARD", "GetBindingAction('F7') == 'MOVEFORWARD'")
+            assert(GetBindingAction("F7") == "MOVEFORWARD")
             SaveBindings(1)
-            assert(GetCurrentBindingSet() == 1 and GetBindingAction("F7") == "MOVEFORWARD", "GetCurrentBindingSet() == 1 and GetBindingAction('F7') == 'M")
+            assert(GetCurrentBindingSet() == 1 and GetBindingAction("F7") == "MOVEFORWARD")
             "#,
-        )
-        .expect("binding sets");
+    )
+    .expect("binding sets");
 }
