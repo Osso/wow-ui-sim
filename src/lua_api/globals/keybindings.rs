@@ -8,6 +8,10 @@ mod keybindings_c_api;
 #[path = "keybindings_named_actions.rs"]
 mod named_actions;
 
+#[cfg(modern_retail_api)]
+pub(crate) use declarations::CONTEXTS;
+pub(crate) use declarations::binding_metadata;
+
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::button_anchor_hierarchy::{
     click_from_key_binding, find_bound_button,

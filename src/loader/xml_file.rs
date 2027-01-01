@@ -309,6 +309,10 @@ fn apply_xml_binding(
         return Ok(());
     }
     install_binding_body(env, binding, name, ctx)?;
+    env.state().borrow_mut().keybindings.metadata.insert(
+        name.clone(),
+        crate::lua_api::globals::keybindings::binding_metadata(binding),
+    );
     declare_binding_rows(env, binding, name);
     if let Some(key) = &binding.default {
         env.state()

@@ -1,4 +1,5 @@
-use crate::lua_api::methods::{borrow_state, create_table};
+use crate::c_api::helpers::set_table_array;
+use crate::lua_api::methods::{borrow_state, create_string, create_table};
 use crate::lua_bridge::{FromStack, IntoStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -50,17 +51,48 @@ fn get_binding_index(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_binding_context_for_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    Ok(0)
+    let action = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let context = {
+        let sim = borrow_state(state)?;
+        let metadata = sim.keybindings.metadata.get(&action);
+        metadata.map_or(0, |metadata| metadata.context)
+    };
+    i32::from(context).into_stack(state)
 }
 
+/// The argument is the row of the binding list.
 fn get_custom_binding_type(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    Ok(0)
+    let index = Option::<i32>::from_stack(state, 1)?.unwrap_or_default();
+    let custom_type = {
+        let sim = borrow_state(state)?;
+        let rows = sim.keybindings.listed_rows();
+        let row = usize::try_from(index - 1)
+            .ok()
+            .and_then(|row| rows.get(row));
+        row.and_then(|(command, _)| sim.keybindings.metadata.get(*command)?.custom_type)
+    };
+    state.push(custom_type.map_or(Val::Nil, |value| Val::Num(f64::from(value))));
+    Ok(1)
 }
 
 fn get_search_tags_for_action(state: &mut LuaState) -> LuaResult<u32> {
-    create_table(state).into_stack(state)
+    let action = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let tags = {
+        let sim = borrow_state(state)?;
+        let metadata = sim.keybindings.metadata.get(&action);
+        metadata.map_or_else(Vec::new, |metadata| metadata.search_tags.clone())
+    };
+    if tags.is_empty() {
+        state.push(Val::Nil);
+        return Ok(1);
+    }
+    let table = create_table(state);
+    state.push(table);
+    for (index, tag) in tags.iter().enumerate() {
+        let tag = create_string(state, tag);
+        set_table_array(state, table, index as i64 + 1, tag);
+    }
+    Ok(1)
 }
 
 pub(super) fn register_c_keybindings_namespace(lua: &mut rilua::Lua) -> LuaResult<()> {

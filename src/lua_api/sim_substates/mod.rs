@@ -973,6 +973,16 @@ pub struct BindingRow {
     pub category: String,
 }
 
+/// What a binding file says about a command besides its row and its body.
+#[derive(Debug, Default, Clone)]
+pub struct BindingMetadata {
+    /// A value of `Enum.BindingContext`.
+    pub context: u8,
+    pub search_tags: Vec<String>,
+    /// A value of `Enum.CustomBindingType`.
+    pub custom_type: Option<u8>,
+}
+
 /// A binding body and its original XML source location.
 #[derive(Debug, Clone)]
 pub struct BindingBody {
@@ -1031,6 +1041,8 @@ pub struct Keybindings {
     pub bodies: std::collections::HashMap<String, BindingBody>,
     /// Names of all declared commands, with or without a body or a row.
     pub commands: std::collections::HashSet<String>,
+    /// Each declared command that has metadata.
+    pub metadata: std::collections::HashMap<String, BindingMetadata>,
     /// Commands and headers of the loaded XML files, in XML order.
     pub declared_rows: Vec<BindingRow>,
     /// `(key, command)` of the XML `default` attributes that the default table has.

@@ -579,7 +579,7 @@ fn c_keybindings_index_resolves_registry_rows() {
                    category,
                    key,
                    C_KeyBindings.GetCustomBindingType(index) == nil,
-                   type(tags) == "table" and #tags == 0
+                   tags == nil
             "#,
         )
         .unwrap();
@@ -593,6 +593,53 @@ fn c_keybindings_index_resolves_registry_rows() {
     assert_eq!(key, None);
     assert!(custom_type_is_nil);
     assert!(tags_empty);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn binding_files_supply_context_tags_and_custom_type() {
+    let env = env();
+    crate::common::declare_bindings(
+        &env,
+        r#"<Binding name="TAGGED" bindingContext="HousingEditorLayoutMode" searchTags="first, second">local a</Binding>
+        <Binding name="ODD" bindingContext="NoSuchMode" customBindingID="NoSuchID">local a</Binding>
+        <Binding name="TALK" customBindingID="VoicePushToTalk">local a</Binding>"#,
+    );
+    env.exec(
+        r#"
+        local keys = C_KeyBindings
+        assert(keys.GetBindingContextForAction("TAGGED") == 6)
+        local tags = keys.GetSearchTagsForAction("TAGGED")
+        assert(#tags == 2 and tags[1] == "first" and tags[2] == "second")
+        assert(keys.GetBindingContextForAction("ODD") == 0)
+        assert(keys.GetBindingContextForAction("NO_SUCH_ACTION") == 0)
+        assert(keys.GetCustomBindingType(keys.GetBindingIndex("ODD")) == nil)
+        assert(keys.GetCustomBindingType(keys.GetBindingIndex("TALK")) == 0)
+        assert(keys.GetCustomBindingType(9999) == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+/// The settings search reads the tags of the stock binding file.
+#[cfg(modern_retail_api)]
+#[test]
+fn stock_housing_bindings_have_their_tags_and_context() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    env.exec(
+        r#"
+        local found
+        for index = 1, GetNumBindings() do
+            local action = GetBinding(index)
+            local tags = C_KeyBindings.GetSearchTagsForAction(action)
+            if tags and C_KeyBindings.GetBindingContextForAction(action) == Enum.BindingContext.HousingEditor then
+                found = found or tContains(tags, BINDING_TAG_HOUSE)
+            end
+        end
+        assert(found, "a housing action with the tag House")
+        "#,
+    )
+    .unwrap();
 }
 
 const MODIFIED_CLICKS_LUA: &str = r#"
