@@ -31,6 +31,9 @@ Anniversary and PTR follow the same rules, **INFERRED**.
       `Frame:SetAttribute()` (VERIFIED on Mists, INFERRED on the other clients,
       clean-room 432). A refused
       `Show`, `Hide` or `SetShown` runs no `OnShow` or `OnHide`.
+- [ ] An empty taint source (macro or script) gives `MACRO_ACTION_BLOCKED` with
+      the function text only (VERIFIED, clean-room 432;
+      [source](protected-globals.md)).
 
 ## How it works
 
@@ -57,9 +60,6 @@ in a few places (`SecureHandlers.lua` wrapped scripts in combat,
 - [ ] The client takes the method from the Lua call name: `UNKNOWN()` through
       `pcall(frame.Method, frame)` and `<alias>()` through a local (INFERRED,
       clean-room 432). The simulator always reports `Name:Method()`.
-- [ ] An empty taint source (macro or script) gives `MACRO_ACTION_BLOCKED` with
-      the function text only (VERIFIED, clean-room 432). Not built: macros and
-      scripts have no taint source of their own in the simulator.
 - [ ] `IsAnchoringRestricted`, the classic secret aspect and `SimulateMouse*` read
       the explicit bit; native behavior is UNKNOWN.
 

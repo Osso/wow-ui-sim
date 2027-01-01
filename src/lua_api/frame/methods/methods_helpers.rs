@@ -1,7 +1,7 @@
 //! Pure frame helper functions shared by loader code and rilua method modules.
 
 use crate::lua_api::frame::methods::core_state::identity::{object_type_name, public_name};
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::globals::real::protected_globals::report_refused_call;
 use crate::lua_api::methods::borrow_state;
 use crate::widget::{Anchor, AnchorPoint, Frame, WidgetRegistry, WidgetType};
 use rilua::vm::state::LuaState;
@@ -183,8 +183,12 @@ pub fn emit_addon_action_blocked(state: &mut LuaState, frame_id: u64, action: &s
         .find_map(|frame| frame.taint.clone())
         .expect("blocked protected action must have a tainted caller");
     let owner = crate::lua_api::methods::create_string(state, &owner);
-    let blocked_action = crate::lua_api::methods::create_string(state, &blocked_action);
-    let _ = dispatch_event_now(state, "ADDON_ACTION_BLOCKED", &[owner, blocked_action]);
+    let _ = report_refused_call(
+        state,
+        "ADDON_ACTION_BLOCKED",
+        owner,
+        blocked_action.as_bytes(),
+    );
 }
 
 fn button_texture_child_id(

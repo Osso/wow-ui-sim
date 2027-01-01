@@ -1,6 +1,6 @@
 # 10.2.5 secure-CVar combat policy
 
-Seven secure-CVar names must extend the existing Retail combat-protected-name policy in `src/c_api/cvar_combat_policy.rs`. Genuine Retail RED at `76cf33ef3` reached the first insecure-combat `autoStand` write; it succeeded instead of being denied. The predicate now includes the seven names; defaults and registrations remain unchanged. Bounded Retail GREEN passes. Tests are Retail-only, matching current policy.
+Seven secure-CVar names have the combat protection. Since December 2026 the policy reads the captured flag `isSecure` in `src/c_api/cvar_write_policy.rs`, which has all seven ([rule](protected-globals.md)). Genuine Retail RED at `76cf33ef3` reached the first insecure-combat `autoStand` write; it succeeded instead of being denied. The predicate now includes the seven names; defaults and registrations remain unchanged. Bounded Retail GREEN passes. Tests are Retail-only, matching current policy.
 
 Accepted draft grounding: [local 10.2.5 publication source](../../data/patch-api/sources/10.2.5-api-changes.wikitext):67–76 attributes the hotfix to build 53441, February 23, 2024. Names: `autoStand`, `autoUnshift`, `SoftTargetEnemy`, `SoftTargetEnemyRange`, `SoftTargetForce`, `SoftTargetInteract`, `SoftTargetInteractRange`. Interpreting “secure” as denial of insecure writes only during player combat is an explicitly accepted simulator policy, not native security/error/timing or all-write-surface proof.
 
@@ -9,7 +9,6 @@ Accepted draft grounding: [local 10.2.5 publication source](../../data/patch-api
 - [x] Both SetCVar and C_CVar.SetCVar refuse genuinely tainted combat writes with `ADDON_ACTION_BLOCKED`, no value and no Lua error ([kinds](protected-globals.md)), preserve previous global/namespace/case-normalized reads, and emit no CVAR_UPDATE.
 - [x] Secure combat and tainted out-of-combat writes remain accepted, return true, update reads, and emit exactly one existing notification after storage changes.
 - [x] Canonical/uppercase spellings share policy and stored value, preserving existing caller-spelling event payloads.
-- [ ] Add seven names without removing the historical protected list; preserve nameplateShowEnemies combat-denial regression and existing 5.4.8 coverage. Four historical denial controls pass; whole-list and 5.4.8 runtime coverage remain unproved.
 - [x] Refuse non-deps executable contexts before constructing WowLuaEnv; every matrix case uses existing per-process/per-instance temporary CVar storage, never user config/WTF.
 
 ## How it works
@@ -19,8 +18,8 @@ Accepted draft grounding: [local 10.2.5 publication source](../../data/patch-api
 
 ## Implementation inventory
 
-- `tests/patch_10_2_5_secure_cvars.rs`: four tests, 88 matrix cases, preserved pre-construction executable-location storage guard.
-- `src/c_api/cvar_combat_policy.rs`: Retail-only case-insensitive membership in the complete historical list plus the seven hotfix names.
+- `tests/patch_10_2_5_secure_cvars.rs`: three tests, 84 matrix cases, preserved pre-construction executable-location storage guard.
+- `src/c_api/cvar_write_policy.rs`: case-insensitive, by the captured flags of each client.
 - `src/lua_api/globals/set_cvar_verb.rs`: existing permission/storage/event path; unchanged.
 - `src/cvars.rs`: existing temporary-store selection and persistence; unchanged.
 

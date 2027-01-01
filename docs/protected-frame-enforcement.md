@@ -102,34 +102,14 @@ From [warcraft.wiki.gg/Category:API_functions/restricted](https://warcraft.wiki.
     Mists fires `ADDON_ACTION_BLOCKED`. Wrath, Era and Anniversary follow Mists,
     INFERRED. `IsForbidden` has no taint test.)
 
+- Also with the combat refusal: `SetClampRectInsets`, `SetUsingParentLevel`, `StartSizing`,
+  `ClearPointsOffset` and `SetIgnoreParentScale`.
+
+A refused call is a silent no-op: no Lua error and no return value, and the event
+`ADDON_ACTION_BLOCKED`, or `MACRO_ACTION_BLOCKED` for a macro or a script
+([rule](specs/protected-frame-state.md)).
+
 ## Remaining Gaps
 
-- no-op stubs still need real implementations before enforcement matters for them:
-  - `SetClampRectInsets`
-  - `SetUsingParentLevel`
-  - `StartSizing`
-- read-only restricted APIs are still not enforced:
-  - `GetRect`
-  - `GetLeft`
-  - `GetPoint`
-  - `GetBoundsRect`
-
-## Open Questions
-
-### 1. Determine exact live-WoW error behavior
-
-**Unknown — needs live WoW testing:**
-- Does the blocked call silently no-op? Or raise a Lua error?
-- Is the `[ADDON_ACTION_BLOCKED]` message sent to the UI error handler or just the chat frame?
-- Does it fire a specific event?
-
-Candidate test addon for live WoW:
-```lua
-local f = CreateFrame("Button", "ProtTestBtn", UIParent, "SecureActionButtonTemplate")
-f:SetPoint("CENTER")
-f:SetSize(50, 50)
--- Wait for combat, then:
--- /run ProtTestBtn:SetPoint("TOP")  -- should be blocked
--- /run ProtTestBtn:Hide()           -- should be blocked
--- /run ProtTestBtn:StartMoving()    -- should be blocked
-```
+- UNKNOWN: whether the client restricts the getters `GetRect`, `GetLeft`, `GetPoint` and
+  `GetBoundsRect` in combat. The simulator does not.

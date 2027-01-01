@@ -17,7 +17,7 @@ Audit the pinned [2014 retail source](../../data/patch-api/sources/5.4.8-api-cha
 
 ## Implementation inventory
 
-- `src/c_api/cvar_combat_policy.rs`: retail protected-name policy, no default publication.
+- `src/c_api/cvar_write_policy.rs`: the policy by the captured flags, no default publication.
 - `src/lua_api/globals/set_cvar_verb.rs`: shared legacy/C_CVar write access before side effects.
 - `src/lua_api/globals/ui_visibility.rs`: existing UIParent visibility model with combat hide protection.
 - `src/lua_api/taint.rs`: active caller taint query.

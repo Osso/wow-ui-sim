@@ -4,6 +4,7 @@ use crate::lua_api::methods::table_get;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::{display_text, protected_call_state};
+use crate::lua_api::taint::MACRO_TAINT;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
@@ -33,7 +34,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 /// value. Native error publication is UNKNOWN. Compilation always goes
 /// through the global `loadstring` wrapper, so BOM stripping and taint
 /// stamping match `loadstring` in every startup phase, including after
-/// `EnvironmentCleanup.lua` clears `loadstring_untainted`.
+/// `EnvironmentCleanup.lua` clears `loadstring_untainted`. The text that secure code runs, as
+/// `/run` in the chat or a macro, has the source of a macro (INFERRED from clean-room answer 432).
 pub(crate) fn register_run_script(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "RunScript", run_script)
 }
@@ -45,6 +47,11 @@ fn run_script(state: &mut LuaState) -> LuaResult<u32> {
     };
     let loader = loadstring_global(state);
     let chunk = compile_chunk(state, loader, Val::Str(source_ref))?;
+    if let Val::Function(function) = chunk
+        && rilua::api::state_is_secure(state)
+    {
+        rilua::stdlib::taint::set_closure_taint(state, function, Some(MACRO_TAINT))?;
+    }
     execute_chunk(state, chunk)?;
     Ok(0)
 }

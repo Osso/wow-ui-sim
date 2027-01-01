@@ -27,7 +27,6 @@ Clean-room answers 452 and 455 (Forever 70707, static analysis) give the rule ab
 
 ## Known gaps
 
-- `MACRO_ACTION_BLOCKED` is not sent: a macro caller has no separate origin here.
 - The client can also refuse the reload on some special maps. Not modelled.
 - `C_UI.Reload` has the same check for tainted code. It is not modelled: the client accepts some scripts that a user action starts (INFERRED), and that rule is not known well enough.
 - `SetTempCVar` and a reset of all CVars have no special rule. The value counts at the next reload.

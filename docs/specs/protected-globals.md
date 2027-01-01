@@ -41,7 +41,9 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 - [ ] In combat, `C_Item.EquipItemByName` and the global `EquipItemByName` refuse add-on code (VERIFIED on Retail, WM44-B; INFERRED on the other clients). Without a slot, the check comes after the item is on the cursor, and it stays there.
 - [ ] In combat, `SetUIVisibility(false)` is refused and `SetUIVisibility(true)` is not.
 - [ ] In combat, `CheckInteractDistance` and `C_Item.IsItemInRange` refuse a unit that exists and is friendly. That the relation is "friendly" is INFERRED.
-- [ ] In combat, `SetCVar` and `SetCVarBitfield` refuse only the CVars with the combat flag: no value, no write, no `CVAR_UPDATE`, and no Lua error. Flagged: `daltonize`, `colorblindWeaknessFactor`, `colorblindSimulator`, `loadDeprecationFallbacks`, and on Retail, PTR and Forever `latestSplashScreen`.
+- [ ] In combat, `SetCVar` and `SetCVarBitfield` refuse only the CVars with the combat flag: no value, no write, no `CVAR_UPDATE`, and no Lua error. The flag is `isSecure` of `C_CVar.GetCVarInfo`, from the capture of each client; it has all names that answer 554 found in the program. Wrath has no flags. `nameplateShowEnemies` has lost the protection of patch 5.4.8.
+- [ ] A CVar with `isReadOnly` refuses each Lua write, also from secure code and out of combat: no value, no write, no event and no report (VERIFIED, 287). This test comes before the combat flag.
+- [ ] The text of `RunScript` from secure code, as `/run` in the chat or in a macro, has the empty taint source (INFERRED from 432). A refused call with that source sends `MACRO_ACTION_FORBIDDEN` or `MACRO_ACTION_BLOCKED` with the function text only (VERIFIED on Retail, PTR, Forever and Mists, 432). The text that add-on code runs keeps a source that is not empty.
 - [ ] In the world, `C_UI.Reload` and `ReloadUI` of add-on code run in `PreClick`, `OnClick`, `PostClick` and click bindings of a real input. `Button:Click()` is not refused and gives no input scope. A timer or an `OnUpdate` after the click has none.
 - [ ] `DeleteCursorItem` of add-on code runs in the input scope of `C_UI.Reload`, once for each input: `PreClick`, `OnClick` and `PostClick` of a click share one scope, and a call that passes ends it; `C_UI.Reload` does not end it (VERIFIED, 554 and 633).
 - [ ] On Forever, a `SetCVar` of `InputDeviceInterfaceStyle` asks for its reload with the same check.
@@ -65,7 +67,7 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 ## Implementation inventory
 
 - `src/lua_api/globals/real/protected_globals.rs`: the rules, and the checks before and after the arguments.
-- `src/c_api/cvar_combat_policy.rs`: the CVars.
+- `src/c_api/cvar_write_policy.rs`: the CVars.
 - `src/lua_api/env_events.rs`, `src/lua_api/key_dispatch.rs`: the input scope.
 - `src/lua_api/env_init/mod.rs`: installs the policy during environment initialization.
 - `src/lua_api/globals/real/mod.rs`: registers the module.
@@ -82,9 +84,8 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 
 ## Known gaps (current cycle)
 
-- [ ] A refused call from a running macro emits `ADDON_ACTION_FORBIDDEN`, not `MACRO_ACTION_FORBIDDEN` (VERIFIED on Mists for the macro source). The taint model has no macro source.
 - [ ] UNKNOWN: `C_Map.OpenWorldMap` on Mists, where the simulator does not have it, the specialization error of the classic clients other than Mists, and the number of results of a refused `CancelSpellByName`.
-- [ ] UNKNOWN: the combat flag of the CVars from the notes of the patches 5.4.8 and 10.2.5. Retail and PTR refuse them; answer 633 found no native proof.
+- [ ] UNKNOWN: whether `isLockedFromUser` refuses a write from Lua. The simulator accepts it.
 - [ ] Input scope: VERIFIED for `PreClick`, `OnClick`, `PostClick`, `OnMouseDown`, `OnMouseUp`, `OnKeyDown` and `OnEnterPressed` (633). A typed slash command gets it from `OnEnterPressed` (INFERRED). UNKNOWN for the other mouse and key scripts, which give it here. A Lua `Click()` gives none (VERIFIED on Retail and Mists, UNKNOWN on PTR and Forever).
 - [ ] UNKNOWN: the state that lets the client refuse `ClearRaidMarker` and `RemoveRaidTargets`. `C_FriendList.AddFriend` refuses only a taint mark that add-ons do not have. They always run.
 - [ ] One region value, not known which, frees the listing calls of `C_LFGList` and the two calendar calls from the input scope. The simulator has no such exception.

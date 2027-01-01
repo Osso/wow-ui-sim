@@ -8,7 +8,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const HARNESS: &str = r#"
     Reports = {}
     local listener = CreateFrame('Frame')
-    for _, event in ipairs({ 'ADDON_ACTION_BLOCKED', 'ADDON_ACTION_FORBIDDEN', 'CVAR_UPDATE' }) do
+    for _, event in ipairs({ 'ADDON_ACTION_BLOCKED', 'ADDON_ACTION_FORBIDDEN', 'CVAR_UPDATE',
+        'MACRO_ACTION_BLOCKED', 'MACRO_ACTION_FORBIDDEN' }) do
         listener:RegisterEvent(event)
     end
     listener:SetScript('OnEvent', function(_, event, origin, name)
@@ -207,6 +208,65 @@ fn a_blocked_call_changes_nothing() {
         "#,
     )
     .unwrap();
+}
+
+/// The flags come from the capture of the client; Wrath has none.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_flags_of_a_cvar_refuse_its_writes() {
+    let env = env_in_combat(true);
+    // (name, refused in combat)
+    for (name, is_secure) in [
+        ("nameplateOverlapV", true),
+        ("showPartyPets", true),
+        ("nameplateShowEnemies", false),
+    ] {
+        let (_, reports) = addon(&env, &format!("return C_CVar.SetCVar('{name}', '7')"));
+        let blocked = reports == "ADDON_ACTION_BLOCKED|KindAddon|SetCVar()";
+        assert_eq!(blocked, is_secure, "{name}: {reports}");
+    }
+    // A read-only name: no result, no write and no report, for each caller.
+    env.exec(
+        r#"
+        local before = C_CVar.GetCVar('serverAlert')
+        Reports = {}
+        assert(select('#', C_CVar.SetCVar('serverAlert', 'changed')) == 0)
+        assert(select('#', C_CVar.SetCVarBitfield('serverAlert', 1, true)) == 0)
+        assert(C_CVar.GetCVar('serverAlert') == before and #Reports == 0, Reports[1])
+        "#,
+    )
+    .unwrap();
+    let write = "return C_CVar.SetCVar('serverAlert', 'changed')";
+    assert_eq!(addon(&env, write), (0, String::new()));
+}
+
+/// Clean-room answer 432: the source of a macro or a script is empty.
+#[test]
+fn the_report_of_a_script_names_only_the_function() {
+    let env = env_in_combat(true);
+    let reports = |script: &str| -> String {
+        env.eval(&format!(
+            "Reports = {{}} RunScript([==[{script}]==]) return table.concat(Reports, ';')"
+        ))
+        .unwrap_or_else(|error| panic!("{script}: {error}"))
+    };
+    assert_eq!(
+        reports("DeleteMacro(1)"),
+        "MACRO_ACTION_BLOCKED|DeleteMacro()|nil"
+    );
+    assert_eq!(
+        reports("ToggleSit()"),
+        "MACRO_ACTION_FORBIDDEN|ToggleSit()|nil"
+    );
+    env.exec("CreateFrame('Frame', 'SecureBox') A_Admin.SetFrameProtected('SecureBox', true)")
+        .unwrap();
+    assert_eq!(
+        reports("SecureBox:Hide()"),
+        "MACRO_ACTION_BLOCKED|SecureBox:Hide()|nil"
+    );
+    // The text of an add-on keeps a source of its own.
+    let (_, report) = addon(&env, "RunScript('DeleteMacro(1)')");
+    assert!(report.starts_with("ADDON_ACTION_BLOCKED|"), "{report}");
 }
 
 #[test]
