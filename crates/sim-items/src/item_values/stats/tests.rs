@@ -153,6 +153,10 @@ fn profession_equipment_has_stats() {
     };
     assert_eq!(amounts(237948), [(76, 23), (80, 23)]);
     assert_eq!(amounts(244630), [(76, 25), (80, 38)]);
+    assert_eq!(
+        lines_with_binding(&sim, 237948, false),
+        ["+23 Resourcefulness (green)", "+23 Crafting Speed (green)"]
+    );
     assert!(matches!(amounts(245775)[..], [(24, 1..)]));
 }
 
