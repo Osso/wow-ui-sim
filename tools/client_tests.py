@@ -68,11 +68,14 @@ def program_name(target):
 
 
 def test_programs(records):
-    """{program: file} of the test programs in Cargo's messages, and the file of the plain wow-cli."""
-    programs, wow_cli = {}, None
+    """From Cargo's messages: {program: file} of the test programs, the file of the plain wow-cli, and the folders of the shared libraries."""
+    programs, wow_cli, libraries = {}, None, set()
     for line in records.splitlines():
         record = json.loads(line) if line.startswith("{") else {}
-        if record.get("reason") != "compiler-artifact" or not record.get("executable"):
+        if record.get("reason") != "compiler-artifact":
+            continue
+        libraries.update(str(Path(name).parent) for name in record["filenames"] if name.endswith(".so"))
+        if not record.get("executable"):
             continue
         if record["profile"]["test"]:
             name = program_name(record["target"])
@@ -80,17 +83,17 @@ def test_programs(records):
                 sys.exit(f"STOP: two test programs have the name {name}")
         elif record["target"]["name"] == "wow-cli":
             wow_cli = record["executable"]
-    return programs, wow_cli
+    return programs, wow_cli, sorted(libraries)
 
 
 def build(client):
     done = subprocess.run(cargo_test_call(client), cwd=ROOT, stdout=subprocess.PIPE, text=True)
     if done.returncode:
         sys.exit(f"STOP: the build of {client} failed, exit {done.returncode}")
-    programs, wow_cli = test_programs(done.stdout)
+    programs, wow_cli, libraries = test_programs(done.stdout)
     if not programs or not wow_cli:
         sys.exit("STOP: Cargo named no test programs or no wow-cli")
-    return programs, wow_cli
+    return programs, wow_cli, libraries
 
 
 def data_folder(out):
@@ -100,11 +103,10 @@ def data_folder(out):
     return folder
 
 
-def test_environment(program, data):
+def test_environment(libraries, data):
     """Without settings of the caller for the simulator, except the font for a machine without game fonts, and with the shared libraries of the build."""
     sysroot = subprocess.run(["rustc", "--print", "sysroot"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-    folder = Path(program).parent
-    libraries = [folder, folder.parent, *Path(sysroot).glob("lib/rustlib/*/lib")]
+    libraries = [*libraries, *Path(sysroot).glob("lib/rustlib/*/lib")]
     kept = {key: value for key, value in os.environ.items() if not key.startswith("WOW_") or key == "WOW_SIM_FALLBACK_FONT"}
     return {**kept, "XDG_DATA_HOME": str(data), "LD_LIBRARY_PATH": ":".join(map(str, libraries)),
             "RUST_BACKTRACE": "0", "RUST_TEST_NOCAPTURE": "1"}
@@ -281,8 +283,8 @@ def main():
     known = known_reds(KNOWN_REDS.read_text(), options.client)
     logs = options.out.resolve() / "logs"
     logs.mkdir(parents=True)
-    programs, wow_cli = build(options.client)
-    run = Run(programs, test_environment(next(iter(programs.values())), data_folder(options.out.resolve())), logs)
+    programs, wow_cli, libraries = build(options.client)
+    run = Run(programs, test_environment(libraries, data_folder(options.out.resolve())), logs)
     if options.sync:
         for part in SYNC[options.client]:
             subprocess.run([wow_cli, "casc", part], cwd=ROOT, env=run.environment, check=True)

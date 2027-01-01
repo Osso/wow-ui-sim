@@ -82,10 +82,11 @@ class ClientTestsTests(unittest.TestCase):
         self.assertEqual(client_tests.short_message(None, ""), "stopped at the time limit")
 
     def test_programs_come_from_the_messages_of_cargo(self):
-        def record(name, kind, test):
-            return json.dumps({"reason": "compiler-artifact", "executable": f"/{name}-{test}", "profile": {"test": test}, "target": {"name": name, "kind": [kind]}})
-        records = "\n".join(["warning: text", record("wow-cli", "bin", True), record("wow-cli", "bin", False), record("integration_00", "test", True)])
-        self.assertEqual(client_tests.test_programs(records), ({"wow_cli_unit": "/wow-cli-True", "integration_00": "/integration_00-True"}, "/wow-cli-False"))
+        def record(name, kind, test, library=None):
+            return json.dumps({"reason": "compiler-artifact", "executable": None if library else f"/{name}-{test}", "filenames": [library or f"/{name}-{test}"], "profile": {"test": test}, "target": {"name": name, "kind": [kind]}})
+        records = "\n".join(["warning: text", record("wow-cli", "bin", True), record("wow-cli", "bin", False), record("integration_00", "test", True),
+                             record("core", "dylib", False, "/build/core/1f/out/libcore.so")])
+        self.assertEqual(client_tests.test_programs(records), ({"wow_cli_unit": "/wow-cli-True", "integration_00": "/integration_00-True"}, "/wow-cli-False", ["/build/core/1f/out"]))
 
 
 if __name__ == "__main__":
