@@ -55,10 +55,10 @@ pub struct CraftingState {
     /// Client-wide count of the data source changes: `ProfessionInfo.sourceCounter`.
     pub source_counter: u32,
     /// Supplied Retail selection context; when present, ignore the base skill-line match.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub profession_selection_context: bool,
     /// Supplied Retail secondary skill line (R88h204 input B); native writers unknown.
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     pub secondary_profession_selection_skill_line: Option<i32>,
     /// Supplied Garrison NPC trade-skill interaction; independent of the base skill.
     pub garrison_trade_skill_npc_open: bool,
