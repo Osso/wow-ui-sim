@@ -54,19 +54,12 @@ fn get_lfg_category_info_returns_dungeons_for_category_2() {
 
 #[test]
 #[cfg(not(modern_retail_api))]
-fn get_lfg_category_info_returns_raids_for_category_3() {
+fn get_lfg_category_info_returns_raids_for_category_114() {
     let env = env();
-    let (raid_id, expected_order) = if cfg!(feature = "client-mists") {
-        (114, 3)
-    } else if wow_ui_sim::client_profile::ACTIVE.has_vanilla_world() {
-        (114, 2)
-    } else {
-        (3, 2)
-    };
+    let vanilla = wow_ui_sim::client_profile::ACTIVE.has_vanilla_world();
+    let expected_order = if vanilla { 2 } else { 3 };
     let (name, order): (String, i32) = env
-        .eval(&format!(
-            "local info = C_LFGInfo.GetLFGCategoryInfo({raid_id}) return info.name, info.order"
-        ))
+        .eval("local info = C_LFGInfo.GetLFGCategoryInfo(114) return info.name, info.order")
         .unwrap();
     assert_eq!(name, "Raids");
     assert_eq!(order, expected_order);

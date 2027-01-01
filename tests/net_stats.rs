@@ -153,6 +153,8 @@ fn admin_set_net_stats_overwrites_previous_values() {
     assert_eq!((bw_in, bw_out, lat_home, lat_world), (1.0, 2.0, 3.0, 4.0));
 }
 
+// No stock file of 3.3.5 uses the function; a later client added it.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_downloaded_percentage_defaults_to_fully_downloaded() {
     let env = WowLuaEnv::new().expect("env");
@@ -162,6 +164,7 @@ fn get_downloaded_percentage_defaults_to_fully_downloaded() {
     assert_eq!(percent, 1.0);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_movie_download_progress_defaults_to_no_active_download() {
     let env = WowLuaEnv::new().expect("env");

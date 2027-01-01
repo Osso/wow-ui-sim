@@ -27,14 +27,8 @@ mod wrath;
 impl SimState {
     /// Populate the interactive/default CLI game scenario before addon startup.
     pub fn populate_shipped_scenario(&mut self) {
-        // The example friend of a bare state has the GUID of the local character, so the
-        // unit menu of the player would show a Battle.net friend.
         #[cfg(not(feature = "client-wrath"))]
-        {
-            let account = &mut self.bnet_friends[0].game_accounts[0];
-            account.wow_account_guid = "Player-1-00000100".into();
-            account.player_guid = account.wow_account_guid.clone();
-        }
+        crate::c_api::c_login::character_roster::supply_shipped_characters(self);
         #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
         self.seed_scenario_social();
         // Retail and PTR read achievements and reputation from the same Rust models,

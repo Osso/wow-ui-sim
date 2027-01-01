@@ -67,6 +67,7 @@ no native charcreate event.
 - Forever's current nothing-pending defaults are `hasSelectedExperiencePreset=false`,
   `superDistrictChoicePending=false`, `waitingForRuleSets=false`, and
   `keepingCharacterListOnRealmJoin=false`. Existing kiosk policy is unchanged.
+  The first offline login of Forever therefore shows the preset choice, then the character list.
 - A new explicit screen boot cancels pending login progression, preserving host
   inputs. Repeated Login replaces the pending offline progression.
 
@@ -190,7 +191,9 @@ The same answer supplies PTR70668 field projections. `PtrConnectionState` keeps
 the connection/pending/WoW-queue inputs separate from Battle.net queue snapshots,
 requires a present and available realm-list object, gates rule-set and
 superdistrict flags independently, and suppresses realm waiting during an active
-superdistrict choice. Connected-to-WoW suppresses the reported Aurora state to
+superdistrict choice. After an offline login or a disconnect the offline model replaces
+the Aurora state, the WoW flag and the realm list of that input; the product gates stay.
+Test: `an_offline_login_shows_the_characters_of_a_direct_start`. Connected-to-WoW suppresses the reported Aurora state to
 NONE. Product gates are host inputs, not guessed product configuration. Explicit
 screen boot seeds the existing connected/disconnected simulator fixture; it is
 not a native reset/disconnect callback. Host field changes emit no invented
@@ -794,6 +797,8 @@ implementation validation is not a full consumer GREEN or all-profile gate.
 
 - [x] `C_Login.Login(accountName, passwordEditBox)` and `C_Login.GetLogonQueueInfo()` exist on every client except Wrath. The stock login screen of Mists, Era and Anniversary calls them like Retail (`Classic/AccountLogin.lua` **230**, **524**); the same behavior there is INFERRED.
 - [x] After the login, each client shows the characters of a direct start on the character selection.
+- [ ] The character in the world has the GUID of its row in the list, in `UnitGUID('player')` and in every other query of the player's own GUID. A direct start plays the first row. The accounts of the example Battle.net friend have other GUIDs.
+- [x] A direct start on the character selection gets its list without a request of the UI and selects a character, so `Enter World` is enabled.
 - [x] On PTR and Forever, `GetBasicCharacterInfo` gives `fullName` and `surname`: the stock list row shows `fullName` (PTR `CharacterSelectListElements.lua` **800**).
 - [ ] Wrath has no login screen and no character list: its pinned interface source (3.3.5, 30300) has no `GlueXML` files.
 
@@ -808,7 +813,7 @@ Clean room answer 641 is VERIFIED for Retail, Forever and Mists. Era and Anniver
 - [ ] The stock `CAMP` popup counts its own 20 seconds and calls `CancelLogout()` at the end. The logout is complete before that and stays complete.
 - [ ] `Quit()` closes the simulator at once, without `PLAYER_QUITING` (simulator policy).
 - [x] The old UI gets the logout events and is saved ([session finalization](session-finalization.md)); then the character selection starts with the list of the last login. The row of the played character shows its present level.
-- [ ] The selection starts at the last played character: Retail, PTR and Forever read `lastCharacterIndex`; Mists reads `lastCharacterGuid`, which a world entry sets. Era and Anniversary: as Mists (INFERRED).
+- [x] The selection starts at the last played character: Retail, PTR and Forever read `lastCharacterIndex`; Mists reads `lastCharacterGuid`, which a world entry sets. Era and Anniversary: as Mists (INFERRED).
 - [x] Another character can enter the world. Its name, class, race and level come from its row; the other world state stays.
 - [ ] After a direct start in the world, the list shows the shipped characters and not the played one.
 - [ ] Wrath: no character selection exists. `Logout()` only makes `IsLoggedIn()` false.

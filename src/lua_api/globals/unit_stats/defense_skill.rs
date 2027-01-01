@@ -4,7 +4,7 @@
 use super::lookup_unit_stats;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, val_to_string};
-use crate::lua_api::state::{SEEDED_LOCAL_CHARACTER_GUID, SimState};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -21,7 +21,7 @@ pub(super) fn unit_defense_skill(state: &mut LuaState) -> LuaResult<u32> {
     let (base, modifier) = {
         let sim = borrow_state(state)?;
         let guid = existing_guid_for_unit(&sim, &unit);
-        if guid.as_deref() == Some(SEEDED_LOCAL_CHARACTER_GUID) {
+        if guid.as_deref() == Some(sim.player.guid.as_str()) {
             player_defense(&sim)
         } else {
             let level = lookup_unit_stats(&sim, &unit).level;

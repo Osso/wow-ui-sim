@@ -2056,6 +2056,7 @@ impl SimState {
         crate::c_api::c_major_factions::legacy_track::seed_catalog(self);
         crate::lua_api::globals::keybindings::init_keybindings(self);
         self.player.name = SEEDED_LOCAL_CHARACTER_NAME.to_string();
+        self.player.guid = SEEDED_LOCAL_CHARACTER_GUID.to_string();
         self.fill_player_pools();
         self.player.buffs = default_player_buffs();
         self.seed_titles();

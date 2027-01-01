@@ -1,8 +1,10 @@
 //! Existing R45 SelectCharacter producer; behavior-neutral factoring.
 //! Existing profile publication and numeric grammar/overflow limits are unchanged.
 use crate::c_api::c_login::character_roster::slots_for_sim;
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -52,6 +54,15 @@ fn resolved_selection_slot(state: &LuaState, truncated: f64) -> LuaResult<Option
     Ok(Some(index))
 }
 
+/// The next list starts at this row (VERIFIED Retail and Forever, answer 641). `lastCharacterIndex`
+/// counts in the order of `SaveCharacterOrder`, from zero.
+fn keep_selected_row(sim: &mut SimState, index: usize) {
+    let mut order = sim.glue_login.saved_character_order.iter();
+    let row = order.position(|id| usize::try_from(*id) == Ok(index + 1));
+    let row = row.unwrap_or(index).to_string();
+    sim.cvars.set_temporary("lastCharacterIndex", &row);
+}
+
 fn select_character(state: &mut LuaState) -> LuaResult<u32> {
     let truncated = read_selection_index(state)?;
     let Some(index) = resolved_selection_slot(state, truncated)? else {
@@ -63,6 +74,9 @@ fn select_character(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
         sim.glue_login.selected_character_index = index as i64;
+        if !ACTIVE.has_classic_glue() {
+            keep_selected_row(&mut sim, index);
+        }
     }
     fire_named_event_state(
         state,

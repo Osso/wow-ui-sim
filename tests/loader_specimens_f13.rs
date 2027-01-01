@@ -106,25 +106,21 @@ fn shipped_lod_consumers_load_after_profile_core_without_lua_errors() {
         crate::common::blizzard_addon_harness::load_full_addon(&env, &toc)
             .expect("load original eager consumer");
     }
-    let addons: &[(&str, &str)] =
-        if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-            &[
-                ("Blizzard_TimeManager", "TimeManagerFrame"),
-                ("Blizzard_AchievementUI", "AchievementFrame"),
-                ("Blizzard_TradeSkillUI", "TradeSkillFrame"),
-            ]
-        } else {
-            &[
-                ("Blizzard_TimeManager", "TimeManagerFrame"),
-                ("Blizzard_AchievementUI", "AchievementFrame"),
-            ]
-        };
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let mut addons = vec![("Blizzard_TimeManager", "TimeManagerFrame")];
+    // Vanilla has no achievements: no TOC of the addon is for it.
+    if !matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary) {
+        addons.push(("Blizzard_AchievementUI", "AchievementFrame"));
+    }
+    if ACTIVE == ClientProfile::Wrath {
+        addons.push(("Blizzard_TradeSkillUI", "TradeSkillFrame"));
+    }
     for (addon, frame) in addons {
         let path =
             wow_ui_sim::loader::find_toc_file(&ui.join(addon)).expect("shipped addon TOC resolves");
         let toc = TocFile::from_file(&path).expect("shipped TOC parses");
         assert!(toc.is_load_on_demand());
-        if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
+        if ACTIVE == ClientProfile::Wrath {
             assert!(
                 toc.dependencies().is_empty(),
                 "shipped Wrath TOCs declare no dependencies"

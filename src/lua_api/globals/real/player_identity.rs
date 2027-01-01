@@ -2,7 +2,6 @@
 
 use crate::lua_api::game_data::{RACE_DATA, class_info_by_index};
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -81,7 +80,7 @@ fn get_normalized_realm_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_player_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
     let guid = Option::<String>::from_stack(state, 1)?;
-    if guid.as_deref() != Some(SEEDED_LOCAL_CHARACTER_GUID) {
+    if guid.as_deref() != Some(borrow_state(state)?.player.guid.as_str()) {
         state.push(Val::Nil);
         return Ok(1);
     }
@@ -122,7 +121,7 @@ fn get_player_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "player-cast-durations")]
 fn unit_name_from_guid(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
-    if guid != SEEDED_LOCAL_CHARACTER_GUID {
+    if guid != borrow_state(state)?.player.guid {
         return Ok(0);
     }
     let (name, realm) = {
@@ -142,7 +141,7 @@ fn unit_name_from_guid(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "player-cast-durations")]
 fn unit_class_from_guid(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
-    if guid != SEEDED_LOCAL_CHARACTER_GUID {
+    if guid != borrow_state(state)?.player.guid {
         return Ok(0);
     }
     let (localized, token, id) = class_info_by_index(borrow_state(state)?.player.class_index);

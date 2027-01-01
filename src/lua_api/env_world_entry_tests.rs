@@ -310,6 +310,7 @@ fn second_character_in_world() -> (tempfile::TempDir, WowLuaEnv) {
 #[test]
 fn a_rested_logout_returns_to_the_list_and_another_character_can_enter() {
     let (_session, mut env) = second_character_in_world();
+    assert_eq!(player_guid(&env), "Player-1-00000002");
     env.exec("A_Admin.SetResting(true)").unwrap();
     env.state().borrow_mut().select_player_level(43);
     env.exec("Logout()").unwrap();
@@ -334,6 +335,31 @@ fn a_rested_logout_returns_to_the_list_and_another_character_can_enter() {
     assert!(env.service_ui_transition(&mut None).unwrap());
     assert_eq!(env.state().borrow().player.name, "Roster");
     assert_eq!(env.state().borrow().player.level, 42);
+    assert_eq!(player_guid(&env), "Player-1-00000001");
+}
+
+/// The GUID of the player, which must also lead back to the player.
+fn player_guid(env: &WowLuaEnv) -> String {
+    env.eval(
+        "local guid = UnitGUID('player')
+         assert(UnitTokenFromGUID(guid) == 'player')
+         assert(select(6, GetPlayerInfoByGUID(guid)) == UnitName('player'))
+         return guid",
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_direct_start_has_the_player_in_the_list_and_no_friend_with_its_guid() {
+    let env = WowLuaEnv::new().unwrap();
+    let mut state = env.state().borrow_mut();
+    state.populate_shipped_scenario();
+    let characters = state.glue_login.characters.iter();
+    let listed: Vec<_> = characters.map(|slot| slot.character_id.as_str()).collect();
+    assert_eq!(listed, [&state.player.guid, "Player-1-00000002"]);
+    let accounts = state.bnet_friends.iter();
+    let mut accounts = accounts.flat_map(|friend| &friend.game_accounts);
+    assert!(accounts.all(|account| !listed.contains(&account.player_guid.as_str())));
 }
 
 #[test]
