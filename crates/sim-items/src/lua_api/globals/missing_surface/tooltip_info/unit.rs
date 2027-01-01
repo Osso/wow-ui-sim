@@ -111,8 +111,8 @@ pub(super) fn unit_tooltip_info(state: &LuaState, unit: &str) -> Option<UnitTool
     }
 }
 
-fn push_unit_tooltip_lines(state: &mut LuaState, lines: Val, info: &UnitTooltipInfo) {
-    push_tooltip_line(
+fn push_unit_tooltip_lines(state: &mut LuaState, lines: Val, unit: &str, info: &UnitTooltipInfo) {
+    let name_line = push_tooltip_line(
         state,
         lines,
         1,
@@ -121,6 +121,11 @@ fn push_unit_tooltip_lines(state: &mut LuaState, lines: Val, info: &UnitTooltipI
         Some(info.color),
         false,
     );
+    // The stock `TooltipDataRules.UnitName` gives the name the reaction color of this unit.
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        let token = create_string(state, unit);
+        table_set(state, name_line, "unitToken", token);
+    }
     let level_text = format!("Level {}", info.level);
     push_plain_line(state, lines, 2, &level_text);
     push_plain_line(state, lines, 3, &info.race);
@@ -142,7 +147,7 @@ pub fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Option<Val> {
     let lines = table_get(state, tooltip, "lines");
     if let Some(info) = info {
         stamp_data_instance(state, tooltip);
-        push_unit_tooltip_lines(state, lines, &info);
+        push_unit_tooltip_lines(state, lines, unit, &info);
         if let Some(guid) = unit_guid(state, unit) {
             let guid = create_string(state, &guid);
             table_set(state, tooltip, "guid", guid);

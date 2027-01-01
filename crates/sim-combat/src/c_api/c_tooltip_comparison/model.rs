@@ -1,5 +1,7 @@
 use super::{ComparisonItem, ItemIdentity};
 use crate::c_api::item_descriptor::{ItemDescriptor, parse_bounded_item_link};
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_equip::{find_identity_slot, identity_at};
 use crate::c_api::item_spell::item_link_for_id;
 use crate::client_profile::ACTIVE;
 use crate::item_values::stats::TotalKind;
@@ -27,7 +29,7 @@ pub struct Selection {
 #[derive(Debug)]
 pub struct SelectedItem {
     pub link: String,
-    pub guid: Option<String>,
+    pub place: ItemSlot,
 }
 
 pub struct ResolvedItem {
@@ -54,22 +56,28 @@ pub fn resolve(sim: &SimState, item: &ComparisonItem) -> Option<ResolvedItem> {
 fn resolve_descriptor(sim: &SimState, identity: &ItemIdentity) -> Option<ItemDescriptor> {
     match identity {
         ItemIdentity::Guid { bag, slot, item_id } => {
-            let instance = sim.bag_items.get(&(*bag, *slot))?;
-            if instance.item_id != *item_id {
-                return None;
-            }
-            let descriptor = match &instance.hyperlink {
-                Some(link) => parse_bounded_item_link(link)?.descriptor,
-                None => ItemDescriptor::catalog(*item_id),
-            };
+            let descriptor = descriptor_at(sim, ItemSlot::Bag(*bag, *slot))?;
             (descriptor.item_id == *item_id).then_some(descriptor)
         }
-        ItemIdentity::Owned(identity) => {
-            let slot = crate::c_api::item_spell::item_equip::find_identity_slot(sim, *identity)?;
-            Some(ItemDescriptor::catalog(slot.item_id(sim)?))
-        }
+        ItemIdentity::Owned(identity) => descriptor_at(sim, find_identity_slot(sim, *identity)?),
         ItemIdentity::Hyperlink(link) => Some(parse_bounded_item_link(link)?.descriptor),
     }
+}
+/// The item in `place`, with the gems and bonuses of its own link.
+fn descriptor_at(sim: &SimState, place: ItemSlot) -> Option<ItemDescriptor> {
+    let item_id = place.item_id(sim)?;
+    let link = match place {
+        ItemSlot::Bag(bag, slot) => sim.bag_items.get(&(bag, slot))?.hyperlink.as_ref(),
+        ItemSlot::Equipment(slot) => {
+            let equipped = sim.player.equipped_items.get(&slot);
+            equipped.and_then(|item| item.hyperlink.as_ref())
+        }
+    };
+    let descriptor = match link {
+        Some(link) => parse_bounded_item_link(link)?.descriptor,
+        None => ItemDescriptor::catalog(item_id),
+    };
+    (descriptor.item_id == item_id).then_some(descriptor)
 }
 
 pub fn selected_equipment(sim: &SimState, slot: i32) -> Option<SelectedItem> {
@@ -78,18 +86,8 @@ pub fn selected_equipment(sim: &SimState, slot: i32) -> Option<SelectedItem> {
     let link = link.or_else(|| item_link_for_id(sim, equipped.item_id))?;
     Some(SelectedItem {
         link,
-        guid: upgraded_copy_guid(sim, equipped.owned_identity),
+        place: ItemSlot::Equipment(slot),
     })
-}
-
-/// Retail's original comparison manager prefers a GUID over the hyperlink.
-/// Use the owned token where the upgraded presentation differs from the catalog.
-pub fn upgraded_copy_guid(sim: &SimState, identity: Option<u64>) -> Option<String> {
-    let identity = identity?;
-    owned_comparison_level(sim, &ItemIdentity::Owned(identity))?;
-    Some(crate::c_api::item_spell::item_equip::owned_tooltip_guid(
-        identity,
-    ))
 }
 
 /// A number that the shown item changes.

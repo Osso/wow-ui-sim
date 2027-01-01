@@ -1,3 +1,4 @@
+use crate::c_api::item_spell::item_guid::item_guid_at;
 use sim_base::c_api::c_tooltip_comparison::ItemIdentity;
 pub mod change_rows;
 pub mod model;
@@ -7,7 +8,7 @@ use crate::c_api::helpers::bad_argument;
 use crate::c_api::helpers::parse_numeric_string;
 use crate::c_api::item_spell::{item_guid_for_bag_slot, parse_item_guid};
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, ensure_not_fully_locked_down,
+    borrow_state, borrow_state_mut, create_string, create_table, ensure_not_fully_locked_down,
     frame_id_from_stack_unrestricted, table_get, table_set, table_set_num, val_to_string,
 };
 use crate::lua_bridge::stack_val;
@@ -230,8 +231,13 @@ fn publish_item_field(
     attach(state, item); // Root it in an already reachable result before allocating strings.
     let link = create_string(state, &selected.link);
     table_set(state, item, "hyperlink", link);
-    if let Some(guid) = &selected.guid {
-        let guid = create_string(state, guid);
+    // The stock manager reads the GUID before the link: the worn item shows its own state, such
+    // as Soulbound.
+    let guid = borrow_state_mut(state)
+        .ok()
+        .and_then(|mut sim| item_guid_at(&mut sim, selected.place));
+    if let Some(guid) = guid {
+        let guid = create_string(state, &guid);
         table_set(state, item, "guid", guid);
     }
 }

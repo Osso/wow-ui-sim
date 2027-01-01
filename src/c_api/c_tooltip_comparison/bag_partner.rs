@@ -4,6 +4,7 @@
 //! for the other hand. INFERRED: only bags 0-4 and only items that the player can use; the order
 //! is item level, then place. A client can put the preference of the specialization first.
 
+use super::model::{Method, SelectedItem, owned_comparison_level};
 use sim_items::c_api::c_tooltip_comparison::bag_partner::CARRIED_BAGS;
 use sim_items::c_api::c_tooltip_comparison::bag_partner::bag_place;
 use sim_items::c_api::c_tooltip_comparison::bag_partner::partner_level;
@@ -56,7 +57,7 @@ fn partners_best_first(
     partners.sort_by_key(|(place, item)| (Reverse(partner_level(sim, item)), **place));
     partners
         .into_iter()
-        .filter_map(|(_, item)| selected_partner(sim, item))
+        .filter_map(|(place, item)| selected_partner(sim, *place, item))
         .collect()
 }
 
@@ -67,9 +68,13 @@ fn is_partner(sim: &SimState, shown: &Hands, item_id: u32) -> bool {
     fits && missing_requirement(sim, item_id).is_none()
 }
 
-fn selected_partner(sim: &SimState, item: &BagItem) -> Option<SelectedItem> {
+fn selected_partner(
+    sim: &SimState,
+    (bag, slot): (i32, i32),
+    item: &BagItem,
+) -> Option<SelectedItem> {
     Some(SelectedItem {
         link: container_item_link(sim, item)?,
-        guid: upgraded_copy_guid(sim, item.owned_identity),
+        place: ItemSlot::Bag(bag, slot),
     })
 }

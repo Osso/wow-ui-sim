@@ -1,14 +1,24 @@
 use super::ItemIdentity;
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_equip::{find_identity_slot, identity_at};
 use crate::lua_api::state::SimState;
 
 pub fn owned_comparison_level(sim: &SimState, identity: &ItemIdentity) -> Option<u16> {
     #[cfg(feature = "retail-12-1-5")]
-    if let ItemIdentity::Owned(id) = identity {
-        return crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, Some(*id))
-            .and_then(|level| u16::try_from(level).ok());
+    {
+        let id = match identity {
+            ItemIdentity::Owned(id) => Some(*id),
+            ItemIdentity::Guid { bag, slot, .. } => identity_at(sim, ItemSlot::Bag(*bag, *slot)),
+            ItemIdentity::Hyperlink(_) => None,
+        };
+        crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, id)
+            .and_then(|level| u16::try_from(level).ok())
     }
-    let _ = (sim, identity);
-    None
+    #[cfg(not(feature = "retail-12-1-5"))]
+    {
+        let _ = (sim, identity);
+        None
+    }
 }
 
 /// The slots of worn armor and accessories. The hands have their own rules: see `worn`.

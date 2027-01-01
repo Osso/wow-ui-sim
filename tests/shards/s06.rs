@@ -981,6 +981,9 @@ mod tooltip_socketed_relic;
 #[path = "../tooltip_unit_aura_units.rs"]
 mod tooltip_unit_aura_units;
 
+#[path = "../tooltip_unit_name_color.rs"]
+mod tooltip_unit_name_color;
+
 #[path = "../tooltip_world_cursor.rs"]
 mod tooltip_world_cursor;
 

@@ -348,3 +348,24 @@ fn the_arguments_must_be_tooltips() {
         )
         .unwrap();
 }
+
+/// The number of a change is green or red, and the name of the stat has the color of the row.
+#[test]
+fn the_number_of_a_change_has_its_own_color() {
+    let env = env();
+    env.exec("A_Admin.EquipItem(11, RUNED_RING) Compare(DEFIAS_RING)")
+        .unwrap();
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("ShoppingTooltip1").unwrap();
+    let change = state.tooltips[&id].lines.last().expect("change row");
+    let [number, name] = &change.left_segments[..] else {
+        panic!("{} segments", change.left_segments.len());
+    };
+    assert_eq!(
+        (number.text.as_str(), name.text.as_str()),
+        ("+2", " Stamina")
+    );
+    let color = number.color.expect("color of the number");
+    assert!(color.g > 0.9 && color.r < 0.2 && color.b < 0.2, "{color:?}");
+    assert!(name.color.is_none());
+}

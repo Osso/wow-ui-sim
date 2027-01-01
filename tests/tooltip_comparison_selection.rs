@@ -192,3 +192,57 @@ fn a_bow_compares_with_the_ranged_slot_of_forever_and_the_main_hand_of_retail() 
             .unwrap();
     }
 }
+
+/// The stock manager shows the worn item with `C_TooltipInfo.GetItemByGUID(item.guid)`. A worn item is
+/// bound, so it does not show the binding text of its template.
+#[test]
+fn the_selected_items_name_the_worn_and_the_carried_copy() {
+    env()
+        .exec(
+            r#"
+            local function ShowsSoulbound(item)
+                for _, line in ipairs(C_TooltipInfo.GetItemByGUID(item.guid).lines) do
+                    assert(line.leftText ~= ITEM_BIND_ON_PICKUP, "template text")
+                    if line.leftText == ITEM_SOULBOUND then return true end
+                end
+            end
+            A_Admin.EquipItem(1, 211993)
+            local head = C_TooltipComparison.GetItemComparisonInfo({ hyperlink = "item:221125" }).item
+            assert(head.guid == C_Item.GetItemGUID({ equipmentSlotIndex = 1 }), tostring(head.guid))
+            assert(ShowsSoulbound(head))
+
+            SetDualWield(true)
+            A_Admin.EquipItem(16, TWO_HAND_SWORD)
+            A_Admin.AddBagItem(0, 2, DAGGER)
+            local info = C_TooltipComparison.GetItemComparisonInfo({ hyperlink = "item:" .. DAGGER })
+            local partner = C_Item.GetItemGUID({ bagID = 0, slotIndex = 2 })
+            assert(info.additionalItems[1].guid == partner, tostring(info.additionalItems[1].guid))
+            "#,
+        )
+        .unwrap();
+}
+
+/// The record of the worn item keeps the gems of its link for the change rows.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn the_gems_of_the_worn_copy_count_in_the_changes() {
+    let env = env();
+    env.exec("A_Admin.EquipItem(16, 49623)").unwrap();
+    let gemmed = Some("item:49623::40111".to_owned());
+    {
+        let mut state = env.state().borrow_mut();
+        let axe = state.player.equipped_items.get_mut(&16);
+        axe.expect("worn axe").hyperlink = gemmed;
+    }
+    env.exec(
+            r#"
+            local shown = { hyperlink = "item:49623" }
+            local worn = C_TooltipComparison.GetItemComparisonInfo(shown).item
+            local byCopy = C_TooltipComparison.GetItemComparisonDelta(shown, worn)
+            local byLink = C_TooltipComparison.GetItemComparisonDelta(shown, { hyperlink = worn.hyperlink })
+            assert(#byLink > 0 and table.concat(byCopy, "/") == table.concat(byLink, "/"),
+                table.concat(byCopy, "/") .. " is not " .. table.concat(byLink, "/"))
+            "#,
+        )
+        .unwrap();
+}

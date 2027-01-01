@@ -167,6 +167,10 @@ pub fn append_rows(
 ) -> LuaResult<()> {
     for mut line in lines {
         line.choose_words();
+        line.left_segments = super::text_markup::presentation_segments(state, &line.left_text);
+        if let Some(text) = &line.right_text {
+            line.right_segments = super::text_markup::presentation_segments(state, text);
+        }
         let line_index = next_tooltip_line_index(state, id);
         let double = line.right_text.is_some();
         let mut sim = borrow_state_mut(state)?;
