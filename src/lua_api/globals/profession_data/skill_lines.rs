@@ -59,6 +59,18 @@ pub fn line_name(id: i32) -> Option<&'static str> {
         .or_else(|| find_line(id).map(|line| line.name))
 }
 
+/// The professions whose lines for expansions have rows in `CraftingOrder`: Blacksmithing,
+/// Leatherworking, Alchemy, Tailoring, Engineering, Enchanting, Jewelcrafting and Inscription.
+/// VERIFIED on Retail (answer 656, Q10), INFERRED on PTR. Forever has no such table.
+const ORDER_PROFESSIONS: &[i32] = &[164, 165, 171, 197, 202, 333, 755, 773];
+
+pub fn has_crafting_orders(line_id: i32) -> bool {
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
+        && PROFESSION_ROWS
+            .iter()
+            .any(|row| row.id == line_id && ORDER_PROFESSIONS.contains(&row.parent_id))
+}
+
 /// A profession, or its line for one expansion.
 #[derive(Clone, Copy)]
 pub struct ProfessionLine {

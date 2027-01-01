@@ -181,6 +181,11 @@ fn filter_recipe_ids(sim: &SimState) -> LuaResult<Vec<i32>> {
         if !filters_show(&sim.crafting, recipe) || !recipe.name.to_lowercase().contains(&needle) {
             continue;
         }
+        if super::c_trade_skill_source::source_filter_index(sim, recipe.recipe_id)
+            .is_some_and(|index| filters.filtered_source_types.contains(&index))
+        {
+            continue;
+        }
         if filters.only_skill_up && !gives_skill_up(sim, recipe) {
             continue;
         }

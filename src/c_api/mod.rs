@@ -587,6 +587,7 @@ pub(crate) mod c_trade_skill_profession_info;
 pub mod c_trade_skill_quality;
 mod c_trade_skill_source;
 pub(crate) mod c_trait_system;
+pub(crate) mod crafting_order_lines;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_faction_catalog;
 #[cfg(classic_client_api)]

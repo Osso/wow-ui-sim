@@ -98,4 +98,3 @@ learned-only list; native startup defaults are UNKNOWN (INFERRED).
 
 ## Known gaps
 
-- Source-type filters never exclude a recipe: the catalogue has no recipe source data.

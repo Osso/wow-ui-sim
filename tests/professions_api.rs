@@ -364,6 +364,59 @@ fn professions_game_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     env
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn stock_profession_window_has_an_orders_tab_for_blacksmithing_but_not_for_mining() {
+    professions_game_env()
+        .exec(
+            r#"
+        local function tabShown(skill)
+            OpenProfessionUIToSkillLine(skill)
+            assert(ProfessionsFrame:IsVisible())
+            local shown = ProfessionsFrame:GetTabButton(ProfessionsFrame.craftingOrdersTabID):IsShown()
+            C_TradeSkillUI.CloseTradeSkill()
+            return shown
+        end
+        assert(C_CraftingOrders.ShouldShowCraftingOrderTab() == false)
+        assert(tabShown(164) and not tabShown(186))
+        local has = C_CraftingOrders.SkillLineHasOrders
+        assert(has(2907) and not has(164) and not has(2916) and not has(0))
+        assert(not pcall(has))
+        "#,
+        )
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn stock_source_filter_lists_and_hides_the_recipes_of_a_source() {
+    professions_game_env()
+        .exec(
+            r#"
+        OpenProfessionUIToSkillLine(164)
+        local trade = C_TradeSkillUI
+        local sources = {}
+        for index = 1, C_PetJournal.GetNumPetSources() do
+            if trade.IsAnyRecipeFromSource(index) then table.insert(sources, index) end
+        end
+        -- Quest, Vendor and Profession.
+        assert(table.concat(sources, ",") == "2,3,4", table.concat(sources, ","))
+        assert(trade.GetRecipeSourceText(438914):find("Hotharn", 1, true))
+        local function listed(recipe)
+            return tContains(trade.GetFilteredRecipeIDs(), recipe)
+        end
+        assert(listed(438914) and listed(450216))
+        trade.SetRecipeSourceTypeFilter(3, true)
+        assert(not listed(438914) and listed(450216))
+        assert(not Professions.AreAllSourcesUnfiltered())
+        Professions.SetAllSourcesFiltered(false)
+        assert(listed(438914) and Professions.AreAllSourcesUnfiltered())
+        assert(not pcall(trade.IsAnyRecipeFromSource))
+        "#,
+        )
+        .unwrap();
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_crafting_selection_displays_two_recipe_outputs() {
