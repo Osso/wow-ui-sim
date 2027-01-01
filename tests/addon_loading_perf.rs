@@ -32,6 +32,9 @@ const KNOWN_HEAVY_ADDON_BUDGETS: &[(&str, Duration)] = &[
     #[cfg(not(feature = "client-wowforever"))]
     ("Blizzard_GroupFinder", Duration::from_millis(700)),
     ("Blizzard_CompactRaidFrames", Duration::from_millis(800)),
+    // 0.65 to 1.13 s in the runs of v0.1.44 and v0.1.45, nearly all of it XML frames.
+    #[cfg(feature = "client-wowforever")]
+    ("Blizzard_GamepadActionBars", Duration::from_millis(1100)),
 ];
 
 #[test]
