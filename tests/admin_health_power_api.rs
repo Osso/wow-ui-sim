@@ -832,9 +832,10 @@ mod forever_percent {
 
     #[test]
     fn health_color_tracks_live_target_health() {
-        env()
-            .exec(
-                r#"
+        let env = env();
+        crate::common::load_color_globals(&env);
+        env.exec(
+            r#"
             local curve = C_CurveUtil.CreateColorCurve()
             curve:AddPoint(0, { r = 1, g = 0, b = 0, a = 1 })
             curve:AddPoint(1, { r = 0, g = 1, b = 1, a = 0 })
@@ -848,8 +849,8 @@ mod forever_percent {
                     'health color must reflect live normalized target health')
             end
         "#,
-            )
-            .unwrap();
+        )
+        .unwrap();
     }
 
     #[test]
@@ -873,7 +874,9 @@ mod forever_percent {
 
     #[test]
     fn power_color_tracks_secondary_combo_points() {
-        env().exec(r#"
+        let env = env();
+        crate::common::load_color_globals(&env);
+        env.exec(r#"
             local curve = C_CurveUtil.CreateColorCurve()
             curve:SetType(Enum.LuaCurveType.Step)
             for id = 1, 5 do
