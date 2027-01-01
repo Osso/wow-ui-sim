@@ -437,6 +437,8 @@ post_wrath_ui_fixture! {
 fn player_spells_export_disabled_callback_tracks_unspent_hero_points() {
     test_timeout! {
         let env = setup_env();
+        // The hero talents start at level 71.
+        env.state().borrow_mut().player.level = 71;
         common::install_error_collector(&env, "__hero_export_gate_errors");
         clear_recorded_lua_errors(&env);
 
