@@ -133,9 +133,8 @@ fn cast_bar_cast_time_string_exists() {
     .unwrap();
 }
 
-// Retail and Forever take GameRulesUtil from the original Blizzard_SharedXML
-// (ef3c368835 retired the constant-true fallback there).
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+/// The stock `Blizzard_SharedXML` defines `GameRulesUtil`. Wrath does not have it.
+#[cfg(not(feature = "client-wrath"))]
 fn game_rules_env() -> WowLuaEnv {
     use crate::common::blizzard_addon_harness::{
         blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
@@ -146,12 +145,8 @@ fn game_rules_env() -> WowLuaEnv {
     env
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn game_rules_env() -> WowLuaEnv {
-    setup()
-}
-
 /// GameRulesUtil.ShouldShowPlayerCastBar must exist for UpdateShownState to work.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn game_rules_util_should_show_player_cast_bar() {
     let env = game_rules_env();

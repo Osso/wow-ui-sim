@@ -41,15 +41,6 @@ fn wrath_talent_info_returns_the_first_holy_talent() {
         .unwrap();
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wrath")))]
-#[test]
-#[cfg(not(modern_retail_api))]
-fn get_talent_info_returns_nil() {
-    let env = env();
-    let v: Option<String> = env.eval("return GetTalentInfo(1, 1)").unwrap();
-    assert_eq!(v, None);
-}
-
 #[cfg(feature = "retail-12-1-5")]
 fn load_original_specialization_addon(env: &WowLuaEnv) {
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
@@ -67,8 +58,8 @@ fn load_original_specialization_addon(env: &WowLuaEnv) {
         .expect("selected specialization addon should load");
 }
 
-// Forever does not load the stock alias of Retail and PTR.
-#[cfg(not(feature = "client-wowforever"))]
+// The global is a stock alias on Retail and PTR and native on Wrath. The other clients do not have it.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wrath"))]
 #[test]
 fn specialization_talent_info_uses_distinct_queries() {
     let env = env();

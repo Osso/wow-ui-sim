@@ -26,7 +26,7 @@ fn load_original_pet_battle_consumer() -> WowLuaEnv {
     let loaded = crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
         &env,
         &ui,
-        &["Blizzard_PetBattleUI"],
+        &["Blizzard_StaticPopup", "Blizzard_PetBattleUI"],
         &[],
     );
     assert!(loaded.iter().any(|name| name == "Blizzard_PetBattleUI"));

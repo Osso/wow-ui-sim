@@ -1359,7 +1359,14 @@ const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
 fn test_startup_social_and_lfg_globals_exist() {
     type Surface = (String, bool, String, bool, i64, String);
     let env = WowLuaEnv::new().unwrap();
-    let category = if cfg!(client_map_tables) { 118 } else { 9 };
+    let client = crate::client_profile::ACTIVE;
+    let category = if client.has_vanilla_world() || cfg!(feature = "client-wrath") {
+        118
+    } else if cfg!(feature = "client-mists") {
+        125
+    } else {
+        9
+    };
     env.exec(&format!("LISTING_7_CATEGORY = {category}"))
         .unwrap();
     let values: Surface = env.eval(STARTUP_SOCIAL_LFG_QUERY).unwrap();

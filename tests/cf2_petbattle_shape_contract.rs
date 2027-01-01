@@ -26,7 +26,7 @@ mod shape;
 ))]
 #[test]
 fn original_pet_display_name_pair_shape_blocker() {
-    let env = shape::load(&["Blizzard_PetBattleUI"]);
+    let env = shape::load(&["Blizzard_StaticPopup", "Blizzard_PetBattleUI"]);
     {
         let mut sim = env.state().borrow_mut();
         let species = sim

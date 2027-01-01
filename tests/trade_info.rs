@@ -6,15 +6,16 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 // INFERRED (R88co): Retail and Forever TradeFrame use C_SecureTransfer's shared warning source.
 #[cfg(not(feature = "client-wrath"))]
 const WARNING_CONSUMER_CASE: &str = r#"
+    -- Stock EnvironmentCleanup.lua removes the global C_SecureTransfer.
     A_Admin.SetSecureTransferTradeOfferWarning(true)
     local tradeTrue = C_TradeInfo.ShouldShowTradeOfferWarning()
-    local secureTrue = C_SecureTransfer.ShouldShowTradeOfferWarning()
+    local secureTrue = __secureenv.C_SecureTransfer.ShouldShowTradeOfferWarning()
     TradeFrame_UpdateWarnings()
     local tradeShown = TradeFrameTradeButton.warningTooltip ~= nil
 
     A_Admin.SetSecureTransferTradeOfferWarning(false)
     local tradeFalse = C_TradeInfo.ShouldShowTradeOfferWarning()
-    local secureFalse = C_SecureTransfer.ShouldShowTradeOfferWarning()
+    local secureFalse = __secureenv.C_SecureTransfer.ShouldShowTradeOfferWarning()
     TradeFrame_UpdateWarnings()
     local tradeHidden = TradeFrameTradeButton.warningTooltip == nil
     return tradeTrue, secureTrue, tradeShown, tradeFalse, secureFalse, tradeHidden

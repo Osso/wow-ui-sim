@@ -252,10 +252,17 @@ fn test_startup_runtime_method_and_namespace_gaps_exist() {
     env.exec(STARTUP_METHODS).unwrap();
     env.exec(r#"assert(type(C_UnitAuras.SetPrivateWarningTextAnchor) == "function")"#)
         .unwrap();
+    // Wrath has no pet battles.
+    #[cfg(not(feature = "client-wrath"))]
+    assert_pet_effect_names(&env);
+}
+
+#[cfg(not(feature = "client-wrath"))]
+fn assert_pet_effect_names(env: &WowLuaEnv) {
     let names: String = env
         .eval("return table.concat({C_PetBattles.GetAllEffectNames()}, ',')")
         .unwrap();
-    if cfg!(feature = "retail-12-1-5") {
+    if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
         let labels: Vec<_> = names.split(',').collect();
         for name in ["accuracy", "duration", "points"] {
             assert!(labels.contains(&name), "missing pet effect {name}");

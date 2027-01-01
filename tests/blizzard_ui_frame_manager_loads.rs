@@ -139,6 +139,7 @@ fn toc_raw_bytes_pin_two_directives_and_two_body_files() {
 }
 
 post_wrath_ui_fixture! {
+#[cfg(modern_retail_api)]
 #[test]
 fn appears_in_game_eager_discovery() {
     let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);

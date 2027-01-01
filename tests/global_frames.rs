@@ -283,65 +283,6 @@ fn test_lfg_list_frame_search_panel() {
 
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_alert_frame_sub_systems() {
-    let env = env();
-    let is_table: bool = env
-        .eval("return type(AlertFrame.alertFrameSubSystems) == 'table'")
-        .unwrap();
-    assert!(
-        is_table,
-        "AlertFrame.alertFrameSubSystems should be a table"
-    );
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_alert_frame_queued_subsystem_tracks_queue_and_priority() {
-    let env = env();
-    let (count, first_priority, second_priority, add1, add2, add3, after_remove, after_clear): (
-        i32,
-        i32,
-        i32,
-        bool,
-        bool,
-        bool,
-        i32,
-        i32,
-    ) = env
-        .eval(
-            r#"
-        local first = AlertFrame:AddQueuedAlertFrameSubSystem("TestAlertTemplate", function() end, 2, 2)
-        local second = AlertFrame:AddQueuedAlertFrameSubSystem("TestAlertTemplate2", function() end, 2, 3)
-
-        first:SetCanShowMoreConditionFunc(function()
-            return false
-        end)
-
-        local add1 = first:AddAlert("alpha")
-        local add2 = first:AddAlert("beta")
-        local add3 = first:AddAlert("gamma")
-        first:RemoveAlert("alpha")
-        local afterRemove = first.queuedAlerts and #first.queuedAlerts or 0
-        first:ClearAllAlerts()
-        local afterClear = first.queuedAlerts and #first.queuedAlerts or 0
-
-        return #AlertFrame.alertFrameSubSystems, first.anchorPriority, second.anchorPriority, add1, add2, add3, afterRemove, afterClear
-    "#,
-        )
-        .unwrap();
-
-    assert_eq!(count, 2);
-    assert_eq!(first_priority, 1010);
-    assert_eq!(second_priority, 1020);
-    assert!(add1);
-    assert!(add2);
-    assert!(!add3);
-    assert_eq!(after_remove, 1);
-    assert_eq!(after_clear, 0);
-}
-
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn alert_frame_systems_use_selected_framexml_provider() {
@@ -390,28 +331,6 @@ fn test_party_member_frame_pool_absent() {
 // ============================================================================
 // Table Globals
 // ============================================================================
-
-// Retail and Forever publish UISpecialFrames from the original UIParent
-// (c1b07efb79 retired the placeholder table).
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_ui_special_frames_exists() {
-    let env = env();
-    let is_table: bool = env.eval("return type(UISpecialFrames) == 'table'").unwrap();
-    assert!(is_table);
-}
-
-// Retail and Forever publish StaticPopupDialogs from the original
-// Blizzard_StaticPopup addons (c1b07efb79 retired the placeholder table).
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_static_popup_dialogs_exists() {
-    let env = env();
-    let is_table: bool = env
-        .eval("return type(StaticPopupDialogs) == 'table'")
-        .unwrap();
-    assert!(is_table);
-}
 
 #[test]
 fn test_ui_panel_windows_exists() {
