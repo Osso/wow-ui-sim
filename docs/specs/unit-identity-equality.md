@@ -13,11 +13,11 @@
 
 The final March 31 statements in [retained patch notes](../../data/patch-api/sources/12.0.5-api-changes.txt) supersede the earlier PTR 2/3 target-of-target secret-result rule: "All other comparisons are disallowed and return nil." The simulator implements denial as **zero return values**, per the bounded task contract; the notes alone do not establish return arity.
 
-- [x] With `retail-12-0-5`, permit either base token: `player`, `pet`, `vehicle`, `mouseover`, `target`, `softenemy`, `softfriend`, `softinteract`, `focus`, `none`, `npc`, `questnpc`, regardless of the other token.
+- [x] With `modern_retail_api` (Retail, PTR and Forever), permit either base token: `player`, `pet`, `vehicle`, `mouseover`, `target`, `softenemy`, `softfriend`, `softinteract`, `focus`, `none`, `npc`, `questnpc`, regardless of the other token.
 - [x] Otherwise permit either canonical `party1..4`, `raid1..40`, `partypet1..4`, or `raidpet1..40` against a noncompound, non-nameplate counterpart. Deny all remaining pairs with zero return values, even identical tokens.
 - [x] Permitted pairs retain modeled GUID equality; permission never creates missing identities.
 - [ ] Older profiles do not gain this permission gate or secret-token conversion; complementary source controls remain unexecuted in B80.
-- [x] Accept only VM-authenticated secret **string** tokens from an untainted caller, using the VM's existing guard. Reject tainted secret inputs before permission checks; do not clear taint or decode arbitrary userdata.
+- [x] Accept only VM-authenticated secret **string** tokens from an untainted caller, using the VM's existing guard. Reject tainted secret inputs before permission checks; do not clear taint or decode arbitrary userdata. Forever has the same rule: its `UnitDocumentation.lua` gives `UnitIsUnit` `SecretArguments = "AllowedWhenUntainted"`.
 - [x] **Inferred missing/nil policy:** retain one plain `false` whenever either argument is missing/nil, including a nonbase counterpart. Ordinary invalid argument types still error. Explicit empty strings are tokens, not missing arguments.
 
 Token spelling is case-sensitive and unnormalized. Canonical numeric bounds/no-leading-zero spelling and the classification of `nameplate*` plus target-suffixed compounds are inferred lexical policy, not native-probe evidence. Plain unknown noncompound counterparts may compare against canonical group tokens but cannot acquire a modeled identity.
