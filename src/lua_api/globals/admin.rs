@@ -178,7 +178,6 @@ fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilde
     Ok(builder)
 }
 
-#[cfg(not(feature = "client-wrath"))]
 fn register_pvp_match_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     crate::c_api::pvp_match_type::register_admin(builder)
 }
@@ -194,7 +193,6 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::guild_rewards::register_admin(builder)?;
     #[cfg(community_api)]
     let builder = crate::c_api::guild_achievements::register_admin(builder)?;
-    #[cfg(not(feature = "client-wrath"))]
     let builder = register_pvp_match_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = crate::c_api::c_spec::forever_groups::register_admin(builder)?;

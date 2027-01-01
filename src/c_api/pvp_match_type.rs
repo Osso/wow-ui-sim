@@ -8,6 +8,7 @@
 //! INFERRED (R9-9): a PvP map is an arena or battleground; world PvP zones are unmodeled.
 
 use super::helpers::ensure_namespace;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -23,6 +24,10 @@ pub(crate) use scoreboard::active_match_state;
 pub use crate::lua_api::state_types::data::pvp_fields::PvpMatchFlags;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    // Wrath 3.3.5 has the score globals and no `C_PvP`.
+    if ACTIVE == ClientProfile::Wrath {
+        return scoreboard::register_globals(state);
+    }
     let namespace = ensure_namespace(state, "C_PvP")?;
     // VERIFIED: every PvpInfoDocumentation declares these; outside a match both brawl
     // predicates return false.
@@ -40,7 +45,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     scoreboard::register(state, namespace)?;
     // VERIFIED: Mists, Era and Anniversary do not declare the other members.
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+    if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
     register_extended_predicates(state, namespace)?;
@@ -139,7 +144,7 @@ fn set_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "client-wrath")))]
 const PVP_PREDICATE_PROBE: &str = r##"
         assert(C_PvP.IsInBrawl() == false)
         assert(C_PvP.IsSoloShuffle() == false)
@@ -153,6 +158,7 @@ const PVP_PREDICATE_PROBE: &str = r##"
         A_Admin.SetBattlefieldArena(false)
     "##;
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn pvp_predicates_are_state_backed_and_arena_cc_returns_zero_values() {
     crate::lua_api::WowLuaEnv::new()

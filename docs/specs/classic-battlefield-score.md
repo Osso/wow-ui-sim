@@ -1,6 +1,6 @@
 # Battleground score window of the classic clients
 
-Mists, Era and Anniversary show the match of `A_Admin.SetBattlefieldScoreboard` in the stock `WorldStateScoreFrame`. They share the snapshot of the [Retail scoreboard](retail-pvp-match-scoreboard.md).
+Wrath, Mists, Era and Anniversary show the match of `A_Admin.SetBattlefieldScoreboard` in the stock `WorldStateScoreFrame`. They share the snapshot of the [Retail scoreboard](retail-pvp-match-scoreboard.md).
 
 ## What it must do
 
@@ -8,13 +8,13 @@ Mists, Era and Anniversary show the match of `A_Admin.SetBattlefieldScoreboard` 
 - [x] `GetNumBattlefieldStats`, `GetBattlefieldStatInfo(column)` and `GetBattlefieldStatData(index, column)` give the columns of the battleground. A player without a statistic has 0.
 - [x] `GetBattlefieldTeamInfo(team)` returns name (nil without an arena team), rating, new rating, matchmaking rating and number of players. Retail, PTR and Forever have it too.
 - [x] The tabs select all players, the Alliance or the Horde. The headers sort: first from high to low, then from low to high. `stat1` to `stat7` are the columns of the battleground.
-- [x] `SetBattlefieldScoreFaction` sends `UPDATE_BATTLEFIELD_SCORE` at once. VERIFIED for Mists (clean-room answer 458), INFERRED for Era and Anniversary.
+- [x] `SetBattlefieldScoreFaction` sends `UPDATE_BATTLEFIELD_SCORE` at once. VERIFIED for Mists (clean-room answer 458), INFERRED for Era, Anniversary and Wrath.
 - [x] `InActiveBattlefield` is true inside a battleground or an arena; the window takes new scores only then.
 - [x] INFERRED: `GetPVPRankInfo(rank, faction)` returns the client text `PVP_RANK_<rank>_<faction>` and the number of the badge, which is the rank minus 4. UNKNOWN: the native name of rank 0; the simulator gives "None".
 
 ## Known gaps
 
-`GetBattlefieldInstanceRunTime` is always 0, so the window has no line with the elapsed time. Wrath has no score model.
+`GetBattlefieldInstanceRunTime` is always 0, so the window has no line with the elapsed time.
 
 ## Implementation inventory
 
