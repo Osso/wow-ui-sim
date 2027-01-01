@@ -633,7 +633,9 @@ fn stock_housing_bindings_have_their_tags_and_context() {
             local action = GetBinding(index)
             local tags = C_KeyBindings.GetSearchTagsForAction(action)
             if tags and C_KeyBindings.GetBindingContextForAction(action) == Enum.BindingContext.HousingEditor then
-                found = found or tContains(tags, BINDING_TAG_HOUSE)
+                for _, tag in ipairs(tags) do
+                    found = found or tag == BINDING_TAG_HOUSE
+                end
             end
         end
         assert(found, "a housing action with the tag House")

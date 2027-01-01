@@ -215,12 +215,14 @@ fn assisted_rotation_follows_the_specialization() {
         assert(available == true and reason == "")
         local spells = C_AssistedCombat.GetRotationSpells()
         assert((#spells > 0) == {has_rotations})
-        for index = 2, #spells do
-            assert(spells[index - 1] < spells[index], "sorted, each once")
+        local found = {{}}
+        for index, spell in ipairs(spells) do
+            assert(index == 1 or spells[index - 1] < spell, "sorted, each once")
+            found[spell] = true
         end
         if {has_rotations} then
-            assert(tContains(spells, 343527), "Execution Sentence of Retribution")
-            assert(not tContains(spells, 31935), "Avenger's Shield of Protection")
+            assert(found[343527], "Execution Sentence of Retribution")
+            assert(not found[31935], "Avenger's Shield of Protection")
         end
         "#
     ))
