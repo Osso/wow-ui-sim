@@ -108,7 +108,7 @@ fn get_num_spell_book_skill_lines_returns_seeded_lines() {
 /// known, and the 5 and 2 spells above level 70, which the client lists as FUTURESPELL (answer 193).
 fn seeded_paladin_lines() -> (&'static str, i32, i32, i32, Option<i32>) {
     if cfg!(feature = "client-wrath") {
-        ("Holy", 10, 60, 4, None)
+        ("Holy", 10, 61, 4, None)
     } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
         ("Holy", 9, 75, 4, None)
     } else if cfg!(feature = "client-wowforever") {

@@ -210,8 +210,8 @@ pub(super) fn failed_tooltip_shape_checks(env: &WowLuaEnv) -> String {
     } else {
         ("790", "1")
     };
-    // Era and Anniversary do not have `C_TooltipInfo.GetTraitEntry`.
-    let has_trait_entry = !cfg!(vanilla_client_api);
+    // Era and Anniversary do not have `C_TooltipInfo.GetTraitEntry`, and Wrath has no trait tree.
+    let has_trait_entry = !cfg!(any(vanilla_client_api, feature = "client-wrath"));
     let checks = TOOLTIP_DATA_SHAPE_LUA
         .replace("__HAS_TRAIT_ENTRY__", &has_trait_entry.to_string())
         .replace("__TREE_ID__", tree_id)

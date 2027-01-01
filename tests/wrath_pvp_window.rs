@@ -114,7 +114,7 @@ fn the_team_window_shows_the_roster_and_sorts_it() {
         assert(shown("Button2RatingText") == "1801", shown("Button2RatingText"))
         assert(not PVPTeamDetailsButton3:IsShown(), "two members")
         assert(GetNumArenaTeamMembers(1) == 1 and GetNumArenaTeamMembers(1, 1) == 2)
-        assert(select("#", GetArenaTeam(1)) == 22 and select(11, GetArenaTeam(1)) == 80)
+        assert(select("#", GetArenaTeam(1)) == 22 and select(9, GetArenaTeam(1)) == 80)
         SetArenaTeamRosterSelection(1, 1)
         SortArenaTeamRoster("rating")
         "##,

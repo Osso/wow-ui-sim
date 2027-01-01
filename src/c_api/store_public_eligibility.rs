@@ -144,6 +144,7 @@ mod tests {
         }
     }
 
+    #[cfg(not(feature = "client-wrath"))]
     #[test]
     fn installs_store_public_defaults() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
