@@ -163,6 +163,8 @@ pub struct WrathLegacyState {
     pub selected_skill: usize,
     /// Explicit legacy (continent, zone) key; not a retail uiMapID.
     pub selected_map: (i32, i32),
+    /// Zero-based floor of a selected map that has floors.
+    pub selected_floor: i32,
     pub landmarks: HashMap<(i32, i32), Vec<Landmark>>,
     pub battlefields: Vec<Battlefield>,
     /// Explicit eligibility IDs in the shared mount/species identity domain.

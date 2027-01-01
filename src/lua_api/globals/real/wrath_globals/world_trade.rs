@@ -31,6 +31,10 @@ pub(super) const FUNCTIONS: Functions = &[
     ("ConfirmBindOnUse", confirm_on_use),
     ("ConfirmLootSlot", loot::confirm_loot_slot),
     ("ContainerRefundItemPurchase", refund::confirm),
+    (
+        "DungeonUsesTerrainMap",
+        world_map::floors::dungeon_uses_terrain_map,
+    ),
     ("EndBoundTradeable", end_bound_tradeable),
     (
         "GetContainerItemPurchaseInfo",
@@ -47,6 +51,10 @@ pub(super) const FUNCTIONS: Functions = &[
     ),
     ("GetCorpseMapPosition", world_map::get_corpse_map_position),
     ("GetCurrentMapAreaID", world_map::get_current_map_area_id),
+    (
+        "GetCurrentMapDungeonLevel",
+        world_map::floors::get_current_map_dungeon_level,
+    ),
     ("GetHonorCurrency", merchant::get_honor_currency),
     ("GetInboxHeaderInfo", mail::get_inbox_header_info),
     ("GetInboxItem", mail::get_inbox_item),
@@ -55,6 +63,10 @@ pub(super) const FUNCTIONS: Functions = &[
     ("GetLootSlotInfo", loot::get_loot_slot_info),
     ("GetMapContinents", world_map::get_map_continents),
     ("GetMapInfo", world_map::get_map_info),
+    (
+        "GetMapOverlayInfo",
+        world_map::overlays::get_map_overlay_info,
+    ),
     ("GetMapZones", world_map::get_map_zones),
     (
         "GetMerchantItemCostInfo",
@@ -73,6 +85,14 @@ pub(super) const FUNCTIONS: Functions = &[
         "GetNextStableSlotCost",
         pet_stable::get_next_stable_slot_cost,
     ),
+    (
+        "GetNumDungeonMapLevels",
+        world_map::floors::get_num_dungeon_map_levels,
+    ),
+    (
+        "GetNumMapOverlays",
+        world_map::overlays::get_num_map_overlays,
+    ),
     ("GetNumQuestItemDrops", get_item_drop_count),
     ("GetNumStablePets", pet_stable::get_num_stable_pets),
     ("GetNumStableSlots", pet_stable::get_num_stable_slots),
@@ -87,6 +107,10 @@ pub(super) const FUNCTIONS: Functions = &[
         pet_stable::get_stable_pet_food_types,
     ),
     ("GetStablePetInfo", pet_stable::get_stable_pet_info),
+    (
+        "GetWintergraspWaitTime",
+        crate::c_api::c_pvp::outdoor_wait_state::get_wintergrasp_wait_time,
+    ),
     ("GiveMasterLoot", master_loot::give_master_loot),
     ("HideRepairCursor", hide_repair_cursor),
     ("InRepairMode", in_repair_mode),
@@ -115,6 +139,10 @@ pub(super) const FUNCTIONS: Functions = &[
     (
         "ReplaceTradeEnchant",
         item_confirmations::replace_trade_enchant,
+    ),
+    (
+        "SetDungeonMapLevel",
+        world_map::floors::set_dungeon_map_level,
     ),
     ("SetMapByID", world_map::set_map_by_id),
     ("SetMapToCurrentZone", world_map::set_map_to_current_zone),

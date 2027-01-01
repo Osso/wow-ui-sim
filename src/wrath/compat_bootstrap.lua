@@ -384,21 +384,9 @@ if rawget(_G, "UnitPVPRank") == nil then
   end
 end
 
-if rawget(_G, "GetCurrentMapDungeonLevel") == nil then
-  function GetCurrentMapDungeonLevel()
-    return 0, 0
-  end
-end
-
 if rawget(_G, "GetPVPRankProgress") == nil then
   function GetPVPRankProgress()
     return 0
-  end
-end
-
-if rawget(_G, "DungeonUsesTerrainMap") == nil then
-  function DungeonUsesTerrainMap()
-    return false
   end
 end
 

@@ -9,7 +9,7 @@ pub mod battlefield_vehicles;
 mod battleground_enlistment;
 mod battlemaster;
 pub mod match_observations;
-mod outdoor_wait_state;
+pub(crate) mod outdoor_wait_state;
 pub(crate) mod pvp_flag;
 #[cfg(modern_retail_api)]
 pub(crate) mod rated_queues;
@@ -260,6 +260,7 @@ fn can_surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    let builder = builder.set_function("SetOutdoorPvPWait", outdoor_wait_state::supply_wait)?;
     if !crate::client_profile::ACTIVE.ships_api_documentation() {
         return Ok(builder);
     }

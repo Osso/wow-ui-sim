@@ -6,6 +6,7 @@ The original WorldMap zone timer reads supplied outdoor PvP timing state. Retail
 
 - [ ] Map 123 reads gate 3801 and deadline 4354; map 244 reads gate 5387 and deadline 5332.
 - [ ] Unknown maps and absent or zero gates return one nil. Otherwise return the supplied deadline minus current Unix seconds only when positive; a missing deadline acts as zero.
+- [ ] `A_Admin.SetOutdoorPvPWait(uiMapID, seconds)` supplies gate and deadline of map 123 or 244; without seconds the gate closes. `GetWintergraspWaitTime` of Wrath reads map 123.
 - [ ] Accept signed 32-bit numeric-convertible map IDs, truncating finite fractions after range checking. Reject missing or invalid IDs.
 - [ ] The original WorldMap zone timer shows a supplied positive wait and hides when the gate clears.
 

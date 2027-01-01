@@ -8,7 +8,6 @@ Wrath-only legacy defaults live in `src/lua_api/workarounds/temporary/wrath_star
 
 - [x] `HasDebugZoneMap()` returns false until a debug-zone tile/capability model exists. Original WorldMapFrame.lua:363 skips debug tiles; no populated debug-map state is invented.
 - [x] `GetNumMapDebugObjects()` returns numeric zero until a supplied map-debug-objects model owns both count and records. Original WorldMapFrame.lua:402 OnLoad must traverse the empty domain without calling a missing count producer.
-- [x] `GetNumDungeonMapLevels()` returns zero for an unsupplied selected-map floor catalog, under the same standing empty-count policy. Original OnLoad reaches WorldMapFrame.lua:592; its original dropdown update clears/hides the floor selector and up/down controls. Never derive total floors from the selected-floor scalar.
 
 ### Voice and player textures
 
@@ -19,11 +18,11 @@ Wrath-only legacy defaults live in `src/lua_api/workarounds/temporary/wrath_star
 ## How it works
 
 - [Wrath startup investigation](../wiki/investigations/wrath-startup-u-residuals.md)
-- [Empty map overlays](wrath-empty-map-overlays.md)
+- [World map areas and floors](wrath-world-map-areas.md)
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`: two explicit capability producers and empty debug-object/floor counts; no namespace/global catch-all.
+- `src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`: two explicit capability producers and an empty debug-object count; no namespace/global catch-all.
 - `src/lua_api/workarounds/temporary/mod.rs` and `workarounds/mod.rs`: existing client-wrath-only module/export gates.
 - `src/lua_api/globals/real/wrath_startup_queries.rs`: existing Wrath initialization route.
 

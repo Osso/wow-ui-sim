@@ -8,6 +8,5 @@ NUM_WORLDMAP_DETAIL_TILES = 0
 NUM_WORLDMAP_POIS = 1
 WorldMapFramePOI1 = CreateFrame('Button', 'WorldMapFramePOI1', WorldMapButton)
 WorldMapFramePOI1:CreateTexture('WorldMapFramePOI1Texture')
-function GetNumMapOverlays() return 0 end
 function HasDebugZoneMap() return false end
 function GetNumMapDebugObjects() return 0 end

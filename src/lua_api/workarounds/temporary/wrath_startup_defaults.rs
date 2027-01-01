@@ -5,9 +5,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "GetNumMapOverlays", empty_map_overlay_count)?;
-    LuaApiMut::register_function(lua, "GetNumMapDebugObjects", empty_map_debug_object_count)?;
-    LuaApiMut::register_function(lua, "GetNumDungeonMapLevels", empty_dungeon_map_level_count)?;
+    LuaApiMut::register_function(lua, "GetNumMapDebugObjects", empty_count)?;
     LuaApiMut::register_function(lua, "HasDebugZoneMap", has_debug_zone_map)?;
     LuaApiMut::register_function(
         lua,
@@ -18,8 +16,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-// Missing system: battleground map units and flags, death release point and the
-// Wintergrasp schedule. No battleground means zero counts and (0, 0), which the
+// Missing system: battleground map units and flags and the death release
+// point. No battleground means zero counts and (0, 0), which the
 // world map hides. Retire when a battleground or zone-event model supplies them.
 fn register_unmodeled_map_positions(lua: &mut rilua::Lua) -> crate::Result<()> {
     for name in [
@@ -27,7 +25,7 @@ fn register_unmodeled_map_positions(lua: &mut rilua::Lua) -> crate::Result<()> {
         "GetNumBattlefieldPositions",
         "GetNumBattlefieldVehicles",
     ] {
-        LuaApiMut::register_function(lua, name, empty_map_overlay_count)?;
+        LuaApiMut::register_function(lua, name, empty_count)?;
     }
     for name in [
         "GetBattlefieldFlagPosition",
@@ -36,7 +34,6 @@ fn register_unmodeled_map_positions(lua: &mut rilua::Lua) -> crate::Result<()> {
     ] {
         LuaApiMut::register_function(lua, name, hidden_map_position)?;
     }
-    LuaApiMut::register_function(lua, "GetWintergraspWaitTime", no_wintergrasp_time)?;
     Ok(())
 }
 
@@ -46,29 +43,9 @@ fn hidden_map_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-fn no_wintergrasp_time(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    Ok(1)
-}
-
-// Missing system: legacy discovered-map overlay catalog. No supplied overlays
-// means zero; retire when a map-overlay model owns count and records together.
-fn empty_map_overlay_count(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
-// Missing system: map debug objects. No supplied catalog means zero objects;
-// retire when that model owns the count and corresponding debug-object records.
-fn empty_map_debug_object_count(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
-// Missing system: selected-map dungeon-floor catalog. Unsupplied floors mean
-// zero, never a total inferred from the selected-floor scalar. Retire when a
-// supplied floor catalog owns both records and count.
-fn empty_dungeon_map_level_count(state: &mut LuaState) -> LuaResult<u32> {
+// Missing systems: map debug objects and the battleground units above. No supplied
+// catalog means zero; retire when a model owns the count and its records.
+fn empty_count(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)
 }

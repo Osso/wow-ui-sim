@@ -5,6 +5,7 @@
 
 use super::skills::{header, professions, skill};
 use super::*;
+use crate::c_api::c_pvp::outdoor_wait_state::WINTERGRASP;
 use crate::lua_api::globals::real::legacy_skills::Skill;
 use crate::lua_api::globals::real::macro_getters::ACCOUNT_SLOTS;
 use crate::lua_api::globals::real::wrath_currency::{
@@ -71,6 +72,15 @@ impl SimState {
         self.seed_wrath_points();
         self.seed_wrath_companions();
         self.macros = wrath_macros();
+        self.seed_wintergrasp_battle();
+    }
+
+    /// A battle starts two and a half hours after the last one; the character logs in between two.
+    fn seed_wintergrasp_battle(&mut self) {
+        let next = Some(90 * 60);
+        self.outdoor_pvp_world_state
+            .set_wait(WINTERGRASP, next)
+            .expect("Wintergrasp has an outdoor battle");
     }
 
     /// The list rows of the points read these amounts.

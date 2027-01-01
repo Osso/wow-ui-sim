@@ -6,6 +6,8 @@
 //! The shown map is `wrath_legacy.selected_map`: continent -1 is the cosmic map,
 //! 0 the world map, and zone 0 a continent map.
 
+pub(super) mod floors;
+pub(super) mod overlays;
 pub(super) mod quests;
 mod zones;
 
@@ -204,7 +206,15 @@ fn selected_map(state: &LuaState) -> LuaResult<(i32, i32)> {
 }
 
 fn show(state: &mut LuaState, selected: (i32, i32)) -> LuaResult<()> {
-    borrow_state_mut(state)?.wrath_legacy.selected_map = selected;
+    {
+        let legacy = &mut borrow_state_mut(state)?.wrath_legacy;
+        legacy.selected_map = selected;
+        legacy.selected_floor = 0;
+    }
+    redraw(state)
+}
+
+fn redraw(state: &mut LuaState) -> LuaResult<()> {
     dispatch_event_now(state, "WORLD_MAP_UPDATE", &[])
 }
 
