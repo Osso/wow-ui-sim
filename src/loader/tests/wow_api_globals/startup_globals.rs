@@ -6,11 +6,9 @@ use super::super::*;
 #[test]
 fn test_startup_utility_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
-    let modeled_error_height = cfg!(not(feature = "client-wrath"));
-    env.exec(&format!(
-        "local modeledErrorHeight = {modeled_error_height}\n{UTILITY_GLOBALS}"
-    ))
-    .unwrap();
+    env.exec(UTILITY_GLOBALS).unwrap();
+    #[cfg(not(feature = "client-wrath"))]
+    env.exec(LATER_UTILITY_GLOBALS).unwrap();
 }
 
 const UTILITY_GLOBALS: &str = r#"
@@ -19,19 +17,20 @@ const UTILITY_GLOBALS: &str = r#"
     local hour, minute = GetGameTime()
     assert(type(hour) == 'number' and hour >= 0 and hour <= 23 and hour % 1 == 0)
     assert(type(minute) == 'number' and minute >= 0 and minute <= 59 and minute % 1 == 0)
+"#;
+
+/// The stock files of 3.3.5 have none of these names.
+#[cfg(not(feature = "client-wrath"))]
+const LATER_UTILITY_GLOBALS: &str = r#"
     assert(type(GetFileStreamingStatus) == 'function' and GetFileStreamingStatus() == 0)
     assert(type(GetErrorCallstackHeight) == 'function')
     -- FrameScriptDocumentation.lua:189-195 declares a nilable height; it is
     -- unset outside of an error until SetErrorCallstackHeight supplies one.
-    if modeledErrorHeight then
-        assert(GetErrorCallstackHeight() == nil)
-        SetErrorCallstackHeight(4)
-        assert(GetErrorCallstackHeight() == 4)
-        SetErrorCallstackHeight(nil)
-        assert(GetErrorCallstackHeight() == nil)
-    else
-        assert(GetErrorCallstackHeight() == 0)
-    end
+    assert(GetErrorCallstackHeight() == nil)
+    SetErrorCallstackHeight(4)
+    assert(GetErrorCallstackHeight() == 4)
+    SetErrorCallstackHeight(nil)
+    assert(GetErrorCallstackHeight() == nil)
     assert(type(GetNumArenaOpponentSpecs) == 'function' and GetNumArenaOpponentSpecs() == 0)
     assert(type(Kiosk) == 'table' and type(Kiosk.IsEnabled) == 'function' and Kiosk.IsEnabled() == false)
 "#;
@@ -1410,6 +1409,7 @@ fn classic_era_game_errors_have_the_source_numbers() {
     );
 }
 
+#[cfg(not(feature = "client-wrath"))]
 const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
     -- Listing 7 belongs to rated battlegrounds, or to battlegrounds with Vanilla content.
     C_LFGList.Search(LISTING_7_CATEGORY)
@@ -1421,6 +1421,7 @@ const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
         type(C_SocialQueue.GetAllGroups), #groups, type(config)
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_startup_social_and_lfg_globals_exist() {
     type Surface = (String, bool, String, bool, i64, String, String, i64, String);
@@ -1735,6 +1736,7 @@ const STARTUP_TABLE_HELPERS_PROBE: &str = r#"
         type(difftime), difftime(10, 3)
 "#;
 
+#[cfg(not(feature = "client-wrath"))]
 const STARTUP_TIME_HELPERS_PROBE: &str = r#"
     return time({ year = "2024", month = "6", day = "3", hour = "0", min = "41", sec = "7" }),
         UnmuteSoundFile(123)
@@ -1761,10 +1763,10 @@ fn test_addon_startup_table_helpers_exist() {
     assert_eq!(tail, (expected.4, expected.5, expected.6, expected.7));
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_addon_startup_time_helpers_exist() {
     let env = WowLuaEnv::new().unwrap();
-    #[cfg(not(feature = "client-wrath"))]
     load_blizzard_shared_xml_base(&env);
     let (parsed_time, unmute): (i64, bool) = env.eval(STARTUP_TIME_HELPERS_PROBE).unwrap();
     assert!(parsed_time > 0);

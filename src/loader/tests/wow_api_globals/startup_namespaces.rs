@@ -64,7 +64,8 @@ fn test_bootstrap_registers_color_override_members() {
     );
 }
 }
-#[cfg(not(classic_client_api))]
+// The stock files of 3.3.5 have none of these namespaces.
+#[cfg(modern_retail_api)]
 #[test]
 fn test_startup_bootstrap_namespaces_exist() {
     let env = WowLuaEnv::new().unwrap();
@@ -245,11 +246,17 @@ const STARTUP_METHODS: &str = r#"
             assert(calls == 2)
 "#;
 
+#[cfg(feature = "client-wrath")]
 #[test]
-fn test_startup_runtime_method_and_namespace_gaps_exist() {
+fn test_startup_runtime_methods_exist() {
     let env = WowLuaEnv::new().unwrap();
-    #[cfg(feature = "client-wrath")]
     env.exec(STARTUP_METHODS).unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn test_startup_runtime_namespace_gaps_exist() {
+    let env = WowLuaEnv::new().unwrap();
     env.exec(r#"assert(type(C_UnitAuras.SetPrivateWarningTextAnchor) == "function")"#)
         .unwrap();
     let names: String = env
