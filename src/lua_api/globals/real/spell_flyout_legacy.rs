@@ -4,7 +4,7 @@
 //! flyout queries. `GetCallPetSpellInfo` (all clients but Wrath) reads host-supplied
 //! spell/index candidates and current-player pet names.
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 use crate::c_api::parse_numeric_string;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -39,7 +39,7 @@ pub(crate) fn register_legacy_spell_flyout_globals(state: &mut LuaState) -> LuaR
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) fn numeric(state: &LuaState, value: Val) -> Option<f64> {
     match value {
         Val::Num(number) => Some(number),
@@ -52,7 +52,7 @@ pub(crate) fn numeric(state: &LuaState, value: Val) -> Option<f64> {
     }
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub(crate) fn signed_integer(number: f64) -> LuaResult<i32> {
     if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
         return Err(rilua::runtime_error(format!(
