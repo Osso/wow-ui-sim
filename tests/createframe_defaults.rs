@@ -24,7 +24,7 @@ fn addon_createframe_probe() -> tempfile::TempDir {
         addon.path().join("Probe.lua"),
         r#"
         EquipmentFlyout_Show(CharacterHandsSlot)
-        local tooltip = CreateFrame("GameTooltip", nil, UIParent)
+        local tooltip = CreateFrame("GameTooltip", nil, UIParent, "GameTooltipTemplate")
         local ordinary = CreateFrame("Frame", nil, UIParent)
         CreateFrameDefaultsProbe = { tooltip = tooltip, ordinary = ordinary }
         "#,

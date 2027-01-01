@@ -900,13 +900,15 @@ fn test_slider_basic() {
     assert_eq!(max_val, 100.0);
 }
 
+/// The labels come from the stock template; Wrath has no such template.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_slider_has_fontstrings() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = env_with_shared_xml();
 
     env.exec(
         r#"
-        local slider = CreateFrame("Slider", "TestSliderFontStrings", UIParent)
+        local slider = CreateFrame("Slider", "TestSliderFontStrings", UIParent, "UISliderTemplateWithLabels")
         slider:SetSize(200, 20)
     "#,
     )

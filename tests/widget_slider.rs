@@ -634,6 +634,7 @@ fn slider_thumb_rebinding_preserves_unresolved_and_authored_anchor_controls() {
 
 const SLIDER_THUMB_REBINDING: &str = r#"
         local slider = CreateFrame("Slider", nil, UIParent)
+        slider:SetOrientation("HORIZONTAL")
         slider:SetSize(160, 40)
         slider:SetPoint("CENTER")
         slider:SetMinMaxValues(0, 100)

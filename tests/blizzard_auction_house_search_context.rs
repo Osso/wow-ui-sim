@@ -22,9 +22,11 @@ end
 local requiredContexts = {
     "BuyItems",
     "BuyCommodities",
-    "Auctions",
+    "AuctionsItems",
+    "AuctionsCommodities",
     "BrowseAll",
-    "BrowseFavorites",
+    "AllFavorites",
+    "AllAuctions",
 }
 
 expect(type(AuctionHouseSearchContext) == "table",

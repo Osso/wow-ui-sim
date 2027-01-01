@@ -5,7 +5,12 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 
 #[cfg(feature = "client-retail")]
-const ADDON_ROOTS: &[&str] = &["Blizzard_GroupFinder", "Blizzard_MicroMenu"];
+// LFGList.lua reads CLASS_SORT_ORDER of Blizzard_FrameXMLBase, which its TOC does not name.
+const ADDON_ROOTS: &[&str] = &[
+    "Blizzard_FrameXMLBase",
+    "Blizzard_GroupFinder",
+    "Blizzard_MicroMenu",
+];
 #[cfg(feature = "client-wowforever")]
 const ADDON_ROOTS: &[&str] = &["Blizzard_MicroMenu"];
 

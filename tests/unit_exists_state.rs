@@ -174,6 +174,7 @@ fn missing_unit_aura_paths_preserve_results_errors_and_access_checks() {
         lua.set_global_val("SecretAuraID", secret).unwrap();
         lua.state_mut().pop();
     }
+    crate::common::load_color_globals(&env);
     env.exec(include_str!("fixtures/unit_exists_aura_paths.lua"))
         .unwrap();
     for present in [false, true, false, true] {

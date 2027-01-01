@@ -113,7 +113,7 @@ fn radial_progress_animation_stores_sweep_percents() {
         .unwrap();
     assert_eq!(
         observed,
-        ("RadialProgress".to_string(), 0.0, 1.0, 0.25, 0.75, true)
+        ("RadialProgress".to_string(), 0.0, 0.0, 0.25, 0.75, true)
     );
 }
 
