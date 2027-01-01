@@ -269,12 +269,12 @@ fn a_supplied_club_id_moves_the_guild_club() {
 }
 
 #[test]
-fn get_club_capacity_returns_number() {
+fn get_club_capacity_is_that_of_a_guild() {
     let env = env();
     let capacity: i32 = env
         .eval("return C_Club.GetClubCapacity('guild-0')")
         .unwrap();
-    assert!(capacity > 0, "guild capacity should be positive");
+    assert_eq!(capacity, 1000);
 }
 
 #[test]

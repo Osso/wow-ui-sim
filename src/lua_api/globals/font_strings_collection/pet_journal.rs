@@ -27,8 +27,9 @@ fn pet_get_num_pet_types(state: &mut LuaState) -> LuaResult<u32> {
     (10i32).into_stack(state)
 }
 
+/// VERIFIED on Retail and Mists (answer 656, Q14): a fixed number.
 fn pet_get_num_pet_sources(state: &mut LuaState) -> LuaResult<u32> {
-    (10i32).into_stack(state)
+    (12i32).into_stack(state)
 }
 
 fn pet_get_num_collected_info(state: &mut LuaState) -> LuaResult<u32> {

@@ -32,7 +32,7 @@ fn test_pet_journal_get_num_pet_types() {
 fn test_pet_journal_get_num_pet_sources() {
     let env = env();
     let count: i32 = env.eval("return C_PetJournal.GetNumPetSources()").unwrap();
-    assert_eq!(count, 10, "WoW has 10 pet source types");
+    assert_eq!(count, 12);
 }
 
 #[test]

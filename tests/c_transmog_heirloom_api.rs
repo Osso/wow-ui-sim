@@ -267,7 +267,8 @@ fn test_transmog_collection_get_num_transmog_sources() {
     let count: i32 = env
         .eval("return C_TransmogCollection.GetNumTransmogSources()")
         .unwrap();
-    assert_eq!(count, 7, "default source filter list has 7 source types");
+    let expected = if cfg!(feature = "client-mists") { 6 } else { 7 };
+    assert_eq!(count, expected);
 }
 
 #[test]

@@ -345,8 +345,14 @@ fn source_is_collected(state: &mut LuaState, source_id: i32) -> bool {
     }
 }
 
+/// VERIFIED on Retail and Mists (answer 656, Q14): a fixed number.
 fn get_num_transmog_sources(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(7.0));
+    let sources = if cfg!(feature = "client-mists") {
+        6.0
+    } else {
+        7.0
+    };
+    state.push(Val::Num(sources));
     Ok(1)
 }
 
