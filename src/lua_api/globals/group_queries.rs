@@ -21,6 +21,7 @@ pub(crate) mod relationships;
 #[path = "real/raid_assignments.rs"]
 mod raid_assignments;
 
+use super::real::lfd_deserter;
 use super::unit_api::{active_group_member_index, canonical_unit, is_raid_group};
 use super::unit_misc::identity_output;
 use crate::lua_api::game_data::CLASS_LABELS;
@@ -138,11 +139,11 @@ fn register_unit_relationships(state: &mut LuaState) {
         relationships::unit_is_pvp_free_for_all,
     );
     set_global(state, "UnitPhaseReason", relationships::unit_phase_reason);
-    set_global(state, "UnitHasLFGDeserter", always_false);
+    set_global(state, "UnitHasLFGDeserter", lfd_deserter::unit_has_deserter);
     set_global(
         state,
         "UnitHasLFGRandomCooldown",
-        unit_has_lfg_random_cooldown,
+        lfd_deserter::unit_has_random_cooldown,
     );
 }
 
@@ -522,16 +523,6 @@ fn party_category_arg(state: &mut LuaState, index: i32) -> LuaResult<Option<i32>
     Ok(category
         .map(|value| value as i32)
         .filter(|value| matches!(*value, LE_PARTY_CATEGORY_HOME | LE_PARTY_CATEGORY_INSTANCE)))
-}
-
-fn unit_has_lfg_random_cooldown(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let has_cooldown = borrow_state(state)?
-        .lfg_random_cooldown_units
-        .iter()
-        .any(|cooldown_unit| cooldown_unit == unit.as_str());
-    state.push(Val::Bool(has_cooldown));
-    Ok(1)
 }
 
 fn unit_exists(state: &mut LuaState) -> LuaResult<u32> {

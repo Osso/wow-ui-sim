@@ -1116,6 +1116,8 @@ macro_rules! build_empty_sim_state {
             },
             lfd_lock_requests: Default::default(),
             lfd_deserter_expiration: None,
+            lfd_random_cooldown_expiration: None,
+            lfg_deserter_units: ::std::collections::HashSet::new(),
             lfg_roles: LfgRoleSelection::default(),
             current_region: Default::default(),
             web_ticket: Default::default(),

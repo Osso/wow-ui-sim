@@ -1414,6 +1414,9 @@ pub struct SimState {
     pub lfg_language_filter: std::collections::HashMap<String, bool>,
     pub lfd_lock_requests: crate::lua_api::globals::real::lfd_lock_requests::LfdLockRequestState,
     pub(crate) lfd_deserter_expiration: Option<f64>,
+    pub(crate) lfd_random_cooldown_expiration: Option<f64>,
+    /// Group members with the deserter aura of the dungeon finder.
+    pub lfg_deserter_units: std::collections::HashSet<String>,
     pub lfg_roles: LfgRoleSelection,
     /// Account region read by `GetCurrentRegion` and `GetCurrentRegionName`.
     pub current_region: crate::lua_api::globals::real::region::RegionInfo,

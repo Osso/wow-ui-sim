@@ -489,3 +489,38 @@ fn run_lfd_cooldown_opener(env: &WowLuaEnv) {
     )
     .unwrap();
 }
+
+#[test]
+fn original_lfd_cooldown_names_the_members_that_cannot_queue() {
+    let env = load_full_game_ui();
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(3)
+        PVEFrame_ShowFrame("GroupFinderFrame", LFDParentFrame)
+        local frame = LFDQueueFrameCooldownFrame
+        assert(not frame:IsShown())
+
+        local expiration = GetTime() + 900
+        A_Admin.SetLFGRandomCooldownExpiration(expiration)
+        assert(frame:IsShown() and frame.myExpirationTime == expiration)
+        assert(frame.description:GetText() == LFG_RANDOM_COOLDOWN_YOU)
+        assert(UnitHasLFGRandomCooldown("player"))
+        A_Admin.SetLFGRandomCooldownExpiration(nil)
+        assert(not frame:IsShown())
+
+        A_Admin.SetUnitLFGCooldown("party1", "random", true)
+        assert(frame:IsShown())
+        assert(LFDQueueFrameCooldownFrameStatus1:GetText():find(ON_COOLDOWN, 1, true))
+        A_Admin.SetUnitLFGCooldown("party1", "deserter", true)
+        assert(LFDQueueFrameCooldownFrameStatus1:GetText():find(DESERTER, 1, true))
+        assert(LFDQueueFrameCooldownFrameStatus2:GetText():find(READY, 1, true))
+        A_Admin.SetUnitLFGCooldown("party1", "random", false)
+        A_Admin.SetUnitLFGCooldown("party1", "deserter", false)
+        assert(not frame:IsShown())
+    "#,
+    )
+    .unwrap();
+    let errors = crate::common::panel_fixtures::recorded_lua_errors(&env);
+    assert!(errors.is_empty(), "Lua errors:\n{}", errors.join("\n"));
+}

@@ -36,7 +36,7 @@
 //! - `GetRandomScenarioBestChoice()`   → nil. No scenario state. Same path.
 //! - `GetLFGDungeonRewards(id)`        → 7 zeros + nil spellID. Called from
 //!   `LFDQueueFrameRandom_UpdateFrame` when a random dungeon is selected.
-//! - `GetLFGDungeonRewardCapInfo(id)`  → 11 nils. No currency cap data.
+//! - `GetLFGDungeonRewardCapInfo(id)`  → the weekly cap of the reward currency.
 //! - `DungeonAppearsInRandomLFD(id)`   → LFD category for seeded dungeon ids.
 //! - `IsLFGDungeonJoinable(dungeonID)` → `(isAvailableForAll, isAvailableForPlayer,
 //!   hideIfNotJoinable, totalGroupSizeRequired)` from `lfd_dungeons`.
@@ -382,11 +382,6 @@ fn get_lfg_dungeon_num_encounters(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(0.0));
     }
     Ok(2)
-}
-
-fn get_lfg_random_cooldown_expiration(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
 }
 
 fn get_lfg_dungeon_encounter_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -968,14 +963,55 @@ fn reward_display(
     }
 }
 
-/// `GetLFGDungeonRewardCapInfo(dungeonID)` → 11 values describing the
-/// currency cap that limits repeated rewards. The sim has no cap data, so
-/// return the full nil shape; Blizzard exits early when currencyID is nil.
+/// `GetLFGDungeonRewardCapInfo(dungeonID)`: the reward currency of a dungeon and its weekly cap.
+/// Nothing without a reward currency that has a cap.
+///
+/// INFERRED: no client table has a cap for one source only, so the caps of the source, of all
+/// sources and of the week are the weekly maximum of the currency.
 fn get_lfg_dungeon_reward_cap_info(state: &mut LuaState) -> LuaResult<u32> {
-    for _ in 0..11 {
-        state.push(Val::Nil);
+    let group = stack_i32(state, 1).and_then(|id| reward_group(state, id));
+    let Some(values) = group.and_then(|group| reward_cap(&*borrow_state(state).ok()?, &group))
+    else {
+        return Ok(0);
+    };
+    for value in values {
+        state.push(Val::Num(f64::from(value)));
     }
+    state.push(Val::Bool(true));
     Ok(11)
+}
+
+fn reward_cap(
+    sim: &crate::lua_api::state::SimState,
+    group: &crate::lua_api::state::LfgTooltipRewardGroup,
+) -> Option<[i32; 10]> {
+    let reward = group.rewards.iter().find(|reward| reward.is_currency)?;
+    let currency = sim.currency_info.get(&(reward.reward_id as i32))?;
+    let id = currency.currency_id;
+    let limit = shown_currency_amount(id, currency.max_weekly_quantity);
+    let earned = shown_currency_amount(id, currency.quantity_earned_this_week);
+    let carried = shown_currency_amount(id, currency.quantity);
+    let maximum = shown_currency_amount(id, currency.max_quantity);
+    (limit > 0).then_some([
+        id,
+        reward.quantity,
+        earned,
+        limit,
+        earned,
+        limit,
+        earned,
+        limit,
+        carried,
+        maximum,
+    ])
+}
+
+#[cfg(feature = "client-mists")]
+use super::currency_data::mists::shown_amount as shown_currency_amount;
+
+#[cfg(not(feature = "client-mists"))]
+fn shown_currency_amount(_id: i32, stored: i32) -> i32 {
+    stored
 }
 
 /// `DungeonAppearsInRandomLFD(dungeonID)` returns the LFG category id when
@@ -1161,7 +1197,7 @@ fn register_lfd_dungeon_info_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     LuaApiMut::register_function(
         lua,
         "GetLFGRandomCooldownExpiration",
-        get_lfg_random_cooldown_expiration,
+        super::real::lfd_deserter::get_random_cooldown_expiration,
     )?;
     LuaApiMut::register_function(
         lua,

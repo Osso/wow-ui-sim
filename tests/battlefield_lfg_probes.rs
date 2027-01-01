@@ -197,10 +197,10 @@ fn get_lfg_mode_returns_two_nils() {
 }
 
 #[test]
-fn get_lfg_random_cooldown_expiration_is_inert() {
+fn get_lfg_random_cooldown_expiration_is_nil_without_a_cooldown() {
     let env = env();
-    let expiration: i32 = env.eval("return GetLFGRandomCooldownExpiration()").unwrap();
-    assert_eq!(expiration, 0);
+    let expiration: Option<f64> = env.eval("return GetLFGRandomCooldownExpiration()").unwrap();
+    assert_eq!(expiration, None);
 }
 
 #[test]
