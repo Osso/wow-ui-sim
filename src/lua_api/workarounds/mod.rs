@@ -15,9 +15,9 @@ pub(crate) use temporary::secure_legacy_unit_globals::{
     copy_legacy_unit_globals_to_secureenv, publish_forever_verified_unit_globals,
 };
 
-pub(crate) use temporary::wrath_minimap_ping_coordinates;
 #[cfg(feature = "client-wrath")]
-pub(crate) use temporary::{wrath_arena_roster, wrath_attack_action};
+pub(crate) use temporary::wrath_arena_roster;
+pub(crate) use temporary::wrath_minimap_ping_coordinates;
 
 #[cfg(not(modern_retail_api))]
 pub(crate) use temporary::unit_modifier_defaults::register_all as register_unit_modifier_defaults;

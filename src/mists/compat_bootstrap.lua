@@ -625,10 +625,6 @@ if rawget(_G, "GetLFDChoiceEnabledState") == nil then
   function GetLFDChoiceEnabledState() return true end
 end
 
-if rawget(_G, "IsAttackAction") == nil then
-  function IsAttackAction(slot) return false end
-end
-
 if rawget(_G, "IsEquippedAction") == nil then
   function IsEquippedAction(slot) return false end
 end

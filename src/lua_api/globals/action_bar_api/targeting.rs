@@ -12,6 +12,8 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use crate::spell_lookup::has_flag;
 use rilua::LuaResult;
+#[cfg(feature = "client-wrath")]
+use rilua::Val;
 use rilua::vm::state::LuaState;
 use sim_data_profile::spell_table::SpellFlag;
 
@@ -74,4 +76,28 @@ fn macro_attack(state: &mut LuaState) -> LuaResult<Option<u32>> {
     };
     let spell = resolved.target().and_then(MacroTarget::spell);
     Ok(spell.filter(|&spell| has_flag(spell, SpellFlag::AttackAction)))
+}
+
+/// Whether the current spell of the slot is the melee attack, whose first effect is Attack. The flag
+/// also has the ranged attacks, which repeat.
+fn is_melee_attack(state: &mut LuaState) -> LuaResult<bool> {
+    let attack = macro_attack(state)?;
+    let sim = borrow_state(state)?;
+    let spell = attack.or_else(|| slot_action(&sim, stack_slot(state)).flatten());
+    Ok(spell.is_some_and(|spell| {
+        has_flag(spell, SpellFlag::AttackAction) && !has_flag(spell, SpellFlag::AutoRepeat)
+    }))
+}
+
+pub(super) fn is_attack_action(state: &mut LuaState) -> LuaResult<u32> {
+    let attack = is_melee_attack(state)?;
+    push_bool(state, attack)
+}
+
+/// The global of Wrath gives 1 or nil.
+#[cfg(feature = "client-wrath")]
+pub(super) fn is_attack_action_flag(state: &mut LuaState) -> LuaResult<u32> {
+    let attack = is_melee_attack(state)?;
+    state.push(if attack { Val::Num(1.0) } else { Val::Nil });
+    Ok(1)
 }

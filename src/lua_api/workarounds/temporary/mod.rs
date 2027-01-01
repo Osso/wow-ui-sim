@@ -6,8 +6,6 @@ pub(crate) mod pet_spec_catalog_default;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod unit_modifier_defaults;
 
-#[cfg(feature = "client-wrath")]
-pub(crate) mod wrath_attack_action;
 pub(crate) mod wrath_minimap_ping_coordinates;
 
 #[cfg(feature = "client-wrath")]

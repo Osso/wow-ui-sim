@@ -230,11 +230,6 @@ fn is_item_action(state: &mut LuaState) -> LuaResult<u32> {
     push_bool(state, is_item)
 }
 
-fn is_attack_action(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = stack_val(state, 1);
-    push_bool(state, false)
-}
-
 fn is_auto_repeat_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_slot(state);
     let active = match slot {
