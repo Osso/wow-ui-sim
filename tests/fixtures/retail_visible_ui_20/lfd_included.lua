@@ -1,7 +1,8 @@
 ToggleLFDParentFrame(); tick()
-A_Admin.FireEvent('LFG_LOCK_INFO_RECEIVED'); tick()
+A_Admin.FireEvent('LFG_LOCK_INFO_RECEIVED')
+A_Admin.FireEvent('LFG_UPDATE_RANDOM_INFO'); tick() -- the lock reply sends both; the stock frame selects a queue on the second
 local dice=LFDQueueFrameRandomScrollFrameChildFrame.randomList
-assert(dice:IsVisible() and dice.randomID, 'no random dungeon is selected')
+assert(dice:IsVisible() and dice.randomID, 'the selected queue is '..tostring(LFDQueueFrame.type))
 local function tooltip()
     dice:GetScript('OnEnter')(dice); tick()
     assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>1, 'tooltip lines '..GameTooltip:NumLines())
