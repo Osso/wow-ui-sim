@@ -128,6 +128,26 @@ fn trade_skill_profession_inventory_slots_are_available() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(all(modern_retail_api, not(feature = "client-wowforever")))]
+#[test]
+fn the_stock_display_shows_the_concentration_of_the_expansion() {
+    let env = crate::common::panel_fixtures::started_panel_env();
+    env.exec(
+        r#"
+        assert(C_AddOns.LoadAddOn("Blizzard_Professions"))
+        A_Admin.SetCurrencyQuantity(3162, 640)
+        local display = ProfessionsFrame.CraftingPage.ConcentrationDisplay
+        display:ShowProfessionConcentration({ professionID = 2907 })
+        assert(display:IsShown() and display.currencyType == 3162)
+        assert(C_CurrencyInfo.GetCurrencyInfo(3161).quantity == 1000)
+        assert(display.Amount:GetText():find("640", 1, true), display.Amount:GetText())
+        display:ShowProfessionConcentration({ professionID = 2477 })
+        assert(not display:IsShown())
+        "#,
+    )
+    .unwrap();
+}
+
 #[cfg(trade_skill_ui_api)]
 #[test]
 fn trade_skill_concentration_currency_is_disabled_when_unsupported() {

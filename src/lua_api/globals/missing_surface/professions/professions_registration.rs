@@ -65,7 +65,10 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "GetChildProfessionInfos",
         c_trade_skill_ui_get_child_profession_infos,
     ),
-    ("GetConcentrationCurrencyID", stub_zero),
+    (
+        "GetConcentrationCurrencyID",
+        super::concentration::currency_id,
+    ),
     (
         "GetCraftingOrderCount",
         c_trade_skill_ui_get_crafting_order_count,

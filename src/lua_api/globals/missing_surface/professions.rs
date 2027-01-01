@@ -1,3 +1,5 @@
+#[cfg(trade_skill_ui_api)]
+pub(crate) mod concentration;
 #[cfg(feature = "client-mists")]
 #[path = "professions_legacy_craft.rs"]
 mod professions_legacy_craft;
