@@ -4,9 +4,6 @@ mod logging;
 pub(crate) mod permanent;
 mod runtime_surfaces;
 mod temporary;
-pub(crate) use temporary::lfg_encounters::get_search_result_encounter_info;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) use temporary::pvp_talent_defaults::pvp_slot_default;
 pub(crate) use temporary::secure_env_global_snapshot::{
     copy_globals_into_secureenv_without_publication_evidence,
     refresh_missing_globals_for_secure_addon,
