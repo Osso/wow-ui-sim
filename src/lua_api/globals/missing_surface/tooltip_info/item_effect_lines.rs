@@ -2,7 +2,7 @@
 //! See `docs/specs/tooltip-item-use-line.md`.
 
 use super::builders::{
-    client_color_or_fallback, global_string_or_fallback, push_plain_line, push_tooltip_line,
+    friendly_green, global_string_or_fallback, push_plain_line, push_tooltip_line,
     tooltip_detail_color,
 };
 use super::cooldown_text::cooldown_text;
@@ -12,6 +12,7 @@ use crate::c_api::item_spell::shown_effects::{
     LEARN_TRIGGER, ShownEffect, USE_TRIGGER, shown_effects,
 };
 use crate::client_profile::ACTIVE;
+use crate::item_effect_texts::learn_description;
 use crate::items::ItemInfo;
 use crate::lua_api::methods::{borrow_state, table_set};
 use crate::lua_api::script_helpers::report_handler_error;
@@ -98,7 +99,7 @@ fn push_effect_line(
     let color = if effect.teaches_recipe {
         tooltip_detail_color(state)
     } else {
-        client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0))
+        friendly_green(state)
     };
     let line_type = effect_line_type(effect.trigger);
     let line = push_tooltip_line(
@@ -130,8 +131,7 @@ fn effect_line_type(trigger: i32) -> f64 {
 /// Label, description and total cooldown (VERIFIED, answer 310, A and D). An effect without a
 /// description has no line.
 fn effect_text(state: &mut LuaState, item: &ItemInfo, effect: &ShownEffect) -> Option<String> {
-    let teaches_glyph = effect.trigger == LEARN_TRIGGER && item.item_class == Some(GLYPH_CLASS);
-    let description = if teaches_glyph {
+    let description = if effect.trigger == LEARN_TRIGGER && is_glyph(item) {
         global_text(state, "ITEM_GLYPH_ONUSE")?
     } else {
         effect.description.clone()
@@ -154,6 +154,15 @@ fn effect_text(state: &mut LuaState, item: &ItemInfo, effect: &ShownEffect) -> O
         .chain(cooldown)
         .collect();
     Some(parts.join(" "))
+}
+
+fn is_glyph(item: &ItemInfo) -> bool {
+    item.item_class == Some(GLYPH_CLASS)
+}
+
+/// An item that teaches has its description in the line of the effect.
+pub(super) fn effect_line_has_description(item_id: u32, item: &ItemInfo) -> bool {
+    !is_glyph(item) && learn_description(item_id).is_some()
 }
 
 fn trigger_label(trigger: i32) -> Option<&'static str> {

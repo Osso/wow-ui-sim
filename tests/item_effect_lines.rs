@@ -389,14 +389,20 @@ fn the_effects_follow_the_sockets() {
 #[cfg(any(modern_retail_api, feature = "client-mists"))]
 #[track_caller]
 fn check_description(level: u32, spell: u32, expected: &str) {
+    let env = env();
+    run(&env, &format!("A_Admin.SetPlayerLevel({level})"));
+    // The spell power of the expected amounts. A new level calculates the attributes again.
+    #[cfg(feature = "client-wowforever")]
+    {
+        env.state().borrow_mut().player.stats.intellect = 100.0;
+    }
     let script = format!(
         r#"
-        A_Admin.SetPlayerLevel({level})
         local text = C_Spell.GetSpellDescription({spell})
         assert(text:find("{expected}", 1, true), text)
         "#
     );
-    run(&env(), &script);
+    run(&env, &script);
 }
 
 /// VERIFIED on Retail (clean room answer 322, F1 and F2), INFERRED on PTR.

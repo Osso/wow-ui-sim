@@ -208,15 +208,21 @@ fn markup_segments_and_shapeshift_parent_survive_color_collection() {
         markup_form(32223, "Plain |cff00ff00Green|r End"),
     ]);
     let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
-    // The name has one color, or one for each segment. Retail, PTR and Forever: one more color
-    // for the empty entry of the costs and the range (answer 401).
+    // The colors of each form. The name has one color, or one for each segment; Forever has both. Retail,
+    // PTR and Forever: one more for the empty entry of the costs and the range (answer 401). On Forever
+    // the first form has a rank, which is one more.
     let colors = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr => 2,
-        ClientProfile::WowForever => 4,
-        _ => 3,
+        ClientProfile::Retail | ClientProfile::Ptr => "{2, 2}",
+        ClientProfile::WowForever => "{6, 5}",
+        _ => "{3, 3}",
+    };
+    let rank = if ACTIVE == ClientProfile::WowForever {
+        "'Rank 1'"
+    } else {
+        "nil"
     };
     env.exec(&format!(
-        "local modern, colors = {modern}, {colors}\n{SHAPESHIFT_GC_PROBE}"
+        "local modern, colors, rank = {modern}, {colors}, {rank}\n{SHAPESHIFT_GC_PROBE}"
     ))
     .unwrap();
 }
@@ -243,14 +249,15 @@ const SHAPESHIFT_GC_PROBE: &str = r#"
         local tip = C_TooltipInfo.GetShapeshift(slot)
         assert(tip.id == case[1], 'shapeshift tooltip identity')
         local line = tip.lines[1]
+        assert(line.rightText == (slot == 1 and rank or nil), 'rank of the form')
         local segments = line.leftColorSegments
         if modern then
             assert(line.leftText == 'Plain |c' .. case[3] .. case[2] .. '|r End', 'retained markup')
             assert(segments == nil and line.leftColor.a == nil, 'modern color representation')
-            assert(calls == colors, 'collection at the side color factory')
+            assert(calls == colors[slot], 'collection at the side color factory')
         else
             assert(line.leftText == 'Plain ' .. case[2] .. ' End', 'stripped markup')
-            assert(#segments == 3 and calls == colors, 'collection for each markup segment')
+            assert(#segments == 3 and calls == colors[slot], 'collection for each markup segment: ' .. #segments .. ', ' .. calls)
             assert(segments[1].text == 'Plain ' and segments[2].text == case[2] and segments[3].text == ' End')
             local r, g, b = segments[2].color:GetRGB()
             assert(r == case[4] and g == case[5] and b == 0, 'markup color')

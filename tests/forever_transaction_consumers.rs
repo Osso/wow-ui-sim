@@ -334,8 +334,9 @@ const FLASH_AMOUNT: &str = "'315'";
 #[test]
 fn action_tooltip_selects_one_healing_alternative() {
     crate::common::with_timeout(120, move || {
-        game_env()
-            .exec(&DESCRIPTION.replace("FLASH_AMOUNT", FLASH_AMOUNT))
+        let env = game_env();
+        env.state().borrow_mut().player.stats.intellect = 100.0;
+        env.exec(&DESCRIPTION.replace("FLASH_AMOUNT", FLASH_AMOUNT))
             .unwrap()
     });
 }

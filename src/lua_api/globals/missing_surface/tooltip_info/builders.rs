@@ -24,7 +24,7 @@ use crate::c_api::item_spell::{equip_location_token, equipped_from_bag_item};
 use crate::c_api::item_spell::{item_link_for_id, item_link_for_parsed};
 use crate::c_api::socket_types::socket_rows;
 use crate::c_api::weapon_enchants::WeaponEnchant;
-use crate::client_profile::ACTIVE;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::item_values::{ValueLine, damage_and_armor_lines, item_values, resistance_lines};
 use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
@@ -140,9 +140,7 @@ pub(super) fn push_tooltip_line(
 }
 
 fn publish_modern_line(state: &mut LuaState, line: Val, text: &str, rgb: Option<(f64, f64, f64)>) {
-    let rgb = rgb
-        .or_else(|| client_color(state, b"NORMAL_FONT_COLOR"))
-        .unwrap_or((1.0, 0.82, 0.0));
+    let rgb = rgb.unwrap_or_else(|| normal_color(state));
     let color = color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
     crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
     crate::c_api::tooltip_data::publish_side(state, line, false, Some(text), color);
@@ -152,14 +150,31 @@ fn publish_legacy_line(state: &mut LuaState, line: Val, text: &str, rgb: Option<
     let parsed = tooltip_line_text_and_color(state, text, rgb);
     let left_text_val = create_string(state, &parsed.text);
     table_set(state, line, "leftText", left_text_val);
-    if let Some((r, g, b)) = parsed.color {
-        let color = color_table(state, r, g, b, 1.0);
-        table_set(state, line, "leftColor", color);
-    }
+    publish_legacy_color(state, line, "leftColor", parsed.color);
     if !parsed.segments.is_empty() {
         let segments = color_segment_table(state, parsed.segments);
         table_set(state, line, "leftColorSegments", segments);
     }
+}
+
+/// INFERRED for Forever: each text has a color, because the stock `Blizzard_PerksProgramElements.lua:920`
+/// reads `leftColor` without a check.
+pub(super) fn publish_legacy_color(
+    state: &mut LuaState,
+    line: Val,
+    field: &'static str,
+    rgb: Option<(f64, f64, f64)>,
+) {
+    let has_default = ACTIVE == ClientProfile::WowForever;
+    let Some((r, g, b)) = rgb.or_else(|| has_default.then(|| normal_color(state))) else {
+        return;
+    };
+    let color = color_table(state, r, g, b, 1.0);
+    table_set(state, line, field, color);
+}
+
+pub(super) fn normal_color(state: &mut LuaState) -> (f64, f64, f64) {
+    client_color_or_fallback(state, b"NORMAL_FONT_COLOR", (1.0, 0.82, 0.0))
 }
 
 pub(super) fn uses_modern_tooltip_data() -> bool {
@@ -180,9 +195,7 @@ fn remap_line_type(
     color: Option<(f64, f64, f64)>,
     alpha: f64,
 ) -> f64 {
-    if !uses_modern_tooltip_data()
-        && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
-    {
+    if !uses_modern_tooltip_data() && ACTIVE != ClientProfile::WowForever {
         return line_type;
     }
     let rgba = color.map(|(r, g, b)| (r, g, b, alpha));
@@ -816,6 +829,11 @@ pub(super) fn client_color(state: &mut LuaState, key: &[u8]) -> Option<(f64, f64
     crate::lua_api::global_colors::client_color_rgb(state, name)
 }
 
+/// The green of an active or good row. Wrath has no constant for it.
+pub(super) fn friendly_green(state: &mut LuaState) -> (f64, f64, f64) {
+    client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0))
+}
+
 pub(super) fn client_color_or_fallback(
     state: &mut LuaState,
     key: &[u8],
@@ -1284,7 +1302,7 @@ fn populate_item_tooltip_lines(
     append_enchantments(state, tooltip, source);
     append_socket_lines(state, tooltip, item_id, &source.sockets(item));
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
-    append_closing_lines(state, tooltip, item_id);
+    append_closing_lines(state, tooltip, item_id, item);
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     state.top = saved_top;
@@ -1302,8 +1320,8 @@ fn append_enchantments(state: &mut LuaState, tooltip: Val, source: ItemSource<'_
 }
 
 /// The description, and how the item opens.
-fn append_closing_lines(state: &mut LuaState, tooltip: Val, item_id: u32) {
-    append_description_line(state, tooltip, item_id);
+fn append_closing_lines(state: &mut LuaState, tooltip: Val, item_id: u32, item: &items::ItemInfo) {
+    append_description_line(state, tooltip, item_id, item);
     let open_hint = append_open_hint(state, tooltip, item_id);
     report_line_error(state, open_hint);
 }
@@ -1346,7 +1364,7 @@ fn push_value_lines(
 ) {
     const LINE_TYPE_NONE: f64 = 0.0;
     let detail = tooltip_detail_color(state);
-    let raised = client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0));
+    let raised = friendly_green(state);
     for line in lines {
         let ValueLine {
             left,
