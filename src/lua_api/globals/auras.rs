@@ -30,7 +30,7 @@ use crate::c_api::unit_aura_access::{
     finish_aura_data, finish_spell_keyed_aura_data, require_unit_aura_access,
 };
 use crate::lua_api::game_data::{AuraIcon, AuraInfo};
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(feature = "unit-aura-queries"))]
 use crate::lua_api::globals::font_strings_collection::colors::{
     debuff_type_color, make_rilua_color_table,
 };
@@ -114,7 +114,7 @@ fn install_c_unit_auras_methods(state: &mut LuaState, ns: Val) {
             ("ResetAuraDataProvider", reset_aura_data_provider),
         ],
     );
-    #[cfg(not(feature = "retail-12-0-5"))]
+    #[cfg(not(feature = "unit-aura-queries"))]
     install_methods(
         state,
         ns,
@@ -456,7 +456,7 @@ fn provider_switched(state: &mut LuaState) -> bool {
 //
 // Slot IDs map 1:1 to `aura_instance_id` so `GetAuraDataBySlot(slot)`
 // is equivalent to `GetAuraDataByAuraInstanceID(slot)`.
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(feature = "unit-aura-queries"))]
 fn get_aura_slots(state: &mut LuaState) -> LuaResult<u32> {
     let unit: String = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let filter_str: String = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
@@ -478,7 +478,7 @@ fn get_aura_slots(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // ── GetAuraDataBySlot ────────────────────────────────────────────────────────
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(feature = "unit-aura-queries"))]
 fn get_aura_data_by_slot(state: &mut LuaState) -> LuaResult<u32> {
     let unit: String = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let slot = Option::<f64>::from_stack(state, 2)?.unwrap_or_default() as i32;
@@ -490,7 +490,7 @@ fn get_aura_data_by_slot(state: &mut LuaState) -> LuaResult<u32> {
 //
 // `(unit, index, filter)` — filter decides whether the index addresses a buff
 // or a debuff list. 1-based index into the filtered list.
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(feature = "unit-aura-queries"))]
 fn get_aura_data_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let unit: String = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let index = Option::<f64>::from_stack(state, 2)?.unwrap_or_default() as i32;
@@ -546,7 +546,7 @@ fn get_aura_data_by_spell_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(feature = "unit-aura-queries"))]
 fn get_buff_data_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let unit: String = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let index = Option::<f64>::from_stack(state, 2)?.unwrap_or_default() as i32;
@@ -554,7 +554,7 @@ fn get_buff_data_by_index(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(feature = "unit-aura-queries"))]
 fn get_debuff_data_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let unit: String = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let index = Option::<f64>::from_stack(state, 2)?.unwrap_or_default() as i32;
@@ -562,7 +562,7 @@ fn get_debuff_data_by_index(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(feature = "unit-aura-queries"))]
 fn get_aura_dispel_type_color(state: &mut LuaState) -> LuaResult<u32> {
     let unit: String = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let aura_id = Option::<f64>::from_stack(state, 2)?.unwrap_or_default() as i32;

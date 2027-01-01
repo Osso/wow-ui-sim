@@ -64,7 +64,7 @@ fn register_bootstrap_globals(
     register_bootstrap_time_globals(lua)?;
     register_bootstrap_client_globals(lua, screen_kind)?;
     register_bootstrap_runtime_globals(lua)?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(feature = "unit-aura-queries")]
     register_bootstrap_unit_aura_apis(lua)?;
     register_bootstrap_shared_apis(lua)?;
     if crate::client_profile::ACTIVE.has_classic_glue() {
@@ -147,15 +147,11 @@ fn register_difficulty_catalog(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(feature = "unit-aura-queries")]
 fn register_bootstrap_unit_aura_apis(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(feature = "retail-12-0-5")]
     crate::c_api::c_unit_aura_index_queries::register(lua.state_mut())?;
-    #[cfg(feature = "retail-12-0-5")]
     crate::c_api::c_unit_aura_slot_query::register(lua.state_mut())?;
-    #[cfg(feature = "retail-12-0-5")]
     crate::c_api::c_unit_aura_slot_enumeration::register(lua.state_mut())?;
-    #[cfg(feature = "retail-12-0-5")]
     crate::c_api::c_unit_aura_dispel_color::register(lua.state_mut())?;
     Ok(())
 }

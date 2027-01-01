@@ -12,6 +12,7 @@ use super::{
     get_character_create_facing, set_character_create_facing, set_in_character_create,
     set_selected_preview_gear_type,
 };
+use crate::c_api::c_character_creation_naming::{NAME_VALID, is_character_name_valid};
 use crate::c_api::ensure_namespace;
 use crate::lua_api::methods::table_set_static;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -30,6 +31,7 @@ const SCREEN_MEMBERS: &[(&str, rilua::RustFn)] = &[
     ("SetCharacterCreateFacing", set_character_create_facing),
     ("SetSelectedPreviewGearType", set_selected_preview_gear_type),
     ("GetCreateBackgroundModel", get_create_background_model),
+    (NAME_VALID, is_character_name_valid),
 ];
 
 /// Permanent gap: the simulator renders no 3D customization scene or model.

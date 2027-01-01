@@ -221,11 +221,13 @@ fn forever_possess_default_selects_the_vendor_special_page_top_bar() {
         end
         GamepadActionBarPageUnitMixin.InitializePossessBar(page)
         assert(bar:GetParent() == page.top, "native default selects SpecialPageTopBar")
-        assert(bar:GetActionBarLinkedWithOverrideBar() == page.top.Bar)
+        -- The possess bar is its own linked bar on the special page.
+        assert(bar:GetActionBarLinkedWithOverrideBar() == bar)
         assert(bar:GetLinkedOverrideBarPage(GetCVar(bar.overrideCVar)) == 4)
         assert(SetCVar(bar.overrideCVar, "4"))
         bar:ApplyInitialOverridePositioning()
         assert(bar:GetParent() == page.bottom)
+        assert(bar:GetActionBarLinkedWithOverrideBar() == page.bottom.Bar)
         assert(bar:GetLinkedOverrideBarPage("4") == 1)
         assert(GetCVarDefault(bar.overrideCVar) == "1")
     "#,

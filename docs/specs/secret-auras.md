@@ -69,7 +69,7 @@ WM citations below identify clean-room reports in `native-evidence-70688/secrets
 - **VERIFIED — WM61 S1:** Combat uses a transition input; Encounter uses a status flag or positive counter; ChallengeMode uses a running marker; PvPMatch is active in Waiting, StartUp, Engaged or PostRound; Map needs nonzero classification without flag 512. Chat requires its enabled policy, a client flag, the Map metadata condition, and an Active Encounter, ChallengeMode or PvPMatch. Combat alone does not activate Chat.
 - **VERIFIED — WM61 S1:** Activation stores 1, optionally emits `ADDON_RESTRICTION_STATE_CHANGED(type, 1)`, then stores 2; it emits no state-2 public event. Deactivation stores 0 before the optional event `(type, 0)`. No transition occurs for an unchanged target or an Activating reentry.
 - **UNKNOWN — WM61 S1:** Server transitions, callback effects, event-hook availability, scheduling, complete map classifications and the meanings of the Chat client flag and map flag 512. Missing map metadata bypasses an update; it is not proven to clear the state.
-- **SOURCE — WM61 S1:** `restricted_actions.rs` supplies six indexed states, activation state 1 and deactivation state 0, and natural-or-forced CVar transitions. WM105 supersedes the former separate aura flag: the aura gate now reads entries 0..3 of this array.
+- **SOURCE — WM61 S1:** `restricted_actions.rs` supplies six indexed states, activation state 1 and deactivation state 0, and natural-or-forced CVar transitions. WM105 supersedes the former separate aura flag: the aura gate now reads entries 0..3 of this array. On Forever the index, slot, slot list and dispel color readers refuse add-on code under the same gate; their documentation is the one of Retail (VERIFIED).
 
 ### Secure invocation
 

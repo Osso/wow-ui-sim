@@ -46,7 +46,7 @@ Observed old backing contract: `src/lua_api/globals/auras.rs:454–464` ignores 
 
 ## Implementation inventory
 
-- `src/c_api/c_unit_aura_dispel_color.rs`: sole `retail-12-0-5` producer; upfront authentication of all three arguments, strict validation, typed mapping, real curve evaluation and authentic wrapped-color output.
+- `src/c_api/c_unit_aura_dispel_color.rs`: sole `unit-aura-queries` producer (Retail, PTR, Forever); upfront authentication of all three arguments, strict validation, typed mapping, real curve evaluation and authentic wrapped-color output.
 - `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`: epoch-gated module/registration after existing aura namespace initialization.
 - `src/lua_api/globals/auras.rs`: unchanged blocked-inclusive typed lookup; old getter/import/registration now earlier-epoch-only, not a runtime fallback.
 - `src/c_api/c_curve_util.rs`: existing native-identity color-curve factory, registry validation and evaluation helper; unchanged.
