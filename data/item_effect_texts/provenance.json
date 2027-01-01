@@ -1,6 +1,6 @@
 {
   "era": {
-    "auras": 2203,
+    "auras": 2214,
     "book spells left out": {
       "17206": "empty",
       "17208": "empty",
@@ -66,7 +66,7 @@
       "8875": "empty"
     },
     "build": "1.15.9.70003",
-    "effects of raw texts": 1811,
+    "effects of raw texts": 1829,
     "game tables": {},
     "learn items": 351,
     "sha256": {
@@ -88,7 +88,7 @@
       "SpellXDescriptionVariables": "4f59d9be48d98a22cd9527c1e2a982a403f5558b00bfa30d11bb4ffde5dbee0b"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7429,
+    "spells": 7448,
     "spells left out": {
       "empty": 317,
       "no spell row": 353
@@ -427,7 +427,7 @@
     "talent points": 644
   },
   "wrath": {
-    "auras": 3463,
+    "auras": 3485,
     "book spells left out": {
       "17206": "empty",
       "17208": "empty",
@@ -506,7 +506,7 @@
       "8875": "empty"
     },
     "build": "3.4.3.54261",
-    "effects of raw texts": 2682,
+    "effects of raw texts": 2717,
     "game tables": {},
     "learn items": 3417,
     "sha256": {
@@ -528,7 +528,7 @@
       "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5"
     },
     "source": "https://wago.tools/db2",
-    "spells": 9143,
+    "spells": 9202,
     "spells left out": {
       "empty": 268,
       "no spell row": 363

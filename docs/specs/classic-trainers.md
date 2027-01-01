@@ -52,7 +52,9 @@ here each has its own row.
   rank is above 1 and the class has a spell or a talent with its name (Blood Strike 2 to 6, Aimed
   Shot 2 to 6). Known gap: spells without a class and without a lower rank, such as Spellsteal,
   Hex and Lava Burst on Wrath and Innervate on Era, are not in the list.
-  Test: `trainer_teaches_the_ranks_that_the_tables_give_to_no_class`.
+  Tests: `trainer_teaches_the_ranks_that_the_tables_give_to_no_class`,
+  `trainer_teaches_the_channeled_hurricane`. After a change of the trainer rows, run
+  `tools/gen_item_effect_texts.py` and then the trainer generator again: each reads output of the other.
 - INFERRED: price (12 copper x level x level). The client tables have no prices.
 - INFERRED: the previous rank is found by name and rank number; the selection
   of rows (no talent rank spells, no spell ID from 100000, no race-restricted

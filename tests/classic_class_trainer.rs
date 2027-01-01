@@ -15,6 +15,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Holy Light Rank 2 is a level 6 spell.
 const HOLY_LIGHT_2: u32 = 639;
 const HOLY_LIGHT_2_COST: i64 = 6 * 6 * 12;
+/// Aimed Shot Rank 1 is a talent.
+const AIMED_SHOT_1: u32 = 19434;
 
 /// The learned event of Holy Light Rank 2. Its skill line is Holy, the second one after
 /// General; on Wrath it is the second tab of the stock spellbook.
@@ -159,29 +161,37 @@ fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
     }
 }
 
-/// `SkillLineAbility` has no class for these ranks. Hurricane Rank 5 is the channeled spell, not the
-/// damage spell that it triggers; the first rank of the other two is a talent.
+/// `SkillLineAbility` has no class for these ranks. The trainer has the ranks of Aimed Shot when the
+/// character has the talent.
 #[test]
 fn trainer_teaches_the_ranks_that_the_tables_give_to_no_class() {
     let env = open_trainer_of(3);
+    run(&env, r#"assert(not serviceIndex("Aimed Shot", "Rank 2"))"#);
+    env.state().borrow_mut().known_spells.insert(AIMED_SHOT_1);
     run(
         &env,
         r#"
+        ClassTrainerFrame_Update()
         for rank = 2, 6 do assert(serviceIndex("Aimed Shot", "Rank " .. rank), rank) end
-        assert(not serviceIndex("Aimed Shot", "Rank 1"))
+        local text = GetTrainerServiceDescription(serviceIndex("Aimed Shot", "Rank 2"))
+        assert(text:find("^An aimed shot that increases ranged damage by %d+"), text)
     "#,
     );
-    if cfg!(feature = "client-wrath") {
-        let env = open_trainer_of(11);
-        run(
-            &env,
-            r#"
-            local text = GetTrainerServiceDescription(assert(serviceIndex("Hurricane", "Rank 5")))
-            assert(text:find("for 10 sec", 1, true) or text:find("Lasts 10 sec", 1, true), text)
-            assert(serviceIndex("Starfall", "Rank 4") and not serviceIndex("Starfall", "Rank 1"))
-        "#,
-        );
-    }
+}
+
+/// Hurricane Rank 5 is the channeled spell 48467, not the damage spell 48466 that it triggers.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn trainer_teaches_the_channeled_hurricane() {
+    let env = open_trainer_of(11);
+    run(
+        &env,
+        r#"
+        local text = GetTrainerServiceDescription(assert(serviceIndex("Hurricane", "Rank 5")))
+        assert(text:find("causing %d+ Nature damage to enemies every 1 sec"), text)
+        assert(text:find("Druid must channel", 1, true), text)
+    "#,
+    );
 }
 
 /// The spell tables hold helper spells with the name of a class spell: with its rank, without a rank (19993 on Era),

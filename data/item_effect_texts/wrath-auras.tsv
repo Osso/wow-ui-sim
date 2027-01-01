@@ -104,6 +104,7 @@
 1006		Increases armor by $s1.
 1008		Increases magic damage taken by up to $s1 and healing by up to $s2.
 1010		Intellect and Spirit reduced.
+1014		$o1 Shadow damage over $d.
 1022		Immune to physical attacks.  Cannot attack or use physical abilities.
 1032		Increases armor by $s1.
 1038		Reduces total threat by $53055s1% each second.
@@ -711,7 +712,6 @@ Spirit decreased by $s2.
 12472		Casting speed of all spells increased by $s1% and reduces pushback suffered by damaging attacks while casting by $s2%.
 12485		Movement Slowed.
 12486		Movement Slowed.
-12494		Frozen.
 12505		$s2 Fire damage every $t2 seconds.
 12522		$s2 Fire damage every $t2 seconds.
 12523		$s2 Fire damage every $t2 seconds.
@@ -1083,8 +1083,6 @@ Increases time between attacks by 10%.
 20165		Melee attacks have a chance to heal you.
 20166		Melee attacks have a chance to restore mana.
 20170		Stunned.
-20185		Attacks made against you have a chance of causing the attacker to be healed.
-20186		Attacks and spells used against you have a chance of restoring some of the attacker's mana.
 20190		Nature resistance increased by $s1.
 20211		Bringing down the Protection Sphere.
 20217		Increases stats by $s1%.
@@ -1107,11 +1105,18 @@ Increases time between attacks by 10%.
 20784		Chance to proc frenzy.
 20875		Stamina increased by $s1.
 20885		Restores $s1 health per 5 sec.
+20900		Healing effects reduced by $s2%.
+20901		Healing effects reduced by $s2%.
+20902		Healing effects reduced by $s2%.
+20903		Healing effects reduced by $s2%.
+20904		Healing effects reduced by $s2%.
 20909		Immobile.
 20910		Immobile.
 20922		$s1 damage every $t1 $lsecond:seconds;.
 20923		$s1 damage every $t1 $lsecond:seconds;.
 20924		$s1 damage every $t1 $lsecond:seconds;.
+20927		Block chance increased by $s1%.  $s2 Holy damage dealt to attacker when blocked.  $n charges.
+20928		Block chance increased by $s1%.  $s2 Holy damage dealt to attacker when blocked.  $n charges.
 20969		Restores $s1 health every $t1 sec.
 21084		Melee attacks cause an additional  ${$MWS*(0.022*$AP+0.044*$SPH)} Holy damage.
 21149		Restores $/5;s1 health per second.
@@ -1875,7 +1880,6 @@ Movement speed increased by $33948s2% and allows you to fly.
 34667		Chance to dodge.
 34675		Attack speed.
 34747		Spell power increased by $s1.
-34754		Mana regeneration increased by $s1%.
 34767		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 34769		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 34775		Increases haste rating by $s1.
@@ -2496,6 +2500,7 @@ Healed by $50371s1% of non-periodic damage dealt.
 48451		Heals $s1 every second and 970 when effect finishes or is dispelled.
 48462		$s1 Arcane damage every $t1 seconds.
 48463		$s1 Arcane damage every $t1 seconds.
+48467		$48466s1 damage every $t3 seconds, and increasing the time between attacks by $s2%.$?$w1<0[ Movement slowed by $w1%.][]
 48468		Chance to hit with melee and ranged attacks decreased by $s2% and $s1 Nature damage every $t1 sec.
 48469		Increases armor by $s1, all attributes by $s2 and all resistances by $s3.
 48470		Increases armor by $s1, all attributes by $s2 and all resistances by $s3.
@@ -2508,6 +2513,7 @@ Healed by $50371s1% of non-periodic damage dealt.
 48567		$s1 damage every $t sec
 48568		$s1 damage every $t sec
 48573		Bleeding for $s2 damage every $t2 seconds.
+48574		Bleeding for $s2 damage every $t2 seconds.
 48659		$s2% reduced damage taken from area of effect attacks.
 48660		Increases damage taken by $s3.
 48671		Causes damage every $t1 seconds.
@@ -2634,6 +2640,8 @@ Immune to Stun effects.
 50165		Being awoken prematurely to dire effect.
 50166		All Stats increased by $s1.  Battle Elixir.
 50180		The Pink Elekks are on parade!
+50212		Increases damage done by $s1.
+50213		Increases damage done by $s1.
 50245		Pinned in place.
 50247		You leave flickering fel fire in your wake.
 50251		Filling blood gem.
@@ -2758,6 +2766,8 @@ Healing $s1 damage every $t1 seconds.
 52781		Hunched over in pain.
 52892		Call forth Haiphoon at the Stormwright's Shelf.
 52911		Restores $/5;s1 mana per second.
+53022		Causing shadow damage to all targets within $a1 yards.
+53023		Causing shadow damage to all targets within $49821a1 yards.
 53026		Increases armor penetration rating by $s1.
 53031		Wearing a parachute.
 53061		Hidden.
@@ -2765,6 +2775,12 @@ Healing $s1 damage every $t1 seconds.
 53147		You found Abomination Guts!
 53148		Immobilized.
 53149		You found a Blight Crystal!
+53196		You summon a flurry of stars from the sky on all targets within 30 yards of the caster, each dealing $53191s1 Arcane damage. Also causes $53188s1 Arcane damage to all other enemies within $53188a1 yards of the enemy target. Maximum 20 stars. Lasts $53199d.
+53197		You summon a flurry of stars from the sky on all targets within 30 yards of the caster, each dealing $53194s1 Arcane damage. Also causes $53189s1 Arcane damage to all other enemies within $53189a1 yards of the enemy target. Maximum 20 stars. Lasts $53200d.
+53198		You summon a flurry of stars from the sky on all targets within 30 yards of the caster, each dealing $53195s1 Arcane damage. Also causes $53190s1 Arcane damage to all other enemies within $53190a1 yards of the enemy target. Maximum 20 stars. Lasts $53201d.
+53199		Summoning stars from the sky.
+53200		Summoning stars from the sky.
+53201		Summoning stars from the sky.
 53227		Dazed.
 53248		Heals $s1 damage every $t1 second.
 53249		Heals $s1 damage every $t1 second.
@@ -3125,6 +3141,9 @@ Casting speed reduced by $s2%.
 59885		Bleeding for $s2 damage every $t2 seconds.
 59886		Bleeding for $s2 damage every $t2 seconds.
 60002		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
+60051		Taking Fire damage every second.
+60052		Taking Fire damage every second.
+60053		Taking Fire damage every second.
 60054		Increases dodge rating by $s1.
 60060		Spirit increased by $s1.
 60062		Increases spell haste rating by $s1.
@@ -3200,6 +3219,9 @@ Casting speed reduced by $s2%.
 61198		$s1 Arcane damage every $t1 seconds.
 61289		Increases speed by $s2%.
 61295		Heals $s2 every $t2 seconds.  Increases caster's Chain Heal by $s3%.
+61299		Heals $s2 every $t2 seconds.  Increases caster's Chain Heal by $s3%.
+61300		Heals $s2 every $t2 seconds.  Increases caster's Chain Heal by $s3%.
+61301		Heals $s2 every $t2 seconds.  Increases caster's Chain Heal by $s3%.
 61323		Your Shield of Righteousness deals an additional $s1 damage.
 61336		Health increased by 30% of maximum while in Bear Form, Cat Form, or Dire Bear Form.
 61340		Disguised.

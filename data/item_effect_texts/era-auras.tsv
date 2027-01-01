@@ -1266,11 +1266,22 @@ Increases time between attacks by $s2%.
 20784		Chance to proc frenzy.
 20875		Stamina increased by $s1.
 20885		Restores $s1 health per 5 sec.
+20905		$?$w1>$w2[Ranged ][]Attack Power increased by $w1$?$w3>0[ and caster's Ranged Attack Power increased by an additional $w3][].
+20906		$?$w1>$w2[Ranged ][]Attack Power increased by $w1$?$w3>0[ and caster's Ranged Attack Power increased by an additional $w3][].
 20909		Immobile.
 20910		Immobile.
+20912		Damage taken reduced by up to $w1 and blocked melee attacks cause $w2 Holy damage to the attacker.
+20913		Damage taken reduced by up to $w1 and blocked melee attacks cause $w2 Holy damage to the attacker.
+20914		Damage taken reduced by up to $w1 and blocked melee attacks cause $w2 Holy damage to the attacker.
+20915		Melee attacks have a chance to deal additional Holy damage.
+20918		Melee attacks have a chance to deal additional Holy damage.
+20919		Melee attacks have a chance to deal additional Holy damage.
+20920		Melee attacks have a chance to deal additional Holy damage.
 20922		$s1 damage every $t1 $lsecond:seconds;.
 20923		$s1 damage every $t1 $lsecond:seconds;.
 20924		$s1 damage every $t1 $lsecond:seconds;.
+20927		Block chance increased by $s1%.  $w2 Holy damage dealt to attacker when blocked.  Damage caused by Holy Shield causes 20% additional threat.$?$n>0[ $n charges.][]
+20928		Block chance increased by $s1%.  $w2 Holy damage dealt to attacker when blocked.  Damage caused by Holy Shield causes 20% additional threat.$?$n>0[ $n charges.][]
 20969		Restores $s1 health every $t1 sec.
 21082		Melee attack power increased by $s1.  Melee attacks are $s2% faster, but deal less damage.
 21084		Melee attacks cause an additional $/87;20187s3 to $/25;20187s3 Holy damage.
