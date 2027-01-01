@@ -914,10 +914,9 @@ pub struct WorldState {
     pub current_arena_record_flag: bool,
     pub arena_surrender_allowed: bool,
     pub arena_surrender_requested: bool,
-    /// Numeric active-player guild identity; zero means no guild.
-    pub guild_id: u64,
     /// Zero-based active-player rank into the existing guild_ranks rights cache.
     pub guild_player_rank: usize,
+    /// `None`: the player is in no guild.
     pub guild_name: Option<String>,
     /// The guild must take a new name (`A_Admin.SetGuildRenameRequired`).
     #[cfg(community_api)]

@@ -178,6 +178,7 @@ pub(super) fn set_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     let details = guild_info_details(state)?;
     let mut st = borrow_state_mut(state)?;
     st.world.guild_info_details = details;
+    st.world.guild_player_rank = guild_verbs::rank_index_of_name(&st.world, &rank) as usize - 1;
     st.world.guild_name = Some(name);
     st.world.guild_rank = Some(rank);
     st.world.guild_num_members = num_members;

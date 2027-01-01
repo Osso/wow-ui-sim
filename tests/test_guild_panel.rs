@@ -18,7 +18,6 @@ fn setup_guild_leader_env() -> WowLuaEnv {
         let mut state = env.state().borrow_mut();
         state.world.guild_name = Some("Heroes of Azeroth".into());
         state.world.guild_rank = Some("Guild Leader".into());
-        state.world.guild_id = 73;
         state.world.guild_player_rank = 0;
         state.world.guild_num_members = 1;
         state.world.guild_members = vec![wow_ui_sim::lua_api::state::GuildMember {

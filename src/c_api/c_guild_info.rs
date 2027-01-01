@@ -261,7 +261,7 @@ fn set_leader(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
-    if sim.world.guild_id == 0
+    if sim.world.guild_name.is_none()
         || sim.world.guild_player_rank != 0
         || sim.world.guild_ranks.is_empty()
     {

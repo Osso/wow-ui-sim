@@ -8,7 +8,6 @@ fn guild_master_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     {
         let mut sim = env.state().borrow_mut();
-        sim.world.guild_id = 42;
         sim.world.guild_player_rank = 0;
         sim.world.guild_members = vec![GuildMember {
             name: "Alice".into(),
@@ -44,7 +43,7 @@ fn leadership_requests_submit_resolved_names_without_mutating_roster() {
         ]
     );
     assert_eq!(sim.world.guild_members[0].rank_index, 2);
-    assert_eq!(sim.world.guild_id, 42);
+    assert!(sim.world.guild_name.is_some());
 }
 
 #[test]
@@ -71,6 +70,30 @@ fn leadership_requests_validate_names_and_respect_gates() {
             .submitted
             .is_empty()
     );
+}
+
+/// The requests after the player joins a guild with `rank` and asks for a new leader.
+fn requests_after_joining(rank: &str) -> Vec<GuildRequest> {
+    let env = WowLuaEnv::new().unwrap();
+    env.state()
+        .borrow_mut()
+        .guild_request_inputs
+        .transport_available = true;
+    env.exec(&format!(
+        "C_GuildInfo.Leave() C_GuildInfo.SetLeader('Early') \
+         A_Admin.JoinGuild('Knights of Dawn', '{rank}', 2) C_GuildInfo.SetLeader('Bob')"
+    ))
+    .unwrap();
+    env.state().borrow().guild_request_inputs.submitted.clone()
+}
+
+#[test]
+fn only_the_leader_of_a_joined_guild_can_pass_the_leadership() {
+    assert_eq!(
+        requests_after_joining("Guild Leader"),
+        [GuildRequest::SetLeader("Bob".into())]
+    );
+    assert!(requests_after_joining("Member").is_empty());
 }
 
 fn accept_guild_member_dialogs(env: &WowLuaEnv) {

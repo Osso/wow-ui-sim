@@ -128,7 +128,6 @@ fn deprecated_guild_requests_validate_and_preserve_roster(env: &WowLuaEnv) {
 
     {
         let mut sim = env.state().borrow_mut();
-        sim.world.guild_id = 42;
         sim.world.guild_player_rank = 0;
         sim.world.guild_members = vec![GuildMember {
             name: "Alice".into(), guid: None, rank_index: 2, online: true,
@@ -149,7 +148,7 @@ fn deprecated_guild_requests_validate_and_preserve_roster(env: &WowLuaEnv) {
         let sim = env.state().borrow();
         assert_eq!(sim.world.guild_members.len(), 1);
         assert_eq!(sim.world.guild_members[0].rank_index, 2);
-        assert_eq!(sim.world.guild_id, 42);
+        assert!(sim.world.guild_name.is_some());
         assert_eq!(sim.guild_request_inputs.submitted, vec![
             GuildRequest::Demote("Alice".into()),
             GuildRequest::SetLeader("Bob".into()),
@@ -178,7 +177,6 @@ prefork_full_ui_case! {
 fn deprecated_guild_requests_refuse_tainted_callers_after_parsing(env: &WowLuaEnv) {
     {
         let mut sim = env.state().borrow_mut();
-        sim.world.guild_id = 42;
         sim.world.guild_player_rank = 0;
         sim.guild_request_inputs.transport_available = true;
     }

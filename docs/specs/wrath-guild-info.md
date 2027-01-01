@@ -3,8 +3,8 @@
 ## What it must do
 
 - Wrath `GetGuildInfoText` ignores arguments and returns exactly one cached string, initially `""`, even without membership; it requests nothing.
-- Wrath `CanEditGuildInfo` ignores arguments and returns exactly one number `1` only with an active player, nonzero player guild ID and that player's rank right `0x10000`; otherwise exactly one nil. Officer/selected-admin-rank shortcuts are not equivalent.
-- Reuse `WorldState.guild_info_text` and `guild_ranks[].flags`: position 13 already represents `0x10000`. Store player guild ID/rank alongside existing world guild data; active-player presence is an explicit `PlayerState` input. Initialize without guild or rights; do not seed Wrath with Retail description text.
+- Wrath `CanEditGuildInfo` ignores arguments and returns exactly one number `1` only with an active player, a guild (`WorldState.guild_name`) and that player's rank right `0x10000`; otherwise exactly one nil. Officer/selected-admin-rank shortcuts are not equivalent.
+- Reuse `WorldState.guild_info_text` and `guild_ranks[].flags`: position 13 already represents `0x10000`. The name of the guild is the only mark of membership, so joining and leaving change the rights at once. `A_Admin.SetGuildInfo` and `JoinGuild` set the rank by its name; active-player presence is an explicit `PlayerState` input. Initialize without guild or rights; do not seed Wrath with Retail description text.
 - Preserve all non-Wrath registration/default behavior using runtime `client_profile::ACTIVE` selection.
 - Execute original selected FriendsFrame.xml `GuildInfoFrame` OnShow: empty editable text becomes `GUILD_INFO_EDITLABEL`, supplied text is retained; white/enabled/mouse-editable versus grey/disabled/noneditable follow permission. Native `cachedText` UI override stays intact.
 

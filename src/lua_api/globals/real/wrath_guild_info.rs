@@ -23,7 +23,7 @@ fn can_edit_guild_info(state: &mut LuaState) -> LuaResult<u32> {
         let rank = world.guild_ranks.get(world.guild_player_rank);
         let has_right =
             rank.is_some_and(|rank| rank.flags.get(EDIT_GUILD_INFO_RIGHT_INDEX) == Some(&true));
-        sim.player.present && world.guild_id != 0 && has_right
+        sim.player.present && world.guild_name.is_some() && has_right
     };
     state.push(if allowed { Val::Num(1.0) } else { Val::Nil });
     Ok(1)

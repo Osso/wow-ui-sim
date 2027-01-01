@@ -272,7 +272,6 @@ fn calendar_context_menu_reflects_supplied_permissions(env: &WowLuaEnv) {
     {
         use wow_ui_sim::c_api::c_calendar::CalendarEditableAccess;
         let mut state = env.state().borrow_mut();
-        state.world.guild_id = 7;
         state.calendar_context_policy.guild_club_id = Some(42);
         state.calendar_context_policy.guild_rank_rights = 0x100000;
         state.calendar_context_policy.edit_subsystem_available = true;
@@ -1650,7 +1649,6 @@ fn future_day_menu_respects_guild_announcement_permission(env: &WowLuaEnv) {
     env.exec("A_Admin.SetGuildInfo('Audit Guild', 'Member', 2)").unwrap();
     {
         let mut sim = env.state().borrow_mut();
-        sim.world.guild_id = 7;
         sim.calendar_context_policy.guild_club_id = Some(42);
         sim.calendar_context_policy.edit_subsystem_available = true;
     }
