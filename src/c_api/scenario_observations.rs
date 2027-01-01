@@ -58,7 +58,7 @@ pub(crate) struct Observations {
     pub(super) dungeon_score_color_bands: std::collections::BTreeMap<u32, [u8; 3]>,
     pub(super) event_toasts: super::event_toasts::ToastSnapshot,
     pub(super) artifacts: super::c_artifact_ui::supplement::ArtifactObservations,
-    activity_catalog: activity_catalog::ActivityCatalog,
+    pub(crate) activity_catalog: activity_catalog::ActivityCatalog,
     party_pose: party_pose::PartyPoseState,
     splash_screen: splash_screen::SplashState,
     #[cfg(modern_retail_api)]

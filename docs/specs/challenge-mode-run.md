@@ -43,9 +43,25 @@ Clean-room answers 283 and 284 (Mists 5.5.4.70631), VERIFIED unless the line say
 - `GetNumMedals(mapID)` and `GetChallengeModeMapTimes(mapID)` take an instance map ID. They find the challenge whose `mapID` is equal and never use the argument as a challenge ID.
 - The number of medals is field 4 of the `MapChallengeMode` record. The times are that many entries (at most five) of `CriteriaCount`, in seconds and in record order, zeros included. A map without a record gives 0 and an empty table.
 - A nil argument gives the usage error. A value that is not a signed 32-bit number gives the range error with the usage. A numeric string is accepted and a fraction is cut.
-- `GetChallengeBestTime(mapID)` gives no values without a record.
+- `GetChallengeBestTime(mapID)` gives no values for an unknown map. See [the records](#mists-records-and-rewards).
 - `C_MythicPlus.GetSeasonTimesForMap(challengeID)` gives the fastest and the latest time in milliseconds, and the medal of the fastest run. The medal is supplied run data. INFERRED for a run without one: the highest of the five limits that is not less than the whole seconds of the run.
 - INFERRED: `C_ChallengeMode.IsChallengeModeEnabled()` is true on Mists and false on Era and Anniversary. The Mists group finder shows its challenges tab after a true result, at the maximum level. Test: `mists_windows::the_challenges_tab_opens_at_the_maximum_level`.
+
+## Mists records and rewards
+
+The map lookup is VERIFIED (clean-room answer 284): each getter takes the challenge whose `mapID` is equal to the argument. The server gives the data; `A_Admin` stands for it.
+
+- `A_Admin.SetChallengeBestTime("guild" | "realm", challengeID, record)` stores `{durationMs, members = {{name, classID, specializationID}, ...}}`; a nil record removes it. `CHALLENGE_MODE_LEADERS_UPDATE` follows.
+- `GetChallengeBestTime(mapID)` gives the guild time and the realm time in milliseconds, nil for each one without a record. `GetChallengeGuildBestTimeInfo` and `GetChallengeRealmBestTimeInfo` give the declared `ChallengeModeBestTime` table, and no values without a record.
+- INFERRED: without a supplied realm record, the fastest timed run of the player is the best time of the realm. The guild has no such default, because its record needs a guild group.
+- `A_Admin.SetChallengeMapRewards(challengeID, medal, {{id, quantity, isCurrency}, ...})` stores the rewards of a medal. `GetNumChallengeMapRewards(mapID, medal)` gives their number, 0 without a match. `GetChallengeMapRewardInfo(mapID, medal, index)` starts at index 0; name and icon come from the item or the currency. The shipped character has no supplied rewards.
+- `RequestLeaders(challengeID)` fires `CHALLENGE_MODE_LEADERS_UPDATE` later (INFERRED, all clients).
+
+Test: `mists_windows::the_challenges_window_shows_the_records_and_the_rewards_of_a_map`.
+
+## Weekly chest levels
+
+INFERRED: `C_MythicPlus.GetWeeklyChestRewardLevel()` gives the best keystone level of the week, its weekly item level, the item level of the next step and the keystone level of that step. The item levels are the `mythicRewardLevels` and `mythicRewardIncreases` of `A_Admin.SetActivityCatalog`; each is 0 without a row. The declaration names the four results. Test: `c_mythic_plus_probes::the_weekly_chest_has_the_level_of_the_best_run`.
 
 ## Selected consumers
 

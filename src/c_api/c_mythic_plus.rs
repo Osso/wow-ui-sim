@@ -8,7 +8,8 @@
 //!   returns array of `MythicPlusRunInfo` tables.
 //! - `GetSeasonBestAffixScoreInfoForMap(mapID)` — returns affixScores
 //!   array + bestOverAllScore, or nothing if no data.
-//! - `GetWeeklyChestRewardLevel()` — returns four zeros when no run done.
+//! - `GetWeeklyChestRewardLevel()` — the best level of the week, then its item level, the item level
+//!   and the level of the next step from `A_Admin.SetActivityCatalog`; zeros without a run.
 //! - `GetOwnedKeystoneLevel()` — returns the level from the player's keystone
 //!   context, or nothing when that context is absent.
 //! - `GetOwnedKeystoneChallengeMapID()` — returns the challenge map ID from
@@ -303,6 +304,7 @@ fn register_mythic_plus_request_handlers(state: &mut LuaState, ns: GcRef<Table>)
 fn register_challenge_mode_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_ChallengeMode")?;
     register_challenge_map_handlers(state, ns)?;
+    #[cfg(not(feature = "client-mists"))]
     register_challenge_reward_handlers(state, ns)?;
     register_challenge_request_handlers(state, ns)?;
     Ok(())
@@ -354,6 +356,7 @@ fn register_challenge_map_table(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
     Ok(())
 }
 
+#[cfg(not(feature = "client-mists"))]
 fn register_challenge_reward_handlers(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
@@ -377,7 +380,7 @@ fn register_challenge_request_handlers(state: &mut LuaState, ns: GcRef<Table>) -
         "GetLeaverPenaltyWarningTimeLeft",
         get_leaver_penalty_warning_time_left,
     )?;
-    table_set_rust_fn_static(state, ns, "RequestLeaders", noop)?;
+    table_set_rust_fn_static(state, ns, "RequestLeaders", request_leaders)?;
     Ok(())
 }
 
@@ -444,10 +447,12 @@ fn challenge_get_challenge_mode_map_times(state: &mut LuaState) -> LuaResult<u32
     Ok(1)
 }
 
+#[cfg(not(feature = "client-mists"))]
 fn challenge_get_challenge_map_reward_info(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(not(feature = "client-mists"))]
 fn challenge_get_num_challenge_map_rewards(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)
@@ -457,10 +462,6 @@ fn challenge_get_num_challenge_map_rewards(state: &mut LuaState) -> LuaResult<u3
 fn challenge_get_num_medals(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(FLAT_MEDAL_SECONDS.len() as f64));
     Ok(1)
-}
-
-fn noop(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 // INFERRED R88ev (native evidence pending): no throttle; reply arrives later.
@@ -554,6 +555,20 @@ fn dispatch_current_affixes_update(state: &mut LuaState) -> LuaResult<u32> {
 
 fn dispatch_map_info_update(state: &mut LuaState) -> LuaResult<u32> {
     dispatch_mythic_plus_event(state, "CHALLENGE_MODE_MAPS_UPDATE")
+}
+
+/// INFERRED: the answer of the server comes later, as for the other requests.
+fn request_leaders(state: &mut LuaState) -> LuaResult<u32> {
+    i32::from_stack(state, 1)?;
+    defer_mythic_plus_event(
+        state,
+        dispatch_leaders_update,
+        "challenge mode leaders response event",
+    )
+}
+
+pub(crate) fn dispatch_leaders_update(state: &mut LuaState) -> LuaResult<u32> {
+    dispatch_mythic_plus_event(state, "CHALLENGE_MODE_LEADERS_UPDATE")
 }
 
 fn dispatch_rewards_update(state: &mut LuaState) -> LuaResult<u32> {
@@ -822,13 +837,17 @@ fn season_affix_score_row(
 }
 
 fn get_weekly_chest_reward_level(state: &mut LuaState) -> LuaResult<u32> {
-    // currentWeekBestLevel, weeklyRewardLevel, nextDifficultyWeeklyRewardLevel, nextBestLevel
-    // Default all zeros — no run completed this week.
-    let _ = state;
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
+    let levels = {
+        let sim = borrow_state(state)?;
+        let weekly = sim.mythic_plus.weekly_best_per_map.values();
+        let best = weekly.map(|best| best.level).max().unwrap_or(0);
+        let catalog = &sim.scenario_observations.activity_catalog;
+        let [reward, next_reward, next_level] = catalog.weekly_chest(best.unsigned_abs());
+        [best.unsigned_abs(), reward, next_reward, next_level]
+    };
+    for level in levels {
+        state.push(Val::Num(f64::from(level)));
+    }
     Ok(4)
 }
 

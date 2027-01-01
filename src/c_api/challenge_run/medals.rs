@@ -1,10 +1,10 @@
-//! Medal limits and best times of the Mists challenge maps, clean-room answers 283 and 284.
+//! Medal limits of the Mists challenge maps, clean-room answers 283 and 284.
 //! The getters take an instance map ID and have no fallback to the challenge ID.
 use super::ChallengeState;
 use crate::c_api::helpers::{read_untainted_signed32_argument, set_table_array};
 use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_api::state::MythicPlusRun;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -44,7 +44,7 @@ impl MedalLimits {
 }
 
 impl ChallengeState {
-    fn challenge_of_map(&self, map_id: i32) -> Option<i32> {
+    pub(super) fn challenge_of_map(&self, map_id: i32) -> Option<i32> {
         let mut maps = self.maps.iter();
         maps.find(|(_, map)| map.map_id == map_id)
             .map(|(&challenge_id, _)| challenge_id)
@@ -71,9 +71,7 @@ impl ChallengeState {
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetChallengeModeMapTimes", map_times)?;
     table_set_rust_fn_static(state, ns, "GetNumMedals", num_medals)?;
-    table_set_rust_fn_static(state, ns, "GetChallengeBestTime", best_time)?;
-    table_set_rust_fn_static(state, ns, "GetChallengeGuildBestTimeInfo", best_time_info)?;
-    table_set_rust_fn_static(state, ns, "GetChallengeRealmBestTimeInfo", best_time_info)
+    super::records::register(state, ns)
 }
 
 fn map_times(state: &mut LuaState) -> LuaResult<u32> {
@@ -93,22 +91,4 @@ fn num_medals(state: &mut LuaState) -> LuaResult<u32> {
     let limits = borrow_state(state)?.challenge_run.limits_of_map(map_id);
     state.push(Val::Num(f64::from(limits.count)));
     Ok(1)
-}
-
-/// The simulator has no supplied guild or realm times, so a known map has two nil results.
-fn best_time(state: &mut LuaState) -> LuaResult<u32> {
-    let map_id = i32::from_stack(state, 1)?;
-    let challenge = borrow_state(state)?.challenge_run.challenge_of_map(map_id);
-    if challenge.is_none() {
-        return Ok(0);
-    }
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    Ok(2)
-}
-
-/// No values: the simulator has no supplied guild or realm times.
-fn best_time_info(state: &mut LuaState) -> LuaResult<u32> {
-    i32::from_stack(state, 1)?;
-    Ok(0)
 }
