@@ -55,11 +55,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_map_exploration_pin_mixin",
         apply: patch_map_exploration_pin_mixin,
     },
-    #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
-    WorkaroundStep {
-        label: "patch_paging_controls_page_text",
-        apply: patch_paging_controls_page_text,
-    },
     #[cfg(not(modern_retail_api))]
     WorkaroundStep {
         label: "patch_talent_edge_frame_level_sync",
@@ -239,10 +234,6 @@ pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_n
 }
 
 fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
-    if addon_name == "Blizzard_PagedContent" {
-        temporary::paging_controls_page_text::patch_loader(env);
-    }
     #[cfg(not(modern_retail_api))]
     if matches!(
         addon_name,
