@@ -1536,8 +1536,9 @@ mod flag3_taint_tests {
                 Some("Flag3ProbeAddon".into()),
                 false,
                 Some("Flag3ProbeAddon".into()),
-                true,
-                None
+                // The caller has no stamp, so it keeps the taint of the called function (answer 625).
+                false,
+                Some("Flag3ProbeAddon".into())
             )
         );
     }

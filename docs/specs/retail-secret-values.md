@@ -12,7 +12,7 @@ Retail 12.1+ exposes variadic `secretwrap`/`secretunwrap` to unchanged Blizzard 
 - [ ] Treat an ordinary table with addon-tainted slots as a public value and valid SecureMap key while `issecurevariable` still reports those slots insecure; deep `canaccesstable` rejects actual nested secret values, including native wrappers and explicitly marked strings.
 - [x] Let tainted callers use `secretwrap` without an error or clearing caller taint; returned values are secret. Continue to reject tainted `secretunwrap`. Secret-duration timing and mutation remain inaccessible to tainted callers.
 - [x] For addon-tainted `settablesecurity` calls, report `ADDON_ACTION_FORBIDDEN` before argument parsing and return zero values without an error or table mutation. Macro-source event classification remains unmodeled.
-- [ ] Preserve Forever's native registration and older profiles' existing fallbacks; do not replace retail's pre-existing `settablesecurity` shim with the native table-security API.
+- [x] Use the rilua registration of Forever ([table security](forever-table-security.md)); older profiles keep their pass-through functions.
 
 ## How it works
 

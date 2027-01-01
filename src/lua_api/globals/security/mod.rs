@@ -52,7 +52,6 @@ pub use secure_env::{
     mark_secure_state,
 };
 
-pub(crate) use secret_values::register_retail_secret_values;
 pub(crate) use value_access::named_view_target;
 
 /// Register the secure-environment base helpers before the shared secure table is built.
