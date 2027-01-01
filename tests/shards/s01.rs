@@ -526,6 +526,7 @@ mod item_spec_info_merchant_consumer;
 
 #[path = "../item_stats_client.rs"]
 mod item_stats_client;
+
 #[path = "../item_stats_supplied.rs"]
 mod item_stats_supplied;
 
