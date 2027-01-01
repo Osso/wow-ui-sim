@@ -895,15 +895,16 @@ fn the_use_of_an_item_ends_a_spell_that_waits_for_a_unit() {
     run(r#"
         A_Admin.SetPlayerLevel(60)
         A_Admin.ClearBags()
-        A_Admin.AddBagItem(0, 1, 25, 1)
+        -- This shirt binds when it is picked up, so no client asks before it is put on.
+        A_Admin.AddBagItem(0, 1, 859, 1)
         CastSpellByID(19750)
         expect("CHANGED false")
         C_Container.UseContainerItem(0, 1)
         expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
-        assert(not SpellIsTargeting())
+        assert(not SpellIsTargeting() and GetInventoryItemID("player", 4) == 859)
         CastSpellByID(19750)
         expect("CHANGED false")
-        UseInventoryItem(16)
+        UseInventoryItem(4)
         expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
         "#);
 }

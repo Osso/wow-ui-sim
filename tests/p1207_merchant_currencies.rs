@@ -134,13 +134,13 @@ fn merchant_offers_give_the_currencies_that_they_cost() {
     env.exec(
         r#"
         A_Admin.SetMerchantItems({159, 2840, 2835})
-        A_Admin.SetMerchantOfferCost(1, 25, {}, {{3008, 5}})
-        A_Admin.SetMerchantOfferCost(2, 0, {}, {{2815, 10}, {3008, 1}, {1553, 2}})
+        A_Admin.SetMerchantOfferCost(1, 25, {}, {{1792, 5}})
+        A_Admin.SetMerchantOfferCost(2, 0, {}, {{2815, 10}, {1792, 1}, {1553, 2}})
         A_Admin.SetMerchantOfferCost(3, 8, {{2840, 2}}, {})
         local ids = table.concat(C_MerchantFrame.GetMerchantCurrencies(), ' ')
-        assert(ids == '3008 2815', ids .. ': each once, in the native order, without the hidden 1553')
+        assert(ids == '1792 2815', ids .. ': each once, in the native order, without the hidden 1553')
         A_Admin.SetMerchantItems({159})
-        assert(table.concat(C_MerchantFrame.GetMerchantCurrencies(), ' ') == '3008')
+        assert(table.concat(C_MerchantFrame.GetMerchantCurrencies(), ' ') == '1792')
     "#,
     )
     .unwrap();

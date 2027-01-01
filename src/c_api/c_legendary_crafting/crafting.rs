@@ -12,6 +12,7 @@ use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::c_api::item_spell::{equip_location_token, item_guid_at};
 use crate::c_api::item_upgrade_preview::owned_level;
 use crate::lua_api::globals::combat_verbs::execute_spell_on_optional_unit;
+use crate::lua_api::globals::combat_verbs::targeting_cursor::cast_waiting;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
     val_to_string,
@@ -188,7 +189,9 @@ fn craft_legendary(state: &mut LuaState) -> LuaResult<u32> {
         place.is_some_and(|place| place.item_id(&sim).is_some())
     };
     if has_item {
+        // The spell takes an item, and the description names it. So the cast does not wait for a click.
         execute_spell_on_optional_unit(state, LEGENDARY_CRAFT_SPELL_ID, None)?;
+        cast_waiting(state, None)?;
     }
     Ok(0)
 }

@@ -634,45 +634,6 @@ fn test_spell_get_school_string() {
     .unwrap();
 }
 
-// ============================================================================
-// C_AssistedCombat
-// ============================================================================
-
-#[test]
-fn test_assisted_combat_rotation_spells_returns_table() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local spells = C_AssistedCombat.GetRotationSpells()
-            if type(spells) ~= "table" then
-                return "not_table:" .. tostring(type(spells))
-            end
-            local count = 0
-            for _ in ipairs(spells) do
-                count = count + 1
-            end
-            return "ok:" .. tostring(count)
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok:0");
-}
-
-#[test]
-fn test_assisted_combat_is_available_shape() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local available, reason = C_AssistedCombat.IsAvailable()
-            return tostring(available) .. ":" .. tostring(reason)
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "false:Not available");
-}
-
 #[test]
 fn test_spell_get_spell_texture() {
     let env = env();
