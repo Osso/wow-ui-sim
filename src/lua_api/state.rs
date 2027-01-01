@@ -811,11 +811,11 @@ macro_rules! build_empty_sim_state {
             #[cfg(modern_retail_api)]
             unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             nearest_target_world: None,
             #[cfg(feature = "retail-12-1-5")]
             nearest_target_list: None,
-            #[cfg(feature = "retail-12-1-5")]
+            #[cfg(modern_retail_api)]
             holds_target_direction: false,
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
@@ -1715,7 +1715,7 @@ pub use super::state_types::{
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};
 pub use super::tracked_recipes::TrackedRecipes;
 pub use sim_input::TargetInfo;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 pub use sim_input::{NearestTargetUnit, NearestTargetWorld};
 pub use sim_inventory::{AppliedTransmog, BagItem};
 

@@ -19,9 +19,6 @@ C_TradeSkillUI.HasNoReagentCost # not-yet: wowless 71427 only
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
-TargetDirectionEnemy # not-yet
-TargetDirectionFinished # not-yet
-TargetDirectionFriend # not-yet
 ToggleAnimKitDisplay # not-yet
 ToggleCollision # not-yet
 ToggleCollisionDisplay # not-yet

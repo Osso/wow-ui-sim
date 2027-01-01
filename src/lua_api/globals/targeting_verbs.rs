@@ -562,7 +562,7 @@ fn select_spatial_target(
 
 /// `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend` (answer 647, A). The first
 /// choice stays until `TargetDirectionFinished`. INFERRED: no change without a unit there.
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn select_direction(state: &mut LuaState, category: NearestCategory) -> LuaResult<u32> {
     let direction = f64::from_stack(state, 1)? as f32;
     let cone = Option::<f64>::from_stack(state, 2)?.map(|angle| angle as f32);
@@ -588,7 +588,7 @@ fn select_direction(state: &mut LuaState, category: NearestCategory) -> LuaResul
     select_candidate(state, candidate)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 fn register_direction(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -950,7 +950,7 @@ fn register_target_history(
     table_set_rust_fn_static(state, globals, "TargetToggle", target_toggle)?;
     #[cfg(modern_retail_api)]
     table_set_rust_fn_static(state, globals, "TargetTotem", target_totem)?;
-    #[cfg(feature = "retail-12-1-5")]
+    #[cfg(modern_retail_api)]
     register_direction(state, globals)?;
     table_set_rust_fn_static(state, globals, "TargetNearestEnemy", target_nearest_enemy)?;
     table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;
