@@ -24,8 +24,6 @@ pub(crate) use temporary::wrath_startup_defaults;
 pub(crate) use temporary::pet_spec_catalog_default::default_catalog as default_pet_spec_catalog;
 
 use logging::log_step;
-#[cfg(not(modern_retail_api))]
-pub(crate) use runtime_surfaces::patch_account_store_set_storefront;
 pub(crate) use runtime_surfaces::patch_shared_xml_anim_mixins;
 use runtime_surfaces::*;
 
@@ -233,11 +231,6 @@ fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_
 }
 
 fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    // Retail's Lua source and Rust surface already own the storefront setter.
-    #[cfg(not(modern_retail_api))]
-    if addon_name == "Blizzard_AccountStore" {
-        let _ = patch_account_store_set_storefront(env);
-    }
     if addon_name == "Blizzard_DamageMeter" {
         patch_damage_meter_initial_scrollbox_extent(env);
     }

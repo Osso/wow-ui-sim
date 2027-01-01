@@ -11,8 +11,6 @@ pub(crate) mod wrath_minimap_ping_coordinates;
 pub(crate) mod wrath_startup_defaults;
 
 #[cfg(not(modern_retail_api))]
-pub(crate) mod account_store_set_storefront;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod achievement_search_preview;
 #[cfg(not(feature = "retail-12-1-5"))]
 #[cfg(any(not(feature = "client-wowforever"), test))]

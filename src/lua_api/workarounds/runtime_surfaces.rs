@@ -55,13 +55,6 @@ pub(super) fn patch_toggle_collections_journal_for_runtime_addon_load(
     temporary::mount_journal_dynamic_flight_popup::patch(env);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-pub(crate) fn patch_account_store_set_storefront(
-    env: &crate::lua_api::LoaderEnv<'_>,
-) -> Result<(), crate::Error> {
-    temporary::account_store_set_storefront::patch(env)
-}
-
 pub(crate) fn patch_shared_xml_anim_mixins(
     env: &crate::lua_api::LoaderEnv<'_>,
 ) -> Result<(), crate::Error> {
