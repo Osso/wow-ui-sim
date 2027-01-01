@@ -26,7 +26,6 @@ W26 eligibility (VERIFIED cleanroom-answer-10, superseding answer-9): the unit f
 - `src/lua_api/globals/real/event_callbacks.rs`: arguments and restrictions.
 - `src/lua_api/event_callback_lists.rs`: a list for each unit, shared with the other forms.
 - `src/lua_api/globals/register.rs`: historical API publication.
-- `src/lua_api/workarounds/temporary/dispatcher_callback_defaults.rs`: earlier-profile compatibility only.
 
 ## Tests asserting this spec
 

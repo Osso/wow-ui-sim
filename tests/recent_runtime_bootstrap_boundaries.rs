@@ -46,38 +46,6 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "__wow_ensure_spellbook_surface",
         "temporary legacy spell workaround",
     ),
-    (
-        "function RegisterEventCallback",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "function UnregisterEventCallback",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "function RegisterUnitEventCallback",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "function UnregisterUnitEventCallback",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "function DevTools_AddMessageHandler",
-        "temporary dispatcher callback workaround",
-    ),
-    (
-        "__wow_ensure_dispatcher_surface",
-        "temporary Dispatcher surface workaround",
-    ),
-    (
-        "DISPATCHER_VERSION = 2.0",
-        "temporary Dispatcher surface workaround",
-    ),
-    (
-        "Dispatcher = dispatcher",
-        "temporary Dispatcher surface workaround",
-    ),
     ("ChatTypeInfo =", "temporary chat-window workaround"),
     (
         "function GetChatTypeIndex",

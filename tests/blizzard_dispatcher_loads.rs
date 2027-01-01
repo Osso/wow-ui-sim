@@ -102,29 +102,6 @@ fn blizzard_dispatcher_loads_without_errors(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-prefork_full_ui_case! {
-fn blizzard_dispatcher_global_table_installed_with_simulator_marker(env: &WowLuaEnv) {
-
-    let installed: bool = env
-        .eval(
-            "return type(Dispatcher) == 'table' \
-                and Dispatcher.__wow_sim_dispatcher == true",
-        )
-        .expect("Dispatcher table existence probe should succeed");
-    assert!(
-        installed,
-        "Dispatcher must be a table with `__wow_sim_dispatcher == true`, the marker set by \
-         the simulator's pre-installed dispatcher (`__wow_ensure_dispatcher_surface` at \
-         runtime_surface_bootstrap.lua:581-621). Because env init seeds Dispatcher \
-         BEFORE any addon Lua runs, the addon's versioning guard at \
-         Blizzard_Dispatcher.lua:6 (`if (not Dispatcher or (not DISPATCHER_VERSION or \
-         DISPATCHER_VERSION < 2.0))`) sees DISPATCHER_VERSION == 2.0 and SKIPS the entire \
-         body — preserving the simulator's marker and the addon never overwrites the table"
-    );
-}
-}
-
 prefork_full_ui_case! {
 fn blizzard_dispatcher_version_is_two_dot_zero(env: &WowLuaEnv) {
 
@@ -133,10 +110,7 @@ fn blizzard_dispatcher_version_is_two_dot_zero(env: &WowLuaEnv) {
         .expect("DISPATCHER_VERSION query should succeed");
     assert_eq!(
         version, 2.0,
-        "DISPATCHER_VERSION must equal 2.0 — pre-set by the simulator's \
-         `__wow_ensure_dispatcher_surface` (runtime_surface_bootstrap.lua:587), and matched \
-         by the addon's `DISPATCHER_VERSION = 2.0;` assignment at Blizzard_Dispatcher.lua:7. \
-         Either source path produces the same numeric value"
+        "Blizzard_Dispatcher.lua:7 sets DISPATCHER_VERSION"
     );
 }
 }

@@ -135,8 +135,7 @@ fn apply_core_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Resu
 }
 
 fn apply_core_foundation_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    apply_core_foundation_frame_defaults(lua)?;
-    apply_core_dispatcher_and_format_defaults(lua)
+    apply_core_foundation_frame_defaults(lua)
 }
 
 fn apply_core_foundation_frame_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -156,18 +155,6 @@ fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result
     Ok(())
 }
 
-fn apply_core_dispatcher_and_format_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(modern_retail_api))]
-    apply_dispatcher_defaults(lua)?;
-    Ok(())
-}
-
-#[cfg(not(modern_retail_api))]
-fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::dispatcher_callback_defaults::apply_bootstrap(lua)?;
-    temporary::dispatcher_surface::apply_bootstrap(lua)
-}
-
 pub fn close_startup_special_windows_before_first_frame(env: &crate::lua_api::WowLuaEnv) {
     temporary::startup_windows::close_before_first_frame(env);
 }
@@ -181,11 +168,6 @@ pub(crate) fn sanitize_imported_wtf_addon_saved_variables(
 
 pub(crate) fn apply_cpp_mixin_stubs_after_lua_file(env: &crate::lua_api::LoaderEnv<'_>) {
     let _ = temporary::cpp_mixin_stubs::patch_after_lua_file(env);
-}
-
-#[cfg(not(modern_retail_api))]
-pub(crate) fn patch_dispatcher_surface_for_addon_load(env: &crate::lua_api::LoaderEnv<'_>) {
-    let _ = temporary::dispatcher_surface::patch_for_addon_load(env);
 }
 
 #[cfg(not(modern_retail_api))]

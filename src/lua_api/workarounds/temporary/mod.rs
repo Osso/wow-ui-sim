@@ -24,14 +24,10 @@ pub(crate) mod cpp_mixin_stubs;
 pub(crate) mod damage_meter_scrollbox;
 pub(crate) mod debug_environment_defaults;
 pub(crate) mod details_saved_variables;
-#[cfg(any(test, not(modern_retail_api)))]
-pub(crate) mod dispatcher_callback_defaults;
 #[cfg(any(
     test,
     not(any(feature = "client-retail", feature = "client-wowforever"))
 ))]
-#[cfg(not(modern_retail_api))]
-pub(crate) mod dispatcher_surface;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod fog_of_war_pin;
 #[cfg(not(modern_retail_api))]

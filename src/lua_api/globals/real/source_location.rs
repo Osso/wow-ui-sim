@@ -25,11 +25,17 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
             3,
         );
     }
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::is_active_retail_12_1_5() {
+        return register_retail(lua);
+    }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         return Ok(());
     }
-
-    register_retail(lua)
+    LuaApiMut::register_function(
+        lua,
+        ADD_SOURCE_LOCATION_EXCLUDE,
+        add_source_location_exclude,
+    )
 }
 
 fn register_retail(lua: &mut rilua::Lua) -> LuaResult<()> {
