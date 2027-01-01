@@ -103,6 +103,8 @@ pub static CLIENT_ENUMS: &[crate::EnumTable<i64>] = &[
     ("ItemEnchantTypeMeta", &[("MinValue", 0), ("MaxValue", 3), ("NumValues", 4)]),
     ("ItemQuiverSubclass", &[("ObsoleteQuiver", 0), ("ObsoleteBolts", 1), ("Quiver", 2), ("Ammopouch", 3)]),
     ("ItemQuiverSubclassMeta", &[("MinValue", 0), ("MaxValue", 3), ("NumValues", 4)]),
+    ("KioskExperience", &[("One", 0), ("Two", 1)]),
+    ("KioskExperienceMeta", &[("MinValue", 0), ("MaxValue", 1), ("NumValues", 2)]),
     ("LFGEntryVoiceMode", &[("None", 0), ("Legacy", 1), ("Discord", 2), ("Custom", 3)]),
     ("LFGEntryVoiceModeMeta", &[("MinValue", 0), ("MaxValue", 3), ("NumValues", 4)]),
     ("LootRollDisabledReason", &[("None", 0), ("NotAllowed", 1), ("UniqueRestriction", 2), ("NotDisenchantable", 3), ("InsufficientEnchantSkill", 4), ("GreedOnly", 5), ("HasBetterExactItem", 6), ("MissingProfession", 7)]),

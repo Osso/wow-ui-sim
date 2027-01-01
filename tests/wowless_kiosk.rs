@@ -23,6 +23,18 @@ fn offline_kiosk_methods_return_no_values() {
     .unwrap();
 }
 
+/// VERIFIED (wowless captures): Retail 12.1.5 does not have the enum.
+#[test]
+fn the_experience_enum_follows_the_client() {
+    let env = WowLuaEnv::new().unwrap();
+    if cfg!(ptr_forever_api) {
+        env.exec("assert(Enum.KioskExperience.One == 0 and Enum.KioskExperience.Two == 1)")
+    } else {
+        env.exec("assert(Enum.KioskExperience == nil)")
+    }
+    .unwrap();
+}
+
 #[test]
 fn enabled_session_reports_supplied_state() {
     let env = WowLuaEnv::new().unwrap();

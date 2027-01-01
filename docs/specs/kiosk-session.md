@@ -21,6 +21,7 @@ Published members:
   `IsSessionTimed`, `IsSessionActive`, `ShouldDeleteAllCharacters`. Every
   Forever-only method is VERIFIED absent on Retail. Forever `StartSession`
   takes `durationSeconds`; Retail `StartSession` reads no Lua argument.
+- [x] `Enum.KioskExperience` is `One` = 0 and `Two` = 1 on Forever and PTR, and absent on Retail (VERIFIED, wowless captures).
 - [ ] PTR 70668 has these 16 functions and not `GetCharacterTemplateSetIndex` (VERIFIED, clean-room
   answer 648). INFERRED: they behave as on Forever; both clients have the same stock consumers.
 
@@ -94,12 +95,9 @@ Unresolved, not invented:
   `IsEnabled`/`IsCompetitiveModeEnabled` return booleans, not the native byte.
 - The native shutdown callback with reason 5 and packet sends are UNKNOWN
   downstream effects and are not modeled.
-- `Enum.KioskExperience` values are not published by this change; the offline
-  gate ignores the experience argument.
+- The offline gate ignores the experience argument.
 
-Legacy profiles and PTR keep their existing surface unchanged: the inert Lua
-defaults in `kiosk_namespace_defaults.rs` (profiles other than Retail/Forever)
-and no Rust `Kiosk` registration on PTR.
+Legacy profiles keep the inert Lua defaults in `kiosk_namespace_defaults.rs`.
 
 ## Tests
 
