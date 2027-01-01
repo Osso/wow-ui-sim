@@ -148,6 +148,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(classic_client_api)]
     let builder = super::real::unit_observations::register_admin(builder)?;
     let builder = super::real::unit_server_values::register_admin(builder)?;
+    let builder = builder.set_function(
+        "SetUnitInOtherParty",
+        super::group_queries::relationships::set_unit_in_other_party,
+    )?;
     #[cfg(feature = "client-mists")]
     let builder = super::real::mists_eclipse::register_admin(builder)?;
     #[cfg(feature = "client-mists")]

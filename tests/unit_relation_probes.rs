@@ -72,6 +72,7 @@ fn a_member_in_another_group_sends_its_event() {
     env()
         .exec(
             r#"
+        A_Admin.SetPartySize(2)
         local events = {}
         local frame = CreateFrame("Frame")
         frame:RegisterEvent("UNIT_OTHER_PARTY_CHANGED")
@@ -83,6 +84,12 @@ fn a_member_in_another_group_sends_its_event() {
         A_Admin.SetUnitInOtherParty("party1", false)
         assert(not UnitInOtherParty("party1"))
         assert(table.concat(events, " ") == "party1 party1")
+
+        -- In the instance group of the player, the member is not elsewhere.
+        A_Admin.SetUnitInOtherParty("party1", true)
+        A_Admin.SetUnitInOtherParty("player", true)
+        assert(not UnitInOtherParty("party1") and not UnitInOtherParty("player"))
+        assert(table.concat(events, " ") == "party1 party1 party1 party1")
         "#,
         )
         .unwrap();

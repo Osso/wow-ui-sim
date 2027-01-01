@@ -165,6 +165,11 @@ fn register_unit_reaction_relationships(state: &mut LuaState) {
 fn register_unit_membership_relationships(state: &mut LuaState) {
     set_global(state, "UnitInParty", relationships::unit_in_party);
     set_global(state, "UnitInRaid", relationships::unit_in_raid);
+    set_global(
+        state,
+        "UnitInOtherParty",
+        relationships::unit_in_other_party,
+    );
     register_unit_subgroup_if_supported(state);
     set_global(
         state,
