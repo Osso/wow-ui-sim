@@ -60,7 +60,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where
 - [x] Forever: the stats after the attributes are green "Equip:" sentences of the `TOOLTIP_ITEM_STAT_` strings, behind the resistances. Seven ratings are in percent, with the numbers of `CombatRatings`. Healing and spell damage have one sentence (VERIFIED, answer 661, 11). INFERRED: the choice of the sentence. VERIFIED against Wowhead on 2027-01-01: 20 items. "Armor" and "to All Resistances" are white lines.
 - [x] Forever: these seven ratings have a percent row in the comparison of items (VERIFIED for some ratings, answer 661, 15; INFERRED: which ones, and one decimal).
 - A stat can be negative, for example "-3 Stamina" on 2944 of Forever.
-- [ ] Retail and PTR: items of older expansions have the lower item level that the client shows, for example 72 and not 382 on 193540 (Wowhead, 2027-01-01). Their stats follow that level.
+- Retail and PTR: the stats follow the item level that the client shows. See [item levels](item-levels.md).
 - Mists: heirlooms (`ScalingStatDistribution`, `ScalingStatValues`, answer 661) are not modeled.
 - [x] `GetItemStats(itemLink[, statTable])` on the older clients fills the supplied table, does not clear it, and returns it (VERIFIED on Mists, INFERRED on the others). Another type gives the usage error. Retail and Forever return no value for an unknown item (VERIFIED), the others nil (INFERRED).
 

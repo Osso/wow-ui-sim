@@ -4,8 +4,8 @@
 //!
 //! Named seams: the player context is the `player` unit with the supplied
 //! effective-level field (WM97c A); the expansion index uses the documented
-//! native fallback; the global squish switch is read from its zero-filled file
-//! image default (WM97c A: its runtime writer is UNKNOWN). The alternate level,
+//! native fallback; the global squish switch is on, INFERRED from public item levels (its
+//! runtime writer is UNKNOWN, clean-room answer 672). The alternate level,
 //! unsquished companion and owned-instance level policies have no consumer here.
 
 use super::ItemDescriptor;
@@ -17,6 +17,7 @@ const EXPANSION_LEVEL_BASE: [i32; 12] = [30, 30, 30, 35, 35, 40, 45, 50, 60, 70,
 const CURRENT_ERA_PATCH: i32 = 120_105;
 /// WM97b: the documented native fallback when no provider value is available.
 const FALLBACK_EXPANSION: i32 = 11;
+pub(super) const HIGHEST_PLAYER_LEVEL: i32 = EXPANSION_LEVEL_BASE[FALLBACK_EXPANSION as usize];
 const MIN_LEVEL: i32 = 1;
 const MAX_LEVEL: i32 = 1300;
 
@@ -238,7 +239,7 @@ fn convert_eras(
     scaling: &ItemScaling,
     level: i32,
 ) -> Result<i32, String> {
-    if accumulator.disables_era() || !global_squish_enabled() {
+    if accumulator.disables_era() {
         return Ok(level);
     }
     let eras = tables::squish_eras();
@@ -262,13 +263,6 @@ fn convert_eras(
         level = evaluate(row.curve_id, level)?;
     }
     Ok(level)
-}
-
-/// WM97c A: the global lies in a zero-filled image section, so the image default is
-/// zero (conversion disabled). Its runtime writer is UNKNOWN, so this simulator does
-/// not assume a nonzero live value.
-fn global_squish_enabled() -> bool {
-    false
 }
 
 fn resolve_prepared_base(base: u16, delta: i16) -> u16 {

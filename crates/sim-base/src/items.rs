@@ -185,13 +185,27 @@ fn socket_types(_item_id: u32) -> [u8; 3] {
     [0; 3]
 }
 
+/// The item level as the client shows it for a copy without bonus lists.
+fn shown_level(id: u32, row_level: u16) -> u16 {
+    if crate::client_profile::ACTIVE.uses_retail_model() {
+        crate::c_api::item_descriptor::plain_level(id, row_level)
+    } else {
+        row_level
+    }
+}
+
+/// The item level of the table, the base of the bonus lists of a link.
+pub(crate) fn row_level(id: u32) -> Option<u16> {
+    client_table().row(id).map(|row| row.item_level)
+}
+
 /// The table has no flags, stats, artifact or gem properties: the detailed row gives them.
 fn item_from_row(id: u32, row: ItemRow) -> ItemInfo {
     let detail = detailed_item(id);
     ItemInfo {
         name: row.name,
         quality: row.quality,
-        item_level: row.item_level,
+        item_level: shown_level(id, row.item_level),
         required_level: row.required_level,
         inventory_type: row.inventory_type,
         sell_price: row.sell_price,

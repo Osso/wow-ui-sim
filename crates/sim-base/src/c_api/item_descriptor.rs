@@ -8,6 +8,7 @@ pub mod tables;
 
 pub use link::ParsedItemLink;
 pub(crate) use link::{LinkCharacter, parse_bounded_item_link};
+pub(crate) use plain::plain_level;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ItemDescriptor {
@@ -44,6 +45,11 @@ impl ItemDescriptor {
             .map_or(0, |entry| entry.value)
     }
 
+    fn has_bonus_lists(&self) -> bool {
+        let context = self.bonus_context.as_ref();
+        context.is_some_and(|context| !context.bonus_list_ids.is_empty())
+    }
+
     /// Resolve into a copy, never mutate the catalog or the selected descriptor.
     /// `player_level` is the inferred local-player context of WM97b step 3.
     ///
@@ -59,11 +65,15 @@ impl ItemDescriptor {
             return Ok(None);
         };
         let mut item = base.clone();
-        if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-        ) {
+        if crate::client_profile::ACTIVE.uses_retail_model() {
+            // A row of the host has its final level.
+            let host_row = sim.item_overrides.get(self.item_id).is_some();
+            if host_row && !self.has_bonus_lists() {
+                return Ok(Some(item));
+            }
+            if !host_row && let Some(level) = crate::items::row_level(self.item_id) {
+                item.item_level = level;
+            }
             bonus::apply(self, &mut item, player_level)?;
         }
         Ok(Some(item))
