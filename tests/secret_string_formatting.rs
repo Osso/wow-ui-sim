@@ -150,6 +150,7 @@ fn inferred_tainted_positional_formatting_preserves_secrecy_and_stack_taint() {
 }
 }
 
+classic_secret_values_fixture! {
 /// Patch 12.0.0 API notes: an add-on may join secret strings and numbers; the text is secret.
 #[test]
 fn addon_text_joined_with_a_secret_is_a_secret() {
@@ -177,4 +178,5 @@ fn addon_text_joined_with_a_secret_is_a_secret() {
         "#,
     )
     .expect("add-on text with secrets");
+}
 }
