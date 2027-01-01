@@ -13,7 +13,7 @@ Craft functions (Retail, PTR and Forever; VERIFIED and UNKNOWN from clean-room 5
 - [ ] VERIFIED: `MakeRuneforgeCraftDescription` gives `{baseItem, runeforgePowerID, modifiers}`, and `CraftRuneforgeLegendary(description)` casts spell 288097. INFERRED: nothing happens without the base item. The simulated server makes no item.
 - [ ] VERIFIED: `UpgradeRuneforgeLegendary(item, upgradeItem)` only asks the server and reports no upgrade by itself.
 
-UNKNOWN: native item-instance eligibility, quote calculation, missing and invalid argument semantics, power catalogue data, and upgrade validity restrictions. These observations do not simulate crafting or server acceptance. PTR publication is unchanged.
+UNKNOWN: native item-instance eligibility, quote calculation, missing and invalid argument semantics, and upgrade validity restrictions. These observations do not simulate crafting or server acceptance. PTR publication is unchanged.
 
 ## Tests asserting this spec
 

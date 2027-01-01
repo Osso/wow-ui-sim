@@ -82,6 +82,14 @@ impl CovenantRenown {
     }
 }
 
+#[cfg(modern_retail_api)]
+impl Observations {
+    /// The covenant of the player, 0 without one.
+    pub(crate) fn active_covenant(&self) -> u32 {
+        self.covenant_renown.active_id
+    }
+}
+
 fn active_id(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| Val::Num(f64::from(o.covenant_renown.active_id)))
 }

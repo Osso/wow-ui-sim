@@ -23,11 +23,11 @@ use rilua::{LuaResult, Val, runtime_error};
 /// `Enum.RuneforgePowerFilter`; a missing filter is `All` (INFERRED).
 const FILTER_RELEVANT: i32 = 1;
 const FILTER_AVAILABLE: i32 = 2;
-const FILTER_UNAVAILABLE: i32 = 3;
+pub(super) const FILTER_UNAVAILABLE: i32 = 3;
 
 /// `Enum.RuneforgePowerState`.
-const STATE_AVAILABLE: u32 = 0;
-const STATE_UNAVAILABLE: u32 = 1;
+pub(super) const STATE_AVAILABLE: u32 = 0;
+pub(super) const STATE_UNAVAILABLE: u32 = 1;
 const STATE_INVALID: u32 = 2;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -46,7 +46,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     Ok(())
 }
 
-fn passes_filter(power: &RuneforgePower, filter: i32) -> bool {
+pub(super) fn passes_filter(power: &RuneforgePower, filter: i32) -> bool {
     match filter {
         FILTER_RELEVANT => power.state != STATE_INVALID,
         FILTER_AVAILABLE => power.state == STATE_AVAILABLE,
@@ -74,9 +74,8 @@ fn get_powers(state: &mut LuaState) -> LuaResult<u32> {
     let filter = Option::<i32>::from_stack(state, 2)?.unwrap_or_default();
     let (primary, other): (Vec<_>, Vec<_>) = {
         let sim = borrow_state(state)?;
-        sim.runeforge_availability
-            .powers
-            .values()
+        super::catalog::powers(&sim)
+            .iter()
             .filter(|power| passes_filter(power, filter))
             .filter(|power| slot.as_ref().is_none_or(|slot| power.slots.contains(slot)))
             .map(|power| {

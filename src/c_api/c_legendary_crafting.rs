@@ -1,5 +1,4 @@
-//! Runeforge power queries for the currently empty simulator catalogue, and
-//! the runeforge interaction close request.
+//! The runeforge powers, supplied items and prices, and the close request of the runeforge interaction.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -8,6 +7,8 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(modern_retail_api)]
+mod catalog;
 #[cfg(modern_retail_api)]
 mod crafting;
 
@@ -50,12 +51,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "CloseRuneforgeInteraction",
         close_runeforge_interaction,
     )?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetRuneforgePowersByClassSpecAndCovenant",
-        get_runeforge_powers,
-    )?;
+    #[cfg(modern_retail_api)]
+    catalog::register(state, namespace)?;
     #[cfg(modern_retail_api)]
     table_set_rust_fn_static(
         state,
@@ -126,15 +123,6 @@ fn submit_runeforge_close_request(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn get_runeforge_powers(state: &mut LuaState) -> LuaResult<u32> {
-    for index in 1..=4 {
-        Option::<f64>::from_stack(state, index)?;
-    }
-    let result = create_table(state);
-    state.push(result);
-    Ok(1)
-}
-
 /// Host observations, not inferred native item eligibility (R88h129).
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -147,6 +135,8 @@ pub struct RuneforgeAvailability {
     base_costs: std::collections::BTreeMap<u32, Vec<CurrencyCost>>,
     upgrade_offers: Vec<UpgradeOffer>,
     powers: std::collections::BTreeMap<u32, RuneforgePower>,
+    /// The powers of the client that the player can use.
+    owned_powers: Vec<u32>,
     /// The power and the modifiers of each legendary item.
     #[cfg(modern_retail_api)]
     components: std::collections::BTreeMap<u32, RuneforgeComponents>,
@@ -292,8 +282,6 @@ fn register_catalog_queries(
         ("GetRuneforgeLegendaryCost", base_cost as rilua::RustFn),
         ("GetRuneforgeLegendaryUpgradeCost", upgrade_cost),
         ("IsUpgradeItemValidForRuneforgeLegendary", valid_upgrade),
-        ("GetRuneforgePowerInfo", power_info),
-        ("GetRuneforgePowerSlots", power_slots),
     ] {
         table_set_rust_fn_static(state, ns, name, handler)?;
     }
@@ -353,24 +341,4 @@ fn valid_upgrade(state: &mut LuaState) -> LuaResult<u32> {
 fn upgrade_cost(state: &mut LuaState) -> LuaResult<u32> {
     let costs = lookup_upgrade(state)?.ok_or_else(|| missing_observation("upgrade offer"))?;
     push_record(state, costs)
-}
-
-fn lookup_power(state: &mut LuaState) -> LuaResult<RuneforgePower> {
-    let id = u32::from_stack(state, 1)?;
-    borrow_state(state)?
-        .runeforge_availability
-        .powers
-        .get(&id)
-        .cloned()
-        .ok_or_else(|| missing_observation("power"))
-}
-
-fn power_info(state: &mut LuaState) -> LuaResult<u32> {
-    let power = lookup_power(state)?;
-    push_record(state, power)
-}
-
-fn power_slots(state: &mut LuaState) -> LuaResult<u32> {
-    let power = lookup_power(state)?;
-    push_record(state, power.slots)
 }
