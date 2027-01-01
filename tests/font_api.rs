@@ -61,52 +61,46 @@ fn test_create_font_default_values() {
 }
 
 #[test]
-fn test_copy_font_object_accepts_xml_style_font_fields() {
-    let env = env();
-    let (path, height, flags): (String, f64, String) = env
+fn a_font_shows_only_its_object_slot() {
+    let keys: String = env()
         .eval(
             r#"
-            local source = {
-                __font = "Fonts\\ARIALN.TTF",
-                __height = 14,
-                __outline = "OUTLINE",
-            }
-            local copy = CreateFont("XmlStyleFontCopyProbe")
-            copy:CopyFontObject(source)
-            return copy:GetFont()
+            local font = CreateFont("FontKeysProbe")
+            font:SetFont("Fonts\\ARIALN.TTF", 14, "OUTLINE")
+            font:SetTextColor(0.25, 0.5, 0.75, 1)
+            font:SetFontObject(GameFontNormal)
+            local keys = {}
+            for key, value in pairs(font) do
+                keys[#keys + 1] = tostring(key) .. "=" .. type(value)
+            end
+            return table.concat(keys, ",")
             "#,
         )
         .unwrap();
-
-    assert_eq!(path, "Fonts\\ARIALN.TTF");
-    assert_eq!(height, 14.0);
-    assert_eq!(flags, "OUTLINE");
+    assert_eq!(keys, "0=userdata");
 }
 
 #[test]
-fn test_set_font_object_prefers_canonical_fields_over_legacy_aliases() {
-    let env = env();
-    let (path, height, flags): (String, f64, String) = env
+fn a_font_copy_takes_the_style_and_keeps_its_name() {
+    let (path, height, flags, red, name): (String, f64, String, f64, String) = env()
         .eval(
             r#"
-            local font = {
-                __fontPath = "Fonts\\ARIALN.TTF",
-                __font = "Fonts\\FRIZQT__.TTF",
-                __fontHeight = 24,
-                __height = 12,
-                __fontFlags = "OUTLINE",
-                __outline = "",
-            }
-            local fontString = UIParent:CreateFontString("CanonicalFontFieldsProbe", "ARTWORK")
-            fontString:SetFontObject(font)
-            return fontString:GetFont()
+            local source = CreateFont("FontCopySource")
+            source:SetFont("Fonts\\ARIALN.TTF", 14, "OUTLINE")
+            source:SetTextColor(0.25, 0.5, 0.75, 1)
+            local copy = CreateFont("FontCopyTarget")
+            copy:CopyFontObject(source)
+            local path, height, flags = copy:GetFont()
+            return path, height, flags, (copy:GetTextColor()), copy:GetName()
             "#,
         )
         .unwrap();
-
     assert_eq!(path, "Fonts\\ARIALN.TTF");
-    assert_eq!(height, 24.0);
-    assert_eq!(flags, "OUTLINE");
+    assert_eq!((height, red), (14.0, 0.25));
+    assert_eq!(
+        (flags.as_str(), name.as_str()),
+        ("OUTLINE", "FontCopyTarget")
+    );
 }
 
 #[test]

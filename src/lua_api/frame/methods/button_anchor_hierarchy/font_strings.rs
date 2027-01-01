@@ -1,5 +1,8 @@
 use super::shared::opt_string;
 use crate::lua_api::globals::create_frame::has_named_font_global;
+use crate::lua_api::globals::font_strings_collection::fonts::{
+    SHADOW_COLOR_KEYS, TEXT_COLOR_KEYS, font_fields,
+};
 use crate::lua_api::methods::frame_id_from_stack_reject_fully_locked_down;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;

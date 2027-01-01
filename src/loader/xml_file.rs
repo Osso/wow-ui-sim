@@ -1,6 +1,7 @@
 //! XML file loading and element processing.
 
 use crate::lua_api::LoaderEnv;
+use crate::lua_api::globals::font_strings_collection::fonts::set_xml_font_fields;
 use crate::lua_api::globals::security::{mark_secure_state, secure_replay_env_table};
 use crate::lua_api::methods::{table_get_static, table_set_static};
 use crate::lua_api::script_helpers::call_error_handler_state;
@@ -943,19 +944,29 @@ fn create_font_object(env: &LoaderEnv<'_>, font: &crate::xml::FontXml) -> Result
     let font_path = font_path(font);
     let mut lua_code = build_font_lua_code(name, font, &font_path);
     lua_code.push_str(&font_style_override_lines(name, font));
-    if font.can_be_user_scaled == Some(true) {
-        lua_code.push_str(&format!("{name}.__canBeUserScaled = true\n"));
-    }
     env.exec(&lua_code)
         .map_err(|e| LoadError::Lua(format!("Failed to create font {}: {}", name, e)))?;
 
     // Apply inheritance: copy properties from parent, then re-apply explicit overrides.
     if let Some(parent) = &font.inherits {
-        let copy_code = build_font_inheritance_code(name, parent, font, &font_path);
+        let copy_code = build_font_inheritance_code(name, parent, font);
         let _ = env.exec(&copy_code);
     }
+    set_font_fields(env, name, font)
+}
 
-    Ok(())
+fn set_font_fields(
+    env: &LoaderEnv<'_>,
+    name: &str,
+    font: &crate::xml::FontXml,
+) -> Result<(), LoadError> {
+    let can_be_user_scaled = font.can_be_user_scaled == Some(true);
+    let named_color = font.color.as_ref().and_then(lua_color_name);
+    env.with_state(|state| {
+        set_xml_font_fields(state, name, can_be_user_scaled, named_color.as_deref());
+        Ok(())
+    })
+    .map_err(|e: crate::Error| LoadError::Lua(format!("Failed to set font {name}: {e}")))
 }
 
 fn create_font_family_object(
@@ -976,7 +987,10 @@ fn create_font_family_object(
     if !overrides.is_empty() {
         let _ = env.exec(&overrides);
     }
-    Ok(())
+    match find_roman_font(font_family) {
+        Some(font) => set_font_fields(env, name, font),
+        None => Ok(()),
+    }
 }
 
 #[cfg(test)]

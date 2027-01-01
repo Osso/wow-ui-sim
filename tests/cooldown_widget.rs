@@ -434,11 +434,7 @@ fn cooldown_widget_methods_persist_runtime_state() {
         .eval(
             r#"
             local cd = CreateFrame("Cooldown", "TestCooldown", UIParent)
-            TestCooldownFont = {
-                __font = "Fonts\\FRIZQT__.TTF",
-                __height = 14,
-                __outline = "OUTLINE",
-            }
+            CreateFont("TestCooldownFont"):SetFont("Fonts\\FRIZQT__.TTF", 14, "OUTLINE")
 
             if cd:GetCooldownDisplayDuration() ~= 0 then
                 return "display_duration_should_default_zero"

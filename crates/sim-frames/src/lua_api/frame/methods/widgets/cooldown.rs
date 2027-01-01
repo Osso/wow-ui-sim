@@ -3,6 +3,7 @@
 #[cfg(community_api)]
 pub mod countdown_formatter;
 pub mod timing;
+use crate::lua_api::frame::methods::button_anchor_hierarchy::read_font_object_fields;
 use timing::{
     BLING_SECONDS, Timing, clamp_start, clear_widget, keep_secret_mark, set_timing, start_now,
 };
@@ -91,35 +92,6 @@ fn font_object_from_arg(state: &mut LuaState, arg_index: i32) -> Option<Val> {
             Some(table_get(state, Val::Table(state.global), &name))
         }
         _ => None,
-    }
-}
-
-fn font_field_string(
-    state: &mut LuaState,
-    table: Val,
-    primary: &str,
-    fallback: &str,
-) -> Option<String> {
-    let primary_value = table_get(state, table, primary);
-    let value = match primary_value {
-        Val::Str(_) => primary_value,
-        _ => table_get(state, table, fallback),
-    };
-    crate::lua_api::methods::val_to_string(state, value)
-}
-
-fn font_field_number(
-    state: &mut LuaState,
-    table: Val,
-    primary: &str,
-    fallback: &str,
-) -> Option<f64> {
-    match table_get(state, table, primary) {
-        Val::Num(value) => Some(value),
-        _ => match table_get(state, table, fallback) {
-            Val::Num(value) => Some(value),
-            _ => None,
-        },
     }
 }
 
@@ -669,17 +641,15 @@ pub(super) fn set_countdown_font(state: &mut LuaState) -> LuaResult<u32> {
     let font_object = font_object_from_arg(state, 2);
     let child_id = ensure_countdown_font_string(state, id);
     if let Some(child_id) = child_id {
-        let font_path = font_object
-            .clone()
-            .and_then(|font| font_field_string(state, font, "__fontPath", "__font"));
-        let font_height =
-            font_object.and_then(|font| font_field_number(state, font, "__fontHeight", "__height"));
+        let font = font_object.map(|font| read_font_object_fields(state, font));
+        let (font_path, font_height) =
+            font.map_or((None, None), |font| (font.font, font.font_size));
         let mut sim = borrow_state_mut(state)?;
         if let Some(child) = sim.widgets.get_mut_visual(child_id) {
             child.font = Some(font_path.unwrap_or(font_name));
             child.clear_string_height();
             if let Some(height) = font_height {
-                child.load_font_size(height as f32);
+                child.load_font_size(height);
             }
         }
     }

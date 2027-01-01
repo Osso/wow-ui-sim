@@ -310,42 +310,27 @@ impl FontObjectFields {
 }
 
 pub fn read_font_object_fields(state: &mut LuaState, font_object: Val) -> FontObjectFields {
+    let fields = font_fields(state, font_object);
     FontObjectFields {
-        font: font_field_string(state, font_object.clone(), "__fontPath", "__font"),
-        font_size: font_field_number(state, font_object.clone(), "__fontHeight", "__height")
-            .map(|height| height as f32),
-        spacing: font_field_number(state, font_object.clone(), "__spacing", "__spacing")
-            .map(|spacing| spacing as f32),
-        font_outline: font_field_string(state, font_object.clone(), "__fontFlags", "__outline")
+        font: font_field_string(state, fields, "__fontPath"),
+        font_size: font_field_number(state, fields, "__fontHeight").map(|height| height as f32),
+        spacing: font_field_number(state, fields, "__spacing").map(|spacing| spacing as f32),
+        font_outline: font_field_string(state, fields, "__fontFlags")
             .map(|outline| crate::widget::TextOutline::from_wow_str(&outline)),
-        font_flags: font_field_string(state, font_object.clone(), "__fontFlags", "__outline")
+        font_flags: font_field_string(state, fields, "__fontFlags")
             .map(|flags| crate::widget::FontFlags::from_wow_str(&flags)),
-        justify_h: font_field_string(state, font_object.clone(), "__justifyH", "__justifyH")
+        justify_h: font_field_string(state, fields, "__justifyH")
             .map(|justify| crate::widget::TextJustify::from_wow_str(&justify)),
-        justify_v: font_field_string(state, font_object.clone(), "__justifyV", "__justifyV")
+        justify_v: font_field_string(state, fields, "__justifyV")
             .map(|justify| crate::widget::TextJustify::from_wow_str(&justify)),
-        text_color: read_color(state, font_object.clone(), TEXT_COLOR_FIELD_KEYS),
-        shadow_color: read_color(state, font_object.clone(), SHADOW_COLOR_FIELD_KEYS),
-        shadow_offset: read_shadow_offset(state, font_object),
+        text_color: read_color(state, fields, TEXT_COLOR_KEYS),
+        shadow_color: read_color(state, fields, SHADOW_COLOR_KEYS),
+        shadow_offset: read_shadow_offset(state, fields),
         indented_word_wrap: Some(
-            table_get_static(state, font_object, "__indentedWordWrap") == Val::Bool(true),
+            table_get_static(state, fields, "__indentedWordWrap") == Val::Bool(true),
         ),
     }
 }
-
-const TEXT_COLOR_FIELD_KEYS: [&str; 4] = [
-    "__textColorR",
-    "__textColorG",
-    "__textColorB",
-    "__textColorA",
-];
-
-const SHADOW_COLOR_FIELD_KEYS: [&str; 4] = [
-    "__shadowColorR",
-    "__shadowColorG",
-    "__shadowColorB",
-    "__shadowColorA",
-];
 
 pub fn apply_font_object_snapshot(
     fontstring: &mut crate::widget::Frame,
@@ -488,53 +473,34 @@ fn font_object_colors_or_shadow_change(
             .is_some_and(|shadow_offset| frame.shadow_offset != shadow_offset)
 }
 
-fn font_field_string(
-    state: &mut LuaState,
-    table: Val,
-    primary: &'static str,
-    fallback: &'static str,
-) -> Option<String> {
-    let primary_value = table_get_static(state, table.clone(), primary);
-    match primary_value {
-        Val::Str(_) => val_to_string(state, primary_value),
-        _ => {
-            let fallback_value = table_get_static(state, table, fallback);
-            val_to_string(state, fallback_value)
-        }
-    }
+fn font_field_string(state: &mut LuaState, fields: Val, key: &'static str) -> Option<String> {
+    let value = table_get_static(state, fields, key);
+    val_to_string(state, value)
 }
 
-fn font_field_number(
-    state: &mut LuaState,
-    table: Val,
-    primary: &'static str,
-    fallback: &'static str,
-) -> Option<f64> {
-    match table_get_static(state, table.clone(), primary) {
+fn font_field_number(state: &mut LuaState, fields: Val, key: &'static str) -> Option<f64> {
+    match table_get_static(state, fields, key) {
         Val::Num(value) => Some(value),
-        _ => match table_get_static(state, table, fallback) {
-            Val::Num(value) => Some(value),
-            _ => None,
-        },
+        _ => None,
     }
 }
 
 fn read_color(
     state: &mut LuaState,
-    table: Val,
+    fields: Val,
     keys: [&'static str; 4],
 ) -> Option<crate::widget::Color> {
-    let r = font_field_number(state, table.clone(), keys[0], keys[0])?;
-    let g = font_field_number(state, table.clone(), keys[1], keys[1])?;
-    let b = font_field_number(state, table.clone(), keys[2], keys[2])?;
-    let a = font_field_number(state, table, keys[3], keys[3]).unwrap_or(1.0);
+    let r = font_field_number(state, fields, keys[0])?;
+    let g = font_field_number(state, fields, keys[1])?;
+    let b = font_field_number(state, fields, keys[2])?;
+    let a = font_field_number(state, fields, keys[3]).unwrap_or(1.0);
     Some(crate::widget::Color::new(
         r as f32, g as f32, b as f32, a as f32,
     ))
 }
 
-fn read_shadow_offset(state: &mut LuaState, table: Val) -> Option<(f32, f32)> {
-    let x = font_field_number(state, table.clone(), "__shadowOffsetX", "__shadowOffsetX")?;
-    let y = font_field_number(state, table, "__shadowOffsetY", "__shadowOffsetY")?;
+fn read_shadow_offset(state: &mut LuaState, fields: Val) -> Option<(f32, f32)> {
+    let x = font_field_number(state, fields, "__shadowOffsetX")?;
+    let y = font_field_number(state, fields, "__shadowOffsetY")?;
     Some((x as f32, y as f32))
 }

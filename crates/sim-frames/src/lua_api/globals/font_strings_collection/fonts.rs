@@ -6,8 +6,8 @@ mod object_state;
 
 use crate::lua_api::frame::methods::button_anchor_hierarchy::update_font_dependents;
 use crate::lua_api::methods::{
-    create_string, create_string_static, create_table, create_table_with_capacity, registry_get,
-    registry_set, registry_table_or_create, table_get, table_get_static, table_set,
+    create_string, create_string_static, create_table, registry_get, registry_set,
+    registry_table_or_create, table_get, table_get_static, table_set, table_set_num,
     table_set_static, val_to_string,
 };
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -16,6 +16,7 @@ use crate::widget::FontProperties;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table as RiluaTable;
+use rilua::vm::value::Userdata;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 use std::collections::HashSet;
@@ -30,34 +31,55 @@ type FontTableRef = GcRef<RiluaTable>;
 const DEFAULT_FONT_PATH: &str = "Fonts\\FRIZQT__.TTF";
 const FONT_METATABLE_REGISTRY_KEY: &str = "__wow_font_object_metatable";
 const NAMED_FONTS_REGISTRY_KEY: &str = "__wow_named_font_objects";
-const FONT_OBJECT_HASH_FIELDS: usize = 42;
+const FONT_FIELDS: usize = 21;
 
 // ── Low-level field helpers ───────────────────────────────────────────────────
 
-/// Fetch a numeric font field by dynamic `&str` key. Prefer
-/// [`font_f64_static`] for compile-time-literal keys.
-pub(super) fn font_f64(state: &mut LuaState, font: Val, key: &str) -> f64 {
-    match table_get(state, font, key) {
+/// The private fields of a Font. They are the environment of the userdata at
+/// slot 0, so that `pairs` does not show them. Nil for another value.
+pub(crate) fn font_fields(state: &LuaState, font: Val) -> Val {
+    let Val::Table(font) = font else {
+        return Val::Nil;
+    };
+    let token = state.gc.tables.get(font).map(|table| table.get_int(0));
+    let Some(Val::Userdata(token)) = token else {
+        return Val::Nil;
+    };
+    let fields = state.gc.userdata.get(token).and_then(|token| token.env());
+    fields.map_or(Val::Nil, Val::Table)
+}
+
+pub(crate) fn font_get(state: &mut LuaState, font: Val, key: &'static str) -> Val {
+    let fields = font_fields(state, font);
+    table_get_static(state, fields, key)
+}
+
+fn font_set(state: &mut LuaState, font: Val, key: &'static str, value: Val) {
+    let fields = font_fields(state, font);
+    table_set_static(state, fields, key, value);
+}
+
+fn attach_font_fields(state: &mut LuaState, font: FontTableRef) {
+    let fields = RiluaTable::with_sizes(0, FONT_FIELDS);
+    let fields = state.gc.alloc_table(fields);
+    #[cfg(feature = "forbidden-aspects")]
+    let mut token = Userdata::new(Box::new(object_state::FontObjectState::default()));
+    #[cfg(not(feature = "forbidden-aspects"))]
+    let mut token = Userdata::new(Box::new(()));
+    token.set_env(Some(fields));
+    let token = Val::Userdata(state.gc.alloc_userdata(token));
+    table_set_num(state, font, 0.0, token);
+}
+
+fn font_f64_static(state: &mut LuaState, font: Val, key: &'static str) -> f64 {
+    match font_get(state, font, key) {
         Val::Num(n) => n,
         _ => 0.0,
     }
 }
 
-/// Fetch a numeric font field by compile-time-literal key. Routes
-/// through `table_get_static` → `intern_string_static` so the key
-/// is never content-hashed past its first insertion in the static
-/// intern cache.
-pub(super) fn font_f64_static(state: &mut LuaState, font: Val, key: &'static str) -> f64 {
-    match table_get_static(state, font, key) {
-        Val::Num(n) => n,
-        _ => 0.0,
-    }
-}
-
-/// Fetch a string font field by compile-time-literal key. Same
-/// static-cache fast path as [`font_f64_static`].
 pub(super) fn font_str_static(state: &mut LuaState, font: Val, key: &'static str) -> String {
-    let value = table_get_static(state, font, key);
+    let value = font_get(state, font, key);
     val_to_string(state, value).unwrap_or_default()
 }
 
@@ -65,7 +87,7 @@ fn font_set_defaults(state: &mut LuaState, font: Val, name: Option<&str>) {
     reset_font_style(state, font);
     if let Some(name) = name {
         let value = create_string(state, name);
-        table_set_static(state, font, "__name", value);
+        font_set(state, font, "__name", value);
     }
 }
 
@@ -73,42 +95,36 @@ fn reset_font_style(state: &mut LuaState, font: Val) {
     for key in [
         "__fontPath",
         "__fontObject",
-        "__font",
-        "__height",
-        "__outline",
-        "__r",
-        "__g",
-        "__b",
         "__spacing",
         "__indentedWordWrap",
     ] {
-        table_set_static(state, font, key, Val::Nil);
+        font_set(state, font, key, Val::Nil);
     }
     reset_font_colors(state, font);
     reset_font_layout(state, font);
 }
 
 fn reset_font_layout(state: &mut LuaState, font: Val) {
-    table_set_static(state, font, "__fontHeight", Val::Num(0.0));
+    font_set(state, font, "__fontHeight", Val::Num(0.0));
     let empty = create_string(state, "");
-    table_set_static(state, font, "__fontFlags", empty);
-    table_set_static(state, font, "__shadowOffsetX", Val::Num(0.0));
-    table_set_static(state, font, "__shadowOffsetY", Val::Num(0.0));
+    font_set(state, font, "__fontFlags", empty);
+    font_set(state, font, "__shadowOffsetX", Val::Num(0.0));
+    font_set(state, font, "__shadowOffsetY", Val::Num(0.0));
     let center = create_string_static(state, "CENTER");
-    table_set_static(state, font, "__justifyH", center);
+    font_set(state, font, "__justifyH", center);
     let middle = create_string_static(state, "MIDDLE");
-    table_set_static(state, font, "__justifyV", middle);
+    font_set(state, font, "__justifyV", middle);
 }
 
 fn reset_font_colors(state: &mut LuaState, font: Val) {
-    table_set_static(state, font, "__textColorR", Val::Num(1.0));
-    table_set_static(state, font, "__textColorG", Val::Num(1.0));
-    table_set_static(state, font, "__textColorB", Val::Num(1.0));
-    table_set_static(state, font, "__textColorA", Val::Num(1.0));
-    table_set_static(state, font, "__shadowColorR", Val::Num(0.0));
-    table_set_static(state, font, "__shadowColorG", Val::Num(0.0));
-    table_set_static(state, font, "__shadowColorB", Val::Num(0.0));
-    table_set_static(state, font, "__shadowColorA", Val::Num(0.0));
+    font_set(state, font, "__textColorR", Val::Num(1.0));
+    font_set(state, font, "__textColorG", Val::Num(1.0));
+    font_set(state, font, "__textColorB", Val::Num(1.0));
+    font_set(state, font, "__textColorA", Val::Num(1.0));
+    font_set(state, font, "__shadowColorR", Val::Num(0.0));
+    font_set(state, font, "__shadowColorG", Val::Num(0.0));
+    font_set(state, font, "__shadowColorB", Val::Num(0.0));
+    font_set(state, font, "__shadowColorA", Val::Num(0.0));
 }
 
 // ── Method group registrations ────────────────────────────────────────────────
@@ -133,7 +149,7 @@ fn font_set_alpha(state: &mut LuaState) -> LuaResult<u32> {
         return Err(runtime_error("SetAlpha alpha must be between 0.0 and 1.0"));
     }
     let font = stack_val(state, 1);
-    table_set_static(state, font, "__textColorA", Val::Num(alpha));
+    font_set(state, font, "__textColorA", Val::Num(alpha));
     update_font_dependents(state, font, FontProperties::TEXT_COLOR)?;
     Ok(0)
 }
@@ -147,7 +163,7 @@ fn font_get_alpha(state: &mut LuaState) -> LuaResult<u32> {
 fn font_set_font_height(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
     let height = f64::from_stack(state, 2)?;
-    table_set_static(state, font, "__fontHeight", Val::Num(height));
+    font_set(state, font, "__fontHeight", Val::Num(height));
     update_font_dependents(state, font, FontProperties::FONT)?;
     Ok(0)
 }
@@ -171,19 +187,19 @@ fn font_set_font(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     }
     let path_val = create_string(state, &path);
-    table_set_static(state, font, "__fontPath", path_val);
+    font_set(state, font, "__fontPath", path_val);
     if let Some(h) = height {
-        table_set_static(state, font, "__fontHeight", Val::Num(h));
+        font_set(state, font, "__fontHeight", Val::Num(h));
     }
     let flags_val = create_string(state, flags.as_deref().unwrap_or(""));
-    table_set_static(state, font, "__fontFlags", flags_val);
+    font_set(state, font, "__fontFlags", flags_val);
     update_font_dependents(state, font, FontProperties::FONT)?;
     Ok(0)
 }
 
 fn font_get_font(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
-    let path = table_get_static(state, font, "__fontPath");
+    let path = font_get(state, font, "__fontPath");
     let path_val = match path {
         Val::Str(_) => path,
         _ => Val::Nil,
@@ -205,19 +221,14 @@ fn add_font_text_color_methods(state: &mut LuaState, font_ref: FontTableRef) -> 
 
 fn font_set_text_color(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
-    table_set_static(state, font, "__wow_named_color", Val::Nil);
+    font_set(state, font, "__wow_named_color", Val::Nil);
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        return set_rgba_component_fields(state, "__textColor", FontProperties::TEXT_COLOR);
+        return set_color(state, TEXT_COLOR_KEYS, FontProperties::TEXT_COLOR);
     }
     let color = crate::lua_api::wrath_arguments::read_text_color(state)?;
     let font = stack_val(state, 1);
-    for (suffix, value) in ["R", "G", "B", "A"].into_iter().zip(color) {
-        table_set(
-            state,
-            font,
-            &format!("__textColor{suffix}"),
-            Val::Num(value as f64),
-        );
+    for (key, value) in TEXT_COLOR_KEYS.into_iter().zip(color) {
+        font_set(state, font, key, Val::Num(value as f64));
     }
     update_font_dependents(state, font, FontProperties::TEXT_COLOR)?;
     Ok(0)
@@ -225,7 +236,7 @@ fn font_set_text_color(state: &mut LuaState) -> LuaResult<u32> {
 
 fn font_get_text_color(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
-    let named = table_get_static(state, font, "__wow_named_color");
+    let named = font_get(state, font, "__wow_named_color");
     if let Some(name) = val_to_string(state, named) {
         let color = table_get(state, Val::Table(state.global), &name);
         let r = table_get_static(state, color, "r");
@@ -240,7 +251,7 @@ fn font_get_text_color(state: &mut LuaState) -> LuaResult<u32> {
             return (r, g, b, a).into_stack(state);
         }
     }
-    get_rgba_component_fields(state, "__textColor")
+    push_color(state, TEXT_COLOR_KEYS)
 }
 
 fn add_font_shadow_methods(state: &mut LuaState, font_ref: FontTableRef) -> LuaResult<()> {
@@ -252,19 +263,19 @@ fn add_font_shadow_methods(state: &mut LuaState, font_ref: FontTableRef) -> LuaR
 }
 
 fn font_set_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
-    set_rgba_component_fields(state, "__shadowColor", FontProperties::SHADOW)
+    set_color(state, SHADOW_COLOR_KEYS, FontProperties::SHADOW)
 }
 
 fn font_get_shadow_color(state: &mut LuaState) -> LuaResult<u32> {
-    get_rgba_component_fields(state, "__shadowColor")
+    push_color(state, SHADOW_COLOR_KEYS)
 }
 
 fn font_set_shadow_offset(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
     let x = f64::from_stack(state, 2)?;
     let y = f64::from_stack(state, 3)?;
-    table_set_static(state, font, "__shadowOffsetX", Val::Num(x));
-    table_set_static(state, font, "__shadowOffsetY", Val::Num(y));
+    font_set(state, font, "__shadowOffsetX", Val::Num(x));
+    font_set(state, font, "__shadowOffsetY", Val::Num(y));
     update_font_dependents(state, font, FontProperties::SHADOW)?;
     Ok(0)
 }
@@ -278,9 +289,9 @@ fn font_get_shadow_offset(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Read r,g,b,a from stack (2..=5, a defaulting to 1.0) and store on the
 /// font under `{prefix}R`, `{prefix}G`, `{prefix}B`, `{prefix}A`.
-fn set_rgba_component_fields(
+fn set_color(
     state: &mut LuaState,
-    prefix: &str,
+    keys: [&'static str; 4],
     properties: FontProperties,
 ) -> LuaResult<u32> {
     let font = stack_val(state, 1);
@@ -288,21 +299,16 @@ fn set_rgba_component_fields(
     let g = f64::from_stack(state, 3)?;
     let b = f64::from_stack(state, 4)?;
     let a = Option::<f64>::from_stack(state, 5)?.unwrap_or(1.0);
-    let components = [("R", r), ("G", g), ("B", b), ("A", a)];
-    for (suffix, value) in components {
-        let key = format!("{prefix}{suffix}");
-        table_set(state, font, &key, Val::Num(value));
+    for (key, value) in keys.into_iter().zip([r, g, b, a]) {
+        font_set(state, font, key, Val::Num(value));
     }
     update_font_dependents(state, font, properties)?;
     Ok(0)
 }
 
-fn get_rgba_component_fields(state: &mut LuaState, prefix: &str) -> LuaResult<u32> {
+fn push_color(state: &mut LuaState, keys: [&'static str; 4]) -> LuaResult<u32> {
     let font = stack_val(state, 1);
-    let r = font_f64(state, font, &format!("{prefix}R"));
-    let g = font_f64(state, font, &format!("{prefix}G"));
-    let b = font_f64(state, font, &format!("{prefix}B"));
-    let a = font_f64(state, font, &format!("{prefix}A"));
+    let [r, g, b, a] = keys.map(|key| font_f64_static(state, font, key));
     (r, g, b, a).into_stack(state)
 }
 
@@ -315,7 +321,7 @@ fn font_set_justify_h(state: &mut LuaState) -> LuaResult<u32> {
         &j
     };
     let jv = create_string(state, j);
-    table_set_static(state, font, "__justifyH", jv);
+    font_set(state, font, "__justifyH", jv);
     update_font_dependents(state, font, FontProperties::JUSTIFY_H)?;
     Ok(0)
 }
@@ -335,7 +341,7 @@ fn font_set_justify_v(state: &mut LuaState) -> LuaResult<u32> {
         &j
     };
     let jv = create_string(state, j);
-    table_set_static(state, font, "__justifyV", jv);
+    font_set(state, font, "__justifyV", jv);
     update_font_dependents(state, font, FontProperties::JUSTIFY_V)?;
     Ok(0)
 }
@@ -349,7 +355,7 @@ fn font_get_justify_v(state: &mut LuaState) -> LuaResult<u32> {
 fn font_set_spacing(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
     let spacing = f64::from_stack(state, 2)?;
-    table_set_static(state, font, "__spacing", Val::Num(spacing));
+    font_set(state, font, "__spacing", Val::Num(spacing));
     update_font_dependents(state, font, FontProperties::SPACING)?;
     Ok(0)
 }
@@ -373,16 +379,13 @@ fn add_font_wrap_methods(state: &mut LuaState, font_ref: FontTableRef) -> LuaRes
     table_set_rust_fn_static(state, font_ref, "SetIndentedWordWrap", |state| {
         let font = stack_val(state, 1);
         let v = bool::from_stack(state, 2)?;
-        table_set_static(state, font, "__indentedWordWrap", Val::Bool(v));
+        font_set(state, font, "__indentedWordWrap", Val::Bool(v));
         update_font_dependents(state, font, FontProperties::INDENTED_WORD_WRAP)?;
         Ok(0)
     })?;
     table_set_rust_fn_static(state, font_ref, "GetIndentedWordWrap", |state| {
         let font = stack_val(state, 1);
-        let v = matches!(
-            table_get_static(state, font, "__indentedWordWrap"),
-            Val::Bool(true)
-        );
+        let v = matches!(font_get(state, font, "__indentedWordWrap"), Val::Bool(true));
         v.into_stack(state)
     })?;
     Ok(())
@@ -390,7 +393,7 @@ fn add_font_wrap_methods(state: &mut LuaState, font_ref: FontTableRef) -> LuaRes
 
 fn font_get_name(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
-    let name = table_get_static(state, font, "__name");
+    let name = font_get(state, font, "__name");
     match name {
         Val::Str(_) => name.into_stack(state),
         _ => Val::Nil.into_stack(state),
@@ -407,18 +410,7 @@ fn font_copy_font_object(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
 
-    copy_font_string_alias(state, dest, src, "__fontPath", "__font");
-    copy_font_number_alias(state, dest, src, "__fontHeight", "__height");
-    copy_font_string_alias(state, dest, src, "__fontFlags", "__outline");
-    copy_color_components(state, dest, src, "__textColor");
-    copy_xml_text_color_components(state, dest, src);
-    copy_color_components(state, dest, src, "__shadowColor");
-    copy_font_number(state, dest, src, "__shadowOffsetX");
-    copy_font_number(state, dest, src, "__shadowOffsetY");
-    copy_font_string(state, dest, src, "__justifyH");
-    copy_font_string(state, dest, src, "__justifyV");
-    copy_font_number(state, dest, src, "__spacing");
-    copy_font_bool(state, dest, src, "__indentedWordWrap");
+    copy_font_fields(state, dest, src);
     update_font_dependents(state, dest, FontProperties::ALL)?;
     Ok(0)
 }
@@ -434,7 +426,7 @@ fn font_is_object_type(state: &mut LuaState) -> LuaResult<u32> {
 
 fn font_get_font_object(state: &mut LuaState) -> LuaResult<u32> {
     let font = stack_val(state, 1);
-    table_get_static(state, font, "__fontObject").into_stack(state)
+    font_get(state, font, "__fontObject").into_stack(state)
 }
 
 fn font_set_font_object(state: &mut LuaState) -> LuaResult<u32> {
@@ -457,7 +449,7 @@ pub(crate) fn link_font_source(state: &mut LuaState, font: Val, source: Val) -> 
             "{name}:SetFontObject(): Can't create a font object loop"
         )));
     }
-    table_set_static(state, font, "__fontObject", source);
+    font_set(state, font, "__fontObject", source);
     Ok(())
 }
 
@@ -467,7 +459,7 @@ fn font_source_contains_cycle(state: &mut LuaState, font: Val, mut source: Val) 
         if source == font || !visited.insert(source_ref) {
             return true;
         }
-        source = table_get_static(state, source, "__fontObject");
+        source = font_get(state, source, "__fontObject");
     }
     false
 }
@@ -505,13 +497,11 @@ pub(super) fn add_font_methods(state: &mut LuaState, font: Val) -> LuaResult<()>
 }
 
 pub(crate) fn create_font_object(state: &mut LuaState, name: Option<&str>) -> Val {
-    let font = create_table_with_capacity(state, FONT_OBJECT_HASH_FIELDS);
+    let reference = state.gc.alloc_table(RiluaTable::new());
+    let font = Val::Table(reference);
+    attach_font_fields(state, reference);
     font_set_defaults(state, font, name);
     attach_font_methods_metatable(state, font);
-    #[cfg(feature = "forbidden-aspects")]
-    if let Val::Table(reference) = font {
-        object_state::attach(state, reference);
-    }
     font
 }
 
@@ -617,7 +607,7 @@ fn font_script_info(state: &mut LuaState, font: Val) -> Val {
     let shadow = font_shadow_info(state, font);
     table_set_static(state, info, "shadow", shadow);
     table_set_static(state, info, "fontObject", font);
-    let can_be_scaled = table_get_static(state, font, "__canBeUserScaled") == Val::Bool(true);
+    let can_be_scaled = font_get(state, font, "__canBeUserScaled") == Val::Bool(true);
     table_set_static(state, info, "canBeUserScaled", Val::Bool(can_be_scaled));
     info
 }
@@ -702,85 +692,46 @@ fn first_family_member_snapshot(
     (path, height, flags)
 }
 
-fn copy_font_string(state: &mut LuaState, dest: Val, src: Val, key: &'static str) {
-    let value = table_get_static(state, src, key);
-    if matches!(value, Val::Str(_)) {
-        table_set_static(state, dest, key, value);
+/// Copies each style field that the source has. The name, the source font and
+/// the named color stay.
+fn copy_font_fields(state: &mut LuaState, dest: Val, src: Val) {
+    let keys = [
+        "__fontPath",
+        "__fontHeight",
+        "__fontFlags",
+        "__shadowOffsetX",
+        "__shadowOffsetY",
+        "__justifyH",
+        "__justifyV",
+        "__spacing",
+        "__indentedWordWrap",
+    ];
+    for key in keys
+        .into_iter()
+        .chain(TEXT_COLOR_KEYS)
+        .chain(SHADOW_COLOR_KEYS)
+    {
+        let value = font_get(state, src, key);
+        if value != Val::Nil {
+            font_set(state, dest, key, value);
+        }
     }
 }
 
-fn copy_font_string_alias(
+/// The parts of an XML Font that no method sets.
+pub(crate) fn set_xml_font_fields(
     state: &mut LuaState,
-    dest: Val,
-    src: Val,
-    dest_key: &'static str,
-    source_alias: &'static str,
+    name: &str,
+    can_be_user_scaled: bool,
+    named_color: Option<&str>,
 ) {
-    let canonical_value = table_get_static(state, src, dest_key);
-    let value = match canonical_value {
-        Val::Str(_) => canonical_value,
-        _ => table_get_static(state, src, source_alias),
-    };
-    if matches!(value, Val::Str(_)) {
-        table_set_static(state, dest, dest_key, value);
+    let font = find_or_create_named_font(state, name);
+    if can_be_user_scaled {
+        font_set(state, font, "__canBeUserScaled", Val::Bool(true));
     }
-}
-
-fn copy_font_number(state: &mut LuaState, dest: Val, src: Val, key: &'static str) {
-    let value = table_get_static(state, src, key);
-    if matches!(value, Val::Num(_)) {
-        table_set_static(state, dest, key, value);
-    }
-}
-
-fn copy_font_number_alias(
-    state: &mut LuaState,
-    dest: Val,
-    src: Val,
-    dest_key: &'static str,
-    source_alias: &'static str,
-) {
-    let canonical_value = table_get_static(state, src, dest_key);
-    let value = match canonical_value {
-        Val::Num(_) => canonical_value,
-        _ => table_get_static(state, src, source_alias),
-    };
-    if matches!(value, Val::Num(_)) {
-        table_set_static(state, dest, dest_key, value);
-    }
-}
-
-fn copy_font_bool(state: &mut LuaState, dest: Val, src: Val, key: &'static str) {
-    let value = table_get_static(state, src, key);
-    if matches!(value, Val::Bool(_)) {
-        table_set_static(state, dest, key, value);
-    }
-}
-
-fn copy_color_components(state: &mut LuaState, dest: Val, src: Val, prefix: &'static str) {
-    for suffix in ["R", "G", "B", "A"] {
-        let key = format!("{prefix}{suffix}");
-        let value = table_get(state, src, &key);
-        if matches!(value, Val::Num(_)) {
-            table_set(state, dest, &key, value);
-        }
-    }
-}
-
-fn copy_xml_text_color_components(state: &mut LuaState, dest: Val, src: Val) {
-    for (dest_key, source_key) in [
-        ("__textColorR", "__r"),
-        ("__textColorG", "__g"),
-        ("__textColorB", "__b"),
-    ] {
-        let already_copied = table_get(state, dest, dest_key);
-        if matches!(already_copied, Val::Num(_)) {
-            continue;
-        }
-        let value = table_get(state, src, source_key);
-        if matches!(value, Val::Num(_)) {
-            table_set(state, dest, dest_key, value);
-        }
+    if let Some(color) = named_color {
+        let color = create_string(state, color);
+        font_set(state, font, "__wow_named_color", color);
     }
 }
 
@@ -791,11 +742,11 @@ pub fn create_font_family(state: &mut LuaState) -> LuaResult<u32> {
     let font = find_or_create_named_font(state, &name);
     if let Some(path) = path {
         let path_val = create_string(state, &path);
-        table_set_static(state, font, "__fontPath", path_val);
+        font_set(state, font, "__fontPath", path_val);
     }
-    table_set_static(state, font, "__fontHeight", Val::Num(height));
+    font_set(state, font, "__fontHeight", Val::Num(height));
     let flags_val = create_string(state, &flags);
-    table_set_static(state, font, "__fontFlags", flags_val);
+    font_set(state, font, "__fontFlags", flags_val);
     font.into_stack(state)
 }
 
@@ -809,13 +760,13 @@ fn apply_standard_font_colors(
     b: f64,
 ) {
     let path = create_string_static(state, DEFAULT_FONT_PATH);
-    table_set_static(state, font, "__fontPath", path);
-    table_set_static(state, font, "__fontHeight", Val::Num(height));
+    font_set(state, font, "__fontPath", path);
+    font_set(state, font, "__fontHeight", Val::Num(height));
     let flags_val = create_string(state, flags);
-    table_set_static(state, font, "__fontFlags", flags_val);
-    table_set_static(state, font, "__textColorR", Val::Num(r));
-    table_set_static(state, font, "__textColorG", Val::Num(g));
-    table_set_static(state, font, "__textColorB", Val::Num(b));
+    font_set(state, font, "__fontFlags", flags_val);
+    font_set(state, font, "__textColorR", Val::Num(r));
+    font_set(state, font, "__textColorG", Val::Num(g));
+    font_set(state, font, "__textColorB", Val::Num(b));
 }
 
 /// Create and register all standard WoW font globals on the rilua state.

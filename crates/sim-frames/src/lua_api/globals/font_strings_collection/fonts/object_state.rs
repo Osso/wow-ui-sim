@@ -5,28 +5,21 @@ use crate::lua_api::frame::methods::button_anchor_hierarchy::update_font_depende
 use crate::lua_api::frame::methods::forbidden_aspects::{
     ensure_mask_allows_aspect, resolve_aspect,
 };
-use crate::lua_api::methods::{borrow_state, table_set_num};
+use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, IntoStack, stack_val, table_set_rust_fn_static};
 use crate::widget::FontProperties;
 use rilua::vm::state::LuaState;
-use rilua::vm::value::Userdata;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
 
 const STATE_SLOT: f64 = 0.0;
 const OBJECT_SECRETS: u32 = 1;
 
 #[derive(Clone, Copy, Default)]
-struct FontObjectState {
+pub(super) struct FontObjectState {
     access: u32,
     forbidden_aspects: u64,
     secret_aspects: u32,
     forbidden: bool,
-}
-
-pub(super) fn attach(state: &mut LuaState, font: FontTableRef) {
-    let backing = Userdata::new(Box::new(FontObjectState::default()));
-    let token = Val::Userdata(state.gc.alloc_userdata(backing));
-    table_set_num(state, font, STATE_SLOT, token);
 }
 
 fn backing(state: &mut LuaState) -> LuaResult<&mut FontObjectState> {

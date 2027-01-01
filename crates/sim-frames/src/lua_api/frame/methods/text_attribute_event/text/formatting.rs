@@ -10,7 +10,7 @@ use crate::lua_api::frame::methods::button_anchor_hierarchy::{
 };
 use crate::lua_api::frame::methods::core_state::size::store_width;
 use crate::lua_api::globals::font_strings_collection::fonts::{
-    create_font_object, link_font_source,
+    create_font_object, font_get, link_font_source,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
@@ -569,7 +569,7 @@ fn bind_frame_font_source(state: &mut LuaState, id: u64, source: Val) -> LuaResu
 /// `source`. Returns the previous source if the link changed.
 fn link_owned_font(state: &mut LuaState, id: u64, source: Val) -> LuaResult<Option<Val>> {
     let font = get_or_create_frame_font(state, id);
-    let previous = table_get_static(state, font, "__fontObject");
+    let previous = font_get(state, font, "__fontObject");
     if previous == source {
         return Ok(None);
     }

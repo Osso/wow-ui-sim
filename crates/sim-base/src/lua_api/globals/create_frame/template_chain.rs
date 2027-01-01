@@ -39,7 +39,9 @@ pub fn has_named_font_global(state: &mut LuaState, name: &str) -> bool {
     let candidate = crate::lua_api::methods::table_get(state, global, name);
     matches!(candidate, Val::Table(_))
         && !matches!(
-            crate::lua_api::methods::table_get(state, candidate, "__name"),
+            crate::lua_api::globals::font_strings_collection::fonts::font_get(
+                state, candidate, "__name"
+            ),
             Val::Nil
         )
 }

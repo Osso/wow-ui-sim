@@ -1,3 +1,4 @@
+use crate::lua_api::globals::font_strings_collection::fonts::set_xml_font_fields;
 use crate::widget::ForbiddenCreation;
 use crate::xml::FrameXml;
 use crate::xml::XmlElement;
@@ -276,10 +277,6 @@ const FONT_LUA_TEMPLATE: &str = r#"
 {name}:SetFont("{font_path}", {font_height}, "{font_outline}")
 {name}:SetJustifyH("{justify_h}")
 {name}:SetJustifyV("{justify_v}")
-{name}.__font = "{font_path}"
-{name}.__height = {font_height}
-{name}.__outline = "{font_outline}"
-{name}.__r = 1.0; {name}.__g = 1.0; {name}.__b = 1.0
 "#;
 
 pub fn font_path(font: &crate::xml::FontXml) -> String {
@@ -302,14 +299,9 @@ pub fn build_font_lua_code(name: &str, font: &crate::xml::FontXml, font_path: &s
         .replace("{justify_v}", font.justify_v.as_deref().unwrap_or("MIDDLE"))
 }
 
-pub fn build_font_inheritance_code(
-    name: &str,
-    parent: &str,
-    font: &crate::xml::FontXml,
-    font_path: &str,
-) -> String {
+pub fn build_font_inheritance_code(name: &str, parent: &str, font: &crate::xml::FontXml) -> String {
     let mut copy_code = format!("if {parent} then {name}:CopyFontObject({parent}) end\n");
-    append_font_override_lines(&mut copy_code, name, font, font_path);
+    append_font_override_lines(&mut copy_code, name, font);
     copy_code
 }
 
@@ -337,7 +329,7 @@ pub(super) fn shadow_override_lines(name: &str, shadow: &crate::xml::ShadowXml) 
 fn text_color_override_lines(name: &str, color: &crate::xml::ColorXml) -> String {
     if let Some(named) = lua_color_name(color) {
         format!(
-            "do local c = _G[\"{named}\"]; if c and c.GetRGBA then {name}:SetTextColor(c:GetRGBA()) elseif type(c) == 'table' then {name}:SetTextColor(c.r or 0, c.g or 0, c.b or 0, c.a or 1) end end\n{name}.__wow_named_color = \"{named}\"\n"
+            "do local c = _G[\"{named}\"]; if c and c.GetRGBA then {name}:SetTextColor(c:GetRGBA()) elseif type(c) == 'table' then {name}:SetTextColor(c.r or 0, c.g or 0, c.b or 0, c.a or 1) end end\n"
         )
     } else {
         format!(
@@ -347,25 +339,9 @@ fn text_color_override_lines(name: &str, color: &crate::xml::ColorXml) -> String
     }
 }
 
-fn append_font_override_lines(
-    copy_code: &mut String,
-    name: &str,
-    font: &crate::xml::FontXml,
-    font_path: &str,
-) {
+fn append_font_override_lines(copy_code: &mut String, name: &str, font: &crate::xml::FontXml) {
     // Re-apply explicit overrides from the XML so they win over inherited values.
-    if font.font.is_some() {
-        copy_code.push_str(&format!("{name}.__font = \"{font_path}\"\n"));
-        copy_code.push_str(&format!("{name}.__fontPath = \"{font_path}\"\n"));
-    }
-    if let Some(h) = font.xml_height() {
-        copy_code.push_str(&format!("{name}.__height = {h}\n"));
-        copy_code.push_str(&format!("{name}.__fontHeight = {h}\n"));
-    }
-    if let Some(flags) = font.xml_font_flags() {
-        copy_code.push_str(&format!("{name}.__outline = \"{flags}\"\n"));
-        copy_code.push_str(&format!("{name}.__fontFlags = \"{flags}\"\n"));
-    }
+    copy_code.push_str(&font_face_override_line(name, font));
     if let Some(jh) = &font.justify_h {
         copy_code.push_str(&format!("{name}:SetJustifyH(\"{jh}\")\n"));
     }
@@ -373,6 +349,26 @@ fn append_font_override_lines(
         copy_code.push_str(&format!("{name}:SetJustifyV(\"{jv}\")\n"));
     }
     copy_code.push_str(&font_style_override_lines(name, font));
+}
+
+/// A Lua statement that sets the file, the height and the flags that `font`
+/// names, and keeps the others.
+fn font_face_override_line(name: &str, font: &crate::xml::FontXml) -> String {
+    let path = font
+        .font
+        .as_ref()
+        .map(|_| format!("\"{}\"", font_path(font)));
+    let height = font.xml_height().map(|height| height.to_string());
+    let flags = font.xml_font_flags().map(|flags| format!("\"{flags}\""));
+    if path.is_none() && height.is_none() && flags.is_none() {
+        return String::new();
+    }
+    let path = path.as_deref().unwrap_or("path");
+    let height = height.as_deref().unwrap_or("height");
+    let flags = flags.as_deref().unwrap_or("flags");
+    format!(
+        "do local path, height, flags = {name}:GetFont(); {name}:SetFont({path}, {height}, {flags}) end\n"
+    )
 }
 
 /// Lua statements applying the spacing, `<Shadow>` and `<Color>` of `font` to
@@ -398,10 +394,6 @@ pub const FONT_FAMILY_LUA_TEMPLATE: &str = r#"
 {name}:SetTextColor(1.0, 1.0, 1.0)
 {name}:SetJustifyH("CENTER")
 {name}:SetJustifyV("MIDDLE")
-{name}.__font = "Fonts/FRIZQT__.TTF"
-{name}.__height = 12.0
-{name}.__outline = ""
-{name}.__r = 1.0; {name}.__g = 1.0; {name}.__b = 1.0
 "#;
 
 /// Build Lua override statements from the roman member's font properties.
@@ -410,22 +402,7 @@ pub fn build_roman_font_overrides(name: &str, font_family: &crate::xml::FontFami
         Some(f) => f,
         None => return String::new(),
     };
-    let mut code = String::new();
-    if let Some(path) = &font.font {
-        let p = path.replace('\\', "/");
-        code.push_str(&format!("{name}.__font = \"{p}\"\n"));
-        code.push_str(&format!("{name}.__fontPath = \"{p}\"\n"));
-    }
-    if let Some(h) = font.xml_height() {
-        code.push_str(&format!("{name}.__height = {h}\n"));
-        code.push_str(&format!("{name}.__fontHeight = {h}\n"));
-    }
-    if let Some(flags) = font.xml_font_flags() {
-        code.push_str(&format!("{name}.__outline = \"{flags}\"\n"));
-        code.push_str(&format!("{name}.__fontFlags = \"{flags}\"\n"));
-    }
-    code.push_str(&font_style_override_lines(name, font));
-    code
+    font_face_override_line(name, font) + &font_style_override_lines(name, font)
 }
 
 /// Find the roman alphabet member's font definition.
