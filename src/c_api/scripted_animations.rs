@@ -83,7 +83,8 @@ fn default_effects() -> Vec<ScriptedAnimationEffect> {
         .iter()
         .map(effect_from_db2)
         .collect();
-    #[cfg(feature = "client-wowforever")]
+    // WoW Forever and the Classic clients: 3D effects without rows here.
+    #[cfg(not(feature = "retail-12-1-5"))]
     Vec::new()
 }
 

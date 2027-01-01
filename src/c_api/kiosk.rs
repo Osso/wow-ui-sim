@@ -41,6 +41,7 @@ pub(crate) struct KioskSession {
     threshold1_active: bool,
     threshold2: f32,
     threshold2_active: bool,
+    #[cfg(modern_retail_api)]
     housing_reset_pending: bool,
     #[cfg(ptr_forever_api)]
     blizzcon: blizzcon::Session,
@@ -73,18 +74,21 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_gated(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    let methods: [(&str, RustFn); 7] = [
+    let methods: &[(&str, RustFn)] = &[
         ("StartSession", start_session),
         ("IsExpired", is_expired),
-        // INFERRED best guess: active EnableGodMode sends a packet, arity UNKNOWN.
-        ("EnableGodMode", zero_result),
         ("IsInLobby", is_in_lobby),
-        // Forever VERIFIED active return 0 values; pending-byte effect UNKNOWN.
-        ("RequestHousingReset", zero_result),
-        ("IsHousingResetPending", is_housing_reset_pending),
         ("ShutdownSession", shutdown_session),
+        // INFERRED best guess: active EnableGodMode sends a packet, arity UNKNOWN.
+        #[cfg(modern_retail_api)]
+        ("EnableGodMode", zero_result),
+        // Forever VERIFIED active return 0 values; pending-byte effect UNKNOWN.
+        #[cfg(modern_retail_api)]
+        ("RequestHousingReset", zero_result),
+        #[cfg(modern_retail_api)]
+        ("IsHousingResetPending", is_housing_reset_pending),
     ];
-    for (name, func) in methods {
+    for &(name, func) in methods {
         table_set_rust_fn_static(state, namespace, name, func)?;
     }
     register_profile_gated(state, namespace)
@@ -218,6 +222,7 @@ fn is_in_lobby(state: &mut LuaState) -> LuaResult<u32> {
     boolean_session_query(state, |session| session.mode == LOBBY_MODE)
 }
 
+#[cfg(modern_retail_api)]
 fn is_housing_reset_pending(state: &mut LuaState) -> LuaResult<u32> {
     boolean_session_query(state, |session| session.housing_reset_pending)
 }

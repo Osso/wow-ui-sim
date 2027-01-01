@@ -127,16 +127,11 @@ fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result
 
 fn apply_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_core_temporary_namespace_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
-    apply_feature_temporary_namespace_bootstrap(lua)?;
     Ok(())
 }
 
 fn apply_core_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    apply_core_foundation_defaults(lua)?;
-    #[cfg(not(modern_retail_api))]
-    temporary::kiosk_namespace_defaults::apply_bootstrap(lua)?;
-    Ok(())
+    apply_core_foundation_defaults(lua)
 }
 
 fn apply_core_foundation_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -145,20 +140,14 @@ fn apply_core_foundation_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_core_foundation_frame_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(modern_retail_api))]
-    temporary::addons_beta_policy_defaults::apply_bootstrap(lua)?;
     temporary::character_services_defaults::apply_bootstrap(lua)?;
     #[cfg(not(modern_retail_api))]
     apply_core_foundation_journal_defaults(lua)?;
-    #[cfg(not(modern_retail_api))]
-    temporary::camera_tutorial_defaults::apply_bootstrap(lua)?;
     apply_core_foundation_environment_defaults(lua)
 }
 
 fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::debug_environment_defaults::apply_bootstrap(lua)?;
-    temporary::shared_character_services_defaults::apply_bootstrap(lua)?;
-    Ok(())
+    temporary::debug_environment_defaults::apply_bootstrap(lua)
 }
 
 #[cfg(not(modern_retail_api))]
@@ -177,13 +166,6 @@ fn apply_core_dispatcher_and_format_defaults(lua: &mut rilua::Lua) -> crate::Res
 fn apply_dispatcher_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::dispatcher_callback_defaults::apply_bootstrap(lua)?;
     temporary::dispatcher_surface::apply_bootstrap(lua)
-}
-
-#[cfg(not(modern_retail_api))]
-fn apply_feature_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::scripted_animation_effect_defaults::apply_bootstrap(lua)?;
-    temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
-    Ok(())
 }
 
 pub fn close_startup_special_windows_before_first_frame(env: &crate::lua_api::WowLuaEnv) {

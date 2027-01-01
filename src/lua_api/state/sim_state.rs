@@ -53,7 +53,7 @@ pub struct SimState {
     /// INFERRED host input for the talking-head consumers of Retail and Forever; native fields remain UNKNOWN.
     #[cfg(modern_retail_api)]
     pub talking_head: crate::c_api::c_talking_head::TalkingHeadState,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) scripted_animation_effects:
         Option<Vec<crate::c_api::scripted_animations::ScriptedAnimationEffect>>,
     /// INFERRED: active specialization system of Forever, Era and Anniversary; TalentTab by default.
@@ -78,7 +78,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) scripts_disallowed_for_beta: bool,
     /// INFERRED (R88fd; native evidence pending): host-supplied kiosk session.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     pub(crate) kiosk_session: crate::c_api::kiosk::KioskSession,
     pub ranged_slot: crate::c_api::ranged_slot::RangedSlotState,
     pub(crate) reincarnation: crate::c_api::reincarnation::ReincarnationState,

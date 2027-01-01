@@ -14,10 +14,6 @@ pub(crate) mod wrath_startup_defaults;
 pub(crate) mod account_store_set_storefront;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod achievement_search_preview;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod addons_beta_policy_defaults;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod camera_tutorial_defaults;
 #[cfg(not(feature = "retail-12-1-5"))]
 #[cfg(any(not(feature = "client-wowforever"), test))]
 pub(crate) mod character_frame_surface_refresh;
@@ -41,8 +37,6 @@ pub(crate) mod fog_of_war_pin;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod item_quality_color_data_methods;
 #[cfg(not(modern_retail_api))]
-pub(crate) mod kiosk_namespace_defaults;
-#[cfg(not(modern_retail_api))]
 pub(crate) mod legacy_store_ui;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod main_menu_microbutton_click;
@@ -53,16 +47,11 @@ pub(crate) mod map_exploration_pin;
 pub(crate) mod mount_journal_dynamic_flight_popup;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod paging_controls_page_text;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod scripted_animation_effect_defaults;
 pub(crate) mod secure_env_global_snapshot;
 pub(crate) mod secure_legacy_unit_globals;
-pub(crate) mod shared_character_services_defaults;
 pub(crate) mod shared_xml_anim_mixins;
 pub(crate) mod startup_windows;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod talent_edge_frame_level_sync;
-#[cfg(any(test, not(modern_retail_api)))]
-pub(crate) mod transmog_sets_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_arena_roster;

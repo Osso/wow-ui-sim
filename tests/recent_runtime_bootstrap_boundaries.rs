@@ -107,10 +107,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "function SetChatWindowSavedPosition",
         "temporary chat-window workaround",
     ),
-    (
-        "function GetCameraFOVDefaults",
-        "temporary camera/tutorial workaround",
-    ),
+    ("function GetCameraFOVDefaults", "Rust camera owner"),
     ("function GetTutorialsEnabled", "Rust tutorial flag owner"),
     ("MoveViewOutStart", "temporary camera/tutorial workaround"),
     ("MoveViewDownStop", "temporary camera/tutorial workaround"),

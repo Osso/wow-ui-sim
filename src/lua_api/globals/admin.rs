@@ -262,7 +262,7 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::c_trade_info::register_admin(builder)?;
     #[cfg(not(feature = "client-wrath"))]
     let builder = super::guild_probes::register_admin(builder)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::scripted_animations::register_admin(builder)?;
     Ok(builder)
 }
@@ -272,7 +272,6 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::console_presentation::register_admin(builder)?;
     let builder = crate::c_api::event_toasts::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
-    let builder = super::real::camera_fov_defaults::register_admin(builder)?;
     let builder = super::real::unit_observations::register_admin(builder)?;
     super::real::unit_power_bars::register_admin(builder)
 }
@@ -310,7 +309,7 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::video_capabilities::register_admin(builder)?;
     #[cfg(ptr_forever_api)]
     let builder = crate::c_api::c_skill_info::register_admin(builder)?;
-    crate::c_api::kiosk::register_admin(builder)
+    Ok(builder)
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -422,6 +421,10 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
 }
 
 fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = super::real::camera_fov_defaults::register_admin(builder)?;
+    #[cfg(not(feature = "client-wrath"))]
+    let builder = crate::c_api::kiosk::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_event_scheduler::register_admin(builder)?;
     let builder = crate::c_api::forever_startup::register_admin(builder)?;

@@ -164,6 +164,8 @@ fn register_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(feature = "client-wrath"))]
+    crate::c_api::kiosk::register(lua.state_mut())?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     register_runtime_client_services(lua)?;
     super::globals::real::performance_observations::register(lua.state_mut())?;
@@ -194,7 +196,6 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "retail-12-1-5")]
     crate::c_api::c_sound::vocal_errors::register(lua.state_mut())?;
     super::globals::real::game_message_info::register(lua)?;
-    crate::c_api::kiosk::register(lua.state_mut())?;
     crate::c_api::event_toasts::register(lua.state_mut())?;
     super::globals::real::dangerous_scripts::register(lua)?;
     super::globals::real::battle_net_account::register(lua)?;

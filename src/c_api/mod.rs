@@ -69,7 +69,7 @@ mod garrison_catalogue;
 #[cfg(feature = "garrison-host-inputs")]
 mod garrison_values;
 pub(crate) mod guild_charter;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod kiosk;
 #[cfg(not(feature = "client-wrath"))]
 pub mod performance_bar;
@@ -144,7 +144,7 @@ pub mod quest_reward_spells;
 pub mod quest_special_item;
 pub mod recipe_rank_tooltip;
 pub(crate) mod reincarnation;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod scripted_animations;
 #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
 pub(crate) mod specialization_system;

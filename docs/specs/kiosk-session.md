@@ -97,9 +97,7 @@ Unresolved, not invented:
 - `Enum.KioskExperience` values are not published by this change; the offline
   gate ignores the experience argument.
 
-Legacy profiles and PTR keep their existing surface unchanged: the inert Lua
-defaults in `kiosk_namespace_defaults.rs` (profiles other than Retail/Forever)
-and no Rust `Kiosk` registration on PTR.
+Mists, Era and Anniversary use the same session model. Their API lists have `GetCharacterTemplateSetIndex`, `GetKioskLoginInfo`, `IsCompetitiveModeEnabled`, `IsEnabled`, `IsExpired`, `IsInLobby`, `ShutdownSession` and `StartSession`, and no housing or god mode function. Wrath has no `Kiosk`.
 
 ## Tests
 

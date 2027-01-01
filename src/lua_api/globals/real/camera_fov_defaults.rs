@@ -1,4 +1,4 @@
-//! Retail and Forever camera values used by Blizzard Settings Graphics.
+//! The field of view of the camera for Blizzard Settings Graphics.
 
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
@@ -12,7 +12,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetCameraFOV", set_camera_fov)
 }
 
-// R88fh VERIFIED: Retail and Forever publish (90, 50, 90).
+// R88fh VERIFIED: Retail and Forever publish (90, 50, 90). INFERRED for the Classic clients: their CVar default is
+// also 90.
 fn get_camera_fov_defaults(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(90.0));
     state.push(Val::Num(50.0));
