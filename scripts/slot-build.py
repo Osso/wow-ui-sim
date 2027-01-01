@@ -1280,7 +1280,18 @@ class UncertifiedFreshArtifact(ValueError):
     pass
 
 
-def lock_closure_digest(lock_bytes, package_id):
+def build_script_dependencies(record):
+    """Packages that the build script of `record` uses; None for every other target, which uses all dependencies."""
+    if record.get("target", {}).get("kind") != ["custom-build"]:
+        return None
+    manifest = tomllib.loads(Path(record["manifest_path"]).read_text())
+    tables = [manifest, *manifest.get("target", {}).values()]
+    return frozenset(entry.get("package", name) if isinstance(entry, dict) else name
+                     for table in tables for name, entry in table.get("build-dependencies", {}).items())
+
+
+def lock_closure_digest(lock_bytes, package_id, root_dependencies=None):
+    """Digest of the locked packages that `package_id` uses, or only its `root_dependencies` and theirs."""
     packages = tomllib.loads(lock_bytes.decode())["package"]
     if "#" not in package_id:
         raise ValueError(f"unrecognized package ID: {package_id}")
@@ -1305,6 +1316,9 @@ def lock_closure_digest(lock_bytes, package_id):
              and (p.get("source", "").split("#", 1)[0] if source else p.get("source")) == source]
     if len(roots) != 1:
         raise ValueError(f"ambiguous or missing lock package: {name} {version}")
+    if root_dependencies is not None:
+        roots[0]["dependencies"] = [line for line in roots[0].get("dependencies", [])
+                                    if line.split(" ")[0] in root_dependencies]
     pending = roots
     entries = set()
     while pending:
@@ -1325,10 +1339,16 @@ def lock_closure_digest(lock_bytes, package_id):
     return hashlib.sha256(json.dumps(sorted(content), separators=(",", ":")).encode()).hexdigest()
 
 
-def feature_certificate_name(name, record):
-    """Every client links its unit to the same unhashed output: keep one certificate per feature set."""
-    if re.search(r"[-/][0-9a-f]{16}", name) or not record.get("features"):
+def client_certificate_name(slot, name, record):
+    """Every client links its unit to the same unhashed output: keep one certificate per client.
+
+    The feature set names the client; a dynamic library has no features, so its compiler unit does.
+    """
+    if re.search(r"[-/][0-9a-f]{16}", name):
         return name
+    if not record.get("features"):
+        unit = promoted_dylib_unit(Path(slot), record)
+        return os.path.relpath(unit[0], slot) if unit else name
     return f"{name}@{','.join(record['features'])}"
 
 
@@ -1371,11 +1391,12 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
         package_id = record.get("package_id", "")
         lock_path = Path(current["worktree"]) / "Cargo.lock"
         try:
-            certificate["lock_closure"] = digest(lock_path.read_bytes(), package_id)
+            root_dependencies = build_script_dependencies(record)
+            certificate["lock_closure"] = digest(lock_path.read_bytes(), package_id, root_dependencies)
         except (OSError, ValueError, KeyError) as error:
             raise LockClosureRejected(f"unverifiable lock closure for {output}: {error}") from error
-        feature_name = feature_certificate_name(name, record)
-        old = previous.get(feature_name) or previous.get(name)
+        client_name = client_certificate_name(current["slot"], name, record)
+        old = previous.get(client_name) or previous.get(name)
         if record.get("fresh") is not False:
             comparable = dict(old) if old else {}
             if "lock_closure" in certificate and old:
@@ -1385,7 +1406,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
                         lock = git(Path(current["worktree"]), "show", f"{revision}:Cargo.lock") if revision else b""
                         if hashlib.sha256(lock).hexdigest() != old.get("inputs", {}).get("Cargo.lock"):
                             raise ValueError("legacy lock digest mismatch")
-                        comparable["lock_closure"] = digest(lock, package_id)
+                        comparable["lock_closure"] = digest(lock, package_id, root_dependencies)
                     except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
                         raise LockClosureRejected(f"unverifiable legacy lock for {output}") from None
                 if comparable["lock_closure"] != certificate["lock_closure"]:
@@ -1393,7 +1414,7 @@ def certify_record(current, record, previous, source_before, artifacts, snapshot
                 comparable["inputs"] = dict(comparable["inputs"], **{"Cargo.lock": hashes.get("Cargo.lock")})
             if comparable != certificate:
                 raise UncertifiedFreshArtifact(f"uncertified fresh artifact {output}; rebuild required")
-        certificates[name] = certificates[feature_name] = certificate
+        certificates[name] = certificates[client_name] = certificate
     return certificates
 
 
@@ -1835,6 +1856,18 @@ def run_build_command(command, stdout_path=None, stderr_path=None):
             return child.wait(), records
 
 
+def name_late_rlibs(records):
+    """Add the rlib to a record that names only its metadata.
+
+    Rust Fastbuild writes the rlib after Cargo printed the record, and Cargo leaves out a file that
+    does not exist yet. The record of the next build, which compiles nothing, does name it.
+    """
+    for record in records:
+        files = record.get("filenames", [])
+        rlibs = [str(Path(name).with_suffix(".rlib")) for name in files if name.endswith(".rmeta")]
+        record["filenames"] = [*files, *(name for name in rlibs if name not in files and Path(name).is_file())]
+
+
 def execute_build(request_path, cap_gib=28, recent_hours=2):
     request = json.loads(request_path.read_text())
     try:
@@ -1960,6 +1993,7 @@ def run_verified_build(slot, worktree, receipt, current, previous, request):
     current["build_script_out_dirs"] = [record["out_dir"] for record in records
                                         if record.get("reason") == "build-script-executed"]
     records = [record for record in records if record.get("reason") != "build-script-executed"]
+    name_late_rlibs(records)
     current["reported_artifacts"] = records
     after = read_dep_info_snapshot(slot, worktree)
     current["target_inputs"], current["dep_info_errors"] = read_target_inputs(

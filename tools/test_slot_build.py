@@ -1852,7 +1852,7 @@ class SourceFreshnessTests(unittest.TestCase):
         script.write_bytes(b"compiled build script")
         script.with_suffix(".d").write_text(f"{script}: {build_source}\n")
         record = {"reason": "compiler-artifact",
-                  "package_id": f"path+file://{self.tree}#probe@0.1.0",
+                  "package_id": f"path+file://{self.tree}#probe@0.1.0", "manifest_path": str(manifest),
                   "target": {"name": "build-script-build", "kind": ["custom-build"]},
                   "filenames": [str(script)], "fresh": False}
         result, first = self.run_library_step("retail", mutation=f"print({json.dumps(record)!r})")
@@ -3872,6 +3872,66 @@ version = "1.0.0"
         self.assertEqual(state["changed_paths"], [])
         self.assertEqual(state["artifact_certificates"]["debug/libprobe.so"]["sha256"],
                          hashlib.sha256(b"rebuilt").hexdigest())
+
+    def test_rlib_written_after_its_cargo_record_is_certified(self):
+        self.setup_transition()
+        metadata = self.output.with_suffix(".rmeta")
+        metadata.write_bytes(b"metadata")
+        record = {"reason": "compiler-artifact", "package_id": self.package_id,
+                  "manifest_path": str(self.tree / "Cargo.toml"),
+                  "target": {"name": "probe", "kind": ["lib"]}, "executable": None}
+
+        def build(fresh, *names):
+            return self.build_records([dict(record, filenames=[str(name) for name in names], fresh=fresh)])
+
+        self.output.write_bytes(b"written late")
+        self.assertIsNone(build(False, metadata))
+        self.assertIsNone(build(True, self.output, metadata))
+        self.assertTrue(self.output.exists())
+
+    def test_library_of_one_client_stays_certified_after_the_build_of_another(self):
+        self.setup_transition()
+        uplift = self.slot / "debug/libprobe.so"
+        record = {"reason": "compiler-artifact", "package_id": self.package_id,
+                  "manifest_path": str(self.tree / "Cargo.toml"),
+                  "target": {"name": "probe", "kind": ["dylib"]},
+                  "filenames": [str(uplift)], "executable": None, "features": []}
+        units = {}
+        for client, digest in (("retail", "a7ab53a6e466f08d"), ("mists", "b7ab53a6e466f08d")):
+            uplift.unlink(missing_ok=True)
+            uplift.write_bytes(client.encode())
+            uplift.chmod(0o755)
+            units[client], _marker = self.dylib_unit(uplift, digest)
+            units[client].with_name("probe.d").write_text(f"{units[client]}: {self.tree}/src/main.rs\n")
+            self.assertIsNone(self.build_records([dict(record, fresh=False)]))
+        uplift.unlink()
+        uplift.hardlink_to(units["retail"])
+        self.assertIsNone(self.build_records([dict(record, fresh=True)]))
+        self.assertEqual(uplift.read_bytes(), b"retail")
+
+    def test_build_script_certificate_follows_only_build_dependencies(self):
+        manifest = self.tree / "Cargo.toml"
+        record = {"manifest_path": str(manifest), "target": {"kind": ["custom-build"]}}
+        digest = self.module.lock_closure_digest
+        for table, same in (("dependencies", True), ("build-dependencies", False)):
+            manifest.write_text(f'[package]\nname="probe"\nversion="0.1.0"\n[{table}]\nmiddle="1"\n')
+            names = self.module.build_script_dependencies(record)
+            old, new = (digest(self.lock_text(leaf, "middle").encode(), "path+file:///probe#0.1.0", names)
+                        for leaf in ("1.0.0", "2.0.0"))
+            self.assertEqual(old == new, same, table)
+        self.assertIsNone(self.module.build_script_dependencies(dict(record, target={"kind": ["lib"]})))
+
+    def build_records(self, records):
+        """The error of one launcher build in which Cargo prints `records`, or None."""
+        request = self.slot / "request.json"
+        (self.slot / ".owner").write_text("test-owner")
+        with patch.object(self.module, "read_package_roots", return_value={self.package_id: [str(self.tree)]}), \
+             patch.object(self.module, "run_build_command", return_value=(0, records)):
+            try:
+                self.module.execute_build(request)
+            except ValueError as error:
+                return str(error)
+        return None
 
     def dylib_unit_from_build(self, uplift, data):
         uplift.write_bytes(data)
