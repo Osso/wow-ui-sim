@@ -101,3 +101,28 @@ fn a_used_charter_opens_its_window_with_the_signatures() {
         "#,
     );
 }
+
+#[test]
+fn a_destroyed_charter_is_no_filled_charter() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(80)
+        A_Admin.SetMoney(1000000)
+        BuyPetition(1, "Gate Crashers")
+        A_Admin.SignArenaCharter(2, {name = "Zala", level = 80, classID = 2, online = true, played = 0,
+            won = 0, seasonPlayed = 0, seasonWon = 0, rating = 0})
+        assert(HasFilledPetition())
+        for bag = 0, 4 do
+            for slot = 1, GetContainerNumSlots(bag) do
+                if GetContainerItemID(bag, slot) == 23560 then PickupContainerItem(bag, slot) end
+            end
+        end
+        DeleteCursorItem()
+        assert(GetItemCount(23560) == 0 and not HasFilledPetition())
+        TurnInArenaPetition(2, 1, 1, 1, 7, 1, 1, 1, 3, 1, 1, 1)
+        assert(not GetArenaTeam(1), "no charter, no team")
+        "#,
+    );
+}
