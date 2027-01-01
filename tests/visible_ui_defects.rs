@@ -2118,7 +2118,9 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
         local slot, id = index+4, items[index]
         local button = buttonFor(slot)
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-        GameTooltip:SetPoint('CENTER') -- without a point the tooltip has no place and draws nothing
+        -- At the left edge both comparison tooltips fit beside it. Without that space stock
+        -- TooltipComparisonManager calls SetAnchorType('ANCHOR_NONE'), which clears this point.
+        GameTooltip:SetPoint('LEFT')
         GameTooltip:SetInventoryItemByID(id)
         assert(GameTooltip:IsVisible(), 'inventory socket tooltip hidden')
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetInventoryItemByID')
