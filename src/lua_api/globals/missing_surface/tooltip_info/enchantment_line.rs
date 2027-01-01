@@ -1,6 +1,6 @@
 //! The rows of the enchantments of an item. See `docs/specs/tooltip-item-enchantment.md`.
 
-use super::builders::client_color_or_fallback;
+use super::builders::friendly_green;
 use super::cooldown_text::enchant_time_text;
 use super::item_detail_lines::condition_color;
 use super::item_effect_lines::charges_text;
@@ -36,7 +36,7 @@ pub(super) fn append_enchantment_lines(
         Some(format) => format.replacen("%s", &text, 1),
         None => text,
     };
-    let color = green(state);
+    let color = friendly_green(state);
     let line_type = LINE_TYPE_ITEM_ENCHANTMENT_PERMANENT;
     append_with_missing(
         state,
@@ -122,10 +122,6 @@ pub(super) fn append_temporary_enchant_line(
 fn player_level(state: &mut LuaState) -> LuaResult<u32> {
     let level = borrow_state(state)?.player.level;
     Ok(u32::try_from(level).unwrap_or(1))
-}
-
-fn green(state: &mut LuaState) -> (f64, f64, f64) {
-    client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0))
 }
 
 /// VERIFIED on Retail, PTR and Forever (clean room answer 592). INFERRED: Mists has the prefix too, and

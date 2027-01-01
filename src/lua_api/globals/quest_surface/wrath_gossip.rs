@@ -35,6 +35,7 @@ fn close_gossip(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = false;
+        sim.end_gossip_npc();
         sim.gossip.options.clear();
         sim.gossip.active_quests.clear();
         sim.gossip.available_quests.clear();

@@ -343,6 +343,12 @@ fn main_menu_microbutton_click_toggles_game_menu() {
 #[test]
 fn friends_frame_starts_hidden_and_close_all_windows_hides_it() {
     with_grouped_micro_menu(|env| {
+        // The fixture of Retail and PTR has no social add-ons; the other clients load them at startup.
+        if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+            env.exec(r#"assert(C_AddOns.LoadAddOn("Blizzard_FriendsFrame"))"#)
+                .expect("the stock FriendsFrame add-on should load");
+        }
+        assert!(frame_exists(env, "FriendsFrame"), "FriendsFrame is missing");
         assert!(
             !frame_is_shown(env, "FriendsFrame"),
             "FriendsFrame should start hidden after startup"

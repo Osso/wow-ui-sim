@@ -11,7 +11,7 @@ fn assert_symmetric(env: &WowLuaEnv, lhs: &str, rhs: &str, expected: Option<bool
     }
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(modern_retail_api)]
 #[test]
 fn comparison_permissions_base_tokens_allow_even_restricted_counterparts() {
     let env = WowLuaEnv::new().unwrap();
@@ -41,7 +41,7 @@ fn comparison_permissions_base_tokens_allow_even_restricted_counterparts() {
     assert_symmetric(&env, "player", "targettarget", Some(false));
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(modern_retail_api)]
 #[test]
 fn comparison_permissions_group_and_pet_tokens_allow_simple_counterparts() {
     let env = WowLuaEnv::new().unwrap();
@@ -75,7 +75,7 @@ fn comparison_permissions_group_and_pet_tokens_allow_simple_counterparts() {
     assert_symmetric(&env, "target", "focus", Some(true));
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(modern_retail_api)]
 #[test]
 fn comparison_permissions_group_and_pet_tokens_deny_restricted_counterparts() {
     let env = WowLuaEnv::new().unwrap();
@@ -99,7 +99,7 @@ fn comparison_permissions_group_and_pet_tokens_deny_restricted_counterparts() {
         .unwrap();
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(modern_retail_api)]
 #[test]
 fn comparison_permissions_nonbase_pairs_are_denied_even_when_identical() {
     let env = WowLuaEnv::new().unwrap();
@@ -153,7 +153,7 @@ fn comparison_permissions_preserve_missing_argument_and_type_conversion_controls
     .unwrap();
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(modern_retail_api)]
 #[test]
 fn comparison_permissions_typed_secrets_require_untainted_callers() {
     let env = WowLuaEnv::new().unwrap();
@@ -187,7 +187,7 @@ fn comparison_permissions_typed_secrets_require_untainted_callers() {
     .unwrap();
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(modern_retail_api))]
 #[test]
 fn comparison_permissions_older_profiles_keep_boolean_results() {
     let env = WowLuaEnv::new().unwrap();

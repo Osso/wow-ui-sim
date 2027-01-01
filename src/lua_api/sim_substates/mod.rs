@@ -609,7 +609,7 @@ pub struct GossipState {
 }
 
 impl GossipState {
-    /// Ends the NPC interaction: no `questnpc` and no gossip or quest rows.
+    /// Ends the gossip: no gossip or quest rows. `SimState::end_quest_giver` ends the units.
     pub(crate) fn end_npc(&mut self) {
         self.active = false;
         self.presentation = Default::default();

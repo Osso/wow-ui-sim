@@ -76,13 +76,11 @@ fn merchant_frame_buys_supplied_offers_and_buybacks() {
 fn merchant_title_follows_interaction_npc() {
     let env = load_game_ui();
     env.state().borrow_mut().populate_shipped_scenario();
-    for (id, display, name) in [(168608, 7383, "Harggan"), (154998, 34108, "Isashi")] {
-        env.state().borrow_mut().merchant_npc =
-            Some(wow_ui_sim::lua_api::state::MerchantNpcIdentity {
-                name: name.into(),
-                creature_id: id,
-                display_id: display,
-            });
+    for (id, name) in [(168608, "Harggan"), (154998, "Isashi")] {
+        env.exec(&format!(
+            "A_Admin.SetInteractionNPC(Enum.PlayerInteractionType.Merchant, '{name}', {id})"
+        ))
+        .unwrap();
         env.exec("A_Admin.OpenMerchant()").unwrap();
         let (shown, title): (bool, String) = env
             .eval(

@@ -212,6 +212,7 @@ fn forever_quest_difficulty_absent_curve_boundaries() {
 
 #[cfg(feature = "client-wowforever")]
 fn load_forever_title_consumer(env: &WowLuaEnv) {
+    crate::common::load_color_globals(env);
     // Explicit test dependencies, not alternate production implementations.
     env.exec(
         r#"
@@ -222,10 +223,6 @@ fn load_forever_title_consumer(env: &WowLuaEnv) {
         function CVarCallbackRegistry:GetCVarValueBool(name)
             assert(name == "showQuestDifficultyColor")
             return self.enabled
-        end
-        function { r = r, g = g, b = b, a = a }
-            assert(r == 0.2 and g == 0.4 and b == 0.6 and a == 1)
-            return {WrapTextInColorCode=function(self, text) return "|cff336699" .. text .. "|r" end}
         end
         "#,
     )

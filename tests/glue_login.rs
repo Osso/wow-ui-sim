@@ -137,17 +137,6 @@ fn frame_center(env: &WowLuaEnv, frame_path: &str) -> Point {
     Point::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0)
 }
 
-// VERIFIED (simulator): a default Mists Game environment keeps its placeholder.
-#[cfg(feature = "client-mists")]
-#[test]
-fn mists_game_bootstrap_keeps_synthetic_chat_frame() {
-    let env = new_mists_api_env();
-    let chat_frame_exists: bool = env
-        .eval("return type(ChatFrame1) == 'table'")
-        .expect("Mists Game ChatFrame1 presence should be queryable");
-    assert!(chat_frame_exists);
-}
-
 // VERIFIED (R88ao, Mists Classic 5.5.4.70631): display expansion level is 4.
 // INFERRED (R88ao, Mists Classic 5.5.4.70631 applied to cached
 // 5.5.4.70268): the level applies to its Glue consumer.

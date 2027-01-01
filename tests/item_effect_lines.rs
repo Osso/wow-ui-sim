@@ -334,19 +334,27 @@ fn an_item_adds_the_tooltip_that_its_spell_asks_for() {
         local line, place = find(data, "Use: Hire a mage")
         assert(line, "no line of the effect")
         assert(not line.leftText:find("$", 1, true), line.leftText)
-        local blank, name = data.lines[place + 1], data.lines[place + 2]
+        local side, blank, name = unpack(data.lines, place + 1, place + 3)
+        check(side and side.leftText, SIDE)
         check(blank and blank.leftText, BLANK)
         check(name and name.leftText, NAME)
-        check(#data.lines > place + 2, HAS_DETAILS)
+        check(#data.lines > place + 3, HAS_DETAILS)
     "#;
-    let (blank, name, has_details) = if cfg!(feature = "client-mists") {
-        ("nil", "nil", "false")
+    // The player is on the other side, so Retail and PTR show the side of the item after its effects.
+    let (side, blank, name, has_details) = if cfg!(feature = "client-mists") {
+        ("nil", "nil", "nil", "false")
     } else {
-        ("\" \"", "C_Spell.GetSpellName(133533)", "true")
+        (
+            "ITEM_REQ_HORDE",
+            "\" \"",
+            "C_Spell.GetSpellName(133533)",
+            "true",
+        )
     };
     run(
         &env(),
         &script
+            .replace("SIDE", side)
             .replace("BLANK", blank)
             .replace("NAME", name)
             .replace("HAS_DETAILS", has_details),
@@ -389,14 +397,20 @@ fn the_effects_follow_the_sockets() {
 #[cfg(any(modern_retail_api, feature = "client-mists"))]
 #[track_caller]
 fn check_description(level: u32, spell: u32, expected: &str) {
+    let env = env();
+    run(&env, &format!("A_Admin.SetPlayerLevel({level})"));
+    // The spell power of the expected amounts. A new level calculates the attributes again.
+    #[cfg(feature = "client-wowforever")]
+    {
+        env.state().borrow_mut().player.stats.intellect = 100.0;
+    }
     let script = format!(
         r#"
-        A_Admin.SetPlayerLevel({level})
         local text = C_Spell.GetSpellDescription({spell})
         assert(text:find("{expected}", 1, true), text)
         "#
     );
-    run(&env(), &script);
+    run(&env, &script);
 }
 
 /// VERIFIED on Retail (clean room answer 322, F1 and F2), INFERRED on PTR.

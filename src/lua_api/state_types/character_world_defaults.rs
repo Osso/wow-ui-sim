@@ -71,6 +71,15 @@ pub fn seeded_world_state() -> WorldState {
     ws
 }
 
+impl WorldState {
+    /// A guild that the player joins has ranks: the supplied ones, else the default ones.
+    pub(crate) fn supply_guild_ranks(&mut self) {
+        if self.guild_ranks.is_empty() {
+            self.guild_ranks = default_guild_ranks();
+        }
+    }
+}
+
 fn default_guild_ranks() -> Vec<GuildRank> {
     vec![
         GuildRank {

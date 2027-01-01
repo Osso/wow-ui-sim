@@ -107,7 +107,7 @@ fn open(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.garrison_followers.recruiter = recruiter;
-        sim.active_player_interactions.insert(RECRUITER_INTERACTION);
+        sim.open_interaction(RECRUITER_INTERACTION);
     }
     let args = [Val::Num(f64::from(GARRISON_FOLLOWER))];
     dispatch_event_now(state, "GARRISON_RECRUITMENT_NPC_OPENED", &args)?;

@@ -114,6 +114,7 @@ fn merchant_product_info_reports_the_indexed_quality_color() {
 #[test]
 fn mists_ui_parent_builds_colors_from_the_client_rows() {
     let env = WowLuaEnv::new().unwrap();
+    crate::common::load_color_globals(&env);
     env.exec(
         r#"
         local names = {'ITEM_POOR_COLOR', 'ITEM_STANDARD_COLOR', 'ITEM_GOOD_COLOR',

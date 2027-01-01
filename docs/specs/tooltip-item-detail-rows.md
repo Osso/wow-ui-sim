@@ -22,7 +22,7 @@ The rules are VERIFIED on Retail, PTR, Forever and Mists by the clean room answe
 - [ ] Durability: the supplied values of an owned item, else the full value of the table. Without both there is no row, thus none on Retail, PTR and Forever, whose source is UNKNOWN. The shown value is not above the maximum. The row is red at 0 only.
 - [ ] Classes: the names in the mask that this client has, separated by a comma. A mask with all classes gives no row. The row is red when the class of the player is not in it.
 - [ ] Required level: from level 2, red when the player is below it. All requirement rows have the type `UsageRequirement`; its use on Mists is INFERRED.
-- [ ] Description: behind the effects, in quotes, gold, with the type `FlavorText`. The line wrap, and the type on Mists, are INFERRED.
+- [ ] Description: behind the effects, in quotes, gold, with the type `FlavorText`. An item that teaches a spell has it only in the line of that effect (INFERRED, answer 310, A; a glyph keeps the row). The line wrap, and the type on Mists, are INFERRED.
 - [ ] INFERRED: an item that opens has the green row `ITEM_OPENABLE` ("<Right Click to Open>") behind the description. An item with a lock does not: the simulator does not know whether the lock is open.
 
 ## Known gaps

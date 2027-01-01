@@ -536,9 +536,7 @@ fn publish_right_side(
 ) {
     let saved_top = state.top;
     if builders::uses_modern_tooltip_data() {
-        let rgb = right_color
-            .or_else(|| builders::client_color(state, b"NORMAL_FONT_COLOR"))
-            .unwrap_or((1.0, 0.82, 0.0));
+        let rgb = right_color.unwrap_or_else(|| builders::normal_color(state));
         let color = builders::color_table(state, rgb.0, rgb.1, rgb.2, 1.0);
         state.push(color);
         crate::c_api::tooltip_data::publish_rgb(state, color, rgb);
@@ -546,10 +544,7 @@ fn publish_right_side(
     } else {
         let text = create_string(state, right_text);
         table_set(state, line, "rightText", text);
-        if let Some((r, g, b)) = right_color {
-            let color = builders::color_table(state, r, g, b, 1.0);
-            table_set(state, line, "rightColor", color);
-        }
+        builders::publish_legacy_color(state, line, "rightColor", right_color);
     }
     state.top = saved_top;
 }

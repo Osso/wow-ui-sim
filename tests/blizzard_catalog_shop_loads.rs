@@ -176,6 +176,8 @@ fn catalog_shop_show_and_hide_run_without_errors(env: &WowLuaEnv) {
          frame:Show()",
     )
     .expect("CatalogShopFrame Show should run");
+    // The shop answers with its products after the call that opens it.
+    env.process_timers().expect("the events of the opened shop");
 
     let (view_present, provider_type): (bool, String) = env
         .eval(

@@ -483,7 +483,6 @@ fn test_c_container_functions_exist() {
         "ContainerIDToInventoryID",
         "GetBagName",
         "GetContainerItemPurchaseInfo",
-        "IsBattlePayItem",
         "UseContainerItem",
         "PickupContainerItem",
         "SplitContainerItem",
@@ -496,6 +495,10 @@ fn test_c_container_functions_exist() {
         let ty: String = env.eval(&expr).unwrap();
         assert_eq!(ty, "function", "C_Container.{} should be function", f);
     }
+    let battle_pay: bool = env
+        .eval("return C_Container.IsBattlePayItem ~= nil")
+        .unwrap();
+    assert_eq!(battle_pay, cfg!(modern_retail_api));
 }
 
 #[test]

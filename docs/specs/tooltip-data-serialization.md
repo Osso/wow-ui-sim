@@ -29,6 +29,7 @@ publication is not expanded by this change.
 - [x] Populated publications have fresh tables/lines and an incrementing per-state `dataInstanceID`.
 - [x] Common text is copied with markup intact, without synthetic segment arrays.
 - [x] Supplied sides, including empty strings, publish text and RGB color; absent sides publish neither.
+- [ ] INFERRED (WoW Forever): a text without a color of its own has the normal color, because the stock `Blizzard_PerksProgramElements.lua:920` reads `leftColor` without a check. Test: `tests/tooltip_item_spell/item_level_line.rs`.
 - [x] RGB uses packed bytes multiplied in single precision by `1/255`, without alpha; preserve usable color methods.
 - [x] Both sides take that same RGB publication: a supplied right side publishes the packed color, not the raw factory color.
 - [x] Populated identity omits zero `id`; later common identity assignments append ordered type-19 rows with `tooltipType`, nonzero-only `tooltipID`, empty left text and supplied left color.

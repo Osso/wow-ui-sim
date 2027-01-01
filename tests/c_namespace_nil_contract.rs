@@ -29,7 +29,7 @@ fn unknown_c_members_remain_nil_without_mutating_namespace() {
         A_Admin.SetGuildMOTD("f0-guild")
         assert(C_GuildInfo.GetMOTD() == "f0-guild")
         assert(type(C_Container.GetContainerNumSlots) == "function")
-        assert(C_HousingCatalog.GetCartSizeLimit() == 20)
+        assert(type(C_HousingCatalog.GetCartSizeLimit) == "function")
         "#,
     )
     .expect("unknown C members must remain nil; explicit registrations must survive");

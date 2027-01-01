@@ -29,6 +29,14 @@ const FAR: (u32, &str, u32, &str) = if cfg!(feature = "client-mists") {
     )
 };
 
+/// The time to the first node of the route: Feathermoon 14167 yards, on Mists Grove of the
+/// Ancients 2763.
+const FIRST_NODE_SECONDS: i32 = if cfg!(feature = "client-mists") {
+    93
+} else {
+    473
+};
+
 fn open_env() -> WowLuaEnv {
     let env = panel_fixtures::setup_env();
     panel_fixtures::clear_recorded_lua_errors(&env);
@@ -49,13 +57,16 @@ fn open_at(env: &WowLuaEnv, node: u32) {
 
 /// The received events of the taxi window, in order.
 fn taxi_events(env: &WowLuaEnv) -> Vec<String> {
-    const NAMES: [&str; 6] = [
+    const NAMES: [&str; 9] = [
         "PLAYER_INTERACTION_MANAGER_FRAME_SHOW",
         "TAXIMAP_OPENED",
         "UI_ERROR_MESSAGE",
         "PLAYER_MONEY",
         "TAXIMAP_CLOSED",
         "PLAYER_CONTROL_LOST",
+        "ZONE_CHANGED",
+        "ZONE_CHANGED_NEW_AREA",
+        "PLAYER_CONTROL_GAINED",
     ];
     let mut events = event_log::take(env);
     events.retain(|line| NAMES.contains(&line.split('|').next().unwrap()));
@@ -88,6 +99,32 @@ fn stock_window_shows_the_flight_masters_of_the_client() {
         assert(TaxiButton4:IsVisible() and corner == "BOTTOMLEFT")
         assert(px == floor(x * TAXI_MAP_WIDTH + .5) and py == floor((1 - y) * TAXI_MAP_HEIGHT + .5))
         assert(TaxiButton4:GetBottom() > TaxiButton1:GetTop(), "Ironforge is north of Stormwind")
+        "#,
+    );
+}
+
+/// The Mists window has the title `FLIGHT_MAP` and no portrait.
+#[cfg(not(feature = "client-mists"))]
+#[test]
+fn window_has_the_name_and_the_portrait_of_the_flight_master() {
+    let env = open_env();
+    open_at(&env, STORMWIND);
+    run(
+        &env,
+        r#"
+        assert(TaxiMerchant:GetText() == "Flight Master", TaxiMerchant:GetText())
+        assert(TaxiPortrait:GetTexture())
+        HideUIPanel(TaxiFrame)
+        assert(not UnitExists("npc") and not UnitName("npc"))
+        A_Admin.SetInteractionNPC(Enum.PlayerInteractionType.TaxiNode, "Dungar Longdrink", 352)
+        "#,
+    );
+    open_at(&env, STORMWIND);
+    run(
+        &env,
+        r#"
+        assert(TaxiMerchant:GetText() == "Dungar Longdrink", TaxiMerchant:GetText())
+        assert(UnitGUID("npc"):find("-352-", 1, true))
         "#,
     );
 }
@@ -161,6 +198,80 @@ fn flight_takes_the_fare_and_closes_the_window() {
         assert(UnitOnTaxi("player") and not TaxiFrame:IsVisible())
         "#,
     );
+}
+
+/// Ironforge: 7747 yards of path, on Mists 6457, at 30 yards a second.
+#[test]
+fn flight_ends_at_the_destination_after_the_time_of_its_path() {
+    let (seconds, ironforge) = if cfg!(feature = "client-mists") {
+        (215, 87)
+    } else {
+        (258, 1455)
+    };
+    let env = open_env();
+    run(&env, "A_Admin.SetManualClock(0) A_Admin.SetMoney(80)");
+    open_at(&env, STORMWIND);
+    run(&env, "TaxiButton4:Click()");
+    env.process_timers().expect("taxi departure");
+    taxi_events(&env);
+
+    run(&env, &format!("A_Admin.AdvanceTime({seconds})"));
+    env.fire_on_update(0.1).expect("frame in the air");
+    assert!(taxi_events(&env).is_empty());
+    run(
+        &env,
+        r#"assert(UnitOnTaxi("player") and not HasFullControl())"#,
+    );
+
+    run(&env, "A_Admin.AdvanceTime(1)");
+    env.fire_on_update(0.1).expect("frame of the landing");
+    assert_eq!(
+        taxi_events(&env),
+        ["ZONE_CHANGED_NEW_AREA", "PLAYER_CONTROL_GAINED"]
+    );
+    run(
+        &env,
+        &format!(
+            r#"
+            assert(not UnitOnTaxi("player") and HasFullControl())
+            assert(GetRealZoneText() == "Ironforge", GetRealZoneText())
+            local map = C_Map.GetBestMapForUnit("player")
+            assert(map == {ironforge}, map)
+            local x, y = C_Map.GetPlayerMapPosition(map, "player"):GetXY()
+            assert(math.abs(x - .555) < .01 and math.abs(y - .478) < .01, x .. " " .. y)
+            "#
+        ),
+    );
+    open_at(&env, 6);
+}
+
+#[test]
+fn early_landing_ends_the_flight_at_the_next_node_of_the_route() {
+    let (slot, _, fare, route) = FAR;
+    let next = route.split(['>', ' ']).nth(1).unwrap();
+    let env = open_env();
+    run(
+        &env,
+        &format!("A_Admin.SetManualClock(0) A_Admin.SetMoney({fare})"),
+    );
+    open_at(&env, DARKSHORE);
+    let node: String = env.eval(&format!("return TaxiNodeName({next})")).unwrap();
+    run(&env, &format!("TaxiButton{slot}:Click()"));
+    env.process_timers().expect("taxi departure");
+    run(&env, "A_Admin.AdvanceTime(10) TaxiRequestEarlyLanding()");
+    env.fire_on_update(0.1).expect("frame of the request");
+    run(&env, r#"assert(UnitOnTaxi("player"))"#);
+
+    let mut seconds = 10;
+    while env.eval::<bool>("return UnitOnTaxi('player')").unwrap() {
+        run(&env, "A_Admin.AdvanceTime(1)");
+        env.fire_on_update(0.1).expect("frame in the air");
+        seconds += 1;
+        assert!(seconds < 600, "no landing");
+    }
+    let zone: String = env.eval("return GetRealZoneText()").unwrap();
+    assert_eq!(node.rsplit(", ").next().unwrap(), zone);
+    assert_eq!(seconds, FIRST_NODE_SECONDS, "{node}");
 }
 
 #[test]

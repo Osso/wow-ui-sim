@@ -93,7 +93,13 @@ Opens the merchant interaction (`canRepair` makes it a repair merchant): fires
 `PLAYER_INTERACTION_MANAGER_FRAME_SHOW(Enum.PlayerInteractionType.Merchant)`,
 which shows `MerchantFrame`. `CloseMerchant()` ends it. `name` is the name of
 the `npc` unit and the title of the window, `creatureID` its ID (default 0).
-Without `name` the last merchant NPC stays; without any, the title is `Unknown`.
+Without `name` the last merchant NPC stays; without any, it is `Merchant`.
+
+### A_Admin.SetInteractionNPC(type, name, creatureID)
+
+Names the NPC (units `npc` and `questnpc`) that interactions of an
+`Enum.PlayerInteractionType` have from now on; gossip has the one of `QuestGiver`.
+See [the spec](../specs/interaction-npc.md).
 
 ### A_Admin.SetMerchantOfferCost(index, price, itemCosts, currencyCosts)
 

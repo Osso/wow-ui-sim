@@ -15,8 +15,9 @@ pub(crate) fn open_quest_id(sim: &SimState) -> Option<i32> {
 }
 
 /// An offer or dialog panel, or the greeting, which only has the interaction.
-fn is_open(sim: &SimState) -> bool {
+pub(crate) fn is_open(sim: &SimState) -> bool {
     open_quest_id(sim).is_some()
+        || sim.quest_npc.is_some()
         || sim
             .active_player_interactions
             .contains(&QUEST_GIVER_INTERACTION)
@@ -27,14 +28,13 @@ fn forget(sim: &mut SimState) {
     sim.pending_quest_offer = None;
     sim.quest_log_entries.readiness.dialog = None;
     sim.gossip.pending_decline = None;
-    sim.active_player_interactions
-        .remove(&QUEST_GIVER_INTERACTION);
+    sim.end_interaction(QUEST_GIVER_INTERACTION);
 }
 
 /// Clears the quest giver and the `questnpc` unit. Callers then [`announce`] the close.
 pub(crate) fn clear(sim: &mut SimState) {
     forget(sim);
-    sim.gossip.end_npc();
+    sim.end_quest_giver();
 }
 
 /// The close events, sent after the state is clear: a `CloseQuest` from the stock
@@ -99,8 +99,8 @@ fn take_decline_answer(sim: &mut SimState) -> Option<bool> {
     let greets = has_other_quest(sim, declined);
     if greets {
         forget(sim);
-        sim.active_player_interactions
-            .insert(QUEST_GIVER_INTERACTION);
+        sim.open_interaction(QUEST_GIVER_INTERACTION);
+        sim.open_quest_npc();
     } else {
         clear(sim);
     }

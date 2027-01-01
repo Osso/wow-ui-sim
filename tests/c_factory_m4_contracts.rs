@@ -91,6 +91,13 @@ mod classic {
         map_highlight_has_no_polygon_snapshot,
         "assert(select('#', C_Map.GetMapHighlightInfoAtPosition(1, 0.5, 0.5)) == 0)"
     );
+    // The Vanilla world has no outdoor zone with a queue.
+    #[cfg(vanilla_client_api)]
+    contract!(
+        world_pvp_has_no_zone_and_no_wait,
+        "assert(C_PvP.GetWorldPVPAreaInfo(1) == nil and C_PvP.GetWorldPvPWaitTime(1) == 0)"
+    );
+    #[cfg(not(vanilla_client_api))]
     contract!(
         world_pvp_wait_is_the_start_time_of_the_zone,
         "local zone;

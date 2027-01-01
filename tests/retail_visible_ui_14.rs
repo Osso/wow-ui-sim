@@ -177,6 +177,7 @@ fn class_talents_stay_at_zoom_1(env: &WowLuaEnv) {
 }
 
 /// Open the talents, then define `checkNewSpec`: the window shows the specialization `specID`.
+/// At level 70 the hero trees are a locked preview without buttons (`IsDisplayingPreviewSpecs`).
 const OPEN_TALENTS: &str = r#"
     PlayerSpellsUtil.OpenToClassTalentsTab()
     local frame = PlayerSpellsFrame.TalentsFrame
@@ -188,6 +189,10 @@ const OPEN_TALENTS: &str = r#"
         assert(config ~= oldConfig, 'the active config is still ' .. config)
         assert(PlayerUtil.GetCurrentSpecID() == specID and frame:GetSpecID() == specID)
         assert(frame:GetConfigID() == config, frame:GetConfigID() .. ' instead of ' .. config)
+        local heroTalents = frame.HeroTalentsContainer
+        local isLocked = UnitLevel('player') == 70
+        assert(heroTalents.LockedLabel2:IsVisible() == isLocked, 'locked hero talents')
+        assert(heroTalents.ExpandedContainer:IsVisible() ~= isLocked, 'open hero talents')
         local newNodes = 0
         for _, nodeID in ipairs(C_Traits.GetTreeNodes(frame:GetTalentTreeID())) do
             local info = C_Traits.GetNodeInfo(config, nodeID)
@@ -196,11 +201,12 @@ const OPEN_TALENTS: &str = r#"
             if isNew ~= wasOld then
                 -- ClassTalentsFrame uses the hero container instead of a button for this type.
                 if info.type == Enum.TraitNodeType.SubTreeSelection then
-                    local hero = frame.HeroTalentsContainer.activeSubTreeSelectionNodeInfo
+                    local hero = heroTalents.activeSubTreeSelectionNodeInfo
                     assert((hero and hero.ID == nodeID or false) == isNew, 'hero node ' .. nodeID)
                 else
                     local button = frame:GetTalentButtonByNodeID(nodeID)
-                    assert((button and button:IsVisible() or false) == isNew, 'node ' .. nodeID)
+                    local hasButton = isNew and not (isLocked and info.subTreeID)
+                    assert((button and button:IsVisible() or false) == hasButton, 'node ' .. nodeID)
                 end
                 newNodes = newNodes + (isNew and 1 or 0)
             end
@@ -213,11 +219,16 @@ prefork_full_ui_case! {
 fn an_open_talent_window_follows_a_host_specialization_change(env: &WowLuaEnv) {
     // (class, index of the first specialization, index and ID of the second)
     replay(env, "");
-    for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
-        env.exec(&format!("A_Admin.SetPlayerClass({class}); A_Admin.SetSpec({from}); {OPEN_TALENTS}"))
+    for level in [70, 80] {
+        for (class, from, to, spec) in [(3, 1, 3, 255), (2, 2, 3, 70)] {
+            env.exec(&format!(
+                "A_Admin.SetPlayerLevel({level}); A_Admin.SetPlayerClass({class}); \
+                 A_Admin.SetSpec({from}); {OPEN_TALENTS}"
+            ))
             .unwrap();
-        env.exec(&format!("A_Admin.SetSpec({to}); checkNewSpec({spec}); HideUIPanel(PlayerSpellsFrame)"))
-            .unwrap();
+            env.exec(&format!("A_Admin.SetSpec({to}); checkNewSpec({spec}); HideUIPanel(PlayerSpellsFrame)"))
+                .unwrap();
+        }
     }
 }
 }
