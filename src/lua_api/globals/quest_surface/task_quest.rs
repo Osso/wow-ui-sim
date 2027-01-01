@@ -94,18 +94,6 @@ pub fn quest_map_update_all_quests(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Forever: seconds of the supplied timer. Retail and PTR have no timed quest.
-#[cfg(modern_retail_api)]
-pub fn get_quest_log_time_left(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-wowforever")]
-    return crate::c_api::c_quest_log::legacy_quest_log_time_left(state);
-    #[cfg(not(feature = "client-wowforever"))]
-    {
-        state.push(Val::Nil);
-        Ok(1)
-    }
-}
-
 #[cfg(any(modern_retail_api, classic_client_api))]
 pub fn get_quest_log_special_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<i32>::from_stack(state, 1)?.unwrap_or_default();
@@ -232,13 +220,6 @@ pub fn use_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
             .push(QuestItemUseRequest { quest_id, item_id });
     }
     Ok(0)
-}
-
-pub fn get_reward_skill_points_nil_triplet(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    state.push(Val::Nil);
-    Ok(3)
 }
 
 /// INFERRED from R88cq: tracker callers consume area/map flags, objective count,

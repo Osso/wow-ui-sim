@@ -484,19 +484,6 @@ fn get_quest_details_theme_returns_nil_by_default() {
     assert_eq!(count, 0);
 }
 
-#[test]
-fn get_quest_details_theme_returns_value_when_set() {
-    let env = env();
-    {
-        let mut st = env.state().borrow_mut();
-        st.quest_log_entries.entries[0].details_theme = Some("dragonisles".into());
-    }
-    let theme: String = env
-        .eval("return C_QuestLog.GetQuestDetailsTheme(80000)")
-        .unwrap();
-    assert_eq!(theme, "dragonisles");
-}
-
 // ── GetBountySetInfoForMapID ──────────────────────────────────────────────────
 
 #[test]

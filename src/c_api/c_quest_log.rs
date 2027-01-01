@@ -24,10 +24,10 @@ pub mod actions;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod callings;
 pub(crate) mod campaign_headers;
+pub(crate) mod details;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
 pub mod portrait;
-#[cfg(not(feature = "client-retail"))]
 pub(crate) mod quest_timer;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod share;
@@ -74,7 +74,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     share::register_admin(builder)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(modern_retail_api)]
 pub(crate) fn legacy_quest_log_time_left(state: &mut LuaState) -> LuaResult<u32> {
     let time_left = {
         let sim = borrow_state(state)?;
@@ -310,7 +310,7 @@ fn write_quest_row(
     index: usize,
     log_index: i32,
 ) -> LuaResult<()> {
-    let (entry, campaign, auto_complete) = {
+    let (entry, campaign, auto_complete, group_size) = {
         let sim = borrow_state(state)?;
         let log = &sim.quest_log_entries;
         let entry = &log.entries[index];
@@ -319,12 +319,19 @@ fn write_quest_row(
             entry.clone(),
             campaign,
             quest_info_autocomplete(log, entry.quest_id),
+            details::details_of(&sim, Some(entry.quest_id)).suggested_group_size,
         )
     };
     let flags = info_entry_flags(&entry);
     write_quest_identity_fields(state, table, &entry, log_index);
     write_quest_classification_flags(state, table, &entry);
     write_quest_constant_stub_fields(state, table, false);
+    table_set(
+        state,
+        table,
+        "suggestedGroup",
+        Val::Num(f64::from(group_size)),
+    );
     table_set(state, table, "isTask", Val::Bool(flags.is_task));
     table_set(state, table, "isBounty", Val::Bool(flags.is_bounty));
     table_set(state, table, "campaignID", Val::Num(f64::from(campaign)));
@@ -512,7 +519,7 @@ fn write_quest_classification_flags(state: &mut LuaState, t: Val, entry: &QuestL
 
 /// Fields that the sim always reports with a constant value — headers,
 /// bounty/story categories, POI flags, sort/scaling toggles, and the
-/// campaign/suggestedGroup identifiers we don't model.
+/// campaign identifiers we don't model.
 fn write_quest_constant_stub_fields(state: &mut LuaState, t: Val, is_header: bool) {
     table_set(state, t, "isHeader", Val::Bool(is_header));
     table_set(state, t, "isCollapsed", Val::Bool(false));
@@ -523,7 +530,6 @@ fn write_quest_constant_stub_fields(state: &mut LuaState, t: Val, is_header: boo
     table_set(state, t, "startEvent", Val::Bool(false));
     table_set(state, t, "isScaling", Val::Bool(false));
     table_set(state, t, "readyForTranslation", Val::Bool(false));
-    table_set(state, t, "suggestedGroup", Val::Num(0.0));
 }
 
 fn write_header_constant_fields(state: &mut LuaState, t: Val) {
@@ -533,6 +539,7 @@ fn write_header_constant_fields(state: &mut LuaState, t: Val) {
     table_set(state, t, "isWorldQuest", Val::Bool(false));
     table_set(state, t, "isTask", Val::Bool(false));
     table_set(state, t, "isOnMap", Val::Bool(false));
+    table_set(state, t, "suggestedGroup", Val::Num(0.0));
     write_quest_constant_stub_fields(state, t, true);
 }
 

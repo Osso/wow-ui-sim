@@ -1,7 +1,7 @@
 //! Wrath quest-log rows over `QuestLogState`: zone headers, selection and links.
 
 use super::flag;
-use crate::c_api::c_quest_log::unit_is_on_quest;
+use crate::c_api::c_quest_log::{details::details_of, unit_is_on_quest};
 use crate::lua_api::globals::quest_surface::select_log_row;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
@@ -123,9 +123,13 @@ fn push_quest(state: &mut LuaState, entry: &QuestLogEntry) -> LuaResult<u32> {
     let tag = entry.wrath.tag.as_deref();
     let tag = tag.map_or(Val::Nil, |tag| create_string(state, tag));
     state.push(tag);
-    let group = entry.suggested_group_size.filter(|size| *size > 0);
+    let group = details_of(&*borrow_state(state)?, Some(entry.quest_id)).suggested_group_size;
     for value in [
-        group.map_or(Val::Nil, |size| Val::Num(f64::from(size))),
+        if group > 0 {
+            Val::Num(f64::from(group))
+        } else {
+            Val::Nil
+        },
         Val::Nil,
         Val::Nil,
         completion(entry),

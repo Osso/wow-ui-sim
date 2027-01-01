@@ -1,4 +1,5 @@
 //! Wrath dialog requests and explicit simulator offer/acceptance responses.
+use crate::c_api::c_quest_log::details::details_of;
 use crate::c_api::quest_readiness::QuestDialogPhase;
 use crate::lua_api::globals::quest_surface::push_required_item;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -329,9 +330,8 @@ fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_suggested_group_num(state: &mut LuaState) -> LuaResult<u32> {
-    let count = read_current_entry(state)?
-        .and_then(|row| row.suggested_group_size)
-        .unwrap_or(0);
+    let quest = read_current_entry(state)?.map(|row| row.quest_id);
+    let count = details_of(&*borrow_state(state)?, quest).suggested_group_size;
     state.push(Val::Num(count as f64));
     Ok(1)
 }

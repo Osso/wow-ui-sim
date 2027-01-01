@@ -1766,11 +1766,11 @@ pub use super::sim_substates::{
     FactionEntry, GameClock, GardenwealdState, GossipOption, GossipQuestRow, GossipState,
     Keybindings, LfgListCounts, LootMethodState, MessageLogEntry, MetaPowerEntry, ModifierKeys,
     MouseButtons, NetStats, PetOrder, PetSpell, PetState, PetVitals, QuestBounty, QuestLogEntry,
-    QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSpell, QuestRewardValues,
-    RatedQueue, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState, ViewedArtifactState,
-    VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo, WowLabsCircleInfo,
-    WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite, WowLabsPartyMember,
-    WowLabsPoint, WowLabsState,
+    QuestLogState, QuestRewardCurrency, QuestRewardItem, QuestRewardSkill, QuestRewardSpell,
+    QuestRewardValues, RatedQueue, RelicSlotInfo, SelectedArtifact, TorghastState, TradeState,
+    ViewedArtifactState, VoiceChannel, VoiceChatState, VoiceMember, WowLabsAreaInfo,
+    WowLabsCircleInfo, WowLabsDataManagerState, WowLabsMatchmakingState, WowLabsPartyInvite,
+    WowLabsPartyMember, WowLabsPoint, WowLabsState,
 };
 #[cfg(not(feature = "client-wrath"))]
 pub use super::sim_substates::{PetBattlePet, PetBattleState};
