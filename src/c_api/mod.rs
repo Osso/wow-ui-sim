@@ -8,7 +8,7 @@ pub(crate) mod auction_commodity;
 mod auction_result_reads;
 pub(crate) mod azerite_essence_spell_selector;
 mod c_account_info;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_behavioral_messaging;
 #[cfg(black_market_api)]
 pub(crate) mod c_black_market;
@@ -20,7 +20,6 @@ pub(crate) mod c_encounter_journal_difficulty;
 pub(crate) mod c_encounter_journal_loot;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_flyout;
-#[cfg(feature = "retail-12-1-5")]
 pub(crate) mod c_function_containers;
 pub mod c_gossip_dialog;
 #[cfg(not(feature = "client-wrath"))]
@@ -29,7 +28,6 @@ pub mod c_guild_info;
 pub mod c_heirloom;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod c_lore_text;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;
 pub(crate) mod c_reforge;
@@ -62,6 +60,7 @@ pub(crate) mod c_tooltip_info_pet_action;
 #[cfg(collections_api)]
 pub(crate) mod collection_observation;
 pub(crate) mod color_conversions;
+mod emotes;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
@@ -127,12 +126,12 @@ mod legacy_talent_globals;
 #[cfg(modern_retail_api)]
 mod modern_retail_functions;
 pub mod mount_filters;
-#[cfg(collections_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod mount_pickup;
 pub(crate) mod mount_summon;
 pub(crate) mod mount_usability;
 #[cfg(feature = "client-ptr")]
-mod ptr_functions;
+pub(crate) mod ptr_functions;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_store_override;
@@ -254,10 +253,10 @@ pub mod c_chat_bubbles;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_chat_info;
 pub mod c_chromie_time;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_class_trial;
 pub(crate) mod c_click_bindings;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(modern_retail_api)]
 pub(crate) mod c_click_bindings_spell;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_client_scene;
@@ -305,7 +304,7 @@ pub(crate) mod c_engraving;
 pub(crate) mod c_event_scheduler;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_expansion_trial;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
 pub(crate) mod c_friend_list_edit;
@@ -360,7 +359,7 @@ pub mod c_lfg_list_roles;
 pub mod c_lfg_list_search;
 #[cfg(feature = "rest-policy-flags")]
 mod c_limited_input;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub mod c_lobby_matchmaker_info;
 pub(crate) mod c_log;
 pub mod c_login;
@@ -436,6 +435,8 @@ mod c_prof_specs_presentation;
 pub(crate) mod c_prof_specs_reminders;
 pub(crate) mod c_prof_specs_skill_lines;
 pub(crate) mod c_prof_specs_tab_state;
+#[cfg(modern_retail_api)]
+pub(crate) mod c_prototype_dialog;
 pub mod c_pvp;
 #[cfg(not(feature = "client-wrath"))]
 pub mod c_pvp_crowd_control;
@@ -444,7 +445,7 @@ pub mod c_quest_info_system;
 pub mod c_quest_log;
 pub(crate) mod c_quest_log_watches;
 pub mod c_quest_offer;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod c_quest_session;
 pub(crate) mod c_scrapping_machine;
 pub mod c_shared_character_services;
@@ -489,7 +490,7 @@ pub(crate) mod guild_achievements;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod guild_bank_capability;
 pub(crate) mod guild_rank_order;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
 pub(crate) mod lfg_dungeon_catalog;
@@ -503,7 +504,6 @@ pub mod profession_spec_inputs;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pvp_match_type;
 pub(crate) mod quest_map_observations;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod raid_subgroups;
 pub mod ranged_slot;
 pub(crate) mod retained_chat_lines;
@@ -597,11 +597,7 @@ pub(crate) mod mists_reputation;
 pub(crate) mod mists_reputation_list;
 pub(crate) mod reputation_admin;
 pub mod reputation_model;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod secure_transfer;
 pub(crate) mod spell_overrides;
 #[cfg(modern_retail_api)]
@@ -868,7 +864,9 @@ pub mod permanent_shims;
 pub mod private_aura_anchors;
 pub(crate) mod private_aura_callbacks;
 pub mod private_aura_data;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) mod private_aura_queries;
+#[cfg(not(feature = "client-wrath"))]
 pub mod private_aura_sounds;
 #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 pub mod profession_catalog;
@@ -945,10 +943,9 @@ pub(crate) use registration::{
     register_spell_and_widget_tables,
 };
 pub(crate) use secure_publication::{
-    prepare_verified_string_library_copy, publish_verified_secure_namespace_members,
-    register_global_function_from_r88y, register_global_function_if_missing_from_r88y,
-    register_namespace_function_from_r88y, separate_flag3_destination_function_object,
-    verified_r88y_flag,
+    publish_verified_secure_namespace_members, register_global_function_from_r88y,
+    register_global_function_if_missing_from_r88y, register_namespace_function_from_r88y,
+    separate_flag3_destination_function_object, verified_r88y_flag,
 };
 
 use rilua::LuaResult;
@@ -1016,6 +1013,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(not(feature = "client-wrath"))]
     c_chat_info::register(state)?;
+    #[cfg(feature = "client-wrath")]
+    emotes::register_emote_request(state)?;
     #[cfg(chat_lockdown_api)]
     chat_messaging_lockdown::register(state)?;
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
@@ -1052,7 +1051,7 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(not(modern_retail_api))]
     classic_tracking::register(state)?;
     c_calendar::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_behavioral_messaging::register(state)?;
     register_profile_world_tables(state)?;
     if supports_super_tracking() {
@@ -1080,7 +1079,7 @@ fn register_profile_world_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     guild_trade_skills::register(state)?;
     #[cfg(modern_retail_api)]
     startup_service_observations::register(state)?;
@@ -1150,7 +1149,7 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_ui::register(state)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     c_client_scene::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     c_quest_session::register(state)?;
     c_instance_leaver::register(state)?;
     permanent_shims::c_ui::register_c_ui(state)
@@ -1188,7 +1187,7 @@ pub mod pet_battle_runtime_model;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_queue;
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 mod pet_battle_effects;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod pet_battle_runtime;

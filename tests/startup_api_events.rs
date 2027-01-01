@@ -46,31 +46,6 @@ fn forever_source_events_reject_unknown_and_empty_names() {
 }
 
 #[test]
-fn map_util_helpers_exist_in_shared_bootstrap() {
-    let env = env();
-    let (displayable_map_id_type, map_type_zone_callable, parent_info_callable, cache_match): (
-        String,
-        bool,
-        bool,
-        bool,
-    ) = env
-        .eval(
-            r#"
-            local displayableMapID = MapUtil.GetDisplayableMapForPlayer()
-            return type(displayableMapID),
-                   pcall(function() return MapUtil.IsMapTypeZone(1) end),
-                   pcall(function() return MapUtil.GetMapParentInfo(1, Enum.UIMapType.Zone) end),
-                   MapUtil.IsChildMapCached(1, 1) == MapUtil.IsChildMap(1, 1)
-            "#,
-        )
-        .expect("MapUtil fallback helpers should be callable");
-    assert_eq!(displayable_map_id_type, "number");
-    assert!(map_type_zone_callable);
-    assert!(parent_info_callable);
-    assert!(cache_match);
-}
-
-#[test]
 fn get_icon_for_role_enum_returns_expected_role_atlases() {
     let bare = env();
     let synthetic: bool = bare
@@ -280,6 +255,8 @@ fn contribution_collector_appearance_follows_supplied_contribution() {
     assert!((color - 1.5).abs() < 1e-9);
 }
 
+// 3.3.5 has no `GetCurrentRegionName`.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn region_helpers_return_us_region_defaults() {
     let env = env();

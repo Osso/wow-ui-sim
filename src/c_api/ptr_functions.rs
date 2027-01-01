@@ -2,7 +2,7 @@
 
 use super::helpers::ensure_namespace;
 use crate::event::{Event, EventArg};
-use crate::lua_api::globals::group_queries::relationships::is_group_leader;
+use crate::lua_api::SimState;
 use crate::lua_api::globals::real::spell_confirmation_prompts;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -33,7 +33,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-/// The splash screen of a game mode opens once. INFERRED: once per start of the client.
+/// The splash screen of a game mode opens once. The flag is only in memory (VERIFIED, answer 646), so
+/// it stays over a reload and a logout (INFERRED).
 fn already_shown_once(state: &mut LuaState) -> LuaResult<u32> {
     let shown = borrow_state(state)?.game_rules.splash_already_shown;
     state.push(Val::Bool(shown));
@@ -46,32 +47,51 @@ fn set_already_shown_once(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// INFERRED: the leader of a group that the finder did not make.
+/// VERIFIED (answer 646): false only in a party, raid or scenario instance while the game rule is active.
+/// The group and its leader are not tested.
 fn can_promote_to_leader(state: &mut LuaState) -> LuaResult<u32> {
-    let can_promote = {
+    let is_restricted = {
         let sim = borrow_state(state)?;
-        is_group_leader(&sim, "player") && !sim.is_party_lfg
+        rule_is_set(&sim, 238, "RestrictPartyLeaderChangeInInstances")
+            && sim.world.in_instance
+            && matches!(
+                sim.world.instance_type.as_str(),
+                "party" | "raid" | "scenario"
+            )
     };
-    state.push(Val::Bool(can_promote));
+    state.push(Val::Bool(!is_restricted));
     Ok(1)
 }
 
-/// The game rule `InstanceExitSpellEnabled` gives the queue eye its Leave button. INFERRED: the server
-/// casts the spell only with that rule and in an instance, and the player enters the world again.
+fn rule_is_set(sim: &SimState, id: i32, name: &str) -> bool {
+    sim.game_rules.fixed_rule_value(id, name) != 0
+}
+
+/// VERIFIED (answer 646): one request without a test, only while the game rule is active. INFERRED: the
+/// server takes the player out of the instance, and the player enters the world again.
 fn leave_instance_by_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let rule = super::c_game_rules::key_from_name(state, "InstanceExitSpellEnabled");
-    let mut sim = borrow_state_mut(state)?;
-    if sim.world.in_instance && sim.game_rules.rule_is_active(&rule) {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.world.in_instance || !rule_is_set(&sim, 235, "InstanceExitSpellEnabled") {
+            return Ok(0);
+        }
         sim.world.in_instance = false;
         sim.events.push(Event {
             name: "PLAYER_ENTERING_WORLD".to_string(),
             args: vec![EventArg::Boolean(false), EventArg::Boolean(false)],
         });
     }
+    super::restricted_actions::follow_instance(state)?;
     Ok(0)
 }
 
-/// INFERRED: a client that no shop answered has the balance 0.
+/// The answers of the server and of the shop to the requests before this call.
+pub(crate) fn deliver_replies(state: &mut LuaState) -> LuaResult<()> {
+    super::talebound::deliver_replies(state)?;
+    super::c_catalog_shop_products::deliver_balances(state)
+}
+
+/// VERIFIED (answer 646): 0 when the client got no balance.
 fn talebound_balance(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)

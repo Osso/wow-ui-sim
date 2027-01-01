@@ -14,7 +14,6 @@ The Store notification flag reads the same supplied catalog IDs as `C_CatalogSho
 ## Implementation inventory
 
 - `src/c_api/c_catalog_shop_products.rs` — uses existing new-product IDs as the single source of truth.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua` — legacy-only default, not published for Retail or Forever.
 - `src/lua_api/globals/admin.rs` — host publication.
 
 ## Tests asserting this spec

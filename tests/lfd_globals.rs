@@ -1,6 +1,6 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// A dungeon of the player's level: Stratholme on the clients with Vanilla content, the heroic
+/// A dungeon that the player of the tests may enter: Stratholme on the clients with Vanilla content, the heroic
 /// Temple of the Jade Serpent on Mists, Utgarde Keep on Wrath, Ruby Life Pools on Retail.
 const SPECIFIC_ID: i32 = if cfg!(client_map_tables) {
     39
@@ -26,6 +26,9 @@ const INSTANCE_TYPE: (i32, i32) = if cfg!(feature = "client-wowforever") {
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let (instance_type, subtype) = INSTANCE_TYPE;
+    if cfg!(feature = "client-mists") {
+        env.exec("A_Admin.SetPlayerLevel(90)").unwrap(); // the heroic dungeons need it
+    }
     env.exec(&format!(
         "SPECIFIC_ID, INSTANCE_TYPE, INSTANCE_SUBTYPE = {SPECIFIC_ID}, {instance_type}, {subtype}"
     ))

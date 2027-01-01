@@ -73,12 +73,12 @@ fn tainted_cooldown_transfer_keeps_secret_timing_out_of_lua() {
         local function transfer()
             cd:SetCooldown(7, 9)
             cd:SetCooldownFromDurationObject(zero, false)
-            assert(not pcall(cd.GetCooldownTimes, cd))
+            assert(issecretvalue((cd:GetCooldownTimes())))
             cd:SetCooldownFromDurationObject(nonzero, false)
             for _, method in ipairs({'GetCooldownTimes', 'GetCooldownDuration', 'GetCooldownDisplayDuration'}) do
-                assert(not pcall(cd[method], cd), method)
+                assert(issecretvalue((cd[method](cd))), method)
             end
-            assert(not pcall(nonzero.GetTotalDuration, nonzero))
+            assert(issecretvalue(nonzero:GetTotalDuration()))
             assert(debug.getstacktaint() == 'CooldownTransferProbe')
         end
         debug.setobjecttaint(transfer, 'CooldownTransferProbe')

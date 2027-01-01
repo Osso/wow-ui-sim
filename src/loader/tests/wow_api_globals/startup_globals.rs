@@ -14,7 +14,7 @@ fn test_startup_utility_globals_exist() {
 }
 
 const UTILITY_GLOBALS: &str = r#"
-    assert(type(GetText) == 'function' and GetText('ERR_FAKE_TOKEN') == 'ERR_FAKE_TOKEN')
+    assert(type(GetText) == 'function' and GetText('ERR_FAKE_TOKEN') == '')
     assert(type(GetGameTime) == 'function')
     local hour, minute = GetGameTime()
     assert(type(hour) == 'number' and hour >= 0 and hour <= 23 and hour % 1 == 0)
@@ -178,6 +178,8 @@ fn test_patch_12_0_7_safe_global_bridges() {
         "#,
     )
     .unwrap();
+    // GetRGBA of the event color comes from the ColorMixin of this add-on.
+    load_blizzard_shared_xml_base(&env);
     supply_bridge_inputs(&env);
     let result: String = env.eval(SAFE_GLOBAL_BRIDGES).unwrap();
     assert_eq!(result, "ok");
@@ -840,23 +842,6 @@ fn test_patch_12_1_delve_and_discord_defaults() {
 
 #[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
 #[test]
-fn test_patch_12_1_misc_global_bridges() {
-    assert_patch_12_1_safe_global_bridge(
-        r#"
-            if type(C_CombatAudioAlert.SpeakText) ~= "function" then return "combat-audio" end
-            if #C_CooldownViewer.GetGroupBuffItems() ~= 0 then return "cooldown-group-buffs" end
-            if #C_DyeColor.GetDyeColorsForItem(1) ~= 0 then return "dye-item" end
-            if #C_DyeColor.GetDyeColorsForItemLocation({}) ~= 0 then return "dye-location" end
-            if C_Sound.PlaySoundWithOptions({ soundKitID = 1, volumeOverride = 0.5 }) ~= nil then return "sound" end
-            if C_Navigation.GetNextWaypointForMap(1) ~= nil then return "navigation" end
-            if type(C_Ping.SendMacroPing({ type = Enum.PingSubjectType.ActionReady })) ~= "number" then return "ping-macro" end
-            return "ok"
-        "#,
-    );
-}
-
-#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
-#[test]
 fn test_patch_12_1_pet_and_delve_bridges() {
     assert_patch_12_1_safe_global_bridge(
         r#"
@@ -895,26 +880,6 @@ fn test_patch_12_1_lfg_pvp_encounter_bridges() {
             if EJ_IsValidInstanceDifficulty(2) ~= true then return "ej-valid-instance-difficulty-dungeon" end
             if EJ_IsValidInstanceDifficulty(14) ~= false then return "ej-invalid-instance-difficulty-dungeon" end
             if C_QuestHub.IsAreaPOICurrentlyRelatedToHub(1, 2) ~= false then return "quest-hub" end
-            return "ok"
-        "#,
-    );
-}
-
-#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
-#[test]
-fn test_patch_12_1_recruit_friend_and_social_bridges() {
-    assert_patch_12_1_safe_global_bridge(
-        r#"
-            if C_RecruitAFriend.IsSystemEnabled() ~= false then return "raf-enabled" end
-            if C_RecruitAFriend.IsSystemSupported() ~= false then return "raf-supported" end
-            local canSummon, summonReason = C_RecruitAFriend.CanSummonFriend("player")
-            if canSummon ~= false or summonReason ~= nil then return "raf-summon" end
-            if select('#', C_Roleset.ApplyRolesetFilters({}, {})) ~= 0 then return "roleset" end
-            if C_SocialQueue.IsSystemEnabled() ~= false then return "social-queue-enabled" end
-            if C_SocialQueue.IsSystemSupported() ~= false then return "social-queue-supported" end
-            if C_FriendList.IsLegacyFriendSystemEnabled() ~= false then return "legacy-friends" end
-            if C_SocialRestrictions.IsFriendsDisabled() ~= false then return "friends-disabled" end
-            if C_SocialUI.IsSystemEnabled() ~= false then return "social-ui" end
             return "ok"
         "#,
     );
@@ -971,34 +936,6 @@ fn test_patch_12_1_lfg_censoring_bridges() {
             C_LFGList.RevealCensoredSearchResult(1)
             if C_LFGList.DoesCensoredTextMatch("foo", "bar") ~= false then return "lfg-censored-match" end
             if C_LFGList.IsCensoredActiveEntryUnresolved() ~= false then return "lfg-censored-active" end
-            return "ok"
-        "#,
-    );
-}
-
-#[cfg(all(feature = "retail-12-1-0", not(feature = "retail-12-1-5")))]
-#[test]
-fn test_patch_12_1_battle_net_invite_bridges() {
-    assert_patch_12_1_safe_global_bridge(
-        r#"
-            if C_BattleNet.AreFriendTagsEnabled() ~= true then return "bnet-tags" end
-            if C_BattleNet.AreTitleFriendsEnabled() ~= true then return "bnet-title" end
-            if C_BattleNet.AreTitleFriendCustomNamesEnabled() ~= true then return "bnet-title-names" end
-            if C_BattleNet.IsBattleNetFriendsListEnabled() ~= true then return "bnet-list-enabled" end
-            if C_BattleNet.IsBattleNetFriendsListSupported() ~= true then return "bnet-list-supported" end
-            if C_BattleNet.BNCheckTitleFriendInviteToUnit("player") ~= false then return "bnet-title-invite" end
-            if C_BattleNet.GetCustomTitleFriendName(1) ~= nil then return "bnet-title-name" end
-            if C_BattleNet.GetFriendInviteInfo(1) ~= nil then return "bnet-invite-info" end
-            C_BattleNet.SendVerifiedBattleNetFriendInvite("Anduin#4000")
-            local inviteInfo = C_BattleNet.GetFriendInviteInfo(1)
-            if type(inviteInfo) ~= "table" then return "bnet-invite-created" end
-            if inviteInfo.inviteID ~= 1 then return "bnet-invite-id" end
-            if inviteInfo.accountName ~= "Anduin" then return "bnet-invite-account" end
-            if inviteInfo.battleTag ~= "Anduin#4000" then return "bnet-invite-battletag" end
-            if type(inviteInfo.friendLevel) ~= "number" then return "bnet-invite-level" end
-            if type(inviteInfo.creationTimestamp) ~= "number" then return "bnet-invite-created-at" end
-            C_BattleNet.SendVerifiedBattleNetFriendInvite("Anduin#4000")
-            if C_BattleNet.GetFriendInviteInfo(2) ~= nil then return "bnet-invite-duplicate" end
             return "ok"
         "#,
     );
@@ -1413,17 +1350,14 @@ fn classic_era_game_errors_have_the_source_numbers() {
 const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
     -- Listing 7 belongs to rated battlegrounds, or to battlegrounds with Vanilla content.
     C_LFGList.Search(LISTING_7_CATEGORY)
-    local groups = C_SocialQueue.GetAllGroups()
-    local config = C_SocialQueue.GetConfig()
     return type(IsTutorialFlagged), IsTutorialFlagged(42),
         type(C_LFGList.GetApplications), C_LFGList.HasActiveEntryInfo(),
-        C_LFGList.GetPremadeGroupFinderStyle(), type(C_LFGList.GetSearchResultInfo(7)),
-        type(C_SocialQueue.GetAllGroups), #groups, type(config)
+        C_LFGList.GetPremadeGroupFinderStyle(), type(C_LFGList.GetSearchResultInfo(7))
 "#;
 
 #[test]
 fn test_startup_social_and_lfg_globals_exist() {
-    type Surface = (String, bool, String, bool, i64, String, String, i64, String);
+    type Surface = (String, bool, String, bool, i64, String);
     let env = WowLuaEnv::new().unwrap();
     let category = if cfg!(client_map_tables) { 118 } else { 9 };
     env.exec(&format!("LISTING_7_CATEGORY = {category}"))
@@ -1440,9 +1374,16 @@ fn test_startup_social_and_lfg_globals_exist() {
     };
     assert_eq!(values.4, style);
     assert_eq!(values.5, "table");
-    assert_eq!(values.6, "function");
-    assert_eq!(values.7, 0);
-    assert_eq!(values.8, "table");
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn social_queue_starts_without_groups() {
+    let env = WowLuaEnv::new().unwrap();
+    let (groups, config): (i64, String) = env
+        .eval("return #C_SocialQueue.GetAllGroups(), type(C_SocialQueue.GetConfig())")
+        .unwrap();
+    assert_eq!((groups, config.as_str()), (0, "table"));
 }
 
 #[cfg(not(classic_client_api))]
@@ -1600,29 +1541,29 @@ fn test_startup_time_and_service_globals_exist() {
     assert!(can_heal);
     assert!(can_dps);
 
-    let (class_trial_ty, is_class_trial, logout_seconds, character_services_ty, has_trial_boost): (
-        String,
-        bool,
-        i64,
-        String,
-        bool,
-    ) = env
+    let (character_services_ty, has_trial_boost): (String, bool) = env
         .eval(
             r#"
-            return type(C_ClassTrial.IsClassTrialCharacter),
-                C_ClassTrial.IsClassTrialCharacter(),
-                C_ClassTrial.GetClassTrialLogoutTimeSeconds(),
-                type(C_CharacterServices.HasRequiredBoostForClassTrial),
+            return type(C_CharacterServices.HasRequiredBoostForClassTrial),
                 C_CharacterServices.HasRequiredBoostForClassTrial()
             "#,
         )
         .unwrap();
 
-    assert_eq!(class_trial_ty, "function");
-    assert!(!is_class_trial);
-    assert_eq!(logout_seconds, 0);
     assert_eq!(character_services_ty, "function");
     assert!(!has_trial_boost);
+}
+
+/// Wrath has no `C_ClassTrial`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_player_starts_as_a_regular_character() {
+    let env = WowLuaEnv::new().unwrap();
+    let (is_trial, logout_seconds): (bool, i64) = env
+        .eval("return C_ClassTrial.IsClassTrialCharacter(), C_ClassTrial.GetClassTrialLogoutTimeSeconds()")
+        .unwrap();
+    assert!(!is_trial);
+    assert_eq!(logout_seconds, 0);
 }
 
 /// Wrath has no `C_AuthChallenge`.
@@ -1736,8 +1677,7 @@ const STARTUP_TABLE_HELPERS_PROBE: &str = r#"
 "#;
 
 const STARTUP_TIME_HELPERS_PROBE: &str = r#"
-    return time({ year = "2024", month = "6", day = "3", hour = "0", min = "41", sec = "7" }),
-        UnmuteSoundFile(123)
+    return time({ year = "2024", month = "6", day = "3", hour = "0", min = "41", sec = "7" })
 "#;
 
 #[cfg(not(feature = "client-wrath"))]
@@ -1766,9 +1706,8 @@ fn test_addon_startup_time_helpers_exist() {
     let env = WowLuaEnv::new().unwrap();
     #[cfg(not(feature = "client-wrath"))]
     load_blizzard_shared_xml_base(&env);
-    let (parsed_time, unmute): (i64, bool) = env.eval(STARTUP_TIME_HELPERS_PROBE).unwrap();
+    let parsed_time: i64 = env.eval(STARTUP_TIME_HELPERS_PROBE).unwrap();
     assert!(parsed_time > 0);
-    assert!(unmute);
 }
 
 #[cfg(all(feature = "retail-12-0-5", not(feature = "retail-12-0-7")))]

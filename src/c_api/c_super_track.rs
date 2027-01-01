@@ -52,7 +52,7 @@ use super::number_argument::{NumberKind, checked_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::closure::RustFn;
@@ -165,7 +165,7 @@ fn item_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-fn quest_id(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn quest_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest = borrow_state(state)?.super_track.quest_id;
     // Documented-optional representation, not established native sentinel parity.
     state.push(quest.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
@@ -288,7 +288,7 @@ fn set_quest(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `C_QuestSession.SetQuestIsSuperTracked(questID, superTrack)`. INFERRED: the super-tracked
 /// quest of `SetSuperTrackedQuestID`; false clears only this quest.
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(super) fn set_quest_is_super_tracked(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
     if bool::from_stack(state, 2)? {

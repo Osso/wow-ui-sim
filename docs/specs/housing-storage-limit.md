@@ -16,7 +16,7 @@ The house chest capacity and owned-item totals are current service observations.
 
 - `src/c_api/c_housing/catalog/limits.rs` — snapshot inputs and numeric getters.
 - `src/c_api/c_housing/catalog.rs` — stores capacity and counts.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua` — legacy-only defaults.
+- `src/c_api/c_housing/without_houses.rs` — zero counts on Mists, Era and Anniversary.
 
 ## Tests asserting this spec
 

@@ -53,6 +53,7 @@ fn original_mainline_creation_fields_and_score_validation_follow_listing() {
     env.exec(
         r#"
         assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
+        A_Admin.SetLfgAuthentication(true)
         LFGListPVEStub_OnShow(LFGListPVEStub)
     "#,
     )
@@ -95,6 +96,8 @@ fn original_vanilla_creation_fields_restore_two_listing_comments() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
         env.exec(r#"
             assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder_VanillaStyle'))
+            -- Only a player with an authenticator can type a comment.
+            A_Admin.SetLfgAuthentication(true)
             local activity = C_LFGList.GetAvailableActivities()[1]
             LFGListingFrame:SetCategorySelection(C_LFGList.GetActivityInfoTable(activity).categoryID)
         "#).unwrap();
@@ -133,7 +136,7 @@ const APPLICANT_VIEWER: &str = r#"
          {"applicantID":82,"applicationStatus":"applied","isNew":false,"comment":"Second","displayOrderID":1,
           "members":[{"name":"Beryl","class":"PRIEST","localizedClass":"Priest","level":90,"itemLevel":234,"honorLevel":20,"healer":true,"damage":true,"assignedRole":"HEALER","pvpItemLevel":235,"stats":{"23691":2},"dungeonScores":{"DUNGEON":{"mapName":"Second Run","mapScore":240,"bestRunLevel":7,"finishedSuccess":true,"bestRunDurationMs":120000,"bestLevelIncrement":2}},"pvpRatings":{"DUNGEON":{"bracket":1,"rating":1850,"activityName":"Second Activity","tier":3}}}]},
          {"applicantID":99,"applicationStatus":"failed","displayOrderID":0,"members":[{"level":50,"itemLevel":100,"dungeonScore":43,"raceID":10,"specID":71,"stats":{"23690":0}}]}]
-    ]]):gsub('DUNGEON', ExampleActivity.dungeon)
+    ]]):gsub('DUNGEON', tostring(ExampleActivity.dungeon))
     A_Admin.SetLfgApplicants(snapshot)
     local ids = lfg.GetApplicants()
     LFGListUtil_SortApplicants(ids)
@@ -260,6 +263,7 @@ fn original_vanilla_authentication_controls_listing_comment() {
 #[cfg(feature = "client-retail")]
 fn gap_group_finder_env() -> WowLuaEnv {
     let env = crate::common::panel_fixtures::setup_env();
+    crate::common::example_activities::name_example_activities(&env);
     env.exec(
         "assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder')); LFGListPVEStub_OnShow(LFGListPVEStub)",
     )

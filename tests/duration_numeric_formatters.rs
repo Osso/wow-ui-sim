@@ -129,7 +129,7 @@ fn opaque_duration_modifier_and_formatter_inputs_preserve_secrecy_and_caller_gua
             assert(not issecure())
             for index, formatter in ipairs(formatters) do
                 for column, name in ipairs(methods) do
-                    assert(not pcall(d[name], secretDuration, formatter))
+                    assert(issecretvalue(d[name](secretDuration, formatter)))
                     assert(not pcall(d[name], d, wrapped[index]))
                     assert(not pcall(d[name], d, formatter, secretModifier))
                     assert(d[name](d, formatter) == expected[index][column])

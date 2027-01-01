@@ -126,7 +126,6 @@ pub(super) fn register_encounter_journal_surface(state: &mut LuaState) -> LuaRes
     register_encounter_journal_functions(state)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     crate::c_api::c_encounter_journal_difficulty::register(state)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     crate::c_api::c_raid_locks::register(state)?;
     adventure::register_adventure_journal_surface(state)?;
     Ok(())
@@ -299,10 +298,15 @@ fn reset_slot_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// The Encounter Journal entry of a map; the vanilla worlds have no journal.
+///
 /// Best guess (native UNKNOWN): several journal instances can share one game
 /// map (Dire Maul wings, Stratholme gates); the lowest journal instance ID
 /// wins. Rows with `map_id` 0 carry no game map and never match.
-fn journal_instance_of_map(map_id: u32) -> Option<u32> {
+pub(crate) fn journal_instance_for_map(map_id: u32) -> Option<u32> {
+    if crate::client_profile::ACTIVE.has_vanilla_world() {
+        return None;
+    }
     data::INSTANCES
         .iter()
         .filter(|row| map_id != 0 && row.map_id == map_id)
@@ -314,13 +318,16 @@ fn journal_instance_of_map(map_id: u32) -> Option<u32> {
 #[cfg(modern_retail_api)]
 fn ej_get_instance_for_map(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = usage_integer(state, "Usage: EJ_GetInstanceForMap(mapID)")?;
-    let instance_id = u32::try_from(map_id).ok().and_then(journal_instance_of_map);
+    let instance_id = u32::try_from(map_id)
+        .ok()
+        .and_then(journal_instance_for_map);
     state.push(Val::Num(instance_id.unwrap_or(0).into()));
     Ok(1)
 }
 
 fn get_instance_for_game_map(state: &mut LuaState) -> LuaResult<u32> {
-    let instance_id = journal_instance_of_map(u32::from_stack(state, 1)?);
+    let map_id = u32::from_stack(state, 1)?;
+    let instance_id = journal_instance_for_map(map_id);
     state.push(instance_id.map_or(Val::Nil, |id| Val::Num(id as f64)));
     Ok(1)
 }

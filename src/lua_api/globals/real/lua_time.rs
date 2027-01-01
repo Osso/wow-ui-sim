@@ -1,4 +1,5 @@
-//! `time([dateTable])`, WoW's global alias of Lua 5.1 `os.time`.
+//! `time([dateTable])` and `difftime`, WoW's global aliases of Lua 5.1 `os.time` and
+//! `os.difftime`.
 //!
 //! Lua 5.1 `os.time` reads date fields with `lua_isnumber`, which accepts
 //! numeric strings; rilua's `os.time` reads only numbers, so string fields are
@@ -39,5 +40,6 @@ fn numeric_string_value(state: &LuaState, value: Val) -> Val {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "time", time)
+    LuaApiMut::register_function(lua, "time", time)?;
+    LuaApiMut::register_function(lua, "difftime", rilua::stdlib::os::os_difftime)
 }

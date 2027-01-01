@@ -704,9 +704,7 @@ fn explicit_load_initializes_empty_transmog_slots_table() {
          lua:52, populated by InitializeSlotLocationInfo (called \
          inline at lua:646 inside the do-block at lua:613-647). The \
          module-load path INVOKES InitializeSlotLocationInfo \
-         immediately, but the C_TransmogOutfitInfo.GetAllSlotLocationInfo \
-         stub returns nothing in the simulator, so the table stays \
-         empty after load — that's expected"
+         immediately"
     );
 }
 }
@@ -779,8 +777,7 @@ fn explicit_load_emits_no_addon_specific_errors() {
         "Loading Blizzard_TransmogShared after its TOC dependencies must \
          emit zero addon-specific errors. The do-block at lua:613-647 \
          invokes InitializeSlotLocationInfo immediately, which calls \
-         C_TransmogOutfitInfo.GetAllSlotLocationInfo — that stub must \
-         tolerate an empty/nil return without raising. Found: \
+         C_TransmogOutfitInfo.GetAllSlotLocationInfo. Found: \
          {addon_specific:?}"
     );
 }

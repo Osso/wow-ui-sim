@@ -1,4 +1,4 @@
-#![cfg(feature = "retail-12-0-5")]
+#![cfg(modern_retail_api)]
 
 // INFERRED eligibility/miss/default and strict secret policies, not native parity.
 
@@ -126,8 +126,11 @@ fn membership_and_named_alias_mutations_are_live_and_environment_local() {
     let env = seeded_env();
     let other = seeded_env();
     env.state().borrow_mut().click_bindable_spells.remove(&7001);
-    env.exec("CheckClickBinding('fixture click', false)").unwrap();
-    other.exec("CheckClickBinding('fixture click', true)").unwrap();
+    env.exec("CheckClickBinding('fixture click', false)")
+        .unwrap();
+    other
+        .exec("CheckClickBinding('fixture click', true)")
+        .unwrap();
     env.state().borrow_mut().click_bindable_spells.insert(7002);
     env.state()
         .borrow_mut()
@@ -145,7 +148,8 @@ fn membership_and_named_alias_mutations_are_live_and_environment_local() {
         .remove("fixture click");
     env.exec("CheckClickBinding('fixture click', false); CheckClickBinding(7002, true)")
         .unwrap();
-    other.exec("CheckClickBinding('fixture click', true); CheckClickBinding(7002, false)")
+    other
+        .exec("CheckClickBinding('fixture click', true); CheckClickBinding(7002, false)")
         .unwrap();
 }
 
@@ -175,10 +179,10 @@ fn strict_public_identifiers_validate_before_alias_resolution() {
         .borrow_mut()
         .click_bindable_spells
         .extend([0, u32::MAX]);
-    env.state().borrow_mut().spell_id_aliases.extend([
-        ("-1".into(), 7001),
-        ("4294967296".into(), 7001),
-    ]);
+    env.state()
+        .borrow_mut()
+        .spell_id_aliases
+        .extend([("-1".into(), 7001), ("4294967296".into(), 7001)]);
     env.exec(
         r#"
         CheckClickBinding(0, true)
@@ -239,7 +243,10 @@ fn install_host_secrets(env: &WowLuaEnv) {
         lua.state_mut().pop();
         inserted.expect("root authentic secret string");
     }
-    for (name, number) in [("ClickSecretNumber", 7001.0), ("ClickSecretMissing", 9999.0)] {
+    for (name, number) in [
+        ("ClickSecretNumber", 7001.0),
+        ("ClickSecretMissing", 9999.0),
+    ] {
         let value = wrap_host_secret_number(lua.state_mut(), number);
         lua.state_mut().push(value);
         let inserted = lua.set_global_val(name, value);

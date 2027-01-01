@@ -6,8 +6,8 @@ use rilua::{LuaResult, Val, runtime_error, vm::state::LuaState};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace, global_val};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state, table_set};
+use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 
 #[derive(Debug, Default, Deserialize)]
@@ -119,7 +119,7 @@ fn level_toasts(state: &mut LuaState) -> LuaResult<u32> {
 
 fn toast_table(state: &mut LuaState, record: &Value) -> LuaResult<Val> {
     let mixin = match record.get("colorTint").filter(|tint| !tint.is_null()) {
-        Some(tint) => Some(create_tint(state, tint)?),
+        Some(tint) => Some(create_tint(state, tint)),
         None => None,
     };
     let row = allocate_lua_value_from_json(state, record);
@@ -129,8 +129,7 @@ fn toast_table(state: &mut LuaState, record: &Value) -> LuaResult<Val> {
     Ok(row)
 }
 
-fn create_tint(state: &mut LuaState, tint: &Value) -> LuaResult<Val> {
-    let factory = global_val(state, "CreateColor");
-    let color = ["r", "g", "b"].map(|key| Val::Num(tint[key].as_f64().expect("validated color")));
-    call_function_state(state, factory, &color)
+fn create_tint(state: &mut LuaState, tint: &Value) -> Val {
+    let [r, g, b] = ["r", "g", "b"].map(|key| tint[key].as_f64().expect("validated color"));
+    super::c_ui_color::new_color(state, [r, g, b, 1.0])
 }

@@ -1,49 +1,46 @@
-//! Publication/preservation of the existing public Forever AuraData policy.
+//! The secrecy predicates of Forever and the values that they describe.
 #![cfg(feature = "client-wowforever")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// Combat, encounter, challenge mode and a rated match hide the auras; `Map` does not.
 #[test]
-fn forever_aura_secrecy_predicate_agrees_with_current_aura_outputs() {
+fn forever_auras_are_secret_while_one_of_four_restrictions_is_active() {
     let env = WowLuaEnv::new().unwrap();
-    for restricted_input in [false, true, false] {
-        env.state().borrow_mut().restricted_actions[0] = if restricted_input { 2 } else { 0 };
-        env.exec(
-            r#"
-            local query = rawget(C_Secrets, 'ShouldAurasBeSecret')
-            assert(type(query) == 'function')
-            assert(type(query()) == 'boolean' and select('#', query()) == 1)
-            local data = C_UnitAuras.GetAuraDataByIndex('player', 1, 'HELPFUL')
-            assert(data ~= nil)
-            assert(query() == issecretvalue(data))
-            assert(query() == false, 'Forever keeps its existing public AuraData policy')
-            assert(not issecretvalue(query()))
-            "#,
-        )
-        .unwrap();
-    }
-    env.apply_post_load_workarounds();
-    env.exec("assert(type(rawget(C_Secrets, 'ShouldAurasBeSecret')) == 'function')")
-        .unwrap();
-}
-
-#[test]
-fn forever_aura_secrecy_predicate_preserves_addon_taint_and_separate_object_context() {
-    let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().auras_secret_in_context = true;
+    // The buffs at the start are a random choice, and some of them are never secret.
     env.exec(
         r#"
-        local function addon()
-            assert(debug.getstacktaint() == 'AuraPredicateProbe')
-            assert(C_Secrets.ShouldAurasBeSecret() == false)
-            assert(not issecretvalue(C_UnitAuras.GetAuraDataByIndex('player', 1, 'HELPFUL')))
-            assert(debug.getstacktaint() == 'AuraPredicateProbe')
-        end
-        debug.setobjecttaint(addon, 'AuraPredicateProbe')
-        addon()
+        A_Admin.ClearBuffs()
+        A_Admin.AddBuff(19750, "Flash of Light", "135907", 60, 1)
+        assert(C_Secrets.GetSpellAuraSecrecy(19750) == Enum.SecrecyLevel.ContextuallySecret)
         "#,
     )
     .unwrap();
+    for (kind, level, secret) in [
+        (0, 2, true),
+        (1, 2, true),
+        (2, 2, true),
+        (3, 2, true),
+        (0, 1, false),
+        (4, 2, false),
+    ] {
+        env.state().borrow_mut().restricted_actions = Default::default();
+        env.state().borrow_mut().restricted_actions[kind] = level;
+        env.exec(&format!(
+            r#"
+            assert(C_Secrets.ShouldAurasBeSecret() == {secret})
+            local data = C_UnitAuras.GetAuraDataByIndex('player', 1, 'HELPFUL')
+            assert(data and not issecretvalue(data))
+            assert(issecretvalue(data.name) == {secret})
+            local function addon()
+                return pcall(C_UnitAuras.GetAuraDataByIndex, 'player', 1, 'HELPFUL')
+            end
+            debug.setobjecttaint(addon, 'AuraPredicateProbe')
+            assert(addon() == not {secret})
+            "#
+        ))
+        .unwrap();
+    }
 }
 
 /// The Forever documentation of the predicates and of these readers is the one of Retail.

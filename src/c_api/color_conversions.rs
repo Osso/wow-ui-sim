@@ -10,7 +10,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Wrath has no ColorUtilDocumentation declaration or cache consumer.
@@ -27,16 +27,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GenerateTextColorCode", generate_color_code)?;
     table_set_rust_fn_static(state, ns, "WrapTextInColor", wrap_text_color)?;
     table_set_rust_fn_static(state, ns, "WrapTextInColorCode", wrap_text_code)
-}
-
-pub(crate) fn register_preload_formatter(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let globals = lua.state_mut().global;
-    table_set_rust_fn_static(
-        lua.state_mut(),
-        globals,
-        "__wow_generate_text_color_code",
-        generate_color_code,
-    )
 }
 
 fn color_code(state: &mut LuaState, color: Val) -> LuaResult<String> {
@@ -217,10 +207,6 @@ const COLOR_UTIL_CONVERSION_PROBE: &str = r#"
         -- The hue -1 of a grey color goes in as 0.
         gives(C_ColorUtil.ConvertHSLToHSV, -1, 0, 0.5, 0, 0, 0.5)
         gives(C_ColorUtil.ConvertHSVToHSL, -1, 0, 0.5, 0, 0, 0.5)
-        -- `Color.lua:29` gives that hue to ConvertHSVToHSL.
-        local grey = CreateColor(0.5, 0.5, 0.5)
-        local hue, saturation, lightness, alpha = grey:GetHSL()
-        assert(hue == 0 and saturation == 0 and lightness == 0.5 and alpha == 1)
         assert(not pcall(toHSV, nil, 0, 0))
         assert(not pcall(toRGB, 0, nil, 1))
     "#;
@@ -231,6 +217,24 @@ fn color_util_conversions_use_degrees_and_native_edges() {
     crate::lua_api::WowLuaEnv::new()
         .unwrap()
         .exec(COLOR_UTIL_CONVERSION_PROBE)
+        .unwrap();
+}
+
+#[cfg(all(test, not(feature = "client-wrath")))]
+#[test]
+fn text_color_functions_truncate_channels_and_wrap_text() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local orange, blue = { r = 1, g = 0.5, b = 0 }, { r = 0.25, g = 0.5, b = 0.75 }
+        assert(C_ColorUtil.GenerateTextColorCode(orange) == 'ffff7f00')
+        assert(C_ColorUtil.GenerateTextColorCode(blue) == 'ff3f7fbf')
+        assert(C_ColorUtil.WrapTextInColorCode('Ready', 'ff112233') == '|cff112233Ready|r')
+        assert(C_ColorUtil.WrapTextInColor('Ready', orange) == '|cffff7f00Ready|r')
+        assert(C_ColorUtil.WrapTextInColor('', orange) == '|cffff7f00|r')
+    "#,
+        )
         .unwrap();
 }
 

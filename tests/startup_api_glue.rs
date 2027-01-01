@@ -17,11 +17,6 @@ type GlueRuntimeProbe = (
     f64,
     String,
     String,
-    bool,
-    bool,
-    bool,
-    Option<String>,
-    Option<f64>,
     String,
     bool,
     bool,
@@ -43,8 +38,6 @@ type GlueCharacterSelectProbe = (
 
 const GLUE_RUNTIME_LUA: &str = r#"
     local saved = GetSavedAccountList()
-    local location = PlayerLocation:CreateFromUnit("player")
-    local difficulty = DifficultyUtil or {}
 
     return type(C_UI),
            C_UI.ShouldUIParentAvoidNotch(),
@@ -57,11 +50,6 @@ const GLUE_RUNTIME_LUA: &str = r#"
            GetLoginScreenBackground(42, 7),
            type(GetMinimumExpansionLevel()),
            select('#', GetServerName()) == 0 and "none" or type((GetServerName())),
-           location:IsUnit(),
-           location:IsValid(),
-           rawget(AdventureGuideUtil, "IsAvailable") ~= nil and AdventureGuideUtil.IsAvailable() or false,
-           difficulty.GetDifficultyName and difficulty.GetDifficultyName(difficulty.ID.DungeonNormal) or nil,
-           difficulty.GetMaxPlayers and difficulty.GetMaxPlayers(difficulty.ID.DungeonNormal) or nil,
            type(PlayerSpellsUtil),
            type(PlayerSpellsUtil) == "table" and type(PlayerSpellsUtil.ToggleSpellBookFrame) == "function",
            type(PlayerSpellsUtil) == "table" and type(PlayerSpellsUtil.ToggleClassTalentFrame) == "function"
@@ -74,7 +62,6 @@ fn glue_runtime_helpers_exist_with_safe_defaults() {
         .expect("glue runtime helpers should be callable");
     assert_glue_session(&probe);
     assert_glue_background(&probe);
-    assert_glue_location(&probe);
     assert_glue_utilities(&probe);
 }
 
@@ -112,41 +99,8 @@ fn assert_glue_background(probe: &GlueRuntimeProbe) {
     assert_eq!(server_name_type, if retail { "none" } else { "nil" });
 }
 
-fn assert_glue_location(probe: &GlueRuntimeProbe) {
-    let (.., player_location_kind, player_location_valid, adventure_guide_available, _, _, _, _, _) =
-        probe;
-    assert!(*player_location_kind);
-    assert!(*player_location_valid);
-    assert_eq!(
-        *adventure_guide_available,
-        !wow_ui_sim::client_profile::ACTIVE.uses_retail_model(),
-        "Retail and PTR wait for the original Game helper; other profiles retain bootstrap"
-    );
-}
-
 fn assert_glue_utilities(probe: &GlueRuntimeProbe) {
-    let (
-        ..,
-        dungeon_normal_name,
-        dungeon_normal_max_players,
-        player_spells_util_type,
-        has_spellbook_toggle,
-        has_talent_toggle,
-    ) = probe;
-    let difficulty_fallback_gated = matches!(
-        wow_ui_sim::client_profile::ACTIVE,
-        wow_ui_sim::client_profile::ClientProfile::Retail
-            | wow_ui_sim::client_profile::ClientProfile::Ptr
-            | wow_ui_sim::client_profile::ClientProfile::WowForever
-    );
-    assert_eq!(dungeon_normal_name.is_some(), !difficulty_fallback_gated);
-    assert_eq!(
-        *dungeon_normal_max_players,
-        (!difficulty_fallback_gated).then_some(5.0)
-    );
-    if let Some(name) = dungeon_normal_name {
-        assert!(!name.is_empty());
-    }
+    let (.., player_spells_util_type, has_spellbook_toggle, has_talent_toggle) = probe;
     assert_eq!(player_spells_util_type, "nil");
     assert!(!*has_spellbook_toggle);
     assert!(!*has_talent_toggle);
@@ -169,11 +123,14 @@ fn the_upgrade_expansion_has_a_default() {
 #[test]
 fn glue_character_select_helpers_exist_with_safe_defaults() {
     let env = env();
-    // Wrath does not have the function.
-    let expansion_trial_probe = if cfg!(feature = "client-wrath") {
-        "IsExpansionTrial ~= nil"
+    // Wrath does not have the two functions.
+    let (expansion_trial_probe, undelete_probe) = if cfg!(feature = "client-wrath") {
+        (
+            "IsExpansionTrial ~= nil",
+            "GetCharacterUndeleteStatus ~= nil, false",
+        )
     } else {
-        "IsExpansionTrial()"
+        ("IsExpansionTrial()", "GetCharacterUndeleteStatus()")
     };
     let (
         set_model_frame_ok,
@@ -210,9 +167,10 @@ fn glue_character_select_helpers_exist_with_safe_defaults() {
                    __EXPANSION_TRIAL__,
                    type(select(1, C_RecruitAFriend.GetRecruitInfo())),
                    type(select(2, C_RecruitAFriend.GetRecruitInfo())),
-                   GetCharacterUndeleteStatus()
+                   __UNDELETE__
             "#
-            .replace("__EXPANSION_TRIAL__", expansion_trial_probe),
+            .replace("__EXPANSION_TRIAL__", expansion_trial_probe)
+            .replace("__UNDELETE__", undelete_probe),
         )
         .expect("glue character-select helpers should be callable");
 

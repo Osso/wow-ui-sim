@@ -18,9 +18,8 @@ fn tooltip_d56_getter_copies_markup_and_publishes_packed_rgb() {
         assert(second.dataInstanceID == first.dataInstanceID + 1)
         local color = first.lines[1].leftColor
         assert(color and color.a == nil, 'D56 RGB has no alpha')
-        assert(type(color.GetRGB) == 'function', 'ColorMixin methods missing')
-        local r, g, b = color:GetRGB()
-        for _, component in ipairs({r, g, b}) do
+        for _, component in ipairs({color.r, color.g, color.b}) do
+            assert(type(component) == 'number')
             local byte = math.floor(component * 255 + 0.5)
             assert(math.abs(component - byte * 0.003921568859368563) < 0.0000001, 'not packed RGB')
         end

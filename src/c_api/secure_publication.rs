@@ -2,7 +2,7 @@
 
 use super::secure_publication_data::{
     CONTEXT_BOTH, CONTEXT_GAME, CONTEXT_GLUE, INFERRED_ROW_COUNT, SOURCE_ROW_COUNT, SOURCE_SHA256,
-    VERIFIED_MEMBERS, VERIFIED_STRING_LIBRARY_COPY_ALIASES,
+    VERIFIED_MEMBERS,
 };
 use super::{
     global_val, register_namespace_function_with_flags, register_namespace_value_with_flags,
@@ -13,46 +13,10 @@ use crate::lua_api::globals::security::{
     set_secure_env_key_state,
 };
 use crate::lua_api::methods::{create_table, registry_get, registry_set, table_get, table_set};
-use crate::lua_bridge::table_set_rust_fn;
 use crate::screen::ScreenKind;
 use rilua::vm::closure::{Closure, LuaClosure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-
-pub(crate) fn prepare_verified_string_library_copy(state: &mut LuaState) -> LuaResult<()> {
-    if !cfg!(modern_retail_api) {
-        return Ok(());
-    }
-
-    let string = global_val(state, "string");
-    let Val::Table(string_table) = string else {
-        return Ok(());
-    };
-    let is_retail = crate::client_profile::is_active_retail_12_1_5();
-    for &(member, global_name) in VERIFIED_STRING_LIBRARY_COPY_ALIASES {
-        // PTR and Forever also have `string.concat` (clean-room answer 651l). Whether their two other
-        // members are copies is not known.
-        if !is_retail && member != "concat" {
-            continue;
-        }
-        let function = global_val(state, global_name);
-        if !matches!(function, Val::Function(_)) {
-            continue;
-        }
-        let handler: rilua::vm::closure::RustFn = match member {
-            "concat" => crate::lua_api::globals::missing_surface::strconcat,
-            "split" => crate::lua_api::globals::utility_system_spell::strsplit,
-            "join" => crate::lua_api::globals::utility_system_spell::strjoin,
-            _ => {
-                return Err(runtime_error(format!(
-                    "unsupported R88y string library alias member: {member}"
-                )));
-            }
-        };
-        table_set_rust_fn(state, string_table, member, handler)?;
-    }
-    Ok(())
-}
 
 // The R88y flags are Retail measurements. PTR publishes ordinary functions only.
 const PTR_FLAG: u8 = 1;
@@ -148,13 +112,10 @@ pub(crate) fn publish_verified_secure_namespace_members(
     Ok(unmodeled)
 }
 
-/// Each member of this namespace has flag 2 (VERIFIED), so ordinary code gets no table. The secure
-/// table takes the state of the simulator.
+/// Each member of this namespace has flag 2 (VERIFIED), so ordinary code gets no table.
 fn remove_public_private_auras(state: &mut LuaState) -> LuaResult<()> {
-    let (ordinary, secure) = namespace_tables(state, "C_UnitAurasPrivate")?;
+    let (ordinary, _) = namespace_tables(state, "C_UnitAurasPrivate")?;
     if matches!(ordinary, Val::Table(_)) {
-        let simulator_state = table_get(state, ordinary, "_state");
-        table_set(state, secure, "_state", simulator_state);
         set_global_val(state, "C_UnitAurasPrivate", Val::Nil);
     }
     Ok(())
@@ -807,15 +768,13 @@ mod tests {
                 local secureServices = rawget(__secureenv, "C_CharacterServices")
                 local privateAuras = rawget(_G, "C_UnitAurasPrivate")
                 local securePrivateAuras = rawget(__secureenv, "C_UnitAurasPrivate")
-                local catalog = rawget(_G, "C_CatalogShop")
-                local secureCatalog = rawget(__secureenv, "C_CatalogShop")
                 local color = rawget(_G, "C_UIColor")
                 local secureColor = rawget(__secureenv, "C_UIColor")
                 local store = rawget(_G, "C_StoreSecure")
                 local secureStore = rawget(__secureenv, "C_StoreSecure")
-                -- These Lua fallback producers do not receive native C-closure identity checks.
-                -- Apply those checks when ping_defaults.rs and character_services_defaults.rs
-                -- are replaced by native C producers.
+                -- This Lua fallback producer does not receive native C-closure identity checks.
+                -- Apply those checks when a native C producer replaces
+                -- character_services_defaults.rs.
                 local function hasPublishedFunction(ordinary, secure, member)
                     if type(ordinary) ~= "table" or type(secure) ~= "table" then
                         return false
@@ -847,12 +806,7 @@ mod tests {
                         and type(rawget(securePrivateAuras, "GetPrivateAuraAnchors")) == "function",
                     privateAuras == nil,
                     type(securePrivateAuras) == "table"
-                        and type(rawget(securePrivateAuras, "AnchorPrivateAura")) == "function"
-                        and type(rawget(securePrivateAuras, "_state")) == "table",
-                    (type(catalog) ~= "table"
-                        or rawget(catalog, "GetAvailableTransmogRaceInfos") == nil)
-                        and (type(secureCatalog) ~= "table"
-                            or rawget(secureCatalog, "GetAvailableTransmogRaceInfos") == nil),
+                        and type(rawget(securePrivateAuras, "AnchorPrivateAura")) == "function",
                     rawget(__secureenv, "GetForbiddenObjectTable") ~= nil
                         and rawget(_G, "GetForbiddenObjectTable") == nil,
                     type(rawget(_G, "RegisterEventCallback")) == "function"
@@ -940,14 +894,13 @@ mod tests {
             bool,
             bool,
             bool,
-            bool,
         ) = env
             .eval(VERIFIED_MANIFEST_PROBE)
             .expect("verified R88y destinations should be observable");
         assert_eq!(
             routes_and_gap,
             (
-                true, true, true, true, true, true, true, true, true, true, true, true
+                true, true, true, true, true, true, true, true, true, true, true
             )
         );
     }

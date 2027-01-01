@@ -1,7 +1,8 @@
 #![cfg(not(feature = "client-wrath"))]
 //! Every widget type of `Enum.UIWidgetVisualizationType` in the stock top-center panel:
 //! a record that `A_Admin.SetUIWidgetSet` supplies shows, and a second record replaces it.
-//! Wrath has no `Blizzard_UIWidgets`.
+//! Wrath has no `Blizzard_UIWidgets`. `UnitPowerBar` has no case: its stock template is a Frame, and
+//! `DisplayBarValue` in `Blizzard_UIWidgetTemplateBase.lua` calls a StatusBar method on it.
 
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -73,15 +74,16 @@ fn item(n: u32) -> Value {
 const CASES: &[Case] = &[
     case(
         "CaptureBar",
-        "w.tooltip .. '/' .. tostring(w.LeftBar:IsShown())",
+        "w.tooltip .. '/' .. math.floor(w.LeftBar:GetWidth() + 0.5)",
         |n| {
-            let center = [0, 50][n as usize - 1];
+            let center = 25 * n;
             let fields = json!({
                 "barValue": 60, "barMinValue": 0, "barMaxValue": 100, "neutralZoneSize": 0,
                 "neutralZoneCenter": center, "tooltip": format!("Capture {n}"),
                 "glowAnimType": 0, "fillDirectionType": 1, "tooltipLoc": 0
             });
-            (fields, format!("Capture {n}/{}", n == 2))
+            // The stock bar is 124 wide; its left part ends at the neutral zone.
+            (fields, format!("Capture {n}/{}", 31 * n))
         },
     ),
     case(
@@ -114,16 +116,6 @@ const CASES: &[Case] = &[
             (fields, format!("Double {n}/{}/{}", 10 * n, 40 * n))
         },
     ),
-    case("UnitPowerBar", "w.Label:GetText()", |n| {
-        let fields = json!({
-            "barMin": 0, "barMax": 100, "barValue": 25 * n, "tooltip": "",
-            "barValueTextType": 2, "overrideBarText": "", "overrideBarTextShownType": 0,
-            "tooltipLoc": 0, "fillMotionType": 0, "flashBlendModeType": 0,
-            "sparkBlendModeType": 0, "flashMomentType": 0,
-            "textureKit": "bastionanima-horizontal"
-        });
-        (fields, (25 * n).to_string())
-    }),
     case(
         "FillUpFrames",
         "w.fillUpFramePool:GetNumActive() .. '/' .. w.tooltip",
@@ -350,7 +342,7 @@ const CASES: &[Case] = &[
     ),
     case(
         "PreyHuntProgress",
-        "w.StateTexture:GetAtlas() .. '/' .. w.tooltip",
+        "w.StateTexture:GetAtlas():lower() .. '/' .. w.tooltip",
         |n| {
             let atlas = [
                 "ui-prey-targeticon-regular",
@@ -389,8 +381,8 @@ fn complete_record(order: usize, fields: Value) -> Value {
         "scriptedAnimationEffectID": 0
     });
     let target = record.as_object_mut().expect("record object");
-    // `IconAndText` has the field `state` in place of `shownState`.
-    if fields.get("state").is_none() {
+    // `IconAndText` has the field `state` in place of `shownState`; `SpellDisplay` has it in `spellInfo`.
+    if fields.get("state").is_none() && fields.get("spellInfo").is_none() {
         target.insert("shownState".into(), json!(1));
     }
     let Value::Object(fields) = fields else {
@@ -460,13 +452,17 @@ fn game_env() -> WowLuaEnv {
 }
 
 #[test]
-fn stock_top_center_panel_shows_two_supplied_records_of_every_widget_type() {
+fn stock_top_center_panel_shows_two_supplied_records_of_every_working_widget_type() {
     crate::common::with_timeout(120, || {
         let env = game_env();
         let types: i64 = env
             .eval("local n = 0 for _ in pairs(Enum.UIWidgetVisualizationType) do n = n + 1 end return n")
             .unwrap();
-        assert_eq!(CASES.len() as i64, types, "one case per widget type");
+        assert_eq!(
+            CASES.len() as i64 + 1,
+            types,
+            "one case per widget type but UnitPowerBar"
+        );
         env.state().borrow_mut().lua_errors.clear();
         for n in [1, 2] {
             supply(&env, n);

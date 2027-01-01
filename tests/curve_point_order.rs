@@ -68,7 +68,7 @@ fn curves_reject_out_of_range_remove_without_mutation() {
         assert(not pcall(single.RemovePoint, single, 2))
         assert(single:GetPointCount() == 1 and single:GetPoint(1).y == 7)
         local color = C_CurveUtil.CreateColorCurve()
-        color:AddPoint(0, CreateColor(1, 0, 0, 1))
+        color:AddPoint(0, { r = 1, g = 0, b = 0, a = 1 })
         assert(not pcall(color.RemovePoint, color, 2))
         assert(color:GetPointCount() == 1)
         curve:RemovePoint(2)
@@ -172,7 +172,7 @@ fn scalar_point_collection_is_fresh_dense_sorted_and_bounded() {
 #[cfg(modern_retail_api)]
 const SECRET_CURVE_COORDINATES: &str = r#"
         local color = C_CurveUtil.CreateColorCurve()
-        color:SetPoints({{x=secretwrap(7), y=CreateColor(1, 0, 0, 1)}})
+        color:SetPoints({{x=secretwrap(7), y={ r = 1, g = 0, b = 0, a = 1 }}})
         assert(color:HasSecretValues())
         local color_point = color:GetPoint(1)
         assert(issecretvalue(color_point.x) and secretunwrap(color_point.x) == 7,
@@ -190,7 +190,7 @@ const SECRET_CURVE_COORDINATES: &str = r#"
         assert(issecretvalue(ca) and secretunwrap(ca) == 1)
 
         local channel_curve = C_CurveUtil.CreateColorCurve()
-        channel_curve:AddPoint(secretwrap(2), CreateColor(secretwrap(1), 0, 0, 1))
+        channel_curve:AddPoint(secretwrap(2), { r = secretwrap(1), g = 0, b = 0, a = 1 })
         local channel_point = channel_curve:GetPoint(1)
         assert(issecretvalue(channel_point.x) and secretunwrap(channel_point.x) == 2)
         assert(issecretvalue(channel_point.y.r) and secretunwrap(channel_point.y.r) == 1)
@@ -264,277 +264,165 @@ fn curve_secret_coordinates_stay_secret_through_getters_copy_and_evaluate() {
         .expect("secret curve coordinates stay secret through getters, Copy, and Evaluate");
 }
 
-const COLOR_STEP_FACTORY_SECRECY: &str = r#"
+const COLOR_STEP_RESULT_SECRECY: &str = r#"
         local step = C_CurveUtil.CreateColorCurve()
         step:SetType(Enum.LuaCurveType.Step)
-        step:AddPoint(0, CreateColor(secretwrap(0.375), 0, 0, 1))
-        step:AddPoint(1, CreateColor(0.75, 0, 0, 1))
-        local original = CreateColor
-        local calls = {}
-        CreateColor = function(...)
-            local args = {...}
-            calls[#calls + 1] = args
-            return original(...)
-        end
+        step:AddPoint(0, { r = secretwrap(0.375), g = 0, b = 0, a = 1 })
+        step:AddPoint(1, { r = 0.75, g = 0, b = 0, a = 1 })
         local selected = step:Evaluate(1)
-        local firstCalls = #calls
-        local hidden = step:Evaluate(0)
-        CreateColor = original
-        assert(firstCalls == 1, 'expected one factory call, got ' .. firstCalls)
-        local publicArgs = calls[1]
-        assert(publicArgs[1] == 0.75 and publicArgs[2] == 0 and publicArgs[3] == 0
-            and publicArgs[4] == 1, 'selected point channels not forwarded')
         assert(issecretvalue(selected), 'secret curve result lost wrapper')
         local selectedColor = secretunwrap(selected)
         assert(selectedColor.r == 0.75 and selectedColor.g == 0 and selectedColor.b == 0
             and selectedColor.a == 1, 'selected point color mismatch')
-        assert(#calls == 2, 'expected a second factory call for secret selected point')
-        local secretArgs = calls[2]
-        assert(issecretvalue(secretArgs[1]), 'selected secret channel was decoded for factory')
-        assert(secretunwrap(secretArgs[1]) == 0.375, 'selected secret channel mismatch')
-        assert(secretArgs[2] == 0 and secretArgs[3] == 0 and secretArgs[4] == 1)
+        local hidden = step:Evaluate(0)
         assert(issecretvalue(hidden), 'secret selected point result lost wrapper')
         local hiddenColor = secretunwrap(hidden)
         assert(issecretvalue(hiddenColor.r) and secretunwrap(hiddenColor.r) == 0.375,
             'returned secret channel lost wrapping')
-        for index, args in ipairs(calls) do
-            for _, value in ipairs(args) do
-                assert(not (type(value) == 'number' and value == 0.375),
-                    'decoded secret leaked in factory call ' .. index)
-                if not issecretvalue(value) then
-                    assert(value == 0.75 or value == 0 or value == 1,
-                        'unselected channel leaked in factory call ' .. index)
-                end
-            end
-        end
+        assert(hiddenColor.g == 0 and hiddenColor.b == 0 and hiddenColor.a == 1)
 "#;
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
-fn color_step_factory_only_receives_wrapped_selected_point_channels() {
+fn color_step_result_keeps_the_secrecy_of_the_selected_point() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(COLOR_STEP_FACTORY_SECRECY)
-        .expect("color Step evaluation must not disclose unselected or decoded channels");
+    env.exec(COLOR_STEP_RESULT_SECRECY)
+        .expect("color Step evaluation must keep the channels of the selected point wrapped");
 }
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-const COLOR_HOOK_HELPER: &str = r#"
-        local observed = {}
-        local function observe_factory()
-            hooksecurefunc('CreateColor', function(...)
-                observed[#observed + 1] = {...}
-            end)
-        end
-        local function assert_observed_result(color, label)
-            assert(#observed == 1, label .. ' factory calls: ' .. #observed)
-            local expected = {color.r, color.g, color.b, color.a}
-            local args = observed[1]
-            for index = 1, 4 do
-                local value = args[index]
-                if type(value) ~= 'number'
-                    or math.abs(value - expected[index]) > 0.000001 then
-                    error(label .. ' result did not reach hooked CreateColor')
-                end
-            end
-        end
-"#;
+const FAILING_GLOBAL_FACTORY: &str =
+    "CreateColor = function() error('a native color calls no Lua global') end";
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-fn run_color_hook_probe(body: &str, expectation: &str) {
+fn run_color_result_probe(body: &str, expectation: &str) {
     let env = WowLuaEnv::new().unwrap();
-    let script = format!("{COLOR_HOOK_HELPER}\n{body}");
+    let script = format!("{FAILING_GLOBAL_FACTORY}\n{body}");
     env.exec(&script).expect(expectation);
 }
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
-fn hooked_create_color_observes_public_linear_result() {
-    run_color_hook_probe(
+fn color_curve_linear_result_calls_no_lua_global() {
+    run_color_result_probe(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Linear)
-        curve:AddPoint(0, CreateColor(0, 0, 0, 1))
-        curve:AddPoint(1, CreateColor(1, 0, 0, 1))
-        observe_factory()
+        curve:AddPoint(0, { r = 0, g = 0, b = 0, a = 1 })
+        curve:AddPoint(1, { r = 1, g = 0, b = 0, a = 1 })
         local low = curve:Evaluate(0.25)
         assert(low.r == 0.25 and low.g == 0 and low.b == 0 and low.a == 1)
-        assert_observed_result(low, 'Linear first')
-        observed = {}
         local high = curve:Evaluate(0.75)
         assert(high.r == 0.75 and high.g == 0 and high.b == 0 and high.a == 1)
-        assert_observed_result(high, 'Linear second')
 "#,
-        "public Linear result must reach hooked CreateColor",
+        "the Linear result must be correct without a Lua global",
     );
 }
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
-fn hooked_create_color_observes_public_cosine_result() {
-    run_color_hook_probe(
+fn color_curve_cosine_result_calls_no_lua_global() {
+    run_color_result_probe(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Cosine)
-        curve:AddPoint(0, CreateColor(0, 0, 1, 1))
-        curve:AddPoint(1, CreateColor(1, 0, 0, 1))
-        observe_factory()
+        curve:AddPoint(0, { r = 0, g = 0, b = 1, a = 1 })
+        curve:AddPoint(1, { r = 1, g = 0, b = 0, a = 1 })
         local first = curve:Evaluate(0.25)
         local firstWeight = (1 - math.cos(math.pi * 0.25)) * 0.5
         assert(math.abs(first.r - firstWeight) < 0.000001
             and math.abs(first.b - (1 - firstWeight)) < 0.000001)
-        assert_observed_result(first, 'Cosine first')
-        observed = {}
         local second = curve:Evaluate(0.75)
         local secondWeight = (1 - math.cos(math.pi * 0.75)) * 0.5
         assert(math.abs(second.r - secondWeight) < 0.000001
             and math.abs(second.b - (1 - secondWeight)) < 0.000001)
-        assert_observed_result(second, 'Cosine second')
 "#,
-        "public Cosine result must reach hooked CreateColor",
+        "the Cosine result must be correct without a Lua global",
     );
 }
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
-fn hooked_create_color_observes_public_cubic_result() {
-    run_color_hook_probe(
+fn color_curve_cubic_result_calls_no_lua_global() {
+    run_color_result_probe(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Cubic)
-        curve:AddPoint(0, CreateColor(0, 0, 0, 1))
-        curve:AddPoint(1, CreateColor(0, 0, 0, 1))
-        curve:AddPoint(2, CreateColor(1, 0, 0, 1))
-        curve:AddPoint(3, CreateColor(1, 0, 0, 1))
-        observe_factory()
+        curve:AddPoint(0, { r = 0, g = 0, b = 0, a = 1 })
+        curve:AddPoint(1, { r = 0, g = 0, b = 0, a = 1 })
+        curve:AddPoint(2, { r = 1, g = 0, b = 0, a = 1 })
+        curve:AddPoint(3, { r = 1, g = 0, b = 0, a = 1 })
         local first = curve:Evaluate(1.25)
         assert(math.abs(first.r - 0.203125) < 0.000001)
-        assert_observed_result(first, 'Cubic first')
-        observed = {}
         local second = curve:Evaluate(1.75)
         assert(math.abs(second.r - 0.796875) < 0.000001)
-        assert_observed_result(second, 'Cubic second')
 "#,
-        "public Cubic result must reach hooked CreateColor",
+        "the Cubic result must be correct without a Lua global",
     );
 }
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
-fn hooked_create_color_observes_public_empty_result() {
-    run_color_hook_probe(
+fn color_curve_empty_result_calls_no_lua_global() {
+    run_color_result_probe(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
-        observe_factory()
         local color = curve:Evaluate(0)
         assert(color.r == 0 and color.g == 0 and color.b == 0 and color.a == 0)
-        assert_observed_result(color, 'Empty')
 "#,
-        "public empty color result must reach hooked CreateColor",
+        "the empty color result must be correct without a Lua global",
     );
 }
-
-#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-const CUBIC_EVALUATE_REMOVES_POINT_FROM_HOOK: &str = r#"
-        local curve = C_CurveUtil.CreateColorCurve()
-        curve:SetType(Enum.LuaCurveType.Cubic)
-        for i = 0, 3 do
-            curve:AddPoint(i, CreateColor(i < 2 and 0 or 1, 0, 0, 1))
-        end
-        local removed = false
-        local calls = {}
-        hooksecurefunc('CreateColor', function(...)
-            calls[#calls + 1] = {...}
-            if not removed then
-                removed = true
-                curve:RemovePoint(4)
-            end
-        end)
-        local color = curve:Evaluate(1.5)
-        assert(color.r == 0.5, 'blended red expected 0.5, got ' .. tostring(color.r))
-        assert(#calls == 1, 'expected one factory call, got ' .. #calls)
-        assert(calls[1][1] == 0.5 and calls[1][2] == 0 and calls[1][3] == 0
-            and calls[1][4] == 1, 'hook did not observe blended result')
-        assert(curve:GetPointCount() == 3, 'hook removal did not leave three points')
-"#;
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 const COLOR_ENDPOINT_PROBES: &str = r#"
         local linear = C_CurveUtil.CreateColorCurve()
         linear:SetType(Enum.LuaCurveType.Linear)
-        linear:AddPoint(0, CreateColor(0.2, 0, 0, 1))
-        linear:AddPoint(1, CreateColor(0.8, 0, 0, 1))
+        linear:AddPoint(0, { r = 0.2, g = 0, b = 0, a = 1 })
+        linear:AddPoint(1, { r = 0.8, g = 0, b = 0, a = 1 })
         local cubic = C_CurveUtil.CreateColorCurve()
         cubic:SetType(Enum.LuaCurveType.Cubic)
-        cubic:AddPoint(0, CreateColor(0, 0, 0, 1))
-        cubic:AddPoint(1, CreateColor(0.25, 0, 0, 1))
-        cubic:AddPoint(2, CreateColor(0.75, 0, 0, 1))
-        cubic:AddPoint(3, CreateColor(1, 0, 0, 1))
+        cubic:AddPoint(0, { r = 0, g = 0, b = 0, a = 1 })
+        cubic:AddPoint(1, { r = 0.25, g = 0, b = 0, a = 1 })
+        cubic:AddPoint(2, { r = 0.75, g = 0, b = 0, a = 1 })
+        cubic:AddPoint(3, { r = 1, g = 0, b = 0, a = 1 })
         local single = C_CurveUtil.CreateColorCurve()
-        single:AddPoint(0, CreateColor(0.4, 0, 0, 1))
-        observe_factory()
+        single:AddPoint(0, { r = 0.4, g = 0, b = 0, a = 1 })
         local low = linear:Evaluate(-1)
         assert(low.r == 0.2)
-        assert_observed_result(low, 'Linear low endpoint')
-        observed = {}
         local high = linear:Evaluate(2)
         assert(high.r == 0.8)
-        assert_observed_result(high, 'Linear high endpoint')
-        observed = {}
         local before = cubic:Evaluate(0.5)
         assert(before.r == 0.25)
-        assert_observed_result(before, 'Cubic lower clamp')
-        observed = {}
         local after = cubic:Evaluate(2.5)
         assert(after.r == 0.75)
-        assert_observed_result(after, 'Cubic upper clamp')
-        observed = {}
         local constant = single:Evaluate(5)
         assert(constant.r == 0.4)
-        assert_observed_result(constant, 'Single-point endpoint')
 "#;
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
-fn hooked_create_color_mutation_during_cubic_evaluate_keeps_result() {
-    run_color_hook_probe(
-        CUBIC_EVALUATE_REMOVES_POINT_FROM_HOOK,
-        "Cubic evaluation must finish reading points before the public factory hook runs",
-    );
-}
-
-#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-#[test]
-fn hooked_create_color_observes_endpoint_results_once() {
-    run_color_hook_probe(
+fn color_curve_endpoint_results_call_no_lua_global() {
+    run_color_result_probe(
         COLOR_ENDPOINT_PROBES,
-        "endpoint evaluation must call hooked CreateColor exactly once",
+        "endpoint results must be correct without a Lua global",
     );
 }
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
-fn hooked_create_color_observes_step_selected_channels_only() {
-    run_color_hook_probe(
+fn color_curve_step_selects_the_channels_of_one_point() {
+    run_color_result_probe(
         r#"
         local curve = C_CurveUtil.CreateColorCurve()
         curve:SetType(Enum.LuaCurveType.Step)
-        curve:AddPoint(0, CreateColor(0.25, 0.5, 0.75, 1))
-        curve:AddPoint(1, CreateColor(0.9, 0.8, 0.7, 1))
-        observe_factory()
+        curve:AddPoint(0, { r = 0.25, g = 0.5, b = 0.75, a = 1 })
+        curve:AddPoint(1, { r = 0.9, g = 0.8, b = 0.7, a = 1 })
         local first = curve:Evaluate(0)
-        assert(#observed == 1, 'Step first selection factory calls: ' .. #observed)
-        local firstArgs = observed[1]
-        assert(firstArgs[1] == 0.25 and firstArgs[2] == 0.5
-            and firstArgs[3] == 0.75 and firstArgs[4] == 1)
-        assert_observed_result(first, 'Step')
-        observed = {}
+        assert(first.r == 0.25 and first.g == 0.5 and first.b == 0.75 and first.a == 1)
         local second = curve:Evaluate(1)
-        assert(#observed == 1, 'Step second selection factory calls: ' .. #observed)
-        local secondArgs = observed[1]
-        assert(secondArgs[1] == 0.9 and secondArgs[2] == 0.8
-            and secondArgs[3] == 0.7 and secondArgs[4] == 1)
-        assert_observed_result(second, 'Step')
+        assert(second.r == 0.9 and second.g == 0.8 and second.b == 0.7 and second.a == 1)
 "#,
-        "public Step result must reach hooked CreateColor with selected channels only",
+        "the Step result must be correct without a Lua global",
     );
 }

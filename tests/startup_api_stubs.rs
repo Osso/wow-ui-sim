@@ -524,15 +524,7 @@ fn startup_quest_link_and_date_helpers_are_callable() {
         quest_link.contains(&format!("|Hquest:{link_target}|h[The Lost Expedition]|h")),
         "GetQuestLink should return a colored quest hyperlink"
     );
-    let expected_reset_time = if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        68_400.0
-    } else {
-        86_400.0
-    };
-    assert_eq!(reset_time, expected_reset_time);
+    assert_eq!(reset_time, 68_400.0, "12:00 to the next 07:00");
     assert_eq!(calendar_type, "table");
     assert_eq!(calendar_year_type, "number");
 }
@@ -595,37 +587,31 @@ fn startup_clip_cursor_and_other_pet_probes_default_false() {
     );
 }
 
+// The 3.3.5 client has none of these namespaces.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn startup_world_map_provider_list_apis_are_iterable() {
     let env = env();
-    let ok: bool = env
-        .eval(
-            r#"
-            return pcall(function()
-                for _, value in ipairs(C_QuestLine.GetAvailableQuestLines(947)) do end
-                for _, value in ipairs(C_QuestLine.GetForceVisibleQuests(947)) do end
-                for _, value in ipairs(C_AreaPoiInfo.GetQuestHubsForMap(947)) do end
-                for _, value in ipairs(C_AreaPoiInfo.GetEventsForMap(947)) do end
-                for _, value in ipairs(C_AreaPoiInfo.GetDelvesForMap(947)) do end
-                for _, value in ipairs(C_ResearchInfo.GetDigSitesForMap(947)) do end
-                for _, value in ipairs(C_EncounterJournal.GetDungeonEntrancesForMap(947)) do end
-                for _, value in ipairs(C_EncounterJournal.GetEncountersOnMap(947)) do end
-                for _, value in ipairs(C_Map.GetMapBannersForMap(947)) do end
-                for _, value in ipairs(C_Map.GetMapLinksForMap(947)) do end
-                for _, value in ipairs(C_DeathInfo.GetGraveyardsForMap(947)) do end
-                for _, value in ipairs(C_ContentTracking.GetCollectableSourceTypes()) do end
-                local _, trackables = C_ContentTracking.GetTrackablesOnMap(1, 947)
-                for _, value in ipairs(trackables) do end
-                for _, focus in ipairs(GetMouseFoci()) do end
-            end)
-            "#,
-        )
-        .expect("world-map provider iterable smoke test should run");
-
-    assert!(
-        ok,
-        "world-map provider list APIs should return empty tables rather than nil"
-    );
+    env.exec(
+        r#"
+        for _, value in ipairs(C_QuestLine.GetAvailableQuestLines(947)) do end
+        for _, value in ipairs(C_QuestLine.GetForceVisibleQuests(947)) do end
+        for _, value in ipairs(C_AreaPoiInfo.GetQuestHubsForMap(947)) do end
+        for _, value in ipairs(C_AreaPoiInfo.GetEventsForMap(947)) do end
+        for _, value in ipairs(C_AreaPoiInfo.GetDelvesForMap(947)) do end
+        for _, value in ipairs(C_ResearchInfo.GetDigSitesForMap(947)) do end
+        for _, value in ipairs(C_EncounterJournal.GetDungeonEntrancesForMap(947)) do end
+        for _, value in ipairs(C_EncounterJournal.GetEncountersOnMap(947)) do end
+        for _, value in ipairs(C_Map.GetMapBannersForMap(947)) do end
+        for _, value in ipairs(C_Map.GetMapLinksForMap(947)) do end
+        for _, value in ipairs(C_DeathInfo.GetGraveyardsForMap(947)) do end
+        for _, value in ipairs(C_ContentTracking.GetCollectableSourceTypes()) do end
+        local _, trackables = C_ContentTracking.GetTrackablesOnMap(1, 947)
+        for _, value in ipairs(trackables) do end
+        for _, focus in ipairs(GetMouseFoci()) do end
+        "#,
+    )
+    .expect("world-map provider lists should be tables");
 }
 
 #[test]

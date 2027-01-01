@@ -6,7 +6,7 @@
 use super::c_action_bar_counts::format_display_count;
 use super::c_spell::read_strict_spell_argument;
 use super::c_spell::resolve_spell_identifier;
-use super::charge_state::cooldowns_are_restricted;
+use super::charge_state::cooldown_is_secret;
 #[cfg(spell_display_api)]
 use super::charge_state::read_charge_state;
 #[cfg(spell_display_api)]
@@ -154,7 +154,7 @@ pub(super) fn push_resolved_cast_count(
         let sim = borrow_state(state)?;
         (
             cast_count_number(&sim, spell_id),
-            cooldowns_are_restricted(&sim),
+            cooldown_is_secret(&sim, spell_id),
         )
     };
     let result = if restricted {
@@ -342,7 +342,7 @@ fn read_retail_display_text(
 ) -> LuaResult<(String, bool)> {
     let sim = borrow_state(state)?;
     let uses_cast_count = spell_id.is_some_and(|id| has_reagent_display_mode(&sim, id));
-    let restricted = cooldowns_are_restricted(&sim);
+    let restricted = cooldown_is_secret(&sim, spell_id);
     let display = if uses_cast_count {
         let quantity = spell_id.map_or(0, |id| retail_spell_cast_count(&sim, id));
         format_retail_cast_display(quantity, maximum, replacement)
@@ -447,5 +447,5 @@ fn read_display_snapshot(
     let quantity = read_charge_state(&sim, spell_id)
         .and_then(|charge| charge.displayed_count())
         .or(cast_quantity);
-    Ok((quantity, cooldowns_are_restricted(&sim)))
+    Ok((quantity, cooldown_is_secret(&sim, spell_id)))
 }

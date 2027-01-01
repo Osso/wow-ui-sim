@@ -171,10 +171,7 @@ pub(super) fn unit_realm_relationship(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-0-0")]
 pub(super) use super::super::real::party_ai::unit_in_party_is_ai;
-#[cfg(not(feature = "retail-12-0-0"))]
-pub(super) use crate::lua_api::workarounds::unit_in_party_is_ai;
 
 /// `UnitIsPVPFreeForAll(unit)` — FFA PVP is not modeled.
 pub(super) fn unit_is_pvp_free_for_all(state: &mut LuaState) -> LuaResult<u32> {
@@ -303,7 +300,7 @@ pub(super) fn unit_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let in_range = unit_is_in_range(state, &unit)?;
     state.push(Val::Bool(in_range));
     state.push(Val::Bool(!unit.is_empty()));
-    Ok(2)
+    Ok(crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns(state, 2))
 }
 
 /// `CheckInteractDistance(unit, index)` — sim reuses the coarse in-range

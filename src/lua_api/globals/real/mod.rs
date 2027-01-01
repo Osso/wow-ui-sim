@@ -94,7 +94,7 @@ pub mod combat_probes;
 pub mod combat_stats;
 pub mod combo_points;
 pub(crate) mod companions;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) mod configuration_warnings;
 pub(crate) mod console_presentation;
 pub mod container_legacy;
@@ -196,10 +196,7 @@ pub(crate) mod inspect_honor;
     feature = "client-wowforever"
 ))]
 pub(crate) mod instance_legacy;
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
+#[cfg(unit_secrecy_api)]
 pub mod instanced_identity;
 #[cfg(feature = "interaction-dialogs")]
 pub mod interaction_dialogs;
@@ -217,11 +214,7 @@ pub(crate) mod legacy_guild_roster;
     feature = "client-anniversary"
 ))]
 pub(crate) mod legacy_reputation;
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(not(modern_retail_api))]
 pub mod legacy_skills;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_sound;
@@ -292,7 +285,6 @@ pub mod neighborhood_invites;
 pub mod net_stats;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod neutral_faction;
-#[cfg(feature = "retail-12-0-0")]
 pub(crate) mod party_ai;
 pub(crate) mod performance_inputs;
 pub(crate) mod performance_metrics;
@@ -392,11 +384,6 @@ pub mod table_extensions;
 pub mod table_freeze;
 pub mod table_remove_multi;
 pub(crate) mod talent_wipe;
-#[cfg(any(
-    feature = "retail-12-1-5",
-    feature = "client-wrath",
-    feature = "client-wowforever"
-))]
 pub(crate) mod taxi_map;
 pub mod template_queries;
 pub(crate) mod texture_result;
@@ -475,11 +462,7 @@ pub mod wrath_item_socketing;
 pub mod wrath_legacy;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_legacy_lfg;
-#[cfg(any(
-    feature = "client-wrath",
-    feature = "client-era",
-    feature = "client-anniversary"
-))]
+#[cfg(not(modern_retail_api))]
 pub mod wrath_legacy_state;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_minimap_arrows;
@@ -493,6 +476,8 @@ pub(crate) mod wrath_spellbook;
 pub(crate) mod wrath_startup_queries;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_trade;
+#[cfg(feature = "client-wrath")]
+mod wrath_trade_skill_filters;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_voice;
 pub mod xp_honor_rest;

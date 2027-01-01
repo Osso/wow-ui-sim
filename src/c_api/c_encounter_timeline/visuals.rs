@@ -24,8 +24,7 @@ fn color(state: &mut LuaState) -> LuaResult<u32> {
     };
     // UNKNOWN: Forever has no GlobalColor row for these names; white is simulator policy.
     let (r, g, b, a) = client_color_rgba(state, name).unwrap_or((1.0, 1.0, 1.0, 1.0));
-    let function = crate::c_api::global_val(state, "CreateColor");
-    let value = call_function_state(state, function, &[r, g, b, a].map(Val::Num))?;
+    let value = crate::c_api::c_ui_color::new_color(state, [r, g, b, a]);
     state.push(value);
     Ok(1)
 }

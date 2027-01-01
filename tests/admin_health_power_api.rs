@@ -269,7 +269,7 @@ fn unit_detailed_heal_prediction_populates_calculator() {
     assert!(!incoming_clamped);
     assert_eq!(current_health, 75000);
     assert_eq!(maximum_health, 200000);
-    assert!(!has_secret_values);
+    assert_eq!(has_secret_values, cfg!(unit_secrecy_api));
 }
 
 #[test]
@@ -533,9 +533,9 @@ fn unit_power_percent_supplied_color_curve_tracks_live_power() {
         end
         -- The 0..100 input scale is simulator policy, not native evidence.
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0, CreateColor(1, 0, 0, 1))
-        curve:AddPoint(25, CreateColor(0, 1, 0.5, 0.5))
-        curve:AddPoint(100, CreateColor(1, 0, 1, 1))
+        curve:AddPoint(0, { r = 1, g = 0, b = 0, a = 1 })
+        curve:AddPoint(25, { r = 0, g = 1, b = 0.5, a = 0.5 })
+        curve:AddPoint(100, { r = 1, g = 0, b = 1, a = 1 })
         A_Admin.SetPlayerPower(5000, 20000, 0)
         local color = one_result(UnitPowerPercent('player', 0, false, curve))
         assert(type(color) == 'table', 'supplied color curve must return a color')
@@ -766,9 +766,9 @@ fn unit_health_percent_supplied_color_curve_tracks_live_target_health() {
         end
         -- The 0..100 input scale is simulator policy, not native evidence.
         local curve = C_CurveUtil.CreateColorCurve()
-        curve:AddPoint(0, CreateColor(1, 0, 0, 1))
-        curve:AddPoint(25, CreateColor(0, 1, 0.5, 0.5))
-        curve:AddPoint(100, CreateColor(1, 0, 1, 1))
+        curve:AddPoint(0, { r = 1, g = 0, b = 0, a = 1 })
+        curve:AddPoint(25, { r = 0, g = 1, b = 0.5, a = 0.5 })
+        curve:AddPoint(100, { r = 1, g = 0, b = 1, a = 1 })
         A_Admin.SetTarget('Boss', 63, 1, true)
         A_Admin.SetTargetHealth(5000, 20000)
         local color = one_result(UnitHealthPercent('target', false, curve))
@@ -836,8 +836,8 @@ mod forever_percent {
             .exec(
                 r#"
             local curve = C_CurveUtil.CreateColorCurve()
-            curve:AddPoint(0, CreateColor(1, 0, 0, 1))
-            curve:AddPoint(1, CreateColor(0, 1, 1, 0))
+            curve:AddPoint(0, { r = 1, g = 0, b = 0, a = 1 })
+            curve:AddPoint(1, { r = 0, g = 1, b = 1, a = 0 })
             A_Admin.SetTarget('Boss', 63, 1, true)
             for _, fraction in ipairs({0.25, 0.75, 1}) do
                 A_Admin.SetTargetHealth(fraction * 20000, 20000)
@@ -877,7 +877,7 @@ mod forever_percent {
             local curve = C_CurveUtil.CreateColorCurve()
             curve:SetType(Enum.LuaCurveType.Step)
             for id = 1, 5 do
-                curve:AddPoint(id / 5, CreateColor(id / 5, 1 - id / 5, 0.5, 1))
+                curve:AddPoint(id / 5, { r = id / 5, g = 1 - id / 5, b = 0.5, a = 1 })
             end
             A_Admin.SetPlayerPower(2500, 10000, 0)
             for _, points in ipairs({1, 3, 5, 2}) do

@@ -33,7 +33,6 @@ The original cached Blizzard combat-log processor, arena debuff cleanup and grou
 - `tests/cf2_group_buff_preservation.rs` — Forever getter boundary and direct payload preservation only.
 - `src/lua_api/globals/auras.rs` — existing aura lookup and public `AddBlockedAura`; live blocks currently reside in namespace state, not the unused `SimState.blocked_auras_by_unit` field.
 - `src/lua_api/workarounds/temporary/combat_log_state.rs` — existing temporary combat history; no secure event-filter matching model.
-- `src/lua_api/workarounds/temporary/unit_auras_state.rs` — existing modern-profile alert state; current feature selection omits the Forever getter/setter.
 - Future backing filter/aura-control model and C namespace registration belong in `src/c_api/`. No producer implementation is included here; no workaround or vendor patch is proposed.
 
 ## Tests asserting this spec

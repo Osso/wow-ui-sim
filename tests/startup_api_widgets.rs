@@ -461,10 +461,7 @@ fn expansion_display_logo_comes_from_the_client_export() {
 const STARTUP_EXPANSION_AND_THREAT_PROBE: &str = r#"
             local detailedStatus = select(2, UnitDetailedThreatSituation("player", "target"))
             return GetServerExpansionLevel(),
-                   GetClientDisplayExpansionLevel(),
                    GetAccountExpansionLevel(),
-                   GetMaxLevelForExpansionLevel(0),
-                   GetMaxLevelForPlayerExpansion(),
                    UnitIsHumanPlayer("player"),
                    IsThreatWarningEnabled(),
                    UnitThreatSituation("player") or 0,
@@ -475,38 +472,49 @@ const STARTUP_EXPANSION_AND_THREAT_PROBE: &str = r#"
 #[test]
 fn startup_expansion_and_threat_stubs_return_safe_values() {
     let env = env();
-    let result: (f64, f64, f64, f64, f64, bool, bool, f64, f64, f64) =
+    let result: (f64, f64, bool, bool, f64, f64, f64) =
         env.eval(STARTUP_EXPANSION_AND_THREAT_PROBE).unwrap();
     let display = client_expansion_level();
-    let cap = if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
-        90.0
-    } else if cfg!(any(
-        feature = "client-wowforever",
-        feature = "client-era",
-        feature = "client-anniversary"
-    )) {
-        60.0
-    } else {
-        80.0
-    };
     let server = f64::from(wow_ui_sim::client_profile::ACTIVE.current_expansion_level());
     assert_eq!(result.0, server);
     assert_eq!(result.1, display);
-    assert_eq!(result.2, display);
-    assert_eq!(result.3, 60.0, "Classic cap");
-    assert_eq!(result.4, cap);
     assert!(
-        result.5,
+        result.2,
         "player should resolve as a human player in the sim"
     );
     assert_eq!(
-        result.6,
+        result.3,
         threat_warning_enabled_by_default(),
         "threat warning follows the threatWarning CVar and group state"
     );
-    assert_eq!(result.7, 0.0);
-    assert_eq!(result.8, 0.0);
-    assert_eq!(result.9, 0.0);
+    assert_eq!(result.4, 0.0);
+    assert_eq!(result.5, 0.0);
+    assert_eq!(result.6, 0.0);
+}
+
+// 3.3.5 has no level query for an expansion.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_level_caps_follow_the_expansion_of_the_client() {
+    let caps: (f64, f64) = env()
+        .eval("return GetMaxLevelForExpansionLevel(0), GetMaxLevelForPlayerExpansion()")
+        .unwrap();
+    let cap = if cfg!(any(feature = "retail-12-1-5", feature = "client-mists")) {
+        90.0
+    } else {
+        60.0
+    };
+    assert_eq!(caps, (60.0, cap));
+}
+
+// 3.3.5 has no `GetClientDisplayExpansionLevel`.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_display_expansion_is_the_expansion_of_the_client() {
+    let level: f64 = env()
+        .eval("return GetClientDisplayExpansionLevel()")
+        .unwrap();
+    assert_eq!(level, client_expansion_level());
 }
 
 #[test]
@@ -542,26 +550,19 @@ fn unit_is_human_player_matches_simulated_player_tokens() {
 fn startup_color_and_event_toast_globals_are_seeded() {
     let env = env();
     crate::common::load_color_globals(&env);
-    let expected = expected_toast_override();
-    let (is_absent, is_false, color_type, a): (bool, bool, String, f64) = env
+    let (is_absent, color_type, a): (bool, String, f64) = env
         .eval(
             r#"
             local color = POWERBAR_PREDICTION_COLOR_FURY
             return rawget(_G, "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE") == nil,
-                   EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE == false,
                    type(color),
                    color and color.a or 0
             "#,
         )
         .unwrap();
-    let matches = if expected == "absent" {
-        is_absent && !is_false
-    } else {
-        is_false && !is_absent
-    };
     assert!(
-        matches,
-        "EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE must be exactly {expected} on this profile"
+        is_absent,
+        "only the Plunderstorm constants set EVENT_TOAST_MANAGER_OFFSET_Y_OVERRIDE"
     );
     // Only the Retail, PTR and Forever GlobalColor tables have this row.
     let expected_color = if wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api() {
@@ -570,17 +571,6 @@ fn startup_color_and_event_toast_globals_are_seeded() {
         ("nil", 0.0)
     };
     assert_eq!((color_type.as_str(), a), expected_color);
-}
-
-fn expected_toast_override() -> &'static str {
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        "absent"
-    } else {
-        "false"
-    }
 }
 
 #[test]

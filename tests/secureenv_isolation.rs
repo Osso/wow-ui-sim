@@ -1315,13 +1315,8 @@ fn retail_r88n11b_members_publish_distinct_flag3_functions() {
         namespaces, 6,
         "all verified namespace roots must be separate"
     );
-    assert_eq!(present, 36, "expected all modeled members to publish");
-    assert_eq!(
-        missing,
-        vec!["C_CurveUtil.EvaluateGameCurve".to_string()],
-        "only the unimplemented simulator member should remain absent"
-    );
-    assert_eq!(present + missing.len() as i64, 37);
+    assert!(missing.is_empty(), "absent members: {missing:?}");
+    assert_eq!(present, 37, "expected all members to publish");
     assert!(
         failures.is_empty(),
         "invalid secure publications: {failures:?}"
@@ -1379,13 +1374,8 @@ fn retail_r88n11b_c_texture_members_publish_distinct_flag3_functions() {
         roots_are_separate,
         "C_Texture namespaces must remain separate"
     );
-    assert_eq!(present, 10, "publish existing flag-3 functions only");
-    assert_eq!(
-        missing,
-        vec!["C_Texture.GetAtlasID".to_string()],
-        "unimplemented members must remain absent"
-    );
-    assert_eq!(present + missing.len() as i64, TEXTURE_MEMBERS.len() as i64);
+    assert!(missing.is_empty(), "absent members: {missing:?}");
+    assert_eq!(present, TEXTURE_MEMBERS.len() as i64);
     assert!(
         failures.is_empty(),
         "invalid C_Texture routes: {failures:?}"

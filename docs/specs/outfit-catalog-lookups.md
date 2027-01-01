@@ -22,7 +22,6 @@ Focused default-retail GREEN: 5/5 tests, exit 0, on shared build revision `72220
 - `src/c_api/c_transmog_outfit_info/catalog.rs`: catalog entries, queries, secret validation, fresh entry serialization.
 - `src/c_api/mod.rs`: public module visibility for state fixtures.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: patch-gated empty catalog state.
-- `src/lua_api/workarounds/temporary/transmog_outfit_slot_defaults.rs`: obsolete `GetOutfitInfo` nil fallback removed, not retained as an alternate path.
 
 ## Tests asserting this spec
 

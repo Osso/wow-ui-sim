@@ -69,9 +69,7 @@ pub struct GameRulesState {
     /// `Enum.EventRealmQueues` flags; `0 = None` outside event realms.
     pub event_realm_queues: i32,
     /// Independent host capability for mainline lobby entry.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub mainline_lobby_queue_enabled: bool,
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     mainline_lobby: LobbyQueue,
     /// R50 observed setter effects; no assumed native initial choice.
     pub experience_preset_changed: bool,
@@ -98,9 +96,7 @@ impl Default for GameRulesState {
             splash_already_shown: false,
             sd_toggle_usage_location: None,
             event_realm_queues: 0,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             mainline_lobby_queue_enabled: false,
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             mainline_lobby: Default::default(),
             experience_preset_changed: false,
             classic_experience_chosen: None,
@@ -249,7 +245,6 @@ impl GameRulesState {
     }
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 impl GameRulesState {
     pub fn mainline_lobby(&self) -> &LobbyQueue {
         &self.mainline_lobby

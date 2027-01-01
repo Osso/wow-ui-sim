@@ -19,7 +19,6 @@ M1 restores only original-consumer conditions exposed by [factory removal](c-nam
 - `src/c_api/c_date_and_time.rs` — Forever day/night observation and transition notification.
 - `src/c_api/ranged_slot.rs` — ranged slot.
 - `src/c_api/c_game_rules.rs` — Hardcore rule.
-- `src/lua_api/workarounds/temporary/game_rules_namespace_fallback.rs` — preserves its unrelated unknown-member diagnostic test.
 
 ## Tests asserting this spec
 

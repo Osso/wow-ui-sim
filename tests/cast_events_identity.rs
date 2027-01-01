@@ -293,7 +293,7 @@ mod model_identity {
             ))
             .expect("create public visitor and prior binding");
             let guid: String = env.eval("return UnitGUID('target')").unwrap();
-            env.state().borrow_mut().instance_identity.on_instanced_map = true;
+            env.state().borrow_mut().restricted_actions[4] = 2;
             env.exec(&format!(
                 r#"
                 assert(issecretvalue(UnitName('target')), 'instance visitor name is secret')
@@ -322,7 +322,7 @@ mod model_identity {
             {
                 let mut sim = env.state().borrow_mut();
                 sim.instance_identity.player_owned_guids.remove(&guid);
-                sim.instance_identity.on_instanced_map = false;
+                sim.restricted_actions[4] = 0;
             }
             env.exec(&format!(
                 "assert(not issecretvalue(UnitGUID('target')), 'map exit makes visitor GUID public'); assert({name}:{method}('target') == true, '{name}:{method} assigns visitor after map exit')"

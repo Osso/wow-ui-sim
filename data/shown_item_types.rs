@@ -17,19 +17,19 @@
 // era 1.15.9.70003 ItemSubClass sha256 dbea588f9f6b5e2a4b6e14c6b7c7af2fb8c7cf0f8f8ef56c49668b297a501014
 use crate::client_profile::ClientProfile::{self, *};
 
-/// The subclasses of an item class with a name in the slot row of a tooltip.
+/// The subclasses of an item class with their names in the slot row of a tooltip.
 #[rustfmt::skip]
-pub(crate) fn shown_subclasses(client: ClientProfile, class: u8) -> &'static [u8] {
+pub(crate) fn shown_subclasses(client: ClientProfile, class: u8) -> &'static [(u8, &'static str)] {
     match (client, class) {
-        (Retail | Ptr, 2) => &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16, 17, 18, 19, 20],
-        (WowForever | Mists | Wrath | Era | Anniversary, 2) => &[0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 17, 18, 19, 20],
-        (Retail | Ptr | Mists, 4) => &[1, 2, 3, 4, 6, 7, 8, 9, 10, 11],
-        (WowForever | Era | Anniversary, 4) => &[1, 2, 3, 4, 6, 7, 8, 9],
-        (Wrath, 4) => &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-        (Retail | Ptr | WowForever | Wrath | Era | Anniversary, 6) => &[1, 2, 3, 4],
-        (Mists, 6) => &[2, 3],
-        (Retail | Ptr, 15) => &[5, 6],
-        (WowForever | Mists | Wrath, 15) => &[5],
+        (Retail | Ptr, 2) => &[(0, "Axe"), (1, "Axe"), (2, "Bow"), (3, "Gun"), (4, "Mace"), (5, "Mace"), (6, "Polearm"), (7, "Sword"), (8, "Sword"), (9, "Warglaives"), (10, "Staff"), (13, "Fist Weapon"), (15, "Dagger"), (16, "Thrown"), (17, "Spear"), (18, "Crossbow"), (19, "Wand"), (20, "Fishing Pole")],
+        (WowForever | Mists | Wrath | Era | Anniversary, 2) => &[(0, "Axe"), (1, "Axe"), (2, "Bow"), (3, "Gun"), (4, "Mace"), (5, "Mace"), (6, "Polearm"), (7, "Sword"), (8, "Sword"), (10, "Staff"), (13, "Fist Weapon"), (15, "Dagger"), (16, "Thrown"), (17, "Spear"), (18, "Crossbow"), (19, "Wand"), (20, "Fishing Pole")],
+        (Retail | Ptr | Mists, 4) => &[(1, "Cloth"), (2, "Leather"), (3, "Mail"), (4, "Plate"), (6, "Shield"), (7, "Libram"), (8, "Idol"), (9, "Totem"), (10, "Sigil"), (11, "Relic")],
+        (WowForever | Era | Anniversary, 4) => &[(1, "Cloth"), (2, "Leather"), (3, "Mail"), (4, "Plate"), (6, "Shield"), (7, "Libram"), (8, "Idol"), (9, "Totem")],
+        (Wrath, 4) => &[(1, "Cloth"), (2, "Leather"), (3, "Mail"), (4, "Plate"), (5, "Buckler(OBSOLETE)"), (6, "Shield"), (7, "Libram"), (8, "Idol"), (9, "Totem"), (10, "Sigil")],
+        (Retail | Ptr | WowForever | Wrath | Era | Anniversary, 6) => &[(1, "Bolt(OBSOLETE)"), (2, "Arrow"), (3, "Bullet"), (4, "Thrown(OBSOLETE)")],
+        (Mists, 6) => &[(2, "Arrow"), (3, "Bullet")],
+        (Retail | Ptr, 15) => &[(5, "Mount"), (6, "Mount Equipment")],
+        (WowForever | Mists | Wrath, 15) => &[(5, "Mount")],
         _ => &[],
     }
 }

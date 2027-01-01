@@ -8,6 +8,8 @@ mod access_restrictions;
 mod attributes;
 pub(crate) mod callbacks;
 mod events;
+#[cfg(not(feature = "client-wrath"))]
+pub(crate) use events::callback_denied;
 pub(crate) use events::{
     accept_xml_script, client_has_script, every_frame_accepts_xml_script, script_owner_label,
 };

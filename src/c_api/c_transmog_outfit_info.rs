@@ -24,9 +24,7 @@ pub use model::{OutfitContents, OutfitState, SituationCategory, SituationGroup};
 mod imports;
 mod lifecycle;
 mod pending;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod sheathe;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use sheathe::register_admin as register_sheathe_admin;
 mod situation_catalog;
 mod situations;
@@ -57,7 +55,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     pending_cost::register(state, namespace)?;
     lifecycle::register(state, namespace)?;
     pending::register(state, namespace)?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     sheathe::register(state, namespace)?;
     situations::register(state, namespace)?;
     slots::register(state, namespace)?;

@@ -1,11 +1,11 @@
 #![cfg(feature = "client-retail")]
 use crate::common::blizzard_ui_dir;
 
-use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::c_api::c_housing::catalog::{
     HousingCatalogCategoryRecord, HousingCatalogEntryID, HousingCatalogEntryRecord,
     HousingCatalogSubcategoryRecord,
 };
+use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 
@@ -216,6 +216,7 @@ fn blizzard_deprecated_housing_catalog_wraps_category_info_with_legacy_field(env
 
 prefork_full_ui_case! {
 fn blizzard_deprecated_housing_catalog_publishes_get_featured_decor_alias(env: &WowLuaEnv) {
+    crate::common::housing_market::supply_chair_and_lamp(env);
 
     let installed: bool = env
         .eval("return type(C_HousingCatalog.GetFeaturedDecor) == 'function'")

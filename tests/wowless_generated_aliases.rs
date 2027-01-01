@@ -32,6 +32,9 @@ fn wowless_generated_stdlib_aliases_are_distinct_closures() {
         for word in string.gfind("alpha beta", "%a+") do oldMatches[#oldMatches + 1] = word end
         assert(#oldMatches == 2 and oldMatches[1] == "alpha" and oldMatches[2] == "beta")
 
+        assert(type(string.concat) == "function" and not rawequal(string.concat, strconcat))
+        assert(string.concat("a", "b") == "ab")
+
         assert(type(bit.rshift) == "function" and type(bit.arshift) == "function")
         assert(not rawequal(bit.rshift, bit.arshift))
         assert(bit.rshift(16, 2) == 4 and bit.arshift(16, 2) == 4)
@@ -46,8 +49,6 @@ fn wowless_generated_retail_library_aliases_are_distinct_closures() {
     let env = WowLuaEnv::new().expect("create bare retail environment");
     env.exec(
         r#"
-        assert(type(string.concat) == "function" and not rawequal(string.concat, strconcat))
-        assert(string.concat("a", "b") == "ab")
         assert(type(string.split) == "function" and not rawequal(string.split, strsplit))
         local first, second = string.split(",", "a,b")
         assert(first == "a" and second == "b")

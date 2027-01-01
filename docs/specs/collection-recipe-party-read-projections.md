@@ -14,7 +14,7 @@ VERIFIED declarations: Retail/Forever `PartyInfoDocumentation.lua:207,411`; PTR 
 
 INFERRED: `A_Admin.SetGroupActivityState` accepts `delveInProgress` and `abandonVoteCooldown` (`durationSeconds`, `timeLeftSeconds`). `IsDelveInProgress` requires active and not complete. `GetInstanceAbandonVoteCooldownTime` returns both supplied seconds when remaining is positive, otherwise no values. Snapshots replace previous input; they do not advance autonomously.
 
-VERIFIED: `ClosestUnitPosition` is declared in all three mainline-family caches, `UnitDocumentation.lua:53`. INFERRED: `nearbyCreatures` maps each creature ID to a list of scene rows (`x`, `y`, `distance`). The global returns the three values from the nearest row, or no results when there are no matching units. The `AllowedWhenUntainted` selector uses authenticated decoding; coordinate secrecy uses the existing unit-stat restriction state pending native evidence. This supplies the previously absent dependency of the original Delves companion slot consumer.
+VERIFIED: `ClosestUnitPosition` is declared in all three mainline-family caches, `UnitDocumentation.lua:53`. INFERRED: `nearbyCreatures` maps each creature ID to a list of scene rows (`x`, `y`, `distance`). The global returns the three values from the nearest row, or no results when there are no matching units. The `AllowedWhenUntainted` selector uses authenticated decoding; the coordinates are secret for add-ons ([rule](secret-returns.md)). This supplies the previously absent dependency of the original Delves companion slot consumer.
 
 ## Recipe projections
 

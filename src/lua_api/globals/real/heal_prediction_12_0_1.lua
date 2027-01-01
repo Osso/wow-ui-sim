@@ -2,26 +2,26 @@
 local methods = healPredictionMethods
 
 function methods:GetMissingHealth()
-    return math.max(0, self:GetMaximumHealth() - self:GetCurrentHealth())
+    return math.max(0, methods.GetMaximumHealth(self) - methods.GetCurrentHealth(self))
 end
 
 -- INFERRED: zero maximum health yields zero rather than NaN/inf.
 function methods:GetCurrentHealthPercent()
-    local maximum = self:GetMaximumHealth()
-    return maximum > 0 and self:GetCurrentHealth() / maximum or 0
+    local maximum = methods.GetMaximumHealth(self)
+    return maximum > 0 and methods.GetCurrentHealth(self) / maximum or 0
 end
 
 function methods:GetMissingHealthPercent()
-    local maximum = self:GetMaximumHealth()
-    return maximum > 0 and self:GetMissingHealth() / maximum or 0
+    local maximum = methods.GetMaximumHealth(self)
+    return maximum > 0 and methods.GetMissingHealth(self) / maximum or 0
 end
 
 function methods:EvaluateCurrentHealthPercent(curve)
-    return curve:Evaluate(self:GetCurrentHealthPercent())
+    return curve:Evaluate(methods.GetCurrentHealthPercent(self))
 end
 
 function methods:EvaluateMissingHealthPercent(curve)
-    return curve:Evaluate(self:GetMissingHealthPercent())
+    return curve:Evaluate(methods.GetMissingHealthPercent(self))
 end
 
 function methods:GetTotalDamageAbsorbs()
@@ -38,25 +38,25 @@ function methods:GetTotalIncomingHealsFromHealer()
 end
 
 function methods:GetMaximumHealAbsorbs()
-    return self:GetHealAbsorbClampMode() == 1 and self:GetMaximumHealth() or self:GetCurrentHealth()
+    return methods.GetHealAbsorbClampMode(self) == 1 and methods.GetMaximumHealth(self) or methods.GetCurrentHealth(self)
 end
 
 function methods:GetMaximumIncomingHeals()
-    if self:GetIncomingHealClampMode() == 1 then
-        return self:GetMaximumHealth()
+    if methods.GetIncomingHealClampMode(self) == 1 then
+        return methods.GetMaximumHealth(self)
     end
     -- INFERRED: overflow factor expands the maximum-health boundary.
-    return math.max(0, self:GetMaximumHealth() * self:GetIncomingHealOverflowPercent() - self:GetCurrentHealth())
+    return math.max(0, methods.GetMaximumHealth(self) * methods.GetIncomingHealOverflowPercent(self) - methods.GetCurrentHealth(self))
 end
 
 function methods:GetMaximumDamageAbsorbs()
-    local mode = self:GetDamageAbsorbClampMode()
-    if mode == 2 then return self:GetMaximumHealth() end
-    local missing = self:GetMissingHealth()
+    local mode = methods.GetDamageAbsorbClampMode(self)
+    if mode == 2 then return methods.GetMaximumHealth(self) end
+    local missing = methods.GetMissingHealth(self)
     if mode == 1 then return missing end
-    local incoming = self:GetTotalIncomingHeals()
-    if self:GetHealAbsorbMode() == 0 then
-        incoming = math.max(0, incoming - self:GetTotalHealAbsorbs())
+    local incoming = methods.GetTotalIncomingHeals(self)
+    if methods.GetHealAbsorbMode(self) == 0 then
+        incoming = math.max(0, incoming - methods.GetTotalHealAbsorbs(self))
     end
-    return math.max(0, missing - math.min(incoming, self:GetMaximumIncomingHeals()))
+    return math.max(0, missing - math.min(incoming, methods.GetMaximumIncomingHeals(self)))
 end

@@ -1870,6 +1870,7 @@ Next direct healing spell's healing effectiveness increased by $w3%.][]
 54784		Makes you Friendly with the Frost Vrykul
 54839		Spirit increased by $s1.
 54844		Able to see through some armor and clothing.
+54957		Healing received from the Paladin's next spell increased by $57955s1%.
 55018		Attack power increased by $s1.
 55019		Absorbs $s1 damage.
 55021		Silenced.
@@ -2135,7 +2136,9 @@ Armor reduced by $s2%.
 63124		Maloric is incapacitated. Search him for evidence.
 63146		Search Maloric before he awakens!
 63250		Increases critical strike by $s1.
+63329		Shield Wall now reduces damage taken by an additional $63329m2%, but its cooldown is increased by ${$63329m1/60000} min.
 63381		Places the goblin chisel near a stone block. It will explode after a few seconds, inflicting $54954s1 Fire damage and splitting the stone. Must use within 5 yards of a stone block.
+63529		Dazed.
 63560		Transformed into an undead monstrosity.
 Damage dealt increased by $s1%.
 63565		Siphoning Fel Fire.
@@ -2535,6 +2538,7 @@ Allies take less damage.
 81206		Increases the healing done by your area of effect healing spells by $w1%, and reduces the cooldown of your Circle of Healing spell by $/1000;S2 sec.
 81208		Increases the healing done by your single-target healing spells by $w1%, and causes them to refresh the duration of your Renew on the target.
 81209		Increases the damage done by your Shadow and Holy spells by $s1%, grants a $h% chance for Smite to reset the cooldown of Holy Word: Chastise, and reduces the mana cost of Smite and Holy Fire by $s3%.
+81292		Reduces the cast time of your Mind Blast by $s1%.
 81326		Increases physical damage taken by $s1%.
 81340		Your next Death Coil consumes no Runic Power.
 81700		Healing increased by $w1%.
@@ -2559,6 +2563,7 @@ Multi-Shot causes $w2% more damage.
 84514		There's drunk and then there's super drunk.
 84517		There's drunk and then there's super drunk.
 84617		Reveals a weakness, increasing the effectiveness of the Rogue's offensive finishing moves by $w3%, and giving the Rogue's Sinister Strikes a $h% chance to generate an extra combo point.
+84619		Improves the damage of your next Revenge.
 84960		Health increased by $s1.
 84963		Increases Holy damage done by $w1%.
 Increases critical strike chance by $w3%.
@@ -2581,6 +2586,7 @@ Increases critical strike chance by $w3%.
 86659		Protected by a Guardian of Ancient Kings.
 
 Incoming damage reduced by $86657s2%.
+86663		Damage improved $s1% by rudeness.
 86669		Protected by a Guardian of Ancient Kings.
 
 The Guardian will heal the target of your heals for an additional 30% of the amount healed, and grants you $s2% haste for its duration.
@@ -2591,6 +2597,7 @@ Attacks by you and your Guardian infuse you with Ancient Power and unleash Ancie
 86889		Teaches a Leatherworking pattern.
 86891		Teaches a Enchanting design.
 87178		Chance for the next Mind Blast from the Priest to critically hit increased by $s1%.
+87194		Paralyzed.
 87293		Marked with the colors of Stormwind for retrieval after the battle.
 87296		Marked with the colors of Orgrimmar for retrieval after the battle.
 87368		Stunned.
@@ -2678,6 +2685,7 @@ Unable to use abilities during Felstorm.
 89752		Harvesting blight samples.
 89756		Blight sample depleted. Will recharge naturally over time.
 89766		Stunned for $d.
+89775		Suffering $w1 damage every $t1 sec.
 89809		Illuminated by the intense glow of a Megaflare. Stealth removed.
 89821		Empowering.
 89824		Empowered by Helcular's dark magic!
@@ -3021,6 +3029,7 @@ Movement speed slowed by $s2%.
 101546		Attacking all nearby enemies for physical damage every ${$101546t1}.2 sec.$?s120479[][
 
 Movement speed is reduced by $101546s2%. ]
+101568		Your next Death Strike in Frost or Unholy Presence is free and will restore at least $s1% of your maximum health.
 101582		A weak alcoholic beverage.
 101641		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 101643		You left your spirit behind, allowing you to use Transcendence: Transfer to swap with its location.
@@ -3335,11 +3344,16 @@ Deals $115234s1 Shadow damage when struck.
 115294		Restoring $w1% mana every $t1 sec.
 115295		Absorbing $w1 damage. Heals done to yourself are increased by $w2%.
 115308		Chance to dodge melee and ranged attacks increased by $w1%.
+115317		Your next Whirlwind hits for $115317s1% more damage.
 115408		Maximum health increased by $s1%.
+115547		Healed for $s1% of maximum health every $t sec.
+115654		Reduces the cast time of your next Denounce by ${$115654m1/-1000}.1 sec.
+115668		All damage taken reduced by $s1%.
 115767		Bleeding for $w1 every $t1 sec.
 115798		Reduces physical damage dealt by $s1%.
 115804		Healing effects received reduced by $w1%.
 115834		Concealed in shadows.
+115945		Your next Hamstring costs $115945s1% less Rage.
 116095		Movement slowed by $w1%. When struck by Disable again while snared, you are rooted for $116706d.
 116330		Movement speed reduced by $m1%. $m2% chance to misfire attacks, hitting self instead for $118022m1 damage.
 116467		$s1 damage every $t1 $lsecond:seconds;.
@@ -3444,9 +3458,12 @@ Healing done increased by $s2%.
 120273		Attack speed increased by $s1%, and the next $n autoattacks cause an extra attack.
 120451		Embers will not degenerate for a short time.
 120573		Healing $s1% of the target's health every $t1 seconds.
+121027		Judgment damage against a different target increased by $s1%.
 121153		You may use Dispatch with no cost, regardless of your enemy target's health.
+121467		Increases Shield of the Righteous damage by $s1%.
 121471		Autoattacks deal pure Shadow damage.
 Combo-point-generating attacks generate $s2 additional combo point.
+122016		Your next $s2 Heroic Strike or Cleave abilities are free.
 122099		Transformed into a panda cub.
 122159		Carrying a keg of brew on your back.
 122266		Grants $s1 mastery.
@@ -4027,6 +4044,7 @@ Overhealing being redistributed to nearby injured friends.
 146939		Experience gained from killing monsters and completing quests increased by $s1%.
 147055		Your damage dealing abilities have a chance to produce Piercing Song.
 147226		Your abilities have a chance to invoke Wisdom of the Ages.
+147364		Next Roll or Chi Torpedo's distance increased by $s1%.
 147412		Taken the form of a Golden Lotus hero.
 147476		Your damage dealing abilities have a chance to draw upon Dew of Eternal Morning.
 147643		Underwater breathing.

@@ -11,13 +11,12 @@ mod rename;
 #[cfg(community_api)]
 pub(crate) use rename::admin_set_rename_required;
 
-use crate::c_api::{ensure_namespace, global_val};
+use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(community_api)]
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
-    table_set_static, val_to_string,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set_static, val_to_string,
 };
 use crate::lua_api::state_types::GuildLogo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -328,17 +327,7 @@ fn push_tabard_info(
         ("borderColor", logo.border),
         ("emblemColor", logo.emblem),
     ] {
-        let factory = global_val(state, "CreateColor");
-        let color = call_function_state(
-            state,
-            factory,
-            &[
-                Val::Num(rgb.0),
-                Val::Num(rgb.1),
-                Val::Num(rgb.2),
-                Val::Num(1.0),
-            ],
-        )?;
+        let color = super::c_ui_color::new_color(state, [rgb.0, rgb.1, rgb.2, 1.0]);
         table_set_static(state, row, field, color);
     }
     Ok(())

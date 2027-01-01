@@ -16,46 +16,11 @@ use rilua::{LuaResult, RustFn, Val, runtime_error};
 use serde::Serialize;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetAvailableHouseXP",
-            get_available_house_xp,
-        )?;
-    }
-    register_task_reads(state, namespace)?;
-    register_neighborhood_methods(state, namespace)
-}
-
-fn register_task_reads(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // NeighborhoodInitiativeDocumentation.lua:63,121 in Retail and Forever.
-    // INFERRED for PTR, which shares the Retail UI path.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Ptr
-    ) {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "IsInitiativeEnabled",
-            is_initiative_enabled,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetInitiativeTaskInfo",
-            get_initiative_task_info,
-        )?;
-    }
-    Ok(())
-}
-
-fn register_neighborhood_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     for (name, callback) in [
-        ("GetActiveNeighborhood", get_active_neighborhood as RustFn),
+        ("GetAvailableHouseXP", get_available_house_xp as RustFn),
+        ("IsInitiativeEnabled", is_initiative_enabled),
+        ("GetInitiativeTaskInfo", get_initiative_task_info),
+        ("GetActiveNeighborhood", get_active_neighborhood),
         ("SetActiveNeighborhood", set_active_neighborhood),
         ("SetViewingNeighborhood", set_viewing_neighborhood),
         (
@@ -89,7 +54,8 @@ fn is_initiative_enabled(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(enabled));
         return Ok(1);
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    // INFERRED: no neighborhood exists on Forever and the Classic clients.
+    if !crate::client_profile::ACTIVE.uses_retail_model() {
         state.push(Val::Bool(false));
         return Ok(1);
     }

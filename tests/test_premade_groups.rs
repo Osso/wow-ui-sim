@@ -428,7 +428,7 @@ fn the_counts_of_each_listing_agree_with_its_members() {
             assert(counts.NOROLE == 0)
             -- The stock sort compares these numbers when a search has two results.
             local activity = C_LFGList.GetActivityInfoTable(info.activityIDs[1])
-            local open = math.max(activity.maxNumPlayers - size, 0)
+            local open = math.max(activity.maxPlayers - size, 0)
             for _, role in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
                 local remaining = counts[role .. "_REMAINING"]
                 assert(remaining >= 0 and remaining <= open, id .. role)

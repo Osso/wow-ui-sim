@@ -64,7 +64,10 @@ fn an_emote_and_an_icon_word_reach_the_chat_window() {
     env.exec(
         r#"
         local function lastLine() return (ChatFrame1:GetMessageInfo(ChatFrame1:GetNumMessages())) end
-        for command, line in pairs({['/wave'] = 'You wave.', ['/dance'] = 'You dance.'}) do
+        for command, line in pairs({
+            ['/wave'] = 'You wave.', ['/dance'] = 'You burst into dance.',
+            ['/cheer Vela'] = 'You cheer at Vela.',
+        }) do
             ChatFrameUtil.OpenChat(command, ChatFrame1)
             local edit = assert(ChatFrameUtil.GetActiveWindow())
             edit:SetText(command)

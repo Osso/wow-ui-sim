@@ -144,33 +144,48 @@ fn a_passive_pet_action_is_a_passive_row_of_the_pet() {
     .unwrap();
 }
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
 #[test]
 fn pet_journal_ability_list_table_has_level_entries_and_info() {
     let env = env();
-    let expected_count = if cfg!(feature = "retail-12-1-5") {
-        6
-    } else {
-        3
-    };
-    env.exec(&format!(
+    env.exec(
         r#"
         local petID, speciesID = C_PetJournal.GetPetInfoByIndex(1)
         local abilities = C_PetJournal.GetPetAbilityListTable(speciesID)
         local firstAbilityID = abilities[1] and abilities[1].abilityID
         local name, icon, petType = C_PetJournal.GetPetAbilityInfo(firstAbilityID)
-        assert(#abilities == {expected_count})
+        assert(#abilities == 6)
         assert(type(firstAbilityID) == 'number' and abilities[1].level == 1)
         assert(abilities[2] and abilities[2].level == 2)
         assert(type(name) == 'string' and type(icon) == 'number' and type(petType) == 'number')
-    "#
-    ))
+    "#,
+    )
     .unwrap();
-    #[cfg(feature = "client-retail")]
-    env.exec(RETAIL_ABILITY_DETAILS).unwrap();
+    env.exec(METAL_FIST_DETAILS).unwrap();
 }
 
-#[cfg(feature = "client-retail")]
-const RETAIL_ABILITY_DETAILS: &str = r#"
+/// The pet tables of these clients have no rows.
+#[cfg(any(
+    feature = "client-wowforever",
+    feature = "client-era",
+    feature = "client-anniversary"
+))]
+#[test]
+fn a_client_without_pet_abilities_lists_none() {
+    env()
+        .exec(
+            r#"
+            local _, speciesID = C_PetJournal.GetPetInfoByIndex(1)
+            assert(type(speciesID) == 'number')
+            assert(#C_PetJournal.GetPetAbilityListTable(speciesID) == 0)
+            assert(C_PetJournal.GetPetAbilityInfo(384) == nil)
+        "#,
+        )
+        .unwrap();
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+const METAL_FIST_DETAILS: &str = r#"
     local rows = C_PetJournal.GetPetAbilityListTable(39)
     assert(rows[1].abilityID == 384 and rows[6].abilityID == 278)
     assert(rows[6].level == 20)

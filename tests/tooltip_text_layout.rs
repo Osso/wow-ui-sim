@@ -38,7 +38,7 @@ fn load_clamped_tooltip_env() -> WowLuaEnv {
 }
 
 #[test]
-fn test_invalid_anchor_type_warns_and_defaults() {
+fn an_unknown_anchor_type_selects_left_without_a_warning() {
     let env = WowLuaEnv::new().unwrap();
 
     env.exec(
@@ -56,14 +56,8 @@ fn test_invalid_anchor_type_warns_and_defaults() {
     let has_warning = state
         .lua_errors
         .iter()
-        .any(|e| e.contains("invalid anchor type") && e.contains("INVALID_ANCHOR"));
-    assert_eq!(
-        has_warning,
-        !native_tooltip_anchors()
-            && wow_ui_sim::client_profile::ACTIVE
-                != wow_ui_sim::client_profile::ClientProfile::WowForever,
-        "invalid anchor warning"
-    );
+        .any(|error| error.contains("INVALID_ANCHOR"));
+    assert!(!has_warning, "{:?}", state.lua_errors);
 }
 
 #[test]
@@ -189,22 +183,8 @@ fn test_non_cursor_anchor_uses_offsets() {
     let frame = state.widgets.get(gt_id).unwrap();
 
     let anchor = &frame.anchors[0];
-    assert_eq!(
-        anchor.point,
-        if native_tooltip_anchors() {
-            AnchorPoint::BottomLeft
-        } else {
-            AnchorPoint::Left
-        }
-    );
-    assert_eq!(
-        anchor.relative_point,
-        if native_tooltip_anchors() {
-            AnchorPoint::TopRight
-        } else {
-            AnchorPoint::Right
-        }
-    );
+    assert_eq!(anchor.point, AnchorPoint::BottomLeft);
+    assert_eq!(anchor.relative_point, AnchorPoint::TopRight);
     assert!((anchor.x_offset - 5.0).abs() < 0.1);
     assert!((anchor.y_offset - 10.0).abs() < 0.1);
 }

@@ -1,6 +1,5 @@
-#![cfg(not(classic_client_api))]
-//! `C_LevelLink.IsActionLocked` (state-backed via Rust) and
-//! `C_LevelLink.IsSpellLocked` (Lua bootstrap fallback).
+#![cfg(modern_retail_api)]
+//! `C_LevelLink.IsActionLocked` and `C_LevelLink.IsSpellLocked` read the supplied locks.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -46,33 +45,6 @@ fn level_link_action_locks_read_state_locked_action_slots() {
     assert!(!unlisted);
 }
 
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn level_link_spell_locks_use_state_backed_table() {
-    let env = env();
-    let (spell_lock_direct, spell_lock_struct, spell_unlock_missing): (bool, bool, bool) = env
-        .eval(
-            r#"
-            C_LevelLink._state.lockedSpells = {
-                [111] = true,
-                [222] = { locked = true },
-            }
-
-            return C_LevelLink.IsSpellLocked(111),
-                   C_LevelLink.IsSpellLocked(222),
-                   not C_LevelLink.IsSpellLocked(333)
-            "#,
-        )
-        .unwrap();
-
-    assert!(spell_lock_direct, "boolean spell lock entries should lock");
-    assert!(spell_lock_struct, "table spell lock entries should lock");
-    assert!(
-        spell_unlock_missing,
-        "missing spell lock entry should not lock"
-    );
-}
-
 #[test]
 fn level_link_action_locks_reject_non_numeric_input() {
     let env = env();
@@ -90,35 +62,4 @@ fn level_link_action_locks_reject_non_numeric_input() {
     );
     assert!(!from_invalid, "non-numeric action IDs should be unlocked");
     assert!(!from_table, "table action IDs should be unlocked");
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn level_link_spell_locks_normalize_and_track_last_query() {
-    let env = env();
-    let (spell_from_string, invalid_spell_unlocked, last_spell_query_ok): (bool, bool, bool) = env
-        .eval(
-            r#"
-            C_LevelLink._state.lockedSpells = { [204] = true }
-            local spellFromString = C_LevelLink.IsSpellLocked("204")
-            local invalidSpellUnlocked = not C_LevelLink.IsSpellLocked({})
-            return spellFromString,
-                   invalidSpellUnlocked,
-                   C_LevelLink._state.lastSpellQuery == nil
-            "#,
-        )
-        .unwrap();
-
-    assert!(
-        spell_from_string,
-        "numeric-string spell IDs should normalize and lock"
-    );
-    assert!(
-        invalid_spell_unlocked,
-        "invalid spell IDs should be unlocked"
-    );
-    assert!(
-        last_spell_query_ok,
-        "lastSpellQuery should be nil after invalid spell lookup"
-    );
 }

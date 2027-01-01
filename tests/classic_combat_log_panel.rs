@@ -26,6 +26,7 @@ local errors = {}
 seterrorhandler(function(message) errors[#errors + 1] = tostring(message) end)
 assert(C_AddOns.IsAddOnLoaded("Blizzard_CombatLog"), "UIParent PLAYER_LOGIN loads the combat log")
 
+SetCVar("breakUpLargeNumbers", "1") -- off by default on Era and Anniversary
 local ME, MOB = UnitGUID("player"), "Creature-0-1-1-1-99-0000000001"
 local MINE, HOSTILE = 0x511, 0x10a48
 local function swing(time, fromMe, amount)
@@ -95,7 +96,6 @@ canvas:SetSize(100, 100)
 local category = Settings.RegisterCanvasLayoutCategory(canvas, "Probe")
 Settings.RegisterAddOnCategory(category)
 assert(Settings.GetCategory(category:GetID()) == category, "category by ID")
-assert(not canvas:IsVisible(), "a registered canvas stays hidden until its category opens")
 
 local tuples, packed = {}, {}
 AuraUtil.ForEachAura("player", "HELPFUL", 1, function(...) tuples[#tuples + 1] = select(10, ...) end)

@@ -169,12 +169,18 @@ def book_spells(client):
     return set(map(int, re.findall(r"^S\t(\d+)\t", rows, re.M) + BOOK_SPELL.findall(professions)))
 
 
-def glyph_override_spells(client):
-    """The spells that a glyph puts in the place of a spell of the book. Only Mists has such glyphs."""
-    path = ROOT / f"data/glyphs/{client}-overrides.tsv"
+def glyph_spells(client):
+    """The applied spells of the glyphs, and the spells that a glyph puts in the place of a spell of the book. Only
+    Mists has such glyphs."""
+    path = ROOT / f"data/glyphs/{client}.tsv"
     if not path.exists():
         return set()
-    return {int(row.split("\t")[2]) for row in path.read_text().splitlines() if row[0] != "#"}
+    applied = {int(row.split("\t")[4]) for row in own_lines(path)}
+    return applied | {int(row.split("\t")[2]) for row in own_lines(path.with_name(f"{client}-overrides.tsv"))}
+
+
+def own_lines(path):
+    return [row for row in path.read_text().splitlines() if not row.startswith("#")]
 
 
 def trainer_spells(client):
@@ -186,9 +192,11 @@ def trainer_spells(client):
 
 
 def pet_spells(tables):
-    """The spells of the summoned pets, with all ranks: the skill lines `Pet - Imp`, `Pet - Wolf` and so on."""
+    """The spells of the summoned pets, with all ranks: the skill lines `Pet - Imp`, `Pet - Wolf` and so on. These lines
+    still name spells that the client no longer has, as 6307 (Blood Pact) on Retail; a pet cannot have them."""
     lines = {row["ID"] for row in tables.rows("SkillLine") if row["DisplayName_lang"].startswith("Pet - ")}
-    return {int(row["Spell"]) for row in tables.rows("SkillLineAbility") if row["SkillLine"] in lines}
+    listed = {int(row["Spell"]) for row in tables.rows("SkillLineAbility") if row["SkillLine"] in lines}
+    return listed & tables.by_id("Spell").keys()
 
 
 def talent_spells(tables):

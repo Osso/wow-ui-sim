@@ -27,7 +27,6 @@ These are supplied-state and original-consumer contracts, not claims of native r
 - `src/lua_api/globals/admin_quest_objectives.rs`: validated simulator-only input.
 - `src/lua_api/globals/real/quest_dialog.rs`: modeled progress globals, including per-row visibility.
 - `src/lua_api/env_init/mod.rs`: registration after the profile bootstrap.
-- `src/lua_api/workarounds/temporary/quest_progress_requirements.rs`: the unmodeled Wrath quest flags.
 
 ## Tests asserting this spec
 

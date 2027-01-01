@@ -23,6 +23,14 @@ const LARGE_NUMBERS: &str = r#"
     } }
     assert(AbbreviateNumbers(512, options) == "5h", AbbreviateNumbers(512, options))
     assert(AbbreviateLargeNumbers(99, options) == "99")
+    local text
+    local function addon()
+        text = AbbreviateNumbers(secretwrap(512), options)
+        assert(issecretvalue(text) and issecretvalue(AbbreviateLargeNumbers(secretwrap(1234))))
+    end
+    debug.setobjecttaint(addon, "AbbreviateProbe")
+    addon()
+    assert(secretunwrap(text) == "5h")
 "#;
 
 #[cfg(feature = "client-retail")]

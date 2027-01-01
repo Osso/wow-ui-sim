@@ -29,7 +29,6 @@ This is a **simulator-authored supplied-state policy**, not native parity. Publi
 - `src/c_api/container_inventory.rs` — shared split/use producers and namespaced publication.
 - `src/lua_api/globals/inventory_verbs.rs` — shared legacy publication and item cursor-count projection.
 - `src/lua_api/globals/stubs/global_stubs.rs` — generic legacy UseContainerItem no-op removed in the scaffold; producer registers the shared state-backed action in `inventory_verbs.rs`.
-- `src/lua_api/workarounds/temporary/container_default_shapes.rs` — split/use no-op entries retired; [remaining workaround boundary](../wiki/systems/lua-api.md#remaining-container-default-shapes) owns the residual scope.
 
 ## Tests asserting this spec
 

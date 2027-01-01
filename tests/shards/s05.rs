@@ -363,9 +363,6 @@ mod classic_action_tooltips;
 #[path = "../classic_bags_bank.rs"]
 mod classic_bags_bank;
 
-#[path = "../classic_shared_queries.rs"]
-mod classic_shared_queries;
-
 #[path = "../classic_battle_net.rs"]
 mod classic_battle_net;
 
@@ -464,6 +461,9 @@ mod classic_reputation_pane;
 
 #[path = "../classic_request_windows.rs"]
 mod classic_request_windows;
+
+#[path = "../classic_shared_queries.rs"]
+mod classic_shared_queries;
 
 #[path = "../classic_spellbook_sources.rs"]
 mod classic_spellbook_sources;

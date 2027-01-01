@@ -121,7 +121,7 @@ fn secrets_publication_identity_reads_live_classification_and_exemptions() {
     for restricted in [false, true, false] {
         {
             let mut state = env.state().borrow_mut();
-            state.instance_identity.on_instanced_map = true;
+            state.restricted_actions[4] = 2;
             if restricted {
                 state.identity_secret_guids.insert(guid.clone());
             } else {
@@ -167,7 +167,7 @@ fn secrets_publication_identity_queries_follow_map_group_and_owned_guid_changes(
             let guid = if group_alias { &member } else { &visitor };
             sim.current_target.as_mut().unwrap().guid = guid.clone();
             sim.party_group_active = group;
-            sim.instance_identity.on_instanced_map = map;
+            sim.restricted_actions[4] = if map { 2 } else { 0 };
             sim.instance_identity.player_owned_guids.clear();
             sim.identity_secret_guids.clear();
             if owned {
@@ -192,14 +192,14 @@ fn secrets_publication_identity_queries_follow_map_group_and_owned_guid_changes(
 }
 
 #[test]
-fn secrets_publication_unmodeled_aspects_match_public_existing_outputs() {
+fn secrets_publication_queries_match_the_outputs_that_restrictions_do_not_change() {
     let env = probe_env();
     env.exec("A_Admin.SetCasting(19750, 'Flash of Light', 'cast-icon', 20)")
         .unwrap();
     env.exec("assert(UnitCastingInfo('player') == 'Flash of Light')")
         .unwrap();
-    // Unrelated restriction inputs must not invent missing power, health,
-    // comparison, foreign-cast or active-totem secrecy policies.
+    // Restriction inputs do not change power, maximum health and own casts, and must not invent
+    // missing comparison or active-totem secrecy policies.
     for restricted in [false, true, false] {
         {
             let mut state = env.state().borrow_mut();
@@ -216,7 +216,9 @@ fn secrets_publication_unmodeled_aspects_match_public_existing_outputs() {
                 { function() return C_Secrets.ShouldUnitHealthMaxBeSecret('player') end,
                   function() return UnitHealthMax('player') end },
                 { function() return C_Secrets.ShouldUnitPowerBeSecret('player', 0) end,
-                  function() return UnitPower('player', 0) end },
+                  function() return UnitPower('player', 0) end, true },
+                { function() return C_Secrets.ShouldUnitPowerBeSecret('player', 4) end,
+                  function() return UnitPower('player', 4) end },
                 { function() return C_Secrets.ShouldUnitPowerMaxBeSecret('player', 0) end,
                   function() return UnitPowerMax('player', 0) end },
                 { function() return C_Secrets.ShouldUnitComparisonBeSecret('player', 'player') end,
@@ -227,15 +229,16 @@ fn secrets_publication_unmodeled_aspects_match_public_existing_outputs() {
                   function() return UnitCastingInfo('player') end },
             }
             AddonProbe(function()
-                for _, pair in ipairs(pairs) do
-                    local query = pair[1]()
-                    assert(query == false and not issecretvalue(query))
-                    assert(not issecretvalue(pair[2]()))
+                for index, pair in ipairs(pairs) do
+                    local query, expected = pair[1](), pair[3] or false
+                    assert(query == expected and not issecretvalue(query), index)
+                    assert(issecretvalue((pair[2]())) == expected, index)
                 end
                 assert(not C_Secrets.ShouldTotemSpellBeSecret(19750))
             end)
-            assert(C_Secrets.GetPowerTypeSecrecy(0) == Enum.SecrecyLevel.NeverSecret)
-            assert(C_Secrets.GetSpellCastSecrecy(19750) == Enum.SecrecyLevel.NeverSecret)
+            assert(C_Secrets.GetPowerTypeSecrecy(0) == Enum.SecrecyLevel.ContextuallySecret)
+            assert(C_Secrets.GetPowerTypeSecrecy(4) == Enum.SecrecyLevel.NeverSecret)
+            assert(C_Secrets.GetSpellCastSecrecy(19750) == Enum.SecrecyLevel.ContextuallySecret)
             "#,
         )
         .unwrap();

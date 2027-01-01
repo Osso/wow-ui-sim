@@ -109,7 +109,7 @@ fn show_game_mode_splash(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn rewards_shop_mirror(cvars: &crate::cvars::CVarStorage) -> LuaResult<bool> {
+pub(super) fn rewards_shop_mirror(cvars: &crate::cvars::CVarStorage) -> LuaResult<bool> {
     cvars
         .get_server_mirrored_bool("rewardsShopEnabled")
         .ok_or_else(|| rilua::runtime_error("missing-input: PTR rewardsShopEnabled mirror"))

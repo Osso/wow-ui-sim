@@ -14,7 +14,7 @@ VERIFIED for Retail, PTR, Forever and Mists (clean-room answer 650), INFERRED fo
 - [ ] Below the [decimal threshold](cooldown-decimal-threshold.md) the time is not rounded, and has one decimal unless it is `m:ss`.
 - [ ] The setter has no range check; the client keeps the low 32 bits of the whole milliseconds. A change takes effect at once.
 - [ ] A custom formatter replaces this text; without it the current thresholds apply. The gates for hidden numbers, minimum duration and the end remain.
-- [ ] Gap: the unit letters are the English ones, not read from `COOLDOWN_DURATION_*`.
+- [ ] The texts are the global strings `COOLDOWN_DURATION_SEC`, `_MIN`, `_HOURS`, `_DAYS`, `_MIN_SEC` and `_TEN_SEC` of the client.
 
 ### Minimum duration — existing policy controls
 

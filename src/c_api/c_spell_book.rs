@@ -651,7 +651,7 @@ fn push_legacy_book_count(state: &mut LuaState, spell_id: Option<u32>) -> LuaRes
             .unwrap_or(0);
         (
             f64::from(count),
-            super::charge_state::cooldowns_are_restricted(&sim),
+            super::charge_state::cooldown_is_secret(&sim, spell_id),
         )
     };
     let result = if restricted {
@@ -801,7 +801,10 @@ fn c_spell_book_get_spell_book_item_cooldown_duration(state: &mut LuaState) -> L
         let now = sim.clock_elapsed().as_secs_f64();
         super::cooldown_duration::select_cooldown_duration_times(&sim, spell_id, now, ignore_gcd)
     };
-    crate::lua_api::globals::lua_duration_object::push_timed_duration_object(state, start, seconds)
+    crate::lua_api::globals::lua_duration_object::push_timed_duration_object(
+        state, start, seconds,
+    )?;
+    super::charge_state::finish_cooldown_duration(state, Some(spell_id))
 }
 
 #[cfg(all(
@@ -849,7 +852,7 @@ mod cooldown_query {
             let sim = crate::lua_api::methods::borrow_state(state)?;
             (
                 sim.spell_loss_of_control.get(&spell_id).cloned(),
-                crate::c_api::charge_state::cooldowns_are_restricted(&sim),
+                crate::c_api::charge_state::cooldown_is_secret(&sim, Some(spell_id)),
             )
         };
         let Some(info) = info else {

@@ -5,11 +5,20 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// A data source change of `C_TradeSkillUI.OpenRecipe` that is not complete.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DataSourceChange {
-    /// `TRADE_SKILL_DATA_SOURCE_CHANGING` goes out on the next tick.
-    Queued,
-    /// The child line changes and `TRADE_SKILL_DATA_SOURCE_CHANGED` goes out on the next tick.
-    Announced,
+pub struct DataSourceChange {
+    /// The profession that was open before. The window keeps its categories until the change.
+    pub from: Option<i32>,
+    /// False: `TRADE_SKILL_DATA_SOURCE_CHANGING` goes out on the next tick. True: the child line
+    /// changes and `TRADE_SKILL_DATA_SOURCE_CHANGED` goes out on the next tick.
+    pub announced: bool,
+}
+
+impl CraftingState {
+    /// The profession of which the window has the categories.
+    pub fn listed_profession_id(&self) -> Option<i32> {
+        self.data_source_change
+            .map_or(self.active_base_profession_id, |change| change.from)
+    }
 }
 
 /// Mutable crafting state. Static profession/recipe catalogue still

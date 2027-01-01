@@ -281,11 +281,7 @@ fn register_crafting_adjacent_tables(state: &mut LuaState) -> LuaResult<()> {
     super::c_neighborhood_initiative::register(state)?;
     #[cfg(not(feature = "client-wrath"))]
     super::c_trade_info::register(state)?;
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
+    #[cfg(not(feature = "client-wrath"))]
     super::secure_transfer::register(state)?;
     super::c_roleset::register(state)?;
     Ok(())
@@ -325,6 +321,8 @@ fn register_interaction_appearance(state: &mut LuaState) -> LuaResult<()> {
     ))]
     super::c_transmog_outfit_info::register(state)?;
     super::transmog_availability::register(state)?;
+    #[cfg(modern_retail_api)]
+    super::c_prototype_dialog::register(state)?;
     super::c_spectating_ui::register(state)?;
     super::c_commentator::register(state)?;
     #[cfg(feature = "client-wowforever")]

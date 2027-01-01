@@ -79,8 +79,8 @@ fn a_secret_zero_that_sets_nothing_keeps_the_secret_mark() {
         zero:SetCooldownDuration(secretwrap(0))
         ignored:SetCooldown(secretwrap(0), 5)
         local function read()
-            assert(not pcall(zero.GetCooldownTimes, zero), "duration 0")
-            assert(not pcall(ignored.GetCooldownTimes, ignored), "start 0")
+            assert(issecretvalue((zero:GetCooldownTimes())), "duration 0")
+            assert(issecretvalue((ignored:GetCooldownTimes())), "start 0")
         end
         debug.setobjecttaint(read, "SecretZeroProbe")
         read()

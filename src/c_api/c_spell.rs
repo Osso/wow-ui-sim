@@ -306,7 +306,7 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     ("IsSpellPassive", is_spell_passive),
     ("IsSelfBuff", is_self_buff),
     ("IsAutoAttackSpell", is_auto_attack_spell),
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(not(feature = "client-wrath"))]
     ("IsPressHoldReleaseSpell", is_press_hold_release_spell),
     ("IsPriorityAura", is_priority_aura),
     ("IsSpellHelpful", is_spell_helpful),
@@ -350,7 +350,7 @@ fn set_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+#[cfg(not(feature = "client-wrath"))]
 fn is_press_hold_release_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = resolve_spell_argument(state, 1);
     let flag = {
@@ -1129,7 +1129,10 @@ fn get_spell_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
         let now = sim.clock_elapsed().as_secs_f64();
         super::cooldown_duration::select_cooldown_duration_times(&sim, spell_id, now, ignore_gcd)
     };
-    crate::lua_api::globals::lua_duration_object::push_timed_duration_object(state, start, seconds)
+    crate::lua_api::globals::lua_duration_object::push_timed_duration_object(
+        state, start, seconds,
+    )?;
+    super::charge_state::finish_cooldown_duration(state, Some(spell_id))
 }
 
 /// `C_Spell.GetMountFromSpell(spellID)` → mountID or nil.
@@ -1686,7 +1689,8 @@ pub(crate) fn push_spell_loss_of_control_duration(
         info.start_time,
         info.duration,
         f64::from(info.mod_rate),
-    )
+    )?;
+    super::charge_state::finish_cooldown_duration(state, Some(spell_id))
 }
 
 pub(crate) fn push_spell_loss_of_control_snapshot(
@@ -1696,7 +1700,10 @@ pub(crate) fn push_spell_loss_of_control_snapshot(
     let (info, restricted) = {
         let sim = borrow_state(state)?;
         let info = sim.spell_loss_of_control.get(&spell_id).cloned();
-        (info, super::charge_state::cooldowns_are_restricted(&sim))
+        (
+            info,
+            super::charge_state::cooldown_is_secret(&sim, Some(spell_id)),
+        )
     };
     let Some(info) = info else {
         state.push(Val::Nil);

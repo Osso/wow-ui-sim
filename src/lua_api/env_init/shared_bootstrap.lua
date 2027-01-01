@@ -500,27 +500,6 @@ if not retiredPortraitGlobal and SetPortraitToTexture == nil then
   end
 end
 
-if mapvalues == nil then
-  function mapvalues(...)
-    local count = select("#", ...)
-    local fn = ...
-    if type(fn) ~= "function" then
-      local got = count == 0 and "no value" or type(fn)
-      error("bad argument #1 to '?' (function expected, got " .. got .. ")", 0)
-    end
-    if count <= 1 then
-      return
-    end
-
-    local values = {}
-    for index = 2, count do
-      values[index - 1] = fn((select(index, ...)))
-    end
-
-    return unpack(values, 1, count - 1)
-  end
-end
-
 if UI_LOCALE == nil then
   if type(GetLocale) == "function" then
     UI_LOCALE = GetLocale()

@@ -19,7 +19,6 @@ const CURATED_EXTRA_GLOBALS: &[&str] = &[
     "GetContainerNumSlots",
     "GetItemID",
     "GetPlayerAuraBySpellID",
-    "GetTradeSkillTexture",
     "UnitAura",
     "UnitBuff",
     "UnitDebuff",

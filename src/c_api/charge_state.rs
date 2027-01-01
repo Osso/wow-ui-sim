@@ -3,7 +3,9 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
-use crate::lua_api::globals::lua_duration_object::push_timed_duration_object_with_rate;
+use crate::lua_api::globals::lua_duration_object::{
+    hide_duration_timing, push_timed_duration_object_with_rate,
+};
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set_static};
 use crate::spell_recovery::{ChargeRecovery, charge_category_spells, charge_recovery};
 use rilua::vm::state::LuaState;
@@ -162,6 +164,22 @@ pub(crate) fn cooldowns_are_restricted(sim: &SimState) -> bool {
     cfg!(modern_retail_api) && sim.cooldowns_restricted
 }
 
+/// `SecretWhenCooldownsRestricted`: the flag of the spell goes before the restriction.
+pub(crate) fn cooldown_is_secret(sim: &SimState, spell_id: Option<u32>) -> bool {
+    #[cfg(modern_retail_api)]
+    if let Some(spell_id) = spell_id {
+        use super::c_secrets::{ALWAYS_SECRET, NEVER_SECRET, classify_cooldown_secrecy};
+        match classify_cooldown_secrecy(spell_id) {
+            ALWAYS_SECRET => return true,
+            NEVER_SECRET => return false,
+            _ => {}
+        }
+    }
+    #[cfg(not(modern_retail_api))]
+    let _ = spell_id;
+    cooldowns_are_restricted(sim)
+}
+
 /// Charge action/book selectors use AllowedWhenUntainted, not output policy.
 /// Public values remain accessible to tainted callers; secret values use the VM guard.
 #[cfg(any(
@@ -185,7 +203,7 @@ pub(crate) fn read_charge_selector_number(state: &LuaState, index: i32) -> LuaRe
 pub(crate) fn push_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
     let charge = read_charge_state(&*borrow_state(state)?, spell_id);
     match charge {
-        Some(charge) => push_charge_table(state, charge),
+        Some(charge) => push_charge_table(state, spell_id, charge),
         None => Ok(0),
     }
 }
@@ -198,11 +216,15 @@ pub(crate) fn push_action_charge_info(
     spell_id: Option<u32>,
 ) -> LuaResult<u32> {
     let charge = read_charge_state(&*borrow_state(state)?, spell_id);
-    push_charge_table(state, charge.unwrap_or(SpellChargeState::NONE))
+    push_charge_table(state, spell_id, charge.unwrap_or(SpellChargeState::NONE))
 }
 
-fn push_charge_table(state: &mut LuaState, charge: SpellChargeState) -> LuaResult<u32> {
-    let restricted = cooldowns_are_restricted(&*borrow_state(state)?);
+fn push_charge_table(
+    state: &mut LuaState,
+    spell_id: Option<u32>,
+    charge: SpellChargeState,
+) -> LuaResult<u32> {
+    let restricted = cooldown_is_secret(&*borrow_state(state)?, spell_id);
     let info = create_table_with_capacity(state, 6);
     // Keep the result reachable while host-secret wrappers allocate.
     state.push(info);
@@ -284,7 +306,20 @@ pub(crate) fn push_charge_duration(state: &mut LuaState, spell_id: Option<u32>) 
         state.push(Val::Nil);
         return Ok(1);
     };
-    push_timed_duration_object_with_rate(state, start, seconds, rate)
+    push_timed_duration_object_with_rate(state, start, seconds, rate)?;
+    finish_cooldown_duration(state, spell_id)
+}
+
+/// The object on the top of the stack is secret when the cooldown of its spell is. VERIFIED: the
+/// client asks the classifier of `C_Secrets.ShouldSpellCooldownBeSecret` (12.1.7 clean-room files).
+pub(crate) fn finish_cooldown_duration(
+    state: &mut LuaState,
+    spell_id: Option<u32>,
+) -> LuaResult<u32> {
+    if cooldown_is_secret(&*borrow_state(state)?, spell_id) {
+        hide_duration_timing(state)?;
+    }
+    Ok(1)
 }
 
 /// The global `GetSpellCharges` of the Classic clients: five numbers of `C_Spell.GetSpellCharges`,

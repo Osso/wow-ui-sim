@@ -21,13 +21,6 @@ pub struct MawPowers {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_Spell")?;
-    #[cfg(not(feature = "maw-power-rarity-info"))]
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetMawPowerBorderAtlasBySpellID",
-        get_maw_power_border_atlas_by_spell_id,
-    )?;
     // Suppress synthetic lookup until the original deprecation addon adds its wrapper.
     #[cfg(feature = "maw-power-rarity-info")]
     super::mark_namespace_keys_removed(state, namespace, &["GetMawPowerBorderAtlasBySpellID"]);
@@ -47,25 +40,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         get_maw_power_link_by_spell_id,
     )?;
     Ok(())
-}
-
-#[cfg(not(feature = "maw-power-rarity-info"))]
-fn get_maw_power_border_atlas_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
-    let atlas = match super::c_spell::read_strict_spell_argument(
-        state,
-        "C_Spell.GetMawPowerBorderAtlasBySpellID",
-    )? {
-        Some(spell_id) => borrow_state(state)?
-            .maw_powers
-            .border_atlases
-            .get(&spell_id)
-            .cloned(),
-        None => None,
-    };
-    // INFERRED from the retired nil shim and cached deprecated rarity-atlas wrapper.
-    let result = atlas.map_or(rilua::Val::Nil, |atlas| create_string(state, &atlas));
-    state.push(result);
-    Ok(1)
 }
 
 /// INFERRED: a spell needs both a rarity ID and a border atlas; either miss returns

@@ -12,19 +12,26 @@ fn empty_lod_toc_registers_only_after_explicit_load_without_errors() {
     let dir = root.path().join("F13Empty");
     std::fs::create_dir(&dir).expect("create addon directory");
     let path = dir.join("F13Empty.toc");
-    std::fs::write(&path, "## Title: F13 Empty
+    std::fs::write(
+        &path,
+        "## Title: F13 Empty
 ## LoadOnDemand: 1
-")
-        .expect("write empty TOC specimen");
+",
+    )
+    .expect("write empty TOC specimen");
     let toc = TocFile::from_file(&path).expect("parse specimen");
     assert!(toc.files.is_empty());
     assert!(toc.is_load_on_demand());
     let env = WowLuaEnv::new().expect("create environment");
     env.state().borrow_mut().addon_base_paths = vec![root.path().to_path_buf()];
-    let before: bool = env.eval("return C_AddOns.IsAddOnLoaded('F13Empty')").unwrap();
+    let before: bool = env
+        .eval("return C_AddOns.IsAddOnLoaded('F13Empty')")
+        .unwrap();
     assert!(!before);
     load_addon(&env.loader_env(), &path).expect("load empty specimen");
-    let after: bool = env.eval("return C_AddOns.IsAddOnLoaded('F13Empty')").unwrap();
+    let after: bool = env
+        .eval("return C_AddOns.IsAddOnLoaded('F13Empty')")
+        .unwrap();
     assert!(after);
     assert!(env.state().borrow().lua_errors.is_empty());
 }
@@ -41,7 +48,11 @@ fn both_scope_empty_addon_is_discovered_on_game_and_glue() {
 ",
     )
     .expect("write scope specimen");
-    for screen in [ScreenKind::Game, ScreenKind::Login, ScreenKind::CharacterSelect] {
+    for screen in [
+        ScreenKind::Game,
+        ScreenKind::Login,
+        ScreenKind::CharacterSelect,
+    ] {
         let discovered = discover_blizzard_addons_for_screen(root.path(), screen);
         assert_eq!(discovered.len(), 1);
         assert_eq!(discovered[0].0, "Blizzard_F13Scope");
@@ -64,7 +75,10 @@ fn repeated_singular_dependencies_preserve_order() {
 ## Dep: Second
 ",
     );
-    assert_eq!(toc.dependencies(), vec!["First".to_string(), "Second".to_string()]);
+    assert_eq!(
+        toc.dependencies(),
+        vec!["First".to_string(), "Second".to_string()]
+    );
 }
 
 #[test]
@@ -87,29 +101,30 @@ fn shipped_lod_consumers_load_after_profile_core_without_lua_errors() {
     let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().expect("profile UI cache");
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
     crate::common::load_profile_framexml(&env);
+    crate::common::blizzard_addon_harness::register_load_with_followers(&env, &ui);
     for (_, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) {
-        load_addon(&env.loader_env(), &toc).expect("load original eager consumer");
+        crate::common::blizzard_addon_harness::load_full_addon(&env, &toc)
+            .expect("load original eager consumer");
     }
-    let addons: &[(&str, &str)] =
-        if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-            &[
-                ("Blizzard_TimeManager", "TimeManagerFrame"),
-                ("Blizzard_AchievementUI", "AchievementFrame"),
-                ("Blizzard_TradeSkillUI", "TradeSkillFrame"),
-            ]
-        } else {
-            &[
-                ("Blizzard_TimeManager", "TimeManagerFrame"),
-                ("Blizzard_AchievementUI", "AchievementFrame"),
-            ]
-        };
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let mut addons = vec![("Blizzard_TimeManager", "TimeManagerFrame")];
+    // Vanilla has no achievements: no TOC of the addon is for it.
+    if !matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary) {
+        addons.push(("Blizzard_AchievementUI", "AchievementFrame"));
+    }
+    if ACTIVE == ClientProfile::Wrath {
+        addons.push(("Blizzard_TradeSkillUI", "TradeSkillFrame"));
+    }
     for (addon, frame) in addons {
-        let path = wow_ui_sim::loader::find_toc_file(&ui.join(addon))
-            .expect("shipped addon TOC resolves");
+        let path =
+            wow_ui_sim::loader::find_toc_file(&ui.join(addon)).expect("shipped addon TOC resolves");
         let toc = TocFile::from_file(&path).expect("shipped TOC parses");
         assert!(toc.is_load_on_demand());
-        if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-            assert!(toc.dependencies().is_empty(), "shipped Wrath TOCs declare no dependencies");
+        if ACTIVE == ClientProfile::Wrath {
+            assert!(
+                toc.dependencies().is_empty(),
+                "shipped Wrath TOCs declare no dependencies"
+            );
         }
         let (loaded, reason): (bool, Option<String>) = env
             .eval(&format!("return C_AddOns.LoadAddOn({addon:?})"))
@@ -120,5 +135,9 @@ fn shipped_lod_consumers_load_after_profile_core_without_lua_errors() {
             .expect("original frame query returns");
         assert!(present, "original {frame} must be created");
     }
-    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{:?}",
+        env.state().borrow().lua_errors
+    );
 }

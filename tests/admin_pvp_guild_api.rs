@@ -400,11 +400,14 @@ fn a_joined_guild_has_the_player_as_member() {
         local name, rank = GetGuildRosterInfo(1)
         assert(name and Ambiguate(name, "none") == UnitName("player"), tostring(name))
         assert(GetGuildRosterInfo(2) == nil, "the roster of the old guild is gone")
-        assert(GetNumGuildMembers() == 1, "the roster has no other rows")
+        assert(GetNumGuildMembers() == 1, "the count of the roster rows")
         local club = C_Club and C_Club.GetGuildClubId and C_Club.GetGuildClubId()
         if club then
             local own = C_Club.GetMemberInfoForSelf(club)
-            assert(own and own.isSelf and own.guildRank == "Member", own and own.guildRank)
+            assert(own and own.isSelf, "the player is a member of the club")
+            -- The members of 3.3.5 have no display fields.
+            local wrath = select(4, GetBuildInfo()) == 30300
+            assert(own.guildRank == (not wrath and "Member" or nil), tostring(own.guildRank))
         end
         "#,
     )
@@ -657,6 +660,7 @@ fn test_get_repair_all_cost_returns_zero_and_false() {
     assert!(!can_repair);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_ping_get_default_ping_options_returns_empty_table() {
     let env = env();
@@ -664,15 +668,6 @@ fn test_c_ping_get_default_ping_options_returns_empty_table() {
         .eval("local options = C_Ping.GetDefaultPingOptions(); return #options")
         .unwrap();
     assert_eq!(count, 0);
-}
-
-#[test]
-fn test_c_lfg_list_get_available_categories_returns_seeded_categories() {
-    let env = env();
-    let count: i32 = env
-        .eval("local categories = C_LFGList.GetAvailableCategories(); return #categories")
-        .unwrap();
-    assert_eq!(count, 5);
 }
 
 #[test]

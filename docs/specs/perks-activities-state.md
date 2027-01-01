@@ -20,7 +20,6 @@ Retail and WoW Forever expose a host-supplied Traveler's Log snapshot through `C
 - `src/c_api/perks_activities/admin.rs` — validated host snapshot input.
 - `src/c_api/perks_activities/lua.rs` — documented API publication.
 - `src/lua_api/globals/admin.rs` — A_Admin registration.
-- `src/lua_api/workarounds/temporary/perks_activities_state.rs` — legacy-profile compatibility state.
 
 ## Tests asserting this spec
 

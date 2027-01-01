@@ -86,24 +86,6 @@ fn color_globals_register_format_and_equality_methods() {
 }
 
 #[test]
-fn create_color_exposes_byte_channel_methods() {
-    let env = WowLuaEnv::new().unwrap();
-
-    let channels: (i64, i64, i64, i64, String) = env
-        .eval(
-            r#"
-            local color = CreateColor(0.5, 0.25, 1.0, 0.1)
-            local r, g, b = color:GetRGBAsBytes()
-            local _, _, _, a = color:GetRGBAAsBytes()
-            return r, g, b, a, color:GenerateHexColorNoAlpha()
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(channels, (128, 64, 255, 26, "8040FF".to_string()));
-}
-
-#[test]
 fn rust_created_color_tables_expose_byte_channel_methods() {
     let env = WowLuaEnv::new().unwrap();
 

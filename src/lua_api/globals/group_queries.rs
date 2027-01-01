@@ -25,7 +25,7 @@ use super::unit_api::{active_group_member_index, canonical_unit, is_raid_group};
 use super::unit_misc::identity_output;
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_string_static, create_table, table_get, table_set,
+    borrow_state, create_string, create_string_static, table_get, table_set,
 };
 use crate::lua_api::state::PartyMember;
 use crate::lua_bridge::FromStack;
@@ -51,7 +51,6 @@ pub fn register_all(state: &mut LuaState) {
         relationships::retail_unit_in_any_group,
     );
     register_unit_liveness(state);
-    ensure_string_join(state);
 }
 
 fn register_group_status(state: &mut LuaState) {
@@ -271,30 +270,6 @@ fn make_function(state: &mut LuaState, name: &'static str, func: RustFn) -> Val 
     Val::Function(state.gc.alloc_closure(closure))
 }
 
-fn ensure_global_table(state: &mut LuaState, name: &'static str) -> Val {
-    let global = Val::Table(state.global);
-    match table_get(state, global, name) {
-        table @ Val::Table(_) => table,
-        _ => {
-            let table = create_table(state);
-            table_set(state, global, name, table);
-            table
-        }
-    }
-}
-
-fn ensure_string_join(state: &mut LuaState) {
-    let string_table = ensure_global_table(state, "string");
-    if matches!(table_get(state, string_table, "join"), Val::Function(_)) {
-        return;
-    }
-    fn string_join(state: &mut LuaState) -> LuaResult<u32> {
-        super::utility_system_spell::strjoin(state)
-    }
-    let join = make_function(state, "string.join", string_join);
-    table_set(state, string_table, "join", join);
-}
-
 fn get_num_subgroup_members(state: &mut LuaState) -> LuaResult<u32> {
     let n = active_party_count_for_arg(state, 1)? as f64;
     state.push(Val::Num(n));
@@ -403,7 +378,7 @@ fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
         faction_group: None,
         #[cfg(feature = "retail-12-1-5")]
         pvp: None,
-        guid: crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID.to_string(),
+        guid: st.player.guid.clone(),
         name: st.player.name.clone(),
         // INFERRED: the local player's name is already cached.
         name_cached: true,
@@ -447,19 +422,7 @@ fn read_raid_roster_name(
         let global = Val::Table(state.global);
         return Ok(table_get(state, global, "UNKNOWN"));
     }
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
     let secret = super::unit_misc::unit_identity_is_secret(state, &roster_unit(index))?;
-    #[cfg(not(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    )))]
-    let secret = {
-        let _ = index;
-        true
-    };
     Ok(identity_output(state, &member.name, secret))
 }
 
@@ -632,7 +595,11 @@ fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(2);
     };
-    let secret = unit_identity_is_secret(state, &unit, &name, name_rules)?;
+    let secret = if name_rules {
+        super::real::unit_secret_predicates::unit_name_identity_restricted(state, &unit)?
+    } else {
+        super::unit_misc::unit_identity_is_secret(state, &unit)?
+    };
     let surname = {
         let sim = borrow_state(state)?;
         let is_player = forever && canonical_unit(&sim, &unit) == "player";
@@ -646,41 +613,6 @@ fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
         .unwrap_or(Val::Nil);
     state.push(second);
     Ok(2)
-}
-
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-))]
-fn unit_identity_is_secret(
-    state: &mut LuaState,
-    unit: &str,
-    _name: &str,
-    name_rules: bool,
-) -> LuaResult<bool> {
-    if name_rules {
-        return super::real::unit_secret_predicates::unit_name_identity_restricted(state, unit);
-    }
-    super::unit_misc::unit_identity_is_secret(state, unit)
-}
-
-#[cfg(not(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
-)))]
-fn unit_identity_is_secret(
-    _state: &mut LuaState,
-    unit: &str,
-    name: &str,
-    _name_rules: bool,
-) -> LuaResult<bool> {
-    // WM91: group membership alone does not make Forever identity secret.
-    Ok(
-        crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
-            && name != "Unknown"
-            && (crate::lua_api::globals::unit_api::parse_party_index(unit).is_some()
-                || unit.strip_prefix("raid").is_some()),
-    )
 }
 
 /// The name of a unit, or `None` if there is no such unit now. A unit without a known name is

@@ -223,6 +223,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             clear_minimap_inset,
         )?;
     }
+    // The six wowless lists name it. Wrath has the global `WorldMap_GetPOITextureCoords`.
+    if ACTIVE != ClientProfile::Wrath {
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetPOITextureCoords",
+            poi_texture_coords::query,
+        )?;
+    }
     table_set_rust_fn_static(state, namespace, "GetViewRadius", get_view_radius)?;
     table_set_rust_fn_static(state, namespace, "GetTrackingFilter", get_tracking_filter)?;
     // Mists, Era and Anniversary track with spells: `classic_tracking` publishes these.
@@ -270,13 +279,6 @@ fn register_modern_queries(
         namespace,
         "IsTrackingHiddenQuests",
         tracks_hidden_quests,
-    )?;
-    // Retail and Forever MinimapDocumentation.lua:70–85.
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetPOITextureCoords",
-        poi_texture_coords::query,
     )
 }
 

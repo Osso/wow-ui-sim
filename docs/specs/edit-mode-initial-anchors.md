@@ -9,6 +9,7 @@ The vendor manager applies the active Edit Mode layout on `EDIT_MODE_LAYOUTS_UPD
 - [ ] An earlier MicroMenu callback reads a QueueStatus button that has an initial anchor, and the saved QueueStatus anchor stays.
 - [ ] A status tracking bar with a saved place stays shown there. The layout record has no `hidden` field for any system (VERIFIED native on Retail, Forever and Mists).
 - [ ] A change made in Edit Mode is live after save, exit and restart.
+- [ ] Every frame that registered `PLAYER_ENTERING_WORLD` gets it, `ActionBarController` and `ActionBarButtonEventsFrame` too: the vendor code reads the forms there (`ActionBarController_UpdateAll`).
 - [ ] `UPDATE_SHAPESHIFT_FORMS` comes once after `PLAYER_ENTERING_WORLD`, only for a character with forms, and not after a UI reload.
 - [ ] Mists: the first layouts come after `PLAYER_ENTERING_WORLD`. The start reports no Lua error, and the vendor code gives the stance bar the padding of the layout (width 104, flyout up).
 

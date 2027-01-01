@@ -25,8 +25,8 @@ const CLIENT: &str = r#"
         [12] = { "summonmount", 990099 },
     }
     GetActionInfo = function(slot) return unpack(actions[slot] or {}, 1, 4) end
-    GetActionText = function(slot) return actions[slot] and actions[slot][5] end
-    GetActionTexture = function(slot) return actions[slot] and 134400 end
+    C_ActionBar.GetActionText = function(slot) return actions[slot] and actions[slot][5] end
+    C_ActionBar.GetActionTexture = function(slot) return actions[slot] and 134400 end
 
     local macros = {
         [1] = { "Wave", 132485, "/wave" },
@@ -125,7 +125,7 @@ fn each_captured_action_kind_is_on_its_slot() {
                 slot .. ": " .. tostring(kind) .. " " .. tostring(id))
         end
         assert(not HasAction(12), "a mount without data")
-        assert(GetActionText(3) == "Ice")
+        assert(C_ActionBar.GetActionText(3) == "Ice")
         assert(GetMacroInfo(1) == "Wave" and select(3, GetMacroInfo(121)) == "/dance")
         "#,
     )

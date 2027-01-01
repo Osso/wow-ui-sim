@@ -544,7 +544,7 @@ fn a_spell_shows_its_subtext_on_request_and_on_a_button() {
             A_Admin.SetActionSlot(1, {spell})
             local name = C_TooltipInfo.GetAction(1).lines[1]
             assert(name.rightText == "Rank 2", tostring(name.rightText))
-            assert(math.abs(name.rightColor.r - DISABLED_FONT_COLOR.r) < 0.01, name.rightColor.r)
+            assert(math.abs(name.rightColor.r - 0.5) < 0.01, name.rightColor.r)
             "#
         ))
         .unwrap();

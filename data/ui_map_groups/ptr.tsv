@@ -1,0 +1,845 @@
+# Members of the map groups
+# Client build 12.1.7.71087, local CASC via wow-cli casc extract-fdid and tools/db2_csv.py
+# UiMapGroupMember sha256 3812f530bcb8c38464064fefdae9c9326ca1cb383ac5e55d4f3cbe5552a6bb34
+139	38	1	0	Fargodeep Mine
+139	39	2	0	Lower Mines
+140	33	14	0	Blackrock Spire
+140	34	15	0	Blackrock Caverns
+140	35	16	0	Blackrock Depths
+141	44	23	0	The Master's Cellar
+141	45	24	0	Lower Cellar
+142	85	0	0	Orgrimmar
+142	86	1	0	Cleft of Shadow
+143	74	0	0	Timeless Tunnel
+143	75	1	0	Caverns of Time
+144	67	21	0	The Wicked Grotto
+144	68	22	0	Foulspore Cavern
+145	3	10	0	Tiragarde Keep
+145	4	11	0	Great Hall
+146	60	4	0	Upper Den
+146	61	5	0	Lower Den
+147	310	1	0	The Courtyard
+147	311	2	0	Dining Hall
+147	312	3	0	The Vacant Den
+147	313	4	0	Lower Observatory
+147	314	5	0	Upper Observatory
+147	315	6	0	Lord Godfrey's Chamber
+147	316	7	0	The Wall Walk
+148	291	1	0	The Deadmines
+148	292	2	0	Ironclad Cove
+149	221	1	0	The Pool of Ask'Ar
+149	222	2	0	Moonshrine Sanctum
+149	223	3	0	The Forgotten Pool
+150	230	1	0	Hall of the Keepers
+150	231	2	0	Khaz'Goroth's Seat
+151	226	1	0	The Hall of Gears
+151	227	2	0	The Dormitory
+151	228	3	0	Launch Bay
+151	229	4	0	Tinkers' Court
+152	302	0	0	Graveyard
+152	303	1	0	Library
+152	304	2	0	Armory
+152	305	3	0	Cathedral
+153	250	1	0	Tazz'Alor
+153	251	2	0	Skitterweb Tunnels
+153	252	3	0	Hordemar City
+153	253	4	0	Hall of Blackhand
+153	254	5	0	Halycon's Lair
+153	255	6	0	Chamber of Battle
+154	242	1	0	Detention Block
+154	243	2	0	Shadowforge City
+155	306	1	0	The Reliquary
+155	307	2	0	Chamber of Summoning
+155	308	3	0	The Upper Study
+155	309	4	0	Headmaster's Study
+156	317	1	0	Crusader's Square
+156	318	2	0	The Gauntlet
+157	280	1	0	Caverns of Maraudon
+157	281	2	0	Zaetar's Grave
+158	499	1	0	Deeprun Tram
+158	500	2	0	Bizmo's Brawlpub
+159	235	1	0	Gordok Commons
+159	236	2	0	Capital Gardens
+159	237	3	0	Court of the Highborne
+159	238	4	0	Prison of Immol'Thar
+159	239	5	0	Warpwood Quarter
+159	240	6	0	The Shrine of Eldretharr
+160	287	1	0	Dragonmaw Garrison
+160	288	2	0	Halls of Strife
+160	289	3	0	Crimson Laboratories
+160	290	4	0	Nefarian's Lair
+161	319	1	0	The Hive Undergrounds
+161	320	2	0	The Temple Gates
+161	321	3	0	Vault of C'Thun
+162	350	1	0	Servant's Quarters
+162	351	2	0	Upper Livery Stables
+162	352	3	0	The Banquet Hall
+162	353	4	0	The Guest Chambers
+162	354	5	0	Opera Hall Balcony
+162	355	6	0	Master's Terrace
+162	356	7	0	Lower Broken Stair
+162	357	8	0	Upper Broken Stair
+162	358	9	0	The Menagerie
+162	359	10	0	Guardian's Library
+162	360	11	0	The Repository
+162	361	12	0	Upper Library
+162	362	13	0	The Celestial Watch
+162	363	14	0	Gamesman's Hall
+162	364	15	0	Medivh's Chambers
+162	365	16	0	The Power Station
+162	366	17	0	Netherspace
+163	162	1	0	The Construct Quarter
+163	163	2	0	The Arachnid Quarter
+163	164	3	0	The Military Quarter
+163	165	4	0	The Plague Quarter
+163	166	5	0	The Lower Necropolis
+163	167	6	0	The Upper Necropolis
+164	263	1	0	The Steamvault
+164	264	2	0	The Cooling Pools
+165	269	1	0	Stasis Block: Trion
+165	270	2	0	Stasis Block: Maximus
+165	271	3	0	Containment Core
+166	267	1	0	The Mechanar
+166	268	2	0	Calculation Chamber
+167	258	1	0	Veil Sethekk
+167	259	2	0	Halls of Mourning
+168	256	1	0	Halls of the Hereafter
+168	257	2	0	Bridge of Souls
+169	339	1	0	Black Temple
+169	340	0	0	Karabor Sewers
+169	341	2	0	Sanctuary of Shadows
+169	342	3	0	Halls of Anguish
+169	343	4	0	Gorefiend's Vigil
+169	344	5	0	Den of Mortal Delights
+169	345	6	0	Chamber of Command
+169	346	7	0	Temple Summit
+170	125	1	0	Dalaran City
+170	126	2	0	The Underbelly
+171	133	1	0	Njorndir Preparation
+171	134	2	0	Dragonflayer Ascent
+171	135	3	0	Tyr's Terrace
+172	136	1	0	Lower Pinnacle
+172	137	2	0	Upper Pinnacle
+173	143	1	0	Band of Variance
+173	144	2	0	Band of Acceleration
+173	145	3	0	Band of Transmutation
+173	146	4	0	Band of Alignment
+174	335	0	0	Sunwell Plateau
+174	336	1	0	Shrine of the Eclipse
+175	348	1	0	Grand Magister's Asylum
+175	349	2	0	Observation Grounds
+176	130	0	0	The Culling of Stratholme
+176	131	1	0	Stratholme City
+177	160	1	0	The Vestibules of Drak'Tharon
+177	161	2	0	Drak'Tharon Overlook
+178	157	1	0	The Brood Pit
+178	158	2	0	Hadronox's Lair
+178	159	3	0	The Gilded Gate
+179	138	1	0	Unyielding Garrison
+179	139	2	0	Walk of the Makers
+180	147	0	0	Ulduar
+180	148	1	0	The Antechamber of Ulduar
+180	149	2	0	The Inner Sanctum of Ulduar
+180	150	3	0	The Prison of Yogg-Saron
+180	151	4	0	The Spark of Imagination
+180	152	5	0	The Mind's Eye
+181	186	1	0	The Lower Citadel
+181	187	2	0	The Rampart of Skulls
+181	188	3	0	Deathbringer's Rise
+181	189	4	0	The Frost Queen's Lair
+181	190	5	0	The Upper Reaches
+181	191	6	0	Royal Quarters
+181	192	7	0	The Frozen Throne
+181	193	8	0	Frostmourne
+182	322	1	0	Abyssal Halls
+182	323	2	0	Throne of Neptulon
+183	297	1	0	The Vault of Lights
+183	298	2	0	Tomb of the Earthrager
+183	299	3	0	The Four Seats
+184	283	1	0	Chamber of Incineration
+184	284	2	0	Twilight Forge
+185	208	1	0	Floor 1
+185	209	2	0	Floor 2
+186	177	3	0	Mine Tunnels
+186	178	4	0	Mine Shaft
+187	172	1	0	The Argent Coliseum
+187	173	2	0	The Icy Depths
+188	181	2	0	Main Floor
+188	182	3	0	Upper Floor
+189	285	1	0	The Broken Hall
+189	286	2	0	Vault of the Shadowflame
+190	294	1	0	The Twilight Enclave
+190	295	2	0	Throne of the Apocalypse
+190	296	3	0	The Twilight Caverns
+191	367	0	0	Firelands
+191	368	1	0	The Anvil of Conflagration
+191	369	2	0	Sulfuron Keep
+192	391	1	0	Hall of the Crescent Moon
+192	392	2	0	The Imperial Mercantile
+193	393	3	0	The Emperor's Step
+193	394	4	0	The Imperial Exchange
+194	372	6	0	Upper Quarry
+194	373	7	0	Lower Quarry
+195	383	11	0	Upper Deep
+195	384	12	0	Lower Deep
+196	395	18	0	Guo-Lai Halls
+196	396	19	0	The Hall of the Serpent
+197	386	20	0	Ruins of Korune
+197	387	21	0	Crypt of Korune
+198	401	0	0	End Time
+198	402	1	0	Azure Dragonshrine
+198	403	2	0	Ruby Dragonshrine
+198	404	3	0	Obsidian Dragonshrine
+198	405	4	0	Emerald Dragonshrine
+198	406	5	0	Bronze Dragonshrine
+199	399	0	0	Hour of Twilight
+199	400	1	0	Wyrmrest Temple
+200	443	0	0	Shado-Pan Monastery
+200	444	1	0	Cloudstrike Dojo
+200	445	2	0	Snowdrift Dojo
+200	446	3	0	Sealed Chambers
+201	429	1	0	Temple of the Jade Serpent
+201	430	2	0	The Scrollkeeper's Sanctum
+202	439	1	0	Grain Cellar
+202	440	2	0	Stormstout Brewhall
+202	441	3	0	The Great Wheel
+202	442	4	0	The Tasting Room
+203	437	1	0	Gate of the Setting Sun
+203	438	2	0	Gate Watch Tower
+204	409	0	0	Dragon Soul
+204	410	1	0	Maw of Go'rath
+204	411	2	0	Maw of Shu'ma
+204	412	3	0	Eye of Eternity
+204	413	4	0	Skyfire Airship
+204	414	5	0	Spine of Deathwing
+204	415	6	0	The Maelstrom
+205	453	1	0	The Crimson Assembly Hall
+205	454	2	0	Vaults of Kings Past
+205	455	3	0	Throne of Ancient Conquerors
+206	431	1	0	Training Grounds
+206	432	2	0	Athenaeum
+207	435	1	0	Forlorn Cloister
+207	436	2	0	Crusader's Chapel
+208	476	1	0	The Reliquary
+208	477	2	0	Chamber of Summoning
+208	478	3	0	The Upper Study
+208	479	4	0	Headmaster's Study
+209	471	1	0	Dais of Conquerors
+209	472	2	0	The Repository
+209	473	3	0	Forge of the Endless
+210	474	1	0	Oratorium of the Voice
+210	475	2	0	Heart of Fear
+211	457	0	0	Siege of Niuzao Temple
+211	458	1	0	The Hollowed Out Tree
+211	459	2	0	Upper Tree Ring
+212	481	1	0	Upper Burial Chamber
+212	482	2	0	Crypt Depths
+213	419	1	0	Alliance Excavation
+213	420	2	0	Ruins of Ogudei
+213	421	3	0	Reliquary Incursion
+214	508	1	0	Overgrown Statuary
+214	509	2	0	Royal Amphitheater
+214	510	3	0	Forgotten Depths
+214	511	4	0	Roost of Ji-Kun
+214	512	5	0	Halls of Flesh-Shaping
+214	513	6	0	Hall of Kings
+214	514	7	0	Pinnacle of Storms
+214	515	8	0	Hidden Cell
+215	501	1	0	Dalaran City
+215	502	2	0	The Underbelly
+216	490	0	0	Black Temple
+216	491	1	0	Karabor Sewers
+216	492	2	0	Sanctuary of Shadows
+216	493	3	0	Halls of Anguish
+216	494	4	0	Gorefiend's Vigil
+216	495	5	0	Den of Mortal Delights
+216	496	6	0	Chamber of Command
+216	497	7	0	Temple Summit
+217	526	1	0	Bladespire Citadel
+217	527	2	0	Bladespire Courtyard
+217	528	3	0	Bladespire Throne
+217	529	4	0	Sootstained Mines
+218	548	20	0	Cragplume Crater
+218	549	21	0	Cragplume Depths
+219	546	18	0	Fissure of Fury
+219	547	19	0	Heart of Fury
+220	544	16	0	Moira's Bastion
+220	545	17	0	The Armory
+221	531	7	0	Grulloc's Grotto
+221	532	8	0	Grulloc's Lair
+222	556	0	0	Siege of Orgrimmar
+222	557	1	0	Pools of Power
+222	558	2	0	Vault of Y'Shaarj
+222	559	3	0	Gates of Orgrimmar
+222	560	4	0	The Valley of Strength
+222	561	5	0	The Cleft of Shadow
+222	562	6	0	The Descent
+222	563	7	0	Kor'Kron Barracks
+222	564	8	0	The Menagerie
+222	565	9	0	The Siegeworks
+222	566	10	0	Chamber of the Paragons
+222	567	11	0	The Inner Sanctum
+222	568	12	0	Terrace of Endless Spring
+222	569	13	0	Temple of the Jade Serpent
+222	570	14	0	Temple of the Red Crane
+223	574	1	0	Crypt of the Ancients
+223	575	2	0	Altar of Shadow
+223	576	3	0	Edge of Reality
+224	596	1	0	The Black Forge
+224	597	2	0	Slagworks
+224	598	3	0	The Workshop
+224	599	4	0	Iron Assembly
+224	600	5	0	The Crucible
+225	606	0	0	Train Depot
+225	607	1	0	Rafters
+225	608	2	0	Rear Train Cars
+225	609	3	0	Forward Train Cars
+226	601	1	0	Lower Quarter
+226	602	2	0	Grand Spire
+227	626	4	1	The Hall of Shadows
+227	627	10	3	Dalaran
+227	628	11	2	The Underbelly
+227	629	12	4	Aegwynn's Gallery
+228	647	1	0	The Heart of Acherus
+228	648	2	0	Hall of Command
+229	643	14	0	Lower Sleepers Barrow
+229	644	15	0	Upper Sleepers Barrow
+230	692	41	0	Falanaar Tunnels
+230	693	42	0	Falanaar Tunnels
+231	637	0	0	Floor 1
+231	638	1	0	Floor 2
+232	657	0	0	Floor 1
+232	658	1	0	Floor 2
+233	655	20	0	Lifespring Lower Cavern
+233	656	21	0	Lifespring Upper Cavern
+234	684	32	0	Temple of Fal'adora
+234	685	33	0	Falanaar Tunnels
+235	610	0	0	Highmaul
+235	611	1	0	Gladiator's Rest
+235	612	2	0	The Coliseum
+235	613	3	0	Chamber of Nullification
+235	614	4	0	Imperator's Rise
+235	615	5	0	Throne of the Imperator
+236	620	0	0	The Everbloom
+236	621	1	0	The Overlook
+237	616	1	0	Dragonspire Hall
+237	617	2	0	The Rookery
+237	618	3	0	Hall of Blackhand
+238	661	0	0	Hellfire Citadel
+238	662	1	0	Hellfire Antechamber
+238	663	2	0	Hellfire Passage
+238	664	3	0	Pits of Mannoroth
+238	665	4	0	Court of Blood
+238	666	5	0	Grommash's Torment
+238	667	6	0	The Felborne Breach
+238	668	7	0	Halls of the Sargerei
+238	669	8	0	Destructor's Rise
+238	670	9	0	The Black Gate
+239	677	1	0	Illidari Ward
+239	678	2	0	Vault of the Wardens
+239	679	3	0	The Warden's Court
+240	703	0	0	Halls of Valor
+240	704	1	0	The High Gate
+240	705	2	0	Halls of Valor
+241	698	1	0	Lower Acherus
+241	699	2	0	Upper Acherus
+241	700	3	0	Icecrown Citadel
+241	701	4	0	The Frozen Throne
+242	674	2	0	Lower Soul Engine
+242	675	3	0	Upper Soul Engine
+243	706	0	0	Helmouth Cliffs
+243	707	1	0	The Hold
+243	708	2	0	The Naglfar
+244	710	1	0	The Warden's Court
+244	711	2	0	Vault of the Wardens
+244	712	3	0	Vault of the Betrayer
+245	751	1	0	The Ravenscrypt
+245	752	2	0	The Grand Hall
+245	753	3	0	Ravenshold
+245	754	4	0	The Rook's Roost
+245	755	5	0	Lord Ravencrest's Chamber
+245	756	6	0	The Raven's Crown
+246	734	1	0	Hall of the Guardian
+246	735	2	0	The Guardian's Library
+247	719	0	0	Mardum, the Shattered Abyss
+247	720	1	0	Upper Command Center
+247	721	2	0	Lower Command Center
+248	777	1	0	Clutch of Corruption
+248	778	2	0	Core of the Nightmare
+248	779	3	0	Mulgore
+248	780	4	0	Un'goro Crater
+248	781	5	0	The Emerald Nightmare
+248	782	6	0	Ashenvale
+248	783	7	0	The Hinterlands
+248	784	8	0	Duskwood
+248	785	9	0	Feralas
+248	786	10	0	Grizzly Hills
+248	787	11	0	Moonglade
+248	788	12	0	Rift of Aln
+248	789	13	0	The Emerald Dream
+249	879	1	0	Upper Command Center
+249	880	2	0	Lower Command Center
+250	794	1	0	Servant's Quarters
+250	795	2	0	The Grand Ballroom
+250	796	3	0	The Opera Hall
+250	797	4	0	Guardian's Library
+251	764	1	0	The Nightwell
+251	765	2	0	Arcing Depths
+251	766	3	0	The Nighthold
+251	767	4	0	Shal'Dorei Terrace
+251	768	5	0	Captain's Quarters
+251	769	6	0	Astromancer's Rise
+251	770	7	0	The Nightspire
+251	771	8	0	Elisande's Quarters
+251	772	9	0	The Font of Night
+252	761	0	0	Court of Stars
+252	762	1	0	The Jeweled Estate
+252	763	2	0	The Balconies
+253	744	1	0	The Antechamber of Ulduar
+253	745	2	0	The Spark of Imagination
+253	746	3	0	The Observation Ring
+254	742	1	0	Abyssal Halls
+254	743	2	0	Throne of Neptulon
+255	740	1	0	Upper Citadel
+255	741	2	0	Lower Citadel
+256	804	1	0	Floor 1
+256	805	2	0	Floor 2
+257	800	1	0	Band of Alignment
+257	801	2	0	Band of Transmutation
+257	802	3	0	Band of Acceleration
+257	803	4	0	Band of Variance
+258	791	1	0	Temple of the Jade Serpent
+258	792	2	0	The Scrollkeeper's Sanctum
+259	806	0	0	Trial of Valor
+259	807	1	0	Trial of Valor
+259	808	2	0	Helheim
+260	809	1	0	Servant's Quarters
+260	810	2	0	Upper Livery Stables
+260	811	3	0	The Banquet Hall
+260	812	4	0	The Guest Chambers
+260	813	5	0	Opera Hall Balcony
+260	814	6	0	Master's Terrace
+260	815	7	0	Lower Broken Stair
+260	816	8	0	Upper Broken Stair
+260	817	9	0	The Menagerie
+260	818	10	0	Guardian's Library
+260	819	11	0	Library Floor
+260	820	12	0	Upper Library
+260	821	13	0	Gamesman's Hall
+260	822	14	0	Netherspace
+261	831	1	0	Upper Deck
+261	832	2	0	Lower Deck
+262	886	5	0	Upper Deck
+262	887	6	0	Lower Deck
+263	883	3	0	Upper Deck
+263	884	4	0	Lower Deck
+264	850	1	0	Chamber of the Moon
+264	851	2	0	The Abyssal Throne
+264	852	3	0	Terrace of the Moon
+264	853	4	0	The Guardian's Sanctum
+264	854	5	0	Chamber of the Avatar
+264	855	6	0	Felstorm's Breach
+264	856	7	0	The Twisting Nether
+265	845	1	0	Hall of the Moon
+265	846	2	0	Twilight Grove
+265	847	3	0	The Emerald Archives
+265	848	4	0	Path of Illumination
+265	849	5	0	Sacristy of Elune
+266	835	1	0	Floor 1
+266	836	2	0	Floor 2
+267	872	0	0	Stormstout Brewery
+267	873	1	0	Floor 1
+267	874	2	0	Floor 2
+268	840	1	0	Floor 1
+268	841	2	0	Floor 2
+268	842	3	0	Floor 3
+269	869	1	0	Floor 1
+269	870	2	0	Floor 2
+270	865	1	0	Floor 1
+270	866	2	0	Floor 2
+271	909	0	0	Antorus, the Burning Throne
+271	910	1	0	Gaze of the Legion
+271	911	2	0	Halls of the Boundless Reach
+271	912	3	0	Elunaria
+271	913	4	0	Elarian Sanctuary
+271	914	5	0	The Exhaust
+271	915	6	0	The Burning Throne
+271	916	7	0	Chamber of Anguish
+271	917	8	0	The World Soul
+271	918	9	0	Seat of the Pantheon
+271	919	10	0	Upper Deck
+271	920	11	0	Lower Deck
+272	889	1	0	Stasis Block: Trion
+272	890	2	0	Stasis Block: Maximus
+273	891	0	0	Azuremyst Isle
+273	892	1	0	Floor 1
+273	893	2	0	Floor 2
+273	894	3	0	Floor 3
+274	897	0	0	The Deaths of Chromie
+274	898	1	0	Obsidian Dragonshrine
+274	899	2	0	Andorhal
+274	900	3	0	Mount Hyjal
+274	901	4	0	The Well of Eternity
+274	902	5	0	Stratholme
+275	934	1	0	Atal'Dazar
+275	935	2	0	Sacrificial Pits
+276	940	1	0	Upper Deck
+276	941	2	0	Lower Deck
+277	974	0	0	Tol Dagor
+277	975	1	0	The Drain
+277	976	2	0	The Brig
+277	977	3	0	Detention Block
+277	978	4	0	Officer Quarters
+277	979	5	0	Overseer's Redoubt
+277	980	6	0	Overseer's Summit
+278	1012	0	0	Stormwind City
+278	1013	1	0	The Stockade
+279	1015	1	0	The Grand Foyer
+279	1016	0	0	Upstairs
+279	1017	2	0	The Cellar
+279	1018	3	0	Catacombs
+279	1029	4	0	The Rupture
+280	1030	0	0	Main Floor
+280	1031	1	0	Upper Floor
+281	1039	0	0	Shrine of the Storm
+281	1040	1	0	Storm's End
+282	1041	0	0	The Underrot
+282	1042	1	0	Ruin's Descent
+283	1038	0	0	Temple of Sethraliss
+283	1043	1	0	Atrium of Sethraliss
+384	1148	0	0	Ruin's Descent
+384	1149	1	0	Hall of Sanitation
+384	1150	2	0	Ring of Containment
+384	1151	3	0	Archives of Eternity
+384	1152	4	0	Plague Vault
+384	1153	5	0	Gallery of Failures
+384	1154	6	0	The Oblivion Door
+384	1155	7	0	The Festering Core
+385	1159	0	0	Blackrock Depths
+385	1160	1	0	The Molten Core
+386	1163	0	0	The Great Seal
+386	1164	1	0	Hall of Chroniclers
+387	1166	1	0	Council Chambers
+387	1167	0	0	Hall of the High Priests
+388	1171	0	0	Lower Cave
+388	1172	1	0	Upper Cave
+389	1173	0	0	Upper Decks
+389	1174	1	0	Lower Decks
+390	1176	0	0	Upper Deck
+390	1177	1	0	Lower Deck
+391	1179	0	0	Upper Deck
+391	1180	1	0	Lower Deck
+392	1184	0	0	Lower Cave
+392	1185	1	0	Upper Cave
+393	1345	0	0	Shrine of Shadows
+393	1346	1	0	Tendril of Corruption
+394	1359	0	0	The Lower Citadel
+394	1360	1	3	The Frozen Throne
+394	1681	2	1	Lower Acherus
+394	1682	3	2	Upper Acherus
+395	1349	0	0	Tol Dagor
+395	1350	1	0	The Drain
+395	1351	2	0	The Brig
+396	1352	0	0	Port of Zandalar
+396	1353	2	0	Halls of Opulence
+396	1354	3	0	Loa's Sanctum
+396	1356	4	0	Walk of Kings
+396	1357	5	0	Heart of the Empire
+396	1358	1	0	The Zocalo
+396	1364	6	0	The Great Sea
+396	1367	7	0	Boralus
+397	1371	0	0	The Hall of Gears
+397	1372	1	0	The Dormitory
+397	1374	3	0	Tinkers' Court
+397	1380	2	0	Launch Bay
+398	1381	0	0	Ring of Containment
+398	1382	1	0	The Oblivion Door
+399	1490	0	0	Mechagon Island
+399	1491	1	0	The Robodrome
+399	1493	2	0	Waste Pipes
+399	1494	3	0	The Under Junk
+399	1497	4	0	Mechagon City
+400	1512	0	0	Dais of Eternity
+400	1513	1	0	Halls of the Chosen
+400	1514	2	0	Darkest Depths
+400	1516	3	0	The Traverse
+400	1517	4	0	The Hatchery
+400	1518	5	0	The Queen's Court
+400	1519	6	0	Precipice of Dreams
+400	1520	7	0	The Last Prison
+401	1538	0	0	The Broken Hall
+401	1539	1	0	Vault of the Shadowflame
+402	1540	0	0	The Vault of Lights
+402	1541	1	0	Tomb of the Earthrager
+402	1542	2	0	The Four Seats
+403	1544	0	0	The Crimson Assembly Hall
+403	1545	1	0	Vaults of Kings Past
+403	1546	2	0	Throne of Ancient Conquerors
+404	1547	0	0	Dais of Conquerors
+404	1548	1	0	The Repository
+404	1549	2	0	Forge of the Endless
+405	1552	0	0	Timeless Tunnel
+405	1553	1	0	Caverns of Time
+406	1573	0	0	Mechagon City
+406	1574	1	0	Under Junk
+407	1580	0	0	Vision of Destiny
+407	1581	1	0	Annex of Prophecy
+407	1582	2	0	Ny'alotha
+407	1590	3	0	The Hive
+407	1591	4	0	Terrace of Desolation
+407	1592	5	0	The Ritual Chamber
+407	1593	6	0	Twilight Landing
+407	1594	7	0	Maw of Gor'ma
+407	1595	8	0	Warren of Decay
+407	1596	9	0	Chamber of Rebirth
+407	1597	10	0	Locus of Infinite Truths
+408	1609	0	0	Bonebreaker Hall
+408	1610	1	0	Terrace of Reanimation
+409	1663	0	0	Halls of Atonement
+409	1664	1	0	The Nave of Pain
+409	1665	2	0	The Sanctuary of Souls
+410	1666	0	0	The Necrotic Wake
+410	1667	1	0	Stitchwerks
+410	1668	2	0	Zolramus
+411	1670	1	0	Ring of Fates
+411	1671	2	0	Ring of Transference
+411	1672	0	0	The Broker's Den
+411	1673	3	0	The Crucible
+412	1675	0	0	Depths of Despair
+412	1676	1	1	Amphitheater of Sorrow
+413	1677	3	3	Ardenweald
+413	1678	1	1	Mechagon
+413	1679	2	2	Zul'Gurub
+413	1680	0	0	De Other Side
+414	1683	0	0	Theater of Pain
+414	1684	1	0	Chamber of Conquest
+414	1685	2	0	Altars of Agony
+414	1686	3	0	Upper Barrow of Carnage
+414	1687	4	0	Lower Barrow of Carnage
+415	1674	0	0	Plaguefall
+415	1697	1	0	The Festering Sanctum
+416	1699	0	0	Sinfall Reaches
+416	1700	1	0	Sinfall Depths
+417	1701	1	0	The Trunk
+417	1702	2	0	The Roots
+417	1703	0	0	The Canopy
+418	1707	0	0	Archon's Rise
+418	1708	1	0	Sanctum of Binding
+419	1692	0	0	Honor's Ascent
+419	1693	1	0	Gardens of Repose
+419	1694	2	0	Font of Fealty
+419	1695	3	0	Seat of the Archon
+420	1735	0	0	The Grand Walk
+420	1744	1	0	The Purloined Stores
+420	1745	2	0	Halls of the Faithful
+420	1746	3	0	Pride's Prison
+420	1747	5	0	Nightcloak Sanctum
+420	1748	6	0	The Observatorium
+420	1750	4	0	Feast of Arrogance
+421	1820	0	0	Pit of Anguish - Upper
+421	1821	1	0	Pit of Anguish - Lower
+422	1958	0	0	Firelands
+422	1959	1	0	Sulfuron Keep
+423	1989	0	0	The Veiled Market
+423	1990	1	0	The Grand Menagerie
+423	1991	2	0	The P.O.S.T.
+423	1992	3	0	Myza's Oasis
+423	1993	7	0	The Opulent Nexus
+423	1995	4	0	Stormheim
+423	1996	6	0	Boralus Harbor
+423	1997	5	0	Aggramar's Vault
+426	1998	0	0	Tower of the Damned
+426	1999	1	1	Shadowsteel Foundry
+426	2000	2	2	The Torment Chambers
+426	2001	3	3	Crown of Gorgoa
+426	2002	4	4	Pinnacle of Domination
+427	2047	0	0	Immortal Hearth
+427	2048	1	0	Genesis Cradle
+427	2049	2	0	The Endless Foundry
+427	2050	4	0	Domination's Grasp
+427	2051	6	0	Heart of Eternity
+427	2052	5	0	The Grand Design
+427	2061	3	0	Ephemeral Plains
+428	2073	0	0	The Arcane Conservatory
+428	2074	1	0	Upper Chamber
+428	2075	2	0	Mausoleum of Legends
+428	2076	3	0	Lower Chamber
+428	2077	4	0	Crystal Chambers
+429	2071	0	0	Hall of the Keepers
+429	2072	1	0	The Vault of Tyr
+430	2094	1	0	Ruby Overlook
+430	2095	0	0	Infusion Chambers
+431	2080	0	0	The Burning Cauldron
+431	2081	1	0	Chamber of Flames
+432	2096	0	0	Brackenhide Hollow
+432	2106	1	0	Den of Decay
+433	2097	0	0	Algeth'ar Academy
+433	2098	1	0	The Pitch
+433	2099	2	0	The Headteacher's Enclave
+434	2082	0	0	Infuser's Rotunda
+434	2083	1	0	Infusion Chamber
+437	2119	0	0	The Primal Bulwark
+437	2120	1	0	The Elemental Conclave
+437	2121	2	0	Galewind Crag
+437	2122	3	0	The Vault Approach
+437	2123	4	0	Iceskitter Hollow
+437	2124	6	0	The Primal Convergence
+437	2125	7	0	Vault of the Incarnates
+437	2126	5	0	The Clutchwarren
+438	2166	0	0	Molten Crucible
+438	2167	1	0	Onyx Laboratory
+438	2168	2	0	Defiant Ramparts
+438	2169	3	0	Neltharion's Sanctum
+438	2170	4	0	Edge of Oblivion
+439	2171	0	0	Molten Crucible
+439	2172	1	0	Onyx Laboratory
+439	2173	2	0	Neltharion's Sanctum
+439	2174	3	0	Edge of Oblivion
+440	2190	1	0	Sanctum of Chronology
+440	2191	2	0	Millennia's Threshold
+440	2192	3	0	Locus of Eternity
+440	2193	4	0	Spoke of Endless Winter
+440	2194	5	0	Crossroads of Fate
+440	2195	6	0	Infinite Conflux
+440	2196	7	0	Twisting Approach
+440	2197	8	0	Immemorial Battlefield
+440	2198	0	0	The Timeways
+441	2220	1	0	Eternal Observatory
+441	2221	0	0	Astromancer's Rise
+442	2230	0	0	The High Gate
+442	2231	1	0	Halls of Valor
+443	2232	0	0	Wellspring Atrium
+443	2233	3	0	Throne of the Firelord
+443	2234	4	0	Amirdrassil
+443	2235	7	0	The Northern Boughs
+443	2236	6	0	The Eastern Boughs
+443	2237	5	0	The Southern Boughs
+443	2238	8	0	Heart of Amirdrassil
+443	2240	2	0	Verdant Terrace
+443	2244	1	0	The Scorched Hall
+446	2308	0	0	Sanctified Grounds
+446	2309	1	0	Priory of the Sacred Flame
+447	2315	0	0	The Rookery Landing
+447	2316	1	0	Storm's Roost
+447	2317	2	0	Storm Rookery
+447	2318	3	0	Stormrider Barracks
+447	2319	4	0	Crashing Storm Hall
+447	2320	5	0	Abandoned Mines
+448	2343	0	0	City of Threads
+448	2344	1	0	The Transformatory
+449	2305	0	0	Dalaran
+449	2306	1	0	The Underbelly
+449	2307	2	0	The Hall of Shadows
+450	2357	0	0	Echoing Overlook
+450	2358	1	0	The Undercache
+451	2291	1	0	The Pulsing Pit
+451	2292	0	0	Grand Rampart
+451	2293	2	0	Terrace of Majesty
+451	2294	3	0	The Narthex
+451	2295	4	0	The Crown of Shadows
+451	2296	5	0	The Crown of Shadows - Upper
+453	2255	0	0	Azj-Kahet
+453	2256	1	0	Azj-Kahet - Lower
+454	2213	0	0	City of Threads
+454	2216	1	0	City of Threads - Lower
+455	2362	1	0	Shadowforge City
+455	2363	0	0	Detention Block
+457	2379	0	0	Annex of Prophecy
+457	2381	1	0	Ny'alotha
+457	2382	2	0	The Hive
+457	2383	3	0	Twilight Landing
+457	2384	4	0	Maw of Gor'ma
+458	2406	0	0	Undermine
+458	2407	2	0	The Gallagio
+458	2408	3	0	The Lucky Heart
+458	2409	5	0	The House of Chrome
+458	2411	4	0	Tower of Spades
+458	2428	1	0	Research and Destruction
+459	2387	0	0	The Waterworks
+459	2388	1	0	The G.R.I.D.
+460	2420	3	0	The Pits
+460	2421	2	0	The Low Decks
+460	2422	1	0	The High Decks
+460	2423	0	0	Entrance
+461	2425	1	0	Demolition Dome
+461	2426	0	0	Demolition Arena
+462	2452	1	0	The Arcane Conservatory
+462	2453	0	0	Upper Chamber
+462	2454	2	0	Mausoleum of Legends
+462	2455	3	0	Lower Chamber
+462	2476	4	0	Crystal Chambers
+463	2460	0	0	The Forge Core
+463	2461	1	0	The Unbound Vault
+463	2462	2	0	Cultivation Chambers
+463	2463	3	0	Technomancers' Terrace
+463	2464	4	0	Central Operations
+463	2465	5	0	Wastes of Karesh
+463	2466	6	0	The Shadow Docks
+463	2467	7	0	Seat of the Devourer
+463	2468	8	0	Remnants of Conquest
+463	2469	9	0	Remnants of Entropy
+463	2470	10	0	Devourer's Heart
+463	2471	11	0	The Dark Heart
+464	2433	0	0	Murder Row
+464	2434	2	0	Augurs' Terrace
+464	2435	1	0	The Illicit Rain
+465	2492	0	0	The Promenade
+465	2493	1	0	Vereesa's Repose - Upper
+465	2494	2	0	Vereesa's Repose - Lower
+465	2496	3	0	Sylvanas's Quarters - Upper
+465	2497	4	0	Sylvanas's Quarters - Lower
+465	2498	5	0	Windrunner Vault
+465	2499	6	0	The Pinnacle
+466	2529	0	0	Voidspire
+466	2530	1	0	Crown of the Cosmos
+467	2533	0	0	March on Quel'Danas
+467	2534	1	0	The Darkwell
+468	2531	0	0	The Dreamrift
+468	2532	1	0	Den of the Undreamt
+469	2511	0	0	Magister's Terrace
+469	2515	1	0	Arcane Atheneum
+469	2516	2	0	Grand Magister Asylum
+469	2517	3	0	Tower of Theory
+469	2518	4	0	Central Tower
+469	2519	5	0	Upper Tower
+469	2520	6	0	Celestial Orrery
+470	2513	2	0	The Heart of Rage
+470	2514	1	0	The Foraging
+470	2564	0	0	Dreamer's Passage
+471	2572	1	0	Voidscar Arena
+471	2573	2	0	Domanaar's Ascent
+471	2574	0	0	Halls of Spite
+472	2528	0	0	Upper Sanctum
+472	2571	1	0	Lower Sanctum
+473	2557	0	0	Upper Vessel
+473	2558	1	0	Lower Vessel
+474	2577	0	0	Thalassian Library
+474	2578	1	0	Thalassian University
+475	2505	0	0	Upper Rootway
+475	2575	1	0	Lower Rootway
+476	2526	0	0	Upper Lair
+476	2527	1	0	Lower Lair
+477	2522	0	0	Upper Cavern
+477	2523	1	0	Lower Cavern
+478	2503	0	0	Entrance Hall
+478	2504	1	0	Twilight Crypts
+479	2581	0	0	Upper Voidburrow
+479	2582	1	0	Lower Voidburrow
+480	2603	0	0	Hall of the Keepers
+480	2604	1	0	The Vault of Tyr
+481	2617	0	0	Upper Acropolis
+481	2618	1	0	Lower Acropolis
+482	2620	0	0	Upper Depths
+482	2621	1	0	Lower Depths
+486	2588	0	0	Sacrificial Approach
+486	2589	1	0	Mutation Chambers
+486	2590	2	0	Altar of Fangs
+487	2606	0	0	The Soulcoil Well
+487	2607	1	0	Pit of Fangs
+487	2608	2	0	The Vile Crypt
+487	2609	3	0	Crypt of the Soulcoilers
+487	2610	4	0	The Coiled Altar
+489	2669	1	0	Kith'ix's Prison
+489	2670	0	0	The Tomb of Ula'tek
+491	2647	0	0	The Labyrinth of Kindo'jan
+491	2648	1	0	De Empire's Rest

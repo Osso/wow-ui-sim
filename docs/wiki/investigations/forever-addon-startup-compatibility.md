@@ -30,7 +30,7 @@ empty.
   RXPGuides needed the predicate for Forever's public aura policy.
   [Carryover](../../specs/aura-container-carryover-private-caster.md) ·
   [Weapon enchantments](../../specs/forever-weapon-enchants.md#temporary-enchantment-display-query) ·
-  [Aura secrecy](../../specs/spell-aura-secrecy.md#current-aura-output-predicate)
+  [Aura secrecy](../../specs/spell-secrecy.md)
 - In the startup capture, a missing surname separator interrupted
   `CompactRaidFrameManager` before its divider pool initialized. The focused
   test covers the name formatter. [Name formatter test](../../../tests/wowforever_character_name_constants.rs)

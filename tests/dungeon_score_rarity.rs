@@ -9,7 +9,12 @@ use wow_ui_sim::c_api::c_lfg_list_search::DungeonScore;
 fn original_lfg_result_tooltip_uses_supplied_scores() {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
-    let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_GroupFinder"], &[]);
+    let loaded = load_blizzard_addon_closure_into_env(
+        &env,
+        &ui,
+        &["Blizzard_FrameXMLBase", "Blizzard_GroupFinder"],
+        &[],
+    );
     assert!(loaded.iter().any(|name| name == "Blizzard_GroupFinder"));
     {
         let shared = env.state();

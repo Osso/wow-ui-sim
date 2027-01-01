@@ -463,3 +463,98 @@ fn catalog_shop_details_apply_price_and_notice_state() {
         "#, discount = discount && !pending)).unwrap();
     }
 }
+
+/// The simulator has no payment service: a purchase is refused, reports have no results, and the
+/// shop answers a balance request after the call.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_shop_answers_a_balance_request_and_refuses_a_purchase() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        answers = {}
+        local listener = CreateFrame("Frame")
+        listener:RegisterEvent("CATALOG_SHOP_VIRTUAL_CURRENCY_BALANCE_UPDATE")
+        listener:RegisterEvent("CATALOG_SHOP_VIRTUAL_CURRENCY_BALANCE_UPDATE_FAILURE")
+        listener:SetScript("OnEvent", function(_, ...) answers[#answers + 1] = {...} end)
+        local shop = C_CatalogShop
+        shop.RefreshVirtualCurrencyBalance("XVV")
+        shop.RefreshVirtualCurrencyBalance("other")
+        assert(#answers == 0, "the shop answers later")
+        assert(shop.PurchaseProduct(91001) == false)
+        local results = select('#', shop.ProductDisplayedTelemetry(1, 2, 91001))
+            + select('#', shop.ProductSelectedTelemetry(1, 2, 91001, false))
+            + select('#', shop.OnLegalDisclaimerClicked(91001))
+            + select('#', shop.OnLegalPersonalizedOptOutClicked())
+            + select('#', shop.CloseCatalogShopInteraction())
+        assert(results == 0)
+        assert(not pcall(shop.ProductDisplayedTelemetry, 1, 2))
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        assert(#answers == 2)
+        assert(answers[1][1] == "CATALOG_SHOP_VIRTUAL_CURRENCY_BALANCE_UPDATE")
+        assert(answers[1][2] == "XVV" and answers[1][3] == "0")
+        assert(answers[2][1] == "CATALOG_SHOP_VIRTUAL_CURRENCY_BALANCE_UPDATE_FAILURE")
+        assert(answers[2][2] == "other")
+        "#,
+    )
+    .unwrap();
+}
+
+#[cfg(classic_client_api)]
+#[test]
+fn a_classic_shop_has_no_products() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local shop = C_CatalogShop
+            assert(shop.IsShop2Enabled() == false)
+            assert(#shop.GetNewProducts() == 0 and shop.HasNewProducts() == false)
+            assert(#shop.GetProductIDsForCategory(1) == 0)
+            assert(shop.GetProductInfo(20031) == nil)
+            assert(shop.GetFirstCategoryByProductID(20031) == nil)
+            assert(shop.IsProductIncludedInAnyBundle(20031) == false)
+            assert(shop.GetProductAvailabilityTimeRemainingSecs(20031) == nil)
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn a_category_lists_the_products_of_its_sections() {
+    let env = WowLuaEnv::new().unwrap();
+    let category: i32 = env
+        .eval("return Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID")
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let catalog = &mut sim.catalog_shop_products;
+        for id in [91001, 91003] {
+            let product = CatalogShopProductInfo {
+                catalog_shop_product_id: f64::from(id),
+                ..Default::default()
+            };
+            catalog.products.insert(id, product);
+        }
+        let section = CatalogShopSectionInfo {
+            id: 1.0,
+            product_ids: vec![91003, 91001],
+            ..Default::default()
+        };
+        catalog.sections.insert((category, 1), section);
+    }
+    env.exec(
+        r#"
+        local ids = C_CatalogShop.GetProductIDsForCategory(
+            Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID)
+        assert(#ids == 2 and ids[1] == 91003 and ids[2] == 91001)
+        "#,
+    )
+    .unwrap();
+}

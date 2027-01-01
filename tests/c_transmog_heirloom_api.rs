@@ -1,5 +1,5 @@
 //! Tests for transmog and heirloom collection APIs:
-//! C_TransmogCollection, C_Transmog, TransmogUtil, C_Heirloom, C_TransmogSets.
+//! C_TransmogCollection, C_Transmog, C_Heirloom, C_TransmogSets.
 
 #[path = "c_transmog_heirloom_api/heirloom.rs"]
 mod heirloom;
@@ -427,12 +427,15 @@ fn category_lists_one_row_for_each_look() {
 }
 
 #[test]
-fn test_transmog_collection_get_all_appearance_sources_empty() {
+fn all_appearance_sources_are_the_source_ids_of_the_look() {
     let env = env();
-    let count: i32 = env
-        .eval("return #C_TransmogCollection.GetAllAppearanceSources(1)")
+    let (sources, unknown): (String, i32) = env
+        .eval(
+            "local all = C_TransmogCollection.GetAllAppearanceSources
+            return table.concat(all(1), ','), #all(2147483647)",
+        )
         .unwrap();
-    assert_eq!(count, 0);
+    assert_eq!((sources.as_str(), unknown), ("1", 0));
 }
 
 #[test]
@@ -657,106 +660,6 @@ fn test_transmog_player_has_transmog_by_item_info_and_is_at_npc() {
         )
         .unwrap();
     assert_eq!(result, "ok");
-}
-
-// ============================================================================
-// TransmogUtil
-// ============================================================================
-
-// Retail (7d49a70109) and Forever (1d562c9d38) use the original
-// Blizzard_TransmogShared TransmogUtil instead of the bare-environment
-// stand-in; blizzard_transmog_shared_loads.rs covers that consumer.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_transmog_util_get_transmog_location() {
-    let env = env();
-    let (slot_name, transmog_type, modification): (String, i32, i32) = env
-        .eval(
-            r#"
-            local loc = TransmogUtil.GetTransmogLocation("HeadSlot", 0, 0)
-            return loc.slotName, loc.transmogType, loc.modification
-            "#,
-        )
-        .unwrap();
-    assert_eq!(slot_name, "HeadSlot");
-    assert_eq!(transmog_type, 0);
-    assert_eq!(modification, 0);
-}
-
-// Retail (7d49a70109) and Forever (1d562c9d38) use the original
-// Blizzard_TransmogShared TransmogUtil instead of the bare-environment
-// stand-in; blizzard_transmog_shared_loads.rs covers that consumer.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_transmog_util_get_transmog_location_boolean_modification() {
-    let env = env();
-    let (slot_name, modification): (String, i32) = env
-        .eval(
-            r#"
-            local loc = TransmogUtil.GetTransmogLocation("HEADSLOT", 0, false)
-            return loc.slotName, loc.modification
-            "#,
-        )
-        .unwrap();
-    assert_eq!(slot_name, "HEADSLOT");
-    assert_eq!(modification, 0);
-}
-
-// Retail (7d49a70109) and Forever (1d562c9d38) use the original
-// Blizzard_TransmogShared TransmogUtil instead of the bare-environment
-// stand-in; blizzard_transmog_shared_loads.rs covers that consumer.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_transmog_location_methods() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local loc = TransmogUtil.GetTransmogLocation("HEADSLOT", 0, false)
-            if not loc:IsAppearance() then return "not appearance" end
-            if loc:IsIllusion() then return "is illusion" end
-            if loc:IsEitherHand() then return "is hand" end
-            if loc:IsSecondary() then return "is secondary" end
-            if loc:GetSlotName() ~= "HEADSLOT" then return "bad slot" end
-            local loc2 = TransmogUtil.GetTransmogLocation("HEADSLOT", 0, false)
-            if not loc:IsEqual(loc2) then return "not equal" end
-            local loc3 = TransmogUtil.GetTransmogLocation("MAINHANDSLOT", 0, false)
-            if not loc3:IsMainHand() then return "not mainhand" end
-            if not loc3:IsEitherHand() then return "not either hand" end
-            return "ok"
-            "#,
-        )
-        .unwrap();
-    assert_eq!(result, "ok", "TransmogLocation methods: {result}");
-}
-
-// Retail (7d49a70109) and Forever (1d562c9d38) use the original
-// Blizzard_TransmogShared TransmogUtil instead of the bare-environment
-// stand-in; blizzard_transmog_shared_loads.rs covers that consumer.
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn test_transmog_util_create_transmog_location() {
-    let env = env();
-    let (slot_id, transmog_type, modification): (i32, i32, i32) = env
-        .eval(
-            r#"
-            local loc = TransmogUtil.CreateTransmogLocation(1, 0, 0)
-            return loc.slotID, loc.transmogType, loc.modification
-            "#,
-        )
-        .unwrap();
-    assert_eq!(slot_id, 1);
-    assert_eq!(transmog_type, 0);
-    assert_eq!(modification, 0);
-}
-
-#[test]
-fn test_transmog_util_get_best_item_modified_appearance_id_nil() {
-    let env = env();
-    let is_nil: bool = env
-        .eval("return TransmogUtil.GetBestItemModifiedAppearanceID(nil) == nil")
-        .unwrap();
-    assert!(is_nil);
 }
 
 // ============================================================================

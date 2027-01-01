@@ -23,6 +23,30 @@ pub(crate) fn unwrap_input(state: &LuaState, value: Val) -> LuaResult<(Val, bool
     Ok((value, secret))
 }
 
+/// The input of a method that takes secret numbers and strings from every caller
+/// (`SecretArguments = "AllowedWhenTainted"`). The widget must keep the secret mark.
+pub(crate) fn read_display_input(state: &mut LuaState, value: Val) -> LuaResult<(Val, bool)> {
+    use rilua::table_security::{
+        SecretPayloadKind, inspect_host_secret_number, secret_payload_kind,
+        transform_host_secret_string,
+    };
+    match secret_payload_kind(state, value) {
+        Some(SecretPayloadKind::Number) => {
+            let number = inspect_host_secret_number(state, value, Ok)?;
+            Ok((Val::Num(number), true))
+        }
+        Some(SecretPayloadKind::String) => {
+            let mut text = Vec::new();
+            transform_host_secret_string(state, value, |bytes| {
+                text = bytes.to_vec();
+                Ok(Vec::new())
+            })?;
+            Ok((Val::Str(state.gc.intern_string(&text)), true))
+        }
+        _ => unwrap_input(state, value),
+    }
+}
+
 /// Authenticate receiver, named arguments and extras before any validation.
 /// Replace call-stack inputs only after the entire list authenticates.
 pub(crate) fn authenticate_retail_arguments(state: &mut LuaState) -> LuaResult<bool> {
@@ -80,14 +104,6 @@ pub(crate) fn require_texture_readable(state: &LuaState, id: u64) -> LuaResult<(
         .widgets
         .get(id)
         .is_some_and(|frame| frame.secret_texture);
-    require_readable(state, secret)
-}
-
-pub(crate) fn require_timing_readable(state: &LuaState, id: u64) -> LuaResult<()> {
-    let secret = borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.secret_timing);
     require_readable(state, secret)
 }
 

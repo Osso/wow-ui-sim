@@ -70,8 +70,28 @@ fn register_level_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+/// The names that `AllowLoadGameType` of a TOC file accepts (warcraft.wiki.gg, 12.1.7).
+#[cfg(feature = "client-ptr")]
+fn get_game_family(state: &mut LuaState) -> LuaResult<u32> {
+    let name = create_string(state, "mainline");
+    state.push(name);
+    Ok(1)
+}
+
+#[cfg(feature = "client-ptr")]
+fn get_game_type(state: &mut LuaState) -> LuaResult<u32> {
+    let name = create_string(state, "standard");
+    state.push(name);
+    Ok(1)
+}
+
 #[cfg(modern_retail_api)]
 fn register_modern_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(feature = "client-ptr")]
+    {
+        LuaApiMut::register_function(lua, "GetGameFamily", get_game_family)?;
+        LuaApiMut::register_function(lua, "GetGameType", get_game_type)?;
+    }
     LuaApiMut::register_function(
         lua,
         "IsCharacterTimerunning",

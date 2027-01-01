@@ -7699,9 +7699,3 @@ pub(crate) const VERIFIED_MEMBERS: &[(&str, &str, u8, u8)] = &[
     ("table", "removevalue", 3, 2),
     ("table", "values", 3, 2),
 ];
-
-pub(crate) const VERIFIED_STRING_LIBRARY_COPY_ALIASES: &[(&str, &str)] = &[
-    ("concat", "strconcat"),
-    ("join", "strjoin"),
-    ("split", "strsplit"),
-];

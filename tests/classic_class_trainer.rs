@@ -209,14 +209,15 @@ fn the_spellbook_shows_the_learned_spell() {
         ClassTrainerTrainButton:Click()
         HideUIPanel(ClassTrainerFrame)
         ToggleSpellBook("spell")
-        -- General holds nothing here, so Holy is the second tab and starts at slot 1.
+        -- Holy is the second tab, after General with the spells that open a profession window.
+        local slot = select(3, GetSpellTabInfo(2)) + 1
         SpellBookSkillLineTab2:Click()
         assert(SpellButton1SpellName:GetText() == "Holy Light")
         assert(SpellButton1SubSpellName:GetText() == "Rank 2")
-        local name, rank, spell = GetSpellBookItemName(1, "spell")
+        local name, rank, spell = GetSpellBookItemName(slot, "spell")
         assert(name == "Holy Light" and rank == "Rank 2" and spell == 639)
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
-        assert(GameTooltip:SetSpellBookItem(1, "spell"))
+        assert(GameTooltip:SetSpellBookItem(slot, "spell"))
         assert(GameTooltipTextLeft1:GetText() == "Holy Light")
         assert(select(2, GameTooltip:GetSpell()) == 639)
     "#,

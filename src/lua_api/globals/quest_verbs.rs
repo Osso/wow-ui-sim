@@ -197,6 +197,16 @@ pub(super) fn notify_quest_log_changed(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+/// INFERRED: the current offer uses the supplied flags of its quest record.
+fn offer_has_flag(sim: &crate::lua_api::SimState, flag: u32) -> bool {
+    let flags = sim.pending_quest_offer.as_ref().and_then(|offer| {
+        sim.quest_log_entries
+            .abandon_record_flags
+            .get(&offer.quest_id)
+    });
+    flags.is_some_and(|flags| flags & flag != 0)
+}
+
 /// `QuestFlagsPVP()` for the offered quest.
 // VERIFIED (R88h223, Retail): one Boolean, with a local player and a clear player gate.
 // INFERRED: Wrath and Classic use the same predicate.
@@ -205,15 +215,20 @@ pub(crate) fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
     const QUEST_FLAG_PVP: u32 = 8192;
     let value = {
         let sim = borrow_state(state)?;
-        // INFERRED: project the current offer from the supplied quest-record flags.
-        let flags = sim.pending_quest_offer.as_ref().and_then(|offer| {
-            sim.quest_log_entries
-                .abandon_record_flags
-                .get(&offer.quest_id)
-        });
         let gate_open = sim.player.present && !sim.player.quest_pvp_gate_blocked;
-        gate_open && flags.is_some_and(|flags| flags & QUEST_FLAG_PVP != 0)
+        gate_open && offer_has_flag(&sim, QUEST_FLAG_PVP)
     };
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+/// `QuestGetAutoAccept()` for the offered quest. `FrameXML/QuestFrame.lua:328` hides the Decline
+/// button for it.
+#[cfg(feature = "client-wrath")]
+fn auto_accept_offer(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: the auto-accept bit of the quest flags in the open Wrath server projects.
+    const QUEST_FLAG_AUTO_ACCEPT: u32 = 0x80000;
+    let value = offer_has_flag(&*borrow_state(state)?, QUEST_FLAG_AUTO_ACCEPT);
     state.push(Val::Bool(value));
     Ok(1)
 }
@@ -505,6 +520,8 @@ fn register_quest_state_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail registers it with its other offer dialog reads.
     #[cfg(any(feature = "client-wrath", classic_client_api))]
     LuaApiMut::register_function(lua, "QuestFlagsPVP", pvp_offer)?;
+    #[cfg(feature = "client-wrath")]
+    LuaApiMut::register_function(lua, "QuestGetAutoAccept", auto_accept_offer)?;
     LuaApiMut::register_function(
         lua,
         "AcknowledgeAutoQuestPopUp",

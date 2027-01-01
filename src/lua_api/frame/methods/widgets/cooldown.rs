@@ -16,11 +16,11 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
-use crate::lua_api::frame::methods::secret_origin::{require_readable, require_timing_readable};
 use crate::lua_api::globals::lua_duration_object::{
     duration_has_secret_values, is_duration_object, read_cooldown_widget_timing,
 };
 use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_error};
+use crate::lua_api::globals::real::unit_secret_predicates::number_for_caller;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_id_from_stack,
     frame_ref, sync_child_to_rilua, table_get,
@@ -354,38 +354,34 @@ fn public_times(frame: &crate::widget::Frame) -> (f64, f64) {
 }
 
 pub(super) fn get_cooldown_times(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    require_timing_readable(state, id)?;
-    let sim = borrow_state(state)?;
-    let (s, d) = sim.widgets.get(id).map(public_times).unwrap_or((0.0, 0.0));
-    drop(sim);
-    (s, d).into_stack(state)
+    push_timing_numbers(state, |frame| <[f64; 2]>::from(public_times(frame)))
 }
 
 pub(super) fn get_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
-    let id = frame_id_from_stack(state, 1)?;
-    require_timing_readable(state, id)?;
-    let sim = borrow_state(state)?;
-    let v = sim
-        .widgets
-        .get(id)
-        .map(|f| public_times(f).1)
-        .unwrap_or(0.0);
-    drop(sim);
-    v.into_stack(state)
+    push_timing_numbers(state, |frame| [public_times(frame).1])
 }
 
 pub(super) fn get_cooldown_display_duration(state: &mut LuaState) -> LuaResult<u32> {
+    push_timing_numbers(state, |frame| [frame.cooldown_display_duration_ms])
+}
+
+/// Secret for an add-on after secret timing (`SecretReturnsForAspect` Cooldown).
+fn push_timing_numbers<const N: usize>(
+    state: &mut LuaState,
+    read: impl Fn(&crate::widget::Frame) -> [f64; N],
+) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    require_timing_readable(state, id)?;
-    let sim = borrow_state(state)?;
-    let v = sim
+    let (numbers, secret) = borrow_state(state)?
         .widgets
         .get(id)
-        .map(|f| f.cooldown_display_duration_ms)
-        .unwrap_or(0.0);
-    drop(sim);
-    v.into_stack(state)
+        .map_or(([0.0; N], false), |frame| {
+            (read(frame), frame.secret_timing)
+        });
+    for number in numbers {
+        let value = number_for_caller(state, number, secret);
+        state.push(value);
+    }
+    Ok(N as u32)
 }
 
 pub(super) fn clear(state: &mut LuaState) -> LuaResult<u32> {
@@ -764,13 +760,11 @@ fn read_cooldown_timing(
     object: Val,
     secret: bool,
 ) -> LuaResult<Option<[f64; 3]>> {
-    // INFERRED (R88h192, R88h207 pending): only native duration objects can
-    // transfer secret timing to the Retail widget. Lua getters remain guarded.
-    if secret && ACTIVE.uses_retail_model() {
+    // Only native duration objects can transfer secret timing to the widget.
+    if secret {
         let timing = read_cooldown_widget_timing(state)?;
         return Ok((timing[1] != 0.0).then_some(timing));
     }
-    require_readable(state, secret)?;
     match call_duration_method(state, object, "IsZero")? {
         Val::Bool(true) => Ok(None),
         // `GetStartTime` of an end-set object can be limited to 0, and start + duration is then
@@ -816,7 +810,7 @@ fn apply_zero_duration(state: &mut LuaState, id: u64, secret: bool) -> LuaResult
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         if !preserve {
             frame.secret_timing = secret;
-        } else if secret && ACTIVE.uses_retail_model() {
+        } else if secret {
             // A public readout would distinguish a secret zero from a nonzero input.
             frame.secret_timing = true;
         }

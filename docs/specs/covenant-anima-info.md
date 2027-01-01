@@ -5,7 +5,7 @@
 ## What it must do
 
 - [x] When the local currency list has no entry for anima currency 1813, return exactly two values: `1813, 0`.
-- [x] Preserve the existing Forever and classic simulator empty-state result of `0, 0`. This is not a native-parity claim.
+- [x] Forever returns `0, 0` without a supplied record; the native answer is unknown. The Classic clients do not have the function.
 
 - [x] Without a supplied scenario `C_AnimaDiversion` describes the anima conductor of the Kyrian: texture kit `Kyrian`, map 1813, no nodes. `OpenAnimaDiversionUI()` then opens the stock window with a full map canvas. INFERRED: 1813 is the only Bastion row of `UiMap` with System 2 (Adventure) and map art; the native map of the event was not observed.
 
@@ -21,13 +21,12 @@
 - `src/lua_api/state/support_types/adventure_map.rs` — default anima conductor.
 - `src/c_api/scenario_observations/anima_display.rs` — Retail and Forever display observation.
 - `src/c_api/scenario_observations/content_availability.rs` — supplied eligibility and deposit request.
-- `src/lua_api/workarounds/temporary/campaign_covenant_defaults.rs` — guarded legacy defaults.
-- `tests/c_campaign_covenant_defaults_probes.rs` — Retail no-data result and non-Retail scenario coverage.
+- `tests/c_campaign_covenant_defaults_probes.rs` — empty state of the sanctum calls.
 
 ## Tests asserting this spec
 
 - `tests/c_campaign_covenant_defaults_probes.rs::retail_missing_anima_record_returns_currency_id_and_zero_limit`
-- `tests/c_campaign_covenant_defaults_probes.rs::non_retail_covenant_sanctum_scenario_keeps_previous_reward`
+- `tests/c_campaign_covenant_defaults_probes.rs::covenant_sanctum_starts_without_progress`
 
 - `tests/retail_visible_ui_5.rs::anima_window_opens_on_the_map_of_a_covenant`
 - `tests/covenant_deposit_consumer.rs::original_sanctum_deposit_requests_action_only_when_eligible`

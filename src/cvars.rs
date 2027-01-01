@@ -525,8 +525,9 @@ fn insert_capture_excluded_cvar(
 }
 
 /// Values that the simulator chooses for all clients: no tutorial popups, unlocked
-/// action bars and no gamepad. `lastCharacterGuid` is a login value of the capture.
+/// action bars and, except on Forever, no gamepad. `lastCharacterGuid` is a login value of the capture.
 const SIMULATOR_CVAR_CHOICES: &[&str] = &[
+    #[cfg(not(feature = "client-wowforever"))]
     "gamepadenable",
     "lastcharacterguid",
     "lockactionbars",
@@ -815,8 +816,9 @@ fn insert_profile_cvars(
 
 #[cfg(feature = "client-wowforever")]
 const FOREVER_PROFILE_CVARS: &[(&str, &str)] = &[
-    // Native Forever 1.60.1.69913 probe; see docs/specs/forever-gamepad-cvars.md.
-    ("GamepadPossessBarOverride", "4"),
+    // Registered in 70707 and 71427; the older 69913 probe gave "4". See
+    // docs/specs/forever-gamepad-cvars.md.
+    ("GamepadPossessBarOverride", "1"),
     ("GamepadStanceBarOverride", "3"),
     // Clean-room 2026-12-20 item 11: Forever 70707 float registrations.
     // Six-decimal text is INFERRED from data/patch-api/sources/

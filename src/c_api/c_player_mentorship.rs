@@ -38,9 +38,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PlayerMentorship")?;
     // Both pins: PlayerMentorshipDocumentation.lua:31–43.
     table_set_rust_fn_static(state, namespace, "GetMentorshipStatus", mentorship_status)?;
-    if !crate::client_profile::ACTIVE.uses_retail_model() {
-        return Ok(());
-    }
     table_set_rust_fn_static(state, namespace, "GetMentorLevelRequirement", mentor_level)?;
     table_set_rust_fn_static(
         state,
@@ -123,9 +120,7 @@ fn mentorship_status(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         let model = &sim.world.mentorship;
         match guid.as_deref() {
-            Some(crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID) if sim.player.present => {
-                model.status
-            }
+            Some(guid) if sim.player.present && guid == sim.player.guid => model.status,
             Some(guid) => model.remote_statuses.get(guid).copied().unwrap_or(0),
             None => 0,
         }

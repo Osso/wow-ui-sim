@@ -5,7 +5,7 @@ local function groupButton(id)
         f=EnumerateFrames(f)
     end
 end
-for i, activity in ipairs({1700,1350}) do
+for i, activity in ipairs({ExampleActivity.quests,ExampleActivity.dungeon}) do
     local id=990020+i
     A_Admin.SetQuestLogEntry(id,'Audit Group Quest '..i,false)
     A_Admin.SetQuestGroupCreatable(id,true)

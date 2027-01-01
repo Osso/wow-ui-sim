@@ -7,11 +7,7 @@ C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.GetDefaultTitleWhisperTarget # not-yet: wowless 71427 only
 C_BattleNet.IsGameAccountOnSameRealm # not-yet: wowless 71427 only
 C_BlizzCon2026.SetExperience # not-yet
-C_CharacterServices.GetHardcoreTransferSuperDistrictDestinations # not-yet: wowless 71427 only
-C_CharacterServices.GetPaidCharacterTransferSuperDistrictDestinations # not-yet: wowless 71427 only
 C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in the client, only documented
-C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
-C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround; wowless 71427 only
 C_Macro.SetMacroExecuteLineCallback # not-yet: consumed once by MacroExecutionManager at startup; nil thereafter
 C_Mail.IsCODEnabled # not-yet: wowless 71427 only
@@ -28,7 +24,7 @@ C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround; wowless 71427 only
-IsSelectedSpellBookItem # not-yet: temporary Lua workaround; wowless 71427 only
+IsSelectedSpellBookItem # not-yet: wowless 71427 only
 StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet

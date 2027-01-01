@@ -40,7 +40,6 @@
 - `src/c_api/c_housing/catalog/queries.rs` — unconditional registration of both category searches; getters and ordinary searcher unchanged.
 - `tests/housing_category_search.rs` — twelve grouped integration expectations; saved GREEN independently inspected below.
 - `build.rs` / `tests/integration.rs` — existing discovery includes the new file in the single integration target; no new Cargo target.
-- `src/lua_api/workarounds/temporary/housing_catalog_state.lua` — only the two seeded category search publishers removed; remaining publishers unchanged.
 - Cached `Blizzard_Deprecated/Mainline/Deprecated_12_0_5.lua` — actual deprecated wrapper loaded in one fixture; not copied, rewritten, or monkey-patched.
 
 ## Tests asserting this spec

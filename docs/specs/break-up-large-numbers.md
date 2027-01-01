@@ -24,7 +24,8 @@ VERIFIED on Retail, Mists and Forever by clean room answer 319 (from the code of
 Local policy, not native evidence:
 
 - [ ] The value must be a finite number, and `natural` a boolean or nil. Other types give an error, without conversion.
-- [ ] A secret value in one of the two arguments gives an error, before its type or content is read, and its secrecy stays. The declaration of 12.0.5 marks only `natural` as `NeverSecret` (`data/patch-api/sources/12.0.5-api-changes.txt:411`).
+- [ ] A secret number gives a secret text, also to an add-on: `SecretArguments = "AllowedWhenTainted"` (`LocalizationDocumentation.lua`).
+- [ ] A secret `natural` gives an error, before its type or content is read, and its secrecy stays. The declaration of 12.0.5 marks it as `NeverSecret` (`data/patch-api/sources/12.0.5-api-changes.txt:411`).
 - [ ] The taint of the caller stays the same through results and errors.
 
 ## Implementation inventory
@@ -41,4 +42,4 @@ Local policy, not native evidence:
 ## Known gaps
 
 - A change of the client string in Lua does not change the separator.
-- UNKNOWN: the native errors, and what a secret first argument does.
+- UNKNOWN: the native errors.

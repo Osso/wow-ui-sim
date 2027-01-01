@@ -115,7 +115,7 @@ fn is_system_supported(state: &mut LuaState) -> LuaResult<u32> {
 fn should_track_spell_diminish_category(state: &mut LuaState) -> LuaResult<u32> {
     let category_id = Option::<i32>::from_stack(state, 1).ok().flatten();
     state.push(Val::Bool(category_id.and_then(find_category).is_some()));
-    Ok(1)
+    Ok(crate::lua_api::globals::real::unit_secret_predicates::finish_secret_returns(state, 1))
 }
 
 fn find_category(category_id: i32) -> Option<SpellDiminishCategory> {

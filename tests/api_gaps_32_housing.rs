@@ -159,7 +159,7 @@ fn the_purchase_window_buys_the_plot_with_a_click() {
         HousingEventHandlerMixin:OpenCornerstone()
         HousingCornerstonePurchaseFrame.BuyButton:Click()
         assert(BuyHouseConfirmationDialog:IsShown())
-        BuyHouseConfirmationDialog.ConfirmButton:Click()
+        BuyHouseConfirmationDialog.AcceptButton:Click()
         assert(not HousingCornerstonePurchaseFrame:IsShown() and GetMoney() == 50000)
     "#,
     )

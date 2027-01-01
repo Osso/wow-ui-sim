@@ -162,7 +162,20 @@ fn register_friend_tag_policy(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "IsFriendTagSupportedForCurrentGameType",
         friend_tag_supported,
+    )?;
+    let recent_allies = ensure_namespace(state, "C_RecentAllies")?;
+    table_set_rust_fn_static(
+        state,
+        recent_allies,
+        "IsInteractionCategoryFilterSupportedForCurrentGameType",
+        interaction_filter_supported,
     )
+}
+
+/// INFERRED: Forever does not support the recent allies, so it offers no filter for them.
+fn interaction_filter_supported(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(false));
+    Ok(1)
 }
 
 fn friend_tag_supported(state: &mut LuaState) -> LuaResult<u32> {

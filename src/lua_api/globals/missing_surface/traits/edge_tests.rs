@@ -128,6 +128,8 @@ fn one_sufficient_condition_or_all_others_open_a_node() {
 fn the_first_ranks_of_each_specialization_meet_their_requirements() {
     for spec in SPECS {
         let mut sim = SimState::default();
+        // The hero talents start at level 71.
+        sim.player.level = 71;
         sim.talents.switch_to_spec(spec.id);
         for id in sim.talents.node_ranks.keys() {
             let node = TRAIT_NODE_DB.get(id).unwrap();

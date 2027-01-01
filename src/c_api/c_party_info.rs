@@ -18,8 +18,6 @@ use crate::lua_api::methods::borrow_state;
 #[cfg(not(feature = "retail-12-0-7"))]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::create_table;
-#[cfg(not(feature = "retail-12-0-7"))]
-use crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID;
 use crate::lua_bridge::FromStack;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
@@ -192,7 +190,14 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     #[cfg(modern_retail_api)]
     outgoing_invites::register(state, table_ref)?;
     #[cfg(classic_client_api)]
-    outgoing_invites::register_global(state)?;
+    {
+        outgoing_invites::register_global(state)?;
+        // INFERRED: a walk-in party is a group of a delve, which the Classic clients do not have.
+        table_set_rust_fn_static(state, table_ref, "IsPartyWalkIn", |state| {
+            state.push(Val::Bool(false));
+            Ok(1)
+        })?;
+    }
     #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(
         state,
@@ -723,7 +728,7 @@ fn c_party_info_is_guid_in_group(state: &mut LuaState) -> LuaResult<u32> {
         let is_member = {
             let sim = borrow_state(state)?;
             sim.party_group_active
-                && (guid == SEEDED_LOCAL_CHARACTER_GUID
+                && (guid == sim.player.guid
                     || crate::lua_api::globals::unit_misc::party_index_for_guid(&sim, &guid)
                         .is_some())
         };

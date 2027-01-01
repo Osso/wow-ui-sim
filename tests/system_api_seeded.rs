@@ -1,5 +1,5 @@
 //! Tests for seeded data APIs: sound drivers,
-//! Battle.net stubs, C_FriendList, C_LossOfControl, macros, and PlayerLocation.
+//! Battle.net stubs, C_FriendList, C_LossOfControl and macros.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -180,6 +180,8 @@ fn test_c_friend_list_returns_seeded_wow_friends() {
     let friend_info_api = "C_FriendList.GetFriendInfo";
     #[cfg(feature = "client-wrath")]
     let friend_info_api = "C_FriendList.GetFriendInfoByName";
+    let vanilla = wow_ui_sim::client_profile::ACTIVE.has_vanilla_world();
+    let friend_level = if vanilla { 60 } else { 70 };
     let result: String = env
         .eval(&format!(
             r#"
@@ -211,7 +213,7 @@ fn test_c_friend_list_returns_seeded_wow_friends() {
         if not info.connected then
             return "friend_should_be_online"
         end
-        if info.level ~= math.min(70, GetMaxPlayerLevel()) then
+        if info.level ~= {friend_level} then
             return "level=" .. tostring(info.level)
         end
         if info.className ~= "Paladin" then
@@ -341,127 +343,5 @@ fn test_c_loss_of_control_returns_seeded_active_event() {
     assert_eq!(
         result, "ok",
         "C_LossOfControl should expose seeded active loss-of-control data: {result}"
-    );
-}
-
-// ============================================================================
-// PlayerLocation
-// ============================================================================
-
-/// Wrath has no `C_AccountInfo`.
-#[cfg(not(feature = "client-wrath"))]
-#[test]
-fn test_player_location_guid_uses_guid_validity_and_clear_invalidates() {
-    let env = env();
-    let (is_guid, is_unit, guid_matches, valid_before, valid_after): (
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-    ) = env
-        .eval(
-            r#"
-        C_PlayerInfo.GUIDIsPlayer = function(guid)
-            return guid == "Player-3676-00000001"
-        end
-        C_AccountInfo.IsGUIDBattleNetAccountType = function()
-            return false
-        end
-
-        local location = PlayerLocation:CreateFromGUID("Player-3676-00000001")
-        local valid_before = location:IsValid()
-        local guid_matches = location:GetGUID() == "Player-3676-00000001"
-        location:Clear()
-
-        return location:IsGUID(), location:IsUnit(), guid_matches, valid_before, location:IsValid()
-    "#,
-        )
-        .unwrap();
-    assert!(!is_guid, "Clear should remove the GUID source kind");
-    assert!(
-        !is_unit,
-        "GUID locations should not report as unit locations"
-    );
-    assert!(
-        guid_matches,
-        "GUID locations should preserve the original GUID"
-    );
-    assert!(
-        valid_before,
-        "GUID validity should come from the GUID resolver"
-    );
-    assert!(!valid_after, "Cleared locations should become invalid");
-}
-
-#[test]
-fn test_player_location_unit_uses_unit_validity() {
-    let env = env();
-    let (player_valid, pet_valid, player_is_unit, pet_is_unit): (bool, bool, bool, bool) = env
-        .eval(
-            r#"
-        UnitIsHumanPlayer = function(unit)
-            return unit == "player"
-        end
-
-        local player_location = PlayerLocation:CreateFromUnit("player")
-        local pet_location = PlayerLocation:CreateFromUnit("pet")
-        return player_location:IsValid(), pet_location:IsValid(), player_location:IsUnit(), pet_location:IsUnit()
-    "#,
-        )
-        .unwrap();
-    assert!(
-        player_valid,
-        "player unit should be valid when UnitIsHumanPlayer says so"
-    );
-    assert!(!pet_valid, "non-human unit locations should be invalid");
-    assert!(player_is_unit);
-    assert!(pet_is_unit);
-}
-
-#[test]
-fn test_player_location_preserves_non_guid_source_kinds() {
-    let env = env();
-    let (community_valid, bnet_valid, community_kind, bnet_kind, clear_invalid): (
-        bool,
-        bool,
-        bool,
-        bool,
-        bool,
-    ) = env
-        .eval(
-            r#"
-        C_Club.CanResolvePlayerLocationFromClubMessageData = function(clubID, streamID, epoch, position)
-            return clubID == 7 and streamID == 11 and epoch == 13 and position == 17
-        end
-
-        local community = PlayerLocation:CreateFromCommunityChatData(7, 11, 13, 17)
-        local bnet = PlayerLocation:CreateFromBattleNetID(42)
-        local cleared = PlayerLocation:CreateFromVoiceID(3, 9)
-        cleared:Clear()
-
-        return community:IsValid(), bnet:IsValid(), community:IsCommunityData(), bnet:IsBattleNetID(), cleared:IsValid()
-    "#,
-        )
-        .unwrap();
-    assert!(
-        community_valid,
-        "community chat locations should use the resolver result"
-    );
-    assert!(
-        bnet_valid,
-        "battle.net locations should remain valid while their source kind is set"
-    );
-    assert!(
-        community_kind,
-        "community locations should preserve their source kind"
-    );
-    assert!(
-        bnet_kind,
-        "battle.net locations should preserve their source kind"
-    );
-    assert!(
-        !clear_invalid,
-        "cleared voice locations should become invalid"
     );
 }

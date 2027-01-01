@@ -7,7 +7,9 @@ use crate::c_api::action_macros::{MacroTarget, action_target, resolve_slot_macro
 use crate::c_api::item_spell::helpers::item_cooldown_pair;
 use crate::c_api::mount_summon::RANDOM_FAVORITE_MOUNT;
 use crate::client_profile::ACTIVE;
-use crate::lua_api::globals::lua_duration_object::push_timed_duration_object;
+use crate::lua_api::globals::lua_duration_object::{
+    hide_duration_timing, push_timed_duration_object,
+};
 use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_set};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -101,12 +103,17 @@ impl SpellTypeRestriction {
     }
 }
 
-/// `C_ActionBar.GetSpellTypeRestrictionForAction(actionID)`. INFERRED: 0 outside WoW Hack.
+/// `C_ActionBar.GetSpellTypeRestrictionForAction(actionID)`, VERIFIED (answer 646): a slot above the bars
+/// has the restriction 0. INFERRED: the text of the error.
 #[cfg(feature = "client-ptr")]
 fn spell_type_restriction_for_action(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(action_id) = read_action_slot(state, &action_slot::TYPE_RESTRICTION)? else {
-        return Ok(0);
-    };
+    const NAME: &str = "GetSpellTypeRestrictionForAction";
+    const USAGE: &str =
+        "Usage: local restrictionType = C_ActionBar.GetSpellTypeRestrictionForAction(actionID)";
+    let action_id = read_number(state, 1, NAME, NumberKind::Uint32, USAGE)?.trunc() as u32;
+    if action_id == 0 {
+        return Err(rilua::runtime_error(USAGE));
+    }
     let restriction = SpellTypeRestriction::of_slot(action_id)
         .filter(|_| borrow_state(state).is_ok_and(|sim| sim.game_rules.is_wowhack()));
     let value = restriction.map_or(0, |restriction| restriction as i32);
@@ -274,10 +281,7 @@ pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let (start, duration) = read_action_cooldown(state, slot)?;
-    let restricted = {
-        let sim = borrow_state(state)?;
-        super::charge_state::cooldowns_are_restricted(&sim)
-    };
+    let restricted = action_cooldown_is_secret(state, slot)?;
     let is_enabled = true;
     let info = create_table_with_capacity(state, ACTION_COOLDOWN_HASH_FIELDS);
     // Root the public result before wrappers or field keys allocate.
@@ -300,6 +304,17 @@ pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         table_set(state, info, "isActive", Val::Bool(is_active));
     }
     Ok(1)
+}
+
+pub(crate) fn action_cooldown_is_secret(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    let spell_id = match action_target(state, slot)? {
+        Some(MacroTarget::Spell(spell_id)) => Some(spell_id),
+        _ => None,
+    };
+    Ok(super::charge_state::cooldown_is_secret(
+        &*borrow_state(state)?,
+        spell_id,
+    ))
 }
 
 fn read_action_cooldown(state: &mut LuaState, slot: u32) -> LuaResult<(f64, f64)> {
@@ -331,13 +346,20 @@ pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u3
     use crate::client_profile::ClientProfile;
     // Retail item duration-object parity remains UNKNOWN (R88h262).
     let include_item_interval = ACTIVE == ClientProfile::WowForever;
-    let (start, seconds) = match stack_val(state, 1) {
-        Val::Num(slot) if slot >= 0.0 => {
-            read_action_cooldown_with_gcd(state, slot as u32, ignore_gcd, include_item_interval)?
-        }
-        _ => (0.0, 0.0),
+    let Val::Num(slot) = stack_val(state, 1) else {
+        return push_timed_duration_object(state, 0.0, 0.0);
     };
-    push_timed_duration_object(state, start, seconds)
+    if slot < 0.0 {
+        return push_timed_duration_object(state, 0.0, 0.0);
+    }
+    let slot = slot as u32;
+    let (start, seconds) =
+        read_action_cooldown_with_gcd(state, slot, ignore_gcd, include_item_interval)?;
+    push_timed_duration_object(state, start, seconds)?;
+    if action_cooldown_is_secret(state, slot)? {
+        hide_duration_timing(state)?;
+    }
+    Ok(1)
 }
 
 // Retail ActionBarFrameDocumentation.lua:794–808.

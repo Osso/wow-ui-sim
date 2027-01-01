@@ -13,8 +13,8 @@ fn check_vertex_boolean_behavior(body: &str) {
         r#"
         local parent = CreateFrame("Frame")
         regions = {parent:CreateTexture(), parent:CreateFontString()}
-        yes = CreateColor(0.125, 0.25, 0.5, 0.75)
-        no = CreateColor(0.875, 0.625, 0.375, 0.25)
+        yes = { r = 0.125, g = 0.25, b = 0.5, a = 0.75 }
+        no = { r = 0.875, g = 0.625, b = 0.375, a = 0.25 }
         function assertColor(region, color)
             local r, g, b, a = region:GetVertexColor()
             local function expected(channel)

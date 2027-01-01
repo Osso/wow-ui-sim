@@ -345,6 +345,7 @@ fn original_visible_20_pet_source(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn original_visible_20_quest_group(env: &WowLuaEnv) {
+    crate::common::example_activities::name_example_activities(env);
     replay(env, concat!(
         include_str!("fixtures/retail_visible_ui_20/common.lua"),
         include_str!("fixtures/retail_visible_ui_20/quest_group.lua"),

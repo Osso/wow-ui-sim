@@ -1,6 +1,6 @@
 # Managed frame visibility
 
-Retail's `C_FrameManager.GetFrameVisibilityState` reads a supplied decision for one `Enum.UIFrameType`, independent of whether a matching widget exists. See [original consumer proof](../wiki/investigations/consumer-selection-and-red-proof.md#retail-visibility-color-and-error-audio).
+The `C_FrameManager.GetFrameVisibilityState` of Retail, PTR and Forever reads a supplied decision for one `Enum.UIFrameType`, independent of whether a matching widget exists. See [original consumer proof](../wiki/investigations/consumer-selection-and-red-proof.md#retail-visibility-color-and-error-audio).
 
 ## What it must do
 

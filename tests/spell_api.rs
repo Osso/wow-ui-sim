@@ -608,6 +608,7 @@ fn test_spell_is_spell_passive() {
     assert!(!passive);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_spell_get_override_spell() {
     let env = env();
@@ -719,17 +720,15 @@ fn test_spell_get_spell_name_unknown() {
     assert!(result);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn test_spell_get_maw_power_border_atlas_by_spell_id_follows_retirement_epoch() {
     let env = env();
     // The 12.0.7 source register removes this member from the native surface;
     // Forever shares it through maw-power-rarity-info (a9ffb9d1b0).
-    let expression = if cfg!(feature = "maw-power-rarity-info") {
-        "return C_Spell.GetMawPowerBorderAtlasBySpellID == nil"
-    } else {
-        "return C_Spell.GetMawPowerBorderAtlasBySpellID(12345) == nil"
-    };
-    let is_nil: bool = env.eval(expression).unwrap();
+    let is_nil: bool = env
+        .eval("return C_Spell.GetMawPowerBorderAtlasBySpellID == nil")
+        .unwrap();
     assert!(is_nil);
 }
 

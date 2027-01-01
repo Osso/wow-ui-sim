@@ -200,6 +200,41 @@ fn a_charter_is_turned_in_only_from_the_bags() {
     .unwrap();
 }
 
+/// Clean-room answer 458, item 3.
+#[test]
+fn a_petition_is_offered_to_the_target_only_while_it_is_open() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local messages = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UI_ERROR_MESSAGE")
+        frame:RegisterEvent("CHAT_MSG_SYSTEM")
+        frame:SetScript("OnEvent", function(_, event, ...)
+            local text = event == "CHAT_MSG_SYSTEM" and ... or select(select('#', ...), ...)
+            messages[#messages + 1] = text
+        end)
+        local function offer(expected, reason)
+            wipe(messages)
+            assert(select('#', OfferPetition()) == 0)
+            local text = table.concat(messages, " ")
+            assert(text == expected, reason .. ": " .. text)
+        end
+        A_Admin.SetTarget("Birch", 80, 1, false)
+        offer("", "no petition")
+        A_Admin.OpenPetition("guild", "Night Watch", "", 4, 9, UnitName("player"), true, false, {})
+        offer(ERR_PETITION_OFFERED_S:format("Birch"), "another player")
+        A_Admin.SetTarget("Hogger", 11, 1, true)
+        offer("", "a creature")
+        TargetUnit("player")
+        offer(ERR_PETITION_CREATOR, "the player")
+        ClearTarget()
+        offer("", "no target")
+        "#,
+    )
+    .unwrap();
+}
+
 const COUNT_SCORES: &str = r#"
     Scores = 0
     local frame = CreateFrame("Frame")

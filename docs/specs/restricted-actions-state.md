@@ -9,7 +9,8 @@ Retail, PTR, WowForever, Mists, Era and Anniversary expose `C_RestrictedActions`
 - [x] Deactivation sets Inactive (0) before synchronously emitting `ADDON_RESTRICTION_STATE_CHANGED(type, 0)`.
 - [x] Combat follows `A_Admin.SetInCombat`; types 1–4 can be supplied with `A_Admin.SetAddOnRestrictionActive(type, active)`. The direct seam rejects Combat and Chat: Combat uses its input and Chat uses its context (WM61 S1).
 - [x] Each supplied natural condition is ORed with its matching `addon*RestrictionsForced` CVar. Changing a forced CVar recomputes that type. WM61 S1 verifies the six names and local transition rule; server inputs remain unknown.
-- [x] `A_Admin.SetRestrictionContext(status, counter, pvpState, mapClassification, mapFlags, chatClientFlag)` supplies encounter, PvP, map and Chat inputs. The natural Chat condition also uses `addonChatRestrictionsEnabled` and the active Encounter, ChallengeMode and PvPMatch states; Combat alone does not activate it. This is a supplied-state seam, not a server model.
+- [x] `A_Admin.SetRestrictionContext(status, counter, pvpState, mapClassification, mapFlags, chatClientFlag)` supplies encounter, PvP, map and Chat inputs. The natural Chat condition also uses `addonChatRestrictionsEnabled` (INFERRED, answer 648: on at start) and the active Encounter, ChallengeMode and PvPMatch states; Combat alone does not activate it. This is a supplied-state seam, not a server model.
+- [ ] `A_Admin.SetInstanceInfo` and `A_Admin.SetInInstance` set the Map condition from the instance type ([identity secrecy](instanced-identity.md)).
 - [x] Encounter and PvP lifecycle events and challenge-run start/clear drive their respective types. These drivers are best guesses, not verified native triggers.
 - [x] Missing, nil, negative, out-of-range and nonnumeric type arguments fail. This validation is a best guess.
 - [ ] Challenge-run completion deactivates the challenge restriction. This path is implemented but not separately tested here.
@@ -29,17 +30,17 @@ Retail, PTR, WowForever, Mists, Era and Anniversary expose `C_RestrictedActions`
 - `src/lua_api/globals/admin.rs`: combat and supplied-state inputs.
 - `src/c_api/challenge_run/inputs.rs`: challenge-run transitions.
 - `src/lua_api/globals/state_backed_queries.rs`, `src/lua_api/env_events.rs`, `src/lua_api/loader_env.rs`: host lifecycle event inputs.
-- `src/lua_api/workarounds/temporary/restricted_actions_protected.rs`: unchanged permissive protected-function permission placeholder.
 
 ## Tests asserting this spec
 
+- `tests/c_restricted_actions_probes.rs`: the protected-function check on every client but Wrath.
 - `tests/restricted_actions_state.rs`: combat, supplied states, lifecycle inputs and invalid arguments.
 
 ## Known gaps (current cycle)
 
 - [ ] Complete supplied inputs and validation details remain unknown; WM61 S1 establishes the local writer and its conditions.
 - [ ] The documentation says the predicate is always false during event dispatch; behavior when a *different* restriction is already active is not established by these tests. The implementation compares the queried state to 2.
-- [ ] Native relationships between `SecretWhen*` categories and restriction types are unknown; this model does not wire them together.
+- [ ] Only the identity category follows its restriction type here (Map). The others are not wired.
 - [ ] Protected-function permission enforcement remains outside this change.
 
 ## Out of scope
@@ -49,5 +50,5 @@ Secret-category mappings are outside this contract.
 ## Protected tooltip calls
 
 - [ ] **VERIFIED (Retail and Forever declarations):** `RestrictedActionsDocumentation.lua:11–25` defines `CheckAllowProtectedFunctions(object, silent)`; `silent` defaults to false. The selected `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua:488–518` checks permission before it creates tooltip data through a secure delegate.
-- [ ] **INFERRED:** On Retail and Forever, the check uses the shared protected-frame combat policy. An insecure caller can populate a protected tooltip outside combat. In combat the check rejects that call before it changes tooltip data. A denied non-silent check reports `ADDON_ACTION_BLOCKED`; a silent check only returns false.
+- [ ] **INFERRED:** On every client that has the namespace, the check uses the shared protected-frame combat policy. An insecure caller can populate a protected tooltip outside combat. In combat the check rejects that call before it changes tooltip data. A denied non-silent check reports `ADDON_ACTION_BLOCKED`; a silent check only returns false.
 - [ ] **UNKNOWN:** Native object coverage beyond frames, exact denied-action text and event order. See `tests/workaround_consumer_models.rs` for the original tooltip consumer.

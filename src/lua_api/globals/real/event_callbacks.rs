@@ -1,20 +1,15 @@
 //! Environment-local ordinary global event callbacks.
 //!
-//! W25–26: Retail, PTR and Forever share frame eligibility. Only MINIMAP_PING and
-//! COMBAT_LOG_EVENT_UNFILTERED use the host restriction gate (cleanroom
-//! answer 2026-12-16): a denied registration returns one false and stores
-//! nothing, so it never delivers. Other restricted callback events refuse tainted
-//! callers the same way; secure callers get true and receive them (item 59).
-//! Every other register or unregister call returns true, also when it changes nothing
-//! (clean-room 411; the lists are in `event_callback_lists`). PTR uses the same restriction
-//! model (INFERRED). Mists has the same fixed name set without the four CLASS_TALENTS names
-//! (clean-room 406); Era and Anniversary are INFERRED as Mists.
+//! VERIFIED (Retail and Forever, clean-room answer 648): an insecure caller gets false for the
+//! restricted events and changes nothing; for `MINIMAP_PING` only while the setting
+//! `addonChatRestrictionsEnabled` is on. Every other register or unregister call returns true, also
+//! when it changes nothing (clean-room 411; the lists are in `event_callback_lists`). PTR INFERRED.
+//! Mists has the same fixed name set without the four CLASS_TALENTS names (clean-room 406); Era and
+//! Anniversary are INFERRED as Mists.
 
-use crate::event::is_restricted_event;
-use crate::event::valid_events::{callback_eligible, callback_event_gated};
+use crate::event::valid_events::callback_eligible;
 use crate::lua_api::event_callback_lists::{self, CallbackList, is_event_callback};
-#[cfg(not(classic_client_api))]
-use crate::lua_api::methods::borrow_state;
+use crate::lua_api::frame::methods::text_attribute_event::callback_denied;
 use crate::lua_api::methods::val_to_string;
 use crate::lua_api::taint::runtime_error_with_taint;
 use crate::lua_bridge::stack_val;
@@ -54,58 +49,13 @@ fn arguments(state: &mut LuaState, message: &str, unit_form: bool) -> LuaResult<
     ))
 }
 
-/// The simulator has no restriction state on the Classic clients.
-#[cfg(classic_client_api)]
-pub(crate) fn callback_event_restricted(_state: &LuaState, _event: &str) -> LuaResult<bool> {
-    Ok(false)
-}
-
-#[cfg(not(classic_client_api))]
-pub(crate) fn callback_event_restricted(state: &LuaState, event: &str) -> LuaResult<bool> {
-    if !callback_event_gated(event) {
-        return Ok(false);
-    }
-    let sim = borrow_state(state)?;
-    let restricted = match event {
-        "MINIMAP_PING" => crate::c_api::restricted_actions::any_restriction_active(&sim),
-        // INFERRED mapping: restriction type 0 is the host combat-restriction
-        // state, including addonCombatRestrictionsForced; not player.in_combat.
-        "COMBAT_LOG_EVENT_UNFILTERED" => {
-            crate::c_api::restricted_actions::restriction_kind_active(&sim, 0)
-        }
-        _ => false,
-    };
-    Ok(restricted)
-}
-
-fn callback_denied_on_register(state: &LuaState, event: &str) -> LuaResult<bool> {
-    if callback_event_gated(event) {
-        return callback_event_restricted(state, event);
-    }
-    Ok(restricted_for_caller(state, event))
-}
-
-/// Restricted events are closed to addon code only (VERIFIED item 59, Retail 70688
-/// and Forever 70707); secure `Blizzard_CombatLogProcessor.lua:21-23` registers them.
-fn restricted_for_caller(state: &LuaState, event: &str) -> bool {
-    is_restricted_event(event) && crate::lua_api::taint::is_active_stack_tainted(state)
-}
-
-fn callback_unit_denied(state: &LuaState, event: &str, add: bool) -> LuaResult<bool> {
-    if callback_event_gated(event) {
-        return callback_event_restricted(state, event);
-    }
-    Ok(add && restricted_for_caller(state, event))
-}
-
 fn push_denied(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)
 }
 
-fn push_result(state: &mut LuaState, event: &str) -> LuaResult<u32> {
-    let refused = restricted_for_caller(state, event) && !callback_event_gated(event);
-    state.push(Val::Bool(!refused));
+fn push_accepted(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Bool(true));
     Ok(1)
 }
 
@@ -123,11 +73,11 @@ pub fn register_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         "RegisterEventCallback Attempt to register unknown event",
         false,
     )?;
-    if callback_denied_on_register(state, &event)? {
+    if callback_denied(state, &event)? {
         return push_denied(state);
     }
     event_callback_lists::register(state, &global_list(&event, None), callback);
-    push_result(state, &event)
+    push_accepted(state)
 }
 
 pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
@@ -136,11 +86,11 @@ pub fn unregister_event_callback(state: &mut LuaState) -> LuaResult<u32> {
         "UnregisterEventCallback Attempt to register unknown event",
         false,
     )?;
-    if callback_event_restricted(state, &event)? {
+    if callback_denied(state, &event)? {
         return push_denied(state);
     }
     event_callback_lists::unregister(state, &global_list(&event, None), callback);
-    push_result(state, &event)
+    push_accepted(state)
 }
 
 fn read_unit_callback_unit(state: &LuaState) -> LuaResult<String> {
@@ -164,7 +114,7 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
     };
     let (event, callback) = arguments(state, message, true)?;
     let unit = read_unit_callback_unit(state)?;
-    if callback_unit_denied(state, &event, add)? {
+    if callback_denied(state, &event)? {
         return push_denied(state);
     }
     let list = global_list(&event, Some(&unit));
@@ -173,7 +123,7 @@ fn update_unit_callback(state: &mut LuaState, add: bool) -> LuaResult<u32> {
     } else {
         event_callback_lists::unregister(state, &list, callback);
     }
-    push_result(state, &event)
+    push_accepted(state)
 }
 
 pub fn register_unit_event_callback(state: &mut LuaState) -> LuaResult<u32> {

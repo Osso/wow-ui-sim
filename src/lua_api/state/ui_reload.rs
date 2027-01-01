@@ -65,7 +65,7 @@ impl SimState {
         self.unit_position_frames.clear();
         self.message_frames.clear();
         self.private_aura_anchors = Default::default();
-        #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+        #[cfg(not(feature = "client-wrath"))]
         {
             self.private_aura_sound_registrations = Default::default();
         }

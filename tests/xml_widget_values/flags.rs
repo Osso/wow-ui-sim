@@ -157,11 +157,17 @@ fn stock_templates_apply_their_xml_flags() {
         Check("Frame", "EditModeSystemSelectionBaseTemplate", "IsIgnoringParentAlpha", true)
         Check("Frame", "NamePlateFullBorderTemplate", "IsIgnoringParentScale", true)
         Check("Frame", "StatusTrackingBarTemplate", "HasFixedFrameStrata", true)
-        Check("Frame", "CooldownViewerSettingsItemTemplate", "IsIgnoringChildrenForBounds", true)
         Check("EditBox", "NumericInputBoxTemplate", "IsNumeric", true)
         Check("EditBox", "ChatFrameEditBoxTemplate", "GetVisibleTextByteLimit", 255)
         CreateFrame("Frame", "StockDragFrame", UIParent, "EditModeSystemSelectionBaseTemplate")
     "#,
+    )
+    .unwrap();
+    // Blizzard_CooldownViewer.toc: AllowLoadGameType: standard.
+    #[cfg(not(classic_client_api))]
+    env.exec(
+        "assert(CreateFrame('Frame', nil, UIParent, 'CooldownViewerSettingsItemTemplate')
+             :IsIgnoringChildrenForBounds() == true)",
     )
     .unwrap();
     let sim = env.state().borrow();

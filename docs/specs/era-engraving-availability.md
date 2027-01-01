@@ -21,7 +21,6 @@ Era and Anniversary expose engraving availability through `src/c_api/c_engraving
 
 - `src/c_api/c_engraving.rs` — shared publication, availability, mode, current cast and bag slot inputs.
 - `src/c_api/engraving_inputs.rs` — existing environment-local `enabled: Option<bool>` input.
-- `src/lua_api/workarounds/temporary/classic_startup_defaults.rs` — no engraving policy remains.
 
 ## Tests asserting this spec
 

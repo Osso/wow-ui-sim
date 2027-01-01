@@ -5,7 +5,7 @@ use rilua::vm::{gc::arena::GcRef, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
 #[cfg(feature = "encounter-warning-previews")]
-use crate::lua_api::methods::{call_function_state, create_string, create_table, table_set};
+use crate::lua_api::methods::{create_string, create_table, table_set};
 use crate::lua_bridge::stack_val;
 #[cfg(feature = "encounter-warning-previews")]
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -124,24 +124,14 @@ mod previews {
     }
 
     /// Fresh ColorMixin per call so callers can mutate their copy.
-    fn create_severity_color(state: &mut LuaState, severity: u8) -> LuaResult<Val> {
+    fn create_severity_color(state: &mut LuaState, severity: u8) -> Val {
         let (red, green, blue) = severity_rgb(severity);
-        let factory = crate::c_api::global_val(state, "CreateColor");
-        call_function_state(
-            state,
-            factory,
-            &[
-                Val::Num(red),
-                Val::Num(green),
-                Val::Num(blue),
-                Val::Num(1.0),
-            ],
-        )
+        crate::c_api::c_ui_color::new_color(state, [red, green, blue, 1.0])
     }
 
     fn color_for_severity(state: &mut LuaState) -> LuaResult<u32> {
         let severity = read_severity(state)?;
-        let color = create_severity_color(state, severity)?;
+        let color = create_severity_color(state, severity);
         state.push(color);
         Ok(1)
     }
@@ -153,7 +143,7 @@ mod previews {
             1 => "Simulated Medium Warning",
             _ => "Simulated High Warning",
         };
-        let color = create_severity_color(state, severity)?;
+        let color = create_severity_color(state, severity);
         let info = create_table(state);
         publish_preview_identity(state, info, text);
         publish_preview_display(state, info, severity);

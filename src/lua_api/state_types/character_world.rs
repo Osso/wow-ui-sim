@@ -384,6 +384,8 @@ pub struct PlayerState {
     /// R88h223: supplied state of the PvP quest gate; native meaning UNKNOWN.
     pub quest_pvp_gate_blocked: bool,
     pub name: String,
+    /// The GUID of the played character: the GUID of its row in the character list.
+    pub guid: String,
     /// Supplied local surname; Forever UnitName queries return it separately.
     pub surname: Option<String>,
     /// Supplied local realm; None preserves the simulator's existing realm defaults.

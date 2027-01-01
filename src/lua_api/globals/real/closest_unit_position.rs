@@ -50,7 +50,9 @@ fn push_position(state: &mut LuaState, found: Option<[f64; 3]>) -> LuaResult<u32
         return Ok(0);
     };
     for coordinate in position {
-        crate::c_api::c_secrets::push_stat_number(state, coordinate)?;
+        state.push(Val::Num(coordinate));
     }
-    Ok(3)
+    Ok(super::unit_secret_predicates::finish_secret_returns(
+        state, 3,
+    ))
 }

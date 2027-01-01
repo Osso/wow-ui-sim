@@ -84,11 +84,9 @@ state-backed query on Retail, PTR, and Mists, reading
 `SimState.lfd_role_restrictions`. Retail's existing `SetGlobalObservations`
 supplies `lfdRoleRestrictions`; PTR's `PtrGlobalObservations` accepts the same
 field and rejects unknown keys; Mists gets a dedicated `SetGlobalObservations`
-admin. Forever's shared setter keeps the Retail-only key absent, so
-`lfdRoleRestrictions` errors before mutation and preserves prior observations.
+admin. Forever accepts the field too.
 The test `role_restrictions_follow_supplied_map` checks default, supplied, and
-cleared maps; `global_observation_role_restrictions_are_retail_only` checks
-Retail acceptance and Forever rejection before mutation.
+cleared maps.
 
 ### 7. `C_LFGInfo.GetDungeonInfo` fallback — VERIFIED
 Deleted `return {}`. Added shared `src/c_api/lfg_dungeon_catalog.rs` with
@@ -96,8 +94,8 @@ Deleted `return {}`. Added shared `src/c_api/lfg_dungeon_catalog.rs` with
 `scenario_observations::interaction_catalog` now reuses `DungeonInfo` and
 stores `dungeons` in `SimState.lfg_dungeon_catalog`. `C_LFGInfo.GetDungeonInfo`
 is registered on non-Wrath profiles; admin `SetInteractionCatalog` remains on
-Retail/Forever and is exposed on PTR/Mists/Era/Anniversary. Missing IDs return
-zero values; supplied rows project `name`, `iconID`, and optional `link`.
+Retail/Forever and is exposed on PTR/Mists/Era/Anniversary. IDs without a supplied
+row or a group finder row return zero values; supplied rows project `name`, `iconID`, and optional `link`.
 Covered by `get_dungeon_info_projects_supplied_catalog`.
 
 ### 8. `C_LFGInfo.GetAllEntriesForCategory` / `GetLFDLockStates` / `HideNameFromUI` fallbacks — VERIFIED
@@ -105,10 +103,10 @@ Deleted the `{}`/false defaults and ungated the existing Rust readers,
 `LfgQueueEntry`, and `LfgLockState`. `C_LFGInfo` registers the queue-state
 methods on non-Wrath profiles; supplied rows come through
 `A_Admin.SetLfgQueueData`. The existing seeded LFD/RF stock fallback applies
-only to Retail and Forever; with no supplied rows PTR, Mists, Era, and
+only to Retail and PTR; with no supplied rows Mists, Era, Forever and
 Anniversary return `{}` as base did. Covered by
 `queue_catalog_and_lock_queries_follow_supplied_rows` (replaces and clears
-rows in the same selector) and `empty_category_fallback_is_retail_and_forever_only`.
+rows in the same selector) and `only_retail_lists_its_dungeons_without_supplied_rows`.
 
 ### 9. `GetLFGRoleUpdate` fallback — VERIFIED
 Deleted the `false,0,0,0,0,false` fallback. The modeled role-update query is

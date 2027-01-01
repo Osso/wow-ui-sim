@@ -124,6 +124,7 @@ fn supplied_overrides_are_followed_to_the_last_one() {
 fn a_staged_hero_tree_changes_no_override_before_the_commit() {
     run(r#"
         local BASE, TALENT, CHOICE, HERALD, LIGHTSMITH = 85673, 156322, 99839, 123362, 123359
+        A_Admin.SetPlayerLevel(GetMaxPlayerLevel())
         local function commit()
             assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
         end

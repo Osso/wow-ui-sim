@@ -4,7 +4,8 @@ VERIFIED: Retail and Forever `ChatInfoDocumentation.lua:451` declares `C_ChatInf
 
 ## What it must do
 
-- [ ] INFERRED: `/wave` and `/cheer` submit distinct local text through `CHAT_MSG_TEXT_EMOTE`, for the original General chat consumer. Do not append a second line directly to the frame.
+- [ ] Every emote token shows the text of the `EmotesTextData` table of the client, with or without the target name (`/dance`: "You burst into dance."; `/cheer Vela`: "You cheer at Vela."). An emote without a text shows none. INFERRED: a target makes no difference when the table has no text for it (`HELPME`).
+- [ ] INFERRED: the text comes through `CHAT_MSG_TEXT_EMOTE`, for the original General chat consumer. Do not append a second line directly to the frame.
 - [ ] Mists, Era and Anniversary use the same request: their edit box and their emote menu call `C_ChatInfo.PerformEmote`. Wrath has the global `DoEmote(token, target)` without a result (`FrameXML/ChatFrame.lua:4055`).
 - [ ] Mists, Era and Anniversary change the icon words of a chat line (`{star}`, `{rt1}`) with the same `C_ChatInfo.ReplaceIconAndGroupExpressions` as Retail. INFERRED: the words and the pictures are the same.
 - [ ] INFERRED: The local producer respects supplied chat lockdown state.
@@ -22,7 +23,8 @@ VERIFIED (R88h199): `CancelEmote` submits without checking for an active `READ` 
 
 ## Implementation inventory
 
-- `src/c_api/c_chat_info/emotes.rs`: Recognized token text and ordinary chat notification.
+- `src/c_api/emotes.rs`: Emote request and ordinary chat notification.
+- `src/c_api/emotes/emote_texts.rs`, `data/emote_texts/*.tsv`: Texts of the player's own emotes, made with `tools/gen_emotes_and_map_groups.py`. The Wrath rows are of build 3.4.3.53788.
 
 ## Tests asserting this spec
 
@@ -33,8 +35,8 @@ VERIFIED (R88h199): `CancelEmote` submits without checking for an active `READ` 
 
 ## Known gaps (current cycle)
 
-- UNKNOWN: Native exact text, token catalog expansion, target resolution and moderation.
+- UNKNOWN: Texts for a female sender (`RelationshipFlags` 8), target resolution and moderation.
 
 ## Out of scope
 
-- Other token text, localization, animation and remote delivery.
+- Localization, animation and remote delivery.

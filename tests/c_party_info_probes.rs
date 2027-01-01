@@ -137,6 +137,7 @@ fn is_party_full_true_when_party_at_capacity() {
 
 // ── IsPartyInJailersTower ─────────────────────────────────────────────────────
 
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn is_party_in_jailers_tower_always_false() {
     let env = env();
@@ -175,27 +176,12 @@ fn get_active_categories_home_when_grouped() {
 
 // ── GetInviteConfirmationInfo ─────────────────────────────────────────────────
 
-/// Retail/PTR/Forever publish the modeled global (fb72bce3a2; R88y `_G` row) and
-/// retired the C_PartyInfo placeholder; other profiles keep the placeholder.
-fn invite_confirmation_info_function() -> &'static str {
-    if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        "GetInviteConfirmationInfo"
-    } else {
-        "C_PartyInfo.GetInviteConfirmationInfo"
-    }
-}
-
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn get_invite_confirmation_info_returns_nil() {
     let env = env();
     let count: i32 = env
-        .eval(&format!(
-            r#"return select('#', {}("Player-1234-ABCDEF"))"#,
-            invite_confirmation_info_function()
-        ))
+        .eval(r#"return select('#', GetInviteConfirmationInfo("Player-1234-ABCDEF"))"#)
         .unwrap();
     assert_eq!(count, 0, "no pending invite returns nothing");
 }

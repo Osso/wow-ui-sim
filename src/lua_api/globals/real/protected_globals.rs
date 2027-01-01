@@ -85,6 +85,19 @@ const fn guild_request(name: &'static str) -> Rule {
 }
 
 const RULES: &[Rule] = &[
+    // VERIFIED (answer 647).
+    #[cfg(modern_retail_api)]
+    always("OutageDetected"),
+    #[cfg(modern_retail_api)]
+    always("TargetTotem"),
+    #[cfg(modern_retail_api)]
+    always("TargetToggle"),
+    #[cfg(feature = "retail-12-1-5")]
+    always("TargetDirectionEnemy"),
+    #[cfg(feature = "retail-12-1-5")]
+    always("TargetDirectionFriend"),
+    #[cfg(modern_retail_api)]
+    always("C_GamePad.AddSDLMapping"),
     always("AssistUnit"),
     always("AttackTarget"),
     #[cfg(not(feature = "client-wrath"))]

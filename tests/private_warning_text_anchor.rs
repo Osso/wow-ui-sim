@@ -408,12 +408,9 @@ fn cached_raid_warning_and_private_auras_lifecycle_places_distinct_private_frame
         }
         env.exec(
             r#"
-            -- Existing private registration slot locates the hidden secure-environment XML frame.
-            local holder = __secureenv.C_UnitAurasPrivate
-            local private = holder._state.warningTextFrame
+            local private = rawget(__secureenv, 'RaidBossEmoteFramePrivate')
             local public = PrivateRaidBossEmoteFrameAnchor
-            assert(private and private:GetName() == 'RaidBossEmoteFramePrivate',
-                'actual private OnLoad must persist RaidBossEmoteFramePrivate identity')
+            assert(private, 'the secure environment owns the private XML frame')
             assert(private ~= public, 'private XML consumer must be distinct from public anchor')
             local function assertPrivateBinding()
                 assert(private:GetParent() == public, 'registered private frame must use public anchor as parent')

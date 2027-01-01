@@ -21,8 +21,7 @@
 - `src/c_api/c_click_bindings.rs` — per-environment profile lookup and Rust spell-click execution.
 - `src/lua_api/globals/combat_verbs.rs` and `src/lua_api/cast_completion.rs` — explicit spell recipient at start and completion.
 - `src/lua_api/env_init/mod.rs` — registers the modeled profile.
-- `src/lua_api/globals/real/modifier_keys.rs` — Retail and Forever `MakeModifiers` model backed by modifier-key state.
-- `src/lua_api/workarounds/temporary/click_bindings_defaults.rs` — legacy-profile modifier fallback and other temporary click-binding gaps.
+- `src/lua_api/globals/real/modifier_keys.rs` — the `MakeModifiers` model of every client but Wrath, backed by modifier-key state.
 
 ## Tested scope
 

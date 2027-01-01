@@ -14,9 +14,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/pvp_probes.rs` — Retail, Forever and Wrath query registration and state read.
+- `src/lua_api/globals/pvp_probes.rs` — query registration of all clients and state read.
 - `src/lua_api/globals/admin_pvp_guild.rs` — validated host input for lifetime snapshot fields.
-- `src/lua_api/workarounds/temporary/difficulty_pvp_util_defaults.rs` — fallback for profiles outside this scope.
 
 ## Tests asserting this spec
 

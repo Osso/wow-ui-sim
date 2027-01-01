@@ -1,6 +1,6 @@
 # Supplied party AI membership
 
-`UnitInPartyIsAI(unit)` must expose explicit GUID classification intersected with the live active-party representation. `SimState.party_ai_guids` is an independent empty GUID set; the modeled producer uses the shared `retail-12-0-0` feature floor. Tests target `client-retail`/`client-ptr`. Producer implementation follows main's reported genuine 9/9 behavioral RED (including argument failures and the actual cached name consumer); Bounded Retail GREEN passes. This is current modeled behavior, not a historical 10.2.5 emulator.
+`UnitInPartyIsAI(unit)` must expose explicit GUID classification intersected with the live active-party representation. `SimState.party_ai_guids` is an independent empty GUID set; all clients use the modeled producer. Tests target `client-retail`/`client-ptr`. Producer implementation follows main's reported genuine 9/9 behavioral RED (including argument failures and the actual cached name consumer); Bounded Retail GREEN passes. This is current modeled behavior, not a historical 10.2.5 emulator.
 
 ## What it must do
 
@@ -28,17 +28,18 @@
 
 The modern producer authenticates the original first argument through the VM, then validates nullable UTF-8 string input. It borrows live state with propagated errors, gates on `party_group_active`, and reuses `unit_roles::represented_identity` (existing GUID resolution plus active roster GUID comparison) before looking up supplied classification. Retained target/focus snapshots do not bypass live roster membership. Result is a plain boolean; no state, wrappers, or taint are changed.
 
-Earlier profiles retain the original `Option<String>` extraction and false result in a separate temporary workaround. Its crate-visible re-export is exposed through the `workarounds` module, not the private `temporary` module. A Mists no-run compile at `be2fa83fb` reproduced `E0603` on that private-module import before any test ran; the import-boundary repair changes no query semantics. Post-repair compilation and runtime proof remain pending. No modern secret policy or AI backport is added.
+INFERRED: all other clients use the same query.
 
 ## Implementation inventory
 
 - `src/lua_api/state/sim_state.rs`: public `party_ai_guids: HashSet<String>` fixture field.
 - `src/lua_api/state.rs`: independent empty initialization.
-- `src/lua_api/globals/real/party_ai.rs`: modern non-C modeled producer.
-- `src/lua_api/globals/group_queries_relationships.rs`: feature-selected re-export consumed by the unchanged group-query registration helper.
-- `src/lua_api/workarounds/temporary/party_ai_legacy.rs`: unmodeled earlier-profile false query; retire when those profiles have an explicit model and policy.
+- `src/lua_api/globals/real/party_ai.rs`: modeled producer of all clients.
+- `src/lua_api/globals/group_queries_relationships.rs`: re-export consumed by the unchanged group-query registration helper.
 
 ## Tests asserting this spec
+
+`tests/unit_relationship_defaults.rs::a_supplied_follower_of_the_party_is_ai` runs on every client.
 
 Current bounded proof: **9/9 PASS**, zero selected failures, fixture failures, skips or timeouts. Corrected active-cache AI name consumer reaches actual assertions. [Integrated current proof](../wiki/investigations/integrated-source-and-factory-proof-2026-10-09.md#five-producer-and-receiver-source-checkpoint--2026-10-12) owns aggregate gates and retention status.
 

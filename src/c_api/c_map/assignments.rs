@@ -110,11 +110,6 @@ pub(super) fn map_system(_ui_map: i32) -> i32 {
 }
 
 #[cfg(feature = "client-wowforever")]
-pub(crate) fn first_assigned_world_map_id(ui_map_id: i32) -> Option<i32> {
-    rows_of(ui_map_id).next().map(|row| row.continent)
-}
-
-#[cfg(feature = "client-wowforever")]
 pub(super) fn assignment_sizes(ui_map: i32) -> impl Iterator<Item = Point> {
     rows_of(ui_map).map(|row| {
         let ui_span = (row.ui_max.0 - row.ui_min.0, row.ui_max.1 - row.ui_min.1);

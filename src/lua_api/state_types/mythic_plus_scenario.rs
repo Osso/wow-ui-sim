@@ -74,22 +74,11 @@ pub struct OwnedKeystone {
     pub challenge_map_id: i32,
 }
 
-/// Result of the player's most recent Mythic+ weekly chest calculation.
-#[derive(Debug, Clone, Copy)]
-pub struct MythicPlusLastWeeklyChest {
-    /// Challenge-mode map ID for the cached weekly result.
-    pub challenge_map_id: i32,
-    /// Keystone level represented by the cached result.
-    pub level: i32,
-}
-
 /// Backing state for `C_MythicPlus.*` probes.
 #[derive(Debug, Clone)]
 pub struct MythicPlusState {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub(crate) score_links: crate::c_api::c_mythic_plus::score_links::ScoreLinks,
-    /// INFERRED pending R88cc: cached last-weekly-chest map and level.
-    pub last_weekly_chest: Option<MythicPlusLastWeeklyChest>,
     pub leaver_warning_deadline: u32,
     /// Active affixes for the current weekly rotation.
     pub current_affixes: Vec<MythicPlusAffix>,
@@ -139,7 +128,6 @@ impl Default for MythicPlusState {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             score_links: Default::default(),
             display_season_expansion: None,
-            last_weekly_chest: None,
             leaver_warning_deadline: 0,
             current_affixes: vec![MythicPlusAffix {
                 id: 9,

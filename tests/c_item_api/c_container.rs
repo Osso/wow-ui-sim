@@ -1,5 +1,12 @@
 use crate::support::env;
 
+/// Free backpack slots beside the default items. Mists has one more default item.
+const DEFAULT_FREE_SLOTS: i32 = if cfg!(feature = "client-mists") {
+    11
+} else {
+    12
+};
+
 #[test]
 fn test_c_container_get_num_slots_backpack() {
     let env = env();
@@ -89,13 +96,10 @@ fn test_c_container_free_slots_tracks_items() {
     let (free, _): (i32, i32) = env
         .eval("return C_Container.GetContainerNumFreeSlots(0)")
         .unwrap();
-    // Mists has one more default item.
-    let expected = if cfg!(feature = "client-mists") {
-        11
-    } else {
-        12
-    };
-    assert_eq!(free, expected, "free slots beside the default items");
+    assert_eq!(
+        free, DEFAULT_FREE_SLOTS,
+        "free slots beside the default items"
+    );
     env.exec("A_Admin.AddBagItem(0, 10, 6948, 1)").unwrap();
     env.exec("A_Admin.AddBagItem(0, 11, 6948, 1)").unwrap();
     let (free2, _): (i32, i32) = env
@@ -139,7 +143,7 @@ fn test_c_container_free_slot_list_returns_table() {
         .unwrap();
 
     assert_eq!(kind, "table");
-    assert_eq!(count, 12);
+    assert_eq!(count, DEFAULT_FREE_SLOTS);
     assert_eq!(first_free, 5);
 }
 

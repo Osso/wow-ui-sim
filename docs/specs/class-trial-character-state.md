@@ -7,6 +7,7 @@ The simulator models the `C_ClassTrial` character flag and logout deadline from 
 ### API surface
 - [x] INFERRED (R88en pending): `C_ClassTrial.IsClassTrialCharacter()` returns the supplied class-trial flag.
 - [x] INFERRED (R88en pending): `C_ClassTrial.GetClassTrialLogoutTimeSeconds()` returns the supplied deadline in the `GetTime()` clock domain.
+- [x] Every client but Wrath has both functions. VERIFIED: Mists 5.5.4.70631 registers the namespace with these two members; Era 1.15.9.70576 has native member rows for both. INFERRED: the namespace binding on Era, and all of it on Anniversary.
 - [x] `A_Admin.SetClassTrialState(isTrialCharacter, logoutDeadline)` supplies both API inputs for a simulation.
 
 ### Timer consumer
@@ -23,11 +24,11 @@ The simulator models the `C_ClassTrial` character flag and logout deadline from 
 - `src/lua_api/state/sim_state.rs` — per-environment class-trial input.
 - `src/lua_api/globals/missing_surface.rs` — C API namespace registration.
 - `src/lua_api/globals/admin.rs` — A_Admin setter registration.
-- `src/lua_api/workarounds/temporary/class_trial_defaults.rs` — unchanged fallback for profiles without the modeled surface.
 
 ## Tests asserting this spec
 
 - `tests/c_class_trial.rs`
+- `the_player_starts_as_a_regular_character` in `src/loader/tests/wow_api_globals/startup_globals.rs`
 - `tests/blizzard_class_trial_loads.rs`
 
 ## Known gaps (current cycle)
@@ -38,4 +39,3 @@ The simulator models the `C_ClassTrial` character flag and logout deadline from 
 ## Out of scope
 
 - Other class-trial dialog, store, and boost behavior. Their backing state is not part of this timer model.
-- Changing fallback registrations on PTR or other profiles.

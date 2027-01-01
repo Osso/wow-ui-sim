@@ -16,11 +16,13 @@ Published members:
   `RequestHousingReset`, `IsHousingResetPending`, `ShutdownSession`,
   `GetKioskLoginInfo`, `IsCompetitiveModeEnabled`, `IsEnabled`.
 - Retail only: `GetCharacterTemplateSetIndex`.
-- Forever only: `GetCharacterTemplateSetID(experience)`,
+- Forever and PTR: `GetCharacterTemplateSetID(experience)`,
   `GetSessionDuration(experience)`, `GetSecondsRemaining` (`max(end - now, 0)`),
   `IsSessionTimed`, `IsSessionActive`, `ShouldDeleteAllCharacters`. Every
   Forever-only method is VERIFIED absent on Retail. Forever `StartSession`
   takes `durationSeconds`; Retail `StartSession` reads no Lua argument.
+- [ ] PTR 70668 has these 16 functions and not `GetCharacterTemplateSetIndex` (VERIFIED, clean-room
+  answer 648). INFERRED: they behave as on Forever; both clients have the same stock consumers.
 
 Cached consumers confirm the shapes: Retail
 `Blizzard_Kiosk/Housing/Game.lua` calls `StartSession()`,
@@ -33,7 +35,7 @@ and `BlizzCon2026/Utils.lua` call the Forever-only members with
 
 ## Simulator policy
 
-Registration stays in `src/c_api/kiosk.rs`, Retail and Forever only
+Registration stays in `src/c_api/kiosk.rs`, Retail, PTR and Forever
 (`register_runtime_client_services`). No session input means the offline
 inactive gate: every gated method returns 0 values. The two enabling predicates are not gated. The pre-existing backed session
 model is preserved: `A_Admin.SetKioskSession({enabled, competitive,

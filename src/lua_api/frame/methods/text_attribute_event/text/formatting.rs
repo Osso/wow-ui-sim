@@ -42,14 +42,19 @@ pub(crate) fn set_formatted_text(state: &mut LuaState) -> LuaResult<u32> {
         .then(|| formatted_text_signature(state))
         .flatten();
     let cached = read_cached_formatted_text(state, id, formatter, signature.as_deref());
-    let formatted_text = if let Some(cached) = &cached {
-        cached.result.clone()
+    let (formatted_text, secret) = if let Some(cached) = &cached {
+        (cached.result.clone(), false)
     } else {
         limited_format_text(state, id, formatter)?
     };
 
     let cached_width_hint = cached.as_ref().and_then(|cached| cached.width_hint);
-    apply_formatted_text_update(state, id, formatted_text.clone(), cached_width_hint)?;
+    apply_formatted_text_update(
+        state,
+        id,
+        (formatted_text.clone(), secret),
+        cached_width_hint,
+    )?;
     if let Some(signature) = signature.as_deref() {
         write_cached_formatted_text(state, id, formatter, signature, &formatted_text);
     }
@@ -59,7 +64,7 @@ pub(crate) fn set_formatted_text(state: &mut LuaState) -> LuaResult<u32> {
 fn apply_formatted_text_update(
     state: &mut LuaState,
     id: u64,
-    formatted_text: String,
+    (formatted_text, secret): (String, bool),
     cached_width_hint: Option<f32>,
 ) -> LuaResult<()> {
     let stored = borrow_state(state)?
@@ -69,28 +74,30 @@ fn apply_formatted_text_update(
     let Some(stored) = stored else {
         return Ok(());
     };
-    if should_skip_formatted_text_update(state, id, &stored, cached_width_hint)? {
+    if !secret && should_skip_formatted_text_update(state, id, &stored, cached_width_hint)? {
         return Ok(());
     }
 
-    replace_text_stack_arg(state, &stored);
+    replace_text_stack_arg(state, &stored, secret);
     set_text(state)?;
     ensure_intrinsic_formatted_text_width(state, id)
 }
 
-fn limited_format_text(state: &mut LuaState, id: u64, formatter: Val) -> LuaResult<String> {
-    let mut text = format_text_arg(state, formatter)?;
+fn limited_format_text(state: &mut LuaState, id: u64, formatter: Val) -> LuaResult<(String, bool)> {
+    let (mut text, secret) = format_text_arg(state, formatter)?;
     if let Some(frame) = borrow_state(state)?.widgets.get(id) {
         frame.limit_formatted_text(&mut text);
     }
-    Ok(text)
+    Ok((text, secret))
 }
 
-fn format_text_arg(state: &mut LuaState, formatter: Val) -> LuaResult<String> {
+fn format_text_arg(state: &mut LuaState, formatter: Val) -> LuaResult<(String, bool)> {
     let format = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
     let args = collect_format_args(state, &format);
     let formatted = call_function_state(state, formatter, &args)?;
-    Ok(val_to_string(state, formatted).unwrap_or(format))
+    let (formatted, secret) =
+        crate::lua_api::frame::methods::secret_origin::read_display_input(state, formatted)?;
+    Ok((val_to_string(state, formatted).unwrap_or(format), secret))
 }
 
 fn collect_format_args(state: &mut LuaState, format: &str) -> Vec<Val> {
@@ -249,7 +256,8 @@ fn read_formatted_text_update_state(
     let current_text = frame_text_value(&sim, frame, false);
     let current_stripped_text = frame_text_value(&sim, frame, true);
     Ok(Some(FormattedTextUpdateState {
-        text_matches: current_text.as_deref() == Some(formatted_text)
+        text_matches: !frame.secret_text
+            && current_text.as_deref() == Some(formatted_text)
             && current_stripped_text.as_deref() == Some(formatted_text),
         width_is_text_auto: frame.width_is_text_auto,
         current_width: frame.width,
@@ -269,8 +277,12 @@ fn skip_matching_formatted_text(
     measured_width.map(|width| (update_state.current_width - width).abs() <= 0.5)
 }
 
-fn replace_text_stack_arg(state: &mut LuaState, text: &str) {
-    let formatted_value = create_string(state, text);
+fn replace_text_stack_arg(state: &mut LuaState, text: &str, secret: bool) {
+    let formatted_value = if secret {
+        rilua::table_security::wrap_host_secret_string(state, text)
+    } else {
+        create_string(state, text)
+    };
     // stack_val uses base-relative indexing (index 2 = stack[base + 1]);
     // stack_set is absolute. Match the reader so set_text sees the replacement.
     state.stack_set(state.base + 1, formatted_value);

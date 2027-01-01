@@ -21,7 +21,12 @@ fn original_lfg_listing_controls_follow_supplied_squelch_transitions() {
     );
     let env = new_blizzard_addon_env(&ui);
     env.state().borrow_mut().social_restrictions.is_squelched = false;
-    let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_GroupFinder"], &[]);
+    let loaded = load_blizzard_addon_closure_into_env(
+        &env,
+        &ui,
+        &["Blizzard_FrameXMLBase", "Blizzard_GroupFinder"],
+        &[],
+    );
     assert!(loaded.iter().any(|name| name == "Blizzard_GroupFinder"));
     let family =
         if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Mists {
@@ -73,7 +78,12 @@ fn original_lfg_listing_controls_follow_supplied_squelch_transitions() {
 fn original_lfg_listing_controls_follow_supplied_silence() {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
-    load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_GroupFinder"], &[]);
+    load_blizzard_addon_closure_into_env(
+        &env,
+        &ui,
+        &["Blizzard_FrameXMLBase", "Blizzard_GroupFinder"],
+        &[],
+    );
     env.exec(r#"
         local panel = LFGListFrame.CategorySelection
         panel.selectedCategory = 2

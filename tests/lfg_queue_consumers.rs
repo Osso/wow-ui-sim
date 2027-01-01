@@ -284,16 +284,11 @@ const STOCK_LFG_CATEGORY_LUA: &str = r#"
         end
     end
     local rf = C_LFGInfo.GetAllEntriesForCategory(LE_LFG_CATEGORY_RF)
-    local raids = 0
-    for _, id in ipairs(order) do
-        local name = GetLFGDungeonInfo(id)
-        local _, _, _, _, _, _, _, _, _, _, _, _, players = GetLFGDungeonInfo(id)
-        if name and players and players > 5 then
-            raids = raids + 1
-            assert(contains(rf, id), 'RF entry missing: ' .. id)
-        end
+    assert(GetNumRFDungeons() > 0, 'no raid finder rows')
+    for i = 1, GetNumRFDungeons() do
+        local id = GetRFDungeonInfo(i)
+        assert(contains(rf, id), 'RF entry missing: ' .. id)
     end
-    assert(raids > 0, 'no raid rows in choice order')
     assert(#C_LFGInfo.GetAllEntriesForCategory(LE_LFG_CATEGORY_SCENARIO) == 0,
         'scenario category must stay empty without supplied entries')
     local menu = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())

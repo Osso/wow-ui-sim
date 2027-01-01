@@ -130,12 +130,6 @@ def render_rust(rows):
                     "    ),",
                 ]
             )
-    lines.extend(["];"])
-    lines.extend(["", "pub(crate) const VERIFIED_STRING_LIBRARY_COPY_ALIASES: &[(&str, &str)] = &["])
-    lines.extend(
-        f'    ({rust_string(member)}, {rust_string("str" + member)}),'
-        for member in string_copy
-    )
     lines.extend(["];", ""])
     return "\n".join(lines)
 

@@ -19,6 +19,17 @@ fn unit_relationship_defaults_are_registered_by_unit_owner() {
     assert_eq!(result, "ok");
 }
 
+#[test]
+fn a_supplied_follower_of_the_party_is_ai() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetPartySize(2); assert(not UnitInPartyIsAI('party1'))")
+        .unwrap();
+    let guid: String = env.eval("return UnitGUID('party1')").unwrap();
+    env.state().borrow_mut().party_ai_guids.insert(guid);
+    env.exec("assert(UnitInPartyIsAI('party1') and not UnitInPartyIsAI('party2'))")
+        .unwrap();
+}
+
 /// Clean-room 412: a number for a player only, and nil for each other unit.
 #[test]
 fn unit_realm_relationship_is_a_number_for_players_only() {

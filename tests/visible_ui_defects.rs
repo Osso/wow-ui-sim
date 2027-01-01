@@ -925,6 +925,7 @@ fn bulletin_board_popups_change_the_visible_roster() {
 #[test]
 fn housing_market_shop_tracks_supplied_featured_availability() {
     with_shipped_retail_ui(|env| {
+        crate::common::housing_market::supply_chair_and_lamp(env);
         env.set_server_mirrored_cvar("bpayStoreEnable", "1")
             .unwrap();
         env.exec(

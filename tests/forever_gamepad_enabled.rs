@@ -63,7 +63,8 @@ fn restricted_wrapper_observes_enabled_cvar_independently_of_mapped_sticks() {
         assertSource(producerForwarder, "RestrictedEnvironment.lua")
         assert(debug.getinfo(producerForwarder, "S").linedefined == 176)
         assert(getfenv(producerForwarder) == debug.getregistry().__secureenv)
-        assert(GetCVarDefault("GamePadEnable") == "0")
+        assert(GetCVarDefault("GamePadEnable") == "1")
+        assert(C_InputInterfaceStyle.GetCurrentStyle() == Enum.InputDeviceInterfaceType.Mkb)
         "#,
     )
     .expect("authenticate selected original secure wrapper before querying capability");

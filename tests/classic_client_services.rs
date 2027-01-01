@@ -41,6 +41,39 @@ fn housing_requests_answer_without_houses() {
     );
 }
 
+/// Mists, Era and Anniversary have the housing functions, but no houses.
+#[test]
+fn housing_functions_answer_without_houses() {
+    let env = classic_env();
+    run(
+        &env,
+        r#"
+        local function Answer(count, value, fn, ...)
+            assert(select('#', fn(...)) == count and fn(...) == value)
+        end
+        Answer(1, nil, C_HousingDecor.GetSelectedDecorInfo)
+        Answer(1, nil, C_HousingNeighborhood.GetCornerstoneHouseInfo)
+        Answer(2, nil, C_HouseExterior.GetCurrentHouseExteriorType)
+        Answer(0, nil, C_HousingLayout.GetSelectedRoom)
+        Answer(0, nil, C_HouseEditor.LeaveHouseEditor)
+        Answer(1, false, C_HouseEditor.IsHouseEditorActive)
+        Answer(2, false, C_HousingLayout.IsDraggingRoom)
+        Answer(1, 0, C_HousingDecor.GetNumDecorPlaced)
+        Answer(1, "", C_HousingNeighborhood.GetNeighborhoodName)
+        Answer(1, Enum.HouseEditorMode.None, C_HouseEditor.GetActiveHouseEditorMode)
+        Answer(1, Enum.HousingResult.ServiceNotAvailable, C_HouseEditor.EnterHouseEditor)
+        Answer(1, Enum.HousingExpertSubmodeRestriction.NotInExpertMode,
+            C_HousingExpertMode.GetPrecisionSubmodeRestriction, 0)
+        assert(#C_HousingDecor.GetAllPlacedDecor() == 0 and #C_DyeColor.GetAllDyeColors() == 0)
+        assert(#C_HousingCatalog.GetFeaturedBundles() == 0)
+        -- Only Mists has the first name, only Era and Anniversary have the second.
+        local mists = WOW_PROJECT_ID == WOW_PROJECT_MISTS_CLASSIC
+        assert((rawget(C_HousingLayout, "IsDraggingStairwell") ~= nil) == mists)
+        assert((rawget(C_HousingLayout, "CanSetViewedFloor") ~= nil) ~= mists)
+        "#,
+    );
+}
+
 /// The stock map helper asks each continent above the map for its bounty set.
 #[test]
 fn a_map_has_no_related_bounty_zones() {

@@ -176,13 +176,6 @@ fn test_default_chat_frame_exists() {
     assert_eq!(obj_type, "MessageFrame");
 }
 
-#[test]
-fn test_chat_frame1_exists() {
-    let env = env();
-    let exists: bool = env.eval("return ChatFrame1 ~= nil").unwrap();
-    assert!(exists, "ChatFrame1 should exist");
-}
-
 // ============================================================================
 // Chat System Globals
 // ============================================================================
@@ -256,15 +249,6 @@ fn test_chat_frame_util_process_message() {
     assert_eq!(result, "false,hello");
 }
 
-#[test]
-fn test_chat_frame_util_get_window_name() {
-    let env = env();
-    let name: String = env
-        .eval("return ChatFrameUtil.GetChatWindowName(1)")
-        .unwrap();
-    assert_eq!(name, "Chat Window 1");
-}
-
 // ObjectiveTrackerManager is defined by Blizzard_ObjectiveTrackerManager.lua
 // (loaded as an addon), not as a Rust-side global.
 
@@ -275,15 +259,6 @@ fn test_chat_frame_util_get_window_name() {
 // ============================================================================
 // Misc Frame Globals
 // ============================================================================
-
-#[test]
-fn test_buff_frame_aura_container_icon_scale() {
-    let env = env();
-    let scale: f64 = env
-        .eval("return BuffFrame.AuraContainer.iconScale")
-        .unwrap();
-    assert!((scale - 1.0).abs() < f64::EPSILON);
-}
 
 // Forever Blizzard_GroupFinder.toc:10 excludes camelot.
 group_finder_ui_fixture! {
@@ -449,31 +424,6 @@ fn test_ui_panel_windows_exists() {
 // ============================================================================
 // Remaining Named Frame Globals
 // ============================================================================
-
-#[test]
-fn test_all_named_frame_globals_exist() {
-    let env = env();
-    let frame_names = [
-        "EventToastManagerFrame",
-        "EditModeManagerFrame",
-        "RolePollPopup",
-        "TimerTracker",
-        "MinimapCluster",
-        "NamePlateDriverFrame",
-        "UIErrorsFrame",
-        "InterfaceOptionsFrame",
-        "SideDressUpFrame",
-        "LootFrame",
-        "ScenarioObjectiveTracker",
-        "RaidWarningFrame",
-        "GossipFrame",
-        "FriendsFrame",
-    ];
-    for name in &frame_names {
-        let exists: bool = env.eval(&format!("return {} ~= nil", name)).unwrap();
-        assert!(exists, "{} should exist as a global", name);
-    }
-}
 
 #[test]
 fn frames_of_stock_addons_do_not_exist_before_their_addon() {

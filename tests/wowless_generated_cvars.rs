@@ -168,12 +168,14 @@ fn forever_defaults_replace_the_retail_values() {
                 nameplateShowAll = "1",
                 telemetryWowPackage = "Blizzard.Telemetry.Wow_Camelot",
                 whisperMode = "inline",
+                GamePadEnable = "1",
+                GamepadPossessBarOverride = "1",
+                encounterTimelineEnabled = "1",
+                encounterTimelineHighlightDuration = "5000",
+                encounterTimelineIconographyHiddenMask = string.char(1),
                 -- simulator choices
-                GamePadEnable = "0",
                 lockActionBars = "0",
                 showTutorials = "0",
-                -- native 69913 probe, stronger than the capture
-                GamepadPossessBarOverride = "4",
             }) do
                 local actual = C_CVar.GetCVarDefault(name)
                 assert(actual == expected, name .. ": " .. tostring(actual))

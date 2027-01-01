@@ -98,8 +98,7 @@ struct LineCountProps {
 
 pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let (value, secret) =
-        crate::lua_api::frame::methods::secret_origin::unwrap_input(state, stack_val(state, 2))?;
+    let (value, secret) = read_text_input(state, id, stack_val(state, 2))?;
     if cfg!(feature = "client-wowforever") && matches!(value, Val::Userdata(_)) {
         return Err(rilua::runtime_error("expected text, not userdata"));
     }
@@ -107,9 +106,25 @@ pub(super) fn set_text(state: &mut LuaState) -> LuaResult<u32> {
     crate::lua_api::frame::methods::widgets::ensure_lua_text_allowed(state, id, "SetText")?;
     // INFERRED: PTR shares Retail's recorded Text-aspect model.
     if secret && crate::lua_api::frame::methods::misc::secret::uses_recorded_secret_state() {
-        mark_secret_text_aspect(state, id)?;
+        use crate::lua_api::frame::methods::misc::secret::{
+            TEXT_SECRET_ASPECT, mark_secret_aspect,
+        };
+        mark_secret_aspect(state, id, TEXT_SECRET_ASPECT)?;
     }
     assign_text(state, id, text, secret)
+}
+
+/// Only a FontString takes a secret text from an add-on (`SimpleFontStringAPIDocumentation.lua`).
+fn read_text_input(state: &mut LuaState, id: u64, value: Val) -> LuaResult<(Val, bool)> {
+    use crate::lua_api::frame::methods::secret_origin::{read_display_input, unwrap_input};
+    let is_fontstring = borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.widget_type == WidgetType::FontString);
+    if is_fontstring {
+        return read_display_input(state, value);
+    }
+    unwrap_input(state, value)
 }
 
 /// Store `text` as `SetText` does.
@@ -151,20 +166,6 @@ fn stored_text(frame: &crate::widget::Frame, text: String) -> String {
     let mut text = crate::render::with_plural_words(text);
     frame.limit_text_bytes(&mut text);
     text
-}
-
-fn mark_secret_text_aspect(state: &LuaState, id: u64) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    let frame = sim
-        .widgets
-        .get_mut(id)
-        .ok_or_else(|| rilua::runtime_error("invalid frame"))?;
-    if frame.prevent_secret_values {
-        return Err(rilua::runtime_error("object prevents secret values"));
-    }
-    frame.explicit_secret_aspects |=
-        crate::lua_api::frame::methods::misc::secret::TEXT_SECRET_ASPECT;
-    Ok(())
 }
 
 pub(crate) fn set_frame_text_value(

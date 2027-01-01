@@ -22,7 +22,7 @@
 //!   links as `UiMapDetails` tables. `mapType` filters by the UIMapType
 //!   enum; `allDescendants` recursively walks the subtree. Unknown maps
 //!   return nothing; known maps with no matching children return an empty array.
-//! - `C_Map.GetMapGroupID` and `GetMapGroupMembersInfo` read explicitly supplied map-group membership (INFERRED, R88cy pending).
+//! - `C_Map.GetMapGroupID` and `GetMapGroupMembersInfo` read the `UiMapGroupMember` rows of the client, or supplied membership.
 //! - `C_Map.GetPlayerMapPosition(uiMapID, unitToken)` — returns
 //!   `{x, y}` vector2 from the player map-position model. Forever projects
 //!   its world coordinate through containing, related 70707 map assignments;
@@ -62,8 +62,8 @@ mod assignment_rects;
 #[cfg(not(feature = "client-wrath"))]
 use assignment_rects as rect_source;
 mod assignments;
-#[cfg(feature = "client-wowforever")]
-pub(crate) use assignments::first_assigned_world_map_id;
+#[cfg(not(feature = "client-wrath"))]
+mod groups;
 pub(crate) mod highlights;
 #[cfg(not(feature = "client-wrath"))]
 mod levels;
@@ -79,6 +79,8 @@ mod quest_log_selection;
 mod rect_source;
 mod user_waypoint;
 mod world_position;
+#[cfg(classic_client_api)]
+pub(crate) use world_position::taxi_map_position;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod world_size;
 #[cfg(not(feature = "client-wrath"))]
@@ -148,9 +150,9 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
     ("GetMapWorldSize", world_size::query),
     ("GetMapChildrenInfo", c_map_get_map_children_info),
     #[cfg(not(feature = "client-wrath"))]
-    ("GetMapGroupID", c_map_get_map_group_id),
+    ("GetMapGroupID", groups::map_group_id),
     #[cfg(not(feature = "client-wrath"))]
-    ("GetMapGroupMembersInfo", c_map_get_map_group_members_info),
+    ("GetMapGroupMembersInfo", groups::map_group_members_info),
     (
         "GetWorldPosFromMapPos",
         world_position::get_world_pos_from_map_pos,
@@ -415,66 +417,6 @@ fn read_scalar_map_id(state: &LuaState) -> LuaResult<i32> {
     {
         i32::from_stack(state, 1)
     }
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn c_map_get_map_group_id(state: &mut LuaState) -> LuaResult<u32> {
-    let map_id = read_scalar_map_id(state)?;
-    let group_id = borrow_state(state)?
-        .maps
-        .get(&map_id)
-        .and_then(|map| map.map_group_id);
-    if let Some(group_id) = group_id {
-        state.push(Val::Num(f64::from(group_id)));
-        return Ok(1);
-    }
-    Ok(0)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn c_map_get_map_group_members_info(state: &mut LuaState) -> LuaResult<u32> {
-    let group_id = i32::from_stack(state, 1)?;
-    let maps = borrow_state(state)?.maps.clone();
-    let members = map_group_members(&maps, group_id);
-    if members.is_empty() {
-        return Ok(0);
-    }
-    let result = create_table_with_capacity(state, members.len());
-    for (index, map) in members.iter().enumerate() {
-        let info = push_map_group_member_info(state, map);
-        set_table_array(state, result, index as i64 + 1, info);
-    }
-    state.push(result);
-    Ok(1)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn map_group_members(
-    maps: &std::collections::HashMap<i32, MapData>,
-    group_id: i32,
-) -> Vec<&MapData> {
-    let mut members: Vec<_> = maps
-        .values()
-        .filter(|map| map.map_group_id == Some(group_id))
-        .collect();
-    // INFERRED (R88cy pending): display lower relative-height indexes first.
-    members.sort_by_key(|map| (map.map_group_relative_height_index, map.ui_map_id));
-    members
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn push_map_group_member_info(state: &mut LuaState, map: &MapData) -> Val {
-    let info = create_table_with_capacity(state, 3);
-    let name = create_string(state, &map.name);
-    table_set_static(state, info, "mapID", Val::Num(f64::from(map.ui_map_id)));
-    table_set_static(
-        state,
-        info,
-        "relativeHeightIndex",
-        Val::Num(f64::from(map.map_group_relative_height_index)),
-    );
-    table_set_static(state, info, "name", name);
-    info
 }
 
 fn c_map_get_map_art_id(state: &mut LuaState) -> LuaResult<u32> {

@@ -1,3 +1,6 @@
+#![cfg(modern_retail_api)]
+
+use crate::common::placed_decor::{CHAIR, place_chair_and_lamp};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const HOUSING_CUSTOMIZE_MODE_SCRIPT: &str = r#"
@@ -40,11 +43,7 @@ fn env() -> WowLuaEnv {
 #[test]
 fn housing_customize_mode_reports_the_selected_decor() {
     let env = env();
-    #[cfg(modern_retail_api)]
-    {
-        use crate::common::placed_decor::{CHAIR, place_chair_and_lamp};
-        place_chair_and_lamp(&env, Some(CHAIR));
-    }
+    place_chair_and_lamp(&env, Some(CHAIR));
     let result: String = env
         .eval(HOUSING_CUSTOMIZE_MODE_SCRIPT)
         .expect("C_HousingCustomizeMode methods should be queryable");

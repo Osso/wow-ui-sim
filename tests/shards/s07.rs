@@ -316,9 +316,6 @@ mod c_glyph_globals;
 #[path = "../c_item_socket_info_is_artifact_relic_item.rs"]
 mod c_item_socket_info_is_artifact_relic_item;
 
-#[path = "../c_journal_defaults_probes.rs"]
-mod c_journal_defaults_probes;
-
 #[path = "../c_mythic_plus_probes.rs"]
 mod c_mythic_plus_probes;
 
@@ -381,6 +378,9 @@ mod class_talents_flags;
 
 #[path = "../classic_battlefield_queue.rs"]
 mod classic_battlefield_queue;
+
+#[path = "../classic_combat_log_panel.rs"]
+mod classic_combat_log_panel;
 
 #[path = "../classic_global_colors.rs"]
 mod classic_global_colors;
@@ -619,9 +619,6 @@ mod missing_surface_boundaries;
 #[path = "../mists_bank_storage_panel.rs"]
 mod mists_bank_storage_panel;
 
-#[path = "../classic_combat_log_panel.rs"]
-mod classic_combat_log_panel;
-
 #[path = "../mists_craft_ui_panel.rs"]
 mod mists_craft_ui_panel;
 
@@ -783,9 +780,6 @@ mod patch_5_5_4_publication_sweep;
 #[cfg(feature = "optional-tests")]
 #[path = "../patch_6_2_4_behavior.rs"]
 mod patch_6_2_4_behavior;
-
-#[path = "../patch_7_3_2_classic_session.rs"]
-mod patch_7_3_2_classic_session;
 
 #[path = "../patch_8_0_1_cached_semantics.rs"]
 mod patch_8_0_1_cached_semantics;
@@ -1018,9 +1012,6 @@ mod tooltip_basic;
 
 #[path = "../tooltip_comparison_consumer.rs"]
 mod tooltip_comparison_consumer;
-
-#[path = "../tooltip_gc_rooting.rs"]
-mod tooltip_gc_rooting;
 
 #[path = "../tooltip_geometry_lane.rs"]
 mod tooltip_geometry_lane;

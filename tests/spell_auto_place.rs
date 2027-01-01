@@ -43,6 +43,9 @@ const HELPERS: &str = r#"
 
 fn run(code: &str) {
     let env = WowLuaEnv::new().expect("environment");
+    // The default is `0` on Era and Anniversary.
+    env.set_native_cvar("AutoPushSpellToActionBar", "1")
+        .expect("spell placement is on");
     env.exec(HELPERS).expect("helpers");
     env.exec(code).expect("auto-place assertions");
 }

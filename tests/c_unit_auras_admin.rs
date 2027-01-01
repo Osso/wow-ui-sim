@@ -242,10 +242,10 @@ fn get_aura_dispel_type_color_is_transparent_for_non_dispellable_aura() {
             local aura = C_UnitAuras.GetAuraDataByIndex("player", 1, "HARMFUL")
             local curve = C_CurveUtil.CreateColorCurve()
             curve:SetType(Enum.LuaCurveType.Step)
-            curve:AddPoint(0, CreateColor(1, 1, 1, 0))
-            curve:AddPoint(1, CreateColor(0.2, 0.6, 1, 1))
+            curve:AddPoint(0, { r = 1, g = 1, b = 1, a = 0 })
+            curve:AddPoint(1, { r = 0.2, g = 0.6, b = 1, a = 1 })
             local color = C_UnitAuras.GetAuraDispelTypeColor("player", aura.auraInstanceID, curve)
-            local _, _, _, a = color:GetRGBA()
+            local _, _, _, a = color.r, color.g, color.b, color.a
             return a
             "#,
         )
@@ -271,10 +271,10 @@ fn dispellable_debuff_surfaces_type_icon_and_color() {
             local aura = C_UnitAuras.GetAuraDataByIndex("player", 1, "HARMFUL")
             local curve = C_CurveUtil.CreateColorCurve()
             curve:SetType(Enum.LuaCurveType.Step)
-            curve:AddPoint(0, CreateColor(1, 1, 1, 0))
-            curve:AddPoint(1, CreateColor(0.2, 0.6, 1, 1))
+            curve:AddPoint(0, { r = 1, g = 1, b = 1, a = 0 })
+            curve:AddPoint(1, { r = 0.2, g = 0.6, b = 1, a = 1 })
             local color = C_UnitAuras.GetAuraDispelTypeColor("player", aura.auraInstanceID, curve)
-            local r, g, b, a = color:GetRGBA()
+            local r, g, b, a = color.r, color.g, color.b, color.a
             return aura.dispelName, aura.icon, r, g, b, a
             "#,
         )

@@ -12,7 +12,6 @@ const LINK: &str = "|cff71d5ff|Hspell:101|h[Fixture Classification]|h|r";
 
 fn fixture_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("classification environment");
-    crate::common::install_private_aura_api_alias(&env);
     env.exec(
         r#"
         function CheckClassification(identifier, defensive, private)
@@ -317,24 +316,6 @@ fn generic_buff_and_cooldown_association_do_not_classify_a_spell() {
             .get(&101),
         Some(&202)
     );
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-#[test]
-fn private_instance_state_does_not_supply_or_change_spell_classifications() {
-    let env = seeded_env();
-    env.exec(
-        r#"
-        local record = {spellID = 101, auraInstanceID = 777, name = 'Private instance'}
-        PrivateAuraStore.privateAurasByUnit.player = {record}
-        PrivateAuraStore.auraDataByUnit.player = {[777] = record}
-        assert(SecurePrivateAuras.GetAuraDataByAuraInstanceIDPrivate('player', 777).spellID == 101)
-        CheckClassification(101, true, false); CheckClassification(777, false, false)
-        CheckClassification(202, false, true)
-        assert(PrivateAuraStore.privateAurasByUnit.player[1] == record)
-        assert(record.spellID == 101 and record.auraInstanceID == 777 and record.name == 'Private instance')
-    "#,
-    ).expect("existing temporary private-instance fixture, not native classification acquisition");
 }
 
 #[test]

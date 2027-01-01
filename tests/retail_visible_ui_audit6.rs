@@ -341,7 +341,7 @@ local function node(mapID, slot, name, x, y, kind, routes)
         x=x,y=y,state=kind,slotIndex=slot,isUndiscovered=false,useSpecialIcon=false,
         isMapLayerTransition=false,cost=15,routes=routes}
 end
-for _, row in ipairs({{14,.4,137028},{1,.6,137029}}) do
+for _, row in ipairs({{985,.4,137028},{986,.6,137029}}) do
     local mapID, x, texture = unpack(row)
     A_Admin.SetTaxiMapID(mapID)
     A_Admin.SetTaxiMapNodes({node(mapID,1,'Alpha',.2,.3,Enum.FlightPathState.Current),

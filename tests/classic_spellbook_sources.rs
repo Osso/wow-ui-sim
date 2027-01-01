@@ -93,7 +93,11 @@ mod class_table_book {
             assert(C_SpellBook.FindSpellBookSlotForSpell(635) == nil)
             local slot = C_SpellBook.FindSpellBookSlotForSpell(133)
             assert(C_SpellBook.GetSpellBookItemName(slot, bank) == "Fireball")
-            assert(legacyName(slot, "spell") == "Fireball", legacyName(slot, "spell"))
+            -- General of the legacy book also has profession spells: the slots differ.
+            local _, _, offset, count = GetSpellTabInfo(GetNumSpellTabs())
+            local legacy = {}
+            for index = 1, offset + count do legacy[legacyName(index, "spell")] = true end
+            assert(legacy["Fireball"] and not legacy["Holy Light"])
         "#,
         );
     }

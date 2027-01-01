@@ -87,10 +87,6 @@ pub fn is_restricted_event(name: &str) -> bool {
 /// W26: both the frame and global callback APIs use the same uppercase hash gates.
 pub(crate) const STRICT_CALLBACKS: bool = crate::client_profile::ACTIVE.shares_retail_12_api();
 
-pub(crate) fn callback_event_gated(event: &str) -> bool {
-    matches!(event, "MINIMAP_PING" | "COMBAT_LOG_EVENT_UNFILTERED")
-}
-
 pub(crate) fn callback_eligible(event: &str, unit: bool) -> bool {
     if unit {
         event == "MINIMAP_PING"
