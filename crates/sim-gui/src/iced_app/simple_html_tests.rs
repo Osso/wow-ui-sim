@@ -173,6 +173,18 @@ fn glyph_middles(batch: &QuadBatch, color: [f32; 4]) -> Vec<f32> {
     middles
 }
 
+#[cfg(feature = "client-retail")]
+fn glyph_colors(batch: &QuadBatch) -> Vec<[f32; 4]> {
+    let mut colors: Vec<_> = batch
+        .vertices
+        .iter()
+        .filter(|v| v.tex_index == crate::render::shader::GLYPH_ATLAS_TEX_INDEX)
+        .map(|v| v.color)
+        .collect();
+    colors.dedup();
+    colors
+}
+
 fn color_span(batch: &QuadBatch, color: [f32; 4]) -> (f32, f32) {
     let ys: Vec<_> = batch
         .vertices
@@ -264,7 +276,10 @@ fn h1_retail_original_glue_callback_from_wrapped_link_glyphs() {
     let batch = rendered_html(&app);
     let heading = color_span(&batch, [1.0, 0.0, 0.0, 1.0]);
     // The XML of the region gives its links this color and brackets: `|cff06ff07|H%s|h[%s]|h|r`.
-    let link_color = [6.0 / 255.0, 1.0, 7.0 / 255.0, 1.0];
+    let link_color = glyph_colors(&batch)
+        .into_iter()
+        .find(|color| color.map(|part| (part * 255.0).round() as u8) == [6, 255, 7, 255])
+        .expect("link glyphs in the color of the XML");
     let body = color_span(&batch, link_color);
     let section = color_span(&batch, [0.0, 0.0, 1.0, 1.0]);
     let end = color_span(&batch, [1.0, 1.0, 0.0, 1.0]);
