@@ -10,7 +10,8 @@ VERIFIED on Retail, PTR, Forever and Mists by the clean room answers 587, 591, 5
 
 - [ ] The rows stand between the durability and the description in this order: races, classes, level, skill, ability, reputation.
 - [ ] A row is red when the player does not meet it, else white.
-- [ ] Races: a mask that is equal to the mask of one side is `ITEM_REQ_ALLIANCE` or `ITEM_REQ_HORDE`. INFERRED: the mask of a side is the mask of its playable races; the numbers of the client are UNKNOWN.
+- [ ] Races: a mask that is equal to the mask of one side is `ITEM_REQ_ALLIANCE` or `ITEM_REQ_HORDE`. INFERRED: the mask of a side is the mask of its playable races; the numbers of the client are UNKNOWN. A race with bit 0x1 in `ChrRaces.Flags`, as the Goblin of Era and Wrath, is not playable and has no name in a row.
+- [ ] Wrath: the client has no string for a side, so each mask is `ITEM_RACES_ALLOWED` with the names (INFERRED).
 - [ ] Retail, PTR and Forever: for an item of all races, `Flags_1` 0x1 (Horde) or 0x2 (Alliance) gives the same row, only to a player of the other side. The flags do not count with another mask, and not on Mists.
 - [ ] Another mask is `ITEM_RACES_ALLOWED` with the names. INFERRED: each name stands there once; the client does not compare the names, and which records of one name pass is UNKNOWN. A mask of all races or of none has no row.
 - [ ] Ability: `ITEM_REQ_SKILL` with the name of the spell; the player must know it. INFERRED: a riding spell counts as known when the riding skill of the player is as high as the spell gives.

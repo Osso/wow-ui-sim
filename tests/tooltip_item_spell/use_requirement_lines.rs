@@ -85,10 +85,20 @@ fn learn_blacksmithing(env: &WowLuaEnv, current: i32) {
     }
 }
 
+/// Wrath has no string for a side: the row names the races.
+fn alliance_row(env: &WowLuaEnv) -> String {
+    if cfg!(feature = "client-wrath") {
+        let races = "'Human, Dwarf, Night Elf, Gnome, Draenei'";
+        text(env, "ITEM_RACES_ALLOWED", races)
+    } else {
+        text(env, "ITEM_REQ_ALLIANCE", "")
+    }
+}
+
 #[test]
 fn an_item_of_one_side_names_the_side() {
     let env = tooltip_env(1, 90);
-    let row = text(&env, "ITEM_REQ_ALLIANCE", "");
+    let row = alliance_row(&env);
     set_race(&env, HUMAN);
     assert_met(&item_rows(&env, BLACK_STALLION_BRIDLE), &row);
     set_race(&env, ORC);
@@ -107,7 +117,7 @@ fn a_side_flag_shows_only_to_the_other_side() {
         MISHANDLED_POTION
     };
     let env = tooltip_env(1, 90);
-    let row = text(&env, "ITEM_REQ_ALLIANCE", "");
+    let row = alliance_row(&env);
     set_race(&env, HUMAN);
     assert!(!item_rows(&env, item).iter().any(|r| r.ends_with(&row)));
     set_race(&env, ORC);
