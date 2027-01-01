@@ -12,6 +12,7 @@ Evidence: WM40, Retail 12.1.5 build 70688, reviewed static decoding (PARTIAL for
 - [ ] Month, day and relative year are -1 (unset). Hour and minute are -1, stored as all-ones unsigned 32-bit words. They are not the selected day or the current time.
 - [ ] Category flags are 0x1 (player), 0xc00 (guild signup), 0x40 (guild announcement) and 0x400 (community signup). `EventGetCalendarType` then reports `PLAYER`, `GUILD_EVENT`, `GUILD_ANNOUNCEMENT` and `COMMUNITY_EVENT`.
 - [ ] Player and both signup calls add one self-invite when a local-player GUID is present: invite ID 0, status 3 (confirmed), moderator status `CREATOR`, empty notes and the player's level byte. The invite type is 0 for player events and 1 for signups. Announcements add no invite.
+- [ ] INFERRED: the self-invite has the name and the class of the local player at once, so that `AreNamesReady` is true. Without them the stock form stays on "Retrieving invite list".
 - [ ] Both guild calls need a supplied kind-2 club record; the first one supplies the record's club ID. Player and community records have no club ID. Without one, the call emits `CALENDAR_UPDATE_ERROR("ERR_GUILD_PLAYER_NOT_IN_GUILD")`, clears action-pending and emits `CALENDAR_ACTION_PENDING(false)`. It does not replace the record or clear the selection.
 - [ ] Only `CreatePlayerEvent` emits an event on success: `CALENDAR_UPDATE_INVITE_LIST` with exactly one `true` argument. WM40 corrects WM22's "two true flags": those encode one optional boolean's value and presence.
 

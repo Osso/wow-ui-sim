@@ -841,6 +841,9 @@ fn calendar_own_event_opens_for_editing_and_keeps_the_update(env: &WowLuaEnv) {
     env.exec(
         r#"
         assert(not CalendarCreateEventCreateButton:IsEnabled(), 'an unchanged event has no update')
+        assert(not CalendarCreateEventFrameRetrievingFrame:IsShown(), 'the invite list must be ready')
+        local invites = CalendarCreateEventInviteList.ScrollBox:GetFrames()
+        assert(#invites == 1 and invites[1].Name:GetText() == UnitName('player'))
         CalendarTypeTitle('Guild dinner')
         C_Calendar.EventSetDate(4, 21, 2026)
         assert(CalendarCreateEventCreateButton:IsEnabled())
@@ -1373,7 +1376,8 @@ fn calendar_create_events_follow_supplied_local_player(env: &WowLuaEnv) {
             local invite = C_Calendar.EventGetInvite(1)
             assert(invite.inviteStatus == 3 and invite.modStatus == 'CREATOR')
             assert(invite.type == {invite_type} and invite.level == {level} and invite.notes == '')
-            assert(invite.guid == UnitGUID('player') and invite.name == nil)
+            assert(invite.guid == UnitGUID('player') and invite.name == UnitName('player'))
+            assert(invite.classFilename == select(2, UnitClass('player')) and C_Calendar.AreNamesReady())
         "#)).unwrap();
         let state = env.state().borrow();
         let event = state.calendar_context_policy.editable.as_ref().unwrap();
