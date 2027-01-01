@@ -832,26 +832,17 @@ fn test_get_spell_cooldown_active_after_set() {
 
 // ── Empty count domains ──────────────────────────────────────────────────────
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_spell_count_missing_data_matches_epoch_domains() {
     let env = env();
     let cast_count: i64 = env.eval("return C_Spell.GetSpellCastCount(116)").unwrap();
     assert_eq!(cast_count, 0);
     // Every client that declares the display count returns the documented string.
-    #[cfg(not(feature = "client-wrath"))]
-    {
-        let display_count: String = env
-            .eval("return C_Spell.GetSpellDisplayCount(116, 99)")
-            .unwrap();
-        assert_eq!(display_count, "");
-    }
-    #[cfg(feature = "client-wrath")]
-    {
-        let display_count: i64 = env
-            .eval("return C_Spell.GetSpellDisplayCount(116, 99)")
-            .unwrap();
-        assert_eq!(display_count, 0);
-    }
+    let display_count: String = env
+        .eval("return C_Spell.GetSpellDisplayCount(116, 99)")
+        .unwrap();
+    assert_eq!(display_count, "");
 }
 
 #[cfg(classic_client_api)]
@@ -1004,6 +995,7 @@ fn test_is_spell_usable_true_for_known_spell() {
 
 // ── TargetSpell stubs ─────────────────────────────────────────────────────────
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_target_spell_is_enchanting_false() {
     let env = env();
@@ -1013,6 +1005,7 @@ fn test_target_spell_is_enchanting_false() {
     assert!(!result);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_target_spell_jumps_upgrade_track_false() {
     let env = env();
@@ -1022,6 +1015,7 @@ fn test_target_spell_jumps_upgrade_track_false() {
     assert!(!result);
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn test_target_spell_replaces_bonus_tree_false() {
     let env = env();

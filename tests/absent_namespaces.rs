@@ -16,7 +16,7 @@ fn assert_absent(env: &WowLuaEnv) {
     let found: String = env.eval(SAMPLE).unwrap();
     // Wrath: there is no evidence for the other names.
     let expected = match ACTIVE {
-        ClientProfile::Wrath => "nil nil table: table: table",
+        ClientProfile::Wrath => "nil nil nil table: table",
         _ => "nil nil nil nil table",
     };
     let kinds: Vec<_> = found

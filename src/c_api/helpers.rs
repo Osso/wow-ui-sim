@@ -97,11 +97,6 @@ pub(crate) fn bad_argument(index: i32, function: &str, reason: &str) -> rilua::L
     rilua::runtime_error(format!("bad argument #{index} to '{function}' ({reason})"))
 }
 
-#[cfg(any(
-    feature = "retail-12-0-0",
-    feature = "client-wowforever",
-    classic_client_api
-))]
 pub(crate) fn read_untainted_value(
     state: &LuaState,
     index: i32,

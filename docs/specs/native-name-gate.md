@@ -22,7 +22,7 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 - [ ] Retail has the global `SetBarSlotFromIntro(slot)` and no `C_SpellBook.SetBarSlotFromIntro`; PTR and Forever have the opposite (VERIFIED, answer 344). The wowless product `wow` is build 71423 (12.1.7), later than the pinned Retail 12.1.5; `LATER_NAMES` in `tools/gen_api_profiles.py` corrects it.
 - [ ] Simulator Lua sends events with `A_Admin.FireEvent`. No removed function stays available to add-on code.
 
-`tests/native_name_gate.rs` examines both moments. It also reads `tests/data/removed-names/<client>.txt`, a list that the gate does not use: the names that it removed when it was made must stay absent before the first stock file. The open points are not compiled yet.
+`tests/native_name_gate.rs` examines both moments. `tests/native_housing_names.rs` tests the other direction for housing and the shop, also on Mists, Era and Anniversary. It also reads `tests/data/removed-names/<client>.txt`, a list that the gate does not use: the names that it removed when it was made must stay absent before the first stock file. The open points are not compiled yet.
 
 ## Limits
 

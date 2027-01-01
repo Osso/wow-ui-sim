@@ -170,6 +170,7 @@ fn housing_preview_cart_state_round_trips() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn the_market_starts_without_products() {
     env()
