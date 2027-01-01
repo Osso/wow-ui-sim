@@ -435,6 +435,16 @@ fn quick_keybind_cancel_restores_last_committed_key() {
             edit('F9'); QuickKeybindFrame.CancelButton:Click()
             assert(GetBindingKey(command)=='F8' and a.HotKey:GetText()=='F8')
             assert(GetBindingAction('F9')~=command)
+
+            QuickKeybindFrame:Show()
+            local ownKeys = QuickKeybindFrame.UseCharacterBindingsButton
+            assert(GetCurrentBindingSet() == Enum.BindingSet.Account and not ownKeys:GetChecked())
+            ownKeys:Click()
+            assert(GetCurrentBindingSet() == Enum.BindingSet.Character and ownKeys:GetChecked())
+            edit('PAD1'); QuickKeybindFrame.OkayButton:Click()
+            assert(math.abs(a.HotKey:GetWidth() - a:GetWidth()) < 0.01, "a game pad key has the full width")
+            Settings.SelectAccountBindings()
+            assert(GetCurrentBindingSet() == Enum.BindingSet.Account and GetBindingKey(command) == 'F8')
         "#).unwrap();
     }
 }

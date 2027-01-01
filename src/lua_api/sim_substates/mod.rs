@@ -1043,7 +1043,6 @@ pub struct Keybindings {
     /// The saved set of the account.
     committed: SavedSet,
     /// Saved set of the character. While it exists, it is the current set.
-    #[cfg(feature = "client-wrath")]
     character: Option<SavedSet>,
     /// Override bindings, oldest first; each owner has at most one per key.
     pub overrides: Vec<OverrideBinding>,

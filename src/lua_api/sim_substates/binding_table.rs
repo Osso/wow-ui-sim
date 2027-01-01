@@ -140,7 +140,6 @@ impl Keybindings {
     pub(crate) fn load_saved_sets(&mut self) {
         let lines = self.committed.lines.clone();
         self.committed.table = self.table_of(&lines);
-        #[cfg(feature = "client-wrath")]
         if let Some(lines) = self.character.as_ref().map(|set| set.lines.clone()) {
             let table = self.table_of(&lines);
             self.character = Some(SavedSet { lines, table });
@@ -155,7 +154,6 @@ impl Keybindings {
     pub(crate) fn reset_tables(&mut self) {
         self.table = Default::default();
         self.committed.table = Default::default();
-        #[cfg(feature = "client-wrath")]
         if let Some(character) = &mut self.character {
             character.table = Default::default();
         }
@@ -230,16 +228,12 @@ impl Keybindings {
 
     /// The saved set that is current: of the character, if it has one, else of the account.
     fn saved_set(&self) -> &SavedSet {
-        #[cfg(feature = "client-wrath")]
         if let Some(character) = &self.character {
             return character;
         }
         &self.committed
     }
-}
 
-#[cfg(feature = "client-wrath")]
-impl Keybindings {
     pub(crate) fn has_character_set(&self) -> bool {
         self.character.is_some()
     }

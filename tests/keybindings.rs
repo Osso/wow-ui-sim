@@ -683,3 +683,23 @@ fn settings_binding_sections_show_categories_and_two_keys() {
     let env = crate::common::panel_fixtures::setup_env();
     env.exec(SETTINGS_BINDING_ROWS).unwrap();
 }
+
+#[test]
+fn character_bindings_are_a_second_set() {
+    env()
+        .exec(
+            r#"
+            assert(GetCurrentBindingSet() == 1)
+            SetBinding("F7", "MOVEFORWARD")
+            SaveBindings(2)
+            assert(GetCurrentBindingSet() == 2)
+            LoadBindings(1)
+            assert(GetBindingAction("F7") ~= "MOVEFORWARD" and GetCurrentBindingSet() == 2)
+            LoadBindings(2)
+            assert(GetBindingAction("F7") == "MOVEFORWARD")
+            SaveBindings(1)
+            assert(GetCurrentBindingSet() == 1 and GetBindingAction("F7") == "MOVEFORWARD")
+            "#,
+        )
+        .expect("binding sets");
+}

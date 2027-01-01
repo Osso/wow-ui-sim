@@ -658,9 +658,6 @@ end
 if rawget(_G, "IsSpellOverlayed") == nil then
   function IsSpellOverlayed() return false end
 end
-if rawget(_G, "IsBindingForGamePad") == nil then
-  function IsBindingForGamePad() return false end
-end
 if rawget(_G, "GetActionText") == nil then
   function GetActionText(slot) return "" end
 end
