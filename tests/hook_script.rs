@@ -768,7 +768,7 @@ return s.original.taint or '', s.original.secure,
 "#;
 
 #[test]
-fn hooksecurefunc_tagged_hook_uses_own_tag_and_ignores_original_tag() {
+fn hooksecurefunc_hook_uses_its_own_tag_or_the_source_that_the_original_left() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(HOOK_SECURE_TAGGED_LUA).unwrap();
     let seen: (String, bool, String, bool, String, bool) =
@@ -783,8 +783,8 @@ fn assert_tagged_hooksecure_taint(seen: (String, bool, String, bool, String, boo
     );
     assert_eq!(
         (seen.4.as_str(), seen.5),
-        ("", true),
-        "untagged hook runs under secure caller, not original tag"
+        ("HookSecureOriginalAddon", false),
+        "a hook without a source runs under the source that the original left (answer 593)"
     );
 }
 
@@ -921,7 +921,7 @@ f:HookScript('OnShow', function() HookSlotTaint = debug.getstacktaint() end)
 local h = f:GetScript('OnShow')
 local function mark() debug.traceback = debug.traceback end
 debug.setobjecttaint(mark, 'Writer')
-mark()
+assert(securecall(pcall, mark))
 h(f)
 assert(f:GetScript('OnShow') == h)
 "#;

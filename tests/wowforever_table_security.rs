@@ -84,10 +84,11 @@ fn forever_vendor_secure_map_preserves_wrapped_key_identity() {
         backing[secretunwrap(key)] = 7
         assert(backing[1234] == 7, 'vendor map check 7')
         assert(pcall(settablesecurity, {}, Enum.TableSecurityOption.SecretWrapContents), 'vendor map check 8')
-        assert(__secureenv.secretwrap == secretwrap, 'vendor map check 9')
-        assert(__secureenv.secretunwrap == secretunwrap, 'vendor map check 10')
-        assert(__secureenv.settablesecurity == settablesecurity, 'vendor map check 11')
-        assert(__secureenv.issecretvalue == issecretvalue, 'vendor map check 12')
+        -- Retail and PTR have a second function object in the secure environment.
+        local wrapped = __secureenv.secretwrap(1234)
+        assert(issecretvalue(wrapped) and __secureenv.issecretvalue(key), 'vendor map check 9')
+        assert(secretunwrap(wrapped) == 1234, 'vendor map check 10')
+        assert(__secureenv.secretunwrap(key) == 1234, 'vendor map check 11')
     "#,
     )
     .unwrap();

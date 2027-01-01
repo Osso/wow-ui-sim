@@ -60,7 +60,7 @@ Display formatting/maximum and secret-output behavior remain Retail125-scoped. O
 - [ ] The simulator's current Retail output wrapper uses the explicit `cooldowns_restricted` input. This affects only the published scalar, not the calculated count, and does not claim the complete native status/runtime-policy mapping.
 - [ ] Unrestricted cast/display are ordinary Lua number/string. Restricted positive cast and display, charges, missing0/empty, supplied0, Unicode/empty replacement are genuine typed host-secret NUM/STR values, not nil or fake callbacks.
 - [ ] Meaningful positive cast and display provider assertions precede secrecy assertions. Tests inspect actual `issecretvalue` metadata and trusted-host `unwrap_secret` payloads as `Val::Num`/`Val::Str` UTF-8; opaque private userdata makes no nominal Lua scalar type claim.
-- [ ] Tainted public callers can obtain private results but cannot add, concatenate, compute string length or expose private payload through opaque observations/errors. No secret BOOL equality under taint.
+- [ ] Tainted public callers can obtain private results but cannot add, compute string length or expose private payload through opaque observations/errors. A concatenation gives a secret text. No secret BOOL equality under taint.
 - [ ] Tainted copies preserve secret roots/allocation identity through GC. Live flag-off gives new ordinary results; old wrappers remain private.
 
 ### Related Retail visibility query

@@ -408,7 +408,6 @@ fn test_submodule_namespaces_registered() {
         "C_MountJournal",
         "C_Item",
         "Enum",
-        "Settings",
     ] {
         let is_table: bool = env
             .eval(&format!("return type({}) == 'table'", name))

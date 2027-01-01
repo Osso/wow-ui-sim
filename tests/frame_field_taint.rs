@@ -412,7 +412,7 @@ fn timer_and_event_callbacks_run_under_the_source_of_their_registration() {
         end
         local function register(owner)
             C_Timer.After(0, callbacks[owner .. ' timer'])
-            RegisterEventCallback('PLAYER_LEVEL_UP', callbacks[owner .. ' event'])
+            RegisterEventCallback('ENCOUNTER_STATE_CHANGED', callbacks[owner .. ' event'])
         end
         register('secure')
         as_addon(function() register('addon') end)
@@ -420,7 +420,7 @@ fn timer_and_event_callbacks_run_under_the_source_of_their_registration() {
     )
     .unwrap();
     env.process_timers().unwrap();
-    env.fire_event("PLAYER_LEVEL_UP").unwrap();
+    env.fire_event("ENCOUNTER_STATE_CHANGED").unwrap();
     env.exec(
         r#"
         assert(issecure(), 'the host stays secure')

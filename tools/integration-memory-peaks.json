@@ -46,7 +46,7 @@
     "action_count_outputs::same_spell_bindings_retain_independent_slot_counts_and_one_scalar": 690368512,
     "action_count_outputs::secure_secret_numeric_slot_threshold_and_string_replacement_are_accepted": 690233344,
     "action_count_outputs::strict_slot_domain_rejects_invalid_public_inputs_in_both_caller_frames": 532037632,
-    "action_count_outputs::tainted_math_concatenation_and_scalar_observation_deny_without_private_leaks": 532094976,
+    "action_count_outputs::tainted_math_length_and_scalar_observation_deny_without_private_leaks": 532094976,
     "action_loss_control_cooldown_info::independent_environments_do_not_share_records_or_restriction": 532209664,
     "action_loss_control_cooldown_info::restricted_assigned_records_wrap_three_numbers_and_keep_flags_public": 529833984,
     "action_loss_control_cooldown_info::restricted_missing_and_unassigned_defaults_wrap_zero_numbers": 529948672,

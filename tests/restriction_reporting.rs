@@ -40,7 +40,7 @@ fn forbidden_report_uses_the_live_debug_name() {
             loadstring(longName .. "('Alice')")()
         end
         debug.setobjecttaint(addon, 'ReporterFixture')
-        addon()
+        assert(securecall(pcall, addon))
         C_GuildInfo.Demote('Alice')
         assert(#Reports == 4)
         assert(Reports[1] == 'ReporterFixture|Demote()')

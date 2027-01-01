@@ -57,7 +57,7 @@ fn fixture_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'BreakUpFixture', 'addon taint preserved')
             end
             debug.setobjecttaint(addon, 'BreakUpFixture')
-            addon()
+            assert(securecall(pcall, addon))
             assert(issecure(), 'return restores secure caller')
         end
         "#,

@@ -80,7 +80,7 @@ fn rilua_rows_secret_table_predicate_classifies_metadata_in_both_callers() {
         end
         probe()
         local function addon() probe() end
-        debug.setobjecttaint(addon, 'TableAddon'); addon()
+        debug.setobjecttaint(addon, 'TableAddon'); assert(securecall(pcall, addon))
         collectgarbage('collect'); probe()
         local function revoked() dropsecretaccess(); probe() end
         revoked()
@@ -98,23 +98,24 @@ fn rilua_rows_ambiguate_transforms_secret_names_without_revealing_or_changing_ta
             r#"
         local function probe()
             local before = debug.getstacktaint()
-            ShortName = Ambiguate(SecretName, 'short')
-            FullName = Ambiguate(SecretName, 'none')
-            assert(issecretvalue(ShortName) and issecretvalue(FullName))
+            local short = Ambiguate(SecretName, 'short')
+            local full = Ambiguate(SecretName, 'none')
+            assert(issecretvalue(short) and issecretvalue(full))
             assert(debug.getstacktaint() == before)
             local ok, err = pcall(Ambiguate, nil, SecretName)
             assert(not ok and string.find(err, 'argument #2 must not be secret', 1, true))
+            return short, full
         end
-        probe()
-        assert(secretunwrap(ShortName) == 'Alessio')
-        assert(secretunwrap(FullName) == 'Alessio-Silvermoon')
-        local function addon() probe(); assert(not pcall(secretunwrap, ShortName)) end
+        local short, full = probe()
+        assert(secretunwrap(short) == 'Alessio')
+        assert(secretunwrap(full) == 'Alessio-Silvermoon')
+        local function addon() assert(not pcall(secretunwrap, (probe()))) end
         debug.setobjecttaint(addon, 'NameAddon'); assert(securecall(pcall, addon))
-        assert(secretunwrap(ShortName) == 'Alessio')
+        assert(secretunwrap(short) == 'Alessio')
         local function revoked() dropsecretaccess(); probe() end
         revoked()
         collectgarbage('collect')
-        assert(secretunwrap(ShortName) == 'Alessio')
+        assert(secretunwrap(short) == 'Alessio')
         assert(debug.getstacktaint() == nil)
     "#,
         )
@@ -132,9 +133,9 @@ fn rilua_rows_chat_expressions_replace_icons_and_reject_secret_flags() {
         local secretFlag = secretwrap(false)
         local function probe()
             local before = debug.getstacktaint()
-            ChatExpanded = C_ChatInfo.ReplaceIconAndGroupExpressions(secret)
-            ChatUnchanged = C_ChatInfo.ReplaceIconAndGroupExpressions(secret, true)
-            assert(issecretvalue(ChatExpanded) and issecretvalue(ChatUnchanged))
+            local expanded = C_ChatInfo.ReplaceIconAndGroupExpressions(secret)
+            local unchanged = C_ChatInfo.ReplaceIconAndGroupExpressions(secret, true)
+            assert(issecretvalue(expanded) and issecretvalue(unchanged))
             for index = 2,3 do
                 local ok, err
                 if index == 2 then
@@ -145,15 +146,16 @@ fn rilua_rows_chat_expressions_replace_icons_and_reject_secret_flags() {
                 assert(not ok and string.find(err, 'must not be secret', 1, true))
             end
             assert(debug.getstacktaint() == before)
+            return expanded, unchanged
         end
-        probe()
-        assert(secretunwrap(ChatExpanded) == expected and secretunwrap(ChatUnchanged) == text)
-        local function addon() probe(); assert(not pcall(secretunwrap, ChatExpanded)) end
+        local expanded, unchanged = probe()
+        assert(secretunwrap(expanded) == expected and secretunwrap(unchanged) == text)
+        local function addon() assert(not pcall(secretunwrap, (probe()))) end
         debug.setobjecttaint(addon, 'ChatAddon'); assert(securecall(pcall, addon))
-        assert(secretunwrap(ChatExpanded) == expected)
+        assert(secretunwrap(expanded) == expected)
         local function revoked() dropsecretaccess(); probe() end
         revoked()
-        assert(secretunwrap(ChatExpanded) == expected)
+        assert(secretunwrap(expanded) == expected)
     "#).unwrap();
 }
 

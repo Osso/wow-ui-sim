@@ -216,7 +216,7 @@ const WARDROBE_PAIR: &str = r#"
     source, visual = TransmogUtil.GetWeaponInfoForEnchant(location)
     assert(source == 990103 and visual == api.GetAppearanceSourceInfo(990103).itemAppearanceID)
     A_Admin.SetCollectionObservation('{}')
-    assert(api.GetFallbackWeaponAppearance() == nil)
+    assert(api.GetAppearanceSourceInfo(api.GetFallbackWeaponAppearance()).canHaveIllusion)
 "#;
 
 #[cfg(feature = "client-wowforever")]

@@ -33,8 +33,7 @@ fn tainted_encounter_listener_observes_public_detached_multi_boss_snapshot() {
         listener:SetScript('OnEvent', receive)
         A_Admin.SimulateBossKill(301, 'Fixture encounter', 16, 20, supplied)
         assert(issecure(), 'secure producer call preserves caller context')
-        -- Inspect listener-written slots in a separate call frame: reading them
-        -- intentionally taints that frame, not the later producer-call probe.
+        -- Reading the slots that the listener wrote taints the reader.
         local function inspectFirstSnapshot()
             assert(#observed[1] == 2 and observed[1] ~= supplied)
             assert(observed[1][1] ~= supplied[1] and observed[1][2] ~= supplied[2])
@@ -47,8 +46,8 @@ fn tainted_encounter_listener_observes_public_detached_multi_boss_snapshot() {
             supplied[2].remainingHealthPercent = 11
             observed[1][1].creatureName = 'listener edit'
         end
-        inspectFirstSnapshot()
-        assert(issecure(), 'inspection taint stays in its own call frame')
+        assert(securecall(pcall, inspectFirstSnapshot))
+        assert(issecure(), 'the taint of the inspection ends with the secure call')
         local function addonKill()
             assert(not issecure(), 'second producer call comes from addon code')
             A_Admin.SimulateBossKill(301, 'Fixture encounter', 16, 20, supplied)

@@ -23,6 +23,8 @@ Evidence levels:
   - `perform indexed assignment on` for writing to a secret value;
   - `compare` for equality and ordering. This word was not observed at any native call site.
 - [x] Raises that rilua already made on secret operands now use the secret template with the stock Lua operation word: `perform arithmetic on`, `concatenate`, `call` and `get length of`. These are best-guess. No new arithmetic or concatenation raise was added.
+- [x] `..`, `strjoin`/`string.join`, `strconcat`/`string.concat` and `string.format` take secret strings and numbers from every caller, and the whole result is a secret string. Source: the "Secret Values" page and the patch 12.0.0 API notes on warcraft.wiki.gg; native details are UNKNOWN (answer 666). `..` with another secret type still raises `concatenate`.
+- [ ] UNKNOWN (answer 666): secrets in the other text functions. Unchanged: `tostring` gives the plain opaque text, `tonumber` gives nil, `table.concat`, `string.sub`, `string.rep` and `string.upper` raise their argument error.
 
 ### Table guards (rilua)
 - [x] `attempted to %s a table that cannot be accessed while tainted (execution tainted by '%s')` and `attempted to %s a table that cannot be indexed with secret keys` raise (NATIVE S9 §10). Reads use `index`, writes `perform indexed assignment on`, `#` and `table.getn` `get length of`, and `next`/`pairs`/`ipairs`/`table.foreach`/`secureexecuterange` `iterate`. Metatable access, `unpack`, `os.time` and the generic `table.*` argument check use `index` (best-guess).
@@ -56,7 +58,7 @@ Evidence levels:
 ## Known gaps
 
 - [ ] Which secret variant fires at each native site, and the content of the origin slot, are only partly pinned. The selection mechanism is NATIVE for 70688 only.
-- [ ] UNKNOWN: whether the client raises at all for arithmetic or concatenation on secrets. rilua keeps its existing raises with best-guess text.
+- [ ] UNKNOWN: the native text for arithmetic on secrets and for `..` with a secret that is not a string or number. rilua keeps its existing raises with best-guess text.
 - [ ] The unresolved tenth secret-formatter call site, the `compare` word and the per-site operation mapping are best-guess.
 - [ ] Host C API argument rejections still use `secret access requires an untainted caller without revoked access`. The native `%s. Secret values are only allowed during untainted execution for this argument.` needs per-argument descriptions that are not modelled.
 - [ ] Not emitted, because no simulator guard exists: `Cannot set point(s) to forbidden region '%s' from a tainted context`, `XML attribute or element '%s' not permitted due to forbidden aspect(s) '%s' (...)`, `attempted to %s a frozen table`, and the aura-specific `Auras cannot be accessed when secret while tainted by '%s'`.

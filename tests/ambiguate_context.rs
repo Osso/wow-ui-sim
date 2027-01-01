@@ -19,7 +19,7 @@ const ASSERTIONS: &str = r#"
                 assert(debug.getstacktaint() == 'AmbiguateFixture', 'addon exit')
             end
             debug.setobjecttaint(caller, 'AmbiguateFixture')
-            caller()
+            assert(securecall(pcall, caller))
         else
             probe()
         end

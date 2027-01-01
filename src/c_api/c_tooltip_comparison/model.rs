@@ -42,6 +42,8 @@ pub(super) struct SelectedItem {
 struct ResolvedItem {
     id: u32,
     level: Option<u16>,
+    /// With the bonuses of the link, such as a socket.
+    info: ItemInfo,
 }
 
 fn resolve(sim: &SimState, item: &ComparisonItem) -> Option<ResolvedItem> {
@@ -54,6 +56,7 @@ fn resolve(sim: &SimState, item: &ComparisonItem) -> Option<ResolvedItem> {
     Some(ResolvedItem {
         id: descriptor.item_id,
         level,
+        info,
     })
 }
 
@@ -184,7 +187,7 @@ fn stats(sim: &SimState, item: &ComparisonItem) -> Option<Vec<Change>> {
     }
     let item = ItemInfo {
         item_level: level,
-        ..sim.item_info(resolved.id)?.clone()
+        ..resolved.info
     };
     let named = totals(sim, resolved.id, &item)
         .into_iter()

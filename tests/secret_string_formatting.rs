@@ -149,3 +149,32 @@ fn inferred_tainted_positional_formatting_preserves_secrecy_and_stack_taint() {
     assert_inferred_tainted_formatting("%1$.5s", "%1$12s");
 }
 }
+
+/// Patch 12.0.0 API notes: an add-on may join secret strings and numbers; the text is secret.
+#[test]
+fn addon_text_joined_with_a_secret_is_a_secret() {
+    let env = WowLuaEnv::new().expect("simulator environment");
+    env.exec(
+        r#"
+        debug.settaintmode(true)
+        local number, name = secretwrap(42), secretwrap("Ann")
+        local function addon()
+            return {
+                "HP " .. number .. " of " .. name, strjoin(",", "a", number, name), strjoin(name, "a", 1),
+                strconcat("a", 1, number, name), format("%s %d", name, number),
+            }
+        end
+        debug.setobjecttaint(addon, "ProbeAddon")
+        local texts = securecallfunction(addon)
+        local expected = { "HP 42 of Ann", "a,42,Ann", "aAnn1", "a142Ann", "Ann 42" }
+        for index, text in ipairs(expected) do
+            assert(issecretvalue(texts[index]), "not secret: " .. text)
+            assert(secretunwrap(texts[index]) == text, text)
+        end
+        assert(strconcat("a", 1) == "a1" and not issecretvalue(strjoin(",", "a", 1)))
+        local ok, message = pcall(strjoin, ",", number, nil)
+        assert(not ok and message == "attempt to concatenate a nil value", message)
+        "#,
+    )
+    .expect("add-on text with secrets");
+}

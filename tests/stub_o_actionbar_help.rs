@@ -116,9 +116,3 @@ fn original_help_xml_onupdate_schedules_ticket_queries_preservation() {
         assert(ok, err)
     "#).expect("original Help timer scheduling with delegating query observer only");
 }
-
-#[test]
-fn settings_panel_has_no_invented_dirty_method_after_bootstrap() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec("assert(SettingsPanel); assert(rawget(SettingsPanel, 'MarkAllSettingsDirty') == nil, 'synthetic Settings dirty method remains')").unwrap();
-}

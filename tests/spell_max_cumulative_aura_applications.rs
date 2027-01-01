@@ -192,7 +192,7 @@ fn tainted_callers_keep_their_taint_and_cannot_open_restricted_results() {
             assert(debug.getstacktaint() == 'MaxApplicationsProbe')
         end
         debug.setobjecttaint(probe, 'MaxApplicationsProbe')
-        probe()
+        assert(securecall(pcall, probe))
         AssertMaxApplications(101, 7, true)
         "#,
     )

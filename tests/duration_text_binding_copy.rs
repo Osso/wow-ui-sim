@@ -93,7 +93,7 @@ fn duration_binding_secret_duration_preserves_font_string_boundary() {
             assert(not pcall(label.GetText, label))
         end
         debug.setobjecttaint(untrusted, 'BindingProbe')
-        untrusted()
+        assert(securecall(pcall, untrusted))
         assert(secretunwrap(label:GetText()) == 'remaining 18')
         local shorter = C_DurationUtil.CreateDuration()
         shorter:SetTimeFromStart(secretwrap(0, 12, 1))

@@ -123,7 +123,7 @@ fn retail_native_aura_button_preserves_wrapped_duration_arguments() {
             assert(not pcall(duration.SetTimeFromEnd, duration, first, 2, 1))
         end
         debug.setobjecttaint(tainted, 'RetailAuraDurationProbe')
-        tainted()
+        assert(securecall(pcall, tainted))
         assert(duration:IsZero() and duration:HasSecretValues())
         "#,
     )

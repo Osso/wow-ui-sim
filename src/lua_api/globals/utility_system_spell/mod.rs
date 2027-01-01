@@ -27,6 +27,7 @@ use crate::lua_api::taint::{
 };
 use crate::lua_bridge::{stack_val, table_set_rust_fn};
 use rilua::LuaApiMut;
+use rilua::table_security::{append_host_text, is_secret_value, wrap_secret};
 use rilua::vm::state::{LuaState, MAXCCALLS};
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -374,34 +375,51 @@ fn split_on_delimiter_set(input: &[u8], delim: &[u8], limit: Option<usize>) -> V
 /// else raises "attempt to concatenate a <type> value" (3.3.5a Script_strjoin;
 /// Retail 12.1.5 observation in Meorawr/elune#16).
 pub fn strjoin(state: &mut LuaState) -> LuaResult<u32> {
-    let nargs = (state.top as i32 - state.base as i32) as usize;
-    let mut out: Vec<u8> = Vec::new();
-    for index in 2..=nargs {
-        if index > 2 {
-            out.extend_from_slice(&concat_operand_bytes(state, stack_val(state, 1))?);
+    let delimiter = stack_val(state, 1);
+    let mut joined = JoinedText::default();
+    for index in state.base + 1..state.top {
+        if index > state.base + 1 {
+            joined.append_operand(state, delimiter)?;
         }
-        let slot = state.base + index - 1;
-        out.extend_from_slice(&concat_operand_bytes(state, state.stack_get(slot))?);
+        joined.append_operand(state, state.stack_get(index))?;
     }
-    let joined = state.gc.intern_string(&out);
-    state.push(Val::Str(joined));
-    Ok(1)
+    joined.push(state)
 }
 
-fn concat_operand_bytes(state: &LuaState, val: Val) -> LuaResult<Vec<u8>> {
-    match val {
-        Val::Str(s) => Ok(state
-            .gc
-            .string_arena
-            .get(s)
-            .map(|s| s.data().to_vec())
-            .unwrap_or_default()),
-        // `Val`'s Display uses Lua's %.14g number formatting.
-        Val::Num(_) => Ok(val.to_string().into_bytes()),
-        other => Err(runtime_error(format!(
+/// Text built from strings and numbers. One secret operand makes the whole text
+/// secret (patch 12.0.0 API notes: `string.join`, `string.concat`).
+#[derive(Default)]
+struct JoinedText {
+    bytes: Vec<u8>,
+    secret: bool,
+}
+
+impl JoinedText {
+    /// Gives false for a value that is not a string or number, and appends nothing.
+    fn append(&mut self, state: &LuaState, value: Val) -> bool {
+        self.secret |= is_secret_value(state, value);
+        append_host_text(state, value, &mut self.bytes)
+    }
+
+    fn append_operand(&mut self, state: &LuaState, value: Val) -> LuaResult<()> {
+        if self.append(state, value) {
+            return Ok(());
+        }
+        Err(runtime_error(format!(
             "attempt to concatenate a {} value",
-            other.type_name()
-        ))),
+            value.type_name()
+        )))
+    }
+
+    fn push(self, state: &mut LuaState) -> LuaResult<u32> {
+        let text = Val::Str(state.gc.intern_string(&self.bytes));
+        let text = if self.secret {
+            wrap_secret(state, text)?
+        } else {
+            text
+        };
+        state.push(text);
+        Ok(1)
     }
 }
 
