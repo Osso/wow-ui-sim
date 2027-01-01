@@ -14,7 +14,7 @@ fn probe_env() -> WowLuaEnv {
                 assert(debug.getstacktaint() == 'SecretsProbe')
             end
             debug.setobjecttaint(run, 'SecretsProbe')
-            run()
+            assert(securecall(pcall, run))
         end
         "#,
     )

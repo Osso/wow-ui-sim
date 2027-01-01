@@ -119,7 +119,7 @@ fn get_item_num_added_sockets_rejects_secret_from_tainted_execution() {
             assert(C_Item.GetItemNumAddedSockets(19168) == 0, 'plain input still works')
         end
         debug.setobjecttaint(tainted, 'KeepModels85Probe')
-        tainted()
+        assert(securecall(pcall, tainted))
         assert(C_Item.GetItemNumAddedSockets(KM85Secret) == 0, 'secure caller reads the wrapped item ID')
         assert(issecretvalue(KM85Secret), 'do not declassify caller input')
         "#,
@@ -206,7 +206,7 @@ fn get_filename_from_file_data_id_rejects_secret_from_tainted_execution() {
                 == 'Interface/Icons/Trade_Engineering.blp', 'plain input still works')
         end
         debug.setobjecttaint(tainted, 'KeepModels85Probe')
-        tainted()
+        assert(securecall(pcall, tainted))
         assert(C_Texture.GetFilenameFromFileDataID(KM85Secret)
             == 'Interface/Icons/Trade_Engineering.blp', 'secure caller reads the wrapped ID')
         assert(issecretvalue(KM85Secret), 'do not declassify caller input')

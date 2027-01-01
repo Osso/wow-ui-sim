@@ -257,7 +257,7 @@ fn secret_action_and_book_selectors_require_untainted_callers_separately_from_ou
                 assert(debug.getstacktaint() == 'CooldownSelectorProbe')
             end
             debug.setobjecttaint(addon, 'CooldownSelectorProbe')
-            addon()
+            assert(securecall(pcall, addon))
         end
         "#,
     )

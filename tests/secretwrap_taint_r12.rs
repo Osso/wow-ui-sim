@@ -13,8 +13,8 @@ fn tainted_secretwrap_returns_secret_values() {
             return a, b
         end
         debug.setobjecttaint(addon, 'R12Addon')
-        local a, b = addon()
-        assert(secretunwrap(a) == 42 and secretunwrap(b) == 'payload')
+        local ok, a, b = securecall(pcall, addon)
+        assert(ok and secretunwrap(a) == 42 and secretunwrap(b) == 'payload')
         local wrapped = secretwrap('trusted')
         assert(issecretvalue(wrapped) and secretunwrap(wrapped) == 'trusted')
     "#,

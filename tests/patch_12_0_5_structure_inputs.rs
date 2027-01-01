@@ -297,7 +297,7 @@ fn structure_viewed_slot_tuple_isolation_snapshots_and_secrets() {
             assert(type(info) == 'table' and info.transmogID == 801)
             local function addon() return query(unpack(args)) end
             debug.setobjecttaint(addon, 'StructureInputsProbe')
-            assert(not pcall(addon), 'each secret enum argument requires untainted caller')
+            assert(not securecall(pcall, addon), 'each secret enum argument requires untainted caller')
         end
         local function ordinary() return query(1, 0, 0) end
         debug.setobjecttaint(ordinary, 'StructureInputsProbe')

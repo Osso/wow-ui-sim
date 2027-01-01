@@ -95,8 +95,8 @@ fn p1200_secret_helpers_use_vm_wrappers_and_calling_taint() {
         assert(hasanysecretvalues(nil, secret, 'public'))
         local f = function() return canaccesssecrets(), hasanysecretvalues(secret) end
         debug.setobjecttaint(f, 'PlainGlobalAddon')
-        local access, contains = f()
-        assert(not access and contains)
+        local ok, access, contains = securecall(pcall, f)
+        assert(ok and not access and contains)
         assert(canaccesssecrets())
     "#,
     )

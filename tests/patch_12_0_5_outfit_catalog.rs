@@ -142,10 +142,10 @@ fn lookup_arguments_use_secret_caller_validation() {
                 "untainted caller must resolve secret input")
             local function addon() return query[1](secret) end
             debug.setobjecttaint(addon, "OutfitCatalogProbe")
-            assert(not pcall(addon), "tainted caller must reject secret")
+            assert(not securecall(pcall, addon), "tainted caller must reject secret")
             local function ordinary() return query[1](query[2]) end
             debug.setobjecttaint(ordinary, "OutfitCatalogProbe")
-            assert(pcall(ordinary), "tainted caller can pass ordinary input")
+            assert(securecall(pcall, ordinary), "tainted caller can pass ordinary input")
         end
         "#,
     )

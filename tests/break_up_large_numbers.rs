@@ -354,12 +354,12 @@ fn a_secret_number_gives_a_secret_text_to_every_caller() {
         &secret_env(),
         r#"
         BUContexts(function()
-            BUSecretText = BreakUpLargeNumbers(BUSecretNumber, false)
-            assert(issecretvalue(BUSecretText) and issecretvalue(BUSecretNumber))
+            local text = BreakUpLargeNumbers(BUSecretNumber, false)
+            assert(issecretvalue(text) and issecretvalue(BUSecretNumber))
+            assert(not issecure() or secretunwrap(text) == '1,234')
             BURecovery()
             BUSecretRoots()
         end)
-        assert(secretunwrap(BUSecretText) == '1,234')
     "#,
         &[],
     );

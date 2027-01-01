@@ -108,7 +108,7 @@ fn original_public_source_resolves_configured_caster_and_preserves_identity_secr
         end
         probe()
         debug.setobjecttaint(probe,'P5CasterProbe'); expectedTaint = 'P5CasterProbe'
-        probe()
+        assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil, 'outer context before reading tainted publication')
         assert(issecretvalue(CasterSecretResult))
         assert(debug.getstacktaint() == 'P5CasterProbe', 'global read taints the Lua observer')
