@@ -57,11 +57,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
     },
     #[cfg(not(modern_retail_api))]
     WorkaroundStep {
-        label: "patch_talent_edge_frame_level_sync",
-        apply: patch_talent_edge_frame_level_sync,
-    },
-    #[cfg(not(modern_retail_api))]
-    WorkaroundStep {
         label: "patch_legacy_store_escape",
         apply: patch_legacy_store_escape,
     },
@@ -234,13 +229,6 @@ pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_n
 }
 
 fn patch_runtime_core_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    #[cfg(not(modern_retail_api))]
-    if matches!(
-        addon_name,
-        "Blizzard_SharedTalentUI" | "Blizzard_PlayerSpells"
-    ) {
-        temporary::talent_edge_frame_level_sync::patch_loader(env);
-    }
     patch_runtime_map_addon_surfaces(env, addon_name);
 }
 
