@@ -182,7 +182,6 @@ fn load_targeting_ui(env: &WowLuaEnv, ui: &std::path::Path) {
                 common::load_blizzard_addon_bootstrap(env, ui, name, "Mainline/TargetFrame.lua");
             }
             common::load_required_blizzard_addon(env, ui, name);
-            env.apply_runtime_addon_load_workarounds(name);
         }
     }
 }

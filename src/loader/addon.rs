@@ -398,7 +398,6 @@ fn apply_addon_post_load(
         load_profile_game_bindings(env, toc, ctx, result);
     }
     finish_bindings_and_saved_variables(env, toc, folder_name, ctx, saved_vars_mgr, result);
-    apply_blizzard_post_load_patches(env, folder_name, result);
 }
 
 fn finish_bindings_and_saved_variables(
@@ -687,35 +686,6 @@ pub(crate) fn append_pending_nested_addon_diagnostics(
     if let Some(pending) = pending {
         result.extend_diagnostics(pending);
     }
-}
-
-/// Run hand-written workarounds that must fire after specific Blizzard addons
-/// finish loading (e.g. monkey-patching mixins that don't quite line up with
-/// our stub state).
-/// Each patch is keyed by addon folder name and only fires for that addon.
-fn apply_blizzard_post_load_patches(
-    env: &LoaderEnv<'_>,
-    folder_name: &str,
-    result: &mut LoadResult,
-) {
-    #[cfg(feature = "client-mists")]
-    crate::mists::post_load::apply_for_runtime_addon_load(env, folder_name);
-
-    match folder_name {
-        "Blizzard_SharedXML" => patch_shared_xml_anim_mixins(env, result),
-        _ => {}
-    }
-}
-
-fn push_patch_warning(
-    result: &mut LoadResult,
-    folder_name: &str,
-    what: &str,
-    e: &dyn std::fmt::Display,
-) {
-    result
-        .warnings
-        .push(format!("Failed to {what} for {folder_name}: {e}"));
 }
 
 fn build_addon_context<'a>(

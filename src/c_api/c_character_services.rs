@@ -1,8 +1,6 @@
 //! `C_CharacterServices` probe surface backed by `SimState.character_services`.
 //!
-//! Active boost probes live here because they read modeled simulator state.
-//! Static display/assignment defaults for unmodeled service flows stay in
-//! `lua_api::workarounds::temporary::character_services_defaults`.
+//! Wrath has no service display, assignment or live-region copy.
 
 use crate::c_api::c_login::character_roster::needs_control_popup;
 use crate::c_api::helpers::ensure_namespace;
@@ -14,10 +12,10 @@ use rilua::{LuaResult, Val};
 
 #[cfg(not(feature = "client-wrath"))]
 mod assignments;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 mod display_inputs;
 pub mod display_model;
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 mod display_queries;
 
 /// Host-supplied state queried by `C_CharacterServices`.
@@ -71,7 +69,7 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         "GetActiveClassTrialBoostType",
         get_active_class_trial_boost_type,
     )?;
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
@@ -89,31 +87,37 @@ fn register_live_copy_surface(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if !ACTIVE.shares_retail_12_api() {
+    if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
-    for (name, function) in [
-        (
-            "IsRealmlessRealmSelectionEnabled",
-            realmless_selection_enabled as rilua::RustFn,
-        ),
+    let copies: [(&str, rilua::RustFn); 3] = [
         (
             "IsLiveRegionCharacterListEnabled",
-            live_character_list_enabled as rilua::RustFn,
+            live_character_list_enabled,
         ),
         (
             "IsLiveRegionCharacterCopyEnabled",
-            live_character_copy_enabled as rilua::RustFn,
+            live_character_copy_enabled,
         ),
+        ("IsLiveRegionAccountCopyEnabled", live_account_copy_enabled),
+    ];
+    for (name, function) in copies {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    if !ACTIVE.shares_retail_12_api() {
+        return Ok(());
+    }
+    let modern: [(&str, rilua::RustFn); 2] = [
         (
-            "IsLiveRegionAccountCopyEnabled",
-            live_account_copy_enabled as rilua::RustFn,
+            "IsRealmlessRealmSelectionEnabled",
+            realmless_selection_enabled,
         ),
         (
             "IsLiveRegionKeyBindingsCopyEnabled",
-            live_key_bindings_copy_enabled as rilua::RustFn,
+            live_key_bindings_copy_enabled,
         ),
-    ] {
+    ];
+    for (name, function) in modern {
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
     Ok(())
@@ -222,7 +226,7 @@ fn control_popup(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    if ACTIVE.shares_retail_12_api() {
+    if ACTIVE != ClientProfile::Wrath {
         builder.set_function(
             "SetLiveRegionCharacterListEnabled",
             supply_live_character_list,
@@ -246,7 +250,7 @@ pub(crate) fn register_trial_boost_admin(
     builder.set_function("SetTrialBoostEnabled", supply_trial_boost)
 }
 
-#[cfg(modern_retail_api)]
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn register_display_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {

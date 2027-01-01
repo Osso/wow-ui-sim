@@ -85,8 +85,6 @@ fn original_journal_bootstraps_survive_postload_and_runtime_hooks() {
     ] {
         let env = panel_bootstrap(addon, file);
         original_source(&env, toggle, &format!("{addon}/{file}"));
-        env.apply_runtime_addon_load_workarounds(addon);
-        original_source(&env, toggle, &format!("{addon}/{file}"));
     }
 }
 
@@ -137,12 +135,6 @@ fn original_collections_lod_tab_switch_and_close_lifecycle() {
         &env,
         "CollectionsJournal_SetTab",
         "Blizzard_Collections/Mainline/Blizzard_Collections.lua",
-    );
-    env.apply_runtime_addon_load_workarounds("Blizzard_Collections");
-    original_source(
-        &env,
-        "ToggleCollectionsJournal",
-        "Blizzard_Collections/Blizzard_Collections_Bootstrap.lua",
     );
 }
 
@@ -213,7 +205,6 @@ fn original_encounter_journal_lod_toggle_return_and_visibility() {
     "#,
     )
     .expect("original Encounter bootstrap toggle path (not microbutton eligibility proof)");
-    env.apply_runtime_addon_load_workarounds("Blizzard_EncounterJournal");
     original_source(
         &env,
         "ToggleEncounterJournal",

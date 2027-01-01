@@ -180,7 +180,6 @@ fn load_all_blizzard_addons(env: &WowLuaEnv) {
         if let Err(e) = load_addon(&env.loader_env(), &toc_path) {
             eprintln!("[load {name}] FAILED: {e}");
         } else {
-            env.apply_runtime_addon_load_workarounds(name);
             common::fire_addon_loaded(env, name);
         }
     }

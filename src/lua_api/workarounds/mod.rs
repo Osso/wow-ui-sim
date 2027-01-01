@@ -1,8 +1,8 @@
 //! Post-load workarounds that are still required on the live rilua path.
 
+#[cfg(feature = "client-mists")]
 mod logging;
 pub(crate) mod permanent;
-mod runtime_surfaces;
 mod temporary;
 pub(crate) use temporary::secure_env_global_snapshot::{
     copy_globals_into_secureenv_without_publication_evidence,
@@ -23,26 +23,11 @@ pub(crate) use temporary::wrath_startup_defaults;
 
 pub(crate) use temporary::pet_spec_catalog_default::default_catalog as default_pet_spec_catalog;
 
-use logging::log_step;
-use runtime_surfaces::*;
-
-struct WorkaroundStep {
-    label: &'static str,
-    apply: fn(&crate::lua_api::WowLuaEnv),
-}
-
-const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
+pub fn apply(_env: &crate::lua_api::WowLuaEnv) {
     #[cfg(feature = "client-mists")]
-    WorkaroundStep {
-        label: "mists::post_load",
-        apply: apply_mists_post_load,
-    },
-];
-
-pub fn apply(env: &crate::lua_api::WowLuaEnv) {
-    for step in POST_LOAD_WORKAROUNDS {
-        log_step(env, step.label, || (step.apply)(env));
-    }
+    logging::log_step(_env, "mists::post_load", || {
+        crate::mists::post_load::apply(_env);
+    });
 }
 
 pub(crate) fn apply_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -50,57 +35,13 @@ pub(crate) fn apply_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<(
 }
 
 pub(crate) fn apply_temporary_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    apply_temporary_state_bootstrap(lua)?;
-    apply_temporary_namespace_bootstrap(lua)
-}
-
-fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    use rilua::LuaApiMut;
-
     temporary::build_identity_defaults::apply_bootstrap(lua)?;
-    apply_runtime_state_bootstrap(lua)?;
-    apply_secure_and_store_state_bootstrap(lua)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    crate::c_api::c_garrison_mission_lists::register(lua.state_mut())?;
-    Ok(())
-}
-
-fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::c_event_scheduler::apply_bootstrap(lua)?;
     crate::c_api::private_aura_callbacks::apply_bootstrap(lua)?;
-    Ok(())
-}
-
-fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    )))]
+    #[cfg(not(modern_retail_api))]
     temporary::legacy_store_ui::apply_availability_bootstrap(lua)?;
-    Ok(())
-}
-
-fn apply_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    apply_core_temporary_namespace_bootstrap(lua)?;
-    Ok(())
-}
-
-fn apply_core_temporary_namespace_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    apply_core_foundation_defaults(lua)
-}
-
-fn apply_core_foundation_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    apply_core_foundation_frame_defaults(lua)
-}
-
-fn apply_core_foundation_frame_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::character_services_defaults::apply_bootstrap(lua)?;
-    apply_core_foundation_environment_defaults(lua)
-}
-
-fn apply_core_foundation_environment_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(modern_retail_api)]
+    crate::c_api::c_garrison_mission_lists::register(rilua::LuaApiMut::state_mut(lua))?;
     temporary::debug_environment_defaults::apply_bootstrap(lua)
 }
 
@@ -113,11 +54,6 @@ pub(crate) fn sanitize_imported_wtf_addon_saved_variables(
     addon_name: &str,
 ) {
     temporary::details_saved_variables::sanitize_imported_wtf_addon(state, addon_name);
-}
-
-#[cfg(feature = "client-mists")]
-fn apply_mists_post_load(env: &crate::lua_api::WowLuaEnv) {
-    crate::mists::post_load::apply(env);
 }
 
 pub fn apply_post_event(env: &crate::lua_api::WowLuaEnv) {
@@ -133,9 +69,4 @@ fn show_chat_after_startup(env: &crate::lua_api::WowLuaEnv) {
     if screen != crate::screen::ScreenKind::CharacterSelect && !is_modeled_login {
         crate::lua_api::chat_init::show_chat_frame(env);
     }
-}
-
-pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    #[cfg(feature = "client-mists")]
-    crate::mists::post_load::apply_for_runtime_addon_load(env, addon_name);
 }

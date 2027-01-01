@@ -32,7 +32,6 @@ pub(crate) fn env_with_full_ui_configured(configure: impl FnOnce(&WowLuaEnv)) ->
     for addon in discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|err| panic!("load {}: {err}", addon.toc_path.display()));
-        env.apply_runtime_addon_load_workarounds(&addon.name);
     }
     env.apply_post_load_workarounds();
     fire_startup_events(&env);

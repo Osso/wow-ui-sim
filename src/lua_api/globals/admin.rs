@@ -167,7 +167,7 @@ fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::c_character_creation::register_allied_requirements_admin(builder)?;
     #[cfg(feature = "retail-12-1-5")]
     let builder = crate::c_api::c_character_services::register_trial_boost_admin(builder)?;
-    #[cfg(modern_retail_api)]
+    #[cfg(not(feature = "client-wrath"))]
     let builder = crate::c_api::c_character_services::register_display_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_login::register_realms_button_admin(builder)?;

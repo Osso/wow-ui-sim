@@ -68,6 +68,23 @@ const RACE_OR_FACTION_CHANGE: Assignment = Assignment {
     arguments: NAME_CHANGE.arguments,
 };
 
+const PAID_TRANSFER: Assignment = Assignment {
+    #[cfg(ptr_forever_api)]
+    usage: "Usage: local hadArgumentError, clientToken = C_CharacterServices.AssignPCTDistribution(sourceRealm, sourcePlayer [, desiredRealm, desiredWowAccount, desiredBnetAccount, desiredSuperDistrictID], isValidateOnly)",
+    #[cfg(not(ptr_forever_api))]
+    usage: "Usage: local hadArgumentError, clientToken = C_CharacterServices.AssignPCTDistribution(sourceRealm, sourcePlayer [, desiredRealm, desiredWowAccount, desiredBnetAccount], isValidateOnly)",
+    arguments: &[
+        Number,
+        Text,
+        OptionalNumber,
+        OptionalText,
+        OptionalText,
+        #[cfg(ptr_forever_api)]
+        OptionalNumber,
+        Flag,
+    ],
+};
+
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     for (name, function) in [
         (
@@ -76,7 +93,19 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         ),
         #[cfg(ptr_forever_api)]
         ("AssignHCTDistribution", assign_hardcore_transfer),
+        #[cfg(ptr_forever_api)]
+        (
+            "GetHardcoreTransferSuperDistrictDestinations",
+            no_transfer_destinations,
+        ),
+        #[cfg(ptr_forever_api)]
+        (
+            "GetPaidCharacterTransferSuperDistrictDestinations",
+            no_transfer_destinations,
+        ),
         ("AssignNameChangeDistribution", assign_name_change),
+        ("AssignPCTDistribution", assign_paid_transfer),
+        ("AssignUpgradeDistribution", assign_upgrade),
         (
             "AssignRaceOrFactionChangeDistribution",
             assign_race_or_faction_change,
@@ -94,6 +123,26 @@ fn assign_free_transfer(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(ptr_forever_api)]
 fn assign_hardcore_transfer(state: &mut LuaState) -> LuaResult<u32> {
     answer_without_service(state, &HARDCORE_TRANSFER)
+}
+
+/// INFERRED from the free transfer and the arguments of the stock callers.
+fn assign_paid_transfer(state: &mut LuaState) -> LuaResult<u32> {
+    answer_without_service(state, &PAID_TRANSFER)
+}
+
+/// The account has no upgrade to use, so the character stays as it is. The stock callers read no
+/// result.
+fn assign_upgrade(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
+}
+
+/// VERIFIED on Forever (clean-room 648): both names are registered. User-approved, not native
+/// evidence: no destination while the model has no character transfer.
+#[cfg(ptr_forever_api)]
+fn no_transfer_destinations(state: &mut LuaState) -> LuaResult<u32> {
+    let destinations = crate::lua_api::methods::create_table(state);
+    state.push(destinations);
+    Ok(1)
 }
 
 fn assign_name_change(state: &mut LuaState) -> LuaResult<u32> {

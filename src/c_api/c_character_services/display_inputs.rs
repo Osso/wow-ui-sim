@@ -1,5 +1,5 @@
 //! Offline admin input boundary for character-service presentation.
-use super::display_model::{DisplayData, VasDistribution};
+use super::display_model::{DisplayData, ServiceDisplayRow, VasDistribution};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::{LuaResult, runtime_error, vm::state::LuaState};
@@ -9,7 +9,28 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetClassTrialHasRequiredBoost", supply_trial_boost)?
         .set_function("SetCharacterBoostDisplayData", supply_boost_display)?
         .set_function("SetCharacterVASDisplayData", supply_vas_display)?
-        .set_function("SetCharacterVASDistributions", supply_vas_distributions)
+        .set_function("SetCharacterVASDistributions", supply_vas_distributions)?
+        .set_function("SetCharacterServiceDisplayCatalog", supply_catalog)
+}
+
+fn supply_catalog(state: &mut LuaState) -> LuaResult<u32> {
+    let json = String::from_stack(state, 1)?;
+    let rows: Vec<ServiceDisplayRow> =
+        serde_json::from_str(&json).map_err(|error| runtime_error(error.to_string()))?;
+    let mut seen = std::collections::BTreeSet::new();
+    if rows
+        .iter()
+        .any(|row| !seen.insert((row.is_vas, row.service_id)))
+    {
+        return Err(runtime_error(
+            "duplicate character service display selector",
+        ));
+    }
+    borrow_state_mut(state)?
+        .character_services
+        .display_inputs
+        .catalog = rows;
+    Ok(0)
 }
 
 fn supply_trial_boost(state: &mut LuaState) -> LuaResult<u32> {

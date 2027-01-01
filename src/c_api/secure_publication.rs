@@ -772,9 +772,6 @@ mod tests {
                 local secureColor = rawget(__secureenv, "C_UIColor")
                 local store = rawget(_G, "C_StoreSecure")
                 local secureStore = rawget(__secureenv, "C_StoreSecure")
-                -- This Lua fallback producer does not receive native C-closure identity checks.
-                -- Apply those checks when a native C producer replaces
-                -- character_services_defaults.rs.
                 local function hasPublishedFunction(ordinary, secure, member)
                     if type(ordinary) ~= "table" or type(secure) ~= "table" then
                         return false

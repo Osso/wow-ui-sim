@@ -5414,6 +5414,31 @@ fn original_live_character_list_button_tracks_eligibility() {
 }
 
 #[test]
+#[cfg(classic_client_api)]
+fn the_classic_copy_button_tracks_each_live_region_permission() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for index in 0..3 {
+        for enabled in [true, false] {
+            {
+                let mut sim = env.state().borrow_mut();
+                let services = &mut sim.character_services;
+                *[
+                    &mut services.live_character_list_enabled,
+                    &mut services.live_character_copy_enabled,
+                    &mut services.live_account_copy_enabled,
+                ][index] = enabled;
+            }
+            let shown: bool = env
+                .eval(
+                    "CopyCharacterButton_UpdateButtonState(); return CopyCharacterButton:IsShown()",
+                )
+                .unwrap();
+            assert_eq!(shown, enabled, "permission {index}");
+        }
+    }
+}
+
+#[test]
 #[cfg(feature = "client-wowforever")]
 fn original_superdistrict_subregion_dropdown_tracks_catalog() {
     let env = load_blizzard_screen(ScreenKind::Login);
