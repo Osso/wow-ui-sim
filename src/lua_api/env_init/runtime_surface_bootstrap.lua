@@ -2,8 +2,7 @@
 -- Modern Retail-family profiles expose plain C_* tables (W4): no diagnostic
 -- metatable and no publication-scoped exemption fields on them.
 local classicCombat, forever, vanilla, modeledStoreCatalog,
-  modeledStoreVas, retirePveFrameBridge, retireGlueOwnerDefaults,
-  plainNamespaces, callWithoutTaint = ...
+  modeledStoreVas, plainNamespaces, callWithoutTaint = ...
 local strictNamespaces = {}
 if classicCombat then
   strictNamespaces.C_CombatText = true
@@ -720,26 +719,6 @@ if rawget(C_StoreSecure, "PurchaseProductConfirm") == nil then
     return true
   end
 end
-end
-
-if not retirePveFrameBridge and rawget(_G, "PVEFrame_ToggleFrame") == nil then
-  function PVEFrame_ToggleFrame(...)
-    local loadAddOn = C_AddOns and C_AddOns.LoadAddOn
-    if type(loadAddOn) == "function" then
-      pcall(loadAddOn, "Blizzard_GroupFinder")
-    end
-
-    local loaded = rawget(_G, "PVEFrame_ToggleFrame")
-    if type(loaded) == "function" and loaded ~= PVEFrame_ToggleFrame then
-      return loaded(...)
-    end
-  end
-end
-
-AUTOCOMPLETE_LIST = AUTOCOMPLETE_LIST or {}
-AUTOCOMPLETE_LIST.ADDFRIEND = AUTOCOMPLETE_LIST.ADDFRIEND or {}
-if not retireGlueOwnerDefaults and type(setprinthandler) ~= "function" then
-  function setprinthandler() end
 end
 
 local __global_mt = getmetatable(_G) or {}

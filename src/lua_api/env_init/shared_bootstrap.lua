@@ -1,5 +1,5 @@
 local projectForbiddenDelegateArguments, retiredPortraitGlobal,
-  callPrivateProjectionFactory, retireGlueOwnerDefaults, retireGlueStateDefaults,
+  callPrivateProjectionFactory, retireGlueStateDefaults,
   retireCreateAndInitFromMixinFallback, storeFrameField = ...
 
 local function __wow_public_global_path(path)
@@ -501,14 +501,6 @@ if not retiredPortraitGlobal and SetPortraitToTexture == nil then
   end
 end
 
-if UI_LOCALE == nil then
-  if type(GetLocale) == "function" then
-    UI_LOCALE = GetLocale()
-  else
-    UI_LOCALE = "enUS"
-  end
-end
-
 function __wow_pack_results(...)
   return { n = select("#", ...), ... }
 end
@@ -846,40 +838,6 @@ if EventUtil == nil then
 
     return handle
   end
-
-  CallbackHandleContainerMixin = CallbackHandleContainerMixin or {}
-
-  function CallbackHandleContainerMixin:Init()
-    self.handles = {}
-  end
-
-  function CallbackHandleContainerMixin:RegisterCallback(cbr, event, callback, owner)
-    self:AddHandle(cbr:RegisterCallbackWithHandle(event, callback, owner))
-  end
-
-  function CallbackHandleContainerMixin:AddHandle(handle)
-    table.insert(self.handles, handle)
-  end
-
-  function CallbackHandleContainerMixin:Unregister()
-    for index = 1, #self.handles do
-      local handle = self.handles[index]
-      if handle and type(handle.Unregister) == "function" then
-        handle:Unregister()
-      end
-    end
-    self.handles = {}
-  end
-
-  function CallbackHandleContainerMixin:IsEmpty()
-    return #self.handles == 0
-  end
-
-  function EventUtil.CreateCallbackHandleContainer()
-    local cbrHandles = CreateFromMixins(CallbackHandleContainerMixin)
-    cbrHandles:Init()
-    return cbrHandles
-  end
 end
 
 table = table or {}
@@ -1017,110 +975,6 @@ if Saturate == nil then
   end
 end
 
-if CooldownFrame_Set == nil then
-  function CooldownFrame_Set(self, start, duration, enable, forceShowDrawEdge, modRate)
-    if enable and enable ~= 0 and start > 0 and duration > 0 then
-      self:SetDrawEdge(forceShowDrawEdge)
-      self:SetCooldown(start, duration, modRate)
-    else
-      CooldownFrame_Clear(self)
-    end
-  end
-end
-
-if CooldownFrame_Clear == nil then
-  function CooldownFrame_Clear(self)
-    self:Clear()
-    self:SetCooldown(0, 0)
-  end
-end
-
-if CooldownFrame_SetDisplayAsPercentage == nil then
-  function CooldownFrame_SetDisplayAsPercentage(self, percentage)
-    local seconds = 100
-    self:Pause()
-    self:SetCooldown(GetTime() - (seconds * Saturate(percentage)), seconds)
-  end
-end
-
-if FadingFrame_SetFadeInTime == nil then
-  function FadingFrame_SetFadeInTime(fadingFrame, time)
-    fadingFrame.fadeInTime = time
-  end
-end
-
-if FadingFrame_SetHoldTime == nil then
-  function FadingFrame_SetHoldTime(fadingFrame, time)
-    fadingFrame.holdTime = time
-  end
-end
-
-if FadingFrame_SetFadeOutTime == nil then
-  function FadingFrame_SetFadeOutTime(fadingFrame, time)
-    fadingFrame.fadeOutTime = time
-  end
-end
-
-if FadingFrame_OnLoad == nil then
-  function FadingFrame_OnLoad(fadingFrame)
-    assert(fadingFrame)
-    fadingFrame.fadeInTime = 0
-    fadingFrame.holdTime = 0
-    fadingFrame.fadeOutTime = 0
-    fadingFrame:Hide()
-  end
-end
-
-if FadingFrame_Show == nil then
-  function FadingFrame_Show(fadingFrame)
-    assert(fadingFrame)
-    fadingFrame.startTime = GetTime()
-    fadingFrame:Show()
-  end
-end
-
-if FadingFrame_OnUpdate == nil then
-  function FadingFrame_OnUpdate(fadingFrame)
-    assert(fadingFrame)
-    local elapsed = GetTime() - fadingFrame.startTime
-    local fadeInTime = fadingFrame.fadeInTime
-    if elapsed < fadeInTime then
-      fadingFrame:SetAlpha(elapsed / fadeInTime)
-      return
-    end
-
-    local holdTime = fadingFrame.holdTime
-    if elapsed < (fadeInTime + holdTime) then
-      fadingFrame:SetAlpha(1.0)
-      return
-    end
-
-    local fadeOutTime = fadingFrame.fadeOutTime
-    if elapsed < (fadeInTime + holdTime + fadeOutTime) then
-      fadingFrame:SetAlpha(1.0 - ((elapsed - holdTime - fadeInTime) / fadeOutTime))
-      return
-    end
-
-    fadingFrame:Hide()
-  end
-end
-
-if FadingFrame_GetRemainingTime == nil then
-  function FadingFrame_GetRemainingTime(fadingFrame)
-    local elapsed = GetTime() - fadingFrame.startTime
-    return fadingFrame.holdTime + fadingFrame.fadeInTime + fadingFrame.fadeOutTime - elapsed
-  end
-end
-
-if FadingFrame_CopyTimes == nil then
-  function FadingFrame_CopyTimes(src, dest)
-    dest.fadeInTime = src.fadeInTime
-    dest.holdTime = src.holdTime
-    dest.fadeOutTime = src.fadeOutTime
-    dest.startTime = src.startTime
-  end
-end
-
 local function __wow_deep_copy_table(source, seen)
   if type(source) ~= "table" then
     return source
@@ -1253,12 +1107,6 @@ if not retireGlueStateDefaults then
   if StopGlueAmbience == nil then
     function StopGlueAmbience()
     end
-  end
-end
-
-if not retireGlueOwnerDefaults and StoreFrame_WaitingForCharacterListUpdate == nil then
-  function StoreFrame_WaitingForCharacterListUpdate()
-    return false
   end
 end
 

@@ -11,6 +11,7 @@ The start sends the events of the client. The stock UI makes its own frames from
 - [x] An addon that replaces `seterrorhandler` keeps its function after the load.
 - [x] The start closes no window. A window that an addon opens at login stays open, as in the client; a first-run window stays closed when the saved variables hold its choice.
 - [x] Saved variables from a real WTF folder are used as they are. No step changes the window width of Details.
+- [x] Before the stock files load, no function or table of the stock UI exists for fading frames, cooldown frames, callback containers, `UI_LOCALE`, `setprinthandler`, `AUTOCOMPLETE_LIST` or `PVEFrame_ToggleFrame`. Era, Anniversary and Forever have no `PVEFrame_ToggleFrame`: their Group Finder files do not define it.
 - [x] The fake chat of the simulator starts once, at the first world entry. It does not run on the login and character screens.
 
 ## Implementation inventory
@@ -26,6 +27,7 @@ The start sends the events of the client. The stock UI makes its own frames from
 - `src/lua_api/env_lifecycle_tests.rs` — `the_end_of_the_load_keeps_a_replaced_seterrorhandler`.
 - `tests/startup_special_frames.rs` — `a_welcome_window_opens_until_its_saved_choice_exists`.
 - `tests/chat_init.rs` — fake chat.
+- `tests/editmode_glue_owners.rs` — owners of the Group Finder toggle and of the print handler.
 
 ## Known gaps
 
