@@ -2,8 +2,8 @@
 
 ## Contract
 
-- Only `client-wowforever` opts into rilua's native `settablesecurity`, `secretwrap`, `secretunwrap`, and `issecretvalue` globals.
-- Registration occurs after compatibility initialization and before secure-environment copying; guarded compatibility restoration must preserve these native functions.
+- Retail, PTR and Forever take `settablesecurity`, `secretwrap`, `secretunwrap` and `issecretvalue` from rilua. This is their only registration.
+- Registration occurs before the other base globals and before the secure publication, so that `_G` and the secure environment share one function value.
 - The authenticated `Blizzard_CooldownViewer/CooldownViewerSecure.lua` consumer must retain plain/wrapped key equivalence, reject wrapped keys on its secured backing table, and reject tainted callers on its secured proxy.
 - Addon-loader closure taint must enforce the same restriction as explicit VM caller taint. A failing loader-boundary regression remains a blocker, not an allowed exception.
 - Existing profiles retain their current registrations. No PTR bootstrap or no-op is added to Forever.

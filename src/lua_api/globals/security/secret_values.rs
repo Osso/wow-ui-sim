@@ -21,39 +21,6 @@ pub(super) fn register_scrub_fallbacks(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-pub(crate) fn register_retail_secret_values(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if !crate::client_profile::ACTIVE.uses_secret_values() {
-        return Ok(());
-    }
-    if crate::client_profile::is_active_retail_12_1_5() {
-        crate::c_api::register_global_function_from_r88y(lua, "secretwrap", secretwrap_native)?;
-        crate::c_api::register_global_function_from_r88y(lua, "secretunwrap", secretunwrap_native)?;
-    } else {
-        LuaApiMut::register_function(lua, "secretwrap", secretwrap_native)?;
-        LuaApiMut::register_function(lua, "secretunwrap", secretunwrap_native)?;
-    }
-    Ok(())
-}
-
-fn secretwrap_native(state: &mut LuaState) -> LuaResult<u32> {
-    let count = state.top - state.base;
-    for index in 0..count {
-        let value = rilua::table_security::wrap_secret(state, state.stack_get(state.base + index))?;
-        state.push(value);
-    }
-    Ok(count as u32)
-}
-
-fn secretunwrap_native(state: &mut LuaState) -> LuaResult<u32> {
-    let count = state.top - state.base;
-    for index in 0..count {
-        let value =
-            rilua::table_security::unwrap_secret(state, state.stack_get(state.base + index))?;
-        state.push(value);
-    }
-    Ok(count as u32)
-}
-
 /// `scrub(...)` — replace secret values and anything that is not a
 /// boolean, number or string with nil.
 fn scrub(state: &mut LuaState) -> LuaResult<u32> {

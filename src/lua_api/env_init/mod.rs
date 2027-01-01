@@ -103,6 +103,11 @@ fn initialize_bootstrap_registry_and_secure_base(
         // R88ag/R88af.3 formatter; other profiles keep master's patch (timer_layout). Evidence: pr46-49-decomp-answers.md, sections R88ag, R88af.3.
         crate::lua_api::string_format::patch_string_format(lua)?;
     }
+    // The only producer of `settablesecurity`, `secretwrap`, `secretunwrap` and `issecretvalue`
+    // on these clients. Before the helpers, which fill only missing names, and before the secure
+    // publication, so that both environments share one function value.
+    #[cfg(modern_retail_api)]
+    rilua::table_security::register_table_security(lua)?;
     super::globals::security::register_environment_helpers(lua)?;
     super::globals::missing_surface::register_secure_environment_base_globals(lua)?;
     LuaApiMut::register_function(lua, "forceinsecure", forceinsecure)?;
@@ -140,7 +145,6 @@ fn register_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()>
     #[cfg(modern_retail_api)]
     super::globals::real::profession_spell_selection::register(lua)?;
     trace_debug_getter_values(lua, "after_runtime_bootstrap");
-    super::globals::security::register_retail_secret_values(lua)?;
     Ok(())
 }
 
@@ -254,8 +258,6 @@ fn register_profile_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::lua_api::addon_modules::enabled() {
         crate::lua_api::addon_modules::initialize(lua.state_mut())?;
     }
-    #[cfg(modern_retail_api)]
-    rilua::table_security::register_table_security(lua)?;
     Ok(())
 }
 
