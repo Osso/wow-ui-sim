@@ -1,42 +1,23 @@
-//! The window of an arena charter that the player carries (`PetitionFrame.lua`). INFERRED: the player
-//! bought each charter that he carries, so he is its originator.
+//! The window of an arena charter that the player carries (`PetitionFrame.lua`).
 use super::model::{Charter, TEAM_SIZES, slot_of_size};
 use super::registrar::offer_of_item;
 use crate::c_api::item_location::ItemSlot;
-use crate::c_api::item_spell::item_guid::item_guid_at;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::interaction_dialogs::petition::{Petition, show_petition};
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
-/// Shows the window for a used charter. Returns false for another item.
-pub(crate) fn open_used_charter(state: &mut LuaState, place: ItemSlot) -> LuaResult<bool> {
-    let petition = charter_petition(&mut *borrow_state_mut(state)?, place);
-    let Some(petition) = petition else {
-        return Ok(false);
-    };
-    show_petition(state, petition)?;
-    Ok(true)
-}
-
-fn charter_petition(sim: &mut SimState, place: ItemSlot) -> Option<Petition> {
+pub(crate) fn charter_petition(sim: &mut SimState, place: ItemSlot) -> Option<Petition> {
     let slot = offer_of_item(place.item_id(sim)?)?;
-    let guid = item_guid_at(sim, place);
     let charter = sim.wrath_legacy.arena_teams.charters[slot].as_ref()?;
+    let (title, signatures) = (charter.team_name.clone(), signer_names(charter));
     // `PetitionFrame_Update` adds the buyer to this number for the size in the title.
-    let signatures = TEAM_SIZES[slot] - 1;
+    let needed = TEAM_SIZES[slot] - 1;
+    let petition = Petition::own_charter(sim, place, "arena", title, needed);
     Some(Petition {
-        petition_type: "arena".to_owned(),
-        guid,
-        title: charter.team_name.clone(),
-        body_text: String::new(),
-        min_signatures: signatures,
-        max_signatures: signatures,
-        originator: sim.player.name.clone(),
-        is_originator: true,
-        can_sign: false,
-        signatures: signer_names(charter),
+        signatures,
+        ..petition
     })
 }
 

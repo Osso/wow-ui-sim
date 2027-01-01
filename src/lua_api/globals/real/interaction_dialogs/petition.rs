@@ -9,6 +9,10 @@
 //! `PETITION_CLOSED` once.
 
 use super::{Arg, fire, push_optional_string};
+use crate::c_api::guild_charter::rename_charter;
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_guid::item_guid_at;
+use crate::lua_api::SimState;
 use crate::lua_api::globals::channel_verbs::publish_system_line;
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
@@ -34,6 +38,30 @@ pub struct Petition {
     pub is_originator: bool,
     pub can_sign: bool,
     pub signatures: Vec<String>,
+}
+
+impl Petition {
+    /// A charter that the player carries. INFERRED: he bought it, so he is its originator.
+    pub(crate) fn own_charter(
+        sim: &mut SimState,
+        place: ItemSlot,
+        petition_type: &str,
+        title: String,
+        needed_signatures: u32,
+    ) -> Self {
+        Self {
+            petition_type: petition_type.to_owned(),
+            guid: item_guid_at(sim, place),
+            title,
+            body_text: String::new(),
+            min_signatures: needed_signatures,
+            max_signatures: needed_signatures,
+            originator: sim.player.name.clone(),
+            is_originator: true,
+            can_sign: false,
+            signatures: Vec::new(),
+        }
+    }
 }
 
 fn read_signatures(state: &LuaState, index: i32) -> LuaResult<Vec<String>> {
@@ -229,13 +257,8 @@ fn submit_petition_rename(state: &mut LuaState, guid: String, name: String) -> L
             return Ok(());
         }
         petition.title = name;
-        #[cfg(feature = "client-wrath")]
-        {
-            let petition = petition.clone();
-            crate::lua_api::globals::real::wrath_arena_teams::charter::rename_charter(
-                &mut sim, &petition,
-            );
-        }
+        let petition = petition.clone();
+        rename_charter(&mut sim, &petition);
     }
     fire(state, "PETITION_SHOW", Vec::new())
 }

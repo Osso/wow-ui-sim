@@ -250,9 +250,7 @@ fn request_guild_challenge_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if cfg!(community_api) {
-        crate::c_api::guild_charter::register(lua.state_mut())?;
-    }
+    crate::c_api::guild_charter::register(lua.state_mut())?;
     LuaApiMut::register_function(
         lua,
         "TurnInGuildCharter",

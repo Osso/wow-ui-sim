@@ -1,4 +1,9 @@
 //! Local registrar quote and receipt of a named, owned charter.
+use crate::c_api::item_location::ItemSlot;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::real::interaction_dialogs::petition::{Petition, show_petition};
+#[cfg(feature = "client-wrath")]
+use crate::lua_api::globals::real::wrath_arena_teams::charter;
 use crate::lua_api::globals::state_backed_queries::{
     dispatch_event_now, dispatch_named_game_error,
 };
@@ -32,6 +37,51 @@ pub(crate) fn turn_in(state: &mut LuaState) -> LuaResult<u32> {
         )?;
     }
     Ok(0)
+}
+
+/// Shows the petition window for a used charter. Returns false for another item.
+pub(crate) fn open_used_charter(state: &mut LuaState, place: ItemSlot) -> LuaResult<bool> {
+    let petition = used_petition(&mut *borrow_state_mut(state)?, place);
+    let Some(petition) = petition else {
+        return Ok(false);
+    };
+    show_petition(state, petition)?;
+    Ok(true)
+}
+
+fn used_petition(sim: &mut SimState, place: ItemSlot) -> Option<Petition> {
+    #[cfg(feature = "client-wrath")]
+    if let Some(petition) = charter::charter_petition(sim, place) {
+        return Some(petition);
+    }
+    if place.item_id(sim)? != CHARTER_ITEM_ID {
+        return None;
+    }
+    let name = sim.world.guild_charter_name.clone()?;
+    let needed = needed_signatures(ACTIVE);
+    Some(Petition::own_charter(sim, place, "guild", name, needed))
+}
+
+/// The other players that must sign. INFERRED from player reports: 4 since patch 4.0.1
+/// (https://www.wowhead.com/mop-classic/item=5863/guild-charter), 9 before
+/// (https://us.forums.blizzard.com/en/wow/t/guild-creation-signatures-and-cost/244954).
+fn needed_signatures(client: ClientProfile) -> u32 {
+    if client.has_vanilla_world() || client == ClientProfile::Wrath {
+        9
+    } else {
+        4
+    }
+}
+
+/// The window renamed the petition, so the guild or the team will have the new name.
+pub(crate) fn rename_charter(sim: &mut SimState, petition: &Petition) {
+    #[cfg(feature = "client-wrath")]
+    charter::rename_charter(sim, petition);
+    if petition.petition_type == "guild"
+        && let Some(name) = sim.world.guild_charter_name.as_mut()
+    {
+        name.clone_from(&petition.title);
+    }
 }
 
 fn quote(state: &mut LuaState) -> LuaResult<u32> {
