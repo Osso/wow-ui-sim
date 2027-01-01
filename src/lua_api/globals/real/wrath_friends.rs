@@ -1,6 +1,7 @@
 //! Wrath legacy tuples and GUID selection over the shared friend model.
 
 use crate::c_api::c_friend_list::{friends_in_display_order, show_friends};
+use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::state::SocialFriend;
 use crate::lua_bridge::stack_val;
@@ -14,18 +15,6 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetFriendInfo", get_friend_info)?;
     LuaApiMut::register_function(lua, "GetSelectedFriend", get_selected_friend)?;
     LuaApiMut::register_function(lua, "SetSelectedFriend", set_selected_friend)?;
-    // Use the VM's Lua 5.1 numeric-string conversion, not Rust string parsing.
-    lua.exec(
-        r#"
-        local number, info, selectFriend = tonumber, GetFriendInfo, SetSelectedFriend
-        function GetFriendInfo(selector)
-            return info(number(selector) or selector)
-        end
-        function SetSelectedFriend(index)
-            return selectFriend(number(index))
-        end
-        "#,
-    )?;
     Ok(())
 }
 
@@ -47,12 +36,14 @@ fn friend_slot(number: f64) -> Option<usize> {
 fn find_friend(state: &mut LuaState) -> LuaResult<Option<SocialFriend>> {
     let selector = stack_val(state, 1);
     let sim = borrow_state(state)?;
-    match selector {
-        Val::Num(number) => Ok(friend_slot(number).and_then(|slot| {
+    if let Some(number) = coerce_number(state, selector) {
+        return Ok(friend_slot(number).and_then(|slot| {
             friends_in_display_order(&sim.social_friends)
                 .get(slot)
                 .cloned()
-        })),
+        }));
+    }
+    match selector {
         Val::Str(_) => {
             let name = val_to_string(state, selector)
                 .ok_or_else(|| runtime_error("Usage: GetFriendInfo(index or name)"))?;
@@ -137,7 +128,7 @@ fn get_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
-    let Val::Num(number) = stack_val(state, 1) else {
+    let Some(number) = coerce_number(state, stack_val(state, 1)) else {
         return Err(runtime_error("Usage: SetSelectedFriend(index)"));
     };
     let mut sim = borrow_state_mut(state)?;

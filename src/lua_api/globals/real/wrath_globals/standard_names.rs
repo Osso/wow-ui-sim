@@ -1,4 +1,4 @@
-//! Global names of the `string` and `math` functions. Later clients define them in
+//! Global names of the `string`, `math` and `table` functions. Later clients define them in
 //! `Blizzard_SharedXMLBase/Compat.lua`; the stock 3.3.5 files only call them.
 
 use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, usage_error};
@@ -34,6 +34,7 @@ const MEMBERS: &[(&str, &str, &str)] = &[
     ("rad", "math", "rad"),
     ("random", "math", "random"),
     ("sqrt", "math", "sqrt"),
+    ("sort", "table", "sort"),
 ];
 
 /// INFERRED: these take and give degrees. The stock UI calls `sin(elapsed * 360)`, and

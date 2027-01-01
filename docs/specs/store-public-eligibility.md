@@ -19,7 +19,6 @@
 - `src/c_api/store_public_eligibility.rs`: group observations, profile-gated query, and public visibility notification.
 - `src/c_api/registration.rs`: namespace registration.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment input storage.
-- `src/lua_api/workarounds/temporary/legacy_store_ui.rs`: pre-existing legacy availability and non-Retail escape lifecycle compatibility only; no visibility state.
 
 ## Tests asserting this spec
 

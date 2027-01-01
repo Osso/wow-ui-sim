@@ -37,13 +37,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "DoesGroupHavePurchaseableProducts",
         query_group_eligibility,
     )?;
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(state, namespace, "IsEnabled", is_store_enabled)?;
-    }
-    Ok(())
+    table_set_rust_fn_static(state, namespace, "IsEnabled", is_store_enabled)
 }
 
 // Both modern StorePublicUIDocumentation.lua:26–35 and the original inbound
@@ -72,6 +66,11 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn is_store_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: the realm of a Classic client has the store on.
+    if ACTIVE.is_classic() {
+        state.push(Val::Bool(true));
+        return Ok(1);
+    }
     let enabled = borrow_state(state)?
         .cvars
         .get_server_mirrored_bool("bpayStoreEnable")
