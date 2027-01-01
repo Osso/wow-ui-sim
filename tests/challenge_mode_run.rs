@@ -311,7 +311,7 @@ fn load_challenges_ui() -> WowLuaEnv {
     env
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 fn supply_display_season_maps(env: &WowLuaEnv, season_id: u32) {
     env.exec(&format!(
         r#"
@@ -329,7 +329,7 @@ fn supply_display_season_maps(env: &WowLuaEnv, season_id: u32) {
     .unwrap();
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 fn challenge_icon_map_ids_for_display_season(env: &WowLuaEnv, season_id: u32) -> String {
     supply_display_season_maps(env, season_id);
     let ui = blizzard_ui_dir();
@@ -350,7 +350,7 @@ fn challenge_icon_map_ids_for_display_season(env: &WowLuaEnv, season_id: u32) ->
     .unwrap()
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 prefork_full_ui_case! {
 fn original_challenges_panel_uses_display_season_34_maps(env: &WowLuaEnv) {
     let ids = challenge_icon_map_ids_for_display_season(env, 34);
@@ -358,7 +358,7 @@ fn original_challenges_panel_uses_display_season_34_maps(env: &WowLuaEnv) {
 }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 prefork_full_ui_case! {
 fn original_challenges_panel_uses_display_season_37_maps(env: &WowLuaEnv) {
     let default_season: i32 = env

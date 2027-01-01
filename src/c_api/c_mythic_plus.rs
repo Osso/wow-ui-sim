@@ -169,7 +169,7 @@ fn uses_display_seasons() -> bool {
 }
 
 fn uses_tracked_season_maps() -> bool {
-    crate::client_profile::ACTIVE.uses_tracked_season_maps()
+    crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
 fn set_title_season(state: &mut LuaState) -> LuaResult<u32> {

@@ -90,6 +90,8 @@ fn the_window_title_names_the_owner_of_a_linked_profession() {
 fn the_trade_skill_window_shows_the_cooldown_and_a_linked_profession() {
     let env = started_panel_env();
     start_cooldown(&env);
+    env.exec(&format!("VANILLA = {}", cfg!(vanilla_client_api)))
+        .unwrap();
     env.exec(
         r#"
         local function select()
@@ -116,7 +118,8 @@ fn the_trade_skill_window_shows_the_cooldown_and_a_linked_profession() {
 
         A_Admin.OpenTradeSkillFrom(164, "linked", "Thrall")
         select()
-        assert(not TradeSkillCreateButton:IsShown())
+        -- The Vanilla window does not read `IsTradeSkillLinked`.
+        if not VANILLA then assert(not TradeSkillCreateButton:IsShown()) end
         local linked, owner = IsTradeSkillLinked()
         assert(linked and owner == "Thrall")
         CloseTradeSkill()

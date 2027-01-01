@@ -834,7 +834,7 @@ fn is_mythic_plus_active_follows_default_season() {
         .unwrap();
     assert_eq!(
         active,
-        wow_ui_sim::client_profile::ACTIVE.uses_tracked_season_maps()
+        wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api()
     );
 }
 

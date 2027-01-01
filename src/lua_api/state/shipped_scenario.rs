@@ -40,6 +40,11 @@ impl SimState {
         }
         #[cfg(feature = "client-retail")]
         self.seed_retail_scenario();
+        #[cfg(feature = "retail-12-1-5")]
+        {
+            self.mythic_plus.ui_season_number = Some(2); // DisplaySeason 37.
+            self.seed_scenario_mythic_map_catalog();
+        }
         #[cfg(feature = "retail-12-0-5")]
         {
             self.transmog_illusions =
@@ -447,8 +452,6 @@ impl SimState {
     fn seed_scenario_mythic_plus(&mut self) {
         let season = self.mythic_plus.display_season_id;
         self.mythic_plus.current_season = season;
-        self.mythic_plus.ui_season_number = Some(2); // DisplaySeason 37.
-        self.seed_scenario_mythic_map_catalog();
         for affix in &mut self.mythic_plus.current_affixes {
             affix.season_id = season;
         }
@@ -480,7 +483,7 @@ impl SimState {
         }
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-mists"))]
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
     fn seed_scenario_mythic_map_catalog(&mut self) {
         use crate::c_api::challenge_run::MapInfo;
         for &(id, name, map_id, seconds, texture, background) in SCENARIO_MYTHIC_MAPS {
@@ -516,8 +519,9 @@ const SCENARIO_VAULT_ROWS: [(u32, i32, i32, i32, i32, i32, u32); 6] = [
     (212, 3, 3, 6, 3, 0, 0),
 ];
 
-// INFERRED metadata join from exact DB2 rows: mythic-season-seed-provenance.json.
-#[cfg(feature = "client-retail")]
+// INFERRED metadata join from exact DB2 rows: mythic-season-seed-provenance.json. PTR
+// 12.1.7.70668 has the same names, maps and time limits.
+#[cfg(feature = "retail-12-1-5")]
 const SCENARIO_MYTHIC_MAPS: &[(i32, &str, i32, i32, i32, i32)] = &[
     (249, "Kings' Rest", 1762, 1980, 2178730, 2179221),
     (250, "Temple of Sethraliss", 1877, 1920, 2178734, 2179224),
