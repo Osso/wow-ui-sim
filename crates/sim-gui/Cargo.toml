@@ -51,8 +51,6 @@ asset-resolver = { git = "https://github.com/Osso/asset-resolver", rev = "612a1c
 cascette-client-storage = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", features = ["local-install"], optional = true }
 cascette-crypto = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
 cascette-formats = { git = "https://github.com/Osso/cascette-rs", rev = "2f9f30d6eef8d16b8f49e7a62ff8ef3c20d9f7f0", optional = true }
-# Only the target prefork_full_ui uses it. A dev-dependency cannot be optional.
-wow-ui-sim-test-harness = { path = "../test-harness", optional = true }
 
 # The `server` feature of iced-layout-inspector pulls in peercred-ipc, which is
 # Linux-only (uses SO_PEERCRED — macOS is unix but lacks this socket option).
@@ -75,6 +73,8 @@ serde = { version = "1.0", features = ["derive"] }
 sha2 = "0.10"
 sim-data = { path = "../sim-data" }
 sim-data-profile = { path = "../sim-data-profile" }
+# Only prefork_full_ui uses it. Without the feature `generate` it is empty, so test edits do not rebuild the other programs.
+wow-ui-sim-test-harness = { path = "../test-harness" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 wow-ui-sim-dylib = { path = "../wow-ui-sim-dylib" }
@@ -188,7 +188,7 @@ forbidden-aspects = ["wow-ui-sim/forbidden-aspects"]
 forbidden-animation-aspects = ["wow-ui-sim/forbidden-animation-aspects", "forbidden-aspects"]
 numeric-rule-formatters = ["wow-ui-sim/numeric-rule-formatters"]
 interaction-dialogs = ["wow-ui-sim/interaction-dialogs"]
-prefork-full-ui = ["dep:wow-ui-sim-test-harness"]
+prefork-full-ui = ["wow-ui-sim-test-harness/generate"]
 profile-retail = ["wow-ui-sim/profile-retail"]
 client-retail = ["wow-ui-sim/client-retail", "charged-power-points", "interaction-dialogs", "profile-retail", "cinematic-summary", "garrison-host-inputs", "explicit-stat-inputs", "retail-12-1-5", "profession-spec-paths"]
 client-ptr = ["wow-ui-sim/client-ptr", "retail-12-1-5", "charged-power-points", "interaction-dialogs", "cinematic-summary", "garrison-host-inputs", "explicit-stat-inputs", "profession-spec-paths"]

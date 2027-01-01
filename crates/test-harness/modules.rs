@@ -116,3 +116,24 @@ fn is_optional_by_name(name: &str) -> bool {
                 | "widget_registry_perf"
         )
 }
+
+/// Names after `crate::` or `super::`, with all names of a `{...}` list.
+pub fn used_names(text: &str) -> impl Iterator<Item = String> + '_ {
+    ["crate::", "super::"]
+        .into_iter()
+        .flat_map(|scope| text.match_indices(scope))
+        .flat_map(|(index, scope)| {
+            let rest = &text[index + scope.len()..];
+            let end = if rest.starts_with('{') {
+                rest.find(';')
+            } else {
+                rest.find(|character| !is_name_character(character))
+            };
+            rest[..end.unwrap_or(rest.len())].split(|character| !is_name_character(character))
+        })
+        .map(str::to_string)
+}
+
+pub fn is_name_character(character: char) -> bool {
+    character.is_alphanumeric() || character == '_'
+}

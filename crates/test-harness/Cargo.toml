@@ -5,6 +5,10 @@ edition = "2024"
 publish = false
 license = "GPL-3.0-only"
 
+[features]
+# Generates the modules and the case list of prefork_full_ui.
+generate = []
+
 [build-dependencies]
 quote = "1"
 syn = { version = "2", features = ["full", "parsing"] }
