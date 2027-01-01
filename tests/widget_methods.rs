@@ -875,3 +875,25 @@ fn a_font_string_finds_its_letters_by_place() {
     )
     .unwrap();
 }
+
+#[test]
+fn each_object_type_has_its_own_method_functions() {
+    let result: String = WowLuaEnv::new()
+        .unwrap()
+        .eval(
+            r#"
+            local frame, other = CreateFrame("Frame"), CreateFrame("Frame")
+            local button, texture = CreateFrame("Button"), frame:CreateTexture()
+            local seen = {}
+            for _, object in ipairs({ frame, button, texture }) do
+                local method = object.GetObjectType
+                if seen[method] then return "shared by " .. seen[method] end
+                seen[method] = object:GetObjectType()
+            end
+            if frame.GetObjectType ~= other.GetObjectType then return "not shared by the type" end
+            return seen[frame.GetObjectType] .. seen[button.GetObjectType] .. seen[texture.GetObjectType]
+            "#,
+        )
+        .unwrap();
+    assert_eq!(result, "FrameButtonTexture");
+}

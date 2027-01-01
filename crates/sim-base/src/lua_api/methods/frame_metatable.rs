@@ -12,6 +12,7 @@ use crate::lua_api::frame::methods::misc::group_timer::SCENARIO_POI_METHODS;
 use crate::lua_api::frame::methods::widgets::{MAP_SCENE_METHODS, MODEL_FFX_METHODS};
 use crate::lua_bridge::table_set_rust_fn_static;
 use crate::widget::WidgetType;
+use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -272,6 +273,7 @@ fn build_widget_metatable(
     let all_methods = clone_index(state, source_index, |_| true)?;
     apply_own_methods(state, all_methods, methods.widget_type, methods.variant);
     let index_clone = clone_index(state, all_methods, methods.method_filter())?;
+    copy_functions(state, index_clone);
     for (name, method) in methods
         .unlisted
         .map_or(&[][..], |unlisted| unlisted.methods)
@@ -343,6 +345,29 @@ fn clone_index(
     }
     state.gc.barrier_back(index_clone);
     Some(index_clone)
+}
+
+/// Gives the type a function object of its own for each method
+/// (docs/specs/widget-method-functions.md).
+fn copy_functions(state: &mut LuaState, index: GcRef<Table>) {
+    for (key, value) in table_entries(state, index) {
+        let Val::Function(function) = value else {
+            continue;
+        };
+        let Some(Closure::Rust(original)) = state.gc.closures.get(function) else {
+            continue;
+        };
+        let copy = RustClosure {
+            func: original.func,
+            upvalues: original.upvalues.clone(),
+            name: original.name.clone(),
+            env: original.env,
+            leaf: original.leaf,
+        };
+        let copy = state.gc.alloc_closure(Closure::Rust(copy));
+        raw_set(state, index, key, Val::Function(copy));
+    }
+    state.gc.barrier_back(index);
 }
 
 fn clone_metatable_with_index(
