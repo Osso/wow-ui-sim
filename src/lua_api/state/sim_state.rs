@@ -1504,6 +1504,8 @@ pub struct SimState {
     pub(crate) pending_target_spell: Box<crate::c_api::target_spell::PendingTargetSpell>,
     pub(crate) world_map_spell:
         Option<crate::lua_api::globals::real::quest_spell_target::WorldMapSpell>,
+    pub(crate) secure_references:
+        crate::lua_api::globals::real::secure_references::SecureReferences,
     /// Host inputs for Forever 70532; other profiles do not publish these probes.
     pub forever_startup: Box<crate::c_api::forever_startup::StartupInputs>,
     #[cfg(ptr_forever_api)]

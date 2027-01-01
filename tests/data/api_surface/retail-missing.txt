@@ -13,7 +13,6 @@ GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 GetPetFoodTypes # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround
-StoreSecureReference # not-yet: temporary Lua workaround
 ToggleAnimKitDisplay # not-yet
 ToggleCollision # not-yet
 ToggleCollisionDisplay # not-yet

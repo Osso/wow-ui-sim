@@ -60,25 +60,6 @@ pub(super) fn register_player_info_surface(state: &mut LuaState) -> LuaResult<()
     table_set_rust_fn_static(
         state,
         ns,
-        "IsTradingPostAvailable",
-        is_trading_post_available,
-    )?;
-    #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-    table_set_rust_fn_static(
-        state,
-        ns,
-        "IsTravelersLogAvailable",
-        is_travelers_log_available,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        ns,
-        "IsTutorialsTabAvailable",
-        is_tutorials_tab_available,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        ns,
         "IsPlayerEligibleForNPE",
         is_player_eligible_for_npe,
     )?;
@@ -221,25 +202,6 @@ fn is_player_eligible_for_npe(state: &mut LuaState) -> LuaResult<u32> {
 fn is_player_npe_restricted(state: &mut LuaState) -> LuaResult<u32> {
     let restricted = borrow_state(state)?.player.is_npe_restricted;
     state.push(Val::Bool(restricted));
-    Ok(1)
-}
-
-fn is_trading_post_available(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-fn is_tutorials_tab_available(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
-fn is_travelers_log_available(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    state.push(Val::Bool(false));
     Ok(1)
 }
 

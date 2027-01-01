@@ -13,10 +13,9 @@
 //! INFERRED (R-request pending): the reference-name to entry-field mapping.
 
 use crate::lua_api::frame::methods::text_attribute_event::set_frame_text_value;
-use crate::lua_api::methods::{borrow_state, extract_frame_id, table_get};
+use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::LfgActivityInfo;
-use crate::widget::WidgetType;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -68,7 +67,8 @@ pub(crate) fn clear_creation_text_fields(state: &mut LuaState) -> LuaResult<u32>
 /// Retail 70783 and Forever 70707: LFGListInfoDocumentation.lua:50.
 /// INFERRED: clear the registered application note, not the listing draft.
 pub(crate) fn clear_application_text_fields(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(id) = registered_edit_box(state, "LFGListApplicationDescription")? {
+    let edit_box = borrow_state(state)?.secure_edit_box("LFGListApplicationDescription");
+    if let Some(id) = edit_box {
         set_frame_text_value(state, id, Some(String::new()), false)?;
     }
     Ok(0)
@@ -90,10 +90,11 @@ pub(crate) fn copy_active_entry_info_to_creation_fields(state: &mut LuaState) ->
 pub(crate) fn read_creation_text(state: &mut LuaState) -> LuaResult<CreationText> {
     let mut text = CreationText::default();
     for (field, reference) in FIELD_REFERENCES {
-        let Some(id) = registered_edit_box(state, reference)? else {
+        let sim = borrow_state(state)?;
+        let Some(id) = sim.secure_edit_box(reference) else {
             continue;
         };
-        let value = borrow_state(state)?
+        let value = sim
             .widgets
             .get(id)
             .and_then(|frame| frame.text.clone())
@@ -105,26 +106,12 @@ pub(crate) fn read_creation_text(state: &mut LuaState) -> LuaResult<CreationText
 
 fn write_fields(state: &mut LuaState, text: &CreationText) -> LuaResult<()> {
     for (field, reference) in FIELD_REFERENCES {
-        if let Some(id) = registered_edit_box(state, reference)? {
+        let edit_box = borrow_state(state)?.secure_edit_box(reference);
+        if let Some(id) = edit_box {
             set_frame_text_value(state, id, Some(text.field(*field).to_string()), false)?;
         }
     }
     Ok(())
-}
-
-/// `StoreSecureReference` currently publishes references as globals
-/// (`workarounds/temporary/secure_reference_defaults.rs`).
-fn registered_edit_box(state: &mut LuaState, reference: &str) -> LuaResult<Option<u64>> {
-    let globals = Val::Table(state.global);
-    let value = table_get(state, globals, reference);
-    let Some(id) = extract_frame_id(state, value) else {
-        return Ok(None);
-    };
-    let is_edit_box = borrow_state(state)?
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.widget_type == WidgetType::EditBox);
-    Ok(is_edit_box.then_some(id))
 }
 
 /// Retail LFGListInfoDocumentation.lua:318,589; Mainline/LFGList.lua:3990
@@ -212,7 +199,8 @@ fn prebuilt_title(state: &mut LuaState) -> LuaResult<Option<String>> {
 
 fn set_entry_title(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(title) = prebuilt_title(state)? {
-        if let Some(id) = registered_edit_box(state, "LFGListCreationName")? {
+        let edit_box = borrow_state(state)?.secure_edit_box("LFGListCreationName");
+        if let Some(id) = edit_box {
             set_frame_text_value(state, id, Some(title), false)?;
         }
     }

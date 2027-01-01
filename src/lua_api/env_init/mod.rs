@@ -211,6 +211,10 @@ fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::tabard_vendor::register(lua)?;
     super::globals::real::region::register(lua)?;
     super::globals::real::web_ticket::register(lua)?;
+    super::globals::real::character_list_flags::register(lua)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        super::globals::real::secure_references::register(lua)?;
+    }
     super::globals::real::debug_environment::register_run_script(lua)?;
     super::globals::real::release_timer::register(lua)?;
     super::globals::real::lfg_role_check::register(lua)?;

@@ -368,10 +368,7 @@ const RECENTLY_MOVED_BOOTSTRAP_FALLBACKS: &[BootstrapFallbackOwner] = &[
         "function GetPossessInfo",
         "temporary possess info workaround",
     ),
-    (
-        "function StoreSecureReference",
-        "temporary secure reference workaround",
-    ),
+    ("function StoreSecureReference", "Rust secure references"),
     ("function IsInJailersTower", "Rust Torghast state surface"),
     (
         "function IsInventoryItemProfessionBag",

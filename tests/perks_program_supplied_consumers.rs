@@ -62,9 +62,11 @@ fn assert_monthly_activities_toc_selects_consumer(ui: &std::path::Path) {
         .expect("Encounter Journal TOC should resolve");
     let toc = TocFile::from_file(&toc_path).expect("Encounter Journal TOC should parse");
     assert!(toc.allows_screen(ScreenKind::Game));
-    assert!(toc.files.iter().any(|file| {
-        file == std::path::Path::new("Mainline/Blizzard_MonthlyActivities.lua")
-    }));
+    assert!(
+        toc.files.iter().any(|file| {
+            file == std::path::Path::new("Mainline/Blizzard_MonthlyActivities.lua")
+        })
+    );
 }
 
 #[cfg(feature = "client-retail")]
@@ -93,7 +95,11 @@ fn load_monthly_activities_consumer() -> WowLuaEnv {
         &["Blizzard_EncounterJournal"],
         &[],
     );
-    assert!(loaded.iter().any(|name| name == "Blizzard_EncounterJournal"));
+    assert!(
+        loaded
+            .iter()
+            .any(|name| name == "Blizzard_EncounterJournal")
+    );
     env
 }
 
@@ -186,14 +192,41 @@ fn assert_travelers_log_availability_inputs(env: &WowLuaEnv) {
     assert_eq!(availability, (false, false, true, true));
 }
 
+/// The Trading Post and the tutorials each show their tab of the stock Encounter Journal.
+#[cfg(feature = "client-retail")]
+fn assert_journal_tabs_follow_availability(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local function shown(tradingPost, tutorials)
+            A_Admin.SetTradingPostAvailable(tradingPost)
+            A_Admin.SetTutorialsTabAvailable(tutorials)
+            HideUIPanel(EncounterJournal)
+            ShowUIPanel(EncounterJournal)
+            return EncounterJournal.MonthlyActivitiesTab:IsShown(), EncounterJournal.TutorialsTab:IsShown()
+        end
+        assert(C_PlayerInfo.IsTradingPostAvailable() and C_PlayerInfo.IsTutorialsTabAvailable())
+        local monthly, tutorials = shown(false, true)
+        assert(not monthly and tutorials)
+        monthly, tutorials = shown(true, false)
+        assert(monthly and not tutorials)
+        shown(true, true)
+        HideUIPanel(EncounterJournal)
+        "#,
+    )
+    .expect("the journal tabs follow the two queries");
+}
+
 #[cfg(feature = "client-retail")]
 #[test]
 fn pending_chest_rewards_drive_original_monthly_activity_glows() {
     let env = load_monthly_activities_consumer();
+    assert_journal_tabs_follow_availability(&env);
     assert_travelers_log_availability_inputs(&env);
 
-    env.exec(&format!("A_Admin.SetPerksActivities([==[{MONTHLY_ACTIVITIES}]==])"))
-        .expect("A_Admin should accept the supplied activities and thresholds");
+    env.exec(&format!(
+        "A_Admin.SetPerksActivities([==[{MONTHLY_ACTIVITIES}]==])"
+    ))
+    .expect("A_Admin should accept the supplied activities and thresholds");
     env.exec(
         "SetCVar('perksActivitiesCurrentMonth', '11'); SetCVar('perksActivitiesLastPoints', '200'); ShowUIPanel(EncounterJournal); EncounterJournal.MonthlyActivitiesTab:Click()",
     )
@@ -223,11 +256,17 @@ fn open_perks_interaction() -> WowLuaEnv {
     let toc = find_toc_file(&ui.join("Blizzard_PerksProgram")).unwrap();
     let parsed = TocFile::from_file(&toc).unwrap();
     assert!(parsed.allows_screen(ScreenKind::Game));
-    assert!(parsed.files.iter().any(|file| file == std::path::Path::new("Blizzard_PerksProgram.lua")));
+    assert!(
+        parsed
+            .files
+            .iter()
+            .any(|file| file == std::path::Path::new("Blizzard_PerksProgram.lua"))
+    );
     let status_toc = find_toc_file(&ui.join("Blizzard_ActionStatus")).unwrap();
     load_addon(&env.loader_env(), &status_toc).unwrap();
     load_addon(&env.loader_env(), &toc).unwrap();
-    env.exec("A_Admin.SetPerksProgramClientAvailable(true); ShowUIPanel(PerksProgramFrame)").unwrap();
+    env.exec("A_Admin.SetPerksProgramClientAvailable(true); ShowUIPanel(PerksProgramFrame)")
+        .unwrap();
     supply_perks_program_catalog(&env);
     env
 }
@@ -295,17 +334,22 @@ fn supply_timed_catalog_snapshot(env: &WowLuaEnv, grouped: bool) {
         item["refundable"] = serde_json::json!(true);
         item["doesNotExpire"] = serde_json::json!(false);
         if grouped {
-            item["uiGroupInfo"] = serde_json::json!({"ID": 7, "name": "Probe group", "priority": 1});
+            item["uiGroupInfo"] =
+                serde_json::json!({"ID": 7, "name": "Probe group", "priority": 1});
         }
     }
-    env.exec(&format!("A_Admin.SetPerksProgramVendorItems([==[{items}]==])")).unwrap();
+    env.exec(&format!(
+        "A_Admin.SetPerksProgramVendorItems([==[{items}]==])"
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_perks_requests() {
     let env = open_perks_interaction();
-    env.exec(r#"
+    env.exec(
+        r#"
         local f = PerksProgramFrame
         for _, id in ipairs({101,202}) do
             f.ProductsFrame:OnProductSelectedAfterModel({perksVendorItemID=id}, false)
@@ -318,10 +362,13 @@ fn original_perks_requests() {
             assert(selection.itemIDs[1] == id and selection.kind == 'selection')
             assert(purchase.itemIDs[1] == id and purchase.kind == 'purchase')
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_original_checkout(&env);
     supply_timed_catalog(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         local f = PerksProgramFrame
         for _, id in ipairs({101,202}) do
             local data=f:GetVendorItemInfo(id)
@@ -330,12 +377,15 @@ fn original_perks_requests() {
         end
         local r=A_Admin.GetPerksProgramRequests()
         assert(r[#r-1].kind=='refund' and r[#r-1].itemIDs[1]==101 and r[#r].itemIDs[1]==202)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 fn assert_original_checkout(env: &WowLuaEnv) {
-    env.exec("A_Admin.SetPerksProgramCurrencyAmount(300)").unwrap();
+    env.exec("A_Admin.SetPerksProgramCurrencyAmount(300)")
+        .unwrap();
     supply_perks_program_catalog(env);
     env.exec("PerksProgramFrame:PurchaseCart({products={202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].itemIDs[1]==202 and #r[#r].itemIDs==1)").unwrap();
     supply_perks_program_catalog(env);
@@ -346,7 +396,8 @@ fn assert_original_checkout(env: &WowLuaEnv) {
 #[test]
 fn original_perks_freeze_and_close_interaction() {
     let env = open_perks_interaction();
-    env.exec(r#"
+    env.exec(
+        r#"
         local f = PerksProgramFrame
         local slot = f.ProductsFrame.FrozenProductContainer
         for _, id in ipairs({101,202}) do
@@ -363,16 +414,20 @@ fn original_perks_freeze_and_close_interaction() {
             assert(not f:IsShown())
             ShowUIPanel(f)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn supplied_perks_interaction_state() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec("A_Admin.SetPerksProgramCurrencyAmount(300)").unwrap();
+    env.exec("A_Admin.SetPerksProgramCurrencyAmount(300)")
+        .unwrap();
     supply_timed_catalog(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.SetPerksProgramClientAvailable(true)
         for i,id in ipairs({101,202}) do
             assert(C_PerksProgram.GetTimeRemaining(id)==i*1800)
@@ -384,7 +439,9 @@ fn supplied_perks_interaction_state() {
             C_PerksProgram.RequestRefund(id)
             assert(C_PerksProgram.GetVendorItemInfo(id).isPurchasePending)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     supply_perks_program_catalog(&env);
     env.exec("C_PerksProgram.RequestPurchase(202); assert(C_PerksProgram.GetVendorItemInfo(202).isPurchasePending and not C_PerksProgram.GetVendorItemInfo(101).isPurchasePending)").unwrap();
     supply_perks_program_catalog(&env);
@@ -398,7 +455,8 @@ fn supplied_perks_interaction_state() {
 fn supplied_perks_frozen_and_close_events() {
     let env = WowLuaEnv::new().unwrap();
     supply_perks_program_catalog(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         local f = CreateFrame('Frame')
         local frozen, refreshed, closed = {}, 0, 0
         f:RegisterEvent('PERKS_PROGRAM_SET_FROZEN_ITEM')
@@ -418,7 +476,9 @@ fn supplied_perks_frozen_and_close_events() {
             C_PerksProgram.CloseInteraction()
             assert(closed==i)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]

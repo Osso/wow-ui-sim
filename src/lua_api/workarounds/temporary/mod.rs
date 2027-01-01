@@ -39,7 +39,6 @@ pub(crate) mod dispatcher_surface;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod fog_of_war_pin;
 pub(crate) mod garrison_mission_lists;
-pub(crate) mod glue_character_select_defaults;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod item_quality_color_data_methods;
 #[cfg(not(modern_retail_api))]
@@ -55,12 +54,10 @@ pub(crate) mod map_exploration_pin;
 pub(crate) mod mount_journal_dynamic_flight_popup;
 #[cfg(all(not(feature = "retail-12-1-5"), not(feature = "client-wowforever")))]
 pub(crate) mod paging_controls_page_text;
-pub(crate) mod ptr_bank_default;
 #[cfg(not(modern_retail_api))]
 pub(crate) mod scripted_animation_effect_defaults;
 pub(crate) mod secure_env_global_snapshot;
 pub(crate) mod secure_legacy_unit_globals;
-pub(crate) mod secure_reference_defaults;
 pub(crate) mod shared_character_services_defaults;
 pub(crate) mod shared_xml_anim_mixins;
 pub(crate) mod startup_windows;
@@ -70,5 +67,3 @@ pub(crate) mod talent_edge_frame_level_sync;
 pub(crate) mod transmog_sets_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_arena_roster;
-#[cfg(not(modern_retail_api))]
-pub(crate) mod zone_story_default;

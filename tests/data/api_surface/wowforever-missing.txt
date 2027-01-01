@@ -23,7 +23,6 @@ C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetForbiddenObjectTable # not-yet: native secure environment only
 IsSelectedSpellBookItem # not-yet: wowless 71427 only
-StoreSecureReference # not-yet: temporary Lua workaround; wowless 71427 only
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet

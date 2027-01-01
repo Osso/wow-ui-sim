@@ -1035,6 +1035,7 @@ macro_rules! build_empty_sim_state {
             game_rules: Default::default(),
             credits: Default::default(),
             discord: DiscordState::default(),
+            secure_references: Default::default(),
             forever_startup: Box::new(crate::c_api::forever_startup::StartupInputs::stock()),
             #[cfg(ptr_forever_api)]
             tutorial_start_choices: Vec::new(),

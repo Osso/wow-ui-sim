@@ -113,15 +113,11 @@ fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn apply_runtime_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::c_event_scheduler::apply_bootstrap(lua)?;
-    temporary::ptr_bank_default::apply_bootstrap(lua)?;
     crate::c_api::private_aura_callbacks::apply_bootstrap(lua)?;
-    #[cfg(not(modern_retail_api))]
-    temporary::zone_story_default::apply_bootstrap(lua)?;
     Ok(())
 }
 
 fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    temporary::secure_reference_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(
         feature = "client-retail",
         feature = "client-ptr",
@@ -176,7 +172,6 @@ fn apply_core_foundation_journal_defaults(lua: &mut rilua::Lua) -> crate::Result
 fn apply_core_dispatcher_and_format_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(modern_retail_api))]
     apply_dispatcher_defaults(lua)?;
-    temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
     Ok(())
 }
 

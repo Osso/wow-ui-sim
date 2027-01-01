@@ -425,6 +425,7 @@ fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBu
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let builder = crate::c_api::c_event_scheduler::register_admin(builder)?;
     let builder = crate::c_api::forever_startup::register_admin(builder)?;
+    let builder = crate::lua_api::globals::real::character_list_flags::register_admin(builder)?;
     #[cfg(modern_retail_api)]
     let builder = crate::c_api::startup_service_observations::register_admin(builder)?;
     let builder = crate::c_api::account_preferred_play::register_admin(builder)?;
@@ -2029,7 +2030,7 @@ fn item_cooldown_bank_bags(sim: &crate::lua_api::state::SimState, item_id: u32) 
         .iter()
         .filter(|&(&(bag, _), item)| {
             item.item_id == item_id
-                && (player_bags || sim.inventory().forever_fixed_bank_type(bag).is_some())
+                && (player_bags || sim.inventory().fixed_bank_type(bag).is_some())
         })
         .map(|(&(bag, _), _)| bag)
         .collect()

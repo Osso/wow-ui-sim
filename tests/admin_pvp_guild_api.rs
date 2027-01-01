@@ -623,10 +623,18 @@ fn test_request_guild_challenge_info_does_not_error() {
 // ============================================================================
 
 #[test]
-fn test_store_secure_reference_does_not_error() {
+#[cfg(not(feature = "client-wrath"))]
+fn store_secure_reference_publishes_no_global_and_rejects_a_bad_name() {
     let env = env();
-    env.eval::<()>(r#"StoreSecureReference("myref", CreateFrame("Frame"))"#)
-        .unwrap();
+    env.exec(
+        r#"
+        assert(select('#', StoreSecureReference('SomeReference', CreateFrame('Frame'))) == 0)
+        assert(rawget(_G, 'SomeReference') == nil)
+        local ok, message = pcall(StoreSecureReference, {}, CreateFrame('Frame'))
+        assert(not ok and message:find('Usage: StoreSecureReference("name", obj)', 1, true))
+        "#,
+    )
+    .unwrap();
 }
 
 // ============================================================================

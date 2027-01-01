@@ -24,9 +24,9 @@ These are simulator scenario defaults, approved by the user on 2026-10-28. They 
 | `ModelSceneActorBase:SetModelByUnitCreatureDisplayID` | `false`; permanent 3D no-op | PTR | PaperDollFrame.lua:2995 (pet model) | 2026-10-28 |
 | `C_AccountServices.GetPreferredLocales` | Two empty tables without supplied rows. Now modeled host state (`A_Admin`) | PTR | CommunitiesGuildPreferredPlaySettingsFrameMixin.InitializeLocaleDropdown | 2026-10-28 |
 | `C_VoiceChat.GetActiveVoiceProviderID` | `Enum.VoiceProviderID.Legacy` until a provider is selected. Now modeled host state | PTR | VoiceTranscriptionFrame_UpdateVisibility | 2026-10-28 |
-| `C_Bank.ShouldUsePlayerBagsInBank` | `false` | PTR | BankPanelMixin.OnEvent and OnLoad | 2026-10-28 |
+| `C_Bank.ShouldUsePlayerBagsInBank` | `false` on PTR, `true` on Forever: VERIFIED (answer 656, Q19). Modeled host state (`A_Admin` on Forever) | PTR, Forever | BankPanelMixin.OnEvent and OnLoad | 2026-10-28 |
 | `C_ExternalEventURL` | No supplied promotion: `HasURL`, `IsNew` false; `LaunchURL` records nothing; `CanShow` false (PTR only). Now modeled host state; see [external event URL](external-event-url.md) | Retail, PTR, Mists, Era, Anniversary | GameMenuFrameMixin.ExternalEventClickCallback; PTR minimap | 2026-10-28 |
-| `C_QuestLog.GetZoneStoryInfo` | No values for unknown map | PTR | QuestLogQuests_Update | 2026-10-28 |
+| `C_QuestLog.GetZoneStoryInfo` | No values for a map without a story. Now from the client table; see [zone story](zone-story-info.md) | PTR | QuestLogQuests_Update | 2026-10-28 |
 | Ordinary quest watch seed | Every seeded non-world quest is Manual; user-approved for Retail/PTR, simulator policy, not native evidence | Retail, PTR | QuestLogQuests_AddQuestButton | 2026-10-28 |
 | `C_StableInfo.GetAvailablePetSpecInfos` | Empty table when no catalog is supplied | Retail, PTR | StableUI specialization Refresh (Retail), OnLoad and Refresh (PTR) | 2026-10-28 |
 

@@ -473,7 +473,7 @@ fn get_zone_story_info(state: &mut LuaState) -> LuaResult<u32> {
         "GetZoneStoryInfo requires a uiMapID number",
     )?;
     let relation = match map_id {
-        Some(map_id) => borrow_state(state)?.zone_story_info.get(&map_id).copied(),
+        Some(map_id) => zone_story(&*borrow_state(state)?, map_id),
         None => None,
     };
     if let Some((achievement_id, story_map_id)) = relation {
@@ -483,6 +483,34 @@ fn get_zone_story_info(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         Ok(0)
     }
+}
+
+/// The achievement and the story map: the supplied pair, else the row of the zone for the
+/// faction of the player. INFERRED from the columns of the table; that of Forever is empty.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn zone_story(sim: &crate::lua_api::SimState, map_id: i32) -> Option<(i32, i32)> {
+    const TABLE: &str = include_str!("../../data/zone_stories.tsv");
+    if let Some(&supplied) = sim.zone_story_info.get(&map_id) {
+        return Some(supplied);
+    }
+    if ACTIVE == ClientProfile::WowForever {
+        return None;
+    }
+    let faction = match sim.player.faction() {
+        "Alliance" => 2,
+        "Horde" => 3,
+        _ => return None,
+    };
+    TABLE
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .find_map(|line| {
+            let mut columns = line
+                .split('\t')
+                .map(|id| id.parse::<i32>().expect("generated ID"));
+            let mut next = || columns.next().expect("generated column");
+            (next() == map_id && next() == faction).then(|| (next(), next()))
+        })
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

@@ -22,6 +22,15 @@ pub fn apply_xml_editbox_attributes(
         apply_declared_editbox_attributes(widget, &entry.frame);
     }
     apply_declared_editbox_attributes(widget, frame);
+    let is_edit_box = widget.widget_type == WidgetType::EditBox;
+    let inherited = chain.iter().rev().map(|entry| &entry.frame);
+    let declared = std::iter::once(frame).chain(inherited);
+    let reference = declared
+        .filter(|_| is_edit_box)
+        .find_map(|frame| frame.secure_reference_key.as_deref());
+    if let Some(reference) = reference {
+        sim.secure_references.store(reference, frame_id);
+    }
 }
 
 fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
@@ -33,9 +42,6 @@ fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
     }
     if widget.widget_type != WidgetType::EditBox {
         return;
-    }
-    if let Some(reference) = &frame.secure_reference_key {
-        widget.editbox_secure_reference_key = Some(reference.clone());
     }
     if let Some(value) = frame.multi_line {
         widget.editbox_multi_line = value;

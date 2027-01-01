@@ -43,6 +43,7 @@ pub(crate) mod build_info;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod camera_fov_defaults;
 pub(crate) mod channel_invites;
+pub mod character_list_flags;
 #[cfg(modern_retail_api)]
 pub(crate) mod chat_old_commands;
 pub(crate) mod chat_type_index;
@@ -355,6 +356,7 @@ pub(crate) mod screenshot;
 #[cfg(modern_retail_api)]
 pub(crate) mod script_bucket_limits;
 pub(crate) mod secure_helpers;
+pub(crate) mod secure_references;
 pub mod session_exit;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod session_logging;

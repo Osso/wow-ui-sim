@@ -105,6 +105,21 @@ fn classic_character_select_lists_and_selects_the_roster() {
     }
 }
 
+#[test]
+fn token_limited_mode_shows_the_account_upgrade_button() {
+    test_timeout! {
+      common::with_shared_workload(|| {
+        let env = boot(ScreenKind::CharacterSelect, |_| {});
+        check(&env, "IsNavBarEnabled() and not CharSelectAccountUpgradeButton:IsShown()");
+        run(&env, "A_Admin.SetCharacterListFlags(true, true); AccountUpgradePanel_Update()");
+        check(&env, "CharSelectAccountUpgradeButton:IsShown()");
+        run(&env, "A_Admin.SetCharacterListFlags(true, false); AccountUpgradePanel_Update()");
+        check(&env, "not CharSelectAccountUpgradeButton:IsShown()");
+        assert_no_lua_errors(&env);
+      })
+    }
+}
+
 /// Runs before the stock frames load, so its handler sees each list event first.
 fn record_pending_in_list_events(env: &WowLuaEnv) {
     env.set_screen_mode(ScreenKind::CharacterSelect);
