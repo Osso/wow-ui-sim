@@ -375,6 +375,8 @@ pub mod spell_flyout_legacy;
 pub(crate) mod spell_intro;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub mod spell_tabs;
+#[cfg(not(modern_retail_api))]
+mod spirit_regen;
 pub(crate) mod stdlib_arguments;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod string_edit_distance;

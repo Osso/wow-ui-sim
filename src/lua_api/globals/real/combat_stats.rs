@@ -430,27 +430,14 @@ fn get_mana_regen(state: &mut LuaState) -> LuaResult<u32> {
         + super::forever_stat_contributions::mana_regen_from_spirit(
             sim.player.stats.spirit.max(0.0),
         );
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(modern_retail_api))]
+    let total = base + super::spirit_regen::mana_per_second(&sim);
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     let total = base;
     drop(sim);
     push_stat_number(state, total)?;
     push_stat_number(state, base * 0.5)?;
     Ok(2)
-}
-
-fn get_unit_mana_regen_rate_from_spirit(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1).unwrap_or_default();
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
-/// INFERRED 3.3.5 formula: the first 50 Spirit and the Spirit above 50 each have
-/// a coefficient per class and level (OCTRegenHP, RegenHPPerSpt). Wrath models
-/// no Spirit (`UnitStat(unit, 5)` is 0), so the rate is 0 for every coefficient.
-#[cfg(feature = "client-wrath")]
-fn get_unit_health_regen_rate_from_spirit(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
 }
 
 /// INFERRED: resilience reduces critical damage by 33% at most.
@@ -492,7 +479,7 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     #[cfg(feature = "client-wrath")]
     (
         "GetUnitHealthRegenRateFromSpirit",
-        get_unit_health_regen_rate_from_spirit,
+        super::spirit_regen::get_unit_health_rate,
     ),
     #[cfg(modern_retail_api)]
     ("GetOverrideAPBySpellPower", get_override_ap_by_spell_power),
@@ -525,9 +512,10 @@ const COMBAT_STAT_GLOBALS: &[(&str, RustFn)] = &[
     ("GetLifesteal", get_lifesteal),
     ("GetAvoidance", get_avoidance),
     ("GetManaRegen", get_mana_regen),
+    #[cfg(not(modern_retail_api))]
     (
         "GetUnitManaRegenRateFromSpirit",
-        get_unit_mana_regen_rate_from_spirit,
+        super::spirit_regen::get_unit_mana_rate,
     ),
 ];
 

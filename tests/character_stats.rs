@@ -238,6 +238,30 @@ fn test_paper_doll_combat_stat_helpers_return_safe_numbers() {
 }
 
 #[test]
+#[cfg(classic_client_api)]
+fn the_mana_of_spirit_follows_the_game_tables() {
+    let env = env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.player.class_index = 5;
+        sim.player.level = 60;
+        sim.player.stats.spirit = 150.0;
+    }
+    // Era and Anniversary: 50 * 0.25 + 100 * 0.125. Mists: 150 * 0.225754.
+    let expected = if cfg!(feature = "client-mists") {
+        33.8631
+    } else {
+        25.0
+    };
+    let rate: f64 = env
+        .eval("return GetUnitManaRegenRateFromSpirit('player')")
+        .unwrap();
+    assert!((rate - expected).abs() < 0.001, "{rate}");
+    env.exec("local base, casting = GetManaRegen() assert(base > casting + 25 - 5, base)")
+        .unwrap();
+}
+
+#[test]
 #[cfg(not(modern_retail_api))]
 fn classic_combat_stat_helpers_return_safe_numbers() {
     let env = env();
