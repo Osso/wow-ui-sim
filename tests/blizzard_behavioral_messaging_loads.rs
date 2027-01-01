@@ -53,7 +53,6 @@ fn load_full_game_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -135,6 +134,8 @@ prefork_full_ui_case! {
 fn supplied_notifications_render_and_record_consumer_receipts() {
     let env = load_full_game_ui();
     load_behavioral_messaging_chain(&env);
-    env.exec(include_str!("blizzard_behavioral_messaging_notifications.lua"))
-        .expect("supplied notifications should render and be acknowledged");
+    env.exec(include_str!(
+        "blizzard_behavioral_messaging_notifications.lua"
+    ))
+    .expect("supplied notifications should render and be acknowledged");
 }

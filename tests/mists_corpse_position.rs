@@ -49,7 +49,6 @@ fn load_original_death_provider() -> WowLuaEnv {
         )
         .expect("original startup addon load");
     }
-    env.apply_post_load_workarounds();
     env.exec(
         r#"
         assert(WorldMapFrame and WorldMapFrame.pinPools, 'original XML map initialized')

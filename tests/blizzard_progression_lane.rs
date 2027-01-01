@@ -497,7 +497,7 @@ fn lane_required_harness_shape_helpers_exist() {
     assert_eq!(
         kind, "table",
         "Harness invariant: a fresh WowLuaEnv must expose `_G` even before any addon loads. \
-         Per-addon SMOKE tests for the progression lane should use the same 7-step harness \
+         Per-addon SMOKE tests for the progression lane should use the same 6-step harness \
          documented in `tests/blizzard_core_frame_lane.rs`: \
          (1) WowLuaEnv::new() (pre-creates UIParent/WorldFrame/panel-attrs); \
          (2) set_screen_size(1024, 768) + set_screen_mode(ScreenKind::Game); \
@@ -505,9 +505,8 @@ fn lane_required_harness_shape_helpers_exist() {
          (4) register_intrinsic_templates(); \
          (5) discover_blizzard_addons_for_screen(&ui, ScreenKind::Game) + per-result load_addon \
              (eager sweep — brings in SharedTalentUI for STARTUP coverage); \
-         (6) apply_post_load_workarounds(); \
-         (7) fire_startup_events_for_screen(&env, ScreenKind::Game). \
-         For SMOKE coverage, append step (8): manually call load_addon with the LOD TOC path"
+         (6) fire_startup_events_for_screen(&env, ScreenKind::Game). \
+         For SMOKE coverage, append step (7): manually call load_addon with the LOD TOC path"
     );
 }
 
@@ -515,7 +514,6 @@ fn lane_required_harness_shape_helpers_exist() {
 fn trait_consumer_env() -> WowLuaEnv {
     let env = fresh_lane_env();
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }

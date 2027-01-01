@@ -54,7 +54,6 @@ fn load_archaeology_with_player_race(race_index: usize) -> FactionIconProbe {
     load_panel_addons(&env);
     set_player_race(&env, race_index);
     load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     faction_icon_probe(&env)

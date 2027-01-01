@@ -26,8 +26,8 @@ This system models Retail `C_StoreSecure` catalog and list state as host-supplie
 
 ### Profile boundary
 
-- **VERIFIED (simulator source):** `c_store_secure_catalog::register` selects the modeled surface only when `client_profile::ACTIVE` is Retail. The Lua bootstrap skips the replaced Retail catalog/list guesses only for that profile.
-- **UNKNOWN:** native Mists catalog semantics. Mists and other uncovered profiles retain their prior bootstrap path; that path is not promoted as native behavior.
+- **VERIFIED (simulator source):** `c_store_secure::register` registers the model on every client but Wrath; each starts with an empty shop. The Classic clients have their own member list and argument forms.
+- **INFERRED:** the behavior outside Retail. The member list and the argument texts of Mists are VERIFIED.
 
 ### Tests
 
@@ -40,8 +40,7 @@ This system models Retail `C_StoreSecure` catalog and list state as host-supplie
 - R88ad.1/R88ad.2 native findings, Retail 12.1.5.70688 (task evidence packet).
 - `src/c_api/store_catalog_model.rs` — host input and response state.
 - `src/c_api/c_store_secure_catalog.rs` — Retail C API readers and requests.
-- `src/c_api/c_store_secure.rs` — Retail selection and retained non-Retail group path.
-- `src/lua_api/env_init/runtime_surface_bootstrap.lua` — profile-scoped bootstrap retirement.
+- `src/c_api/c_store_secure.rs` — registration.
 - Original Retail consumers listed above, from pinned cache 12.1.5.70783.
 
 ## See Also

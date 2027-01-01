@@ -156,7 +156,6 @@ fn load_show_hide_prerequisites(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         "#,
     )
     .expect("tab-switch prerequisite addons should load");
-    env.apply_post_load_workarounds();
 }
 
 fn load_auction_house_through_runtime(env: &wow_ui_sim::lua_api::WowLuaEnv) {

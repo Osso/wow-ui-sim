@@ -13,7 +13,6 @@ fn original_panel_and_game() -> WowLuaEnv {
     crate::common::panel_fixtures::load_panel_addons(&env);
     let loaded = load_blizzard_addon_closure_into_env(&env, &cache, &["Blizzard_Game"], &[]);
     assert!(loaded.iter().any(|name| name == "Blizzard_Game"));
-    env.apply_post_load_workarounds();
     for error in &env.state().borrow().lua_errors {
         eprintln!("O panel/menu dependency error: {error:?}");
     }

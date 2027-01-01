@@ -112,7 +112,6 @@ fn load_character_select() -> WowLuaEnv {
     for (name, path) in addons {
         load_addon(&env.loader_env(), &path).unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env
 }
@@ -152,7 +151,6 @@ fn load_application_startup() -> WowLuaEnv {
         }
     }
     env.sync_string_metatable_to_global_string();
-    env.apply_post_load_workarounds();
     env
 }
 
@@ -165,7 +163,6 @@ fn load_game_ui() -> WowLuaEnv {
         load_addon(&env.loader_env(), &path).unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }

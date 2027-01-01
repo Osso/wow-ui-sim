@@ -13,10 +13,11 @@ fn load_game_mode_select() -> WowLuaEnv {
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
     env.set_screen_mode(ScreenKind::CharacterSelect);
-    for (_, toc) in wow_ui_sim::loader::discover_blizzard_addons_for_screen(&ui, ScreenKind::CharacterSelect) {
+    for (_, toc) in
+        wow_ui_sim::loader::discover_blizzard_addons_for_screen(&ui, ScreenKind::CharacterSelect)
+    {
         wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
     }
-    env.apply_post_load_workarounds();
     env
 }
 

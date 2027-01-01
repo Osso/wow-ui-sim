@@ -29,8 +29,6 @@ fn chat_frame_is_ready_before_third_party_addons_load() {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
 
-    wow_ui_sim::lua_api::chat_init::prepare_for_third_party_addons(&env);
-
     let ready: bool = env
         .eval(
             r#"

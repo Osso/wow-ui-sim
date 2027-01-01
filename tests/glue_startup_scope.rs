@@ -1,38 +1,9 @@
-//! Preserve legacy startup fixtures outside the Retail/PTR/Forever login model.
+//! The simulator setup of a glue start.
 //! Bare-env sentinels observe simulator setup, not native addon behavior.
 
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+use wow_ui_sim::client_profile::ACTIVE;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
-
-fn modeled_login_profile() -> bool {
-    matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    )
-}
-
-#[test]
-fn login_chat_fixture_skip_does_not_change_legacy_startup() {
-    for screen in [ScreenKind::Login, ScreenKind::CharacterSelect] {
-        let env = WowLuaEnv::new().unwrap();
-        env.set_screen_mode(screen);
-        env.exec(
-            r#"
-            ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)
-            _FakeChat = nil
-            "#,
-        )
-        .unwrap();
-        env.apply_post_event_workarounds();
-        assert_eq!(
-            env.eval::<bool>("return _FakeChat ~= nil and #_FakeChat.msgs.general > 0")
-                .unwrap(),
-            screen == ScreenKind::Login && !modeled_login_profile(),
-            "post-event chat fixture scope on {ACTIVE:?}/{screen:?}"
-        );
-    }
-}
 
 #[test]
 fn login_screen_does_not_request_the_character_list() {

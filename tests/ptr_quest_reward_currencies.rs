@@ -25,7 +25,6 @@ fn ptr_map_reward_currency_button_reads_selected_tooltip_source() {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     supply_reward(&env);
     // Map hover reads the entry record seeded by supply_reward (quest-currency-323).

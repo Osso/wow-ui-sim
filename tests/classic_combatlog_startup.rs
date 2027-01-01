@@ -18,7 +18,6 @@ fn classic_a_original_login_refilter_has_no_fabricated_history_entry() {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load {}: {error}", addon.name));
     }
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_CombatLog')); assert(type(Blizzard_CombatLog_RefilterUpdate) == 'function')")
         .expect("original UIParent PLAYER_LOGIN loads the combat log");

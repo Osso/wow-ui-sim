@@ -79,7 +79,6 @@ fn bag_slot_filter_overlay_tracks_the_container_search() {
         let env = WowLuaEnv::new().expect("Lua environment");
         common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         wow_ui_sim::startup::fire_startup_events_for_screen(
             &env,
             wow_ui_sim::screen::ScreenKind::Game,
@@ -111,7 +110,6 @@ fn container_frame_rows_render_each_supplied_bag_item() {
         let env = WowLuaEnv::new().expect("Lua environment");
         common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         wow_ui_sim::startup::fire_startup_events_for_screen(
             &env,
             wow_ui_sim::screen::ScreenKind::Game,
@@ -148,7 +146,6 @@ fn backpack_cleanup_menu_updates_container_preferences() {
         let env = WowLuaEnv::new().expect("Lua environment");
         common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         wow_ui_sim::startup::fire_startup_events_for_screen(
             &env,
             wow_ui_sim::screen::ScreenKind::Game,
@@ -183,7 +180,6 @@ fn backpack_extended_slots_follow_supplied_account_security() {
         let env = WowLuaEnv::new().expect("Lua environment");
         common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         env.exec(
             r#"
             for _, secured in ipairs({true, false, true}) do
@@ -203,7 +199,6 @@ fn player_frame_playtime_follows_supplied_billing_observations() {
         let env = WowLuaEnv::new().expect("Lua environment");
         common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         env.exec(
             r#"
             local playTime = PlayerFrame_GetPlayerFrameContentContextual().PlayerPlayTime

@@ -1,4 +1,4 @@
-//! Verified Retail StoreSecure VAS lookups and operations.
+//! StoreSecure VAS lookups and operations, VERIFIED on Retail.
 
 mod completion;
 mod lookups;
@@ -31,17 +31,8 @@ const MEMBERS: &[Member] = &[
         "GetEligibleRacesForVASService",
         lookups::get_eligible_races_for_vas_service,
     ),
-    (
-        "GetVASGuildMasterInfoForCharacterByGUID",
-        lookups::get_guild_master_info_for_character,
-    ),
     ("GetVasServiceType", lookups::get_vas_service_type),
     ("ValidateBnetTransfer", requests::validate_bnet_transfer),
-    (
-        "RequestRealmGuildMasterInfo",
-        requests::request_realm_guild_master_info,
-    ),
-    ("OpenNydusLink", purchase::open_nydus_link),
     ("GetConfirmationInfo", purchase::get_confirmation_info),
     ("GetUnrevokedBoostInfo", purchase::get_unrevoked_boost_info),
     ("PurchaseProduct", purchase::purchase_product),
@@ -50,17 +41,45 @@ const MEMBERS: &[Member] = &[
     ("GetVASCompletionInfo", completion::get_completion_info),
     ("GetFailureInfo", completion::get_failure_info),
     ("AckFailure", completion::ack_failure),
+];
+
+/// Absent on Mists (VERIFIED, answer 148).
+const MODERN_MEMBERS: &[Member] = &[
+    (
+        "GetVASGuildMasterInfoForCharacterByGUID",
+        lookups::get_guild_master_info_for_character,
+    ),
+    (
+        "RequestRealmGuildMasterInfo",
+        requests::request_realm_guild_master_info,
+    ),
+    ("OpenNydusLink", purchase::open_nydus_link),
     (
         "ClearPreGeneratedExternalTransactionID",
         completion::clear_external_transaction_id,
     ),
 ];
 
-pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !ACTIVE.uses_retail_model() {
-        return Ok(());
-    }
-    publish_namespace(state, "C_StoreSecure", MEMBERS)
+/// Only the Classic clients have these (VERIFIED Mists, answer 148).
+const CLASSIC_MEMBERS: &[Member] = &[
+    (
+        "GetCurrentRealmCategory",
+        lookups::get_current_realm_category,
+    ),
+    (
+        "GetCurrentRealmContentSet",
+        lookups::get_current_realm_content_set,
+    ),
+];
+
+pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    publish_namespace(state, "C_StoreSecure", MEMBERS)?;
+    let own = if ACTIVE.shares_retail_12_api() {
+        MODERN_MEMBERS
+    } else {
+        CLASSIC_MEMBERS
+    };
+    publish_namespace(state, "C_StoreSecure", own)
 }
 
 pub(super) fn pending_error(state: &mut LuaState, method: &str) -> LuaResult<()> {

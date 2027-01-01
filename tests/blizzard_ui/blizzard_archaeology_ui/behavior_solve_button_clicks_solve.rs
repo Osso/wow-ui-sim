@@ -20,7 +20,6 @@ fn archaeology_solve_button_click_solves_selected_artifact() {
     load_panel_addons(&env);
     seed_solvable_artifact(&env);
     load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     event_log::install(&env);

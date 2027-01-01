@@ -40,8 +40,8 @@ This contract covers Retail `C_StoreSecure` VAS lookup, request, purchase, and c
 
 Clients: Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.4.70631.
 
-- [ ] `HasProductType` and `IsVASEligibleCharacterGUID` are registered on Retail, PTR, Forever and Mists. `GetVASGuildFollowInfoForCharacterByGUID` is registered on Retail, PTR and Forever; Mists does not have it (VERIFIED). Each one is in the ordinary and in the secure environment (flag 3): VERIFIED for Retail, Forever and Mists, INFERRED for PTR. Wrath, Era and Anniversary: UNKNOWN, no change.
-- [ ] `RequestCharacterGuildFollowInfo(guid, realmAddress)` is registered on Retail, PTR and Forever, with the request model above: no event and no stored entry until the message arrives. On Forever the arguments are VERIFIED (usage text, answer 424) and the rest is INFERRED from Retail. Mists does not have it (VERIFIED, answer 434). Wrath, Era and Anniversary keep the invented Lua default: UNKNOWN.
+- [ ] `HasProductType` and `IsVASEligibleCharacterGUID` are registered on every client but Wrath. `GetVASGuildFollowInfoForCharacterByGUID` is registered on Retail, PTR and Forever; Mists does not have it (VERIFIED). Each one is in the ordinary and in the secure environment (flag 3): VERIFIED for Retail, Forever and Mists, INFERRED for PTR, Era and Anniversary.
+- [ ] `RequestCharacterGuildFollowInfo(guid, realmAddress)` is registered on Retail, PTR and Forever, with the request model above: no event and no stored entry until the message arrives. On Forever the arguments are VERIFIED (usage text, answer 424) and the rest is INFERRED from Retail. Mists does not have it (VERIFIED, answer 434); INFERRED: nor do Era and Anniversary.
 - [ ] A tainted call of a lookup returns zero values before the argument check. The client then runs a report routine. Its visible effect is UNKNOWN; the simulator has none.
 - [ ] `GetVASGuildFollowInfoForCharacterByGUID(guid)` returns `{ transferredRealm?, factionChanged }` for a stored GUID, and one `nil` for another GUID.
 - [ ] `HasProductType(productTypeID)` returns one Boolean: true when a store entry sells a product of that type. The client also tests a flag of the entry. The meaning of the flag is UNKNOWN and it is not modeled.
@@ -51,7 +51,12 @@ Clients: Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.
 
 ### Profile boundary
 
-- [x] Register the modeled VAS surface only for Retail, except for the lookups above. Preserve existing non-Retail behavior; do not promote Retail findings to Mists or other profiles.
+- [ ] Every client but Wrath uses this model. INFERRED outside Retail. Differences of the Classic clients (Mists VERIFIED in answers 148 and 424; Era and Anniversary INFERRED):
+  - `GetRealmList` gives realm names, and `GetCharactersForRealm` takes a realm name (the stock shop shows and passes the text).
+  - `PurchaseVASProduct(productID, guid, nameChangeName, destinationRealm, destinationWowAccount, destinationBnetAccount, isFactionBundle)` has no guild arguments.
+  - `GetCurrentRealmCategory` and `GetCurrentRealmContentSet` exist. INFERRED: they return 0 until the host supplies the realm.
+  - `GetVASGuildMasterInfoForCharacterByGUID`, `RequestRealmGuildMasterInfo`, `OpenNydusLink` and `ClearPreGeneratedExternalTransactionID` do not exist.
+  - Gap: the rows of `GetVASRealmList` lack `category`, `categoryID`, `expansionLevel` and `factionRestriction`, which the stock Era shop reads from a supplied realm.
 - [x] The original Retail StoreUI realm, character, BNet transfer, purchase, and completion consumers and the account selector use the registered methods after runtime bootstrap. The BNet transfer path is verified only for the tested local request/response inputs; it does not claim live server behavior.
 
 ## How it works
@@ -74,7 +79,8 @@ Clients: Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.
 
 ## Tests asserting this spec
 
-- `tests/store_shop_queries.rs` — the three lookups on Retail, PTR, Forever and Mists.
+- `tests/store_shop_queries.rs` — the lookups on every client but Wrath.
+- `tests/store_group_contract.rs` — the empty shop, realm names and purchase arguments of the Classic clients.
 - `tests/store_secure_vas.rs::retail_store_vas_realm_and_character_consumers_use_explicit_rows` — original Retail realm/character panel; callable wrong-producer RED checks cover each lookup producer.
 - `tests/store_secure_vas.rs::retail_store_vas_lookup_apis_publish_explicit_host_rows` and `retail_store_vas_service_type_mapping_matches_product_types` — complete row fields, ordering, empty/missing values, and every verified product-type mapping.
 - `tests/store_secure_vas.rs::retail_store_bnet_validation_uses_the_original_account_selector`, `retail_store_bnet_error_preserves_account_map_and_notifies_original_selector`, `retail_store_bnet_validation_request_preserves_the_transfer_snapshot`, and `retail_store_bnet_transfer_info_uses_original_transfer_consumer` — account validation and the original `Blizzard_Shared_StoreUISecure.lua` BNet transfer purchase consumer; the latter covers two success snapshots, error, stale response, empty GUID, and callable-producer RED.

@@ -21,7 +21,6 @@ fn wrath_unmasked_original_empty_refilter_clears_and_completes() {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load {}: {error}", addon.name));
     }
-    env.apply_post_load_workarounds();
     collect_lua_error_startup(&env);
     // Keep unrelated sound/loot startup failures visible but outside this
     // consumer's gate. Do not replace the formatter, history or callbacks.

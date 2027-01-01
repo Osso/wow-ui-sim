@@ -290,7 +290,6 @@ pub(crate) fn env_with_root_addons_ui_with_overrides(
 ) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let (env, _) = blizzard_addon_harness::build_blizzard_addon_closure_env(&ui, roots, overrides);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env
 }

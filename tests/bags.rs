@@ -791,7 +791,6 @@ fn original_bag_new_item_glows_follow_owned_battle_pay_classification() {
     let env = WowLuaEnv::new().unwrap();
     common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     disable_combined_bags(&env);
     env.exec(
@@ -834,7 +833,6 @@ fn original_bag_glow_tracks_arrivals_and_clears() {
     let env = WowLuaEnv::new().unwrap();
     common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     disable_combined_bags(&env);
     env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948); A_Admin.AddBagItem(0, 2, 159); ToggleAllBags()").unwrap();

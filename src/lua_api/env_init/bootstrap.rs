@@ -74,15 +74,12 @@ fn shared_bootstrap_arguments(
     secure_projection: Val,
     delegate_projection: Val,
     store_frame_field: Val,
-) -> [Val; 7] {
+) -> [Val; 5] {
     use crate::client_profile::ACTIVE;
-    let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     [
         delegate_projection,
         Val::Bool(cfg!(modern_retail_api)),
         secure_projection,
-        Val::Bool(retire_glue_owner_defaults),
-        Val::Bool(cfg!(feature = "retail-12-1-5")),
         Val::Bool(ACTIVE.uses_retail_model()),
         store_frame_field,
     ]
@@ -113,9 +110,8 @@ pub(super) fn init_runtime_surface_bootstrap(lua: &mut rilua::Lua) -> crate::Res
     })
 }
 
-fn runtime_surface_arguments(secure_call: Val) -> [Val; 9] {
+fn runtime_surface_arguments(secure_call: Val) -> [Val; 5] {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    let (retire_pve_frame_bridge, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     let classic_combat = matches!(
         ACTIVE,
         ClientProfile::Mists
@@ -129,28 +125,7 @@ fn runtime_surface_arguments(secure_call: Val) -> [Val; 9] {
         Val::Bool(classic_combat),
         Val::Bool(ACTIVE == ClientProfile::WowForever),
         Val::Bool(vanilla),
-        Val::Bool(ACTIVE.uses_retail_model()),
-        Val::Bool(ACTIVE.uses_retail_model()),
-        Val::Bool(retire_pve_frame_bridge),
-        Val::Bool(retire_glue_owner_defaults),
         Val::Bool(ACTIVE.shares_retail_12_api()),
         secure_call,
     ]
-}
-
-/// Retire only in tested Glue profiles; Forever keeps its Group Finder bridge.
-fn glue_bootstrap_retirements() -> (bool, bool) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    let retire_pve_bridge = matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists
-    );
-    let retire_glue_defaults = matches!(
-        ACTIVE,
-        ClientProfile::Retail
-            | ClientProfile::Ptr
-            | ClientProfile::WowForever
-            | ClientProfile::Mists
-    );
-    (retire_pve_bridge, retire_glue_defaults)
 }

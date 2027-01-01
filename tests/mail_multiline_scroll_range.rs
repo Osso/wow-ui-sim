@@ -5,7 +5,6 @@ fn original_send_mail_scrolls_to_the_end_of_two_drafts() {
     let env = crate::common::new_headless_cursor_env();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.exec(MAIL_BODY).unwrap();
 }

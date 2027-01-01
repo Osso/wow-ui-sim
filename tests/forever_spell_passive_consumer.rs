@@ -7,7 +7,6 @@ fn forever_action_button_spell_status_uses_passive_and_bar_inputs() {
     let env = WowLuaEnv::new().expect("create Forever Lua environment");
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
 
     assert_eq!(
         wow_ui_sim::spells::get_spell(131).map(|spell| spell.name),

@@ -125,7 +125,6 @@ fn load_settled_game_ui_on(width: f32, height: f32) -> common::LockedEnv {
             }
         }
 
-        env.apply_post_load_workarounds();
         fire_startup_events(&env);
         env
     })

@@ -58,7 +58,6 @@ fn forever_club_ticket_links_follow_the_supplied_region() {
         let env = WowLuaEnv::new().expect("create Forever Lua environment");
         crate::common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         let game = wow_ui_sim::screen::ScreenKind::Game;
         wow_ui_sim::startup::fire_startup_events_for_screen(&env, game);
         assert_region_tickets_follow_input(&env);

@@ -56,7 +56,7 @@ fn load_original_group_provider() -> WowLuaEnv {
         .expect("original startup addon load");
     }
     // WorldMap OnLoad runs during addon loading, before the stock CLI's later
-    // apply_post_load_workarounds pass. Exercise that same original-call boundary.
+    // end of the addon load. Exercise that same original-call boundary.
     eprintln!(
         "OnLoad-stage diagnostics: {:?}",
         env.state().borrow().lua_errors

@@ -7,6 +7,7 @@ use crate::c_api::c_store_glue;
 use crate::c_api::helpers;
 use crate::c_api::store_guid::Outcome;
 use crate::c_api::store_vas_model::{StoreVasPriceInput, StoreVasPurchaseInput, StoreVasRequest};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -348,6 +349,9 @@ fn purchase_is_allowed(state: &LuaState, product_id: i32) -> LuaResult<bool> {
 }
 
 fn read_vas_purchase_input(state: &LuaState) -> LuaResult<VasPurchaseInput> {
+    if !ACTIVE.shares_retail_12_api() {
+        return read_classic_vas_purchase_input(state);
+    }
     Ok(VasPurchaseInput {
         product_id: read_signed_product_id(state, PURCHASE_VAS)?,
         character_guid: read_guid(state, 2, PURCHASE_VAS)?,
@@ -359,6 +363,22 @@ fn read_vas_purchase_input(state: &LuaState) -> LuaResult<VasPurchaseInput> {
         bnet_account_guid: optional_guid(state, 8, PURCHASE_VAS)?,
         transfer_faction_bundle: read_truthy_argument(state, 9, PURCHASE_VAS)?,
         guild_follow: read_truthy_argument(state, 10, PURCHASE_VAS)?,
+    })
+}
+
+/// Mists has no guild arguments (VERIFIED usage text, answer 424).
+fn read_classic_vas_purchase_input(state: &LuaState) -> LuaResult<VasPurchaseInput> {
+    Ok(VasPurchaseInput {
+        product_id: read_signed_product_id(state, PURCHASE_VAS)?,
+        character_guid: read_guid(state, 2, PURCHASE_VAS)?,
+        new_name: optional_text_bytes(state, 3, PURCHASE_VAS)?,
+        guild_name: None,
+        guild_master_guid: None,
+        destination_realm: optional_realm(state, 4, PURCHASE_VAS)?,
+        wow_account_guid: optional_guid(state, 5, PURCHASE_VAS)?,
+        bnet_account_guid: optional_guid(state, 6, PURCHASE_VAS)?,
+        transfer_faction_bundle: read_truthy_argument(state, 7, PURCHASE_VAS)?,
+        guild_follow: false,
     })
 }
 

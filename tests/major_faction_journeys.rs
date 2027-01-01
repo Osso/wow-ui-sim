@@ -83,7 +83,6 @@ fn load_journeys_env() -> WowLuaEnv {
             .iter()
             .any(|name| name == "Blizzard_EncounterJournal")
     );
-    env.apply_post_load_workarounds();
     common::panel_fixtures::fire_startup_events(&env);
     env
 }
@@ -111,7 +110,8 @@ fn assert_reward_track_selection(env: &WowLuaEnv) {
 fn shipped_journeys_show_delve_and_prey_encounter_cards() {
     let env = load_journeys_env();
     env.state().borrow_mut().populate_shipped_scenario();
-    env.exec(r#"
+    env.exec(
+        r#"
         ToggleEncounterJournal()
         EncounterJournal.JourneysTab:Click()
         local journeys = EncounterJournal.JourneysFrame
@@ -126,5 +126,7 @@ fn shipped_journeys_show_delve_and_prey_encounter_cards() {
             assert(card.JourneyCardName:GetText() == case[2])
             assert(card.JourneyCardLevel:GetText() == JOURNEYS_LEVEL_LABEL:format(case[3], 10))
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

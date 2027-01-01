@@ -215,7 +215,6 @@ fn load_normal_game_worldmap() -> WowLuaEnv {
     let (canvas, world) = assert_world_map_startup_order(&startup);
     load_startup_addons(&env, &startup, canvas, world);
     env.sync_string_metatable_to_global_string();
-    env.apply_post_load_workarounds();
     collect_lua_error_startup(&env);
     env
 }

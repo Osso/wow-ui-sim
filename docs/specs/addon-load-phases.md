@@ -41,7 +41,8 @@ Known gaps of the limits:
 ### Runtime loading
 
 - [ ] Secure-mode addon and dependency files must resolve global reads through the shared `__secureenv` by default. Ordinary-only globals such as `debug` and `coroutine` stay unavailable there, and per-file environment annotations remain effective.
-- [ ] Keep the temporary private snapshot only for explicit `SecureReplay` and generated XML loader paths in this cycle. After the original fallback-disabled PrivateAuras consumer passes, remove that bridge in its own commit; inherited-only values must not enter `__secureenv`.
+- [x] A secure addon loads its dependencies in the secure environment: VERIFIED for Retail, PTR, Forever and Mists (answer 375 c4), INFERRED for Era and Anniversary. No list of library addons is replayed, and no later global of `_G` is copied into `__secureenv`.
+- [ ] Keep the temporary private snapshot of Retail and PTR only for generated XML loader chunks. After the original fallback-disabled PrivateAuras consumer passes, remove that bridge in its own commit; inherited-only values must not enter `__secureenv`.
 - [ ] SIMULATOR POLICY: generated XML chunks in secure mode read live shared-secure publications first. Names absent from `__secureenv` retain their existing private-snapshot result; the read fallback does not publish ordinary-only values into `__secureenv`.
 ### R88y verified secure publication Evidence: pr46-49-decomp-answers.md, sections R88y.
 
@@ -112,7 +113,7 @@ Known gaps of the limits:
 - `src/c_api/c_addons_runtime.rs` — resolves runtime dependencies and submits `LoadWith` followers.
 - `src/c_api/helpers.rs`, `src/c_api/secure_publication.rs`, and generated `src/c_api/secure_publication_data.rs` — route implemented members through verified R88y flags; the source CSV and generator are `data/secure-publication/retail-12-1-5-70688.csv` and `tools/gen_r88y_secure_publication.py`. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
 - `src/loader/addon.rs` — orders ordinary and secure dependency requests.
-- `src/loader/lua_file.rs`, `src/loader/xml_file.rs`, `src/lua_api/loader_env.rs`, `src/lua_api/globals/security/secure_env.rs` — execute secure files through the shared table and retain private replay only for selected replay paths and generated XML loader chunks.
+- `src/loader/lua_file.rs`, `src/loader/xml_file.rs`, `src/lua_api/loader_env.rs`, `src/lua_api/globals/security/secure_env.rs` — execute secure files through the shared table and retain the private snapshot only for generated XML loader chunks.
 - `src/lua_api/workarounds/temporary/secure_legacy_unit_globals.rs`, `src/lua_api/workarounds/mod.rs`, `src/lua_api/env_init/mod.rs` — apply the profile-tagged source-derived Unit-global compatibility copy at the former snapshot boundary.
 - `src/lua_api/env_init/enums.rs` — registers `Enum` values and `Constants.*` in both environments.
 - `src/lua_api/globals/strings/mod.rs` — registers PHF GlobalStrings rows and integer constants; applies the inferred string and non-`LE_GAME_*` integer mirrors, plus the CSV-listed `LE_GAME_*` route.

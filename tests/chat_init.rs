@@ -10,38 +10,25 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("WowLuaEnv init")
 }
 
-// ── show_chat_frame ──────────────────────────────────────────────────────────
-
-/// When ChatFrame1 is absent, show_chat_frame is a silent no-op.
+/// When ChatFrame1 is absent, start_fake_chat does nothing.
 #[test]
-fn show_chat_frame_no_op_when_chat_frame1_absent() {
+fn start_fake_chat_no_op_when_chat_frame1_absent() {
     let env = env();
     env.exec("ChatFrame1 = nil").unwrap();
     // Ensure ChatFrame1 is nil before calling the helper.
     let is_nil: bool = env.eval("return ChatFrame1 == nil").unwrap();
     assert!(is_nil, "test setup should clear ChatFrame1");
     // Must not panic or error.
-    wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
+    wow_ui_sim::lua_api::chat_init::start_fake_chat(&env);
 }
 
-/// When ChatFrame1 exists, show_chat_frame initialises _FakeChat with the four
-/// channel tables. It sets DEFAULT_CHAT_FRAME on every client except Wrath,
-/// where the vendor code sets it (FrameXML/ChatFrame.lua:6).
 #[test]
-fn show_chat_frame_sets_default_chat_frame_and_fake_chat() {
+fn start_fake_chat_fills_the_four_channels() {
     let env = env();
     env.exec(r#"ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)"#)
         .unwrap();
 
-    let edit_box_is_absent: bool = env.eval("return ChatFrame1EditBox == nil").unwrap();
-    assert!(edit_box_is_absent, "test requires no ChatFrame1EditBox");
-
-    wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
-
-    if !cfg!(feature = "client-wrath") {
-        let same: bool = env.eval("return DEFAULT_CHAT_FRAME == ChatFrame1").unwrap();
-        assert!(same, "DEFAULT_CHAT_FRAME should be ChatFrame1");
-    }
+    wow_ui_sim::lua_api::chat_init::start_fake_chat(&env);
 
     // _FakeChat must be populated with all four channels.
     let general_count: i64 = env.eval("return #_FakeChat.msgs.general").unwrap();
@@ -73,7 +60,7 @@ fn fake_chat_pick_cycles_messages() {
     let env = env();
     env.exec(r#"ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)"#)
         .unwrap();
-    wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
+    wow_ui_sim::lua_api::chat_init::start_fake_chat(&env);
 
     // Pick the same channel twice — should return different messages on the
     // second call (assuming at least 2 messages exist, which the data guarantees).
@@ -97,7 +84,7 @@ fn fake_chat_tickers_add_their_messages_to_the_chat_frame() {
         "#,
     )
     .unwrap();
-    wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
+    wow_ui_sim::lua_api::chat_init::start_fake_chat(&env);
 
     let sim = env.state().borrow();
     let id = sim.widgets.get_id_by_name("ChatFrame1").unwrap();
@@ -120,7 +107,7 @@ fn chat_start_keeps_the_send_chat_message_functions() {
         "#,
     )
     .unwrap();
-    wow_ui_sim::lua_api::chat_init::show_chat_frame(&env);
+    wow_ui_sim::lua_api::chat_init::start_fake_chat(&env);
     env.exec(
         r#"
         assert(C_ChatInfo.SendChatMessage == Member, "member replaced")

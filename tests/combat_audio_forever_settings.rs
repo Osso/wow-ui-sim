@@ -49,7 +49,6 @@ fn forever_game(connected: bool, voices: &str) -> WowLuaEnv {
     ))
     .expect("supply the voice service state");
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     let game = wow_ui_sim::screen::ScreenKind::Game;
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, game);
     env
@@ -76,13 +75,19 @@ fn forever_combat_audio_settings_follow_their_inputs() {
 fn forever_audio_assist_waits_for_the_voice_connection() {
     crate::common::with_timeout(120, || {
         let env = forever_game(false, "{ { voiceID = 7, name = 'Remote Seven' } }");
-        assert!(!proxy_registered(&env), "registration waits for the connection");
+        assert!(
+            !proxy_registered(&env),
+            "registration waits for the connection"
+        );
         let (connected, voice): (bool, String) = env
             .eval("return C_VoiceChat.IsVoiceChatConnected(), C_VoiceChat.GetRemoteTtsVoices()[1].name")
             .expect("read the supplied voice state");
         assert!(!connected);
         assert_eq!(voice, "Remote Seven");
         let env = forever_game(true, "{}");
-        assert!(!proxy_registered(&env), "registration waits for remote voices");
+        assert!(
+            !proxy_registered(&env),
+            "registration waits for remote voices"
+        );
     });
 }

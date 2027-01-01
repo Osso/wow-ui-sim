@@ -207,6 +207,5 @@ fn fallback_boundaries_and_source_owners_preserve_consumers() {
     }
     assert_source_owner_consumers(&env);
 
-    env.apply_post_load_workarounds();
     assert_retail_consumers(&env);
 }

@@ -8,7 +8,6 @@ fn loaded_game_ui() -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
     env.state().borrow_mut().addon_base_paths = vec![common::blizzard_ui_dir()];
     common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env
 }

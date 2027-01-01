@@ -18,7 +18,6 @@ fn tainted_admin_dispatch_preserves_blizzard_and_addon_handler_ownership() {
         ],
         &[],
     );
-    env.apply_post_load_workarounds();
     crate::common::panel_fixtures::fire_startup_events(&env);
     let before = crate::common::panel_fixtures::recorded_lua_errors(&env);
     env.exec(r#"

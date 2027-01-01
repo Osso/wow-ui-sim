@@ -9714,7 +9714,6 @@
   "startup_targeted_regressions::damage_meter::damage_meter_queries_return_independent_nested_snapshots": 0.488363,
   "startup_targeted_regressions::damage_meter::damage_meter_reset_clears_inputs_without_changing_availability": 0.169026,
   "startup_targeted_regressions::damage_meter::damage_meter_secret_selectors_reject_without_unwrapping": 0.251833,
-  "startup_targeted_regressions::late::apply_post_load_workarounds_does_not_introduce_catalog_shop_numeric_error": 4.354252,
   "startup_targeted_regressions::late::blizzard_console_saved_variables_machine_seed_without_saved_vars_manager": 0.677417,
   "startup_targeted_regressions::late::c_action_bar_reads_configured_default_bar_indices": 1.480093,
   "startup_targeted_regressions::late::damage_meter_saved_variables_default_with_empty_saved_vars_storage": 0.818507,

@@ -24,7 +24,6 @@ fn login_env() -> common::LockedEnv {
             load_addon(&env.loader_env(), &toc)
                 .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
         }
-        env.apply_post_load_workarounds();
         settle_headless_startup(&env);
         env
     })

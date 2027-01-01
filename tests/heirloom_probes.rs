@@ -160,7 +160,6 @@ fn owned_heirloom_journal_hover_uses_collected_item_identity() {
     let env = env();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
@@ -174,7 +173,6 @@ fn heirloom_filters_control_displayed_rows_and_reset() {
     let env = env();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.exec(r#"
         C_AddOns.LoadAddOn('Blizzard_Collections'); assert(C_AddOns.IsAddOnLoaded('Blizzard_Collections'))

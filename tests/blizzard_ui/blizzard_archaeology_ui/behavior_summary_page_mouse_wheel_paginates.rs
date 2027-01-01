@@ -19,7 +19,6 @@ fn archaeology_summary_page_mouse_wheel_paginates_between_full_pages() {
     load_panel_addons(&env);
     seed_two_full_summary_pages(&env);
     load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     let probe = wheel_summary_page_probe(&env);

@@ -101,7 +101,6 @@ fn load_consumer(root: &str) -> WowLuaEnv {
         loaded.iter().any(|name| name == root),
         "{root} must load for its pinned consumer; loaded set: {loaded:?}"
     );
-    env.apply_post_load_workarounds();
     env
 }
 

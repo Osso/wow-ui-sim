@@ -21,7 +21,6 @@ fn load_ui(active_channel_id: Option<i32>) -> WowLuaEnv {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env
 }

@@ -141,7 +141,6 @@ pub fn setup_env_with_inputs(supply: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     seed_addon_search_paths(&env);
     if cfg!(feature = "client-wrath") {
         load_wrath_panel_core(&env);
-        env.apply_post_load_workarounds();
         fire_startup_events(&env);
         return env;
     }
@@ -160,7 +159,6 @@ pub fn setup_env_with_inputs(supply: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     }
     install_lua_harness_stubs(&env);
 
-    env.apply_post_load_workarounds();
     fire_startup_events(&env);
     env
 }
@@ -335,7 +333,6 @@ pub fn load_panel_ui(env: &WowLuaEnv) {
 pub fn start_panel_ui(env: &WowLuaEnv) {
     load_panel_ui(env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     fire_startup_events(env);
     if cfg!(any(
         feature = "client-retail",

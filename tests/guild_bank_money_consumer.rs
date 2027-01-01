@@ -32,7 +32,10 @@ fn shown_guild_bank_coins(env: &WowLuaEnv) -> String {
 fn guild_bank_lua_errors(env: &WowLuaEnv) -> Vec<String> {
     let state = env.state().borrow();
     let errors = state.lua_errors.iter();
-    errors.filter(|error| error.contains("GuildBank")).cloned().collect()
+    errors
+        .filter(|error| error.contains("GuildBank"))
+        .cloned()
+        .collect()
 }
 
 prefork_full_ui_case! {
@@ -119,7 +122,6 @@ fn new_forever_game_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Forever Lua environment");
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     let game = wow_ui_sim::screen::ScreenKind::Game;
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, game);
     env

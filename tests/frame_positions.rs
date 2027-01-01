@@ -65,17 +65,14 @@ fn create_env() -> WowLuaEnv {
     }
 
     load_game_ui(&env);
-    env.apply_post_load_workarounds();
 
     // Same sequence as run_headless_startup in main.rs
     fire_startup_events(&env);
     #[cfg(feature = "client-mists")]
     watched_reputation::supply_watched_reputation(&env);
-    env.apply_post_event_workarounds();
     env.state().borrow_mut().widgets.rebuild_anchor_index();
     process_pending_timers(&env);
     fire_one_on_update_tick(&env);
-    let _ = wow_ui_sim::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
 
     // Allow timer-driven layout callbacks to become due (real wall clock via Instant)
     std::thread::sleep(std::time::Duration::from_secs(2));

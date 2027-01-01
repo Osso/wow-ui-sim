@@ -10,7 +10,6 @@ fn load_frame_xml_consumer() -> WowLuaEnv {
         loaded.iter().any(|name| name == "Blizzard_FrameXML"),
         "Blizzard_FrameXML loads"
     );
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env
 }

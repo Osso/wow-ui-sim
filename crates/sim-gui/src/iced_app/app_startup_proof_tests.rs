@@ -168,9 +168,6 @@ fn startup_cleanup_layout_and_texture_warmup_precede_first_nonempty_quad() {
         end
         C_Timer.After(0, function()
             VisibleProof = textured('VisibleProof')
-            Baganator_WelcomeFrame = textured('Baganator_WelcomeFrame')
-            QuestInfoRequiredMoneyFrame = textured('QuestInfoRequiredMoneyFrame')
-            QuestInfoGroupSize = textured('QuestInfoGroupSize')
         end)
     "#,
         )
@@ -185,17 +182,12 @@ fn startup_cleanup_layout_and_texture_warmup_precede_first_nonempty_quad() {
         assert_no_quads(&draw_test_canvas(&app, size));
     }
     assert!(app.gui_startup_complete.get());
-    let visibility: (bool, bool, bool, bool) = app
+    let shown: bool = app
         .env
         .borrow()
-        .eval(
-            r#"
-        return VisibleProof:IsShown(), Baganator_WelcomeFrame:IsShown(),
-               QuestInfoRequiredMoneyFrame:IsShown(), QuestInfoGroupSize:IsShown()
-    "#,
-        )
+        .eval("return VisibleProof:IsShown()")
         .unwrap();
-    assert_eq!(visibility, (true, false, false, false));
+    assert!(shown, "the start keeps the window of a timer open");
     // Observe settled geometry and CPU pixels before the first drawable call.
     {
         let env = app.env.borrow();

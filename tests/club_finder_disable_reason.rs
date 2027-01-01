@@ -15,7 +15,6 @@ fn the_guild_finder_entry_opens_unless_the_account_is_muted() {
     let env = WowLuaEnv::new().expect("Lua environment");
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(r#"assert(C_AddOns.LoadAddOn("Blizzard_Communities"))"#)
         .expect("load Blizzard_Communities");

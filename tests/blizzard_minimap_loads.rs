@@ -121,7 +121,6 @@ fn load_full_game_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
 
     env
@@ -567,7 +566,6 @@ fn retail_original_minimap_owns_calendar_invite_initialization_and_refresh() {
     "#,
     )
     .expect("selected original Minimap XML OnLoad owns the invite count before startup events");
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
 
     for _ in 0..2 {

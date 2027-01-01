@@ -3,7 +3,7 @@
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::addon_modules;
 use crate::lua_api::execution_budget::ScriptLimits;
-use crate::lua_api::globals::security::{mark_secure_replay_state, mark_secure_state};
+use crate::lua_api::globals::security::mark_secure_state;
 use crate::lua_api::methods::create_string;
 use crate::lua_api::script_helpers::{call_chunk_reporting, call_error_handler_state};
 use crate::lua_api::taint::stamp_addon_taint_state;
@@ -26,28 +26,6 @@ pub(crate) fn load_lua_file_named(
     ctx: &AddonContext,
     timing: &mut LoadTiming,
 ) -> Result<(), LoadError> {
-    load_lua_file_with_environment(env, path, chunk_name, ctx, timing, false)
-}
-
-// temporary: lt-635e proxy on Retail 12.1.5; other profiles replay in secureenv.
-pub(crate) fn load_secure_replay_lua_file_named(
-    env: &LoaderEnv<'_>,
-    path: &Path,
-    chunk_name: &str,
-    ctx: &AddonContext,
-    timing: &mut LoadTiming,
-) -> Result<(), LoadError> {
-    load_lua_file_with_environment(env, path, chunk_name, ctx, timing, true)
-}
-
-fn load_lua_file_with_environment(
-    env: &LoaderEnv<'_>,
-    path: &Path,
-    chunk_name: &str,
-    ctx: &AddonContext,
-    timing: &mut LoadTiming,
-    use_replay_environment: bool,
-) -> Result<(), LoadError> {
     let io_start = Instant::now();
     let bytes = std::fs::read(path).map_err(|e| LoadError::io_with_path(path, e))?;
     timing.io_time += io_start.elapsed();
@@ -55,12 +33,12 @@ fn load_lua_file_with_environment(
     let timing_before = LuaFileTimingSnapshot::from_load_timing(timing);
     let func = compile_lua_file(env, &bytes, chunk_name, timing)?;
     let module = if addon_modules::enabled() {
-        let environment = module_environment(ctx, use_replay_environment);
+        let environment = module_environment(ctx);
         begin_addon_module(env, environment, &func, path, ctx)?
     } else {
         None
     };
-    let execution = execute_lua_file(env, func, ctx, chunk_name, timing, use_replay_environment);
+    let execution = execute_lua_file(env, func, ctx, chunk_name, timing);
     if let Some(module) = module {
         complete_addon_module(env, module, &execution)?;
     }
@@ -70,8 +48,8 @@ fn load_lua_file_with_environment(
     Ok(())
 }
 
-fn module_environment(ctx: &AddonContext<'_>, use_replay_environment: bool) -> ModuleEnvironment {
-    if use_replay_environment || ctx.use_secure_env {
+fn module_environment(ctx: &AddonContext<'_>) -> ModuleEnvironment {
+    if ctx.use_secure_env {
         ModuleEnvironment::Secure
     } else {
         ModuleEnvironment::Global
@@ -215,16 +193,10 @@ fn execute_lua_file(
     ctx: &AddonContext,
     chunk_name: &str,
     timing: &mut LoadTiming,
-    use_replay_environment: bool,
 ) -> Result<rilua::Val, LoadError> {
     let call_start = Instant::now();
-    let exec_result = env.with_state(|state| {
-        if use_replay_environment {
-            execute_compiled_lua_file_with_environment(state, func, ctx, chunk_name, true)
-        } else {
-            execute_compiled_lua_file(state, func, ctx, chunk_name)
-        }
-    });
+    let exec_result =
+        env.with_state(|state| execute_compiled_lua_file(state, func, ctx, chunk_name));
     let call_elapsed = call_start.elapsed();
     timing.lua_call_time += call_elapsed;
     timing.lua_exec_time += call_elapsed;
@@ -238,17 +210,7 @@ fn execute_compiled_lua_file(
     ctx: &AddonContext,
     chunk_name: &str,
 ) -> Result<rilua::Val, LoadError> {
-    execute_compiled_lua_file_with_environment(state, func, ctx, chunk_name, false)
-}
-
-fn execute_compiled_lua_file_with_environment(
-    state: &mut LuaState,
-    func: rilua::Function,
-    ctx: &AddonContext,
-    chunk_name: &str,
-    use_replay_environment: bool,
-) -> Result<rilua::Val, LoadError> {
-    prepare_addon_function_with_environment(state, &func, ctx, use_replay_environment)?;
+    prepare_addon_function(state, &func, ctx)?;
     if ctx.taint {
         ScriptLimits::of_file(state, ctx.name, chunk_name)
             .map_err(|error| report_lua_load_error(state, error))
@@ -265,24 +227,11 @@ pub(crate) fn prepare_addon_function(
     func: &rilua::Function,
     ctx: &AddonContext,
 ) -> Result<(), LoadError> {
-    prepare_addon_function_with_environment(state, func, ctx, false)
-}
-
-fn prepare_addon_function_with_environment(
-    state: &mut LuaState,
-    func: &rilua::Function,
-    ctx: &AddonContext,
-    use_replay_environment: bool,
-) -> Result<(), LoadError> {
     if ctx.taint {
         stamp_addon_taint_state(state, func, ctx.name)
             .map_err(|e| report_lua_load_error(state, e))?;
     }
-    if use_replay_environment {
-        mark_secure_replay_state(state, func).map_err(|e| report_lua_load_error(state, e))?;
-    } else if ctx.use_secure_env {
-        crate::lua_api::workarounds::refresh_missing_globals_for_secure_addon(state)
-            .map_err(|e| report_lua_load_error(state, e))?;
+    if ctx.use_secure_env {
         mark_secure_state(state, func).map_err(|e| report_lua_load_error(state, e))?;
     }
     crate::lua_api::loader_env::apply_loading_scoped_fenv_state(state, func)

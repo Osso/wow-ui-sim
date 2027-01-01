@@ -17,7 +17,6 @@ fn original_owner(root: &str) -> WowLuaEnv {
     let loaded = load_blizzard_addon_closure_into_env(&env, &cache, &[root], &[]);
     assert!(loaded.iter().any(|name| name == root), "{root}: {loaded:?}");
     println!("O actionbar/help selected closure: {loaded:?}");
-    env.apply_post_load_workarounds();
     for error in &env.state().borrow().lua_errors {
         eprintln!("O actionbar/help original owner error: {error:?}");
     }

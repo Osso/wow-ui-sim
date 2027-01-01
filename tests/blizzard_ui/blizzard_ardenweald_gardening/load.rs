@@ -17,7 +17,6 @@ fn ardenweald_gardening_loads_cleanly_with_no_recorded_lua_errors() {
         );
 
         ensure_player_frame_stub(env);
-        env.apply_post_load_workarounds();
         settle_headless_startup(env);
 
         let errors = env.state().borrow().lua_errors.clone();

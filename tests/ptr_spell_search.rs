@@ -54,7 +54,6 @@ fn setup() -> WowLuaEnv {
     }
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     {
         let mut state = env.state().borrow_mut();
         state.action_bars.clear();

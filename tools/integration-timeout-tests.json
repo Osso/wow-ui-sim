@@ -397,7 +397,6 @@
   "spellbook_layout::spellbook_spell_items_have_nonzero_rect",
   "spellbook_layout::spellbook_texture_requests_match_between_opens",
   "startup_targeted_regressions::cursor_hovered_item_globals_are_callable",
-  "startup_targeted_regressions::late::apply_post_load_workarounds_does_not_introduce_catalog_shop_numeric_error",
   "startup_targeted_regressions::late::blizzard_console_saved_variables_machine_seed_without_saved_vars_manager",
   "startup_targeted_regressions::late::c_action_bar_reads_configured_default_bar_indices",
   "startup_targeted_regressions::late::damage_meter_saved_variables_default_with_empty_saved_vars_storage",

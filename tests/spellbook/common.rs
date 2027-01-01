@@ -32,20 +32,17 @@ pub fn setup_full_ui() -> WowLuaEnv {
         }
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_sequence(&env);
     env
 }
 
 /// Match exact run_screenshot sequence:
-/// fire_startup_events → apply_post_event_workarounds → process_pending_timers
-/// → fire_one_on_update_tick → hide_runtime_hidden_frames
+/// fire_startup_events → process_pending_timers
+/// → fire_one_on_update_tick
 pub fn fire_startup_sequence(env: &WowLuaEnv) {
     wow_ui_sim::startup::fire_startup_events(env);
-    env.apply_post_event_workarounds();
     wow_ui_sim::startup::process_pending_timers(env);
     wow_ui_sim::startup::fire_one_on_update_tick(env);
-    let _ = wow_ui_sim::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
 }
 
 /// Open the spellbook once (first load, demand-loads Blizzard_PlayerSpells).

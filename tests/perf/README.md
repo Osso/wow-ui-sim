@@ -16,7 +16,7 @@ The shared helpers currently live in:
 
 - `tests/perf/game_ui.rs`
   - `load_timed_game_ui()` measures `WowLuaEnv::new` through Blizzard addon
-    load, `apply_post_load_workarounds()`, and the startup event sequence up to
+    load and the startup event sequence up to
     `UPDATE_CHAT_WINDOWS`
   - returns both the loaded env and per-phase timings so slow startup runs do
     not disappear into an undifferentiated wall-clock total

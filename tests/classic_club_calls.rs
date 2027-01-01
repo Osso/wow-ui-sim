@@ -10,7 +10,6 @@ fn load_game_ui() -> WowLuaEnv {
     env.state().borrow_mut().addon_base_paths = vec![ui];
     wow_ui_sim::xml::register_intrinsic_templates();
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.state().borrow_mut().lua_errors.clear();
     env

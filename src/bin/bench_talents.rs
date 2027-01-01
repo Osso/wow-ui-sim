@@ -21,13 +21,11 @@ fn load_ui_env() -> WowLuaEnv {
             eprintln!("[load {name}] FAILED: {error}");
         }
     }
-    env.apply_post_load_workarounds();
     env
 }
 
 fn fire_startup(env: &WowLuaEnv) {
     wow_ui_sim::startup::fire_startup_events(env);
-    env.apply_post_event_workarounds();
     wow_ui_sim::startup::process_pending_timers(env);
     wow_ui_sim::startup::fire_one_on_update_tick(env);
 }

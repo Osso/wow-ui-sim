@@ -5,6 +5,8 @@ use std::rc::Rc;
 
 #[cfg(feature = "client-mists")]
 use sha2::{Digest, Sha256};
+#[cfg(feature = "client-mists")]
+use wow_ui_sim::c_api::store_vas_model::StoreVasRealmInput;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::render::font::{DEFAULT_WOW_FONT, WowFontSystem};
 
@@ -28,12 +30,19 @@ fn original_mists_vas_cursor_does_not_run_before_hidden_character_selection() {
         format!("{:x}", Sha256::digest(&bytes)),
         "7f48cac9b28e29ed632dc5dc8486f5d11cc93fe7c481445d9c193ccc310027c8"
     );
+    env.state()
+        .borrow_mut()
+        .store_glue
+        .store_secure
+        .vas
+        .vas_realms
+        .push(StoreVasRealmInput::default());
     env.loader_env()
         .exec(std::str::from_utf8(&bytes).unwrap())
         .expect("load complete unmodified StoreUISecure original consumer");
     env.exec(r#"
         assert(type(VASCharacterSelectionTransferRealmEditBox_OnCursorChanged) == 'function')
-        assert(#C_StoreSecure.GetVASRealmList() > 0, 'realm fixture must not mask nil character')
+        assert(#C_StoreSecure.GetVASRealmList() == 1, 'realm fixture must not mask nil character')
         StoreCursorErrors = {}
         seterrorhandler(function(message)
             StoreCursorErrors[#StoreCursorErrors + 1] = tostring(message)

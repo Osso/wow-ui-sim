@@ -68,7 +68,6 @@ fn load_mists() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Mists achievement environment");
     super::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.exec(r#"assert(C_AddOns.LoadAddOn("Blizzard_AchievementUI"))"#)
         .expect("load the Mists achievement UI");

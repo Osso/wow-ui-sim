@@ -53,7 +53,6 @@ fn load_original_startup() -> WowLuaEnv {
         )
         .expect("original startup addon");
     }
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::collect_lua_error_startup(&env);
     assert_no_errors(&env, "stock startup");
     env

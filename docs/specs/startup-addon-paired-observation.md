@@ -4,7 +4,7 @@ Test-only observation in [`tests/startup_perf.rs`](../../tests/startup_perf.rs) 
 
 ## What it must do
 
-- [x] Preserve canonical `new_game_env`, discovery, ordered `load_addon` calls, post-load workarounds, startup events, readiness query (`UIParent ~= nil and PlayerFrame ~= nil and IsLoggedIn()`), original assertions, and strict elapsed `< 20s` threshold. Do not substitute a separate startup path.
+- [x] Preserve canonical `new_game_env`, discovery, ordered `load_addon` calls, startup events, readiness query (`UIParent ~= nil and PlayerFrame ~= nil and IsLoggedIn()`), original assertions, and strict elapsed `< 20s` threshold. Do not substitute a separate startup path.
 - [x] Start an outer wall clock immediately before each `load_addon` call and stop it immediately on return, before result conversion or row recording. Pair the successful result with that duration; preserve existing load-error behavior.
 - [x] Retain typed rows until the full startup clock stops after startup events. Recording and allocation overhead remain inside canonical elapsed time; subtract nothing. JSON encoding and stderr emission occur only after that clock stops.
 - [x] Emit one JSON row per successful addon load and one full-startup summary to stderr with prefix `[startup-observation]`, before either original readiness or budget assertion, so assertion failures leave observation evidence. Include full-startup total and existing addon-load, post-load-workaround, and startup-event phase durations as integer nanoseconds, plus the original readiness boolean.

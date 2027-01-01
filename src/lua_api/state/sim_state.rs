@@ -507,7 +507,7 @@ pub struct SimState {
     /// INFERRED (R88bn): the 19,000 ms phase ends after initial PLAYER_ENTERING_WORLD.
     pub(crate) startup_script_watchdog_phase: bool,
     pub(crate) script_watchdog_timeout_override: Option<std::time::Duration>,
-    pub post_event_workarounds_applied: bool,
+    pub fake_chat_started: bool,
     /// R88ad.8 native first-display state: 0, 1, then 2 before the event.
     pub screen_first_display_state: u8,
     pub account_save_enabled: bool,

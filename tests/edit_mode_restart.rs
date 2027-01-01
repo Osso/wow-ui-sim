@@ -53,7 +53,6 @@ pub(crate) fn load_whole_game_ui(env: &WowLuaEnv) -> Vec<String> {
     }
     env.sync_string_metatable_to_global_string();
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events(env);
     wow_ui_sim::startup::process_pending_timers(env);
     wow_ui_sim::startup::fire_one_on_update_tick(env);

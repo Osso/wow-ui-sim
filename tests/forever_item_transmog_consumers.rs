@@ -49,7 +49,9 @@ fn transmog_outfit_popup_adds_two_outfits_through_consumer() {
         let env = load_transmog_consumer();
         let result: String = env.eval(TRANSMOG_POPUP_LUA).expect("popup consumer");
         assert_eq!(result, "ok");
-        let result: String = env.eval(TRANSMOG_REFRESH_LUA).expect("outfit list consumer");
+        let result: String = env
+            .eval(TRANSMOG_REFRESH_LUA)
+            .expect("outfit list consumer");
         assert_eq!(result, "ok");
     });
 }
@@ -59,7 +61,6 @@ fn load_transmog_consumer() -> WowLuaEnv {
     let env = new_blizzard_addon_env(&ui);
     let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_Transmog"], &[]);
     assert!(loaded.iter().any(|name| name == "Blizzard_Transmog"));
-    env.apply_post_load_workarounds();
     env
 }
 
@@ -81,12 +82,12 @@ fn secure_target_consumer_drops_two_items_into_trade() {
         let env = new_blizzard_addon_env(&ui);
         let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_FrameXML"], &[]);
         assert!(loaded.iter().any(|name| name == "Blizzard_FrameXML"));
-        env.apply_post_load_workarounds();
-        env.state().borrow_mut().bag_items.extend([
-            ((0, 1), owned(6949, 101)),
-            ((0, 2), owned(6950, 102)),
-        ]);
-        env.exec(r#"
+        env.state()
+            .borrow_mut()
+            .bag_items
+            .extend([((0, 1), owned(6949, 101)), ((0, 2), owned(6950, 102))]);
+        env.exec(
+            r#"
             local button = CreateFrame("Button", nil, UIParent)
             button:SetAttribute("type", "target")
             button:SetAttribute("unit", "player")
@@ -96,7 +97,9 @@ fn secure_target_consumer_drops_two_items_into_trade() {
                 SecureActionButton_OnClick(button, "LeftButton", false, false, true)
                 assert(not CursorHasItem())
             end
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         assert_eq!(
             env.state()
                 .borrow()

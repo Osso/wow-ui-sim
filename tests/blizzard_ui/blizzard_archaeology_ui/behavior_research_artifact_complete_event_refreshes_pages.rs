@@ -19,7 +19,6 @@ fn archaeology_research_artifact_complete_event_plays_glow_without_page_refresh(
     load_panel_addons(&env);
     seed_completed_artifact_event_state(&env);
     load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
 
     let completion_event = fire_completion_event_probe(&env);

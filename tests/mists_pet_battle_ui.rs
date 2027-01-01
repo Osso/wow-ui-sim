@@ -18,7 +18,6 @@ fn load_full_game_ui() -> WowLuaEnv {
     }
 
     load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }

@@ -23,7 +23,6 @@ fn load_blizzard_addons(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         }
     }
     assert!(loaded_menu, "Blizzard_Menu should be in the addon order");
-    env.apply_post_load_workarounds();
 }
 
 #[test]

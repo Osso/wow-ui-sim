@@ -64,7 +64,6 @@ fn load_full_game_ui_with_plunderstorm_basics() -> WowLuaEnv {
         .expect("explicit load_addon for Blizzard_PlunderstormBasics succeeds");
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
 
     env

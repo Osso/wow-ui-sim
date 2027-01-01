@@ -46,7 +46,6 @@ fn load_full_ui_for(screen: ScreenKind) -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
 
-    env.apply_post_load_workarounds();
     env
 }
 

@@ -18,7 +18,6 @@ fn load_bonus_tracker() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env.exec("A_Admin.SetScenarioCriteria({stepID=1,title='Main',description='Details'}, {})")
         .unwrap();

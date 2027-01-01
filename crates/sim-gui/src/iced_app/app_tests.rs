@@ -973,38 +973,6 @@ fn gui_startup_settles_bounded_on_update_work_at_completion() {
 }
 
 #[test]
-fn gui_startup_closes_windows_created_by_startup_timers() {
-    let mut app = build_test_app(ScreenKind::Game);
-    let env = Rc::clone(&app.env);
-    env.borrow()
-        .exec(
-            r#"
-            C_Timer.After(0, function()
-                Baganator_WelcomeFrame = CreateFrame("Frame", "Baganator_WelcomeFrame", UIParent)
-                Baganator_WelcomeFrame:Show()
-            end)
-            "#,
-        )
-        .expect("startup timer window setup should succeed");
-
-    complete_gui_startup(&mut app);
-    let created: bool = env
-        .borrow()
-        .eval("return Baganator_WelcomeFrame ~= nil")
-        .unwrap();
-    assert!(created, "startup timer must actually create the window");
-
-    let shown: bool = env
-        .borrow()
-        .eval("return Baganator_WelcomeFrame and Baganator_WelcomeFrame:IsShown() or false")
-        .expect("startup timer window visibility should be readable");
-    assert!(
-        !shown,
-        "startup cleanup should also close windows created by startup timers"
-    );
-}
-
-#[test]
 fn parse_fast_tick_ms_accepts_positive_integers() {
     assert_eq!(parse_fast_tick_ms("1"), Some(1));
     assert_eq!(parse_fast_tick_ms(" 8 "), Some(8));

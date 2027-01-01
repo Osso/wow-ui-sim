@@ -259,7 +259,7 @@ fn register_friends_tooltip(widgets: &mut WidgetRegistry, ui_parent_id: u64, own
 }
 
 fn create_default_chat_frame(widgets: &mut WidgetRegistry, ui_parent_id: u64, owner: u16) {
-    // Overwritten by show_chat_frame workaround when chat addons load.
+    // The stock chat frame replaces it when the chat addons load.
     register_frame(
         widgets,
         WidgetType::MessageFrame,

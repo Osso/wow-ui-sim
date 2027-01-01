@@ -552,6 +552,22 @@ fn shutdown_callback_writes_complete_before_both_scopes_are_saved() {
     }
 }
 
+/// An addon such as BugGrabber replaces `seterrorhandler`. The end of the load keeps its function.
+#[test]
+fn the_end_of_the_load_keeps_a_replaced_seterrorhandler() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(not pcall(coroutine.create, seterrorhandler), 'a native function makes no coroutine')
+        AddonSetErrorHandler = function() end
+        seterrorhandler = AddonSetErrorHandler
+    "#,
+    )
+    .unwrap();
+    env.exec("assert(seterrorhandler == AddonSetErrorHandler)")
+        .unwrap();
+}
+
 #[test]
 fn callback_failure_preserves_data_and_retry_can_succeed_after_handler_repair() {
     let mut fixture = Fixture::new();

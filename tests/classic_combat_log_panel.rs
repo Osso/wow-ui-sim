@@ -12,7 +12,6 @@ fn logged_in_env() -> WowLuaEnv {
     env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
     wow_ui_sim::xml::register_intrinsic_templates();
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     let errors = env.state().borrow().lua_errors.clone();
     assert!(errors.is_empty(), "login errors: {errors:?}");

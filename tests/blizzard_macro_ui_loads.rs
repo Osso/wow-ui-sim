@@ -598,7 +598,6 @@ fn selected_startup_before_macro_lod() -> WowLuaEnv {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("[load {}] FAILED: {error}", addon.name));
     }
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
 
     env

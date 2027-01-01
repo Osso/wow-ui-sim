@@ -5,9 +5,8 @@
 Task [lt-fb68](https://tasks.sakuin.org/tasks/lt-fb68) quotes the R88ad.7-10
 ANSWER for Retail **12.1.5.70688**. The runtime cache is Retail **12.1.5.70783**,
 so consumer behaviour is a compatibility observation, not native conformance
-proof. The producers are registered only for `client-retail`. PTR, WoW Forever,
-Mists and Wrath keep the shared bootstrap defaults because this evidence does not
-cover them. The globals stay exposed on Game screens as before; native Glue-only
+proof. All clients register the same producers; their behavior outside Retail is
+INFERRED from this evidence. The globals stay exposed on Game screens as before; native Glue-only
 scope is not claimed.
 
 Labels: **VERIFIED** facts come from the ANSWER and are the only facts the tests
@@ -36,6 +35,11 @@ blocks as the normal result.
   False writes `0` and every other value writes `1` to a present
   `g_accountUsesToken` setting. It returns zero values.
 - [x] VERIFIED: No getter or setter dispatches a named event.
+- [x] Classic clients: an argument error is the plain usage text, without an argument number
+  (VERIFIED Mists, answers 424 and 433; INFERRED Era, Anniversary, Wrath). The texts are
+  `Usage: SetSavedAccountName("accountName")` and `Usage: SetUsesToken( 0 | 1 )`. The argument
+  test of `SetUsesToken` is UNKNOWN; the stock login screen passes `false`, so a Boolean is no
+  error (INFERRED).
 
 Simulator boundary: "setting exists" means the CVar store has a value for that
 name (catalogue default, runtime registration, persisted override or imported
@@ -99,6 +103,9 @@ any native reset lifecycle UNKNOWN, so that reset is host policy.
   `Usage: local result = GetLoginScreenBackground(highResFileID, lowResFileID)`.
   It publishes `high` when a native background object accepts it, otherwise `low`;
   an empty object list selects `low`.
+- [x] Classic clients: the stock screen passes two model paths, and the answer is the
+  low-resolution path (INFERRED from Retail). The usage text is
+  `Usage: GetLoginScreenBackground("highresbg", "lowresbg")` (VERIFIED Mists).
 
 - INFERRED (own commit, no test assertion): Retail `IsTestBuild` reads no argument
   and returns false. VERIFIED parts: it inspects no argument, its result starts
@@ -110,6 +117,9 @@ a native background object's file/model helper accepts. Empty by default, so the
 low ID is selected.
 
 ### R88ad.10 audio controls
+
+- [x] Classic clients have the texts `Usage: PlayGlueMusic("SoundKit ID")` and
+  `Usage: PlayGlueAmbience("SoundKit ID", "(optional)fade in time")` (VERIFIED Mists).
 
 - [x] VERIFIED: `PlayGlueMusic(kit)` and `PlayGlueAmbience(kit [, fade])` use the
   signed 32-bit kit parser and their Usage texts; the fade must be finite
@@ -151,20 +161,8 @@ single-precision and overflow inputs), the both-flag `PlayGlueMusic`
 suppression and the fourth `GetServerName` Boolean.
 
 
-## Retired defaults
+## No Lua defaults
 
-On Retail, `shared_bootstrap.lua` no longer installs its defaults for the
-fourteen R88ad.7, .8, .9 (`GetLoginScreenBackground`) and .10 globals or for
-`IsTestBuild` (`retireGlueStateDefaults`).
-
-- For the fourteen globals the removal is behaviour-neutral: the shared bootstrap
-  runs before `register_globals`, whose Retail `glue_state::register` replaced each
-  default.
-- `IsTestBuild` is a real behaviour change on Retail (INFERRED, commit
-  `b31847b13`, no assertion): it changed from true to false. The original
-  `GameRulesUtil.ShouldShowAddOns` (`GameRulesUtil.lua:63`) and
-  `AddonCompartmentMixin:UpdateDisplay` (`AddonCompartment.lua:146`) now depend on
-  the `UserAddonsDisabled` game rule; a true result no longer bypasses it.
-
-The unread `SimState` fields `saved_account_name`, `saved_account_list` and
-`uses_token` were removed. Other profiles keep the defaults.
+`shared_bootstrap.lua` has no default for these globals on any client. `IsTestBuild` comes from
+`build_identity_defaults.rs`: true on PTR, false elsewhere. Stock `GameRulesUtil.ShouldShowAddOns`
+and `AddonCompartmentMixin:UpdateDisplay` depend on it.

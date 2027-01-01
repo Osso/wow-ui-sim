@@ -12,7 +12,6 @@ fn ptr_auction_house_does_not_publish_snapshot_only_hide_wrapper() {
         common::with_timeout(240, || {
             let env = common::panel_fixtures::setup_env();
             load_auction_house_through_runtime(&env);
-            env.apply_post_load_workarounds();
 
             let wrapper_hides_frame: bool = env
                 .eval(
@@ -109,7 +108,6 @@ fn load_show_hide_prerequisites(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         "#,
     )
     .expect("show/hide prerequisite addons should load");
-    env.apply_post_load_workarounds();
 }
 
 fn load_auction_house_through_runtime(env: &wow_ui_sim::lua_api::WowLuaEnv) {
@@ -131,7 +129,6 @@ fn mainline_auction_house_bootstrap_hide_wrapper_hides_the_open_frame() {
         common::with_timeout(240, || {
             let env = common::panel_fixtures::setup_env();
             load_auction_house_through_runtime(&env);
-            env.apply_post_load_workarounds();
 
             let wrapper_targeted_frame: bool = env
                 .eval(

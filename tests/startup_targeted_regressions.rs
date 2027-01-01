@@ -66,7 +66,6 @@ fn load_and_startup_env() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     run_standard_startup(&env, || {});
     env
 }
@@ -114,7 +113,6 @@ fn load_targeted_startup_env(messages: &mut Vec<String>) -> WowLuaEnv {
     let env = new_targeted_startup_env();
     load_blizzard_addons_collecting(&env, messages, |_, _| {});
 
-    env.apply_post_load_workarounds();
     common::install_error_collector(&env, "__targeted_startup_errors");
     env
 }
@@ -126,7 +124,6 @@ fn load_with_early_error_collector(messages: &mut Vec<String>) -> WowLuaEnv {
         drain_startup_errors(env, messages);
     });
 
-    env.apply_post_load_workarounds();
     env
 }
 

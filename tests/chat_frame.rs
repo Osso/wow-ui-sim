@@ -152,7 +152,6 @@ pub(crate) fn setup_env() -> WowLuaEnv {
     // SETTINGS_LOADED calls NPE_LoadUI, published by this LoD bootstrap at startup.
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events(&env);
     env
 }

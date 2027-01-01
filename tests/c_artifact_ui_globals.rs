@@ -231,7 +231,6 @@ fn original_status_tracking_manager_uses_equipped_artifact_record() {
     let env = WowLuaEnv::new().expect("env");
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     let eligible = || {
         env.eval::<bool>(
             "return StatusTrackingManagerMixin:CanShowBar(StatusTrackingBarInfo.BarsEnum.Artifact)",

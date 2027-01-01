@@ -35,7 +35,6 @@ fn load_panel() -> WowLuaEnv {
     seed_rows(&env);
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     env
 }
 
@@ -535,7 +534,6 @@ fn reputation_toggle_record_index_outside_0_999_noops() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     seed_record_index_rows(&env);
     register_update_faction_counter(&env);
     let before = faction_event_count(&env);
@@ -565,7 +563,6 @@ fn reputation_toggle_record_index_in_range_toggles() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     seed_record_index_rows(&env);
     register_update_faction_counter(&env);
     assert_record_index_in_range_toggles(&env, 2, 899202, 999);
@@ -576,7 +573,6 @@ fn reputation_toggle_record_index_5_toggles() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     seed_record_index_rows(&env);
     register_update_faction_counter(&env);
     assert_record_index_in_range_toggles(&env, 4, 899203, 5);
@@ -592,7 +588,6 @@ fn reputation_toggle_first_sort_position_noops_stormwind() {
     env.state().borrow_mut().populate_shipped_scenario();
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     assert_eq!(
         env.eval::<i32>("return C_Reputation.GetFactionDataByIndex(1).factionID")
             .unwrap(),

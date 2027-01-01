@@ -2,7 +2,7 @@ use crate::common;
 
 #[cfg(all(feature = "optional-tests", feature = "client-retail"))]
 use wow_ui_sim::c_api::c_character_creation::{StartingZoneChoiceInput, StartingZoneChoicesInput};
-#[cfg(all(feature = "optional-tests", feature = "retail-12-1-5"))]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 use wow_ui_sim::c_api::store_catalog_model::{StoreProductInput, StoreProductSharedData};
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -567,7 +567,6 @@ fn load_blizzard_screen_before_workarounds(
         }
 
         before_workarounds(&env);
-        env.apply_post_load_workarounds();
         settle_headless_startup(&env);
         env
     })
@@ -661,6 +660,7 @@ fn mainline_direct_start_retrieves_the_character_list() {
             assert(not CharacterSelect.retrievingCharacters)
             assert(not StaticPopup_FindVisible('RETRIEVING_CHARACTER_LIST'))
             assert(GetCharacterSelection() == 1 and CharacterSelect.selectedIndex == 1)
+            assert(not ChatFrame1EditBox:IsShown(), 'the character screen has no chat edit box')
         "#).unwrap();
         let (rows, _, _): (i32, i32, i32) = env.eval(VAS_LOCK_ROWS).unwrap();
         let characters: i32 = env.eval("return GetNumCharacters()").unwrap();
@@ -3926,7 +3926,7 @@ const R88Q_REMOVAL_BEFORE: &str = r#"
 // INFERRED (simulator mapping): fixture product rows supply details to the
 // original Glue consumer through C_StoreSecure.GetProductInfo. R88q.q1 proves
 // that the consumer passes the product ID; it does not prove native acquisition.
-#[cfg(all(feature = "optional-tests", feature = "retail-12-1-5"))]
+#[cfg(all(feature = "optional-tests", modern_retail_api))]
 fn seed_r88q_product_inputs(env: &WowLuaEnv) {
     let products = [2003, 189].map(|product_id| StoreProductInput {
         product_id,
@@ -3946,18 +3946,6 @@ fn seed_r88q_product_inputs(env: &WowLuaEnv) {
         .extend(products);
 }
 
-// Other profiles still expose the compatibility bootstrap's Lua product table.
-#[cfg(all(
-    feature = "optional-tests",
-    modern_retail_api,
-    not(feature = "retail-12-1-5")
-))]
-fn seed_r88q_product_inputs(env: &WowLuaEnv) {
-    env.exec(
-        "__wow_store_state.productsByID[189] = {productID=189, sharedData={name='Fixture B'}}",
-    )
-    .expect("seed explicit host product input for original Glue consumers");
-}
 #[cfg(all(feature = "optional-tests", modern_retail_api))]
 mod r88q_routes {
     pub use super::r88q_receive::{

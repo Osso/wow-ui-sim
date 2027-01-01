@@ -95,7 +95,6 @@ fn consumer_env() -> WowLuaEnv {
             .unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -125,7 +124,6 @@ fn initiative_tracker_env() -> WowLuaEnv {
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec("A_Admin.SetManualClock(0)").unwrap();
     env

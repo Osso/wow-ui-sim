@@ -56,23 +56,18 @@ enum EnvironmentPass {
     Bootstrap,
     Secure,
     SecureDependency,
-    SecureReplay,
 }
 
 impl EnvironmentPass {
     fn use_secure_env(self, ctx: &AddonContext<'_>) -> bool {
         match self {
             Self::Normal | Self::Bootstrap => ctx.use_secure_env,
-            Self::Secure | Self::SecureDependency | Self::SecureReplay => true,
+            Self::Secure | Self::SecureDependency => true,
         }
     }
 
-    fn loads_xml(self) -> bool {
-        !matches!(self, Self::SecureReplay)
-    }
-
     fn skips_explicit_environment(self) -> bool {
-        matches!(self, Self::SecureDependency | Self::SecureReplay)
+        self == Self::SecureDependency
     }
 
     fn is_secure_load(self) -> bool {
@@ -316,6 +311,8 @@ fn load_addon_internal_body(
     Ok(())
 }
 
+/// A secure addon loads its dependencies in the secure environment too: VERIFIED for Retail, PTR,
+/// Forever and Mists (answer 375 c4), INFERRED for Era and Anniversary. Wrath has no secure addon.
 fn load_secure_dependencies_for_pass(
     env: &LoaderEnv<'_>,
     toc: &TocFile,
@@ -323,16 +320,10 @@ fn load_secure_dependencies_for_pass(
     result: &mut LoadResult,
     secure_load_path: &mut HashSet<String>,
 ) -> Result<(), LoadError> {
-    if pass.is_secure_load() && uses_secure_dependency_pass() {
+    if pass.is_secure_load() {
         load_secure_dependencies(env, toc, result, secure_load_path)?;
     }
     Ok(())
-}
-
-/// R88g.1 (Retail 70688) loads a secure addon's dependencies in secureenv. Evidence: pr46-49-decomp-answers.md, sections R88g.1.
-/// Other profiles keep master's library replay; their native behavior is UNKNOWN.
-fn uses_secure_dependency_pass() -> bool {
-    crate::client_profile::is_active_retail_12_1_5()
 }
 
 fn load_addon_files_and_finish(
@@ -387,9 +378,6 @@ fn apply_addon_post_load(
     saved_vars_mgr: Option<&mut SavedVariablesManager>,
     result: &mut LoadResult,
 ) {
-    if pass == EnvironmentPass::Normal {
-        maybe_replay_blizzard_lua_in_secure_env(env, toc, folder_name, ctx, result);
-    }
     if pass == EnvironmentPass::SecureDependency {
         return;
     }
@@ -831,7 +819,7 @@ fn load_addon_files(
         if toc.file_is_bootstrap(index) && file.is_file() {
             mark_bootstrap_file_started(env, folder_name, (index, file_ctx.use_secure_env));
         }
-        load_addon_file(env, &file_ctx, result, &file, file_rel, pass);
+        load_addon_file(env, &file_ctx, result, &file, file_rel);
     }
 }
 
@@ -922,8 +910,7 @@ fn skips_loaded_dependency_xml(
     pass: EnvironmentPass,
     file_rel: &Path,
 ) -> bool {
-    let retail_raid_warning_xml =
-        uses_secure_dependency_pass() && is_secure_raid_warning_frame_xml(ctx, pass, file_rel);
+    let retail_raid_warning_xml = is_secure_raid_warning_frame_xml(ctx, pass, file_rel);
     let loaded_dependency_xml = pass == EnvironmentPass::SecureDependency
         && file_rel
             .extension()
@@ -1082,166 +1069,12 @@ fn mark_bootstrap_file_started(env: &LoaderEnv<'_>, folder_name: &str, file: (us
     }
 }
 
-fn maybe_replay_blizzard_lua_in_secure_env(
-    env: &LoaderEnv<'_>,
-    toc: &TocFile,
-    folder_name: &str,
-    ctx: &AddonContext,
-    result: &mut LoadResult,
-) {
-    if ctx.use_secure_env {
-        return;
-    }
-    if !is_secure_replay_library_addon(folder_name)
-        && !is_secure_replay_dependency(env, folder_name)
-    {
-        return;
-    }
-
-    load_addon_files(
-        env,
-        toc,
-        folder_name,
-        ctx,
-        EnvironmentPass::SecureReplay,
-        result,
-    );
-    if folder_name == "Blizzard_GlueParent" {
-        publish_glue_parent_to_secure_env(env, result);
-    }
-}
-
-/// A replay runs only the Lua files, and `GlueParent_AddModalFrame` shows a child of this XML frame.
-fn publish_glue_parent_to_secure_env(env: &LoaderEnv<'_>, result: &mut LoadResult) {
-    let publication = env.with_state(|state| {
-        use crate::lua_api::globals::security::publish_secure_env_key_if_vacant;
-        let glue_parent =
-            crate::lua_api::methods::table_get(state, Val::Table(state.global), "GlueParent");
-        publish_secure_env_key_if_vacant(state, "GlueParent", glue_parent)
-    });
-    if let Err(error) = publication {
-        result
-            .warnings
-            .push(format!("Secure GlueParent publication: {error}"));
-    }
-}
-
-const SECURE_REPLAY_LIBRARY_ADDONS: &[&str] = &[
-    "Blizzard_SharedXMLBase",
-    // The secure copy of `print` (answer 375 c4).
-    "Blizzard_PrintHandler",
-    "Blizzard_SharedXML",
-    "Blizzard_FrameXMLUtil",
-    "Blizzard_CombatLogBase",
-    "Blizzard_CatalogShopSharedTemplates",
-    "Blizzard_CatalogShopSharedUtil",
-    "Blizzard_AsyncRequest",
-    "Blizzard_GameTooltip",
-    "Blizzard_RaidWarning",
-];
-
-pub(super) fn is_secure_replay_library_addon(folder_name: &str) -> bool {
-    // Retail 12.1.5 secure loads use the shared dependency pass; preserve the
-    // legacy replay path where R88g.1 does not apply. Evidence: pr46-49-decomp-answers.md, sections R88g.1.
-    if crate::client_profile::is_active_retail_12_1_5() {
-        return false;
-    }
-
-    // PrivateAurasUI declares SharedXMLGame as a dependency. The PTR tooltip registers
-    // an accessor from TooltipDataHandler.lua in secureenv; the Classic
-    // Blizzard_PrivateAurasUI.lua:386 reads CompactRaidGroupTypeEnum there.
-    if folder_name == "Blizzard_SharedXMLGame"
-        && matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Ptr
-                | crate::client_profile::ClientProfile::Mists
-                | crate::client_profile::ClientProfile::Era
-                | crate::client_profile::ClientProfile::Anniversary
-        )
-    {
-        return true;
-    }
-
-    // The Classic Blizzard_StoreUI declares both as dependencies. In secureenv it reads
-    // NUM_BAG_SLOTS of FrameXMLBase and, on the glue screens, GlueParent_AddModalFrame.
-    if matches!(folder_name, "Blizzard_FrameXMLBase" | "Blizzard_GlueParent")
-        && matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Mists
-                | crate::client_profile::ClientProfile::Era
-                | crate::client_profile::ClientProfile::Anniversary
-        )
-    {
-        return true;
-    }
-
-    // These Classic colors consume public FrameXML masks, absent in secureenv.
-    if folder_name == "Blizzard_CombatLogBase"
-        && matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Mists
-                | crate::client_profile::ClientProfile::Era
-                | crate::client_profile::ClientProfile::Anniversary
-        )
-    {
-        return false;
-    }
-
-    SECURE_REPLAY_LIBRARY_ADDONS.contains(&folder_name)
-}
-
-fn secure_replay_dependency_names(metadata: &crate::toc::TocMetadata) -> Vec<String> {
-    crate::toc::collect_metadata_lists(
-        metadata,
-        &[
-            "Dep",
-            "RequiredDep",
-            "Dependencies",
-            "RequiredDeps",
-            "OptionalDep",
-            "OptionalDeps",
-        ],
-    )
-}
-
-/// INFERRED (R88cj): Forever secure replay follows enabled secure TOC dependencies.
-fn is_secure_replay_dependency(env: &LoaderEnv<'_>, folder_name: &str) -> bool {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
-        return false;
-    }
-    let state = env.state().borrow();
-    let mut pending = state
-        .addons
-        .iter()
-        .filter(|addon| addon.enabled && addon.use_secure_env)
-        .flat_map(|addon| secure_replay_dependency_names(&addon.metadata))
-        .collect::<Vec<_>>();
-    let mut visited = HashSet::new();
-    while let Some(dependency) = pending.pop() {
-        if !visited.insert(dependency.clone()) {
-            continue;
-        }
-        if dependency == folder_name {
-            return true;
-        }
-        if let Some(addon) = state
-            .addons
-            .iter()
-            .find(|addon| addon.folder_name == dependency)
-        {
-            pending.extend(secure_replay_dependency_names(&addon.metadata));
-        }
-    }
-    false
-}
-
 fn load_addon_file(
     env: &LoaderEnv<'_>,
     ctx: &AddonContext<'_>,
     result: &mut LoadResult,
     file: &std::path::Path,
     declared_rel: &std::path::Path,
-    pass: EnvironmentPass,
 ) {
     let _loading_environment_guard = enter_loading_environment(env, ctx.use_secure_env);
     let _nil_symbol_environment_guard = enter_nil_symbol_environment(env, ctx.use_secure_env);
@@ -1251,9 +1084,8 @@ fn load_addon_file(
     }
 
     match file.extension().and_then(|ext| ext.to_str()).unwrap_or("") {
-        "lua" => load_addon_lua_file(env, ctx, result, file, declared_rel, pass),
-        "xml" if pass.loads_xml() => load_addon_xml_file(env, ctx, result, file, declared_rel),
-        "xml" => {}
+        "lua" => load_addon_lua_file(env, ctx, result, file, declared_rel),
+        "xml" => load_addon_xml_file(env, ctx, result, file, declared_rel),
         _ => result
             .warnings
             .push(format!("{}: unknown file type", file.display())),
@@ -1277,15 +1109,10 @@ fn load_addon_lua_file(
     result: &mut LoadResult,
     file: &std::path::Path,
     declared_rel: &std::path::Path,
-    pass: EnvironmentPass,
 ) {
     let chunk_name = sim_addon_source::addon_chunk_name(ctx.name, &declared_rel.to_string_lossy());
-    let load = if pass == EnvironmentPass::SecureReplay {
-        super::lua_file::load_secure_replay_lua_file_named
-    } else {
-        super::lua_file::load_lua_file_named
-    };
-    let load_result = load(env, file, &chunk_name, ctx, &mut result.timing);
+    let load_result =
+        super::lua_file::load_lua_file_named(env, file, &chunk_name, ctx, &mut result.timing);
     match load_result {
         Ok(()) => {
             result.lua_files += 1;

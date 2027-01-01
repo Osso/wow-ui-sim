@@ -8,7 +8,6 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 pub fn setup_full_env() -> WowLuaEnv {
     let env = load_full_env_without_post_load();
-    env.apply_post_load_workarounds();
     if ACTIVE == ClientProfile::Wrath {
         wow_ui_sim::startup::fire_startup_events(&env);
         return env;

@@ -75,7 +75,6 @@ fn load_game_screen() -> WowLuaEnv {
         }
     }
 
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
@@ -237,7 +236,6 @@ fn game_boot_has_no_unexpected_lua_errors() {
             }
         }
 
-        env.apply_post_load_workarounds();
         common::install_error_collector(&env, "__game_boot_errors");
         take_lua_errors(&env);
         fire_startup_events_for_screen(&env, ScreenKind::Game);
@@ -274,7 +272,6 @@ fn game_boot_lua_errors_pipeline_finishes() {
     test_timeout! {
         let env = load_game_screen();
         take_lua_errors(&env);
-        env.apply_post_event_workarounds();
         assert_no_lua_errors_after_stage(&env, "game boot post-event workarounds");
         env.state().borrow_mut().widgets.rebuild_anchor_index();
         assert_no_lua_errors_after_stage(&env, "game boot anchor-index rebuild");
@@ -282,30 +279,6 @@ fn game_boot_lua_errors_pipeline_finishes() {
         assert_no_lua_errors_after_stage(&env, "game boot process_pending_timers");
         fire_one_on_update_tick(&env);
         assert_no_lua_errors_after_stage(&env, "game boot on_update tick");
-        let _ = wow_ui_sim::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
-        assert_no_lua_errors_after_stage(&env, "game boot hide runtime hidden frames");
-    }
-}
-
-#[test]
-fn hide_runtime_hidden_frames_hides_quest_info_free_floating_frames() {
-    test_timeout! {
-        let env = load_game_screen();
-        let _ = wow_ui_sim::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
-        let required_money_shown: bool = env
-            .eval("return QuestInfoRequiredMoneyFrame ~= nil and QuestInfoRequiredMoneyFrame:IsShown()")
-            .expect("probe QuestInfoRequiredMoneyFrame shown state");
-        let group_size_shown: bool = env
-            .eval("return QuestInfoGroupSize ~= nil and QuestInfoGroupSize:IsShown()")
-            .expect("probe QuestInfoGroupSize shown state");
-        assert!(
-            !required_money_shown,
-            "QuestInfoRequiredMoneyFrame should be hidden after runtime hidden frame pass"
-        );
-        assert!(
-            !group_size_shown,
-            "QuestInfoGroupSize should be hidden after runtime hidden frame pass"
-        );
     }
 }
 

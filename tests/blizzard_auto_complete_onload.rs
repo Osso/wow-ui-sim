@@ -2,9 +2,9 @@ use crate::common;
 
 use common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
-use wow_ui_sim::loader::load_addon;
-#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
 use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
+#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+use wow_ui_sim::loader::load_addon;
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
@@ -80,12 +80,9 @@ fn load_login_screen_with_autocomplete_preloaded(seed_secure_name: bool) -> comm
         let autocomplete_toc = ui.join("Blizzard_AutoComplete/Blizzard_AutoComplete.toc");
         load_addon(&env.loader_env(), &autocomplete_toc)
             .expect("ordinary AutoComplete request should load");
-        env.exec(
-            "rawset(_G, '__ordinaryAutoCompleteInstructions', AutoCompleteInstructions)",
-        )
-        .expect("save the ordinary AutoComplete FontString");
+        env.exec("rawset(_G, '__ordinaryAutoCompleteInstructions', AutoCompleteInstructions)")
+            .expect("save the ordinary AutoComplete FontString");
         load_login_addons(&env, &ui);
-        env.apply_post_load_workarounds();
         settle_headless_startup(&env);
         env
     })
@@ -101,7 +98,11 @@ fn auto_complete_secure_probe(env: &WowLuaEnv) -> (bool, bool, bool, bool, bool)
             .find(|addon| addon.folder_name == ROOT)
             .map(|addon| (addon.loaded, addon.secure_loaded))
     };
-    assert_eq!(load_modes, Some((true, true)), "AutoComplete loads in both modes");
+    assert_eq!(
+        load_modes,
+        Some((true, true)),
+        "AutoComplete loads in both modes"
+    );
     env.eval(
         r#"
         local instructions = rawget(__secureenv, "AutoCompleteInstructions")

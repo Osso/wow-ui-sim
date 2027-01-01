@@ -269,7 +269,6 @@ fn load_startup_blizzard_ui(env: &WowLuaEnv) -> HashSet<String> {
     );
 
     crate::common::load_startup_bootstraps(env);
-    env.apply_post_load_workarounds();
     settle_headless_startup(env);
     silence_lua_error_handler(env);
     startup_addons.into_iter().map(|addon| addon.name).collect()

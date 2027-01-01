@@ -3,16 +3,24 @@
 //! Requests are recorded in `GlueAudioState::requests`; the simulator has no
 //! Glue audio backend, so handle activity stays a host input.
 
-use super::{GlueAudioHandle, GlueAudioRequest, GlueAudioState};
+use super::{CLASSIC, GlueAudioHandle, GlueAudioRequest, GlueAudioState, in_client_form};
 use crate::c_api::number_argument::{NumberKind, read_number};
 use crate::c_api::read_untainted_signed32_argument;
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn};
 
-const MUSIC_USAGE: &str = "Usage: PlayGlueMusic(soundKitID)";
+const MUSIC_USAGE: &str = if CLASSIC {
+    "Usage: PlayGlueMusic(\"SoundKit ID\")"
+} else {
+    "Usage: PlayGlueMusic(soundKitID)"
+};
 const AMBIENCE: &str = "PlayGlueAmbience";
-const AMBIENCE_USAGE: &str = "Usage: PlayGlueAmbience(soundKitID [, fadeInTime])";
+const AMBIENCE_USAGE: &str = if CLASSIC {
+    "Usage: PlayGlueAmbience(\"SoundKit ID\", \"(optional)fade in time\")"
+} else {
+    "Usage: PlayGlueAmbience(soundKitID [, fadeInTime])"
+};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let globals: [(&str, RustFn); 4] = [
@@ -28,7 +36,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn play_glue_music(state: &mut LuaState) -> LuaResult<u32> {
-    let kit = read_untainted_signed32_argument(state, 1, "PlayGlueMusic", MUSIC_USAGE)?;
+    let kit = read_untainted_signed32_argument(state, 1, "PlayGlueMusic", MUSIC_USAGE);
+    let kit = in_client_form(kit, MUSIC_USAGE)?;
     play_music(&mut borrow_state_mut(state)?.glue_state.audio, kit);
     Ok(0)
 }
@@ -42,8 +51,10 @@ fn stop_glue_music(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn play_glue_ambience(state: &mut LuaState) -> LuaResult<u32> {
-    let kit = read_untainted_signed32_argument(state, 1, AMBIENCE, AMBIENCE_USAGE)?;
-    let fade_ms = read_fade(state)?.map_or(-1, fade_to_milliseconds);
+    let kit = read_untainted_signed32_argument(state, 1, AMBIENCE, AMBIENCE_USAGE);
+    let kit = in_client_form(kit, AMBIENCE_USAGE)?;
+    let fade = in_client_form(read_fade(state), AMBIENCE_USAGE)?;
+    let fade_ms = fade.map_or(-1, fade_to_milliseconds);
     play_ambience(&mut borrow_state_mut(state)?.glue_state.audio, kit, fade_ms);
     Ok(0)
 }

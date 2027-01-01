@@ -53,7 +53,6 @@ fn bnet_time_alert_text_tracks_the_session_clock() {
         env.exec("A_Admin.SetManualClock(0)")
             .expect("set the session clock");
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         wow_ui_sim::startup::fire_startup_events_for_screen(
             &env,
             wow_ui_sim::screen::ScreenKind::Game,
@@ -82,6 +81,7 @@ fn lua_extensions_number_grouping_and_session_time_follow_their_inputs() {
         ("large numbers", LARGE_NUMBERS),
         ("session time", SESSION_TIME),
     ] {
-        env.exec(chunk).unwrap_or_else(|error| panic!("{label}: {error}"));
+        env.exec(chunk)
+            .unwrap_or_else(|error| panic!("{label}: {error}"));
     }
 }

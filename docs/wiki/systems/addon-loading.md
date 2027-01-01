@@ -208,8 +208,7 @@ and [runtime inputs](../../runtime-inputs.md).
 1. Create `WowLuaEnv`, set paths, configure SavedVariables, import account `bindings-cache.wtf`, and import `ServerSnapshotDB` action bars/keybindings when present
 2. Load Blizzard non-LoD roots, explicit LoD startup roots, and their dependencies in order; every selected addon loads its full TOC, with no bootstrap-only pass
 3. Load enabled third-party startup addons alphabetically/dependency-sorted, overlaying `ServerSnapshotDB` addon states when present; third-party LoD addons remain unloaded unless explicitly requested
-4. Apply post-load workarounds, including idempotent reconciliation of replacement `_G.SettingsPanel`/`Settings` surfaces before later category registration/opening (plus UpdateMicroButtons and WorldMapFrame scroll initialization)
-5. Fire startup events; order and GUI-versus-headless timing are owned by [Startup Event Sequence](../../event-system.md#startup-event-sequence). The GUI starts first and advances startup from app updates after canvas observation; headless commands (dump frame tree, screenshot) fire the sequence before running.
+4. Fire startup events; order and GUI-versus-headless timing are owned by [Startup Event Sequence](../../event-system.md#startup-event-sequence). The GUI starts first and advances startup from app updates after canvas observation; headless commands (dump frame tree, screenshot) fire the sequence before running.
 
 ## Error Handling
 
@@ -245,7 +244,7 @@ Nested runtime-addon loads finalize failures, nil observations, and missing requ
 - [TOC cache](../../../src/toc/cache.rs), [XML file loader](../../../src/loader/xml_file.rs), and [UI retirement](../../../src/lua_api/state/ui_reload.rs) — shared locale input and cache lifetime
 - [runtime dependency tests](../../../tests/addon_runtime_dependencies.rs) and [C_AddOns tests](../../../src/c_api/c_addons_runtime_tests.rs) — runtime, startup, and query behavior
 - [Addon-load-phases contract](../../specs/addon-load-phases.md) — checked-in R64 summary of verified, inferred, and unknown startup-order claims; native evidence remains in the external handoff record
-- [loader/addon.rs](../../../src/loader/addon.rs) — dependency secure replay, the shared-library replay allowlist, normal file execution, load transactions, and warning finalization
+- [loader/addon.rs](../../../src/loader/addon.rs) — the secure pass of the dependencies of a secure addon, normal file execution, load transactions, and warning finalization
 - [c_addons.rs](../../../src/c_api/c_addons.rs), [c_addons_runtime.rs](../../../src/c_api/c_addons_runtime.rs), and [loader errors](../../../src/loader/error.rs) — screen-agnostic loadability queries, screen-checked runtime loads, native R13 failure reasons, and typed diagnostic retention
 - [runtime.rs](../../../src/lua_api/state_types/runtime.rs) — typed diagnostic records and public/secure attribution fields
 - [runtime surface bootstrap](../../../src/lua_api/env_init/runtime_surface_bootstrap.lua) — `_G.__index` diagnostic gate, nil-returning `C_*` diagnostic lookup, and raw namespace restoration
@@ -257,7 +256,7 @@ Nested runtime-addon loads finalize failures, nil observations, and missing requ
 - rilua commits `1a7c9de` and `3630419` — VM-scoped lookup-origin tracking and the read-only `debug.isglobalindex()` query
 - [blizzard-ui-files](../../../data/blizzard-ui-files) — committed per-profile Blizzard UI cache manifests, including bootstrap files needed by each active profile cache
 - [blizzard_ui_sync.rs](../../../src/blizzard_ui_sync.rs) and [profile_cache.rs](../../../src/blizzard_ui_sync/profile_cache.rs) — active-profile cache sync and profile-specific cache usability checks
-- [secure replay tests](../../../tests/blizzard_combat_log_processor_loads.rs) and [CatalogShop replay tests](../../../tests/blizzard_catalog_shop_shared_util_loads.rs) — proof that selected Blizzard library globals are available in `__secureenv`
+- [secure dependency tests](../../../tests/blizzard_combat_log_processor_loads.rs) and [CatalogShop tests](../../../tests/blizzard_catalog_shop_shared_util_loads.rs) — proof that selected Blizzard library globals are available in `__secureenv`
 - [AccountStore popup regression](../../../tests/blizzard_ui/blizzard_accountstore/behavior_transaction_error.rs) — repeated StaticPopup loading must preserve the existing registry and popup definition
 
 ## See Also

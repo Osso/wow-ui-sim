@@ -373,7 +373,7 @@ impl WowLuaEnv {
     fn finish_rooted_event(&self, event: &str) {
         if event == "PLAYER_ENTERING_WORLD" {
             self.state.borrow_mut().startup_script_watchdog_phase = false;
-            self.apply_post_event_workarounds();
+            self.start_fake_chat();
         }
     }
 

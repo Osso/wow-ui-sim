@@ -1,7 +1,6 @@
 #![cfg(feature = "client-retail")]
 use std::path::PathBuf;
 
-
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::paths::default_blizzard_ui_addons_path;
@@ -11,7 +10,6 @@ use wow_ui_sim::toc::TocFile;
 
 fn blizzard_ui_dir() -> std::path::PathBuf {
     default_blizzard_ui_addons_path().expect("Blizzard UI cache should be synced")
-
 }
 
 fn glue_parent_dir() -> std::path::PathBuf {
@@ -41,7 +39,6 @@ fn load_character_select_screen() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
 
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env
 }

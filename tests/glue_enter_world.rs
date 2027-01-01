@@ -31,19 +31,21 @@ fn load_character_select_with_roster(two_characters: bool) -> WowLuaEnv {
     let ui =
         wow_ui_sim::paths::default_blizzard_ui_addons_path().expect("verified profile UI cache");
     load_screen_addons(&env, &ui, ScreenKind::CharacterSelect).unwrap();
-    env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env.set_reload_loader(move |env, _| {
         // Host transition; native login sequence UNKNOWN (R74).
         let screen = env.state().borrow().screen_kind;
         load_screen_addons(env, &ui, screen)?;
-        env.apply_post_load_workarounds();
         Ok(())
     });
     env
 }
 
-fn load_screen_addons(env: &WowLuaEnv, ui: &std::path::Path, screen: ScreenKind) -> wow_ui_sim::Result<()> {
+fn load_screen_addons(
+    env: &WowLuaEnv,
+    ui: &std::path::Path,
+    screen: ScreenKind,
+) -> wow_ui_sim::Result<()> {
     for addon in discover_blizzard_startup_addons_for_screen(ui, screen) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .map_err(|error| wow_ui_sim::Error::Other(format!("load {}: {error}", addon.name)))?;

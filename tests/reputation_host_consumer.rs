@@ -8,7 +8,6 @@ fn load_reputation_panel() -> WowLuaEnv {
     env.exec("A_Admin.SetReputationFactions({})").unwrap();
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     env
 }
 
@@ -83,10 +82,16 @@ fn original_reputation_moves_ironforge_to_inactive() {
 
 #[test]
 fn original_reputation_collapses_alliance() {
-    run_grouped_reputation_case("'Alliance'", include_str!("fixtures/reputation/collapse_header.lua"));
+    run_grouped_reputation_case(
+        "'Alliance'",
+        include_str!("fixtures/reputation/collapse_header.lua"),
+    );
 }
 
 #[test]
 fn original_reputation_collapses_inactive() {
-    run_grouped_reputation_case("'Inactive'", include_str!("fixtures/reputation/collapse_header.lua"));
+    run_grouped_reputation_case(
+        "'Inactive'",
+        include_str!("fixtures/reputation/collapse_header.lua"),
+    );
 }

@@ -9,7 +9,6 @@ fn original_order_quality_cell_displays_each_configured_atlas() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     supply_recipe_qualities(&env);
     env.exec(QUALITY_CELL_SCRIPT)
         .expect("original crafting order quality-cell population");

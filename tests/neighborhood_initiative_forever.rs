@@ -28,10 +28,12 @@ type Viewed = (String, bool, bool, String, f64);
 
 fn request_through_tracker(env: &WowLuaEnv, active: &str, viewing: &str, items: f64) -> Viewed {
     let chunk = format!("return (function(...) {SELECT_AND_REQUEST} end)('{active}', '{viewing}')");
-    env.exec(&chunk).expect("the tracker should request the viewed record");
+    env.exec(&chunk)
+        .expect("the tracker should request the viewed record");
     env.process_timers().expect("the deferred reply should run");
     let read = format!("return (function(...) {READ_VIEWED} end)({items})");
-    env.eval(&read).expect("the viewed record should be readable")
+    env.eval(&read)
+        .expect("the viewed record should be readable")
 }
 
 #[test]
@@ -40,11 +42,31 @@ fn forever_initiative_tracker_loads_the_viewed_neighborhood() {
         let env = WowLuaEnv::new().expect("create Forever Lua environment");
         crate::common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
-        wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
-        let a = ("Neighborhood-A".to_string(), true, true, "Neighborhood-A".to_string(), 3.0);
-        assert_eq!(request_through_tracker(&env, "Neighborhood-A", "Neighborhood-A", 3.0), a);
-        let b = ("Neighborhood-B".to_string(), true, false, "Neighborhood-A".to_string(), 5.0);
-        assert_eq!(request_through_tracker(&env, "Neighborhood-A", "Neighborhood-B", 5.0), b);
+        wow_ui_sim::startup::fire_startup_events_for_screen(
+            &env,
+            wow_ui_sim::screen::ScreenKind::Game,
+        );
+        let a = (
+            "Neighborhood-A".to_string(),
+            true,
+            true,
+            "Neighborhood-A".to_string(),
+            3.0,
+        );
+        assert_eq!(
+            request_through_tracker(&env, "Neighborhood-A", "Neighborhood-A", 3.0),
+            a
+        );
+        let b = (
+            "Neighborhood-B".to_string(),
+            true,
+            false,
+            "Neighborhood-A".to_string(),
+            5.0,
+        );
+        assert_eq!(
+            request_through_tracker(&env, "Neighborhood-A", "Neighborhood-B", 5.0),
+            b
+        );
     });
 }

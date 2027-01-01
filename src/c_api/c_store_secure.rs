@@ -1,75 +1,18 @@
-//! Retail registers the profile-specific catalog and VAS models for `C_StoreSecure`.
-//! Non-Retail retains the legacy group-list projection over simulator state;
-//! native non-Retail behavior is UNKNOWN, except for the lookups in `shop_queries`. R88y supplies publication flags only. Evidence: pr46-49-decomp-answers.md, sections R88y.
+//! Registration of the catalog and VAS models of `C_StoreSecure`. Each client but Wrath, which has
+//! no shop, starts with an empty shop; the host supplies products. The member lists of Retail, PTR,
+//! Forever and Mists are VERIFIED (answers 148, 424, 434). INFERRED: the behavior outside Retail,
+//! and the members of Era and Anniversary, which are those of Mists.
 
-use crate::client_profile::ACTIVE;
-use crate::lua_api::methods::{create_table, table_get_static};
-use crate::lua_bridge::table_set_rust_fn_static;
-use rilua::vm::gc::arena::GcRef;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::vm::table::Table;
-use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    super::c_store_secure_vas::shop_queries::register(state)?;
-    if ACTIVE.uses_retail_model() {
-        super::c_store_secure_catalog::register(state)?;
-        return super::c_store_secure_vas::register(state);
+    if !super::c_store_glue::enabled() {
+        return Ok(());
     }
-    let namespace = super::ensure_namespace(state, "C_StoreSecure")?;
-    table_set_rust_fn_static(state, namespace, "GetProductGroups", get_product_groups)
-}
-
-/// The classic store reads each entry as a group ID; the store of Forever reads records with
-/// `groupID`. The classic store also removes entries from the list, so each call makes a new one.
-fn get_product_groups(state: &mut LuaState) -> LuaResult<u32> {
-    let store = super::global_val(state, "__wow_store_state");
-    let groups = table_get_static(state, store, "productGroups");
-    let Val::Table(groups_ref) = groups else {
-        return Err(rilua::runtime_error(
-            "Store product group data is not initialized",
-        ));
-    };
-    if !ACTIVE.is_classic() {
-        state.push(groups);
-        return Ok(1);
-    }
-
-    let ids = read_group_ids(state, groups_ref)?;
-    let result = create_table(state);
-    state.push(result);
-    for (index, id) in ids.into_iter().enumerate() {
-        super::helpers::set_table_array(state, result, index as i64 + 1, id);
-    }
-    Ok(1)
-}
-
-fn read_group_ids(state: &mut LuaState, groups: GcRef<Table>) -> LuaResult<Vec<Val>> {
-    let rows: Vec<_> = {
-        let table = state
-            .gc
-            .tables
-            .get(groups)
-            .ok_or_else(|| rilua::runtime_error("Store product group table is unavailable"))?;
-        table
-            .array_slice()
-            .iter()
-            .copied()
-            .take_while(|row| *row != Val::Nil)
-            .collect()
-    };
-    rows.into_iter()
-        .map(|row| {
-            let id = table_get_static(state, row, "groupID");
-            if matches!(id, Val::Num(_)) {
-                Ok(id)
-            } else {
-                Err(rilua::runtime_error(
-                    "Store product group record requires a numeric groupID",
-                ))
-            }
-        })
-        .collect()
+    super::c_store_secure_catalog::register(state)?;
+    super::c_store_secure_vas::register(state)?;
+    super::c_store_secure_vas::shop_queries::register(state)
 }
 
 #[cfg(test)]

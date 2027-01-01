@@ -416,9 +416,7 @@ fn spell_effect_csv_hash(path: &Path) -> Result<String, Box<dyn std::error::Erro
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        collect_power_catalog_spell_ids, collect_required_spell_ids, load_spell_descriptions,
-    };
+    use super::{collect_power_catalog_spell_ids, load_spell_descriptions};
     use std::collections::BTreeSet;
     use std::io::Write;
 
@@ -467,7 +465,7 @@ mod tests {
     #[test]
     fn required_spells_include_the_seeded_mount_catalog() {
         let dir = tempfile::tempdir().unwrap();
-        let required = collect_required_spell_ids(dir.path()).unwrap();
+        let required = super::collect_required_spell_ids(dir.path()).unwrap();
         let expected = BTreeSet::from([
             458, 2656, 23227, 23338, 40192, 61425, 72286, 93326, 122708, 171850, 171851, 264058,
         ]);

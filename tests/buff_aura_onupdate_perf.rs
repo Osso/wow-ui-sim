@@ -176,7 +176,6 @@ fn resolve_addon_toc_path(ui: &Path, addon_name: &str, toc_name: &str) -> Option
 }
 
 fn apply_workarounds_and_bootstrap_harness(env: &WowLuaEnv) {
-    env.apply_post_load_workarounds();
     env.exec(AURA_ONUPDATE_HARNESS_LUA)
         .expect("Failed to initialize aura onupdate perf harness");
 }

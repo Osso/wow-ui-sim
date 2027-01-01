@@ -11,9 +11,6 @@
 //! to read-only WTF imports. Ordinary simulator storage retains import priority.
 
 #[cfg(test)]
-#[path = "saved_variables_details_tests.rs"]
-mod saved_variables_details_tests;
-#[cfg(test)]
 #[path = "saved_variables_load_tests.rs"]
 mod saved_variables_load_tests;
 #[cfg(test)]
@@ -866,11 +863,6 @@ impl SavedVariablesManager {
         }
         self.load_results
             .insert((addon_name.to_owned(), per_character), result);
-        if wtf_input && matches!(loaded, Ok(true)) {
-            crate::lua_api::workarounds::sanitize_imported_wtf_addon_saved_variables(
-                state, addon_name,
-            );
-        }
         loaded
     }
 

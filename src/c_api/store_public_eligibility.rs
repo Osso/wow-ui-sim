@@ -111,7 +111,6 @@ mod tests {
     fn evidenced_profiles_do_not_guess_missing_store_availability() {
         let env = WowLuaEnv::new().unwrap();
         env.exec("C_StorePublic.IsEnabled = nil").unwrap();
-        env.apply_post_load_workarounds();
         env.exec("assert(rawget(C_StorePublic, 'IsEnabled') == nil)")
             .unwrap();
     }

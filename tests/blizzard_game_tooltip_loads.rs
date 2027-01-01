@@ -669,7 +669,6 @@ fn retail_game_tooltip_preserves_shared_nineslice() {
         &wow_ui_sim::loader::discover_all_blizzard_addons(&ui),
     );
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(r#"
         -- SharedTooltipTemplates.xml:19 creates the NineSlice before the

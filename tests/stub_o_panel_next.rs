@@ -45,7 +45,6 @@ fn panel_bootstrap(addon: &str, file: &str) -> WowLuaEnv {
     drop(state);
     // Deliberately include real post-load rewriting boundary: source ownership
     // tests must catch these replacements, not simply reload originals over them.
-    env.apply_post_load_workarounds();
     for error in &env.state().borrow().lua_errors {
         eprintln!("O next panel dependency error: {error:?}");
     }

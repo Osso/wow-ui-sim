@@ -15,7 +15,6 @@
 use crate::common;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::globals::global_frames;
 use wow_ui_sim::startup::{fire_one_on_update_tick, process_pending_timers};
 
 /// Create a fully loaded environment with Blizzard addons and startup events.
@@ -40,10 +39,8 @@ fn setup_unsettled_env() -> WowLuaEnv {
 }
 
 fn settle_env(env: &WowLuaEnv) {
-    env.apply_post_event_workarounds();
     process_pending_timers(env);
     fire_one_on_update_tick(env);
-    let _ = global_frames::hide_runtime_hidden_frames(&*env.rilua());
 }
 
 /// Create a fully loaded environment with Blizzard addons and startup events.

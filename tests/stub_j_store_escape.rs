@@ -45,7 +45,6 @@ fn original_store_env() -> common::LockedEnv {
             load_addon(&env.loader_env(), &path)
                 .unwrap_or_else(|error| panic!("[load {name}] {error}"));
         }
-        env.apply_post_load_workarounds();
         env.exec(r#"
             assert(C_AddOns.IsAddOnLoaded('Blizzard_StoreUI'), 'actual StoreUI owner not loaded')
             assert(StoreFrame and ServicesLogoutPopup, 'original StoreUI XML frames missing')

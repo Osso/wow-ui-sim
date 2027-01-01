@@ -455,7 +455,6 @@ fn disabled_cached_shims_do_not_resurrect_any_removed_native_symbol() {
     for symbol in REMOVED_NATIVE_SYMBOLS {
         assert_native_absent(&env, symbol);
     }
-    env.apply_post_load_workarounds();
     for symbol in REMOVED_NATIVE_SYMBOLS {
         assert_native_absent(&env, symbol);
     }
@@ -469,7 +468,6 @@ fn minimap_removals_survive_cached_deprecation_load() {
     for relative_path in DEPRECATED_FILES {
         load_cached_lua(&env, relative_path);
     }
-    env.apply_post_load_workarounds();
     for method in REMOVED_MINIMAP_METHODS {
         assert_minimap_method_absent(&env, method);
     }
@@ -502,7 +500,6 @@ fn minimap_removals_survive_full_cached_game_ui_startup() {
         load_addon(&env.loader_env(), &toc).unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     for method in REMOVED_MINIMAP_METHODS {
         assert_minimap_method_absent(&env, method);

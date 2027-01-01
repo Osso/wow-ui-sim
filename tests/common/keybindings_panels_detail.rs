@@ -36,6 +36,5 @@ fn initialize_wrath_binding_panel(env: &WowLuaEnv) {
     env.state().borrow_mut().known_spells = [6603, 635, 19750].into();
     env.exec("A_Admin.SetGuildInfo('Binding fixture', 'Member', 1); SetCVar('ShowAllSpellRanks', '1'); assert(IsInGuild()); assert(GetNumSpellTabs() > 0)")
         .expect("seed Wrath binding panel state");
-    env.apply_post_load_workarounds();
     common::panel_fixtures::fire_startup_events(env);
 }

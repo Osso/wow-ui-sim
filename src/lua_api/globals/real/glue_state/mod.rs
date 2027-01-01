@@ -1,20 +1,17 @@
-//! R88ad.7-10 Glue host state (Retail 12.1.5.70688).
+//! R88ad.7-10 Glue host state (VERIFIED Retail 12.1.5.70688, INFERRED other clients).
 //!
 //! Every default here is an empty host input unless the field documents
 //! verified native image initialization. See `docs/specs/glue-state-r88ad.md`.
 
 use crate::lua_api::WowLuaEnv;
+use rilua::LuaResult;
 use std::collections::BTreeSet;
 
-#[cfg(feature = "retail-12-1-5")]
 mod account;
-#[cfg(not(feature = "client-wrath"))]
 mod audio;
-#[cfg(feature = "retail-12-1-5")]
 mod background;
 #[cfg(modern_retail_api)]
 pub(super) mod groups;
-#[cfg(feature = "retail-12-1-5")]
 mod server;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) mod undelete;
@@ -25,16 +22,23 @@ pub(crate) fn register_groups(state: &mut rilua::vm::state::LuaState) -> rilua::
     groups::register(state)
 }
 
-/// Register the Retail producers over the shared bootstrap's earlier defaults.
-#[cfg(feature = "retail-12-1-5")]
+/// Mists, and INFERRED the other Classic clients, have their own usage texts.
+const CLASSIC: bool = !cfg!(modern_retail_api);
+
+/// The Classic clients raise the plain usage text, without the argument number (VERIFIED Mists,
+/// answers 424 and 433).
+fn in_client_form<T>(result: LuaResult<T>, usage: &str) -> LuaResult<T> {
+    if CLASSIC {
+        result.map_err(|_| rilua::runtime_error(usage.to_string()))
+    } else {
+        result
+    }
+}
+
 pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     account::register(state)?;
     server::register(state)?;
-    background::register(state)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-pub(crate) fn register_audio(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
+    background::register(state)?;
     audio::register(state)
 }
 

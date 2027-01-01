@@ -10,7 +10,6 @@ fn ptr_weapon_enchant_event_updates_buff_frame() {
     for (_, toc) in wow_ui_sim::loader::discover_blizzard_addons(&ui) {
         wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
     }
-    env.apply_post_load_workarounds();
     for event in ["VARIABLES_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"] {
         let _ = env.fire_event(event);
     }

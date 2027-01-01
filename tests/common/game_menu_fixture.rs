@@ -119,8 +119,6 @@ pub fn setup_game_menu_env_with(prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
         }
     }
 
-    env.apply_post_load_workarounds();
-
     fire_login_events(&env);
     fire_player_entering_world(&env, true, false);
     for event in [

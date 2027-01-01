@@ -12,7 +12,6 @@ pub(crate) fn retail_visible_ui_env(shipped: bool) -> WowLuaEnv {
     env.set_screen_size(1600.0, 1200.0);
     env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env
 }
@@ -47,7 +46,6 @@ fn supply_friends(env: &WowLuaEnv) {
 fn friends_rows_show_online_and_offline_accounts() {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     supply_friends(&env);
     env.exec(r#"
@@ -1271,7 +1269,6 @@ fn retail_rune_frame_follows_two_recharge_deadlines() {
     );
     env.exec("A_Admin.SetPlayerClass(6)").unwrap();
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.exec(RETAIL_RUNES).unwrap();
 }

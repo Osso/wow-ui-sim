@@ -35,7 +35,6 @@ fn load_full_login_ui() -> WowLuaEnv {
             .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
     }
 
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Login);
     env
 }

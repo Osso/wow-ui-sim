@@ -57,7 +57,6 @@ fn load_startup_addons(env: &WowLuaEnv, ui_dir: &Path, screen: ScreenKind) {
         load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
             .unwrap_or_else(|error| panic!("load startup {}: {error}", addon.name));
     }
-    env.apply_post_load_workarounds();
     env.sync_string_metatable_to_global_string();
 }
 
@@ -122,21 +121,13 @@ fn group_finder_toggle_opens_and_closes(env: &WowLuaEnv) {
     );
 }
 
+/// The Group Finder of Retail excludes Forever, which has its own addon.
 #[cfg(feature = "client-wowforever")]
 fn group_finder_toggle_opens_and_closes(env: &WowLuaEnv) {
-    let invoked_without_error: bool = env
-        .eval(
-            r#"
-            local toggle = PVEFrame_ToggleFrame
-            if type(toggle) ~= "function" then return false end
-            local ok = pcall(toggle)
-            return ok
-            "#,
-        )
-        .expect("invoke the Forever Group Finder bridge");
+    let absent: bool = env.eval("return PVEFrame_ToggleFrame == nil").unwrap();
     assert!(
-        invoked_without_error,
-        "the Forever Group Finder bridge must return without an error"
+        absent,
+        "no stock file of Forever defines PVEFrame_ToggleFrame"
     );
 }
 

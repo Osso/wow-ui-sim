@@ -295,7 +295,6 @@ pub fn load_benchmark_ui_env() -> WowLuaEnv {
             eprintln!("[load {name}] FAILED: {error}");
         }
     }
-    env.apply_post_load_workarounds();
     env
 }
 

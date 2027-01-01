@@ -129,7 +129,6 @@ fn game_with_scenario(shipped: bool) -> WowLuaEnv {
     env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
     crate::common::supply_empty_forever_spellbook_outfits(&env);
     crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.state().borrow_mut().lua_errors.clear();
     env

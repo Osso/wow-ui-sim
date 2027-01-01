@@ -23,7 +23,6 @@ fn async_request_loads_cleanly_with_no_recorded_lua_errors() {
             .expect("Blizzard_AsyncRequest should load directly from its TOC");
 
         ensure_player_frame_stub(env);
-        env.apply_post_load_workarounds();
         settle_headless_startup(env);
 
         let errors = recorded_lua_errors(env);

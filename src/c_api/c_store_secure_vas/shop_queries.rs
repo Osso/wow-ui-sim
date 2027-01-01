@@ -3,9 +3,9 @@
 //! `GetVASGuildFollowInfoForCharacterByGUID` and `RequestCharacterGuildFollowInfo`: Retail, PTR and
 //! Forever; Mists does not have them. The arguments of the request on Forever are VERIFIED (usage
 //! text, answer 424); that it only submits, without an event, is INFERRED from Retail.
-//! `HasProductType` and `IsVASEligibleCharacterGUID`: also Mists. The publication in both
-//! environments is VERIFIED for Retail, Forever and Mists, and INFERRED for PTR. There is no
-//! evidence for Wrath, Era and Anniversary.
+//! `HasProductType` and `IsVASEligibleCharacterGUID`: on each client with a shop. The publication in both
+//! environments is VERIFIED for Retail, Forever and Mists, and INFERRED for PTR. Era and
+//! Anniversary have them by the same inference as the rest of the shop (`c_store_secure.rs`).
 //!
 //! A tainted call of a lookup gives no values and does not check the arguments. The client then
 //! runs a report routine; its visible effect is UNKNOWN, so there is none here.
@@ -16,7 +16,7 @@ use crate::c_api::c_store_glue::{Member, publish_namespace};
 use crate::c_api::helpers::{bad_argument, lua_text_bytes, require_untainted_value};
 use crate::c_api::number_argument::{NumberKind, number_or_reason};
 use crate::c_api::store_guid::Outcome;
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{borrow_state, create_table};
 use rilua::vm::state::LuaState;
@@ -45,14 +45,10 @@ const MEMBERS: &[Member] = &[
 ];
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let has_follow_info = ACTIVE.shares_retail_12_api();
-    if has_follow_info {
+    if ACTIVE.shares_retail_12_api() {
         publish_namespace(state, "C_StoreSecure", GUILD_FOLLOW_MEMBERS)?;
     }
-    if has_follow_info || ACTIVE == ClientProfile::Mists {
-        publish_namespace(state, "C_StoreSecure", MEMBERS)?;
-    }
-    Ok(())
+    publish_namespace(state, "C_StoreSecure", MEMBERS)
 }
 
 fn get_guild_follow_info(state: &mut LuaState) -> LuaResult<u32> {

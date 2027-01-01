@@ -61,7 +61,6 @@ fn load_settled_game_ui() -> WowLuaEnv {
     }
 
     crate::common::load_startup_bootstraps(&env);
-    env.apply_post_load_workarounds();
     if cfg!(feature = "client-wrath") {
         env.exec(include_str!("objective_tracker/wrath_watch.lua"))
             .unwrap();
@@ -74,7 +73,6 @@ fn load_settled_game_ui() -> WowLuaEnv {
 pub(crate) fn settle_prefork_game_ui(env: &WowLuaEnv) {
     // Game-only tail of settle_headless_startup, without replaying login events.
     // Glue refresh/dismiss steps have no published Glue frames in this fixture.
-    env.apply_post_event_workarounds();
     wow_ui_sim::startup::settle_startup_animation_groups(env);
     {
         let mut state = env.state().borrow_mut();
@@ -83,7 +81,6 @@ pub(crate) fn settle_prefork_game_ui(env: &WowLuaEnv) {
     }
     wow_ui_sim::startup::process_pending_timers(env);
     wow_ui_sim::startup::fire_one_on_update_tick(env);
-    let _ = wow_ui_sim::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
     wow_ui_sim::startup::run_extra_update_ticks(env, 3);
     wow_ui_sim::startup::run_extra_update_ticks(env, 2);
 }

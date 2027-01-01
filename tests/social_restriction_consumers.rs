@@ -214,7 +214,6 @@ fn load_original_addon(addon: &str) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let (env, loaded) = build_blizzard_addon_closure_env(&ui, &[addon], &[]);
     assert!(loaded.iter().any(|name| name == addon), "load {addon}");
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env
 }
@@ -230,7 +229,6 @@ fn load_original_friends_frame() -> WowLuaEnv {
     for addon in addons {
         assert!(loaded.iter().any(|name| name == addon), "load {addon}");
     }
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env
 }

@@ -255,7 +255,6 @@ const EMPTY_EQUIPMENT_HOVER: &str = r#"
 
 fn start_forever_raid_name_error_capture(env: &WowLuaEnv) {
     crate::common::load_game_startup_inventory(env);
-    env.apply_post_load_workarounds();
     crate::common::install_error_collector(env, "__raid_name_errors");
     wow_ui_sim::startup::fire_startup_events(env);
     crate::common::drain_string_table(env, "__raid_name_errors");

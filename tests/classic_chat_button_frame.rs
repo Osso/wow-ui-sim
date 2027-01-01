@@ -15,7 +15,6 @@ use wow_ui_sim::startup::fire_startup_events_for_screen;
 fn chat_frame_button_frame_lays_out_its_six_buttons() {
     let env = WowLuaEnv::new().unwrap();
     common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.fire_on_update(0.016).unwrap();
     env.exec(

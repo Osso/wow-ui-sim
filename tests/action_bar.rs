@@ -81,7 +81,6 @@ fn build_action_bar_env() -> WowLuaEnv {
         }
     }
 
-    env.apply_post_load_workarounds();
     common::supply_levelling_player(&env);
     common::supply_watched_reputation(&env);
     fire_startup_events(&env);
@@ -388,7 +387,6 @@ post_wrath_ui_fixture! {
 #[test]
 fn test_enter_exit_edit_mode_core_steps() {
     let env = env_with_action_bar();
-    env.apply_post_event_workarounds();
     let failures: String = env
         .eval(
             r#"

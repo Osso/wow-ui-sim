@@ -210,7 +210,6 @@ fn login_screen() -> wow_ui_sim::lua_api::WowLuaEnv {
         wow_ui_sim::loader::load_addon(&env.loader_env(), &toc_path)
             .unwrap_or_else(|error| panic!("load {name}: {error}"));
     }
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::settle_headless_startup(&env);
     env
 }

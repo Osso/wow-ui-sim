@@ -27,7 +27,6 @@ fn r20_health_knowledge_reads_supplied_per_unit_state() {
         state.unit_health_knowledge.insert("party1".into(), true);
         state.unit_health_knowledge.remove("target");
     }
-    env.apply_post_load_workarounds();
     env.exec(
         "assert(ShouldKnowUnitHealth('player') == false); assert(ShouldKnowUnitHealth('party1') == true); assert(ShouldKnowUnitHealth('target') == false); assert(ShouldKnowUnitHealth('unknown') == false)",
     )

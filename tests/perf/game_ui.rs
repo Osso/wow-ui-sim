@@ -17,7 +17,6 @@ pub fn load_timed_game_ui() -> LoadedGameUi {
     let env = new_game_env();
     load_game_ui_addons(&env);
     crate::common::load_startup_bootstraps(&env);
-    apply_post_load_workarounds(&env);
     fire_startup_events(&env);
 
     LoadedGameUi {
@@ -29,12 +28,6 @@ pub fn load_timed_game_ui() -> LoadedGameUi {
 pub fn fire_startup_events(env: &WowLuaEnv) -> Duration {
     let started = Instant::now();
     fire_startup_events_for_screen(&env, ScreenKind::Game);
-    started.elapsed()
-}
-
-pub fn apply_post_load_workarounds(env: &WowLuaEnv) -> Duration {
-    let started = Instant::now();
-    env.apply_post_load_workarounds();
     started.elapsed()
 }
 

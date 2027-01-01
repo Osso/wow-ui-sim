@@ -416,7 +416,6 @@ fn setup_specialization_escape_env() -> common::LockedEnv {
         }
         env.sync_string_metatable_to_global_string();
         env.sync_addon_names_to_lua();
-        env.apply_post_load_workarounds();
         env.gc_restart_after_bootstrap()
             .expect("restart runtime GC");
         wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);

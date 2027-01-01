@@ -608,43 +608,6 @@ fn loading_blizzard_addons_does_not_emit_catalog_shop_numeric_error() {
 }
 
 #[test]
-fn apply_post_load_workarounds_does_not_introduce_catalog_shop_numeric_error() {
-    test_timeout! {
-        let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-        env.set_screen_size(1024.0, 768.0);
-
-        let ui = blizzard_ui_dir();
-        let addons = discover_blizzard_addons(&ui);
-        for (_name, toc_path) in &addons {
-            load_addon(&env.loader_env(), toc_path).expect("Failed to load Blizzard addon");
-        }
-
-        {
-            let mut state = env.state().borrow_mut();
-            state.lua_errors.clear();
-            state.lua_error_records.clear();
-            state.lua_error_counts.clear();
-        }
-
-        env.apply_post_load_workarounds();
-        let targeted: Vec<String> = env
-            .state()
-            .borrow()
-            .lua_errors
-            .clone()
-            .into_iter()
-            .filter(|message| message.contains("expected number, got nil at argument 1"))
-            .collect();
-
-        assert!(
-            targeted.is_empty(),
-            "apply_post_load_workarounds should not introduce the CatalogShop numeric error:\n  {}",
-            targeted.join("\n  ")
-        );
-    }
-}
-
-#[test]
 fn startup_checkbutton_errors_report_addon_names() {
     test_timeout! {
         let env = load_and_startup_env();

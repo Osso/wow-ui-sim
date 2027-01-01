@@ -18,7 +18,6 @@ fn opened_spellbook_env() -> WowLuaEnv {
     register_load_with_addons(&env.loader_env(), &discover_all_blizzard_addons(&ui));
     load_startup_addons(&env, &ui);
     env.sync_string_metatable_to_global_string();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
     #[cfg(feature = "client-wowforever")]
     supply_forever_spellbook_inputs(&env);

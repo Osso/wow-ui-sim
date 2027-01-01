@@ -6,20 +6,23 @@ fn open_console() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
-    env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_Console'))
         A_Admin.FireEvent('TOGGLE_CONSOLE', true)
         assert(DeveloperConsole:IsVisible())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env
 }
 
 #[test]
 fn original_console_updates_both_fonts_after_height_change() {
     let env = open_console();
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, size in ipairs({18, 22}) do
             ConsoleSetFontHeight(size)
             local _, editHeight = DeveloperConsole.EditBox:GetFont()
@@ -27,13 +30,16 @@ fn original_console_updates_both_fonts_after_height_change() {
             assert(editHeight == size and messageHeight == size - 2)
             assert(Blizzard_Console_SavedVars.fontHeight == size)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn original_console_displays_distinct_supplied_message_colors() {
     let env = open_console();
-    env.exec(r#"
+    env.exec(
+        r#"
         local frame = DeveloperConsole.MessageFrame
         A_Admin.FireEvent('CONSOLE_CLEAR')
         local first = Enum.ConsoleColorType.DefaultColor
@@ -57,5 +63,7 @@ fn original_console_displays_distinct_supplied_message_colors() {
         A_Admin.SetConsoleColor(first, 0.5, 0.75, 0.25)
         check('First observation', 0.5, 0.75, 0.25)
         check('Second observation', 0.75, 0.25, 0.5)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
