@@ -12,7 +12,6 @@ pub(crate) mod wrath_startup_defaults;
 
 #[cfg(not(feature = "retail-12-1-5"))]
 pub(crate) mod character_services_defaults;
-pub(crate) mod damage_meter_scrollbox;
 pub(crate) mod debug_environment_defaults;
 pub(crate) mod details_saved_variables;
 #[cfg(any(

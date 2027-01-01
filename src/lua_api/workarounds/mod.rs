@@ -139,11 +139,4 @@ fn show_chat_after_startup(env: &crate::lua_api::WowLuaEnv) {
 pub fn apply_for_runtime_addon_load(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
     #[cfg(feature = "client-mists")]
     crate::mists::post_load::apply_for_runtime_addon_load(env, addon_name);
-    patch_runtime_feature_addon_surfaces(env, addon_name);
-}
-
-fn patch_runtime_feature_addon_surfaces(env: &crate::lua_api::LoaderEnv<'_>, addon_name: &str) {
-    if addon_name == "Blizzard_DamageMeter" {
-        patch_damage_meter_initial_scrollbox_extent(env);
-    }
 }
