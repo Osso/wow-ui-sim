@@ -83,10 +83,7 @@ fn install_host_secrets(env: &WowLuaEnv) {
         lua.state_mut().pop();
         inserted.expect("root authentic host-secret STRING");
     }
-    for (name, number) in [
-        ("SecretTimedID", 301.0),
-        ("SecretPermanentID", 302.0),
-    ] {
+    for (name, number) in [("SecretTimedID", 301.0), ("SecretPermanentID", 302.0)] {
         let value = wrap_host_secret_number(lua.state_mut(), number);
         lua.state_mut().push(value);
         let inserted = lua.set_global_val(name, value);
@@ -303,5 +300,8 @@ fn queries_leave_aura_records_unchanged_and_environments_isolated() {
     let unseeded: bool = other
         .eval("return C_UnitAuras.DoesAuraHaveExpirationTime('player', 301)")
         .expect("query in unseeded environment");
-    assert!(!unseeded, "fixture records must not leak across environments");
+    assert!(
+        !unseeded,
+        "fixture records must not leak across environments"
+    );
 }

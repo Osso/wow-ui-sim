@@ -100,7 +100,12 @@ fn get_superceding_achievements_returns_isolated_tables() {
         env.state().borrow().achievement_superceding.get(&6),
         Some(&vec![42, 558, 42])
     );
-    assert!(!env.state().borrow().achievement_superceding.contains_key(&999999));
+    assert!(
+        !env.state()
+            .borrow()
+            .achievement_superceding
+            .contains_key(&999999)
+    );
 }
 
 #[test]

@@ -55,14 +55,22 @@ fn install_host_secrets(env: &WowLuaEnv) {
     let loader = env.loader_env();
     let mut lua = loader.rilua_mut();
     rilua::table_security::register_table_security(&mut lua).expect("VM security helpers");
-    for (name, number) in [("SecretMap", 2339.0), ("SecretRarity", 3.0), ("SecretSpell", 7001.0)] {
+    for (name, number) in [
+        ("SecretMap", 2339.0),
+        ("SecretRarity", 3.0),
+        ("SecretSpell", 7001.0),
+    ] {
         let value = wrap_host_secret_number(lua.state_mut(), number);
         lua.state_mut().push(value);
         let inserted = lua.set_global_val(name, value);
         lua.state_mut().pop();
         inserted.expect("root authentic secret NUMBER");
     }
-    for (name, text) in [("SecretMapString", "2339"), ("SecretRarityString", "3"), ("SecretSpellName", "fixture curio")] {
+    for (name, text) in [
+        ("SecretMapString", "2339"),
+        ("SecretRarityString", "3"),
+        ("SecretSpellName", "fixture curio"),
+    ] {
         let value = wrap_host_secret_string(lua.state_mut(), text);
         lua.state_mut().push(value);
         let inserted = lua.set_global_val(name, value);
@@ -115,17 +123,26 @@ fn eligibility_request_records_map_and_returns_zero_values() {
     assert_eq!(env.state().borrow().last_delve_eligibility_map_id, None);
     env.exec("assert(select('#', C_DelvesUI.RequestPartyEligibilityForDelveTiers(2339)) == 0)")
         .expect("zero request results");
-    assert_eq!(env.state().borrow().last_delve_eligibility_map_id, Some(2339));
+    assert_eq!(
+        env.state().borrow().last_delve_eligibility_map_id,
+        Some(2339)
+    );
     env.exec("C_DelvesUI.RequestPartyEligibilityForDelveTiers(2340)")
         .expect("replace last request");
-    assert_eq!(env.state().borrow().last_delve_eligibility_map_id, Some(2340));
+    assert_eq!(
+        env.state().borrow().last_delve_eligibility_map_id,
+        Some(2340)
+    );
     // INFERRED signed i32 storage domain, not native map-catalog validity.
     for map_id in [0, -1, i32::MIN, i32::MAX] {
         env.exec(&format!(
             "assert(select('#', C_DelvesUI.RequestPartyEligibilityForDelveTiers({map_id})) == 0)"
         ))
         .expect("finite integral storage boundaries accepted");
-        assert_eq!(env.state().borrow().last_delve_eligibility_map_id, Some(map_id));
+        assert_eq!(
+            env.state().borrow().last_delve_eligibility_map_id,
+            Some(map_id)
+        );
     }
 }
 
@@ -135,8 +152,17 @@ fn eligibility_invalid_inputs_preserve_last_request() {
     env.state().borrow_mut().last_delve_eligibility_map_id = Some(2340);
     // INFERRED i32 storage range; finite integral numeric representation is required.
     for args in [
-        "", "nil", "'2339'", "true", "{}", "1.5", "0/0", "math.huge",
-        "-math.huge", "2147483648", "-2147483649",
+        "",
+        "nil",
+        "'2339'",
+        "true",
+        "{}",
+        "1.5",
+        "0/0",
+        "math.huge",
+        "-math.huge",
+        "2147483648",
+        "-2147483649",
     ] {
         let suffix = if args.is_empty() {
             String::new()
@@ -146,8 +172,11 @@ fn eligibility_invalid_inputs_preserve_last_request() {
         env.exec(&format!(
             "RejectDelve(C_DelvesUI.RequestPartyEligibilityForDelveTiers{suffix})"
         ))
-            .expect("invalid request errors");
-        assert_eq!(env.state().borrow().last_delve_eligibility_map_id, Some(2340));
+        .expect("invalid request errors");
+        assert_eq!(
+            env.state().borrow().last_delve_eligibility_map_id,
+            Some(2340)
+        );
     }
 }
 
@@ -155,9 +184,14 @@ fn eligibility_invalid_inputs_preserve_last_request() {
 fn eligibility_authenticates_secret_map_before_validation_or_mutation() {
     let env = fixture_env();
     install_host_secrets(&env);
-    env.exec("assert(select('#', C_DelvesUI.RequestPartyEligibilityForDelveTiers(SecretMap)) == 0)")
-        .expect("untainted secret numeric map accepted");
-    assert_eq!(env.state().borrow().last_delve_eligibility_map_id, Some(2339));
+    env.exec(
+        "assert(select('#', C_DelvesUI.RequestPartyEligibilityForDelveTiers(SecretMap)) == 0)",
+    )
+    .expect("untainted secret numeric map accepted");
+    assert_eq!(
+        env.state().borrow().last_delve_eligibility_map_id,
+        Some(2339)
+    );
     env.exec(
         r#"
         RejectDelve(C_DelvesUI.RequestPartyEligibilityForDelveTiers, SecretMapString)
@@ -177,7 +211,10 @@ fn eligibility_authenticates_secret_map_before_validation_or_mutation() {
         "#,
     )
     .expect("denied and malformed secrets do not mutate request");
-    assert_eq!(env.state().borrow().last_delve_eligibility_map_id, Some(2339));
+    assert_eq!(
+        env.state().borrow().last_delve_eligibility_map_id,
+        Some(2339)
+    );
     env.exec(
         r#"
         local function recover()
@@ -189,7 +226,10 @@ fn eligibility_authenticates_secret_map_before_validation_or_mutation() {
         "#,
     )
     .expect("tainted public request remains usable");
-    assert_eq!(env.state().borrow().last_delve_eligibility_map_id, Some(2340));
+    assert_eq!(
+        env.state().borrow().last_delve_eligibility_map_id,
+        Some(2340)
+    );
 }
 
 #[test]
@@ -210,13 +250,23 @@ fn curio_link_uses_aliases_rarity_and_live_host_records_without_mutation() {
     .expect("exact seeded links; INFERRED misses error");
     assert_eq!(env.state().borrow().curio_links, links);
     assert_eq!(env.state().borrow().spell_id_aliases, aliases);
-    env.state().borrow_mut().spell_id_aliases.insert("7001".into(), 7002);
-    env.exec("CheckCurio(7001, 3, 'other fixture link'); CheckCurio('7001', 3, 'other fixture link')")
-        .expect("alias-first numeric resolution");
-    env.state().borrow_mut().curio_links.insert((7002, 3), "updated fixture link".into());
-    env.exec("CheckCurio(7001, 3, 'updated fixture link')").expect("live link replacement");
+    env.state()
+        .borrow_mut()
+        .spell_id_aliases
+        .insert("7001".into(), 7002);
+    env.exec(
+        "CheckCurio(7001, 3, 'other fixture link'); CheckCurio('7001', 3, 'other fixture link')",
+    )
+    .expect("alias-first numeric resolution");
+    env.state()
+        .borrow_mut()
+        .curio_links
+        .insert((7002, 3), "updated fixture link".into());
+    env.exec("CheckCurio(7001, 3, 'updated fixture link')")
+        .expect("live link replacement");
     env.state().borrow_mut().curio_links.remove(&(7002, 3));
-    env.exec("RejectDelve(C_DelvesUI.GetCurioLink, 7001, 3)").expect("no fabricated link after removal");
+    env.exec("RejectDelve(C_DelvesUI.GetCurioLink, 7001, 3)")
+        .expect("no fabricated link after removal");
 }
 
 #[test]
@@ -288,8 +338,11 @@ fn delve_inputs_are_isolated_between_environments() {
         state.has_active_delve = true;
         state.curio_links.clear();
     }
-    first.exec("C_DelvesUI.RequestPartyEligibilityForDelveTiers(2339)").expect("first request");
-    second.exec("CheckActive(false); CheckCurio(7001, 3, '|Hspell:7001:3|h[Fixture Curio]|h')")
+    first
+        .exec("C_DelvesUI.RequestPartyEligibilityForDelveTiers(2339)")
+        .expect("first request");
+    second
+        .exec("CheckActive(false); CheckCurio(7001, 3, '|Hspell:7001:3|h[Fixture Curio]|h')")
         .expect("second environment retains its own inputs");
     assert_eq!(second.state().borrow().last_delve_eligibility_map_id, None);
 }

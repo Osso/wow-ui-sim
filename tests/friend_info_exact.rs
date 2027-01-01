@@ -222,7 +222,8 @@ fn real_mainline_friend_note_popup_prefills_and_reopens_with_live_note() {
 fn real_bnet_friend_note_popup_saves_each_account() {
     let env = supplied_env(NOTE);
     load_real_friend_popup(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         for index, note in ipairs({'Raid lead', 'Arena partner'}) do
             local info = C_BattleNet.GetFriendAccountInfo(index)
             FriendsFrame.NotesID = info.bnetAccountID
@@ -234,5 +235,7 @@ fn real_bnet_friend_note_popup_saves_each_account() {
         end
         assert(C_BattleNet.GetFriendAccountInfo(1).note == 'Raid lead')
         assert(C_BattleNet.GetFriendAccountInfo(2).note == 'Arena partner')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

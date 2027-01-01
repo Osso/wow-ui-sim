@@ -101,7 +101,9 @@ fn seed_cost_neighbors(env: &WowLuaEnv, slot: &ViewedOutfitSlotInfo) {
     state.transmog_outfit_locks.insert(91);
     state.equipped_outfit_locked = true;
     state.outfit_situations_enabled = true;
-    state.viewed_outfit_slots.insert(WEAPON_APPEARANCE, slot.clone());
+    state
+        .viewed_outfit_slots
+        .insert(WEAPON_APPEARANCE, slot.clone());
 }
 
 const CHANGE_COST_NEIGHBORS: &str = r#"
@@ -156,11 +158,17 @@ fn assert_cost_neighbors_preserved(env: &WowLuaEnv, slot: &ViewedOutfitSlotInfo)
         })
     );
     assert_eq!(state.viewed_outfit_slots.len(), 1);
-    assert_eq!(state.viewed_outfit_slots.get(&WEAPON_APPEARANCE), Some(slot));
+    assert_eq!(
+        state.viewed_outfit_slots.get(&WEAPON_APPEARANCE),
+        Some(slot)
+    );
     let mut pending = slot.clone();
     pending.sheathe_category = 2;
     assert_eq!(state.transmog_outfits.pending_slots.len(), 1);
-    assert_eq!(state.transmog_outfits.pending_slots.get(&WEAPON_APPEARANCE), Some(&pending));
+    assert_eq!(
+        state.transmog_outfits.pending_slots.get(&WEAPON_APPEARANCE),
+        Some(&pending)
+    );
     assert_eq!(state.transmog_outfit_locks.len(), 1);
     assert!(state.transmog_outfit_locks.contains(&91));
     assert!(state.equipped_outfit_locked && state.outfit_situations_enabled);

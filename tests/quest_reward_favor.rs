@@ -128,7 +128,8 @@ fn favor_distinct_records_clamp_values_and_live_replacement_are_exact() {
     env.exec("CheckFavor(90001, nil, 81.5); CheckFavor(90001, true, 2.5)")
         .unwrap();
     env.state().borrow_mut().quest_favor.rewards.remove(&90001);
-    env.exec("CheckFavor(90001, false, 0); CheckFavor(nil, true, 0); CheckFavor(90002, false, 40)").unwrap();
+    env.exec("CheckFavor(90001, false, 0); CheckFavor(nil, true, 0); CheckFavor(90002, false, 40)")
+        .unwrap();
 }
 
 #[test]
@@ -179,7 +180,9 @@ fn favor_queries_are_read_only_and_environment_inputs_are_isolated() {
     let first = seeded_favor_env();
     let second = seeded_favor_env();
     let before = first.state().borrow().quest_favor.clone();
-    first.exec("CheckFavor(nil, true, 50); CheckFavor(90002, false, 40); CheckFavor(90003, nil, 0)").unwrap();
+    first
+        .exec("CheckFavor(nil, true, 50); CheckFavor(90002, false, 40); CheckFavor(90003, nil, 0)")
+        .unwrap();
     assert_eq!(first.state().borrow().quest_favor, before);
     first.state().borrow_mut().quest_favor.rewards.clear();
     second
