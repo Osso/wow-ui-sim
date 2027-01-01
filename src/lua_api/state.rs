@@ -1543,7 +1543,6 @@ macro_rules! build_empty_sim_state {
             party_assistant_exclusions: HashSet::new(),
             #[cfg(feature = "retail-12-0-7")]
             party_operations_restricted: false,
-            #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             party_category_guids: HashMap::new(),
             #[cfg(feature = "retail-12-1-5")]
             party_category_unit_flags: HashMap::new(),

@@ -632,6 +632,7 @@ fn forever_original_bank_tabs_project_maximum_state() {
     let bank_type = env.eval::<i32>("return BankPanel.bankType").unwrap();
     env.exec(
         r#"
+        A_Admin.SetShouldUsePlayerBagsInBank(false)
         BankPanel:RefreshBankTabs()
         assert(BankPanel.PurchaseTab:IsShown())
         assert(C_Bank.HasMaxBankTabs(BankPanel.bankType) == false)
