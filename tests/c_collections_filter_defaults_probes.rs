@@ -4,7 +4,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-/// Era and Anniversary have no heirloom filters.
+/// Wrath, Era and Anniversary have no heirloom filters.
 #[test]
 fn toybox_and_heirloom_filter_defaults_are_registered() {
     let env = env();
@@ -16,7 +16,7 @@ fn toybox_and_heirloom_filter_defaults_are_registered() {
             if C_TransmogCollection.IsUsingDefaultFilters() ~= true then return "transmog" end
             return "ok"
             "#
-            .replace("HEIRLOOMS", if cfg!(vanilla_client_api) { "false" } else { "true" }),
+            .replace("HEIRLOOMS", if cfg!(any(vanilla_client_api, feature = "client-wrath")) { "false" } else { "true" }),
         )
         .expect("collection filter defaults should be callable");
 

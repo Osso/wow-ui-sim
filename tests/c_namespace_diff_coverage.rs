@@ -84,12 +84,9 @@ fn diff_c_namespaces_extra_file_excludes_documented_blizzard_namespaces() {
 // require here (APIs are published per generated docs).
 fn seeded_missing_c_namespace_tables_exist_with_representative_methods() {
     let env = env();
-    // Mists, Era and Anniversary have no C_PrototypeDialog and no C_Tutorial.
-    env.exec(&format!(
-        "LATER_NAMESPACES = {}",
-        cfg!(not(classic_client_api))
-    ))
-    .unwrap();
+    // The older clients have no C_PrototypeDialog and no C_Tutorial.
+    env.exec(&format!("LATER_NAMESPACES = {}", cfg!(modern_retail_api)))
+        .unwrap();
     let result: String = env
         .eval(
             r#"
