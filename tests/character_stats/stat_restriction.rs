@@ -47,16 +47,16 @@ fn stat_restriction_all_supported_outputs_preserve_values_arity_and_toggle() {
     env.state().borrow_mut().unit_stats_restricted = true;
     env.exec(
         r#"
-        assert(C_Secrets.ShouldUnitStatsBeSecret() == true, "C_Secrets.ShouldUnitStatsBeSecret() == true")
+        assert(C_Secrets.ShouldUnitStatsBeSecret() == true)
         assertStatOutputs(true)
         for _, value in ipairs({
             GetCombatRatingBonusForCombatRatingValue(9, 360),
             UnitResistance('player', 2), UnitHPPerStamina('player'), UnitXP('player'),
         }) do
-            assert(not issecretvalue(value) and canaccessvalue(value), "not issecretvalue(value) and canaccessvalue(value)")
+            assert(not issecretvalue(value) and canaccessvalue(value))
         end
-        assert(not issecretvalue(0) and not issecretvalue(300), "not issecretvalue(0) and not issecretvalue(300)")
-        assert(not issecretvalue(C_Secrets.ShouldUnitStatsBeSecret()), "not issecretvalue(C_Secrets.ShouldUnitStatsBeSecret())")
+        assert(not issecretvalue(0) and not issecretvalue(300))
+        assert(not issecretvalue(C_Secrets.ShouldUnitStatsBeSecret()))
         "#,
     )
     .unwrap();
