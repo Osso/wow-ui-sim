@@ -6,7 +6,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 const ROOT: &str = "Blizzard_AuthChallengeUI";
 const SECURE_ENV_PROBE_LUA: &str = r#"
-local secureSubmit = _G.AuthChallengeUI_Submit
+local secureSubmit = __secureenv.AuthChallengeUI_Submit
 local secureCallCount = 0
 local privateCallCount = 0
 -- INFERRED (simulator mapping: secure namespace distinct per R88g.2; shared-table identity UNKNOWN).
@@ -29,17 +29,17 @@ local privateEnv = {
 setmetatable(privateEnv, { __index = _G })
 
 local caller = function()
-  local sameClosure = AuthChallengeUI_Submit == secureSubmit
-  local secureFenv = getfenv(AuthChallengeUI_Submit) == __secureenv
-  local callOk = pcall(AuthChallengeUI_Submit)
-  return sameClosure, secureFenv, callOk
+  local isPrivate = AuthChallengeUI_Submit == nil
+  local secureFenv = getfenv(secureSubmit) == __secureenv
+  local callOk = pcall(secureSubmit)
+  return isPrivate, secureFenv, callOk
 end
 setfenv(caller, privateEnv)
 
-local sameClosure, secureFenv, callOk = caller()
+local isPrivate, secureFenv, callOk = caller()
 secureNamespace.Submit = originalSubmit
 
-return sameClosure,
+return isPrivate,
        secureFenv,
        callOk,
        secureCallCount,
@@ -59,11 +59,11 @@ fn probe_auth_challenge_submit(env: &WowLuaEnv) -> (bool, bool, bool, i32, i32) 
 }
 
 fn assert_auth_challenge_submit_stays_secure(env: &WowLuaEnv) {
-    let (same_closure, secure_fenv, call_ok, secure_calls, private_calls) =
+    let (is_private, secure_fenv, call_ok, secure_calls, private_calls) =
         probe_auth_challenge_submit(env);
     assert!(
-        same_closure,
-        "`AuthChallengeUI_Submit` should resolve to the same exported closure from a private env"
+        is_private,
+        "`AuthChallengeUI_Submit` of the secure environment should not be a public global"
     );
     assert!(
         secure_fenv,
