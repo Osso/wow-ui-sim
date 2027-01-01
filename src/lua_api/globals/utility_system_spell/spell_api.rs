@@ -429,7 +429,6 @@ fn unit_power_bar_id(state: &mut LuaState) -> LuaResult<u32> {
         crate::lua_api::globals::real::unit_power_bars::assigned_id(
             state,
             &unit.to_ascii_lowercase(),
-            None,
         )?
         .unwrap_or_default()
     };

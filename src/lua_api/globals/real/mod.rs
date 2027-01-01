@@ -302,6 +302,7 @@ pub(crate) mod player_old_queries;
 pub mod player_probes;
 pub(crate) mod player_requests;
 pub(crate) mod portraits;
+pub(crate) mod power_bar_timers;
 pub mod preferred_interact;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) mod profession_spell_selection;

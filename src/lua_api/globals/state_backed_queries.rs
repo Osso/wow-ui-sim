@@ -39,7 +39,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // The shipped files of Mists, Era and Anniversary call it in no code that runs.
     #[cfg(not(classic_client_api))]
     LuaApiMut::register_function(lua, "UnitHonorLevel", unit_honor_level)?;
-    LuaApiMut::register_function(lua, "UnitPowerBarTimerInfo", unit_power_bar_timer_info)?;
+    LuaApiMut::register_function(
+        lua,
+        "UnitPowerBarTimerInfo",
+        super::real::power_bar_timers::unit_power_bar_timer_info,
+    )?;
     super::real::cursor_presentation::register_all(lua)?;
     register_legacy_guild_globals(lua)?;
     Ok(())
@@ -535,13 +539,6 @@ fn unit_honor_level(state: &mut LuaState) -> LuaResult<u32> {
     let _ = Option::<String>::from_stack(state, 1)?;
     let honor_level = borrow_state(state)?.player.honor_level;
     state.push(Val::Num(honor_level as f64));
-    Ok(1)
-}
-
-fn unit_power_bar_timer_info(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    let _ = Option::<f64>::from_stack(state, 2)?;
-    state.push(Val::Nil);
     Ok(1)
 }
 
