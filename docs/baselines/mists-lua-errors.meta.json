@@ -1,7 +1,8 @@
 {
-  "verified": null,
+  "verified": "2026-12-31",
   "profile": "mists",
-  "status": "Expected result, not yet captured: the first layouts follow PLAYER_ENTERING_WORLD, so StanceBarOverrides.lua:14 no longer fails.",
+  "status": "Captured: the first layouts follow PLAYER_ENTERING_WORLD, so StanceBarOverrides.lua:14 no longer fails.",
+  "source_revision": "b8edacb50101cf9b28bc55ce92e40d1d14b4cce1",
   "capture_command": "wow-sim --no-addons --no-saved-vars lua-errors",
   "exit_code": 0,
   "error_records": 0,
