@@ -19,7 +19,7 @@ fn wrapper_enabled() -> bool {
     crate::client_profile::ACTIVE.shares_retail_12_api()
 }
 
-pub(crate) fn wraps_declared_lua(name: &str) -> bool {
+fn wraps_declared_lua(name: &str) -> bool {
     wrapper_enabled() && sim_data_profile::api_profile::contains(name)
 }
 
