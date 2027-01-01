@@ -74,7 +74,7 @@ pub fn discover_blizzard_startup_addons_with_tocs(
     };
     let dependencies = implicit_blizzard_startup_dependencies();
     pull_startup_prerequisites(&mut addons, &mut pool, &dependencies, screen);
-    let bootstrap_names = insert_bootstrap_nodes(&mut addons, &mut pool, screen);
+    let bootstrap_names = insert_bootstrap_nodes(&mut addons, &mut pool);
     let ordered =
         topological_sort_addons_with_extra_dependencies_for_screen(addons, &dependencies, screen);
     ordered
@@ -103,11 +103,10 @@ fn ordered_startup_addon(
 fn insert_bootstrap_nodes(
     addons: &mut HashMap<String, TocEntry>,
     pool: &mut HashMap<String, TocEntry>,
-    screen: ScreenKind,
 ) -> HashSet<String> {
     let bootstrap_names: HashSet<String> = pool
         .iter()
-        .filter(|(name, (_, toc))| is_eligible_bootstrap_root(name, toc, screen))
+        .filter(|(name, (_, toc))| is_eligible_bootstrap_root(name, toc))
         .map(|(name, _)| name.clone())
         .collect();
     for name in &bootstrap_names {
@@ -118,11 +117,8 @@ fn insert_bootstrap_nodes(
     bootstrap_names
 }
 
-fn is_eligible_bootstrap_root(name: &str, toc: &TocFile, screen: ScreenKind) -> bool {
+fn is_eligible_bootstrap_root(name: &str, toc: &TocFile) -> bool {
     if !is_builtin_addon_folder(name) || is_addon_excluded_for_active_profile(name) {
-        return false;
-    }
-    if excluded_addons_for_screen(screen).contains(&name) {
         return false;
     }
     startup_bootstrap_eligible(toc)

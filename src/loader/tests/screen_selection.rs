@@ -57,18 +57,6 @@ fn login_screen_discovers_glue_addons_not_game_base() {
     assert!(addons.iter().any(|name| name == "Blizzard_GlueParent"));
     assert!(addons.iter().any(|name| name == "Blizzard_GlueXML"));
     assert!(!addons.iter().any(|name| name == "Blizzard_UIParent"));
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::WowForever
-            | crate::client_profile::ClientProfile::Ptr
-    ) {
-        assert!(!addons.iter().any(|name| name == "Blizzard_CharacterCreate"));
-        assert!(
-            !addons
-                .iter()
-                .any(|name| name == "Blizzard_CharacterCustomize")
-        );
-    }
 }
 
 #[test]
@@ -81,9 +69,11 @@ fn character_select_screen_uses_glue_addon_set() {
 
 character_create_ui_fixture! {
 #[test]
-fn character_select_screen_includes_character_create() {
-    let addons = addon_names(ScreenKind::CharacterSelect);
-    assert!(addons.iter().any(|name| name == "Blizzard_CharacterCreate"));
+fn login_and_character_select_screens_include_character_create() {
+    for screen in [ScreenKind::Login, ScreenKind::CharacterSelect] {
+        let addons = addon_names(screen);
+        assert!(addons.iter().any(|name| name == "Blizzard_CharacterCreate"));
+    }
 }
 }
 

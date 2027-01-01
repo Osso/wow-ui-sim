@@ -74,10 +74,10 @@ fixtures. Capacity uses separately supplied readiness and a signed limit; no
 realm limit is invented. The empty-roster regression supplies readiness and
 spare capacity. Forever fixtures select the real experience-preset CVar.
 
-Review132 restores master Login exclusions for CharacterCreate,
-CharacterCustomize and TimerunningCharacterCreate. R46/R62/R64 loader changes
-belong to a separate lane; no local preload, replay or vendor patch substitutes
-for that work.
+The login screen loads every glue addon that its TOC selects, CharacterCreate
+included: stock `GlueParent.lua` calls `LocalizeFrames` on `FRAMES_LOADED`, and the
+English entry of `Blizzard_GlueXML/Mainline/Localization.lua` reads
+`CharacterCreateFrame`.
 Ordering against GlueParent OnLoad and the first login event remains UNKNOWN.
 The old headless settling helper also forced a character-select refresh during
 Login; with an empty roster this incorrectly chooses charcreate before input.

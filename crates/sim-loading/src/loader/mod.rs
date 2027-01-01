@@ -772,7 +772,6 @@ fn discover_blizzard_addon_toc_pools_for_screen(
             continue;
         };
         let is_builtin_root = is_builtin_addon_folder(&dir_name)
-            && !excluded_addons_for_screen(screen).contains(&dir_name.as_str())
             && !excluded_addons_for_active_profile().contains(&dir_name.as_str());
         if is_builtin_root && !toc.is_load_on_demand() {
             addons.insert(dir_name, (toc_path, toc));
@@ -793,24 +792,6 @@ fn screen_allowed_toc(tocs: &TocCache, addon_dir: &Path, screen: ScreenKind) -> 
         && !toc.is_ptr_only()
         && !toc.is_game_type_restricted();
     allowed.then_some((toc_path, toc))
-}
-
-fn excluded_addons_for_screen(screen: ScreenKind) -> &'static [&'static str] {
-    use crate::client_profile::ClientProfile;
-
-    match (crate::client_profile::ACTIVE, screen) {
-        // INFERRED (R70): cached PTR TOCs model CharacterCreate as a phase-two Glue root.
-        (ClientProfile::Ptr, ScreenKind::Login) => &[
-            "Blizzard_CharacterCustomize",
-            "Blizzard_TimerunningCharacterCreate",
-        ],
-        (_, ScreenKind::Game | ScreenKind::CharacterSelect | ScreenKind::CharacterCreate) => &[],
-        (_, ScreenKind::Login) => &[
-            "Blizzard_CharacterCreate",
-            "Blizzard_CharacterCustomize",
-            "Blizzard_TimerunningCharacterCreate",
-        ],
-    }
 }
 
 /// Whether runtime loading excludes this addon for the active client profile.
