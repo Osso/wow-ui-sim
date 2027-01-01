@@ -273,6 +273,8 @@ fn the_report_of_a_script_names_only_the_function() {
     // The text of an add-on keeps a source of its own.
     let (_, report) = addon(&env, "RunScript('DeleteMacro(1)')");
     assert!(report.starts_with("ADDON_ACTION_BLOCKED|"), "{report}");
+    env.exec("RunScript('ScriptSecure = issecure()') assert(not ScriptSecure and issecure())")
+        .expect("the source of the script does not stay with its caller");
 }
 
 #[test]

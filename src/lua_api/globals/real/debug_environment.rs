@@ -4,7 +4,7 @@ use crate::lua_api::methods::table_get;
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::{display_text, protected_call_state};
-use crate::lua_api::taint::MACRO_TAINT;
+use crate::lua_api::taint::{MACRO_TAINT, keep_frame_taint};
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::stack_val;
@@ -36,6 +36,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 /// stamping match `loadstring` in every startup phase, including after
 /// `EnvironmentCleanup.lua` clears `loadstring_untainted`. The text that secure code runs, as
 /// `/run` in the chat or a macro, has the source of a macro (INFERRED from clean-room answer 432).
+/// INFERRED: the source does not stay with the caller, so the chat code after `/run` is secure.
 pub(crate) fn register_run_script(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "RunScript", run_script)
 }
@@ -52,7 +53,7 @@ fn run_script(state: &mut LuaState) -> LuaResult<u32> {
     {
         rilua::stdlib::taint::set_closure_taint(state, function, Some(MACRO_TAINT))?;
     }
-    execute_chunk(state, chunk)?;
+    keep_frame_taint(state, |state| execute_chunk(state, chunk))?;
     Ok(0)
 }
 

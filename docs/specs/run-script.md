@@ -41,7 +41,8 @@ for Retail. No decomp answer covers error publication.
 - Declaration shape: VERIFIED from pinned docs (Retail+Forever).
 - Nil-on-non-string and raise-on-error: INFERRED (base Lua semantics).
 - VERIFIED (WM47, Retail): the native `RunScript` gives the chunk its own source. INFERRED on the other
-  clients. Not modeled: the chunk of a secure caller stays secure here.
+  clients. The chunk of a secure caller has the source of a macro, the empty text.
+- INFERRED: the source of the chunk does not stay with the caller of `RunScript`.
 
 ## Tests asserting this spec
 
