@@ -1432,6 +1432,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         "SpellCanTargetItemID",
         targeting_cursor::spell_can_target_item_id,
     )?;
+    LuaApiMut::register_function(lua, "SpellTargetItem", targeting_cursor::spell_target_item)?;
     LuaApiMut::register_function(lua, "SpellStopCasting", spell_stop_casting)?;
     #[cfg(not(feature = "client-wrath"))]
     LuaApiMut::register_function(lua, "SpellCancelQueuedSpell", spell_cancel_queued_spell)?;

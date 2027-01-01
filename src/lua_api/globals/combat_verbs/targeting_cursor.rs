@@ -4,6 +4,7 @@
 //! on Wrath, which has no cursor here. See `docs/specs/spell-targeting-cursor.md`.
 
 use super::{fail_cast, named_recipient, receive_sent_cast, refusal, reserve_cast_id, send_cast};
+use crate::c_api::item_spell::spell_target_item_id;
 use crate::c_api::target_spell::PendingTargetSpell;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
@@ -15,10 +16,10 @@ use crate::lua_api::globals::targeting_verbs::unit_record;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::spellcast_events::fire_player_cast_event;
-use crate::lua_bridge::FromStack;
+use crate::lua_bridge::{FromStack, stack_val};
 use crate::spell_requirements::item_fits_spell;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 use sim_input::TargetInfo;
 
 pub(crate) const HAS_CURSOR: bool = !matches!(ACTIVE, ClientProfile::Wrath);
@@ -233,6 +234,20 @@ pub(crate) fn take_item(state: &mut LuaState, item_id: Option<u32>) -> LuaResult
         cast_waiting(state, None)?;
     }
     Ok(true)
+}
+
+/// `SpellTargetItem(item)`. Without a spell that waits for its target, the client does not look at the argument. An item that the player
+/// does not have changes nothing. INFERRED: a spell that waits for a unit keeps waiting.
+pub(super) fn spell_target_item(state: &mut LuaState) -> LuaResult<u32> {
+    if waiting_spell(state)?.is_none() {
+        return Ok(0);
+    }
+    let Some(item_id) = spell_target_item_id(state, stack_val(state, 1))? else {
+        let usage = r#"Usage: SpellTargetItem(itemID|"name"|"itemlink")"#;
+        return Err(runtime_error(usage));
+    };
+    take_item(state, item_id)?;
+    Ok(0)
 }
 
 /// `SpellCanTargetItem()`: whether the waiting spell takes an item of the player.

@@ -17,7 +17,7 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 
 - [ ] A spell whose target mask has an item (0x4010) waits for an item, and an upgrade of an heirloom (0x200000) for the ID of one. Neither looks at the target. `SpellCanTargetItem` and `SpellCanTargetItemID` tell which one waits.
 - [ ] These give the item: `UseContainerItem`, `UseInventoryItem`, `PickupInventoryItem` without an item on the cursor (VERIFIED, answer 539), `SpellTargetItem`, and a click on the last trade slot of the partner, the one that is not traded (VERIFIED on Retail and Forever, answer 657; the other slots do nothing). The item itself is not used, worn or picked up.
-- [ ] `SpellTargetItem` takes an item ID, a link or a part of the name of an item that the player wears or carries (VERIFIED, answer 541). Another item changes nothing.
+- [ ] `SpellTargetItem` takes an item ID, a link or a part of the name of an item that the player wears or carries (VERIFIED on Retail and Forever, answer 541; INFERRED on the other clients, whose `SecureTemplates.lua` calls it). Another item changes nothing.
 - [ ] `UseInventoryItem` and `UseContainerItem` cancel a spell that waits for something else than an item, with the events of a cancel (VERIFIED on Retail, and for a worn item on Forever, answer 657). INFERRED: the item is then used.
 - [ ] The item fits by the class, the subclasses and the slots of `SpellEquippedItems` (`data/spell_requirements/CLIENT-item-targets.tsv`). INFERRED: an item that does not fit keeps the cursor, as a wrong unit does.
 - [ ] While an enchantment waits, `C_Spell.TargetSpellIsEnchanting` is true and `C_Item.DoesItemMatchTargetEnchantingSpell` tells which items fit. The stock bags dim the others.

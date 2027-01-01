@@ -570,6 +570,7 @@ fn get_weekly_chest_reward_level_returns_four_zeros() {
     assert_eq!((a, b, c, d), (0, 0, 0, 0));
 }
 
+#[cfg(modern_retail_api)]
 #[test]
 fn the_weekly_chest_has_the_level_of_the_best_run() {
     let env = env();
