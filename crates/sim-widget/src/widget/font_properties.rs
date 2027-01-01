@@ -14,6 +14,8 @@ impl FontProperties {
     pub const SHADOW: Self = Self(1 << 4);
     pub const SPACING: Self = Self(1 << 5);
     pub const INDENTED_WORD_WRAP: Self = Self(1 << 6);
+    /// The style group of both justifications and the indent of a SimpleHTML text type.
+    pub const JUSTIFICATION: Self = Self(1 << 1 | 1 << 2 | 1 << 6);
     pub const ALL: Self = Self(0x7f);
 
     pub fn contains(self, group: Self) -> bool {

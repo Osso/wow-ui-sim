@@ -19,11 +19,11 @@ pub fn set_font_style(
     }
     if let Some(justify) = &font.justify_h {
         style.justify_h = TextJustify::from_wow_str(justify);
-        style.explicit.insert(FontProperties::JUSTIFY_H);
+        style.explicit.insert(FontProperties::JUSTIFICATION);
     }
     if let Some(justify) = &font.justify_v {
         style.justify_v = TextJustify::from_wow_str(justify);
-        style.explicit.insert(FontProperties::JUSTIFY_V);
+        style.explicit.insert(FontProperties::JUSTIFICATION);
     }
     if let Some(color) = &font.color {
         style.text_color = widget_color(color, 1.0);

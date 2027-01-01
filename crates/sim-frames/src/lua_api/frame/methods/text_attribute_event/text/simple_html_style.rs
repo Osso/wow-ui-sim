@@ -198,8 +198,7 @@ fn font_object_key(id: u64, text_type: &str) -> String {
     format!("{id}:{text_type}")
 }
 
-/// Take the groups that neither the XML nor a setter has set. Those survive
-/// `SetFontObject` as on a FontString; INFERRED for SimpleHTML.
+/// Take the groups that neither the XML nor a setter has set (answer 533).
 fn follow_font(style: &mut TextStyle, fields: &FontObjectFields) {
     let followed = fields.clone().only(style.explicit.complement());
     apply_font(style, &followed);
@@ -303,7 +302,7 @@ pub(super) fn set_indented_word_wrap(state: &mut LuaState, id: u64) -> LuaResult
         state,
         id,
         text_type,
-        FontProperties::INDENTED_WORD_WRAP,
+        FontProperties::JUSTIFICATION,
         |style| {
             style.indented_word_wrap = enabled;
         },
@@ -326,10 +325,7 @@ pub(super) fn set_justify(state: &mut LuaState, id: u64, axis: JustifyAxis) -> L
     let (text_type, first) = text_type_argument(state, usage)?;
     let name = val_to_string(state, stack_val(state, first));
     if let Some(justify) = name.as_deref().and_then(parse_justify_token) {
-        let group = match axis {
-            JustifyAxis::Horizontal => FontProperties::JUSTIFY_H,
-            JustifyAxis::Vertical => FontProperties::JUSTIFY_V,
-        };
+        let group = FontProperties::JUSTIFICATION;
         write_own(state, id, text_type, group, |style| match axis {
             JustifyAxis::Horizontal => style.justify_h = justify,
             JustifyAxis::Vertical => style.justify_v = justify,

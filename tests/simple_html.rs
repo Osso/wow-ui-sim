@@ -294,15 +294,46 @@ fn a_justification_of_a_text_type_survives_another_font_object() {
         local font = CreateFont("TestHTMLJustifyFont")
         font:SetFont("Fonts\\FRIZQT__.TTF", 20, "")
         font:SetJustifyH("CENTER")
+        font:SetJustifyV("TOP")
         local f = TestHTMLJustify
         f:SetJustifyH("h1", "RIGHT")
         for _, kind in ipairs({"p", "h1", "h2"}) do f:SetFontObject(kind, font) end
         assert(f:GetJustifyH("p") == "LEFT", "XML value: " .. f:GetJustifyH("p"))
         assert(f:GetJustifyH("h1") == "RIGHT", "setter value: " .. f:GetJustifyH("h1"))
         assert(f:GetJustifyH("h2") == "CENTER", "font value: " .. f:GetJustifyH("h2"))
+        assert(f:GetJustifyV("p") == "MIDDLE" and f:GetJustifyV("h2") == "TOP")
         assert(select(2, f:GetFont("p")) == 20, "the new font supplies the size")
         font:SetJustifyH("RIGHT")
         assert(f:GetJustifyH("p") == "LEFT" and f:GetJustifyH("h2") == "RIGHT")
+    "#,
+    )
+    .unwrap();
+}
+
+/// Clean-room answer 533: one of the three setters keeps all three values of the text type.
+#[test]
+fn the_justifications_and_the_indent_of_a_text_type_are_one_group() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local font = CreateFont("TestHTMLGroupFont")
+        font:SetFont("Fonts\\FRIZQT__.TTF", 20, "")
+        font:SetJustifyH("LEFT")
+        font:SetJustifyV("TOP")
+        font:SetIndentedWordWrap(true)
+        local f = CreateFrame("SimpleHTML", nil, UIParent)
+        f:SetJustifyH("p", "RIGHT")
+        f:SetJustifyV("h1", "BOTTOM")
+        f:SetIndentedWordWrap("h2", false)
+        local function values(kind)
+            f:SetFontObject(kind, font)
+            return f:GetJustifyH(kind) .. f:GetJustifyV(kind) .. tostring(f:GetIndentedWordWrap(kind))
+        end
+        for kind, expected in pairs({
+            p = "RIGHTMIDDLEfalse", h1 = "CENTERBOTTOMfalse", h2 = "CENTERMIDDLEfalse", h3 = "LEFTTOPtrue",
+        }) do
+            assert(values(kind) == expected, kind .. ": " .. values(kind))
+        end
     "#,
     )
     .unwrap();
