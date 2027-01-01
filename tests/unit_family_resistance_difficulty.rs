@@ -50,6 +50,7 @@ fn the_character_page_shows_the_resistances_of_the_items() {
     {
         let state = env.state();
         let equipped = &mut state.borrow_mut().player.equipped_items;
+        equipped.clear();
         equipped.insert(16, EquippedItem::new(812));
         equipped.insert(1, EquippedItem::new(10555));
     }
@@ -78,7 +79,11 @@ fn a_dwarf_resists_frost() {
     const DWARF: usize = 2;
 
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().player.race_index = DWARF;
+    {
+        let player = &mut env.state().borrow_mut().player;
+        player.race_index = DWARF;
+        player.equipped_items.clear();
+    }
     env.exec(
         r#"
         assert(select(2, UnitRace("player")) == "Dwarf")

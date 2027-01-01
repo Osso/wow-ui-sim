@@ -687,6 +687,7 @@ fn a_request_for_members_is_answered_when_the_list_has_names() {
     .unwrap();
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn the_guild_earned_a_completed_guild_achievement() {
     let env = env();

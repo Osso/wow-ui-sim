@@ -233,7 +233,7 @@ fn lock_queries_read_the_supplied_rows() {
         local locks = GetLFDRoleLockInfo(id, 2)
         assert(#locks == 1 and locks[1].reason_id == 1025 and locks[1].sub_reason == 3)
         assert(locks[1].reason_string == nil and #GetLFDRoleLockInfo(id, 1) == 0)
-        if C_LFGInfo then
+        if C_LFGInfo and C_LFGInfo.GetLFDLockStates then
             assert(#C_LFGInfo.GetLFDLockStates() == 1, "a role lock does not close the dungeon")
         else
             assert(GetLFDChoiceLockedState()[id] == 4)

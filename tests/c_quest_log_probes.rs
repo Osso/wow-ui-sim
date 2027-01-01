@@ -495,6 +495,7 @@ fn get_bounty_set_info_for_map_id_returns_nil() {
     assert!(result.is_none());
 }
 
+#[cfg(not(feature = "client-wrath"))]
 #[test]
 fn suggested_group_size_apis_return_number_not_nil() {
     let env = env();

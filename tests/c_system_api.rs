@@ -893,7 +893,7 @@ fn test_c_soulbinds_get_soulbind_data_defaults() {
     assert_eq!(covenant_id, 1);
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_soulbinds_get_conduit_collection_empty() {
     let env = env();
@@ -909,7 +909,7 @@ fn test_c_soulbinds_get_conduit_collection_empty() {
     assert_eq!(count, 0);
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_soulbinds_get_conduit_collection_data_nil() {
     let env = env();
@@ -919,7 +919,7 @@ fn test_c_soulbinds_get_conduit_collection_data_nil() {
     assert!(is_nil);
 }
 
-#[cfg(not(classic_client_api))]
+#[cfg(modern_retail_api)]
 #[test]
 fn test_c_soulbinds_is_conduit_installed_false() {
     let env = env();

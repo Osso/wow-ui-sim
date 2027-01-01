@@ -103,7 +103,8 @@ fn the_trade_skill_window_shows_the_cooldown_and_a_linked_profession() {
         end
         A_Admin.OpenTradeSkillFrom(164, "player")
         local index = select()
-        assert(GetTradeSkillCooldown(index) == 7200)
+        local remaining = GetTradeSkillCooldown(index) -- a 32-bit float: 7200.0005
+        assert(math.abs(remaining - 7200) < 0.01, tostring(remaining))
         local shown = TradeSkillSkillCooldown:GetText()
         assert(shown == COOLDOWN_REMAINING .. " " .. SecondsToTime(7200), tostring(shown))
         A_Admin.SetSpellFocusNearby("Anvil", false)

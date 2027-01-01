@@ -37,7 +37,7 @@ fn supplied_env(difficulty: &str) -> WowLuaEnv {
 #[cfg(classic_client_api)]
 #[test]
 fn raid_window_shows_the_name_and_difficulty_of_a_lock() {
-    let env = supplied_env("DIFFICULTY = 4; EXPECTED = GetDifficultyInfo(4)");
+    let env = supplied_env("DIFFICULTY = 9; EXPECTED = assert(GetDifficultyInfo(9))");
     env.exec(
         r#"
         RaidInfoFrame:Show()

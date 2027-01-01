@@ -1544,18 +1544,6 @@ fn test_startup_time_and_service_globals_exist() {
     assert!(can_tank);
     assert!(can_heal);
     assert!(can_dps);
-
-    let (character_services_ty, has_trial_boost): (String, bool) = env
-        .eval(
-            r#"
-            return type(C_CharacterServices.HasRequiredBoostForClassTrial),
-                C_CharacterServices.HasRequiredBoostForClassTrial()
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(character_services_ty, "function");
-    assert!(!has_trial_boost);
 }
 
 /// Wrath has no `C_ClassTrial`.
@@ -1568,6 +1556,10 @@ fn the_player_starts_as_a_regular_character() {
         .unwrap();
     assert!(!is_trial);
     assert_eq!(logout_seconds, 0);
+    let has_boost: bool = env
+        .eval("return C_CharacterServices.HasRequiredBoostForClassTrial()")
+        .unwrap();
+    assert!(!has_boost);
 }
 
 /// Wrath has no `C_AuthChallenge`.
