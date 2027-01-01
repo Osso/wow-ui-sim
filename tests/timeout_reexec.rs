@@ -18,8 +18,9 @@ const EXACT_FORBIDDEN_MARKER_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_EXACT_FORBIDDEN
 const PERMIT_RELEASE_DIR_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_PERMIT_RELEASE_DIR";
 const TIMEOUT_SECS_ENV: &str = "WOW_SIM_TIMEOUT_REEXEC_SECS";
 /// Ends a fixture that hangs. A loaded machine can start a child late, so no check depends on it.
-const HANG_LIMIT_SECS: u64 = 30;
-const HANG_LIMIT: Duration = Duration::from_secs(HANG_LIMIT_SECS);
+const HANG_LIMIT_SECS: u64 = 60;
+/// The waits in a fixture end before its limit, so that they give the reason and free the permit.
+const HANG_LIMIT: Duration = Duration::from_secs(HANG_LIMIT_SECS / 2);
 /// Only a surplus child needs this time to show itself. A correct limit passes with any value.
 const CONCURRENCY_HOLD: Duration = Duration::from_millis(600);
 
