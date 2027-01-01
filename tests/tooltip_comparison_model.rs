@@ -63,3 +63,38 @@ fn supplied_tooltip_stats_follow_explicit_operands_and_optional_pair() {
     )
     .expect("simulator inference uses existing equipment and host-provided stats only");
 }
+
+/// Clean room answer 661, 15: the rows of stats and of a lost socket.
+#[test]
+fn client_stats_have_the_native_order_and_a_lost_socket_has_a_row() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(
+        r##"
+        local plain = {hyperlink = "item:206448::::::::80:70:::"}
+        local socketed = {hyperlink = "item:206448::::::::80:70:::1:523"}
+        local function one(...)
+            local rows = C_TooltipComparison.GetItemComparisonDelta(...)
+            assert(#rows == 1, table.concat(rows, " / "))
+            return rows[1]
+        end
+        local icon = "|TInterface\\ItemSocketingFrame\\UI-EmptySocket-Prismatic.blp:12|t  " .. EMPTY_SOCKET_PRISMATIC
+        local function row(color, sign)
+            return TOOLTIP_ITEM_COMPARE_FORMAT:format(color:GenerateHexColor(), sign:byte(), "1", icon)
+        end
+        local lost, gained = one(plain, socketed), one(socketed, plain)
+        assert(lost == row(DECREASE_STAT_COLOR, "-"), lost)
+        assert(gained == row(INCREASE_STAT_COLOR, "+"), gained)
+
+        local higher = {hyperlink = plain.hyperlink, overrideItemLevel = 200}
+        local text = table.concat(C_TooltipComparison.GetItemComparisonDelta(higher, plain), "\n")
+        local last = 0
+        for _, name in ipairs({ITEM_MOD_DAMAGE_PER_SECOND_SHORT, ITEM_MOD_STRENGTH_SHORT,
+            ITEM_MOD_STAMINA_SHORT, ITEM_MOD_CRIT_RATING_SHORT, ITEM_MOD_HASTE_RATING_SHORT}) do
+            local place = text:find(name, 1, true)
+            assert(place and place > last, name .. " in " .. text)
+            last = place
+        end
+        "##,
+    )
+    .expect("the rows of the client stats");
+}

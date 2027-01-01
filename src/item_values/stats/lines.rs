@@ -1,6 +1,7 @@
-//! The tooltip lines of the stats. INFERRED: the order, the colors and the lines with "Equip:".
+//! The tooltip lines of the stats. INFERRED: the order of the older clients, the colors and the lines with "Equip:".
 
 use super::names::{global_name, resistance_school};
+use super::order::walk_place;
 use super::{ItemStat, item_stats};
 use crate::client_profile::ACTIVE;
 use crate::global_strings::get_global_string;
@@ -18,21 +19,24 @@ const FIRST_RATING: u8 = 12;
 const AGILITY: u8 = 3;
 const STRENGTH: u8 = 4;
 const INTELLECT: u8 = 5;
+const SPIRIT: u8 = 6;
 
-/// First the white lines by stat type, then the green ones in the order of the row, then the resistances.
+/// In the order of the client. The older clients: first the white lines by stat type, then the green ones in the order
+/// of the row, then the resistances.
 pub(crate) fn stat_lines(sim: &SimState, id: u32, item: &ItemInfo) -> Vec<ValueLine> {
     let mut stats = item_stats(id, item, item.item_level);
     stats.retain(|stat| !is_equip_stat(stat));
-    let (resistances, mut stats): (Vec<_>, Vec<_>) = stats
-        .into_iter()
-        .partition(|stat| resistance_school(stat.kind).is_some());
     stats.sort_by_key(|stat| sort_key(stat.kind));
-    let mut lines: Vec<ValueLine> = stats
-        .into_iter()
-        .filter_map(|stat| stat_line(sim, stat))
-        .collect();
-    lines.extend(resistance_lines(&resistances));
-    lines
+    stats
+        .chunk_by(|one, next| is_resistance(one) && is_resistance(next))
+        .flat_map(|group| match group {
+            [first, ..] if is_resistance(first) => resistance_lines(group),
+            _ => group
+                .iter()
+                .filter_map(|stat| stat_line(sim, *stat))
+                .collect(),
+        })
+        .collect()
 }
 
 /// "Equip: Increases attack power by 20." on the clients before Mists.
@@ -56,20 +60,30 @@ pub(crate) fn equip_stat_lines(sim: &SimState, id: u32, item: &ItemInfo) -> Vec<
 }
 
 fn is_equip_stat(stat: &ItemStat) -> bool {
-    reads_the_row() && stat.kind >= FIRST_RATING && resistance_school(stat.kind).is_none()
+    reads_the_row() && stat.kind >= FIRST_RATING && !is_resistance(stat)
+}
+
+fn is_resistance(stat: &ItemStat) -> bool {
+    resistance_school(stat.kind).is_some()
 }
 
 fn is_basic(kind: u8) -> bool {
-    kind < FIRST_RATING || !primary_choices(kind).is_empty()
+    let is_retail_spirit = kind == SPIRIT && ACTIVE.uses_retail_model();
+    kind < FIRST_RATING && !is_retail_spirit || !primary_choices(kind).is_empty()
 }
 
-fn sort_key(kind: u8) -> u8 {
-    match kind {
-        _ if !is_basic(kind) => u8::MAX,
+fn sort_key(kind: u8) -> u16 {
+    if let Some(place) = walk_place(kind) {
+        return place;
+    }
+    let place = match kind {
+        _ if resistance_school(kind).is_some() => u8::MAX,
+        _ if !is_basic(kind) => u8::MAX - 1,
         // The stat that the player can choose stands in the place of the primary stats.
         FIRST_RATING.. => AGILITY,
         _ => kind,
-    }
+    };
+    place.into()
 }
 
 fn stat_line(sim: &SimState, stat: ItemStat) -> Option<ValueLine> {

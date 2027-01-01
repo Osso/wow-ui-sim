@@ -8,6 +8,7 @@ use sim_data_profile::item_value_table::{LevelTable, RowStat, client_table};
 
 mod lines;
 mod names;
+mod order;
 mod totals;
 
 pub(crate) use lines::{equip_stat_lines, stat_lines};
@@ -83,7 +84,8 @@ fn calculated(stat: &RowStat, item: &ItemInfo, level: u32) -> i32 {
     }
     let budget = budget(item, level).unwrap_or_default();
     let cost = at_level(LevelTable::SocketCost, level, 0).unwrap_or_default();
-    // INFERRED (SimulationCraft): the cost is rounded to the even number, and the factor comes before the last rounding.
+    // VERIFIED (answer 661, 13): the cost is a whole number, and the factor comes before the only rounding.
+    // INFERRED (SimulationCraft): the cost is rounded to the even number.
     let cost = f64::from(stat.socket_share * cost).round_ties_even();
     let value = f64::from(stat.allocation) * f64::from(budget) * 0.0001 - cost;
     let amount = (value * factor(stat.kind, item, level) + 0.5).floor() as i32;
@@ -105,8 +107,9 @@ fn budget(item: &ItemInfo, level: u32) -> Option<f32> {
 }
 
 /// VERIFIED with data (2026-12-31): these groups give the row amounts of Era for 4,800 stats of Forever items, and
-/// the row amounts of Mists for its items. Retail and PTR follow SimulationCraft (INFERRED).
-/// Profession tools (29 and 30) have a budget of their own, which is not known.
+/// the row amounts of Mists for its items. Retail and PTR follow SimulationCraft (INFERRED; VERIFIED on Retail for 14
+/// and 23, answer 661, 14).
+/// Profession tools (29 and 30) have the budget of `ProfessionPropPoints`, which the data here does not have.
 fn slot_group(item: &ItemInfo) -> Option<usize> {
     const WAND: Option<u8> = Some(19);
     let is_wand = item.item_class == Some(WEAPON) && item.item_subclass == WAND;

@@ -137,3 +137,17 @@ fn a_bonus_list_adds_to_the_stats_of_the_row() {
     assert_eq!(new[old.len()].kind, 61);
     assert!(new[old.len()].amount > 0);
 }
+
+/// Clean room answer 661, 11.
+#[cfg(modern_retail_api)]
+#[test]
+fn the_stat_types_have_the_order_of_the_client() {
+    let mut kinds = [75, 6, 50, 32, 51, 7, 71, 5, 3, 4];
+    kinds.sort_by_key(|&kind| order::walk_place(kind));
+    let expected = if cfg!(feature = "client-wowforever") {
+        [4, 3, 7, 5, 71, 6, 50, 51, 32, 75]
+    } else {
+        [4, 3, 5, 71, 7, 32, 51, 50, 6, 75]
+    };
+    assert_eq!(kinds, expected);
+}

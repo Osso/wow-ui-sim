@@ -43,9 +43,15 @@ fn change_text(state: &mut LuaState, change: &Change) -> LuaResult<String> {
     match &change.kind {
         TotalKind::DamagePerSecond => Ok(format!("|c{color:08x}{:+.1}|r {label}", change.amount)),
         TotalKind::Stat(_) => stat_text(state, color, change.amount as i32, label),
-        TotalKind::Socket(name) => Ok(format!(
-            r"|TInterface\ItemSocketingFrame\UI-EmptySocket-{name}.blp:12|t  {label}"
-        )),
+        TotalKind::Socket(name) => {
+            let label =
+                format!(r"|TInterface\ItemSocketingFrame\UI-EmptySocket-{name}.blp:12|t  {label}");
+            // Answer 661, 15: VERIFIED for a lost socket on Retail, INFERRED for the rest.
+            if ACTIVE.shares_retail_12_api() {
+                return stat_text(state, color, change.amount as i32, &label);
+            }
+            Ok(label)
+        }
     }
 }
 

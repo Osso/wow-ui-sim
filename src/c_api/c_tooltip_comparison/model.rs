@@ -8,6 +8,7 @@ use super::worn::worn_items_for;
 use super::{ComparisonItem, ItemIdentity};
 use crate::c_api::item_descriptor::{ItemDescriptor, parse_bounded_item_link};
 use crate::c_api::item_spell::item_link_for_id;
+use crate::client_profile::ACTIVE;
 use crate::global_strings::get_global_string;
 use crate::item_values::stats::{TotalKind, totals};
 use crate::items::ItemInfo;
@@ -187,6 +188,7 @@ fn stats(sim: &SimState, item: &ComparisonItem) -> Option<Vec<Change>> {
     };
     let named = totals(sim, resolved.id, &item)
         .into_iter()
+        .filter(|total| !is_left_out(&total.name))
         .filter_map(|total| {
             Some(Change {
                 kind: total.kind,
@@ -195,6 +197,15 @@ fn stats(sim: &SimState, item: &ComparisonItem) -> Option<Vec<Change>> {
             })
         });
     Some(named.collect())
+}
+
+/// The attack powers have no change (VERIFIED on Retail, answer 661, 15; INFERRED on PTR and Forever).
+fn is_left_out(name: &str) -> bool {
+    const LEFT_OUT: [&str; 2] = [
+        "ITEM_MOD_ATTACK_POWER_SHORT",
+        "ITEM_MOD_RANGED_ATTACK_POWER_SHORT",
+    ];
+    ACTIVE.shares_retail_12_api() && LEFT_OUT.contains(&name)
 }
 
 fn accumulate(changes: &mut Vec<Change>, rows: Vec<Change>, sign: f64) {
@@ -230,12 +241,15 @@ pub(super) fn stat_changes(
 }
 
 impl Change {
-    /// The damage per second has one decimal. INFERRED: only a socket that the shown item has more has a row.
+    /// The damage per second has one decimal. A lost socket has a row on Retail (VERIFIED, answer 661, 15), INFERRED
+    /// on PTR and Forever. INFERRED: it has none on the older clients.
     fn is_shown(&self) -> bool {
         match self.kind {
             TotalKind::DamagePerSecond => (self.amount * 10.0).round() != 0.0,
             TotalKind::Stat(_) => self.amount != 0.0,
-            TotalKind::Socket(_) => self.amount > 0.0,
+            TotalKind::Socket(_) => {
+                self.amount > 0.0 || ACTIVE.shares_retail_12_api() && self.amount < 0.0
+            }
         }
     }
 }

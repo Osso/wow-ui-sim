@@ -2,22 +2,28 @@
 
 use super::lines::shown_kind;
 use super::names::{global_name, resistance_school};
+use super::order::walk_place;
 use super::{ItemStat, item_stats};
 use crate::c_api::socket_types::socket_rows;
+use crate::client_profile::ACTIVE;
 use crate::item_values::lines::damage_per_second;
 use crate::item_values::{WEAPON, item_values, row_resistances};
 use crate::items::ItemInfo;
 use crate::lua_api::SimState;
 
-/// The order is that of the changes in a comparison (answer 339, 3 d).
+/// The order is that of the changes in a comparison (answers 339, 3 d, and 661, 15).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum TotalKind {
     DamagePerSecond,
-    /// INFERRED: armor is the first, and the resistances are the last.
+    /// Armor is the first. The resistances follow it on Retail (VERIFIED), PTR and Forever (INFERRED), and are the
+    /// last on the older clients (INFERRED).
     Stat(u16),
     /// The name of the socket type.
     Socket(String),
 }
+
+/// After armor (0) and the six resistances.
+const FIRST_STAT: u16 = 7;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Total {
@@ -60,7 +66,7 @@ fn stat_totals(sim: &SimState, id: u32, item: &ItemInfo) -> Vec<Total> {
         }
         let kind = shown_kind(sim, stat.kind).0;
         Some(Total {
-            kind: TotalKind::Stat(1 + u16::from(kind)),
+            kind: TotalKind::Stat(FIRST_STAT + walk_place(kind).unwrap_or(kind.into())),
             name: global_name(kind)?,
             amount: stat.amount.into(),
         })
@@ -70,9 +76,14 @@ fn stat_totals(sim: &SimState, id: u32, item: &ItemInfo) -> Vec<Total> {
 }
 
 fn resistance(school: u8, amount: i32) -> Total {
-    const FIRST: u16 = 1000;
+    const LAST: u16 = u16::MAX - 7;
+    let first = if ACTIVE.shares_retail_12_api() {
+        0
+    } else {
+        LAST
+    };
     Total {
-        kind: TotalKind::Stat(FIRST + u16::from(school)),
+        kind: TotalKind::Stat(first + u16::from(school)),
         name: format!("RESISTANCE{school}_NAME"),
         amount: amount.into(),
     }

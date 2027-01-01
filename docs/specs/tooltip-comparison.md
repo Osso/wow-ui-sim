@@ -32,7 +32,11 @@ VERIFIED on Retail, PTR and WoW Forever unless marked (clean room answer 392, b)
 
 - The numbers are those of `docs/specs/item-values.md`, or the rows that a host supplied. Delta is proposed minus equipped. Paired rows go to the proposed side when addPairedStats is truthy, otherwise to the equipped side, as the two-hands and bag-pair branches of the original consumer suggest (INFERRED). An unknown item gives no result; equal items give an empty table.
 - Texts (answer 339, 3 d; VERIFIED on Mists, INFERRED on the other clients): damage per second with one decimal, stats with `TOOLTIP_ITEM_COMPARE_FORMAT`, sockets with their picture. The sign and the number are green or red. Wrath has no such format and uses its own font colors (INFERRED).
-- Order: damage per second, armor, stats by type, resistances, sockets. INFERRED: the places of armor and resistances, and that a lost socket has no row.
+- Order on Retail (VERIFIED, answer 661, 15; INFERRED on PTR and Forever): damage per second, armor, resistances, stats in the order of `docs/specs/item-values.md`, sockets. On the other clients the resistances follow the stats (INFERRED).
+- Sockets on Retail (INFERRED on PTR and Forever): the same format with sign, color and number, and the picture, two spaces and the name as the label. VERIFIED for a lost socket (answer 661, 15), INFERRED for a gained one. On the other clients a gained socket has the picture and the name, and a lost one has no row (INFERRED).
+- Attack power and ranged attack power have no row on Retail (VERIFIED, answer 661, 15), PTR and Forever (INFERRED).
+- [ ] The same answer omits the resistance stat types 51-56 in one place and lists resistances in the order in another. The simulator shows them.
+- [ ] Forever: some ratings use `TOOLTIP_ITEM_COMPARE_FORMAT_PERCENTAGE` (VERIFIED, answer 661, 15; which ones is UNKNOWN).
 - The two-entry cache of the client is not modeled.
 
 ## Sources and profile applicability
