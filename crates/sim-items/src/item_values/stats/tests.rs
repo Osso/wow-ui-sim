@@ -3,6 +3,7 @@ use crate::item_values::Tone;
 use crate::lua_api::SimState;
 
 /// The lines of the item at its own level; "(green)" and "(grey)" follow a line that is not white.
+#[cfg(not(feature = "retail-12-1-5"))]
 fn lines_of(sim: &SimState, id: u32) -> Vec<String> {
     lines_with_binding(sim, id, false)
 }
@@ -140,17 +141,19 @@ fn the_attributes_of_other_specializations_are_grey_and_last() {
     assert_eq!(attributes(rogue, 212449, true), ["Agility"]);
 }
 
-/// 191228 is a profession tool, and 193540 is a profession accessory.
+/// Two accessories with the numbers of Wowhead (read on 2027-01-01), and a tool.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn profession_equipment_has_stats() {
     let sim = SimState::default();
-    for id in [191228, 193540] {
+    let amounts = |id| -> Vec<(u8, i32)> {
         let item = sim.item_info(id).expect("the item");
         let stats = item_stats(id, item, item.item_level);
-        println!("{id} {} {stats:?}", item.item_level);
-        assert!(stats.iter().any(|stat| stat.amount > 0), "{id}");
-    }
+        stats.iter().map(|stat| (stat.kind, stat.amount)).collect()
+    };
+    assert_eq!(amounts(237948), [(76, 23), (80, 23)]);
+    assert_eq!(amounts(244630), [(76, 25), (80, 38)]);
+    assert!(matches!(amounts(245775)[..], [(24, 1..)]));
 }
 
 /// The texts of the Forever tooltips of Wowhead (read on 2027-01-01).

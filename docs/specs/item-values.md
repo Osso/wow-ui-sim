@@ -54,11 +54,14 @@ VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where
 - Order of the lines on Retail and Forever (VERIFIED, answer 661, 11; INFERRED on PTR): the walk in `crates/sim-items/src/item_values/stats/order.rs`. Retail starts with Strength, Agility, Intellect, Stamina and has Spirit as a green line near the end; Forever starts with Strength, Agility, Stamina, Intellect, Spirit. Resistances stand inside the walk. On the other clients (INFERRED): the white stats by type, then the green ones in the order of the row, then resistances.
 - Lines (INFERRED): five equal resistances are one line. On Retail and PTR a primary stat that the specialization does not use is grey, and a stat of two or three attributes has the name of the used one. Era, Anniversary and Wrath show the stats from type 12 as green "Equip:" lines before the item effects.
 - Stats that a host supplies replace those of the client.
-- [ ] Profession tools (inventory types 29 and 30) have no stats yet. Their budget is in `ProfessionPropPoints` (answer 661).
-- [ ] Retail: the other primary stats that the class can use follow in grey, with filters by class and binding (VERIFIED, answer 661, 11).
-- [ ] Retail: types 22 and 23 have the colors `DISABLED_FONT_COLOR` and `NORMAL_FONT_COLOR` (VERIFIED, answer 661, 11).
-- [ ] Forever: healing and spell damage can use one line (VERIFIED, answer 661, 11).
-- [ ] Mists: heirlooms scale with `ScalingStatDistribution` and `ScalingStatValues` (answer 661).
+- [x] Retail and PTR: profession tools and accessories (inventory types 29 and 30) have the budget of `ProfessionPropPoints`, and no factor (VERIFIED on Retail, answer 661, 14; INFERRED on PTR). VERIFIED against Wowhead on 2027-01-01: the accessories 237948 and 244630.
+- [x] Retail and PTR: the other primary stats of the item follow at the end in grey, with filters by class and binding (VERIFIED, answer 661, 11). INFERRED: a bound item keeps those that a specialization of the class uses, or all if the class uses none.
+- Retail: types 22 and 23 have the colors `DISABLED_FONT_COLOR` and `NORMAL_FONT_COLOR` (VERIFIED, answer 661, 11). Not modeled: no item of Retail, PTR or Forever has them.
+- [x] Forever: the stats after the attributes are green "Equip:" sentences of the `TOOLTIP_ITEM_STAT_` strings, behind the resistances. Seven ratings are in percent, with the numbers of `CombatRatings`. Healing and spell damage have one sentence (VERIFIED, answer 661, 11). INFERRED: the choice of the sentence. VERIFIED against Wowhead on 2027-01-01: 20 items. "Armor" and "to All Resistances" are white lines.
+- [x] Forever: these seven ratings have a percent row in the comparison of items (VERIFIED for some ratings, answer 661, 15; INFERRED: which ones, and one decimal).
+- A stat can be negative, for example "-3 Stamina" on 2944 of Forever.
+- [ ] Retail and PTR: items of older expansions have the lower item level that the client shows, for example 72 and not 382 on 193540 (Wowhead, 2027-01-01). Their stats follow that level.
+- Mists: heirlooms (`ScalingStatDistribution`, `ScalingStatValues`, answer 661) are not modeled.
 - [x] `GetItemStats(itemLink[, statTable])` on the older clients fills the supplied table, does not clear it, and returns it (VERIFIED on Mists, INFERRED on the others). Another type gives the usage error. Retail and Forever return no value for an unknown item (VERIFIED), the others nil (INFERRED).
 
 ## Not covered
