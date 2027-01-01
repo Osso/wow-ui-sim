@@ -77,23 +77,33 @@ fn class_talent_sheen_uses_manual_synced_offsets_on_show() {
     env.exec(r#"
         A_Admin.SetManualClock(0)
         PlayerSpellsUtil.ToggleClassTalentFrame()
-        local findSheen
-        findSheen = function(frame)
-            if frame.BorderSheen and frame.BorderSheen.Anim then return frame.BorderSheen.Anim end
-            for _, child in ipairs({frame:GetChildren()}) do
-                local group = findSheen(child)
-                if group then return group end
+        -- The pool gives the buttons to other nodes at each opening, and some nodes are hidden.
+        local function collectSheens(frame, sheens)
+            -- The capstone button has an OnHide of its own, which does not stop the sheen.
+            if frame.BorderSheen and frame.OnHide == ClassTalentButtonArtMixin.OnHide then
+                local sheen = frame.BorderSheen.Anim
+                assert(sheen:IsPlaying() == frame:IsVisible(), "only a visible button plays its sheen")
+                if sheen:IsPlaying() then table.insert(sheens, sheen) end
             end
+            for _, child in ipairs({frame:GetChildren()}) do collectSheens(child, sheens) end
+            return sheens
         end
-        local group = findSheen(PlayerSpellsFrame.TalentsFrame)
-        assert(group and group:IsPlaying(), "ClassTalentButtonArtMixin.OnShow must start the XML sheen")
-        local first = group:GetElapsed()
+        local function checkOffset(expected)
+            local sheens = collectSheens(PlayerSpellsFrame.TalentsFrame, {})
+            assert(#sheens > 0, "ClassTalentButtonArtMixin.OnShow must start the XML sheen")
+            for _, sheen in ipairs(sheens) do
+                local elapsed = sheen:GetElapsed()
+                assert(math.abs(elapsed - expected) < 0.01, "offset " .. elapsed .. ", expected " .. expected)
+            end
+            return sheens
+        end
+        local sheens = checkOffset(0)
         A_Admin.AdvanceTime(0.25)
         PlayerSpellsUtil.ToggleClassTalentFrame()
-        assert(not group:IsPlaying(), "closing talents must stop the original sheen")
+        for _, sheen in ipairs(sheens) do
+            assert(not sheen:IsPlaying(), "closing talents must stop the original sheen")
+        end
         PlayerSpellsUtil.ToggleClassTalentFrame()
-        local second = group:GetElapsed()
-        assert(first < 0.01 and second > first + 0.20, "second OnShow must use the synced offset")
-        assert(second < group:GetDuration())
+        checkOffset(0.25)
     "#).unwrap();
 }

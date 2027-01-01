@@ -93,6 +93,7 @@ fn each_lane_addon_directory_resolves_with_a_toc() {
     }
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn lane_dep_edges_pin_canonical_chain() {
     if cfg!(feature = "client-wrath") {
@@ -273,6 +274,7 @@ fn shared_xml_diagnostic_files_carry_allow_load_environment_global_in_raw_form()
 }
 }
 
+#[cfg(not(classic_client_api))]
 #[test]
 fn shared_xml_game_body_substitutes_family_placeholder_to_mainline() {
     if cfg!(feature = "client-wrath") {

@@ -548,6 +548,9 @@ mod mists_achievements_calendar_panel;
 #[path = "../mists_action_bars_panel.rs"]
 mod mists_action_bars_panel;
 
+#[path = "../mists_addonlist_interactions.rs"]
+mod mists_addonlist_interactions;
+
 #[path = "../mists_big_defensive.rs"]
 mod mists_big_defensive;
 

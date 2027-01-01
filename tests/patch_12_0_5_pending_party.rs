@@ -37,10 +37,18 @@ fn leadership_addon_combat_denial_preserves_roles_leader_events_and_caller() {
     env.state().borrow_mut().player.in_combat = true;
     env.exec(
         r#"
+        local reports = CreateFrame('Frame')
+        reports:RegisterEvent('ADDON_ACTION_BLOCKED')
+        reports:SetScript('OnEvent', function(_, _, addon) blocked = addon end)
         for index = 1, #calls do
+            blocked = nil
             local ok, failure = pcall(callFromAddon, index)
-            assert(not ok, 'addon leadership mutation must deny during combat: '..index)
-            assert(type(failure) == 'string' and #failure > 0)
+            if index <= 2 then
+                assert(not ok and type(failure) == 'string' and #failure > 0, index)
+            else
+                -- PromoteToLeader and SetEveryoneIsAssistant report the refusal, without an error.
+                assert(ok and blocked == 'LeadershipAddon', tostring(failure) .. index)
+            end
             assert(debug.getstacktaint() == nil, 'error restores secure caller')
             assert(UnitIsGroupAssistant('party1'))
             assert(not UnitIsGroupAssistant('party2'))

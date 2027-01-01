@@ -33,7 +33,7 @@ fn commentator_send_addon_message_returns_success() {
     assert_eq!(result, Ok("ok".to_string()));
 }
 
-#[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
+#[cfg(classic_client_api)]
 #[test]
 fn commentator_send_addon_message_absent_on_classic() {
     // VERIFIED: Classic declarations omit SendAddonMessage and no
