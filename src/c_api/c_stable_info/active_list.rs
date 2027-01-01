@@ -147,8 +147,10 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("RemoveActivePet", remove_record)
 }
 
+/// VERIFIED (clean-room answer 655): one table in the order of the slots, empty without pets.
 fn get_active_pet_list(state: &mut LuaState) -> LuaResult<u32> {
-    let pets = borrow_state(state)?.stable_active_pets.clone();
+    let mut pets = borrow_state(state)?.stable_active_pets.clone();
+    pets.sort_by_key(PetInfo::slot);
     let list = create_table(state);
     for (index, pet) in pets.iter().enumerate() {
         let record = project_record(state, pet);
@@ -302,6 +304,10 @@ fn read_abilities(state: &mut LuaState, row: Val, key: &str) -> LuaResult<Vec<f6
 pub(super) fn project_record(state: &mut LuaState, pet: &PetInfo) -> Val {
     let row = create_table(state);
     for &(key, number) in &pet.numeric_fields {
+        // VERIFIED (answer 655): a pet without an icon has no `icon` field.
+        if key == "icon" && number == 0.0 {
+            continue;
+        }
         table_set(state, row, key, Val::Num(number));
     }
     for (key, text) in &pet.text_fields {

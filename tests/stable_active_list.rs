@@ -141,13 +141,18 @@ fn original_active_list_tracks_supplied_records_and_isolation() {
         observeActiveSlots({alpha})
         beta = suppliedPet(1, 'Beta observation')
         A_Admin.SetActivePet(2, beta)
-        observeActiveSlots({alpha, beta})
+        observeActiveSlots({beta, alpha})
         alpha.name = 'Updated observation'
         alpha.petAbilities = {431, 432, 433}
         A_Admin.SetActivePet(1, alpha)
-        observeActiveSlots({alpha, beta})
+        observeActiveSlots({beta, alpha})
         A_Admin.RemoveActivePet(2)
         observeActiveSlots({alpha})
+        alpha.icon = 0
+        A_Admin.SetActivePet(1, alpha)
+        assert(C_StableInfo.GetActivePetList()[1].icon == nil)
+        alpha.icon = 132206
+        A_Admin.SetActivePet(1, alpha)
     "#,
         )
         .expect("populated/add/update/remove through original Refresh");

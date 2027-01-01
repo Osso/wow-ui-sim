@@ -5,10 +5,10 @@ Retail and PTR expose supplied `PetInfo` observations through `C_StableInfo.GetA
 ## What it must do
 
 - [x] Publish the getter and its admin inputs only on Retail/PTR. Retail's pinned `StableInfoDocumentation.lua:15–22,193–214` declares a non-nil `table<PetInfo>` with 16 fields. PTR 70493 declares the getter at `:19–26` and `PetInfo` at `:215–241`, with five additional loyalty/happiness/experience fields. Retail must not publish those additional fields.
-- [x] Return one fresh array of fresh records, including fresh numeric ability arrays. Preserve the supplied observation order; do not infer native sorting from slot IDs or pet identities.
+- [x] Return one fresh array of fresh records, including fresh numeric ability arrays. The records are in ascending `slotID` order; `icon` is absent when it is 0 (VERIFIED, clean-room answer 655).
 - [x] `A_Admin.SetActivePetList(records)` replaces the complete ordered observation.
 - [x] `A_Admin.SetActivePet(index, record)` replaces an existing supplied ordinal or appends at the next ordinal. `A_Admin.RemoveActivePet(index)` removes an existing ordinal. These are simulator input operations, not native pet movement, sorting, stable capacity or event policies.
-- [x] INFERRED: a character without supplied pets has an empty list. The stock stable window reads the list without a check for nil.
+- [x] A character without supplied pets has one empty table and `GetNumActivePets` 0 (VERIFIED, answer 655). Neither needs an open stable window.
 - [x] Populated, add, update, remove and supplied-empty transitions reach the original selected `StableActivePetListMixin:Refresh` and its original XML slot buttons. Two independent environments retain disjoint observations.
 
 ## PTR selected-consumer prerequisites
@@ -48,4 +48,4 @@ No open gates within the supplied active-list scope. Retail/PTR exact lane selec
 
 ## Out of scope
 
-Native acquisition, ordering, validation rules and event timing are unknown. Admin validation is a simulator input contract only. Full-closure zero-errors, full Refresh completion and the secondary-pet `GetStablePetInfo` query remain unclaimed. PTR specialization observations at Standard StableUI.lua:1205 are covered separately by the [supplied catalog contract](stable-pet-spec-infos.md). Forever's Camelot stable reads and Wrath/Mists/Era/Anniversary remain unchanged.
+Native acquisition, validation rules and event timing are unknown. Admin validation is a simulator input contract only. Full-closure zero-errors, full Refresh completion and the secondary-pet `GetStablePetInfo` query remain unclaimed. PTR specialization observations at Standard StableUI.lua:1205 are covered separately by the [supplied catalog contract](stable-pet-spec-infos.md). Forever's Camelot stable reads and Wrath/Mists/Era/Anniversary remain unchanged.
