@@ -173,7 +173,9 @@ fn an_upgrade_item_waits_for_its_heirloom() {
         watcher:RegisterEvent("HEIRLOOMS_UPDATED")
         watcher:RegisterEvent("HEIRLOOM_UPGRADE_TARGETING_CHANGED")
         watcher:SetScript("OnEvent", function(_, ...)
-            events[#events + 1] = strjoin(" ", tostringall(...))
+            local parts = {}
+            for i = 1, select('#', ...) do parts[i] = tostring((select(i, ...))) end
+            events[#events + 1] = table.concat(parts, " ")
         end)
         assert(C_Heirloom.GetHeirloomMaxUpgradeLevel(AMULET) == COUNT, "C_Heirloom.GetHeirloomMaxUpgradeLevel(AMULET) == COUNT")
         A_Admin.ClearBags()

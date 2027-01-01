@@ -494,7 +494,7 @@ fn run_lfd_cooldown_opener(env: &WowLuaEnv) {
 fn original_lfd_cooldown_names_the_members_that_cannot_queue() {
     let env = load_full_game_ui();
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
-    env.exec(
+    let result = env.exec(
         r#"
         A_Admin.SetPartySize(3)
         PVEFrame_ShowFrame("GroupFinderFrame", LFDParentFrame)
@@ -519,8 +519,11 @@ fn original_lfd_cooldown_names_the_members_that_cannot_queue() {
         A_Admin.SetUnitLFGCooldown("party1", "deserter", false)
         assert(not frame:IsShown(), "not frame:IsShown()")
     "#,
-    )
-    .unwrap();
+    );
     let errors = crate::common::panel_fixtures::recorded_lua_errors(&env);
-    assert!(errors.is_empty(), "Lua errors:\n{}", errors.join("\n"));
+    assert!(
+        result.is_ok() && errors.is_empty(),
+        "{result:?}, Lua errors:\n{}",
+        errors.join("\n")
+    );
 }

@@ -149,6 +149,8 @@ fn the_challenges_tab_opens_at_the_maximum_level() {
 #[test]
 fn the_challenges_window_shows_the_records_and_the_rewards_of_a_map() {
     let env = mists_env();
+    // The medal limits of the maps; without them the window updates no reward row.
+    env.state().borrow_mut().populate_shipped_scenario();
     run(
         &env,
         r#"
