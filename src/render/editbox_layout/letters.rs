@@ -28,16 +28,7 @@ pub(crate) fn letter_areas(
         return None;
     }
     if span.is_empty() {
-        let at_end = span.start == text.len();
-        let letter = if at_end {
-            0..text.len()
-        } else {
-            span.start..span.start + 1
-        };
-        let mut row = letter_areas(fonts, request, letter)?.pop()?;
-        row.x += if at_end { row.width } else { 0.0 };
-        row.width = 0.0;
-        return Some(vec![row]);
+        return empty_area(fonts, request, span.start).map(|area| vec![area]);
     }
     let visible = crate::render::strip_wow_markup(text);
     let buffer = shape_content(fonts, request, &visible)?;
@@ -54,6 +45,26 @@ pub(crate) fn letter_areas(
         &buffer,
         scalar(span.start)..scalar(span.end),
     )
+}
+
+/// Before the next visible letter, or after the last one. A color escape has no area.
+fn empty_area(
+    fonts: &mut WowFontSystem,
+    request: &EditBoxLayoutRequest<'_>,
+    byte: usize,
+) -> Option<SelectionRect> {
+    let end = request.text.len();
+    if byte < end
+        && let Some(next) = letter_areas(fonts, request, byte..end)?.into_iter().next()
+    {
+        return Some(SelectionRect { width: 0.0, ..next });
+    }
+    let last = letter_areas(fonts, request, 0..end)?.pop()?;
+    Some(SelectionRect {
+        x: last.x + last.width,
+        width: 0.0,
+        ..last
+    })
 }
 
 /// The letter at the content-relative point `(x, y)`. A point outside of the text gives the
