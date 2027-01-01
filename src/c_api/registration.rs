@@ -194,8 +194,10 @@ fn register_interaction_store_voice(state: &mut LuaState) -> LuaResult<()> {
 fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "retail-12-0-0")]
     register_retirement_successors(state)?;
-    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-    register_addon_chat_senders(state)?;
+    #[cfg(community_api)]
+    super::addon_messages::register_chat(state)?;
+    #[cfg(modern_retail_api)]
+    super::addon_messages::register_commentator_chat(state)?;
     #[cfg(modern_retail_api)]
     super::c_talking_head::register(state)?;
     #[cfg(feature = "rest-policy-flags")]
@@ -224,18 +226,6 @@ fn register_classic_combat_audio_alerts(state: &mut LuaState) -> LuaResult<()> {
     // INFERRED: R88ai's 70631 spec-setting behavior applies to the 70268 Mists
     // cache, whose declarations, enums and default constants match.
     super::mists_r88ai::register(state)
-}
-
-#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-fn register_addon_chat_senders(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "client-wowforever")]
-    super::addon_messages::register_chat(state)?;
-    #[cfg(feature = "retail-12-0-0")]
-    {
-        super::addon_messages::register_retail_chat(state)?;
-        super::addon_messages::register_chat_logged(state)?;
-    }
-    super::addon_messages::register_commentator_chat(state)
 }
 
 fn register_interaction_crafting(state: &mut LuaState) -> LuaResult<()> {

@@ -71,6 +71,10 @@ The install close-button hitbox error was a coordinate-space mismatch. Layout re
 
 The remaining installer/raid-control placement issue was a startup-state mismatch, not an ElvUI-specific anchor bug. `runtime_surface_bootstrap.lua` exposed `GetScreenWidth()`, `GetScreenHeight()`, and `GetPhysicalScreenSize()` as 1024x768 before `set_screen_size()` runs, but `SimState` seeded `UIParent` and `WorldFrame` with 1600x1200. ElvUI sized `ElvUIParent` from the 1024x768 screen globals, then anchored it inside the larger 1600x1200 `UIParent`, offsetting descendants and their click targets. The default `SimState` screen dimensions now match the bootstrap 1024x768 physical screen; the regression checks that a fresh env reports matching screen globals and `UIParent` size.
 
+### The `PLAYER_LOGIN` skip (removed 2027-01-01)
+
+A rule kept `PLAYER_LOGIN` from the frames of `ElvUI_Libraries`, so the addon never started. Without the rule, the public ElvUI 16.05 stops at names and behavior that the simulator did not have on Mists: the addon message senders, `C_Seasons`, `C_Secrets`, the countdown formatter, the power bar functions, `ipairs` on a frame (it gave the children), inline XML scripts that read globals when the frame was built, and positions without `Vector2DMixin`. See [addon startup](../../specs/addon-startup.md).
+
 ## Sources
 
 - [shared_bootstrap.lua](../../../src/lua_api/env_init/shared_bootstrap.lua) — trim alias compatibility

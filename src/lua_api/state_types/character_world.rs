@@ -425,7 +425,7 @@ pub struct PlayerState {
     #[cfg(modern_retail_api)]
     pub(crate) essence_fraction: f64,
     /// INFERRED (R88dy, native evidence pending): supplied display modifiers by PowerType.
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     pub power_display_modifiers: HashMap<i32, f64>,
     /// Explicit regen pairs indexed by power type; no mana/player-stat alias.
     #[cfg(feature = "explicit-stat-inputs")]

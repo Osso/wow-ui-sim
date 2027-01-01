@@ -270,8 +270,7 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::event_toasts::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
     let builder = super::real::camera_fov_defaults::register_admin(builder)?;
-    let builder = super::real::unit_observations::register_admin(builder)?;
-    super::real::unit_power_bars::register_admin(builder)
+    super::real::unit_observations::register_admin(builder)
 }
 
 #[cfg(not(feature = "client-wrath"))]
@@ -486,6 +485,8 @@ fn register_admin_inventory(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::inspect_honor::register_admin(builder)?;
     #[cfg(classic_client_api)]
     let builder = super::real::classic_inspect_pvp::register_admin(builder)?;
+    #[cfg(classic_client_api)]
+    let builder = crate::c_api::c_seasons::register_admin(builder)?;
     register_admin_social_names(builder)
 }
 
@@ -754,8 +755,10 @@ fn register_player_modern_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetPlayerStagger",
         crate::lua_api::globals::real::unit_stagger::set_player_stagger,
     )?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(community_api)]
     let b = super::real::unit_power_display_mod::register_admin(b)?;
+    #[cfg(community_api)]
+    let b = super::real::unit_power_bars::register_admin(b)?;
     Ok(b)
 }
 

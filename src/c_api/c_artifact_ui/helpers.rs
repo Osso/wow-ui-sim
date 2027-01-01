@@ -131,9 +131,9 @@ pub(super) fn build_artifact_art_info_table(state: &mut LuaState, art: &Artifact
 }
 
 pub(super) fn build_power_info_table(state: &mut LuaState, power: &ArtifactPowerInfo) -> Val {
-    let position_val = create_vector2_mixin(state, power.position.0, power.position.1);
+    let position_val = power_position(state, power.position);
     let offset_val = match power.offset {
-        Some((x, y)) => create_vector2_mixin(state, x, y),
+        Some(offset) => power_position(state, offset),
         None => Val::Nil,
     };
     let linear_index_val = match power.linear_index {
@@ -164,17 +164,12 @@ pub(super) fn build_power_info_table(state: &mut LuaState, power: &ArtifactPower
     )
 }
 
+fn power_position(state: &mut LuaState, (x, y): (f32, f32)) -> Val {
+    crate::c_api::helpers::new_vector2(state, f64::from(x), f64::from(y))
+        .expect("artifact power position getter registration")
+}
+
 fn create_color_mixin(state: &mut LuaState, color: &ColorRgb) -> Val {
     let [r, g, b] = [color.r, color.g, color.b].map(f64::from);
     crate::c_api::c_ui_color::new_color(state, [r, g, b, 1.0])
-}
-
-fn create_vector2_mixin(state: &mut LuaState, x: f32, y: f32) -> Val {
-    let table = create_table(state);
-    let Val::Table(_) = table else {
-        unreachable!("create_table must return a table");
-    };
-    table_set(state, table, "x", Val::Num(x as f64));
-    table_set(state, table, "y", Val::Num(y as f64));
-    table
 }

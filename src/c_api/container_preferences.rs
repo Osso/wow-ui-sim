@@ -1,5 +1,6 @@
 //! Bag cleanup preferences behind the `C_Container` getter/setter pairs
 //! (ContainerDocumentation.lua:97/:328/:364/:483/:493/:513, Retail and Forever).
+//! Mists, Era and Anniversary have only the `InsertItemsLeftToRight` pair.
 //!
 //! The pinned Blizzard consumers reach these only through the API; no CVar
 //! backs them in the cached Lua. INFERRED: R88g9 (native evidence pending):
@@ -7,6 +8,7 @@
 //! every preference starts unset (false).
 
 use crate::c_api::ensure_namespace;
+use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -37,10 +39,18 @@ fn bank_autosort_disabled(sim: &mut SimState) -> &mut bool {
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_Container")?;
     for (name, function) in [
+        ("GetInsertItemsLeftToRight", get_insert as rilua::RustFn),
+        ("SetInsertItemsLeftToRight", set_insert),
+    ] {
+        table_set_rust_fn_static(state, ns, name, function)?;
+    }
+    // Mists, Era and Anniversary have the insertion pair only.
+    if !ACTIVE.shares_retail_12_api() {
+        return Ok(());
+    }
+    for (name, function) in [
         ("GetSortBagsRightToLeft", get_sort as rilua::RustFn),
         ("SetSortBagsRightToLeft", set_sort),
-        ("GetInsertItemsLeftToRight", get_insert),
-        ("SetInsertItemsLeftToRight", set_insert),
         ("GetBankAutosortDisabled", get_bank),
         ("SetBankAutosortDisabled", set_bank),
     ] {

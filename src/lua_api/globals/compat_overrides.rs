@@ -14,9 +14,6 @@
 //!   table-backed frame refs expose their real per-frame slots. Retail
 //!   frames are iterable table-like values: `DevTools_Dump(frame)` can see
 //!   array entries as well as frame identity slot `[0]`.
-//! - **`ipairs`** — `ipairs(frame)` returns a children iterator that
-//!   yields `(i, childFrame)` pairs in insertion order. Preserves the
-//!   master-era affordance used by a handful of Blizzard UI paths.
 //! - **`getmetatable` / `setmetatable`** — NOT intercepted; rilua's
 //!   native userdata metatable handling already supports the
 //!   `setmetatable(frame, {__index = Mixin})` pattern and the per-type
@@ -26,11 +23,11 @@
 
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{
-    borrow_state_mut, call_function_state, extract_frame_id, frame_ref, registry_get, registry_set,
-    state_handle, table_get_static, val_to_string,
+    borrow_state_mut, call_function_state, registry_get, registry_set, state_handle,
+    table_get_static, val_to_string,
 };
 use crate::lua_bridge::stack_val;
-use rilua::stdlib::base::{lua_ipairs, lua_next};
+use rilua::stdlib::base::lua_next;
 use rilua::table_security::{TableAccess, check_table_access};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -41,9 +38,6 @@ use std::rc::Rc;
 
 const SIM_PRINT_KEY: &str = "__sim_print";
 const ORIGINAL_NEXT_KEY: &str = "__original_next";
-const ORIGINAL_IPAIRS_KEY: &str = "__original_ipairs";
-const FRAME_CHILDREN_ITER_KEY: &str = "__frame_children_iter";
-
 const A_PRINT_LUA: &str = r#"
 function A_Print(...)
     local p = debug.getregistry().__sim_print
@@ -95,7 +89,7 @@ if tFilter == nil then
 end
 "#;
 
-/// Install `print` / `A_Print` / `next` / `ipairs` overrides on the rilua
+/// Install `print` / `A_Print` / `next` overrides on the rilua
 /// VM. Idempotent — safe to call from `register_globals` even if the
 /// registrar runs more than once.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -108,7 +102,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     }
     install_nil_symbol_logger(lua)?;
     install_next(lua)?;
-    install_ipairs(lua)?;
     Ok(())
 }
 
@@ -616,117 +609,6 @@ fn next_table_raw_entry(table: &RiluaTable, cursor: u64) -> Option<(Val, Val, u6
     }
     let next = (u64::from(u32::MAX) << 32) | u64::from(index + 1);
     Some((key, value, next))
-}
-
-// ── ipairs(frame) children iterator ──────────────────────────────────────────
-
-fn install_ipairs(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let existing = registry_get(lua.state_mut(), ORIGINAL_IPAIRS_KEY);
-    if !matches!(existing, Val::Function(_)) {
-        let original = LuaApiMut::get_global_val(lua, "ipairs");
-        if !matches!(original, Val::Function(_)) {
-            return Err(runtime_error("ipairs missing"));
-        }
-        registry_set(lua.state_mut(), ORIGINAL_IPAIRS_KEY, original);
-    }
-
-    // Register a Rust iterator body once and stash it in the registry so
-    // the dispatch custom_ipairs can return it without re-registering on
-    // every call.
-    LuaApiMut::register_function(lua, "__rilua_frame_children_iter", frame_children_iter)?;
-    let iter_fn = LuaApiMut::get_global_val(lua, "__rilua_frame_children_iter");
-    registry_set(lua.state_mut(), FRAME_CHILDREN_ITER_KEY, iter_fn);
-    // Clear the public name so addons can't shadow the iterator.
-    LuaApiMut::set_global_val(lua, "__rilua_frame_children_iter", Val::Nil)?;
-
-    LuaApiMut::register_function(lua, "ipairs", custom_ipairs)?;
-    Ok(())
-}
-
-fn custom_ipairs(state: &mut LuaState) -> LuaResult<u32> {
-    let value = stack_val(state, 1);
-    if let Some(frame_id) = extract_frame_id(state, value) {
-        let iter_fn = registry_get(state, FRAME_CHILDREN_ITER_KEY);
-        let frame_val = frame_ref(state, frame_id)?;
-        // ipairs contract: iter_fn, state, control(0)
-        state.push(iter_fn);
-        state.push(frame_val);
-        state.push(Val::Num(0.0));
-        return Ok(3);
-    }
-    if !matches!(value, Val::Table(_)) {
-        let site = describe_ipairs_callsite(state);
-        let value_type = value.type_name();
-        return Err(runtime_error(format!(
-            "bad argument #1 to 'ipairs' (table expected, got {value_type}){site}"
-        )));
-    }
-    lua_ipairs(state)
-}
-
-fn describe_ipairs_callsite(state: &mut LuaState) -> String {
-    let debug = table_get_static(state, Val::Table(state.global), "debug");
-    let getinfo = table_get_static(state, debug, "getinfo");
-    let Val::Function(_) = getinfo else {
-        return String::new();
-    };
-    let what = Val::Str(state.gc.intern_string_static(b"Sl"));
-    for level in [2.0, 3.0, 4.0] {
-        let Ok(results) = crate::lua_api::script_helpers::protected_call_state(
-            state,
-            getinfo,
-            &[Val::Num(level), what],
-        ) else {
-            continue;
-        };
-        let Some(info @ Val::Table(_)) = results.first().copied() else {
-            continue;
-        };
-        let src = table_get_static(state, info, "short_src");
-        let line = table_get_static(state, info, "currentline");
-        let (Val::Str(src_ref), Val::Num(line_no)) = (src, line) else {
-            continue;
-        };
-        if let Some(src) = state.gc.string_arena.get(src_ref) {
-            return format!(
-                " at {}:{}",
-                String::from_utf8_lossy(src.data()),
-                line_no as i64
-            );
-        }
-    }
-    String::new()
-}
-
-/// Iterator body for `ipairs(frame)`. Called as `iter(state, control)`
-/// where `state` is the frame ref and `control` is the previous index.
-/// Returns `(next_index, child_frame)` or terminator `nil`.
-fn frame_children_iter(state: &mut LuaState) -> LuaResult<u32> {
-    let iter_state = stack_val(state, 1);
-    let control = stack_val(state, 2);
-    let Some(frame_id) = extract_frame_id(state, iter_state) else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let prev_idx = match control {
-        Val::Num(n) => n as i64,
-        _ => 0,
-    };
-    let next_idx = (prev_idx + 1) as usize;
-    let child_id = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        sim.widgets
-            .get(frame_id)
-            .and_then(|f| f.children.get(next_idx - 1).copied())
-    };
-    let Some(child_id) = child_id else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-    let child_val = frame_ref(state, child_id)?;
-    state.push(Val::Num(next_idx as f64));
-    state.push(child_val);
-    Ok(2)
 }
 
 #[cfg(test)]

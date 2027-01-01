@@ -10,11 +10,10 @@
 //!   remaining seconds for a time-limited POI, or nothing for
 //!   permanent POIs / unknown ids.
 
-use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::helpers::{ensure_namespace, new_vector2};
 use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, table_get, table_set, table_set_num,
-    table_set_static,
+    borrow_state, create_string, create_table, table_set, table_set_num, table_set_static,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -219,19 +218,13 @@ fn c_area_poi_info_get_area_poi_for_map(state: &mut LuaState) -> LuaResult<u32> 
 fn push_area_poi_info_table(state: &mut LuaState, poi: &AreaPoiInfo) -> Val {
     let t = create_table(state);
     let name = create_string(state, &poi.name);
-    let position = create_table(state);
-    table_set_static(state, position, "x", Val::Num(poi.position.0));
-    table_set_static(state, position, "y", Val::Num(poi.position.1));
-    let Val::Table(position_ref) = position else {
-        unreachable!("create_table must return table");
-    };
-    table_set_rust_fn_static(state, position_ref, "GetXY", area_poi_position_get_xy)
+    let position = new_vector2(state, poi.position.0, poi.position.1)
         .expect("failed to register area poi position getter");
 
     table_set_static(state, t, "areaPoiID", Val::Num(poi.area_poi_id as f64));
     push_optional_number(state, t, "uiMapID", poi.ui_map_id);
     table_set_static(state, t, "name", name);
-    table_set_static(state, t, "position", Val::Table(position_ref));
+    table_set_static(state, t, "position", position);
     table_set_static(state, t, "isCurrentEvent", Val::Bool(poi.is_current_event));
     table_set_static(state, t, "shouldGlow", Val::Bool(poi.should_glow));
     #[cfg(all(
@@ -271,19 +264,4 @@ fn push_optional_number(state: &mut LuaState, t: Val, key: &str, value: Option<i
         Some(n) => table_set(state, t, key, Val::Num(n as f64)),
         None => table_set(state, t, key, Val::Nil),
     }
-}
-
-fn area_poi_position_get_xy(state: &mut LuaState) -> LuaResult<u32> {
-    let position = stack_val(state, 1);
-    let x = match table_get(state, position, "x") {
-        Val::Num(value) => value,
-        _ => 0.0,
-    };
-    let y = match table_get(state, position, "y") {
-        Val::Num(value) => value,
-        _ => 0.0,
-    };
-    state.push(Val::Num(x));
-    state.push(Val::Num(y));
-    Ok(2)
 }

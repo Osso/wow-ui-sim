@@ -1,11 +1,11 @@
 //! INFERRED (R88cz; native evidence pending): per-map gossip POI records.
 
-use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::helpers::{ensure_namespace, new_vector2};
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set_static,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
 };
 use crate::lua_api::sim_substates::GossipPoiInfo;
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -66,30 +66,10 @@ fn push_poi_info(state: &mut LuaState, poi: &GossipPoiInfo) -> Val {
     // argument overrides the default).
     let in_battle_map = poi.in_battle_map.unwrap_or(false);
     table_set_static(state, info, "inBattleMap", Val::Bool(in_battle_map));
-    let position = push_position(state, poi.position);
+    let (x, y) = poi.position;
+    let position = new_vector2(state, x, y).expect("gossip POI position getter registration");
     table_set_static(state, info, "position", position);
     info
-}
-
-fn push_position(state: &mut LuaState, (x, y): (f64, f64)) -> Val {
-    let position = create_table(state);
-    table_set_static(state, position, "x", Val::Num(x));
-    table_set_static(state, position, "y", Val::Num(y));
-    let Val::Table(position) = position else {
-        unreachable!("create_table must return a table");
-    };
-    table_set_rust_fn_static(state, position, "GetXY", position_get_xy)
-        .expect("gossip POI position getter registration");
-    Val::Table(position)
-}
-
-fn position_get_xy(state: &mut LuaState) -> LuaResult<u32> {
-    let position = stack_val(state, 1);
-    for key in ["x", "y"] {
-        let value = table_get(state, position, key);
-        state.push(value);
-    }
-    Ok(2)
 }
 
 fn optional_string(state: &mut LuaState, value: Option<&str>) -> Val {

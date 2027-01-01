@@ -4,7 +4,6 @@
 
 use super::super::FastHandlerRef;
 use super::super::load_template;
-use crate::lua_api::globals::create_frame::helpers::resolve_global_path;
 use crate::lua_api::methods::create_string;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -14,9 +13,6 @@ pub(super) fn build_global_method_multi_arg_variants(
     handler_ref: &FastHandlerRef<'_>,
 ) -> LuaResult<Option<Val>> {
     if let Some(result) = try_build_global_method_string_arg_variants(state, handler_ref)? {
-        return Ok(Some(result));
-    }
-    if let Some(result) = try_build_global_method_global_arg_variants(state, handler_ref)? {
         return Ok(Some(result));
     }
     if let Some(result) = try_build_global_method_function_result_variants(state, handler_ref)? {
@@ -43,110 +39,6 @@ fn try_build_global_method_string_arg_variants(
             first,
             *second,
             *third,
-        )
-        .map(Some),
-        FastHandlerRef::GlobalMethodWithStringGlobalBoolArgs {
-            target_path,
-            method_name,
-            first,
-            second_arg_path,
-            third,
-        } => build_global_method_with_string_global_bool_args_handler(
-            state,
-            target_path,
-            method_name,
-            first,
-            second_arg_path,
-            *third,
-        )
-        .map(Some),
-        _ => Ok(None),
-    }
-}
-
-fn try_build_global_method_global_arg_variants(
-    state: &mut LuaState,
-    handler_ref: &FastHandlerRef<'_>,
-) -> LuaResult<Option<Val>> {
-    if let Some(result) = try_build_global_method_global_bool_variant(state, handler_ref)? {
-        return Ok(Some(result));
-    }
-    if let Some(result) = try_build_global_method_global_nil_bool_variant(state, handler_ref)? {
-        return Ok(Some(result));
-    }
-    try_build_global_method_four_global_variant(state, handler_ref)
-}
-
-fn try_build_global_method_global_bool_variant(
-    state: &mut LuaState,
-    handler_ref: &FastHandlerRef<'_>,
-) -> LuaResult<Option<Val>> {
-    match handler_ref {
-        FastHandlerRef::GlobalMethodWithGlobalThreeGlobalBoolArgs {
-            target_path,
-            method_name,
-            first_arg_path,
-            second_arg_path,
-            third_arg_path,
-            fourth_arg_path,
-            fifth,
-        } => build_global_method_with_global_three_global_bool_args_handler(
-            state,
-            target_path,
-            method_name,
-            first_arg_path,
-            second_arg_path,
-            third_arg_path,
-            fourth_arg_path,
-            *fifth,
-        )
-        .map(Some),
-        _ => Ok(None),
-    }
-}
-
-fn try_build_global_method_global_nil_bool_variant(
-    state: &mut LuaState,
-    handler_ref: &FastHandlerRef<'_>,
-) -> LuaResult<Option<Val>> {
-    match handler_ref {
-        FastHandlerRef::GlobalMethodWithGlobalNilNilNilNilBoolArgs {
-            target_path,
-            method_name,
-            first_arg_path,
-            sixth,
-        } => build_global_method_with_global_nil_nil_nil_nil_bool_args_handler(
-            state,
-            target_path,
-            method_name,
-            first_arg_path,
-            *sixth,
-        )
-        .map(Some),
-        _ => Ok(None),
-    }
-}
-
-fn try_build_global_method_four_global_variant(
-    state: &mut LuaState,
-    handler_ref: &FastHandlerRef<'_>,
-) -> LuaResult<Option<Val>> {
-    match handler_ref {
-        FastHandlerRef::GlobalMethodWithFourGlobalArgs {
-            target_path,
-            method_name,
-            first_arg_path,
-            second_arg_path,
-            third_arg_path,
-            fourth_arg_path,
-        } => build_global_method_with_four_global_args_handler(
-            state,
-            target_path,
-            method_name,
-            first_arg_path,
-            second_arg_path,
-            third_arg_path,
-            fourth_arg_path,
         )
         .map(Some),
         _ => Ok(None),
@@ -355,135 +247,6 @@ fn build_global_method_with_self_string_number_number_handler(
         "#,
         "template-global-method-self-string-number-number-handler",
         &[first, Val::Num(second), Val::Num(third)],
-    )
-}
-
-fn build_global_method_with_four_global_args_handler(
-    state: &mut LuaState,
-    target_path: &str,
-    method_name: &str,
-    first_arg_path: &str,
-    second_arg_path: &str,
-    third_arg_path: &str,
-    fourth_arg_path: &str,
-) -> LuaResult<Val> {
-    let builder = load_template(
-        state,
-        r#"
-            local target, method_name, first, second, third, fourth = ...
-            return function(self, ...)
-                return target[method_name](target, first, second, third, fourth)
-            end
-        "#,
-        "template-global-method-four-global-args",
-    )?;
-    let target = resolve_global_path(state, target_path);
-    let method_name = create_string(state, method_name);
-    let first = resolve_global_path(state, first_arg_path);
-    let second = resolve_global_path(state, second_arg_path);
-    let third = resolve_global_path(state, third_arg_path);
-    let fourth = resolve_global_path(state, fourth_arg_path);
-    crate::lua_api::methods::call_function_state(
-        state,
-        Val::Function(builder.gc_ref()),
-        &[target, method_name, first, second, third, fourth],
-    )
-}
-
-fn build_global_method_with_string_global_bool_args_handler(
-    state: &mut LuaState,
-    target_path: &str,
-    method_name: &str,
-    first: &str,
-    second_arg_path: &str,
-    third: bool,
-) -> LuaResult<Val> {
-    let builder = load_template(
-        state,
-        r#"
-            local target, method_name, first, second, third = ...
-            return function(self, ...)
-                return target[method_name](target, first, second, third)
-            end
-        "#,
-        "template-global-method-string-global-bool-args",
-    )?;
-    let target = resolve_global_path(state, target_path);
-    let method_name = create_string(state, method_name);
-    let first = create_string(state, first);
-    let second = resolve_global_path(state, second_arg_path);
-    crate::lua_api::methods::call_function_state(
-        state,
-        Val::Function(builder.gc_ref()),
-        &[target, method_name, first, second, Val::Bool(third)],
-    )
-}
-
-fn build_global_method_with_global_three_global_bool_args_handler(
-    state: &mut LuaState,
-    target_path: &str,
-    method_name: &str,
-    first_arg_path: &str,
-    second_arg_path: &str,
-    third_arg_path: &str,
-    fourth_arg_path: &str,
-    fifth: bool,
-) -> LuaResult<Val> {
-    let builder = load_template(
-        state,
-        r#"
-            local target, method_name, first, second, third, fourth, fifth = ...
-            return function(self, ...)
-                return target[method_name](target, first, second, third, fourth, fifth)
-            end
-        "#,
-        "template-global-method-global-three-global-bool-args",
-    )?;
-    let target = resolve_global_path(state, target_path);
-    let method_name = create_string(state, method_name);
-    let first = resolve_global_path(state, first_arg_path);
-    let second = resolve_global_path(state, second_arg_path);
-    let third = resolve_global_path(state, third_arg_path);
-    let fourth = resolve_global_path(state, fourth_arg_path);
-    crate::lua_api::methods::call_function_state(
-        state,
-        Val::Function(builder.gc_ref()),
-        &[
-            target,
-            method_name,
-            first,
-            second,
-            third,
-            fourth,
-            Val::Bool(fifth),
-        ],
-    )
-}
-
-fn build_global_method_with_global_nil_nil_nil_nil_bool_args_handler(
-    state: &mut LuaState,
-    target_path: &str,
-    method_name: &str,
-    first_arg_path: &str,
-    sixth: bool,
-) -> LuaResult<Val> {
-    let builder = load_template(
-        state,
-        r#"
-            local target, method_name, first, sixth = ...
-            return function(self, ...)
-                return target[method_name](target, first, nil, nil, nil, nil, sixth)
-            end
-        "#,
-        "template-global-method-global-nil-nil-nil-nil-bool-args",
-    )?;
-    let target = resolve_global_path(state, target_path);
-    let method_name = create_string(state, method_name);
-    let first = resolve_global_path(state, first_arg_path);
-    crate::lua_api::methods::call_function_state(
-        state,
-        Val::Function(builder.gc_ref()),
-        &[target, method_name, first, Val::Bool(sixth)],
     )
 }
 

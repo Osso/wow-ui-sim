@@ -11,7 +11,7 @@
 mod browser;
 mod checkout;
 mod cooldown;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+#[cfg(community_api)]
 pub(crate) use cooldown::tick_countdown_formatters;
 pub(crate) use cooldown::{register_cooldown_playback_methods, tick_cooldowns};
 mod editbox;

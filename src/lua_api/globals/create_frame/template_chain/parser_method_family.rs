@@ -1,4 +1,4 @@
-use super::{FastHandlerRef, is_fast_handler_path, is_fast_identifier, is_fast_passthrough_args};
+use super::{FastHandlerRef, is_fast_identifier, is_fast_passthrough_args};
 
 type MethodFamilyParser = for<'a> fn(&'a str) -> Option<FastHandlerRef<'a>>;
 
@@ -20,7 +20,6 @@ const METHOD_FAMILY_PARSERS: &[MethodFamilyParser] = &[
     parse_inline_self_field_method_with_string_number_number_args_ref,
     parse_inline_self_field_method_with_string_self_string_number_number_args_ref,
     parse_inline_self_field_method_with_self_field_arg_ref,
-    parse_inline_self_field_method_with_global_arg_ref,
     parse_inline_self_field_method_ref,
     parse_inline_parent_method_with_string_arg_ref,
     parse_inline_parent_field_method_with_self_noarg_method_result_ref,
@@ -200,18 +199,6 @@ fn parse_inline_self_field_method_with_self_field_arg_ref<'a>(
             arg_field,
         },
     )
-}
-
-fn parse_inline_self_field_method_with_global_arg_ref<'a>(
-    stmt: &'a str,
-) -> Option<FastHandlerRef<'a>> {
-    parse_inline_self_field_method_with_global_arg(stmt).map(|(field, method_name, arg_path)| {
-        FastHandlerRef::SelfFieldMethodWithGlobalArg {
-            field,
-            method_name,
-            arg_path,
-        }
-    })
 }
 
 fn parse_inline_self_field_method_ref<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
@@ -565,16 +552,6 @@ fn parse_inline_self_field_method_with_self_field_arg(stmt: &str) -> Option<(&st
     let method_name = method_name.trim();
     (is_fast_identifier(field) && is_fast_identifier(method_name) && is_fast_identifier(arg_field))
         .then_some((field, method_name, arg_field))
-}
-
-fn parse_inline_self_field_method_with_global_arg(stmt: &str) -> Option<(&str, &str, &str)> {
-    let (field, remainder) = stmt.strip_prefix("self.")?.split_once(':')?;
-    let (method_name, args) = remainder.split_once('(')?;
-    let arg_path = args.strip_suffix(')')?.trim();
-    let field = field.trim();
-    let method_name = method_name.trim();
-    (is_fast_identifier(field) && is_fast_identifier(method_name) && is_fast_handler_path(arg_path))
-        .then_some((field, method_name, arg_path))
 }
 
 fn parse_inline_parent_method(stmt: &str) -> Option<&str> {

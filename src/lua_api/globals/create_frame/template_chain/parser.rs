@@ -271,9 +271,7 @@ fn parse_registration_family<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
 
 fn parse_assignment_family<'a>(stmt: &'a str) -> Option<FastHandlerRef<'a>> {
     parse_inline_ancestor_assignment(stmt)
-        .or_else(|| parse_inline_global_assignment(stmt))
         .or_else(|| parse_inline_assignment(stmt))
-        .or_else(|| parse_inline_nested_global_pair_table_assignment(stmt))
         .or_else(|| parse_inline_nested_assignment(stmt))
         .or_else(|| parse_inline_parent_assignment(stmt))
 }
@@ -396,27 +394,6 @@ fn parse_inline_assignment(stmt: &str) -> Option<FastHandlerRef<'_>> {
     }
     let value = parse_fast_literal_value(raw_value)?;
     Some(FastHandlerRef::AssignLiteral { field, value })
-}
-
-fn parse_inline_global_assignment(stmt: &str) -> Option<FastHandlerRef<'_>> {
-    let (lhs, raw_value) = stmt.split_once('=')?;
-    let lhs = lhs.trim();
-    let raw_value = raw_value.trim();
-    if lhs.starts_with("self.") || lhs.starts_with("self:GetParent().") {
-        return None;
-    }
-    let (target_path, field) = lhs.rsplit_once('.')?;
-    let target_path = target_path.trim();
-    let field = field.trim();
-    if !(is_fast_handler_path(target_path) && is_fast_identifier(field)) {
-        return None;
-    }
-    let value = parse_fast_literal_value(raw_value)?;
-    Some(FastHandlerRef::AssignGlobalFieldLiteral {
-        target_path,
-        field,
-        value,
-    })
 }
 
 fn parse_inline_parent_assignment(stmt: &str) -> Option<FastHandlerRef<'_>> {
@@ -547,11 +524,6 @@ fn is_fast_method_receiver(receiver: &str) -> bool {
     })
 }
 
-fn is_fast_global_path(path: &str) -> bool {
-    let root = path.split('.').next();
-    root != Some("self") && is_fast_handler_path(path)
-}
-
 /// A single assignment whose right-hand side is a bare handler-parameter
 /// name (`self.seen = value` for `OnAttributeChanged`) must not take the
 /// fast-literal path: `parse_fast_literal_value` would resolve the name in
@@ -629,7 +601,7 @@ fn is_handler_parameter(handler_name: &str, name: &str) -> bool {
             .any(|p| p == name)
 }
 
-fn parse_fast_literal_value(raw_value: &str) -> Option<FastLiteralValue<'_>> {
+fn parse_fast_literal_value(raw_value: &str) -> Option<FastLiteralValue> {
     if raw_value.eq("nil") {
         Some(FastLiteralValue::Nil)
     } else if raw_value.eq("true") {
@@ -638,8 +610,6 @@ fn parse_fast_literal_value(raw_value: &str) -> Option<FastLiteralValue<'_>> {
         Some(FastLiteralValue::Bool(false))
     } else if let Ok(number) = raw_value.parse::<f64>() {
         Some(FastLiteralValue::Number(number))
-    } else if is_fast_global_path(raw_value) {
-        Some(FastLiteralValue::Global(raw_value))
     } else {
         None
     }
@@ -657,32 +627,6 @@ fn parse_inline_nested_assignment(stmt: &str) -> Option<FastHandlerRef<'_>> {
             parent_field,
             field,
             value,
-        },
-    )
-}
-
-fn parse_inline_nested_global_pair_table_assignment(stmt: &str) -> Option<FastHandlerRef<'_>> {
-    let (lhs, rhs) = stmt.split_once('=')?;
-    let lhs = lhs.trim().strip_prefix("self.")?;
-    let (parent_field, field) = lhs.split_once('.')?;
-    if !(is_fast_identifier(parent_field) && is_fast_identifier(field)) {
-        return None;
-    }
-
-    let rhs = rhs.trim().strip_prefix('{')?.strip_suffix('}')?.trim();
-    let mut parts = rhs.split(',').map(str::trim);
-    let first_path = parts.next()?;
-    let second_path = parts.next()?;
-    if parts.next().is_some() {
-        return None;
-    }
-
-    (is_fast_handler_path(first_path) && is_fast_handler_path(second_path)).then_some(
-        FastHandlerRef::AssignNestedGlobalPairTable {
-            parent_field,
-            field,
-            first_path,
-            second_path,
         },
     )
 }

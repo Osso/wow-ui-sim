@@ -39,29 +39,6 @@ fn trace_event_phase(event: &str, phase: &str, started: Instant) {
     );
 }
 
-fn should_skip_mists_addon_player_login(
-    state: &SimState,
-    addon_idx: Option<u16>,
-    event: &str,
-) -> bool {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Mists {
-        return false;
-    }
-    if event != "PLAYER_LOGIN" {
-        return false;
-    }
-
-    let Some(addon_idx) = addon_idx else {
-        return false;
-    };
-
-    state
-        .addons
-        .get(addon_idx as usize)
-        .map(|addon| addon.folder_name == "ElvUI_Libraries")
-        .unwrap_or(false)
-}
-
 fn log_widget_handler_timing(
     state: &Rc<RefCell<SimState>>,
     widget_id: u64,
@@ -551,9 +528,7 @@ impl WowLuaEnv {
     }
 
     fn dispatch_event_to_frame(&self, widget_id: u64, event: &str, args: &[Val]) -> Result<()> {
-        let Some(addon_idx) = self.admit_frame_event(widget_id, event) else {
-            return Ok(());
-        };
+        let addon_idx = self.handler_owner_addon(widget_id);
         let trace_label = self.event_trace_label(widget_id, event);
         let mut lua = self.lua.borrow_mut();
         if !event_matches_unit_filter(lua.state(), widget_id, event, args)? {
@@ -576,12 +551,6 @@ impl WowLuaEnv {
         lua.state_mut().top = saved_top;
         self.log_event_dispatch(&trace_label, event, "end");
         Ok(())
-    }
-
-    fn admit_frame_event(&self, widget_id: u64, event: &str) -> Option<Option<u16>> {
-        let state = self.state.borrow();
-        let addon_idx = self.handler_owner_addon(widget_id);
-        (!should_skip_mists_addon_player_login(&state, addon_idx, event)).then_some(addon_idx)
     }
 
     /// Fire a script handler for a specific widget with per-addon taint restoration.

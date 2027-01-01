@@ -280,7 +280,9 @@ macro_rules! build_empty_sim_state {
             gamepad_runtime: Default::default(),
             #[cfg(any(modern_retail_api, classic_client_api))]
             unit_observations: Default::default(),
-            #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+            #[cfg(classic_client_api)]
+            active_season: None,
+            #[cfg(community_api)]
             unit_power_bars: Default::default(),
             legacy_sound_drivers: Default::default(),
             guild_bank_logs: Default::default(),

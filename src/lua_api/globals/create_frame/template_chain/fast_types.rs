@@ -15,12 +15,6 @@ pub(crate) enum FastHandlerRef<'a> {
             FastHandlerRef<'a>,
         )>,
     ),
-    ConditionalGlobalFieldEqualsStringThen {
-        target_path: &'a str,
-        field: &'a str,
-        value: &'a str,
-        then_ref: Box<FastHandlerRef<'a>>,
-    },
     ConditionalSelfNoArgsMethod {
         method_name: &'a str,
         then_ref: Box<FastHandlerRef<'a>>,
@@ -66,11 +60,6 @@ pub(crate) enum FastHandlerRef<'a> {
         field: &'a str,
         method_name: &'a str,
         value: f64,
-    },
-    SelfFieldMethodWithGlobalArg {
-        field: &'a str,
-        method_name: &'a str,
-        arg_path: &'a str,
     },
     SelfFieldMethodWithSelfFieldArg {
         field: &'a str,
@@ -136,36 +125,6 @@ pub(crate) enum FastHandlerRef<'a> {
         target_path: &'a str,
         method_name: &'a str,
         arg_path: &'a str,
-    },
-    GlobalMethodWithStringGlobalBoolArgs {
-        target_path: &'a str,
-        method_name: &'a str,
-        first: &'a str,
-        second_arg_path: &'a str,
-        third: bool,
-    },
-    GlobalMethodWithGlobalThreeGlobalBoolArgs {
-        target_path: &'a str,
-        method_name: &'a str,
-        first_arg_path: &'a str,
-        second_arg_path: &'a str,
-        third_arg_path: &'a str,
-        fourth_arg_path: &'a str,
-        fifth: bool,
-    },
-    GlobalMethodWithGlobalNilNilNilNilBoolArgs {
-        target_path: &'a str,
-        method_name: &'a str,
-        first_arg_path: &'a str,
-        sixth: bool,
-    },
-    GlobalMethodWithFourGlobalArgs {
-        target_path: &'a str,
-        method_name: &'a str,
-        first_arg_path: &'a str,
-        second_arg_path: &'a str,
-        third_arg_path: &'a str,
-        fourth_arg_path: &'a str,
     },
     GlobalMethodWithStringStringFunctionResultAndThreeNumberArgs {
         target_path: &'a str,
@@ -241,7 +200,7 @@ pub(crate) enum FastHandlerRef<'a> {
         target_path: &'a str,
         method_name: &'a str,
         field: &'a str,
-        value: FastLiteralValue<'a>,
+        value: FastLiteralValue,
     },
     /// The `method` or `function` attribute, looked up once at the installation.
     Named {
@@ -426,33 +385,21 @@ pub(crate) enum FastHandlerRef<'a> {
     },
     AssignLiteral {
         field: &'a str,
-        value: FastLiteralValue<'a>,
-    },
-    AssignGlobalFieldLiteral {
-        target_path: &'a str,
-        field: &'a str,
-        value: FastLiteralValue<'a>,
+        value: FastLiteralValue,
     },
     AssignNestedLiteral {
         parent_field: &'a str,
         field: &'a str,
-        value: FastLiteralValue<'a>,
-    },
-    AssignNestedGlobalPairTable {
-        parent_field: &'a str,
-        field: &'a str,
-        first_path: &'a str,
-        second_path: &'a str,
+        value: FastLiteralValue,
     },
     AssignParentField {
         field: &'a str,
-        value: FastLiteralValue<'a>,
+        value: FastLiteralValue,
     },
 }
 
 #[derive(Copy, Clone)]
-pub(crate) enum FastLiteralValue<'a> {
-    Global(&'a str),
+pub(crate) enum FastLiteralValue {
     Number(f64),
     Nil,
     Bool(bool),
