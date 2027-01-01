@@ -962,9 +962,10 @@ fn c_spec_is_initialized(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The player levels that open the talent and the specialization window. Retail: VERIFIED tuning rows
 /// (clean room answer 656, Q11), PTR as Retail. Mists: INFERRED from the value of the condition.
-/// The second condition of an Evoker, a quest, is not modeled. UNKNOWN on the other clients: no level.
+/// The second condition of an Evoker, a quest, is not modeled. Forever: VERIFIED rows 78450 and 78453 of
+/// PlayerCondition. UNKNOWN on the other clients: no level.
 const TALENT_UI_LEVELS: (i32, i32) = match crate::client_profile::ACTIVE {
-    ClientProfile::Retail | ClientProfile::Ptr => (10, 10),
+    ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => (10, 10),
     ClientProfile::Mists => (15, 10),
     _ => (0, 0),
 };

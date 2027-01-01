@@ -10,6 +10,8 @@ use wow_ui_sim::startup::fire_startup_events_for_screen;
 #[cfg(feature = "client-retail")]
 use wow_ui_sim::toc::TocFile;
 
+const IS_FOREVER: bool = cfg!(feature = "client-wowforever");
+
 const SUPPLIED_VENDOR_ITEMS: &str = r#"[
     {"name":"Probe item one","perksVendorCategoryID":1,"description":"First item","timeRemaining":0,"purchased":false,"refundable":false,"subItemsLoaded":true,"isPurchasePending":false,"doesNotExpire":true,"price":100,"originalPrice":null,"showSaleBanner":false,"perksVendorItemID":101,"itemID":1001,"iconTexture":"Interface/Icons/INV_Misc_QuestionMark","mountID":0,"mountTypeName":"","speciesID":0,"transmogSetID":0,"itemModifiedAppearanceID":0,"subItems":[],"uiGroupInfo":null,"invType":"","quality":1},
     {"name":"Probe item two","perksVendorCategoryID":1,"description":"Second item","timeRemaining":0,"purchased":false,"refundable":false,"subItemsLoaded":true,"isPurchasePending":false,"doesNotExpire":true,"price":200,"originalPrice":null,"showSaleBanner":false,"perksVendorItemID":202,"itemID":1002,"iconTexture":"Interface/Icons/INV_Misc_QuestionMark","mountID":0,"mountTypeName":"","speciesID":0,"transmogSetID":0,"itemModifiedAppearanceID":0,"subItems":[],"uiGroupInfo":null,"invType":"","quality":1}
@@ -174,7 +176,30 @@ fn supplied_catalog_and_chest_state_are_visible() {
     assert_eq!(observed, (0, 101, 202, 100, 200, 0, 2, 2));
 }
 
+/// Retail asks for a Trading Post introduction; Forever has no condition.
+fn assert_introduction_opens_travelers_log(env: &WowLuaEnv) {
+    let read = || -> bool {
+        env.eval("return C_PlayerInfo.IsTravelersLogAvailable()")
+            .unwrap()
+    };
+    let complete = |quest| {
+        let quests = &mut env.state().borrow_mut().quest_log_entries;
+        quests.completed_quest_ids = [quest].into();
+    };
+    let before = read();
+    complete(66858);
+    let first = read();
+    complete(66959);
+    let second = read();
+    complete(1);
+    assert_eq!(
+        (before, first, second, read()),
+        (IS_FOREVER, true, true, IS_FOREVER)
+    );
+}
+
 fn assert_travelers_log_availability_inputs(env: &WowLuaEnv) {
+    assert_introduction_opens_travelers_log(env);
     let availability: (bool, bool, bool, bool) = env
         .eval(
             r#"
@@ -188,7 +213,7 @@ fn assert_travelers_log_availability_inputs(env: &WowLuaEnv) {
             "#,
         )
         .expect("Traveler's Log availability input should be readable");
-    assert_eq!(availability, (false, false, true, true));
+    assert_eq!(availability, (IS_FOREVER, false, true, true));
 }
 
 /// The Trading Post and the tutorials each show their tab of the stock Encounter Journal.

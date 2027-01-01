@@ -58,10 +58,12 @@ impl StartupInputs {
             // The capability byte of the client is 1 on Forever and 0 on PTR: VERIFIED (answer 656, Q19).
             inputs.should_use_player_bags_in_bank = true;
         }
-        // INFERRED: a character of a modern client has both (answer 656, Q6). UNKNOWN on Forever.
-        let is_mainline = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
-        inputs.trading_post_available = is_mainline;
-        inputs.tutorials_tab_available = is_mainline;
+        // A world state of the server decides on Retail and PTR (INFERRED: it is on). Forever has no expression
+        // 38537, so the answer is false.
+        inputs.trading_post_available =
+            matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
+        // No client has a condition for the tutorials tab.
+        inputs.tutorials_tab_available = true;
         inputs
     }
 }

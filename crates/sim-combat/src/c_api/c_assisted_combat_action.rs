@@ -38,7 +38,7 @@ fn push_spell(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Only Retail and PTR have rotations and a player condition for them.
+/// Only Retail and PTR have rotations.
 const HAS_ROTATIONS: bool = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
 
 /// The rotation of the active specialization.
@@ -89,15 +89,20 @@ fn rotation_spells(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Without a condition the client gives true. INFERRED: the condition of Retail and PTR, whose test
-/// is unknown, is a specialization with a rotation.
+/// The player condition 35 of the client and the text of its failure. Retail and PTR: level 10, no test of a
+/// rotation. Forever: an expression that is always false. INFERRED: the identifier of a failure without a text.
+fn availability(sim: &SimState) -> (bool, &'static str) {
+    let level = sim.player.level;
+    match ACTIVE {
+        _ if !sim.player.present => (false, ""),
+        ClientProfile::Retail | ClientProfile::Ptr if level < 10 => (false, "Requires level 10"),
+        ClientProfile::WowForever => (false, "INVALID_PLAYER_CONDITION"),
+        _ => (true, ""),
+    }
+}
+
 fn is_available(state: &mut LuaState) -> LuaResult<u32> {
-    let available = !HAS_ROTATIONS || rotation(&*borrow_state(state)?).is_some();
-    let reason = if available {
-        ""
-    } else {
-        "INVALID_PLAYER_CONDITION"
-    };
+    let (available, reason) = availability(&*borrow_state(state)?);
     let reason = create_string(state, reason);
     state.push(Val::Bool(available));
     state.push(reason);

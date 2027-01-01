@@ -5,8 +5,13 @@ use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use crate::spell_description_resolver::conditions::has_aura;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
+
+/// PlayerCondition 106228 of Retail and PTR: one of the two Trading Post introductions, or the aura.
+const INTRODUCTION_QUESTS: [i32; 2] = [66858, 66959];
+const TRAVELERS_LOG_AURA: u32 = 424_143;
 
 const QUERIES: &[(&str, RustFn)] = &[
     ("IsTravelersLogAvailable", is_travelers_log_available),
@@ -35,8 +40,22 @@ fn push_answer(state: &mut LuaState, read: fn(&SimState) -> bool) -> LuaResult<u
     Ok(1)
 }
 
+/// Forever has no condition, so each player has the Traveler's Log.
+fn has_travelers_log(sim: &SimState) -> bool {
+    let completed = &sim.quest_log_entries.completed_quest_ids;
+    sim.player.present
+        && (cfg!(feature = "client-wowforever")
+            || INTRODUCTION_QUESTS
+                .iter()
+                .any(|quest| completed.contains(quest))
+            || has_aura(sim, TRAVELERS_LOG_AURA))
+}
+
 fn is_travelers_log_available(state: &mut LuaState) -> LuaResult<u32> {
-    push_answer(state, |sim| sim.player.travelers_log_available)
+    push_answer(state, |sim| {
+        let supplied = sim.player.travelers_log_available;
+        supplied.unwrap_or_else(|| has_travelers_log(sim))
+    })
 }
 
 fn is_trading_post_available(state: &mut LuaState) -> LuaResult<u32> {
@@ -60,7 +79,7 @@ fn read_answer(state: &LuaState, input: &str) -> LuaResult<bool> {
 
 fn set_travelers_log_available(state: &mut LuaState) -> LuaResult<u32> {
     let available = read_answer(state, "SetTravelersLogAvailable")?;
-    borrow_state_mut(state)?.player.travelers_log_available = available;
+    borrow_state_mut(state)?.player.travelers_log_available = Some(available);
     Ok(0)
 }
 

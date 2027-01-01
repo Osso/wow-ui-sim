@@ -204,6 +204,28 @@ fn assisted_action_input_matching_never_uses_next_cast_recommendation() {
 
 /// The stock settings take the two values of `IsAvailable` for the tooltip text.
 #[test]
+fn assisted_combat_is_available_from_level_10() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let env = fixture_env();
+    let read = |level| -> (bool, String) {
+        env.state().borrow_mut().player.level = level;
+        env.eval("return C_AssistedCombat.IsAvailable()").unwrap()
+    };
+    let answer = |available, reason: &str| (available, reason.to_string());
+    let (below, from) = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => {
+            (answer(false, "Requires level 10"), answer(true, ""))
+        }
+        ClientProfile::WowForever => {
+            let never = answer(false, "INVALID_PLAYER_CONDITION");
+            (never.clone(), never)
+        }
+        _ => (answer(true, ""), answer(true, "")),
+    };
+    assert_eq!((read(9), read(10)), (below, from));
+}
+
+#[test]
 fn assisted_rotation_follows_the_specialization() {
     let env = fixture_env();
     let has_rotations = cfg!(any(feature = "client-retail", feature = "client-ptr"));
@@ -211,8 +233,6 @@ fn assisted_rotation_follows_the_specialization() {
     env.state().borrow_mut().player.active_spec_index = 3;
     env.exec(&format!(
         r#"
-        local available, reason = C_AssistedCombat.IsAvailable()
-        assert(available == true and reason == "")
         local spells = C_AssistedCombat.GetRotationSpells()
         assert((#spells > 0) == {has_rotations})
         local found = {{}}

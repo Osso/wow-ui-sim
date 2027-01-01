@@ -742,7 +742,9 @@ fn the_talent_windows_open_from_a_player_level() {
     let open = (true, String::new(), true);
     let late = "This feature becomes available at level 10.".to_string();
     let (below, between) = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr => ((false, late, false), open.clone()),
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
+            ((false, late, false), open.clone())
+        }
         ClientProfile::Mists => {
             let reason = || "LEVEL_TOO_LOW".to_string();
             ((false, reason(), false), (false, reason(), true))
