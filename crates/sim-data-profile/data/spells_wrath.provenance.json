@@ -4,7 +4,7 @@
   "generator": "tools/gen_spell_table.py",
   "csv_sha256": {
     "Spell": "5836633f68ecb700d211d2775f47f5d9078301b53afeec8f21575e95ed9a1eaf",
-    "SpellEffect": "e201efad5484f889f7f7f3122ed5895f9d07a52d60f6bbfbc9a3b10fbc7207c6",
+    "SpellEffect": "209d4898eee21b6ee0fe488ff2ababee41db3e21aaca5d50917c74fee4bbb813",
     "SpellMisc": "48937d6c028916ef75c57de0559603221eab3e0e066fc1c3f514d121d9518bc4",
     "SpellName": "d78c8c02b7eddde9ad6b1cdc2ce910d059f0098ebc44d17d83b5aabf4b891544",
     "SpellTargetRestrictions": "6fdc9457d9a331b9137fe7bfb85afa83b355cc060438d57ac811a627d53a71dd"
@@ -17,5 +17,5 @@
   "helpful": 26597,
   "auto_repeat": 6,
   "without_name": 0,
-  "sha256": "64fb46742a8a3f681590c1346a4bf322cf963f33265dee5aeb42b20a464a2edf"
+  "sha256": "01c2a189c7395ccceda54d78de552e90c981b85064d63c2d72890fa99181fe0c"
 }

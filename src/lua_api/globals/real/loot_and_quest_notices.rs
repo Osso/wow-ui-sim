@@ -3,9 +3,9 @@
 
 use super::stdlib_arguments::usage_integer;
 use crate::c_api::global_val;
-use crate::c_api::item_spell::coin_text;
+use crate::c_api::item_spell::{coin_text, spell_target_item_id};
 use crate::lua_api::globals::channel_verbs::publish_chat_list_message;
-use crate::lua_api::globals::combat_verbs::targeting_cursor::waiting_spell;
+use crate::lua_api::globals::combat_verbs::targeting_cursor::{take_item, waiting_spell};
 use crate::lua_api::methods::{borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
@@ -67,13 +67,16 @@ fn do_master_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Without a spell that waits for its target, the client does not look at the argument.
-/// The simulator has no spell that waits for an item, so the waiting spell keeps waiting.
+/// Without a spell that waits for its target, the client does not look at the argument. An item that the player
+/// does not have changes nothing. INFERRED: a spell that waits for a unit keeps waiting.
 fn spell_target_item(state: &mut LuaState) -> LuaResult<u32> {
-    let names_item = matches!(stack_val(state, 1), Val::Num(_) | Val::Str(_));
-    if waiting_spell(state)?.is_some() && !names_item {
+    if waiting_spell(state)?.is_none() {
+        return Ok(0);
+    }
+    let Some(item_id) = spell_target_item_id(state, stack_val(state, 1))? else {
         let usage = r#"Usage: SpellTargetItem(itemID|"name"|"itemlink")"#;
         return Err(runtime_error(usage));
-    }
+    };
+    take_item(state, item_id)?;
     Ok(0)
 }

@@ -1,5 +1,5 @@
-//! INFERRED R88cn: report only flags supplied for the current pending spell.
-//! With no pending spell, these queries return false; native default behavior is unknown.
+//! INFERRED R88cn: a flag is supplied for the current pending spell. A spell that enchants an item has the first
+//! one from its effects. With no pending spell, these queries return false; native default behavior is unknown.
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -109,6 +109,12 @@ impl PendingTargetSpell {
         self.spell_id().filter(|_| self.checks_item_condition)
     }
 
+    /// The waiting spell if it enchants an item.
+    pub(crate) fn enchanting_spell(&self) -> Option<u32> {
+        let spell = self.request()?.spell_id;
+        crate::spell_requirements::enchants_item(spell).then_some(spell)
+    }
+
     pub(crate) fn can_target_quest(&self) -> bool {
         self.request.is_some() && self.can_target_quest
     }
@@ -135,7 +141,9 @@ fn replace_pending(state: &mut LuaState, pending: PendingTargetSpell) -> LuaResu
 }
 
 fn is_enchanting(state: &mut LuaState) -> LuaResult<u32> {
-    push_pending_flag(state, |pending| pending.is_enchanting)
+    push_pending_flag(state, |pending| {
+        pending.is_enchanting || pending.enchanting_spell().is_some()
+    })
 }
 
 fn jumps_upgrade_track(state: &mut LuaState) -> LuaResult<u32> {

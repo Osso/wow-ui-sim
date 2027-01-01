@@ -157,6 +157,46 @@ fn test_admin_collect_uncollect_heirloom() {
 }
 
 #[test]
+fn an_upgrade_item_waits_for_its_heirloom() {
+    // The other clients have no upgrade item.
+    if !cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        return;
+    }
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        local AMULET, FULL, COUNT = 122663, 122245, 6
+        local function level(item) return (select(5, C_Heirloom.GetHeirloomInfo(item))) end
+        local events = {}
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("HEIRLOOMS_UPDATED")
+        watcher:RegisterEvent("HEIRLOOM_UPGRADE_TARGETING_CHANGED")
+        watcher:SetScript("OnEvent", function(_, ...)
+            events[#events + 1] = strjoin(" ", tostringall(...))
+        end)
+        assert(C_Heirloom.GetHeirloomMaxUpgradeLevel(AMULET) == COUNT)
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 122338, 2)
+        assert(level(AMULET) == 0 and not C_Heirloom.IsPendingHeirloomUpgrade())
+
+        C_Container.UseContainerItem(0, 1)
+        assert(C_Heirloom.IsPendingHeirloomUpgrade() and SpellCanTargetItemID())
+        assert(C_Heirloom.CanHeirloomUpgradeFromPending(AMULET))
+        assert(not C_Heirloom.CanHeirloomUpgradeFromPending(FULL))
+        C_Heirloom.UpgradeHeirloom(FULL)
+        assert(C_Heirloom.IsPendingHeirloomUpgrade(), "a full heirloom keeps the item waiting")
+        C_Heirloom.UpgradeHeirloom(AMULET)
+        assert(level(AMULET) == 1 and not C_Heirloom.IsPendingHeirloomUpgrade())
+        local seen = table.concat(events, ",")
+        assert(seen == "HEIRLOOM_UPGRADE_TARGETING_CHANGED true,HEIRLOOM_UPGRADE_TARGETING_CHANGED false,"
+            .. "HEIRLOOMS_UPDATED 122663 UPGRADE", seen)
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn test_heirloom_can_heirloom_upgrade_from_pending() {
     let env = env();
     let can: bool = env

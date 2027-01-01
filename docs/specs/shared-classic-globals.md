@@ -23,7 +23,7 @@ Retail, PTR and Forever still have many globals of the older clients. Those that
 ### Quest sound and item target (clean-room 541)
 
 - [ ] `PlayAutoAcceptQuestSound()` plays the sound of the accepted quest once. The host supplies it with `A_Admin.SetAutoAcceptQuestSound(soundKitID)`.
-- [ ] `SpellTargetItem(item)` does nothing when no spell waits for a target, also with a wrong argument. A spell that waits for an item is not modeled.
+- [ ] `SpellTargetItem(item)` does nothing when no spell waits for a target, also with a wrong argument. Else it gives the item to [the waiting spell](spell-targeting-cursor.md).
 
 ### Guild list
 

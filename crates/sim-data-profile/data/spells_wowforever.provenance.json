@@ -4,18 +4,18 @@
   "generator": "tools/gen_spell_table.py",
   "csv_sha256": {
     "Spell": "b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0",
-    "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
+    "SpellEffect": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
     "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
     "SpellName": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14",
-    "SpellTargetRestrictions": "5e03320e4009c3bf91297441d68580ecda9a12818f00825f86df74ace2f04a9a"
+    "SpellTargetRestrictions": "d328412a2b2c9928f3cbf786e6324de265dffba78caa160983fb64b166d35314"
   },
   "spells": 32030,
   "without_icon": 274,
   "with_subtext": 4765,
   "passive": 6231,
-  "harmful": 6082,
-  "helpful": 19294,
+  "harmful": 6093,
+  "helpful": 19328,
   "auto_repeat": 8,
   "without_name": 13,
-  "sha256": "da98f87e90cb5f65c8fee42473924a82e271a0a024ce16f80e829060ae878bc8"
+  "sha256": "b6be2037f84aff8154e3fd3a909eb8092cb5272c77475f60f74b5455d62b4d9c"
 }

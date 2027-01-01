@@ -651,7 +651,6 @@ macro_rules! build_empty_sim_state {
             heirloom_class_filter: 0,
             heirloom_filters: Default::default(),
             heirloom_spec_filter: 0,
-            heirloom_upgrade_targeting: Default::default(),
             transmog_set_filters: HashMap::new(),
             transmog_sets: crate::c_api::c_transmog_sets::TransmogSets::default(),
             #[cfg(any(

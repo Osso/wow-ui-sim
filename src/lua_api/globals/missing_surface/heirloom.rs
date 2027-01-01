@@ -78,12 +78,6 @@ fn register_heirloom_info_query_fns(
         table_ref,
         "GetHeirloomItemIDFromDisplayedIndex",
         c_heirloom_get_item_id_from_displayed_index,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetHeirloomMaxUpgradeLevel",
-        c_heirloom_get_max_upgrade_level,
     )
 }
 
@@ -191,14 +185,7 @@ fn register_heirloom_class_filter_fns(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    crate::c_api::c_heirloom::register(state, table_ref)?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "CanHeirloomUpgradeFromPending",
-        c_heirloom_can_upgrade_from_pending,
-    )?;
-    Ok(())
+    crate::c_api::c_heirloom::register(state, table_ref)
 }
 
 fn register_heirloom_info_fns(state: &mut LuaState) -> LuaResult<()> {
@@ -279,19 +266,6 @@ fn c_heirloom_get_item_id_from_displayed_index(state: &mut LuaState) -> LuaResul
         Some(id) => state.push(Val::Num(id as f64)),
         None => state.push(Val::Num(0.0)),
     }
-    Ok(1)
-}
-
-fn c_heirloom_get_max_upgrade_level(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
-    let level = borrow_state(state)?
-        .world
-        .heirlooms
-        .iter()
-        .find(|heirloom| heirloom.item_id == item_id)
-        .map(|heirloom| heirloom.upgrade_level)
-        .unwrap_or(0);
-    state.push(Val::Num(level as f64));
     Ok(1)
 }
 
@@ -406,12 +380,6 @@ fn c_heirloom_set_source_filter(state: &mut LuaState) -> LuaResult<u32> {
     let _source = i32::from_stack(state, 1)?;
     let _enabled = bool::from_stack(state, 2)?;
     Ok(0)
-}
-
-fn c_heirloom_can_upgrade_from_pending(state: &mut LuaState) -> LuaResult<u32> {
-    let _item_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
 }
 
 fn c_heirloom_info_is_source_valid(state: &mut LuaState) -> LuaResult<u32> {

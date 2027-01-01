@@ -785,9 +785,6 @@ pub struct SimState {
     pub heirloom_class_filter: i32,
     pub heirloom_filters: crate::c_api::c_heirloom::filters::Filters,
     pub heirloom_spec_filter: i32,
-    /// Host-supplied pending upgrade target. None reports no pending upgrade;
-    /// the native targeting flow is UNKNOWN.
-    pub heirloom_upgrade_targeting: crate::c_api::c_heirloom::HeirloomUpgradeTargeting,
     /// Explicit filter values only; native defaults and set filtering are unmodeled.
     pub transmog_set_filters: HashMap<i32, bool>,
     pub transmog_sets: crate::c_api::c_transmog_sets::TransmogSets,

@@ -88,7 +88,9 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     if reserved {
         return Ok(0);
     }
-    if classic_bag_slots::transfer_at_bank(state, bag, slot)? {
+    if give_to_waiting_spell(state, ItemSlot::Bag(bag, slot))?
+        || classic_bag_slots::transfer_at_bank(state, bag, slot)?
+    {
         return Ok(0);
     }
     if crate::lua_api::globals::real::merchant_purchases::sell_player_bag_slot(state, (bag, slot))?
@@ -112,6 +114,13 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// A spell that waits for an item takes the item of a use, and a worn item also from its pickup (VERIFIED for
+/// the pickup, clean room 539). INFERRED: the use of an item asks the spell before all else.
+fn give_to_waiting_spell(state: &mut LuaState, slot: ItemSlot) -> LuaResult<bool> {
+    let item_id = slot.item_id(&*borrow_state(state)?);
+    targeting_cursor::take_item(state, item_id)
+}
+
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn try_bank_or_letter_use(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
     let bank = read_integer_argument(state, 4);
@@ -129,6 +138,9 @@ pub(crate) fn use_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
         let holds_something = borrow_state(state)?.cursor_item.is_some();
         if holds_something {
             crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)?;
+        }
+        if give_to_waiting_spell(state, ItemSlot::Equipment(slot))? {
+            return Ok(0);
         }
         // INFERRED: a use by slot asks the same prompts as a use from a bag.
         let unit = read_unit_argument(state, 2);
@@ -170,14 +182,16 @@ fn pick_up_or_drop(state: &mut LuaState, slot: ItemSlot) -> LuaResult<()> {
     } else {
         if matches!(slot, ItemSlot::Bag(..)) {
             end_spell_targeting(state)?;
+        } else if give_to_waiting_spell(state, slot)? {
+            return Ok(());
         }
         cursor_hold::pick_up(state, slot, None)
     }
 }
 
 /// VERIFIED on Retail, PTR, Forever and Mists (clean room 539): the pickup of a bag item first cancels the
-/// spell that waits for its unit, also if the item is locked. INFERRED: a spell that waits for an item
-/// goes on.
+/// spell that waits for its target, also if the item is locked. The stock bag gives the item to a spell that
+/// waits for one with `UseContainerItem`.
 fn end_spell_targeting(state: &mut LuaState) -> LuaResult<()> {
     if targeting_cursor::waiting_spell(state)?.is_some() {
         targeting_cursor::cancel(state)?;

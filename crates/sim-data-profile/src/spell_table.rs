@@ -5,7 +5,7 @@
 const HEADER_BYTES: usize = 12;
 const WORD_BYTES: usize = 4;
 const INDEX_BYTES: usize = 2;
-const DETAIL_BYTES: usize = 9;
+const DETAIL_BYTES: usize = 11;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_retail.bin");
@@ -23,7 +23,7 @@ static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_era.bin");
 
 /// One attribute of a spell. The values are those of the generator.
 #[derive(Clone, Copy, Debug)]
-#[repr(u16)]
+#[repr(u32)]
 pub enum SpellFlag {
     Passive = 1,
     TradeSpell = 2,
@@ -52,6 +52,10 @@ pub enum SpellFlag {
     AttackAction = 16384,
     /// `Attributes_2` value 32: the client repeats the cast, as Auto Shot and Shoot.
     AutoRepeat = 32768,
+    /// The target mask has an item that the player has.
+    Item = 65536,
+    /// The target mask has the ID of an item: the upgrade of an heirloom.
+    ItemId = 131072,
 }
 
 /// Icon 0: the client has none for the spell. The name can be empty. The other values are 0 or
@@ -64,14 +68,14 @@ pub struct SpellRow {
     pub school_mask: u8,
     /// `ImplicitTarget_0` of the first effect.
     pub implicit_target: u8,
-    flags: u16,
+    flags: u32,
     /// The size of the effect list: the highest effect index, from 1.
     pub effect_count: u8,
 }
 
 impl SpellRow {
     pub fn has(&self, flag: SpellFlag) -> bool {
-        self.flags & flag as u16 != 0
+        self.flags & flag as u32 != 0
     }
 }
 
@@ -108,8 +112,8 @@ impl SpellTable {
             subtext: text(detail),
             school_mask: self.bytes[detail + 4],
             implicit_target: self.bytes[detail + 5],
-            flags: self.u16_at(detail + 6),
-            effect_count: self.bytes[detail + 8],
+            flags: self.u32_at(detail + 6),
+            effect_count: self.bytes[detail + 10],
         })
     }
 
@@ -166,19 +170,19 @@ mod tests {
         bytes: include_bytes!("../testdata/spells_fixture.bin"),
     };
 
-    const ENEMY: u16 = 256 + 1024 + 4096;
-    const FRIEND: u16 = 2048 + 8192;
-    const ANY_FRIEND: u16 = FRIEND + 128 + 512;
-    const LAST_ROW_FLAGS: u16 = 2 + 64 + ANY_FRIEND + 16384;
+    const ENEMY: u32 = 256 + 1024 + 4096;
+    const FRIEND: u32 = 2048 + 8192;
+    const ANY_FRIEND: u32 = FRIEND + 128 + 512;
+    const LAST_ROW_FLAGS: u32 = 2 + 64 + ANY_FRIEND + 16384;
 
     #[test]
     fn a_row_has_the_values_of_the_generator() {
         let rows = [
             (4, "No Misc Row", 0, "", [0, 0], 8, 0),
-            (7, "Fireball", 135812, "Rank 1", [4, 6], ENEMY, 2),
+            (7, "Fireball", 135812, "Rank 1", [4, 6], ENEMY + 65536, 2),
             (20, "", 136243, "", [2, 0], 4 + 16 + 32 + 16384 + 32768, 0),
             (300, "Fireball", 11, "Rank 1", [16, 0], 1 + ANY_FRIEND, 0),
-            (44511, "No Icon", 0, "", [0, 121], 7 + FRIEND, 1),
+            (44511, "No Icon", 0, "", [0, 121], 7 + FRIEND + 131072, 1),
             (70000, "Épée", 135812, "Rang 1", [1, 25], LAST_ROW_FLAGS, 3),
         ];
         for (id, name, icon, subtext, [school_mask, implicit_target], flags, effect_count) in rows {
@@ -212,6 +216,8 @@ mod tests {
         assert!(has(7, SpellFlag::HarmfulAction) && !has(300, SpellFlag::HarmfulAction));
         assert!(has(300, SpellFlag::FriendlyAction) && !has(7, SpellFlag::FriendlyAction));
         assert!(has(20, SpellFlag::AttackAction) && !has(7, SpellFlag::AttackAction));
+        assert!(has(7, SpellFlag::Item) && !has(44511, SpellFlag::Item));
+        assert!(has(44511, SpellFlag::ItemId) && !has(7, SpellFlag::ItemId));
         assert!(has(20, SpellFlag::AutoRepeat) && !has(7, SpellFlag::AutoRepeat));
     }
 

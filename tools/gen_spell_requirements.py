@@ -10,7 +10,9 @@ has the rules.
   by a space, the names by `|`, in the same order;
 - `CLIENT-categories.tsv`: tool category, an empty column, its items, separated by a space. One of them is enough;
 - `CLIENT-reagents.tsv`: the same columns. Retail, PTR and Forever have no such row, so they have no file;
-- `CLIENT-worn.tsv`: spell, `CLASS:MASK` with the mask of the item subclasses, names.
+- `CLIENT-worn.tsv`: spell, `CLASS:MASK` with the mask of the item subclasses, names;
+- `CLIENT-item-targets.tsv`: a spell with an item as its target, `CLASS:SUBCLASSES:SLOTS`, `enchant` or an empty
+  column. The masks have a bit for each item subclass and for each inventory type; class -1 and mask 0 take each item.
 
 A spell with an item as its target, such as an enchantment, has no row in `CLIENT-worn.tsv`: it needs no worn item.
 Anniversary reads the Era files.
@@ -34,6 +36,8 @@ BUILDS = {
 }
 # SpellTargetRestrictions.Targets: the target is an item.
 ITEM_TARGET = 0x10
+# SpellEffect.Effect: enchant an item for ever, for a time, or with a prismatic socket.
+ENCHANT_EFFECTS = {"53", "54", "156"}
 WITH_REAGENTS = ("mists", "era", "wrath")
 
 
@@ -76,14 +80,31 @@ def reagent_rows(tables, names):
             yield needs_row(int(row["SpellID"]), needs)
 
 
+def spells_for_items(tables):
+    return {row["SpellID"] for row in tables.rows("SpellTargetRestrictions") if int(row["Targets"]) & ITEM_TARGET}
+
+
+def item_target_rows(tables):
+    for_items = spells_for_items(tables)
+    enchants = {row["SpellID"] for row in tables.rows("SpellEffect") if row["Effect"] in ENCHANT_EFFECTS} & for_items
+    masks = {}
+    for row in tables.rows("SpellEquippedItems"):
+        found = int(row["EquippedItemClass"]), int(row["EquippedItemSubclass"]), int(row["EquippedItemInvTypes"])
+        if row["SpellID"] in for_items:
+            masks.setdefault(row["SpellID"], found)
+    for spell in masks.keys() | enchants:
+        item_class, *bits = masks.get(spell, (-1, 0, 0))
+        fits = ":".join(map(str, [item_class, *(mask & 0xFFFFFFFF for mask in bits)]))
+        yield int(spell), fits, "enchant" if spell in enchants else ""
+
+
 def worn_rows(tables):
     groups = {(row["ClassID"], int(row["Mask"])): row["Name_lang"] for row in tables.rows("ItemSubClassMask")}
     kinds = {}
     for row in tables.rows("ItemSubClass"):
         name = row["VerboseName_lang"] or row["DisplayName_lang"]
         kinds.setdefault(row["ClassID"], {})[int(row["SubClassID"])] = name
-    targets = tables.rows("SpellTargetRestrictions")
-    for_items = {row["SpellID"] for row in targets if int(row["Targets"]) & ITEM_TARGET}
+    for_items = spells_for_items(tables)
     for row in tables.rows("SpellEquippedItems"):
         item_class, mask = row["EquippedItemClass"], int(row["EquippedItemSubclass"])
         if int(item_class) < 0 or mask <= 0 or row["SpellID"] in for_items:
@@ -98,6 +119,7 @@ def write_client(client, cache):
     tables = Tables(client, cache, BUILDS[client])
     names = {int(row["ID"]): row["Display_lang"] for row in tables.rows("ItemSparse")}
     files = {"tools": tool_rows(tables, names), "categories": tools_of_categories(tables), "worn": worn_rows(tables)}
+    files["item-targets"] = item_target_rows(tables)
     if client in WITH_REAGENTS:
         files["reagents"] = reagent_rows(tables, names)
     counts = {}

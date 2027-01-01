@@ -817,3 +817,138 @@ fn the_stock_unit_button_world_click_and_escape_end_the_cursor() {
         "#,
     );
 }
+
+/// The sharpening stone 2862 casts 2828, an enchantment for a blade: the sword 25 fits, the mace 36 does not.
+const STONE: &str = r#"
+    A_Admin.SetPlayerLevel(60)
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 2862, 5)
+    A_Admin.AddBagItem(0, 2, 25, 1)
+    A_Admin.AddBagItem(0, 3, 36, 1)
+    -- The cast for the item started. It needs three seconds, so the next use ends it here.
+    function took_item()
+        assert(not SpellIsTargeting() and UnitCastingInfo("player"), "the item took the stone")
+        assert(SpellStopCasting())
+        A_Admin.SetGCD(0)
+    end
+    function use_stone()
+        C_Container.UseContainerItem(0, 1)
+        assert(SpellIsTargeting() and SpellCanTargetItem() and not SpellCanTargetItemID())
+        expect("CHANGED false")
+    end
+"#;
+
+#[test]
+fn a_stone_waits_for_a_blade_in_the_bag() {
+    run(&format!(
+        r#"{STONE}
+        assert(not SpellCanTargetItem())
+        use_stone()
+        assert(not SpellCanTargetUnit("player"))
+        C_Container.UseContainerItem(0, 3)
+        assert(SpellIsTargeting(), "a mace keeps the cursor")
+        C_Container.UseContainerItem(0, 2)
+        assert(not SpellCanTargetItem())
+        took_item()
+        assert(C_Container.GetContainerItemID(0, 2) == 25, "the sword is not put on")
+        "#
+    ));
+}
+
+#[test]
+fn a_waiting_stone_takes_the_item_of_spell_target_item() {
+    run(&format!(
+        r#"{STONE}
+        for _, sword in ipairs({{25, "25", "item:25", "Worn Shorts"}}) do
+            C_Container.UseContainerItem(0, 1)
+            SpellTargetItem("no such item")
+            SpellTargetItem(19019)
+            assert(SpellIsTargeting(), "an item that the player lacks keeps the cursor")
+            SpellTargetItem(sword)
+            took_item()
+        end
+        C_Container.UseContainerItem(0, 1)
+        local ok, message = pcall(SpellTargetItem)
+        assert(not ok and message:find("Usage: SpellTargetItem(itemID", 1, true), message)
+        "#
+    ));
+}
+
+#[test]
+fn a_click_on_a_worn_sword_sharpens_it() {
+    run(&format!(
+        r#"{STONE}
+        A_Admin.EquipItem(16, 25)
+        for _, click in ipairs({{PickupInventoryItem, UseInventoryItem}}) do
+            C_Container.UseContainerItem(0, 1)
+            click(16)
+            took_item()
+            assert(not GetCursorInfo() and GetInventoryItemID("player", 16) == 25)
+        end
+        "#
+    ));
+}
+
+/// A click on the item of the trade partner sharpens it, without a trade of the item.
+#[test]
+fn the_partner_s_sword_takes_the_waiting_stone() {
+    run(&format!(
+        r#"{STONE}
+        InitiateTrade("Jaina")
+        A_Admin.SetTradeTargetItem(7, 25)
+        use_stone()
+        ClickTargetTradeButton(6)
+        assert(SpellIsTargeting(), "an empty slot keeps the cursor")
+        ClickTargetTradeButton(7)
+        took_item()
+        "#
+    ));
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn bag_items_that_the_waiting_stone_does_not_fit_are_dimmed() {
+    let env = setup_game_menu_env();
+    run_in(
+        &env,
+        &format!(
+            r#"{STONE}
+            local function result(slot)
+                local location = ItemLocation:CreateFromBagAndSlot(0, slot)
+                return ItemButtonUtil.GetItemContextMatchResultForItem(location)
+            end
+            use_stone()
+            assert(C_Spell.TargetSpellIsEnchanting())
+            assert(result(2) == ItemButtonUtil.ItemContextMatchResult.Match)
+            assert(result(3) == ItemButtonUtil.ItemContextMatchResult.Mismatch)
+            SpellStopTargeting()
+            assert(not C_Spell.TargetSpellIsEnchanting())
+            "#
+        ),
+    );
+}
+
+/// `SecureTemplates.lua:772` gives the item of the button to the spell that the same click starts.
+#[test]
+fn the_stock_item_action_gives_the_item_to_the_waiting_stone() {
+    let env = setup_game_menu_env();
+    run_in(
+        &env,
+        &format!(
+            r#"{STONE}
+            local button = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+            button:RegisterForClicks("AnyUp")
+            button:SetAttribute("useOnKeyDown", false)
+            button:SetAttribute("type", "item")
+            button:SetAttribute("item", "Rough Sharpening Stone")
+            button:SetAttribute("target-item", "Worn Shortsword")
+            button:Click("LeftButton")
+            took_item()
+            button:SetAttribute("target-bag", 0)
+            button:SetAttribute("target-slot", 2)
+            button:Click("LeftButton")
+            took_item()
+            "#
+        ),
+    );
+}

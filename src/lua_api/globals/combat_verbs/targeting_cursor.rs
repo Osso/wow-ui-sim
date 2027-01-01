@@ -1,4 +1,4 @@
-//! The targeting cursor: a cast without a fitting unit waits for a click on one. The start, the events
+//! The targeting cursor: a cast without a fitting unit or item waits for a click on one. The start, the events
 //! and the cancel are VERIFIED on Retail, PTR, Forever and Mists where clean room answers 331 (B to D)
 //! and 333 (B) say so, and INFERRED on Era and Anniversary; each other rule has its own label. UNKNOWN
 //! on Wrath, which has no cursor here. See `docs/specs/spell-targeting-cursor.md`.
@@ -16,6 +16,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::spellcast_events::fire_player_cast_event;
 use crate::lua_bridge::FromStack;
+use crate::spell_requirements::item_fits_spell;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_input::TargetInfo;
@@ -32,9 +33,13 @@ pub(crate) enum TargetCheck {
 }
 
 /// Only a spell with the enemy bit fails without a fitting unit; each other spell starts the cursor. A
-/// token of the caller that has no unit fails for both.
+/// token of the caller that has no unit fails for both. No mask has an item and a unit, so a spell for an item
+/// does not read the unit.
 pub(super) fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck {
     let spell_id = request.spell_id;
+    if HAS_CURSOR && waits_for_item(spell_id) {
+        return TargetCheck::NeedsCursor;
+    }
     let reads_target = request.without_recipient == WithoutRecipient::UsesTarget;
     let target = unit_record(sim, "target");
     let unit = request.recipient.as_ref();
@@ -54,6 +59,10 @@ pub(super) fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck
     } else {
         TargetCheck::BadTarget
     }
+}
+
+fn waits_for_item(spell_id: u32) -> bool {
+    game_data::spell_takes_item(spell_id) || game_data::spell_takes_item_id(spell_id)
 }
 
 /// The error of a cast without a fitting unit. The two codes are VERIFIED, the texts INFERRED.
@@ -117,10 +126,24 @@ fn wait_for_target(state: &mut LuaState, request: &CastRequest, on_quest: bool) 
     *borrow_state_mut(state)?.pending_target_spell =
         PendingTargetSpell::of_cast(cast_id, waiting, on_quest);
     cursor_presentation::show_targeting(state)?;
-    fire_current_cast_changed(state, false)
+    fire_current_cast_changed(state, false)?;
+    announce_heirloom_upgrade(state, request.spell_id, true);
+    Ok(())
 }
 
-/// Drop the cast that waits for a unit. Returns whether one waited.
+/// The heirloom journal turns to a page with an heirloom that takes the upgrade. INFERRED: the event comes with
+/// each start and each end of the wait.
+fn announce_heirloom_upgrade(state: &mut LuaState, spell_id: u32, is_pending: bool) {
+    if game_data::spell_takes_item_id(spell_id) {
+        fire_named_event_state(
+            state,
+            "HEIRLOOM_UPGRADE_TARGETING_CHANGED",
+            &[Val::Bool(is_pending)],
+        );
+    }
+}
+
+/// Drop the cast that waits for a unit or an item. Returns whether one waited.
 pub(crate) fn cancel(state: &mut LuaState) -> LuaResult<bool> {
     let Some((cast_id, request)) = take_waiting(state)? else {
         return Ok(false);
@@ -132,6 +155,7 @@ pub(crate) fn cancel(state: &mut LuaState) -> LuaResult<bool> {
         fire_player_cast_event(state, event, cast_id, request.spell_id);
     }
     fire_current_cast_changed(state, true)?;
+    announce_heirloom_upgrade(state, request.spell_id, false);
     #[cfg(feature = "client-mists")]
     if crate::c_api::mists_glyphs::is_glyph_spell(request.spell_id) {
         crate::c_api::mists_glyphs::announce_selection(state)?;
@@ -190,7 +214,39 @@ pub(crate) fn cast_waiting(state: &mut LuaState, recipient: Option<TargetInfo>) 
     // of the server, so it comes after both.
     send_cast(state, cast_id, &request)?;
     fire_current_cast_changed(state, false)?;
+    announce_heirloom_upgrade(state, request.spell_id, false);
     receive_sent_cast(state, cast_id, request)
+}
+
+/// The click on an item goes to the waiting spell if that takes an item. Returns whether it does; then the click
+/// does nothing else. INFERRED: an item of the wrong kind keeps the cast waiting, as a wrong unit does.
+pub(crate) fn take_item(state: &mut LuaState, item_id: Option<u32>) -> LuaResult<bool> {
+    let Some(spell_id) = waiting_spell(state)?.filter(|&spell_id| waits_for_item(spell_id)) else {
+        return Ok(false);
+    };
+    let Some(item_id) = item_id else {
+        return Ok(true);
+    };
+    if game_data::spell_takes_item_id(spell_id) {
+        crate::c_api::c_heirloom::upgrades::upgrade_from_pending(state, item_id)?;
+    } else if item_fits_spell(&*borrow_state(state)?, spell_id, item_id) {
+        cast_waiting(state, None)?;
+    }
+    Ok(true)
+}
+
+/// `SpellCanTargetItem()`: whether the waiting spell takes an item of the player.
+pub(super) fn spell_can_target_item(state: &mut LuaState) -> LuaResult<u32> {
+    let takes = waiting_spell(state)?.is_some_and(game_data::spell_takes_item);
+    state.push(Val::Bool(takes));
+    Ok(1)
+}
+
+/// `SpellCanTargetItemID()`: whether the waiting spell takes the ID of an item.
+pub(super) fn spell_can_target_item_id(state: &mut LuaState) -> LuaResult<u32> {
+    let takes = waiting_spell(state)?.is_some_and(game_data::spell_takes_item_id);
+    state.push(Val::Bool(takes));
+    Ok(1)
 }
 
 /// The waiting glyph spell goes into a socket: an instant cast without a unit (INFERRED).

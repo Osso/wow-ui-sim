@@ -25,6 +25,8 @@ from gen_spell_table import (
     HARMFUL,
     HARMFUL_ACTION,
     HELPFUL,
+    ITEM,
+    ITEM_ID,
     Spell,
     build_table,
     check_table,
@@ -71,6 +73,8 @@ TARGETS = """SpellID,DifficultyID,Targets
 300,0,258
 300,0,512
 7,3,32768
+7,0,16384
+44511,0,2097152
 """
 ENEMY = ENEMY_UNIT + HARMFUL + HARMFUL_ACTION
 FRIEND = HELPFUL + FRIENDLY_ACTION
@@ -78,10 +82,10 @@ ANY_FRIEND = FRIEND + ANY_UNIT + FRIENDLY_UNIT
 EPEE_FLAGS = 2 + 64 + ANY_FRIEND + ATTACK_ACTION
 ROWS = [
     (4, Spell("No Misc Row", flags=8)),
-    (7, Spell("Fireball", 135812, "Rank 1", school=4, target=6, flags=ENEMY, effects=2)),
+    (7, Spell("Fireball", 135812, "Rank 1", school=4, target=6, flags=ENEMY + ITEM, effects=2)),
     (20, Spell("", 136243, school=2, flags=4 + 16 + 32 + ATTACK_ACTION + AUTO_REPEAT)),
     (300, Spell("Fireball", 11, "Rank 1", school=16, flags=1 + ANY_FRIEND)),
-    (44511, Spell("No Icon", target=121, flags=7 + FRIEND, effects=1)),
+    (44511, Spell("No Icon", target=121, flags=7 + FRIEND + ITEM_ID, effects=1)),
     (70000, Spell("Épée", 135812, "Rang 1", school=1, target=25, flags=EPEE_FLAGS, effects=3)),
 ]
 SOURCES = {

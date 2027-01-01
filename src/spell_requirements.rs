@@ -1,4 +1,4 @@
-//! The tools, the worn items and the reagents that a spell needs. See `docs/specs/tooltip-spell-requirements.md`;
+//! The tools, the worn items and the reagents that a spell needs, and the items that it takes as its target. See `docs/specs/tooltip-spell-requirements.md`;
 //! `tools/gen_spell_requirements.py` writes the files and has their layout.
 
 use crate::c_api::item_count::carried_count;
@@ -19,6 +19,11 @@ macro_rules! tables {
         ));
         const WORN: &str =
             include_str!(concat!("../data/spell_requirements/", $client, "-worn.tsv"));
+        const ITEM_TARGETS: &str = include_str!(concat!(
+            "../data/spell_requirements/",
+            $client,
+            "-item-targets.tsv"
+        ));
     };
     ($client:literal, with reagents) => {
         tables!($client);
@@ -111,4 +116,36 @@ pub(crate) fn worn_types(sim: &SimState, spell_id: u32) -> Option<(&'static str,
     let mut worn = sim.player.equipped_items.values();
     let is_met = worn.any(|item| fits(item.item_id).unwrap_or(false));
     Some((names, is_met))
+}
+
+/// Whether the spell enchants the item that it takes.
+pub(crate) fn enchants_item(spell_id: u32) -> bool {
+    row(ITEM_TARGETS, spell_id).is_some_and(|(_, kind)| kind == "enchant")
+}
+
+/// Whether a spell with an item as its target takes this item. A spell without a row takes each item.
+pub(crate) fn item_fits_spell(sim: &SimState, spell_id: u32, item_id: u32) -> bool {
+    let Some((types, _)) = row(ITEM_TARGETS, spell_id) else {
+        return true;
+    };
+    item_has_type(sim, types, item_id).unwrap_or(false)
+}
+
+/// `types`: `CLASS:SUBCLASSES:SLOTS`. Class -1 and mask 0 take each item.
+fn item_has_type(sim: &SimState, types: &str, item_id: u32) -> Option<bool> {
+    let mut types = types.split(':');
+    let (class, subclasses, slots) = (types.next()?, types.next()?, types.next()?);
+    let item = sim.item_info(item_id)?;
+    let has = |mask: &str, bit: u8| {
+        let mask: u32 = mask.parse().ok()?;
+        Some(
+            mask == 0
+                || mask
+                    .checked_shr(u32::from(bit))
+                    .is_some_and(|rest| rest & 1 == 1),
+        )
+    };
+    let fits_class = class == "-1"
+        || (class.parse() == Ok(item.item_class?) && has(subclasses, item.item_subclass?)?);
+    Some(fits_class && has(slots, item.inventory_type)?)
 }
