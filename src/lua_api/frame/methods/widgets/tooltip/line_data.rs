@@ -211,20 +211,25 @@ pub(super) fn show_reused_tooltip_line(
     if native_sizing_timing()
         && let Some(line_id) = line
     {
-        let mut sim = borrow_state_mut(state)?;
-        let mut changed = false;
-        if let Some(frame) = sim.widgets.get_mut_visual(line_id) {
-            let visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
-            changed = frame.visible != visible;
-            // No `show_order`: the tooltip draws its row texts itself.
-            frame.visible = visible;
-        }
-        if changed && sim.widgets.get(line_id).is_some_and(|frame| frame.visible) {
-            sim.widgets.wake_deferred_roots_in_subtree(line_id);
-        }
-        sim.widgets.mark_rect_dirty(line_id);
+        show_row_with_text(&mut *borrow_state_mut(state)?, line_id);
     }
     Ok(())
+}
+
+/// A row is shown only while it has text. A row that appears takes up the layout that waited
+/// while it was hidden: an image beside it has no place without it.
+pub(super) fn show_row_with_text(sim: &mut crate::lua_api::state::SimState, line_id: u64) {
+    let Some(frame) = sim.widgets.get_mut_visual(line_id) else {
+        return;
+    };
+    let visible = frame.text.as_ref().is_some_and(|text| !text.is_empty());
+    let appears = visible && !frame.visible;
+    // No `show_order`: the tooltip draws its row texts itself.
+    frame.visible = visible;
+    if appears {
+        sim.widgets.wake_deferred_roots_in_subtree(line_id);
+    }
+    sim.widgets.mark_rect_dirty(line_id);
 }
 
 pub(super) fn add_double_line(state: &mut LuaState) -> LuaResult<u32> {
