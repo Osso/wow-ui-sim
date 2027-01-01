@@ -47,7 +47,7 @@ jobs:
 
       # No Rust cache: it would push the cache of test.yml out of the 10 GB of the repository.
       - name: Build and run all tests
-        run: python3 tools/client_tests.py ${{ matrix.client }} --sync --out "$RUNNER_TEMP/client-tests"
+        run: python3 tools/client_tests.py ${{ matrix.client }} --release --sync --out "$RUNNER_TEMP/client-tests"
 
       - name: Show the report
         if: always()
