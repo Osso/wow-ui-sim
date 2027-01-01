@@ -829,6 +829,9 @@ mod spell_confirmation_prompts;
 #[path = "../ss_p1_ptr_preservation.rs"]
 mod ss_p1_ptr_preservation;
 
+#[path = "../startup_namespace_models.rs"]
+mod startup_namespace_models;
+
 #[path = "../status_tracking_bar_selection_hidden.rs"]
 mod status_tracking_bar_selection_hidden;
 
@@ -1070,6 +1073,3 @@ mod xml_intrinsic_tags;
 
 #[path = "../xml_parsing_animations.rs"]
 mod xml_parsing_animations;
-
-#[path = "../startup_namespace_models.rs"]
-mod startup_namespace_models;
