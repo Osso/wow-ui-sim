@@ -1,6 +1,6 @@
 //! Ordinary option processing only; no rendering or security claims.
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(modern_retail_api)]
 #[test]
 fn patch_12_1_5_aura_caster_name_options_defaults_and_booleans() {
     use crate::lua_api::WowLuaEnv;
@@ -30,7 +30,7 @@ fn patch_12_1_5_aura_caster_name_options_defaults_and_booleans() {
     .expect("caster-name defaults and explicit booleans should normalize");
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(modern_retail_api))]
 retail_namespace_fixture! {
 #[test]
 fn patch_12_1_5_aura_caster_name_options_absent_on_earlier_profiles() {
